@@ -1,0 +1,239 @@
+<?php
+
+/**
+ * The typed training company lookup, answered through the listener with the
+ * real event class, the real service and the real source gateway, as learniq
+ * dispatches it. Only the source store and the call engine are stubbed.
+ *
+ * @category Test
+ * @package  OCA\Integriq\Tests\Unit\EventListener
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2
+ *
+ * @spec openspec/changes/sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-sibling-app-asks-whether-a-company-is-a-recognised-training-company-req-tcl-001
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Tests\Unit\EventListener;
+
+use OCA\Integriq\Event\TrainingCompanyLookupRequestedEvent;
+use OCA\Integriq\EventListener\TrainingCompanyLookupRequestedListener;
+use OCA\Integriq\PropertySource\RegistrySourceGateway;
+use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\ConnectionStore;
+use OCA\Integriq\Service\TrainingCompanyLookupService;
+use OCA\OpenRegister\Db\ObjectEntity;
+use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
+
+/**
+ * @covers \OCA\Integriq\EventListener\TrainingCompanyLookupRequestedListener
+ * @covers \OCA\Integriq\Event\TrainingCompanyLookupRequestedEvent
+ * @covers \OCA\Integriq\Service\TrainingCompanyLookupService
+ * @uses   \OCA\Integriq\PropertySource\RegistrySourceGateway
+ *
+ * @spec openspec/changes/sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-sibling-app-asks-whether-a-company-is-a-recognised-training-company-req-tcl-001
+ */
+class TrainingCompanyLookupRequestedListenerTest extends TestCase {
+
+	/**
+	 * The shipped seed fragment of the `sbb` source.
+	 */
+	private const SEED = __DIR__ . '/../../../lib/Settings/register.d/sbb-training-company-source.json';
+
+	/**
+	 * The calls the call engine was asked to make.
+	 *
+	 * @var list<array<string,mixed>>
+	 */
+	private array $calls = [];
+
+	/**
+	 * The shipped `sbb` source object, as the seed fragment holds it.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function seededSource(): array {
+		$fragment = json_decode((string)file_get_contents(self::SEED), true, 512, JSON_THROW_ON_ERROR);
+		$object   = $fragment['components']['objects'][0];
+		unset($object['@self']);
+
+		return $object + ['slug' => 'sbb'];
+	}//end seededSource()
+
+	/**
+	 * A listener over a store that holds the given source.
+	 *
+	 * @param array<string,mixed>|null $source The source object, null for none.
+	 * @param ObjectEntity|null        $log    What the call engine answers for a live source.
+	 *
+	 * @return TrainingCompanyLookupRequestedListener
+	 */
+	private function listener(?array $source, ?ObjectEntity $log = null): TrainingCompanyLookupRequestedListener {
+		$store = $this->createMock(ConnectionStore::class);
+		$store->method('findSourceBySlug')->willReturnCallback(
+			static function (string $slug) use ($source): ?ObjectEntity {
+				if ($source === null || $slug !== 'sbb') {
+					return null;
+				}
+
+				$entity = new ObjectEntity();
+				$entity->setObject($source);
+				return $entity;
+			}
+		);
+
+		$engine = $this->createMock(CallService::class);
+		$engine->method('call')->willReturnCallback(
+			function (ObjectEntity $called, string $endpoint, string $method, array $config) use ($log): ObjectEntity {
+				$this->calls[] = ['endpoint' => $endpoint, 'method' => $method, 'config' => $config];
+				if ($log === null) {
+					throw new RuntimeException('connection refused');
+				}
+
+				return $log;
+			}
+		);
+
+		$logger  = $this->createMock(LoggerInterface::class);
+		$gateway = new RegistrySourceGateway($store, $engine, $logger);
+
+		return new TrainingCompanyLookupRequestedListener(
+			lookup: new TrainingCompanyLookupService(connectionStore: $store, gateway: $gateway),
+			logger: $logger
+		);
+	}//end listener()
+
+	/**
+	 * Dispatch a lookup the way learniq builds it.
+	 *
+	 * @param TrainingCompanyLookupRequestedListener $listener The listener.
+	 * @param array<string,mixed>                    $request  The request.
+	 *
+	 * @return TrainingCompanyLookupRequestedEvent
+	 */
+	private static function ask(TrainingCompanyLookupRequestedListener $listener, array $request): TrainingCompanyLookupRequestedEvent {
+		$class = 'OCA\\Integriq\\Event\\TrainingCompanyLookupRequestedEvent';
+		$event = new $class('learniq', $request);
+		$listener->handle($event);
+
+		return $event;
+	}//end ask()
+
+	/**
+	 * The seeded mock source answers a listed company by its KVK number, without calling out.
+	 *
+	 * @return void
+	 */
+	public function testTheSeededMockSourceFindsAListedCompanyByKvkNumber(): void {
+		$event = self::ask($this->listener(source: self::seededSource()), ['source' => 'sbb', 'number' => ' 00000013 ']);
+
+		self::assertTrue($event->isHandled());
+		self::assertNull($event->getRefusal());
+		self::assertSame(['found' => true, 'erkenningNumber' => '00000053', 'endDate' => '2028-12-31'], $event->getAnswer());
+		self::assertSame([], $this->calls, 'a source in mock mode is not called');
+	}//end testTheSeededMockSourceFindsAListedCompanyByKvkNumber()
+
+	/**
+	 * A company is also found by its erkenningsnummer, and an ended recognition keeps its end date.
+	 *
+	 * @return void
+	 */
+	public function testAnErkenningsnummerFindsTheCompanyWithItsEndDate(): void {
+		$event = self::ask($this->listener(source: self::seededSource()), ['source' => 'sbb', 'number' => '00000057']);
+
+		self::assertSame(['found' => true, 'erkenningNumber' => '00000057', 'endDate' => '2026-06-30'], $event->getAnswer());
+	}//end testAnErkenningsnummerFindsTheCompanyWithItsEndDate()
+
+	/**
+	 * A company the source does not list is answered as not found.
+	 *
+	 * @return void
+	 */
+	public function testAnUnlistedCompanyIsNotFound(): void {
+		$event = self::ask($this->listener(source: self::seededSource()), ['source' => 'sbb', 'number' => '00000020']);
+
+		self::assertTrue($event->isHandled());
+		self::assertSame(['found' => false, 'erkenningNumber' => null, 'endDate' => null], $event->getAnswer());
+	}//end testAnUnlistedCompanyIsNotFound()
+
+	/**
+	 * No source, a switched-off source, an unknown source name and an empty number are named refusals.
+	 *
+	 * @return void
+	 */
+	public function testMissingDisabledUnknownAndEmptyAreNamedRefusals(): void {
+		$disabled = ['isEnabled' => false] + self::seededSource();
+
+		$cases = [
+			'source-not-available' => [null, ['source' => 'sbb', 'number' => '00000013']],
+			'source-disabled'      => [$disabled, ['source' => 'sbb', 'number' => '00000013']],
+			'unknown-source'       => [self::seededSource(), ['source' => 'duo', 'number' => '00000013']],
+			'invalid-request'      => [self::seededSource(), ['source' => 'sbb', 'number' => '  ']],
+		];
+		foreach ($cases as $code => [$source, $request]) {
+			$event = self::ask($this->listener(source: $source), $request);
+			self::assertTrue($event->isHandled(), $code);
+			self::assertNull($event->getAnswer(), $code);
+			self::assertSame($code, $event->getRefusal()['code'] ?? null, $code);
+			self::assertNotSame('', $event->getRefusal()['reason'] ?? '', $code);
+		}
+	}//end testMissingDisabledUnknownAndEmptyAreNamedRefusals()
+
+	/**
+	 * A live source is asked by KVK number or erkenningsnummer; a source that does not answer is a refusal.
+	 *
+	 * @return void
+	 */
+	public function testALiveSourceIsAskedAndASilentOneIsRefused(): void {
+		$live = ['slug' => 'sbb', 'isEnabled' => true, 'configuration' => []];
+		$log  = new ObjectEntity();
+		$log->setObject(['statusCode' => 200, 'response' => ['body' => '{"leerbedrijven":[{"kvkNummer":"12345678","erkenningsnummer":"E-1","einddatumErkenning":"2029-01-31T00:00:00+01:00"}]}']]);
+
+		$event = self::ask($this->listener(source: $live, log: $log), ['source' => 'sbb', 'number' => '12345678']);
+		self::assertSame(['found' => true, 'erkenningNumber' => 'E-1', 'endDate' => '2029-01-31'], $event->getAnswer());
+		self::assertSame('/leerbedrijven', $this->calls[0]['endpoint']);
+		self::assertSame(['kvkNummer' => '12345678'], $this->calls[0]['config']['query']);
+
+		$this->calls = [];
+		self::ask($this->listener(source: $live, log: $log), ['source' => 'sbb', 'number' => 'E-1']);
+		self::assertSame(['erkenningsnummer' => 'E-1'], $this->calls[0]['config']['query']);
+
+		$silent = self::ask($this->listener(source: $live, log: null), ['source' => 'sbb', 'number' => '12345678']);
+		self::assertSame('source-unavailable', $silent->getRefusal()['code'] ?? null);
+	}//end testALiveSourceIsAskedAndASilentOneIsRefused()
+
+	/**
+	 * An unreadable end date is left out, and an answer without a list finds nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableAnswerIsReadSafely(): void {
+		self::assertSame(
+			['found' => true, 'erkenningNumber' => null, 'endDate' => null],
+			TrainingCompanyLookupService::answerFor(body: ['leerbedrijven' => [['kvkNummer' => '1', 'einddatumErkenning' => '2026-02-31']]], number: '1')
+		);
+		self::assertSame(
+			['found' => false, 'erkenningNumber' => null, 'endDate' => null],
+			TrainingCompanyLookupService::answerFor(body: ['leerbedrijven' => 'none'], number: '1')
+		);
+	}//end testAnUnreadableAnswerIsReadSafely()
+
+	/**
+	 * Other events are left alone.
+	 *
+	 * @return void
+	 */
+	public function testOtherEventsAreIgnored(): void {
+		$this->listener(source: self::seededSource())->handle(new Event());
+		self::assertSame([], $this->calls);
+	}//end testOtherEventsAreIgnored()
+}//end class
