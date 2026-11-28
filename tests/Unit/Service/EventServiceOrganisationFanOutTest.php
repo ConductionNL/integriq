@@ -226,7 +226,7 @@ class EventServiceOrganisationFanOutTest extends TestCase {
 
 		$this->service->handleObjectCreated($object);
 
-		$this->assertNotEmpty($this->rows['event_message']);
+		$this->assertNotEmpty(actual: $this->rows['event_message']);
 		foreach (['event', 'event_message'] as $schema) {
 			foreach ($this->rows[$schema] as $row) {
 				$this->assertSame(
