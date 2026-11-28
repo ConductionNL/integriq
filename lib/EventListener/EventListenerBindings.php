@@ -42,6 +42,7 @@ use OCA\Integriq\Event\ExchangeJobRequestedEvent;
 use OCA\Integriq\Event\ExchangeMappingRequestedEvent;
 use OCA\Integriq\Event\GatewayDeliveryRequestedEvent;
 use OCA\Integriq\Event\LearningMaterialRequestedEvent;
+use OCA\Integriq\Event\TrainingCompanyLookupRequestedEvent;
 use OCA\Integriq\Event\LtiLaunchRequestedEvent;
 use OCA\Integriq\Event\MappingExecutionRequestedEvent;
 use OCA\Integriq\Event\OptOutChangeRequestedEvent;
@@ -266,6 +267,13 @@ final class EventListenerBindings {
 		$context->registerEventListener(
 			LearningMaterialRequestedEvent::class,
 			LearningMaterialRequestedListener::class
+		);
+		// Training company lookup (sources-sbb-training-company-lookup):
+		// learniq asks whether a company is a recognised leerbedrijf in the
+		// `sbb` source and reads the answer or the named refusal back.
+		$context->registerEventListener(
+			TrainingCompanyLookupRequestedEvent::class,
+			TrainingCompanyLookupRequestedListener::class
 		);
 	}//end registerRosterAndLaunchListeners()
 
