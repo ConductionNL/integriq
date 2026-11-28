@@ -43,7 +43,10 @@ use OCP\IRequest;
  * The server sends its shared secret in `X-Integriq-Gateway-Secret` and the
  * client's credential in `X-Integriq-Credential` (or, from a broker, as the
  * MQTT password), never in `Authorization`, which Nextcloud would read as a
- * login of its own.
+ * login of its own. A broker's topic check carries no password (the
+ * mosquitto-go-auth HTTP backend sends only `username`, `clientid`, `topic`
+ * and `acc`), so an MQTT client connects with its key as the username and the
+ * username is the last place the credential is read from.
  *
  * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
  */
@@ -97,6 +100,8 @@ class GatewayAuthorizeController extends Controller {
 	/**
 	 * What the server sent, from the body, the query or its headers.
 	 *
+	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 *
 	 * @return array{serverSecret: string, protocol: string, target: string, credential: string, clientAddress: string, connectionId: string}
 	 */
 	private function ask(): array {
@@ -104,7 +109,7 @@ class GatewayAuthorizeController extends Controller {
 			'serverSecret' => $this->header(name: 'X-Integriq-Gateway-Secret'),
 			'protocol' => $this->first(param: ['protocol'], header: 'X-Integriq-Protocol'),
 			'target' => $this->first(param: ['route', 'topic'], header: 'X-Original-URI'),
-			'credential' => $this->first(param: ['credential', 'password'], header: 'X-Integriq-Credential'),
+			'credential' => $this->first(param: ['credential', 'password', 'username'], header: 'X-Integriq-Credential'),
 			'clientAddress' => $this->first(param: ['clientAddress'], header: 'X-Real-IP', fallback: $this->request->getRemoteAddress()),
 			'connectionId' => $this->first(param: ['connectionId', 'clientid'], header: 'X-Request-ID'),
 		];

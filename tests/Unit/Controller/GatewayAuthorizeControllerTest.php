@@ -109,6 +109,27 @@ class GatewayAuthorizeControllerTest extends TestCase {
 		$this->assertSame(['allowed' => false, 'reason' => 'no_consumer'], $response->getData());
 	}
 
+	/**
+	 * The go-auth topic check carries no password: the key is read from the MQTT username.
+	 *
+	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 *
+	 * @return void
+	 */
+	public function testABrokerTopicCheckReadsTheKeyFromTheUsername(): void {
+		$asked = null;
+		$this->controller(
+			params: ['topic' => 'meldingen/1', 'username' => 'good-key', 'clientid' => 'mqtt-9', 'acc' => '2'],
+			headers: ['X-Integriq-Gateway-Secret' => 'server-secret', 'X-Integriq-Protocol' => 'mqtt'],
+			answer: ['status' => 200, 'reason' => 'allowed', 'consumer' => 'c-1', 'headers' => []],
+			asked: $asked
+		)->authorize();
+
+		$this->assertSame('mqtt', $asked['protocol']);
+		$this->assertSame('meldingen/1', $asked['target']);
+		$this->assertSame('good-key', $asked['credential']);
+	}
+
 	public function testTheRouteIsPublicWithoutCsrfBecauseAServerCallsIt(): void {
 		$method = new ReflectionMethod(GatewayAuthorizeController::class, 'authorize');
 

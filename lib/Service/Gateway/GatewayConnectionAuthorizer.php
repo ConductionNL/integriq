@@ -43,6 +43,12 @@ use Throwable;
  * answer past the server secret is one call log row with `protocol` and
  * `connectionId`. Any failure to read refuses: it never lets a caller through.
  *
+ * An MQTT broker asks twice: once when the client connects, with no topic,
+ * and once per topic it publishes or subscribes on. The connect check passes
+ * a consumer that some MQTT stream endpoint admits and counts the connection
+ * against that endpoint's limit; a topic check finds the endpoint whose filter
+ * covers the topic and counts nothing, because it is not a new connection.
+ *
  * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
  */
 class GatewayConnectionAuthorizer {
@@ -93,13 +99,20 @@ class GatewayConnectionAuthorizer {
 
 		$protocol = strtolower(trim((string)($ask['protocol'] ?? '')));
 		$target   = (string)($ask['target'] ?? '');
-		if (in_array($protocol, self::PROTOCOLS, true) === false || trim($target) === '') {
+		$connect  = self::isBrokerConnect(protocol: $protocol, target: $target);
+		if (in_array($protocol, self::PROTOCOLS, true) === false || (trim($target) === '' && $connect === false)) {
 			return self::answer(status: Http::STATUS_UNAUTHORIZED, reason: 'unknown_connection');
 		}
 
-		$endpoint = $this->records->streamEndpoint(protocol: $protocol, target: $target);
 		$consumer = $this->consumer(credential: (string)($ask['credential'] ?? ''));
-		$decision = $this->decide(endpoint: $endpoint, consumer: $consumer);
+		$endpoint = $this->endpointFor(protocol: $protocol, target: $target, consumer: $consumer);
+		// A broker's topic check is not a new connection, so no limit counts it.
+		$limit = null;
+		if (($protocol !== 'mqtt' || $connect === true) && $endpoint !== null) {
+			$limit = ($endpoint->getObject()['connectionRateLimit'] ?? null);
+		}
+
+		$decision = $this->decide(endpoint: $endpoint, consumer: $consumer, connectionLimit: $limit);
 
 		$this->records->log(ask: $ask + ['protocol' => $protocol], endpoint: $endpoint, consumer: $consumer, decision: $decision);
 
@@ -108,14 +121,68 @@ class GatewayConnectionAuthorizer {
 	}//end authorize()
 
 	/**
-	 * The answer for a known protocol and target.
+	 * Whether this is an MQTT broker's connect check: the protocol is MQTT and no topic is named.
 	 *
-	 * @param ObjectEntity|null $endpoint The stream endpoint covering the target.
+	 * @param string $protocol The protocol, lower case.
+	 * @param string $target   The route or topic the server sent.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 */
+	public static function isBrokerConnect(string $protocol, string $target): bool {
+		return $protocol === 'mqtt' && trim($target) === '';
+
+	}//end isBrokerConnect()
+
+	/**
+	 * The stream endpoint this ask is about.
+	 *
+	 * For a broker's connect check there is no topic yet, so it is the first
+	 * MQTT stream endpoint that admits the consumer (or, when none does, the
+	 * first one, so the refusal names the consumer, not a missing endpoint).
+	 *
+	 * @param string            $protocol The protocol, lower case.
+	 * @param string            $target   The route or topic.
 	 * @param ObjectEntity|null $consumer The consumer the credential named.
 	 *
-	 * @return array{status: int, reason: string, consumer: string|null, headers: array<string, string>}
+	 * @return ObjectEntity|null
+	 *
+	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
 	 */
-	private function decide(?ObjectEntity $endpoint, ?ObjectEntity $consumer): array {
+	private function endpointFor(string $protocol, string $target, ?ObjectEntity $consumer): ?ObjectEntity {
+		if (self::isBrokerConnect(protocol: $protocol, target: $target) === false) {
+			return $this->records->streamEndpoint(protocol: $protocol, target: $target);
+		}
+
+		if ($consumer === null) {
+			return null;
+		}
+
+		$endpoints = $this->records->streamEndpoints(protocol: $protocol);
+		$uuid      = $this->records->uuidOf(entity: $consumer);
+		foreach ($endpoints as $endpoint) {
+			if (self::consumerAllowed(endpointData: $endpoint->getObject(), consumerUuid: $uuid, consumerData: $consumer->getObject()) === true) {
+				return $endpoint;
+			}
+		}
+
+		return ($endpoints[0] ?? null);
+
+	}//end endpointFor()
+
+	/**
+	 * The answer for a known protocol and target.
+	 *
+	 * @param ObjectEntity|null $endpoint        The stream endpoint covering the target.
+	 * @param ObjectEntity|null $consumer        The consumer the credential named.
+	 * @param mixed             $connectionLimit The connection rate limit that counts this ask, or null when none does.
+	 *
+	 * @return array{status: int, reason: string, consumer: string|null, headers: array<string, string>}
+	 *
+	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 */
+	private function decide(?ObjectEntity $endpoint, ?ObjectEntity $consumer, mixed $connectionLimit): array {
 		if ($consumer === null) {
 			return self::answer(status: Http::STATUS_UNAUTHORIZED, reason: 'no_consumer');
 		}
@@ -130,11 +197,10 @@ class GatewayConnectionAuthorizer {
 			return self::answer(status: Http::STATUS_UNAUTHORIZED, reason: 'consumer_not_allowed');
 		}
 
-		$limit = ($endpointData['connectionRateLimit'] ?? null);
-		if (is_array($limit) === true && $limit !== []) {
+		if (is_array($connectionLimit) === true && $connectionLimit !== []) {
 			$rate = $this->rateLimits->enforce(
 				consumerKey: 'stream:' . $this->records->uuidOf(entity: $endpoint) . ':consumer:' . $uuid,
-				rateLimit: $limit,
+				rateLimit: $connectionLimit,
 				quota: null
 			);
 			if ($rate->allowed === false) {

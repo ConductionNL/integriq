@@ -259,6 +259,77 @@ class GatewayConnectionAuthorizerTest extends TestCase {
 		$this->assertSame('mqtt', $this->logged[0]['protocol']);
 	}
 
+	/**
+	 * A broker's connect check names no topic: the consumer passes on an MQTT endpoint that admits it.
+	 *
+	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 *
+	 * @return void
+	 */
+	public function testABrokerConnectWithoutATopicIsAllowedAndCountsTheConnection(): void {
+		$answer = $this->authorizer(endpoint: ['streamProtocol' => 'mqtt', 'streamRoute' => 'meldingen/#'])
+			->authorize(ask: self::ask(['protocol' => 'mqtt', 'target' => '']));
+
+		$this->assertSame(200, $answer['status']);
+		$this->assertSame('c-1', $answer['consumer']);
+		$this->assertSame('ep-1', $this->logged[0]['endpoint']);
+		$this->assertSame(['stream:ep-1:consumer:c-1'], $this->limited);
+	}
+
+	/**
+	 * A topic check is not a new connection, so the connection limit does not count it.
+	 *
+	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 *
+	 * @return void
+	 */
+	public function testABrokerTopicCheckDoesNotCountAgainstTheConnectionLimit(): void {
+		$answer = $this->authorizer(endpoint: ['streamProtocol' => 'mqtt', 'streamRoute' => 'meldingen/#'], rateAllowed: false)
+			->authorize(ask: self::ask(['protocol' => 'mqtt', 'target' => 'meldingen/7']));
+
+		$this->assertSame(200, $answer['status']);
+		$this->assertSame([], $this->limited);
+	}
+
+	/**
+	 * A broker connect without a key, or by a consumer no MQTT endpoint admits, is refused.
+	 *
+	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 *
+	 * @return void
+	 */
+	public function testABrokerConnectWithoutAKeyOrOutsideEveryEndpointIsRefused(): void {
+		$mqtt = ['streamProtocol' => 'mqtt', 'streamRoute' => 'meldingen/#'];
+
+		$noKey = $this->authorizer(endpoint: $mqtt)->authorize(ask: self::ask(['protocol' => 'mqtt', 'target' => '', 'credential' => '']));
+		$this->assertSame(401, $noKey['status']);
+		$this->assertSame('no_consumer', $noKey['reason']);
+
+		$outside = $this->authorizer(endpoint: $mqtt + ['allowedConsumers' => ['someone-else']])
+			->authorize(ask: self::ask(['protocol' => 'mqtt', 'target' => '']));
+		$this->assertSame(401, $outside['status']);
+		$this->assertSame('consumer_not_allowed', $outside['reason']);
+
+		$websocket = $this->authorizer()->authorize(ask: self::ask(['target' => '']));
+		$this->assertSame('unknown_connection', $websocket['reason']);
+	}
+
+	/**
+	 * No MQTT endpoint at all leaves a broker connect without an endpoint.
+	 *
+	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 *
+	 * @return void
+	 */
+	public function testABrokerConnectWithNoMqttEndpointIsRefused(): void {
+		$answer = $this->authorizer()->authorize(ask: self::ask(['protocol' => 'mqtt', 'target' => '']));
+
+		$this->assertSame(401, $answer['status']);
+		$this->assertSame('no_stream_endpoint', $answer['reason']);
+		$this->assertTrue(GatewayConnectionAuthorizer::isBrokerConnect(protocol: 'mqtt', target: ' '));
+		$this->assertFalse(GatewayConnectionAuthorizer::isBrokerConnect(protocol: 'websocket', target: ''));
+	}
+
 	public function testTheAllowListAndScopesAreReadTogether(): void {
 		$this->assertTrue(GatewayConnectionAuthorizer::consumerAllowed(endpointData: [], consumerUuid: 'c-1', consumerData: []));
 		$this->assertTrue(GatewayConnectionAuthorizer::consumerAllowed(endpointData: ['allowedConsumers' => ['c-1'], 'requiredScopes' => ['a']], consumerUuid: 'c-1', consumerData: ['scopes' => ['a', 'b']]));
