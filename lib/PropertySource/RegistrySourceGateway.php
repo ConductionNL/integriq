@@ -69,10 +69,16 @@ class RegistrySourceGateway {
 	 */
 	public function read(string $providerId, string $sourceSlug, string $endpoint, array $query = [], ?array $json = null): array {
 		$source = $this->source(providerId: $providerId, sourceSlug: $sourceSlug);
+		$read = new RegistryRead(providerId: $providerId, sourceSlug: $sourceSlug);
+		$mocked = $this->mockedAnswer(read: $read, source: $source);
+		if ($mocked !== null) {
+			return $mocked;
+		}
+
 		$question = $this->question(query: $query, json: $json);
 
 		return $this->answer(
-			read: new RegistryRead(providerId: $providerId, sourceSlug: $sourceSlug),
+			read: $read,
 			call: fn (): ObjectEntity => $this->callService->call(
 				source: $source,
 				endpoint: $endpoint,
@@ -107,10 +113,16 @@ class RegistrySourceGateway {
 	 */
 	public function readWithoutBodies(string $providerId, string $sourceSlug, string $endpoint, array $query = [], ?array $json = null): array {
 		$source = $this->source(providerId: $providerId, sourceSlug: $sourceSlug);
+		$read = new RegistryRead(providerId: $providerId, sourceSlug: $sourceSlug);
+		$mocked = $this->mockedAnswer(read: $read, source: $source);
+		if ($mocked !== null) {
+			return $mocked;
+		}
+
 		$question = $this->question(query: $query, json: $json);
 
 		return $this->answer(
-			read: new RegistryRead(providerId: $providerId, sourceSlug: $sourceSlug),
+			read: $read,
 			call: fn (): ObjectEntity => $this->callService->call(
 				source: $source,
 				endpoint: $endpoint,
@@ -172,6 +184,37 @@ class RegistrySourceGateway {
 
 		return $this->decodedBody(read: $read, data: $data);
 	}//end answer()
+
+	/**
+	 * The shipped answer of a source in mock mode, or null when the source is live.
+	 *
+	 * A seeded source such as `brp-haalcentraal` ships with
+	 * `configuration.mock: true` and a `configuration.mockResponse`, so a
+	 * binding works without credentials. Such a source is not called: no
+	 * token is fetched, nothing leaves the instance and no call log is
+	 * written. The read is logged by outcome only, never by content.
+	 *
+	 * @param RegistryRead $read   The asking provider and the source.
+	 * @param ObjectEntity $source The configured source.
+	 *
+	 * @return array<string,mixed>|null The decoded mock answer, or null for a live source.
+	 *
+	 * @throws SourceUnreachableException When the source is in mock mode without a readable answer.
+	 *
+	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 */
+	private function mockedAnswer(RegistryRead $read, ObjectEntity $source): ?array {
+		$configuration = ($source->getObject()['configuration'] ?? []);
+		if (is_array($configuration) === false
+			|| filter_var(($configuration['mock'] ?? false), FILTER_VALIDATE_BOOLEAN) === false
+		) {
+			return null;
+		}
+
+		$this->logger->info('property-source.gateway.mock', ['provider' => $read->providerId, 'source' => $read->sourceSlug]);
+
+		return $this->decodedBody(read: $read, data: ['response' => ['body' => ($configuration['mockResponse'] ?? null)]]);
+	}//end mockedAnswer()
 
 	/**
 	 * Make the call; a transport failure is logged and becomes an unreachable source.

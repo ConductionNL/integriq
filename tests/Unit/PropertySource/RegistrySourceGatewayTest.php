@@ -71,6 +71,49 @@ class RegistrySourceGatewayTest extends TestCase {
 	}//end gateway()
 
 	/**
+	 * A source in mock mode answers its shipped mockResponse on both reads,
+	 * and the call engine is never asked (no token, no call log).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 */
+	public function testASourceInMockModeAnswersItsShippedResponseWithoutACall(): void {
+		foreach ([['personen' => [['burgerservicenummer' => '999990019']]], '{"personen":[{"burgerservicenummer":"999990019"}]}'] as $shipped) {
+			$source = new ObjectEntity();
+			$source->setObject(['configuration' => ['mock' => true, 'mockResponse' => $shipped]]);
+			$store = $this->createMock(ConnectionStore::class);
+			$store->method('findSourceBySlug')->willReturn($source);
+			$calls = $this->createMock(CallService::class);
+			$calls->expects($this->never())->method('call');
+			$gateway = new RegistrySourceGateway($store, $calls, $this->createMock(LoggerInterface::class));
+
+			$expected = ['personen' => [['burgerservicenummer' => '999990019']]];
+			$this->assertSame($expected, $gateway->readWithoutBodies('brp', 'brp-haalcentraal', '/personen', [], ['type' => 'x']));
+			$this->assertSame($expected, $gateway->read('brp', 'brp-haalcentraal', '/personen', [], ['type' => 'x']));
+		}
+	}//end testASourceInMockModeAnswersItsShippedResponseWithoutACall()
+
+	/**
+	 * A source in mock mode without a readable mockResponse is unreachable, not empty.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 */
+	public function testASourceInMockModeWithoutAnAnswerIsUnreachable(): void {
+		$source = new ObjectEntity();
+		$source->setObject(['configuration' => ['mock' => 'true']]);
+		$store = $this->createMock(ConnectionStore::class);
+		$store->method('findSourceBySlug')->willReturn($source);
+		$calls = $this->createMock(CallService::class);
+		$calls->expects($this->never())->method('call');
+
+		$this->expectException(\OCA\Integriq\PropertySource\Exception\SourceUnreachableException::class);
+		(new RegistrySourceGateway($store, $calls, $this->createMock(LoggerInterface::class)))->readWithoutBodies('brp', 'brp-haalcentraal', '/personen');
+	}//end testASourceInMockModeWithoutAnAnswerIsUnreachable()
+
+	/**
 	 * Without a body the question is a GET with its query.
 	 *
 	 * @return void
