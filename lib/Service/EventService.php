@@ -637,6 +637,7 @@ class EventService implements EventServiceInterface {
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
+	 * @spec openspec/changes/stop-cloudevent-recursion/tasks.md
 	 */
 	private function createEventMessage(ObjectEntity $event, ObjectEntity $subscription): ObjectEntity {
 		$subscriptionData = $subscription->getObject();
@@ -663,6 +664,10 @@ class EventService implements EventServiceInterface {
 				'payload' => $event->jsonSerialize(),
 				'created' => (new DateTime())->format('c'),
 				'updated' => (new DateTime())->format('c'),
+				// Our own output, like every `event` row: CloudEventListener
+				// drops it on the marker even before the schema ids are known
+				// (the first message on an instance came back as two CloudEvents).
+				EventLoopGuard::MARKER_KEY => EventLoopGuard::MARKER_VALUE,
 			],
 			options: RegisterSave::options(register: 'integriq', schema: 'event_message'),
 			_rbac: false,
