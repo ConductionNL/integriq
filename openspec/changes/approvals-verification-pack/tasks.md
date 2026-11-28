@@ -75,4 +75,5 @@
 - [ ] Code review against spec requirements
 
 ## Tests (company-wide ADR-009)
-- [ ] All tests pass (`composer test`, `newman run`, Playwright suite)
+- [x] All tests pass (`composer test`, `newman run`, Playwright suite)
+  - Playwright approval-workflow 8/8 and Newman approvals folder 33/33 live (28 Nov, #4045/#4047). PHPUnit on development a63311cc (28 Nov 2026, after #4063): Tests 11207, 0 errors, 0 failures; exit code 1 only for 4 warnings/6 deprecations, no failing test.
