@@ -160,6 +160,20 @@ foreach (['RegisterSlugResolution', 'RegisterSlugResolverInterface'] as $contrac
 	}
 }
 
+// An integration run that names a Nextcloud server checkout gets that server's
+// real doctrine/dbal instead of the stubs below. The stubs carry only what the
+// unit tests touch, so a test that opens a real database connection (the
+// database adapter's live test) fails inside DBAL on a missing constant.
+// Only the Doctrine namespaces are mapped, not the server's whole 3rdparty.
+$ncRoot = getenv('INTEGRIQ_NC_ROOT');
+if ($autoloader instanceof \Composer\Autoload\ClassLoader
+	&& is_string($ncRoot) === true
+	&& is_dir($ncRoot . '/3rdparty/doctrine/dbal/src') === true
+) {
+	$autoloader->addPsr4('Doctrine\\DBAL\\', $ncRoot . '/3rdparty/doctrine/dbal/src/', true);
+	$autoloader->addPsr4('Doctrine\\Common\\', $ncRoot . '/3rdparty/doctrine/event-manager/src/', true);
+}
+
 // Register test stubs for Doctrine\DBAL\* (referenced at parse-time by OCP
 // QueryBuilder interfaces) and OCA\OpenRegister\* (peer app not in vendor).
 // Stubs are guarded by class_exists() so they never clobber a real class when
