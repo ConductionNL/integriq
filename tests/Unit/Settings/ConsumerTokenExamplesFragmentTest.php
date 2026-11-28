@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
  * neither. InitializeRegister imports every register.d fragment's
  * components.objects, so the examples live in a fragment.
  *
- * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-6-seed-data-and-documentation
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-6-seed-data-and-documentation
  */
 class ConsumerTokenExamplesFragmentTest extends TestCase {
 	/**

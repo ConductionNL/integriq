@@ -615,7 +615,7 @@ export default {
 		 * the rule saves at once.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+		 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
 		 */
 		async onSave() {
 			if (!this.draft || this.saving || this.checkingLockout || this.missingFlow) return
@@ -643,7 +643,7 @@ export default {
 		 *
 		 * @param {{read: Array<string>, write: Array<string>}} added The added scopes.
 		 * @return {Promise<{consumers: Array<object>, fromCallLog: boolean}|null>} The lockout.
-		 * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+		 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
 		 */
 		async findLockout(added) {
 			try {
@@ -673,7 +673,7 @@ export default {
 		 * @param {string} schema The schema slug.
 		 * @param {object} filters Property filters.
 		 * @return {Promise<Array<object>>} The objects.
-		 * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+		 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
 		 */
 		async listObjects(schema, filters) {
 			const res = await axios.get(generateUrl(`${OBJECTS_URL}/${schema}`), {
@@ -688,7 +688,7 @@ export default {
 		 * Close the lockout dialog without saving.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+		 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
 		 */
 		cancelLockout() {
 			this.lockout = null
@@ -698,7 +698,7 @@ export default {
 		 * Save although the listed consumers lose access.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+		 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
 		 */
 		async confirmLockout() {
 			this.lockout = null

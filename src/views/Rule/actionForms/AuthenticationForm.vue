@@ -198,12 +198,12 @@ export default {
 			return ALLOW_LIST_TYPES.includes(this.value.type)
 		},
 
-		/** @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005 */
+		/** @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005 */
 		readScopes() {
 			return scopesFor(this.value.requiredScopes, 'read')
 		},
 
-		/** @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005 */
+		/** @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005 */
 		writeScopes() {
 			return scopesFor(this.value.requiredScopes, 'write')
 		},
@@ -270,7 +270,7 @@ export default {
 		 *
 		 * @param {'read'|'write'} kind The list that changed.
 		 * @param {string} text Its comma-separated scopes.
-		 * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+		 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
 		 */
 		setScopes(kind, text) {
 			this.patch('requiredScopes', withScopes(this.value.requiredScopes, kind, this.toArray(text)))

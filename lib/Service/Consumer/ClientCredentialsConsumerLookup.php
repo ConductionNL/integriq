@@ -30,7 +30,7 @@ use OCA\OpenRegister\Service\ObjectService;
 /**
  * Finds a client credentials consumer by id.
  *
- * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
  */
 class ClientCredentialsConsumerLookup {
 
@@ -51,7 +51,7 @@ class ClientCredentialsConsumerLookup {
 	 *
 	 * @return ObjectEntity|null The consumer, or null when the subject names no client credentials consumer.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	public function find(mixed $subject): ?ObjectEntity {
 		if (is_string($subject) === false || $subject === '') {

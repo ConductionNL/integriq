@@ -68,7 +68,7 @@ final class IntegriqResolvedConsumer {
 	 *
 	 * @return ResolvedConsumer
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	public function ownToken(array $who, string $publicPem, mixed $record): ResolvedConsumer {
 		return $this->fromRecord(

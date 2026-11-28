@@ -11,7 +11,7 @@
  * (`ConsumerScopeCheck::requiredFor()`). The editor writes the map, one entry
  * per method, so both lists keep their meaning however the rule was stored.
  *
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 
 /** The methods that read. */
@@ -25,7 +25,7 @@ export const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE']
  *
  * @param {Array<unknown>|unknown} list The stored list.
  * @return {Array<string>} The scopes.
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 function clean(list) {
 	if (!Array.isArray(list)) return []
@@ -38,7 +38,7 @@ function clean(list) {
  * @param {Array<string>|object|undefined} required The stored value.
  * @param {'read'|'write'} kind Reading or writing.
  * @return {Array<string>} The scopes.
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 export function scopesFor(required, kind) {
 	if (Array.isArray(required)) return clean(required)
@@ -55,7 +55,7 @@ export function scopesFor(required, kind) {
  * @param {'read'|'write'} kind The list that changed.
  * @param {Array<string>} scopes Its new scopes.
  * @return {object|Array} The method map, or [] when neither list asks for anything.
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 export function withScopes(required, kind, scopes) {
 	const read = kind === 'read' ? clean(scopes) : scopesFor(required, 'read')

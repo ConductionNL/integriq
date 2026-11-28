@@ -17,7 +17,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-2
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -48,7 +48,7 @@ use Throwable;
  * only the RSA algorithms OpenRegister verifies are accepted, and the key's
  * own `alg`, when it names one, must equal the token header's.
  *
- * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-2
  */
 class ConsumerKeySourceResolver {
 
@@ -115,7 +115,7 @@ class ConsumerKeySourceResolver {
 	 * @param CallService     $callService  The outbound call machinery.
 	 * @param LoggerInterface $logger       The logger.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-2
 	 */
 	public function __construct(
 		ICacheFactory $cacheFactory,
@@ -143,7 +143,7 @@ class ConsumerKeySourceResolver {
 	 *
 	 * @return string The key source, lower case.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-2
 	 */
 	public static function keySourceOf(array $configuration): string {
 		$keySource = ($configuration['keySource'] ?? '');
@@ -161,7 +161,7 @@ class ConsumerKeySourceResolver {
 	 *
 	 * @return string|null The configured issuer, without a trailing slash.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-2
 	 */
 	public static function configuredIssuerOf(array $configuration): ?string {
 		$field = self::issuerFieldOf(keySource: self::keySourceOf(configuration: $configuration));
@@ -209,8 +209,8 @@ class ConsumerKeySourceResolver {
 	 *
 	 * @throws AuthenticationException When the token cannot be verified against the key source.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-consumer-token-is-checked-against-its-issuers-jwks-req-tokv-001
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-consumer-can-accept-tokens-from-an-outside-openid-connect-provider-req-tokv-002
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-consumer-token-is-checked-against-its-issuers-jwks-req-tokv-001
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-consumer-can-accept-tokens-from-an-outside-openid-connect-provider-req-tokv-002
 	 */
 	public function configurationFor(string $consumerUuid, array $configuration, array $header, array $payload): array {
 		$keySource = self::keySourceOf(configuration: $configuration);

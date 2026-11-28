@@ -5,7 +5,7 @@
  * The rule editor's read and write scope lists map onto the `requiredScopes`
  * EndpointService reads (access-oauth-and-token-validation, REQ-TOKV-005).
  *
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 import { describe, expect, it } from 'vitest'
 import { scopesFor, withScopes } from '../../src/views/Rule/actionForms/requiredScopes.js'
