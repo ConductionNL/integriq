@@ -2955,6 +2955,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * remembered only after that processing and its writes completed, so a run
 	 * that stops in between reads the same files again next time. A pickup sees
 	 * only new files, so it never deletes objects that are not in this run.
+	 * A file none of whose rows was written stays on the server, unremembered,
+	 * so the next run retries it once the cause is fixed.
 	 *
 	 * @param ExternSyncRun $run The run.
 	 *
@@ -2996,6 +2998,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$run->result['files'] = $collected['pickup'];
 		if ($run->isTest === false) {
+			$collected['pickup']['objectFailed'] = $run->objectFailed;
+
 			$summary = $pickup->complete(synchronization: $run->synchronization, source: $source, pickup: $collected['pickup']);
 			$run->result['files'] = $summary['files'];
 		}
@@ -3466,6 +3470,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
+	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	private function processExternObject(ExternSyncRun $run, mixed $object, ?array $contractIndex, int $processed): void {
 		$this->tickRunProgress(run: $run, processed: $processed);
@@ -3475,6 +3480,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$objectStartTime = microtime(true);
+		$invalidBefore   = (int)($run->result['objects']['invalid'] ?? 0);
 		try {
 			$processResult = $this->processSynchronizationObject(
 				request: new SourceItemRequest(
@@ -3491,12 +3497,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			);
 		} catch (\Throwable $itemException) {
 			$this->recordExternItemFailure(run: $run, object: $object, exception: $itemException);
-			$run->objectTimes[] = round((microtime(true) - $objectStartTime) * 1000, 2);
+			$run->objectTimes[]  = round((microtime(true) - $objectStartTime) * 1000, 2);
+			$run->objectFailed[] = true;
 			return;
 		}
 
 		$run->objectTimes[] = round((microtime(true) - $objectStartTime) * 1000, 2);
 		$this->recordExternItemResult(run: $run, processResult: $processResult);
+		$run->objectFailed[] = ((int)($run->result['objects']['invalid'] ?? 0) > $invalidBefore);
 	}//end processExternObject()
 
 	/**

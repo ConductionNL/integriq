@@ -38,6 +38,13 @@ final class MappingRecordStore implements PickedFileStore {
 	private array $records = [];
 
 	/**
+	 * How many records each file gave, by file name, in pickup order.
+	 *
+	 * @var array<string, int>
+	 */
+	private array $recordCounts = [];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param array<string, mixed> $config The synchronization's sourceConfig (format and delimiter).
@@ -75,6 +82,8 @@ final class MappingRecordStore implements PickedFileStore {
 			$this->records[] = $record;
 		}
 
+		$this->recordCounts[$name] = count($records);
+
 		return 'mapping:' . $name . ' (' . count($records) . ' records)';
 	}//end store()
 
@@ -88,4 +97,15 @@ final class MappingRecordStore implements PickedFileStore {
 	public function records(): array {
 		return $this->records;
 	}//end records()
+
+	/**
+	 * How many records each stored file gave, by file name, in the order of records().
+	 *
+	 * @return array<string, int>
+	 *
+	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 */
+	public function recordCounts(): array {
+		return $this->recordCounts;
+	}//end recordCounts()
 }//end class

@@ -55,6 +55,11 @@ Kind: code. Size M. Row `integriq:src-sftp`.
   fetched objects (approval gate included, no deletion pass) and only then
   `FilePickupSynchronization::complete()` archives and remembers the files.
   The editor offers the target, the file format and the CSV delimiter.
+  A file none of whose records was written (every record failed in the run)
+  is not archived or remembered: `complete()` reports it as failed and it
+  stays on the server for the next run (coordinator decision, 28 Nov 2026,
+  option (a)). Tested by `FilePickupMappingTargetTest` and
+  `SynchronizationFilePickupTest::testAMappingPickupLeavesAFileWhoseRecordsAllFailedOnTheServer`.
 - **left**: the PHPUnit run against an SFTP container needs the dev compose.
 
 ### Task 4: Source page, seed and documentation

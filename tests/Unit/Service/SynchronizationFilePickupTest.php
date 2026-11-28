@@ -34,6 +34,7 @@ use OCA\Integriq\Service\SynchronizationRunLog;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\Files\IRootFolder;
 use OCP\IAppConfig;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -79,7 +80,15 @@ class SynchronizationFilePickupTest extends TestCase {
 		$source->setOrganisation('org-a');
 
 		$orObjectService = ObjectServiceMockBuilder::make($this);
-		$orObjectService->method('find')->willReturn($source);
+		$orObjectService->method('find')->willReturnCallback(
+			static function (string $id) use ($source): ObjectEntity {
+				if ($id === 'missing-mapping') {
+					throw new DoesNotExistException('Mapping missing-mapping does not exist');
+				}
+
+				return $source;
+			}
+		);
 
 		$this->client = $this->createMock(originalClassName: RemoteFileClient::class);
 		$this->client->method('listFiles')->willReturn(
@@ -231,6 +240,51 @@ class SynchronizationFilePickupTest extends TestCase {
 		$this->assertSame(3, $log['result']['timing']['stages']['file_pickup']['objects_fetched']);
 
 	}//end testAMappingPickupTestRunProcessesTheRecordsAndLeavesTheFiles()
+
+	/**
+	 * A mapping pickup leaves a file on the server when none of its records was written, and archives the others.
+	 *
+	 * Every record here fails (its mapping does not exist), so no file is moved and none is remembered.
+	 *
+	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 *
+	 * @return void
+	 */
+	public function testAMappingPickupLeavesAFileWhoseRecordsAllFailedOnTheServer(): void {
+		$service = $this->service();
+		$this->client->method('fetch')->willReturnCallback(
+			static function (array $source, string $path, $target): void {
+				$content = "id,titel\n3,Derde\n";
+				if ($path === 'besluiten-1.csv') {
+					$content = "id,titel\n1,Eerste\n2,Tweede\n";
+				}
+
+				fwrite($target, $content);
+			}
+		);
+		$this->client->expects($this->never())->method('move');
+
+		$synchronization = $this->synchronization();
+		$synchronization['sourceConfig'] = [
+			'pattern'       => 'besluiten-*.csv',
+			'after'         => 'move',
+			'archivePath'   => 'processed',
+			'target'        => 'mapping',
+			'stableSeconds' => 0,
+		];
+		$synchronization['sourceTargetMapping'] = 'missing-mapping';
+
+		$log = $service->synchronize(synchronization: $synchronization);
+
+		$this->assertSame(expected: 3, actual: $log['result']['objects']['invalid'], message: 'every record failed');
+		$this->assertSame(expected: [], actual: $log['result']['files']['picked']);
+		$this->assertSame(expected: ['besluiten-1.csv', 'besluiten-2.csv'], actual: array_column($log['result']['files']['failed'], 'name'));
+		$this->assertStringContainsString(
+			needle: 'left on the server for the next run',
+			haystack: $log['result']['files']['failed'][0]['reason']
+		);
+
+	}//end testAMappingPickupLeavesAFileWhoseRecordsAllFailedOnTheServer()
 
 	/**
 	 * A mapping pickup whose configuration cannot run stops with its reason before anything is fetched.

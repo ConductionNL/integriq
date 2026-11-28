@@ -173,7 +173,8 @@ class FilePickupSynchronization {
 	 * @param array        $source          The source it reads.
 	 * @param integer|null $now             The current time, for the stability window; null for now.
 	 *
-	 * @return array{objects: list<array<string, mixed>>, pickup: array<string, mixed>}
+	 * @return array{objects: list<array<string, mixed>>, pickup: array<string, mixed>} The `pickup` carries
+	 *         `records`, how many of `objects` each file gave, in order.
 	 *
 	 * @throws RemoteFileException When the synchronization or its configuration cannot be run.
 	 *
@@ -188,6 +189,8 @@ class FilePickupSynchronization {
 
 		$result = $this->pickup->fetch(source: $source, config: $config, store: $store, seen: $seen, now: $now);
 
+		$result['records'] = $store->recordCounts();
+
 		return ['objects' => $store->records(), 'pickup' => $result];
 
 	}//end collect()
@@ -195,9 +198,15 @@ class FilePickupSynchronization {
 	/**
 	 * Archive and remember the files collect() read, once their records went through the mapping.
 	 *
+	 * A file that gave records of which none was written (every one failed) is
+	 * neither archived nor remembered: it is reported as failed and stays on the
+	 * server, so the next run retries it once the cause is fixed. A file with at
+	 * least one written record is archived as before.
+	 *
 	 * @param array                $synchronization The synchronization, with `id`.
 	 * @param array                $source          The source it reads.
-	 * @param array<string, mixed> $pickup          The `pickup` collect() returned.
+	 * @param array<string, mixed> $pickup          The `pickup` collect() returned; its optional `objectFailed`
+	 *                                              says per collected object, in order, whether it failed.
 	 * @param integer|null         $now             The current time; null for now.
 	 *
 	 * @return array{found: int, created: int, updated: int, skipped: int, invalid: int, files: array<string, list<array<string, mixed>>>}
@@ -209,6 +218,7 @@ class FilePickupSynchronization {
 	public function complete(array $synchronization, array $source, array $pickup, ?int $now=null): array {
 		[$synchronizationId, $config] = $this->configOf(synchronization: $synchronization, target: 'mapping');
 
+		$pickup = self::holdBackUnwritten(pickup: $pickup);
 		$pickup['picked'] = $this->pickup->archivePicked(source: $source, config: $config, picked: ($pickup['picked'] ?? []));
 
 		return $this->recordPicked(
@@ -219,6 +229,56 @@ class FilePickupSynchronization {
 		);
 
 	}//end complete()
+
+	/**
+	 * Move each picked file none of whose records was written from `picked` to `failed`.
+	 *
+	 * @param array<string, mixed> $pickup The `pickup` collect() returned, with `records` and `objectFailed`.
+	 *
+	 * @return array<string, mixed> The pickup, with those files failed and left on the server.
+	 *
+	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 */
+	private static function holdBackUnwritten(array $pickup): array {
+		$counts       = ($pickup['records'] ?? []);
+		$objectFailed = ($pickup['objectFailed'] ?? []);
+		unset($pickup['objectFailed']);
+		if (is_array($objectFailed) === false || $objectFailed === [] || is_array($counts) === false) {
+			return $pickup;
+		}
+
+		$objectFailed = array_values($objectFailed);
+
+		$failedByFile = [];
+		$offset       = 0;
+		foreach ($counts as $name => $count) {
+			$rows   = array_slice($objectFailed, $offset, (int)$count);
+			$offset = ($offset + (int)$count);
+			// A file with no records has nothing that could fail; it is archived as before.
+			if ($rows !== [] && count($rows) === (int)$count && in_array(false, $rows, true) === false) {
+				$failedByFile[(string)$name] = (int)$count;
+			}
+		}
+
+		$picked = [];
+		foreach (($pickup['picked'] ?? []) as $entry) {
+			$name = (string)($entry['name'] ?? '');
+			if (isset($failedByFile[$name]) === false) {
+				$picked[] = $entry;
+				continue;
+			}
+
+			$pickup['failed'][] = [
+				'name'   => $name,
+				'reason' => 'none of its ' . $failedByFile[$name] . ' records was written; left on the server for the next run',
+			];
+		}
+
+		$pickup['picked'] = $picked;
+
+		return $pickup;
+
+	}//end holdBackUnwritten()
 
 	/**
 	 * The synchronization's id and pickup configuration, checked.

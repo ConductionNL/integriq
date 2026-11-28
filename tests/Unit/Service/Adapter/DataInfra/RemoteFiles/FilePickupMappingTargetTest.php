@@ -266,4 +266,78 @@ final class FilePickupMappingTargetTest extends TestCase {
 
 		$this->assertSame(['delete failed: permission denied', 'kept'], array_column($picked, 'after'));
 	}//end testArchivePickedOnlyArchivesPendingEntries()
+	/**
+	 * A file every record of which failed stays on the server and is read again; a file with one written record is archived.
+	 *
+	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 *
+	 * @return void
+	 */
+	public function testAFileNoneOfWhoseRecordsWasWrittenStaysOnTheServer(): void {
+		$runner    = $this->runner();
+		$collected = $runner->collect(synchronization: $this->synchronization, source: [], now: self::NOW);
+		$this->assertSame(expected: ['besluiten-1.csv' => 2, 'besluiten-2.csv' => 1], actual: $collected['pickup']['records']);
+
+		$this->events = [];
+		$pickup       = $collected['pickup'] + ['objectFailed' => [true, true, false]];
+		$summary      = $runner->complete(synchronization: $this->synchronization, source: [], pickup: $pickup, now: self::NOW);
+
+		$this->assertSame(
+			expected: [
+				'move in/besluiten-2.csv processed/besluiten-2.csv',
+				'contract besluiten-2.csv -> mapping:besluiten-2.csv (1 records)',
+			],
+			actual: $this->events,
+			message: 'the file whose two records both failed is neither moved nor remembered'
+		);
+		$this->assertSame(
+			expected: ['found' => 3, 'created' => 1, 'updated' => 0, 'skipped' => 0, 'invalid' => 2],
+			actual: array_diff_key($summary, ['files' => true])
+		);
+		$this->assertSame(expected: ['besluiten-2.csv'], actual: array_column($summary['files']['picked'], 'name'));
+		$this->assertSame(expected: ['besluiten-3.csv', 'besluiten-1.csv'], actual: array_column($summary['files']['failed'], 'name'));
+		$this->assertSame(
+			expected: 'none of its 2 records was written; left on the server for the next run',
+			actual: $summary['files']['failed'][1]['reason']
+		);
+
+		$this->events = [];
+		$second       = $runner->collect(synchronization: $this->synchronization, source: [], now: self::NOW);
+		$this->assertSame(
+			expected: [['id' => '1', 'titel' => 'Eerste'], ['id' => '2', 'titel' => 'Tweede']],
+			actual: $second['objects'],
+			message: 'the next run retries it'
+		);
+		$this->assertSame(expected: ['fetch in/besluiten-1.csv', 'fetch in/besluiten-3.csv'], actual: $this->events);
+	}//end testAFileNoneOfWhoseRecordsWasWrittenStaysOnTheServer()
+
+	/**
+	 * One written record is enough to archive a file; incomplete outcomes archive as before.
+	 *
+	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 *
+	 * @return void
+	 */
+	public function testAFileWithOneWrittenRecordIsArchived(): void {
+		$runner    = $this->runner();
+		$collected = $runner->collect(synchronization: $this->synchronization, source: [], now: self::NOW);
+
+		$this->events = [];
+		$pickup       = $collected['pickup'] + ['objectFailed' => [true, false, true]];
+		$summary      = $runner->complete(synchronization: $this->synchronization, source: [], pickup: $pickup, now: self::NOW);
+
+		$this->assertSame(
+			expected: ['besluiten-1.csv'],
+			actual: array_column($summary['files']['picked'], 'name'),
+			message: 'one of its two records was written'
+		);
+		$this->assertSame(expected: ['besluiten-3.csv', 'besluiten-2.csv'], actual: array_column($summary['files']['failed'], 'name'));
+
+		// Fewer outcomes than records: nothing is held back on a guess.
+		$this->stored = [];
+		$fresh        = $this->runner()->collect(synchronization: $this->synchronization, source: [], now: self::NOW);
+		$pickup       = $fresh['pickup'] + ['objectFailed' => [true]];
+		$partial      = $this->runner()->complete(synchronization: $this->synchronization, source: [], pickup: $pickup, now: self::NOW);
+		$this->assertSame(expected: ['besluiten-1.csv', 'besluiten-2.csv'], actual: array_column($partial['files']['picked'], 'name'));
+	}//end testAFileWithOneWrittenRecordIsArchived()
 }//end class
