@@ -106,11 +106,13 @@ class GatewayConnectionAuthorizer {
 
 		$consumer = $this->consumer(credential: (string)($ask['credential'] ?? ''));
 		$endpoint = $this->endpointFor(protocol: $protocol, target: $target, consumer: $consumer);
-		$decision = $this->decide(
-			endpoint: $endpoint,
-			consumer: $consumer,
-			opensConnection: ($protocol !== 'mqtt' || $connect === true)
-		);
+		// A broker's topic check is not a new connection, so no limit counts it.
+		$limit = null;
+		if (($protocol !== 'mqtt' || $connect === true) && $endpoint !== null) {
+			$limit = ($endpoint->getObject()['connectionRateLimit'] ?? null);
+		}
+
+		$decision = $this->decide(endpoint: $endpoint, consumer: $consumer, connectionLimit: $limit);
 
 		$this->records->log(ask: $ask + ['protocol' => $protocol], endpoint: $endpoint, consumer: $consumer, decision: $decision);
 
@@ -174,13 +176,13 @@ class GatewayConnectionAuthorizer {
 	 *
 	 * @param ObjectEntity|null $endpoint        The stream endpoint covering the target.
 	 * @param ObjectEntity|null $consumer        The consumer the credential named.
-	 * @param bool              $opensConnection Whether the ask opens a connection, so the connection limit counts it.
+	 * @param mixed             $connectionLimit The connection rate limit that counts this ask, or null when none does.
 	 *
 	 * @return array{status: int, reason: string, consumer: string|null, headers: array<string, string>}
 	 *
 	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
 	 */
-	private function decide(?ObjectEntity $endpoint, ?ObjectEntity $consumer, bool $opensConnection=true): array {
+	private function decide(?ObjectEntity $endpoint, ?ObjectEntity $consumer, mixed $connectionLimit): array {
 		if ($consumer === null) {
 			return self::answer(status: Http::STATUS_UNAUTHORIZED, reason: 'no_consumer');
 		}
@@ -195,11 +197,10 @@ class GatewayConnectionAuthorizer {
 			return self::answer(status: Http::STATUS_UNAUTHORIZED, reason: 'consumer_not_allowed');
 		}
 
-		$limit = ($endpointData['connectionRateLimit'] ?? null);
-		if ($opensConnection === true && is_array($limit) === true && $limit !== []) {
+		if (is_array($connectionLimit) === true && $connectionLimit !== []) {
 			$rate = $this->rateLimits->enforce(
 				consumerKey: 'stream:' . $this->records->uuidOf(entity: $endpoint) . ':consumer:' . $uuid,
-				rateLimit: $limit,
+				rateLimit: $connectionLimit,
 				quota: null
 			);
 			if ($rate->allowed === false) {
