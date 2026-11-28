@@ -2787,4 +2787,56 @@ class CallServiceTest extends TestCase {
 		$this->assertSame(['retryable' => [[3, null]], 'not-retryable' => [], 'success' => [[0, 'closed']]], $outcomes);
 
 	}//end testCallAsyncRecordsTheBreakerOutcomeLikeTheRetryLoop()
+
+	/**
+	 * An upstream that fails below HTTP without being a refused connection
+	 * (Guzzle 8 raises NetworkException, the parent of ConnectException, for a
+	 * reset connection, a timeout without a response or a proxy refusing the
+	 * tunnel) is logged as the same synthetic 503, synchronously and async.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	public function testANetworkFailureThatIsNotARefusedConnectionIsLoggedAs503(): void {
+		$failure = new \GuzzleHttp\Exception\NetworkException(
+			'cURL error 56: CONNECT tunnel failed, response 502',
+			new \GuzzleHttp\Psr7\Request('GET', 'https://api.example.invalid/v1/items')
+		);
+
+		foreach (['sync', 'async'] as $mode) {
+			$brokered = $this->createMock(BrokeredCallService::class);
+			$brokered->method('hasCredentialRef')->willReturn(false);
+			$service = $this->buildBrokeredCallService($brokered);
+
+			$mockClient = $this->createMock(\GuzzleHttp\Client::class);
+			$mockClient->method('request')->willThrowException($failure);
+			$mockClient->method('requestAsync')->willReturn(\GuzzleHttp\Promise\Create::rejectionFor($failure));
+			$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+			$clientProperty->setAccessible(true);
+			$clientProperty->setValue($service, $mockClient);
+
+			$source = new ObjectEntity();
+			$source->setUuid('source-uuid-network-failure');
+			$source->setObject(
+				[
+					'name' => 'unreachable-source',
+					'isEnabled' => true,
+					'location' => 'https://api.example.invalid',
+					'configuration' => [],
+				]
+			);
+
+			if ($mode === 'sync') {
+				$service->call(source: $source, endpoint: '/v1/items');
+			} else {
+				$service->callAsync(source: $source, endpoint: '/v1/items')->wait();
+			}
+
+			$logs = $this->savedCallLogs();
+			$this->assertCount(1, $logs, $mode);
+			$this->assertSame(503, $logs[0]['object']['statusCode'], $mode);
+		}
+
+	}//end testANetworkFailureThatIsNotARefusedConnectionIsLoggedAs503()
 }//end class
