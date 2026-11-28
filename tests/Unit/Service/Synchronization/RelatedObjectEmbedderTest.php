@@ -39,6 +39,15 @@ final class RelatedObjectEmbedderTest extends TestCase {
 	private array $queries = [];
 
 	/**
+	 * Whether the double wraps its answer in `results`, as a paginated search does.
+	 *
+	 * ObjectService::findAll() itself answers a plain list, which is the default here.
+	 *
+	 * @var boolean
+	 */
+	private bool $wrapped = false;
+
+	/**
 	 * The embedder over a register holding the given rows per schema.
 	 *
 	 * @param array<string, list<array<string, mixed>>> $rows Rows per schema slug.
@@ -62,7 +71,12 @@ final class RelatedObjectEmbedderTest extends TestCase {
 					}
 				}
 
-				return ['results' => array_slice($results, 0, $config['limit'])];
+				$results = array_slice($results, 0, $config['limit']);
+				if ($this->wrapped === true) {
+					return ['results' => $results];
+				}
+
+				return $results;
 			}
 		);
 
@@ -178,4 +192,22 @@ final class RelatedObjectEmbedderTest extends TestCase {
 		$this->assertSame(expected: self::HANDOFF, actual: $embedder->embed(declaration: [], object: self::HANDOFF));
 		$this->assertSame(expected: [], actual: $this->queries);
 	}//end testNoDeclarationLeavesTheObjectAlone()
+
+	/**
+	 * A paginated answer, wrapped in `results`, is read the same way.
+	 *
+	 * @return void
+	 */
+	public function testAnAnswerWrappedInResultsIsReadToo(): void {
+		$this->wrapped = true;
+		$embedded = $this->embedder(
+			rows: [
+				'PayrollHandoffMutation' => [['handoffId' => 'handoff-1', 'kind' => 'salary']],
+				'hrAdministration' => [['administrationId' => 'adm-1', 'loonheffingennummer' => '812345671L01']],
+			]
+		)->embed(declaration: self::DECLARATION, object: self::HANDOFF);
+
+		$this->assertSame(expected: ['salary'], actual: array_column($embedded['mutations'], 'kind'));
+		$this->assertSame(expected: '812345671L01', actual: $embedded['administration']['loonheffingennummer']);
+	}//end testAnAnswerWrappedInResultsIsReadToo()
 }//end class
