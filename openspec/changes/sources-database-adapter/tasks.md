@@ -34,7 +34,8 @@ Kind: code. Size M. Row `integriq:src-database`.
   - GIVEN a synchronization with sourceType database and a keyset read statement WHEN it runs over 1,200 rows with a page of 500 THEN three pages are read and 1,200 objects are mapped
 - [x] Implement
   - `getAllObjectsFromDatabase()`: `sourceConfig.statement`, `parameters`, `pageSize`; pages until a short page, a test run returns one row, a later failure keeps what was read and marks the fetch incomplete, a key that does not advance stops. `updateTargetDatabase()`: `targetConfig.statement`, `deleteStatement`, `idField`. The adapter is resolved from the container when a database synchronization first needs it.
-- [ ] Test (PHPUnit with a fake adapter; one run against the PostgreSQL container)
+- [x] Test (PHPUnit with a fake adapter; one run against the PostgreSQL container)
+  - Run through the engine 28 Nov 2026 on NC 34.0.6 + MariaDB, reading PostgreSQL 16.15 (sandbox server in place of the container): a `database` source (`pdo_pgsql`, read-only user, `zaken-sinds` keyset statement), a mapping row to `{zaakId, onderwerp}`, and a synchronization `sourceConfig {statement: zaken-sinds, pageSize: 500, idPosition: id}` into an OpenRegister schema. `POST /api/synchronizations/{id}/run` answered found 1200, created 1200, invalid 0; the target holds 1,200 objects, zaakId 1 to 1200. A second run: found 1200, skipped 1200, created 0, updated 0. PostgreSQL's statement log of that run shows exactly three reads, `SELECT id, onderwerp FROM zaken WHERE id > $1 ORDER BY id LIMIT $2` with `$1` = 0, 500, 1000 and `$2` = 500, so the values were bound and the pages were 500/500/200.
   - PHPUnit with a fake adapter: `SynchronizationDatabaseBranchTest` (7, including 1,200 rows in three pages of 500). Not done: the run through the engine against the PostgreSQL container.
 
 ### Task 4: Category contract and seed
@@ -50,4 +51,5 @@ Kind: code. Size M. Row `integriq:src-database`.
 ## Verification
 - [x] `openspec validate sources-database-adapter --type change --strict` passes (openspec 2.2.0, 25 Nov 2026)
 - [x] No TimedJob class added (REQ-DIC-005)
-- [ ] PHPUnit and Playwright run, exit codes read
+- [x] PHPUnit and Playwright run, exit codes read
+  - PHPUnit: the unit tests of this change pass (`DatabaseStatementTest`, `DatabaseAdapterTest`, `SynchronizationDatabaseBranchTest`, `DatabaseSourceControllerTest`, `DatabaseSourceDeclarationTest`), and `DatabaseAdapterLiveTest` passes 12/12 against PostgreSQL and MariaDB (28 Nov 2026). Playwright: `tests/e2e/database-source.spec.ts` 2/2 (25 Nov 2026).
