@@ -192,7 +192,7 @@ class JobsControllerTest extends TestCase {
 	}//end testARefusedActionStopsTheRequest()
 
 	/**
-	 * An unknown job is not found.
+	 * An unknown job, or one of another organisation, is not found.
 	 *
 	 * @param string $method The controller method.
 	 * @param string $action The action it checks.
@@ -208,7 +208,8 @@ class JobsControllerTest extends TestCase {
 				'register' => 'integriq',
 				'schema' => 'job',
 				'_rbac' => false,
-				'_multitenancy' => false,
+				// The organisation filter stays on (#3445): another organisation's job answers 404.
+				'_multitenancy' => true,
 			]))
 			->willThrowException(new DoesNotExistException('no job'));
 		$this->jobs->expects($this->never())->method('executeJob');

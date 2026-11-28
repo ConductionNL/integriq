@@ -421,18 +421,24 @@ class OriPublicEndpointsTest extends TestCase {
 	}//end testOneObjectAnswersTheItemWithoutTheListEnvelope()
 
 	/**
-	 * EMAIL_TYPES: a person carries its email, a membership never does.
+	 * Only an organisation carries its email on the anonymous endpoints. A
+	 * person never does (#3982: decidiq's OriController publishes id, name,
+	 * image and biography only), nor does a membership.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md#requirement-field-projection-to-ori-popolo-json-ld-shape-req-oripub-003
 	 */
-	public function testOnlyOrganizationsAndPersonsCarryAnEmail(): void {
-		$person = $this->afterRules('persons', ['id' => 'p1', 'name' => 'A. Jansen', 'email' => 'a@example.nl']);
-		$membership = $this->afterRules('memberships', ['id' => 'm1', 'email' => 'a@example.nl']);
+	public function testOnlyOrganizationsCarryAnEmail(): void {
+		$organization = $this->afterRules(resource: 'organizations', body: ['id' => 'o1', 'name' => 'Gemeente Zuiddrecht', 'email' => 'info@example.nl']);
+		$person = $this->afterRules(resource: 'persons', body: ['id' => 'p1', 'name' => 'A. Jansen', 'email' => 'a@example.nl']);
+		$membership = $this->afterRules(resource: 'memberships', body: ['id' => 'm1', 'email' => 'a@example.nl']);
 
-		$this->assertSame('A. Jansen', $person['name'], 'name falls back to name when there is no title.');
-		$this->assertSame('a@example.nl', $person['email']);
-		$this->assertArrayNotHasKey('email', $membership);
-	}//end testOnlyOrganizationsAndPersonsCarryAnEmail()
+		$this->assertSame(expected: 'info@example.nl', actual: $organization['email']);
+		$this->assertSame(expected: 'A. Jansen', actual: $person['name'], message: 'name falls back to name when there is no title.');
+		$this->assertArrayNotHasKey(key: 'email', array: $person, message: 'An anonymous endpoint never publishes a person\'s email.');
+		$this->assertArrayNotHasKey(key: 'email', array: $membership);
+	}//end testOnlyOrganizationsCarryAnEmail()
 
 	/**
 	 * A publication payload declares its own @type and keeps its payload
