@@ -122,5 +122,4 @@ a Nextcloud family: subscribing to them needs only the general action.
    `com.nextcloud.calendar.object.created` is still refused until the group
    also holds `event.subscribe-nextcloud-calendar`.
 
-<!-- Screenshot owed: the matrix editor's event.subscribe-nextcloud-* rows
-     (nextcloud-event-hub-verification task 5). -->
+![The Events section of the Action authorization matrix: the general event.subscribe action and one event.subscribe-nextcloud-* row per family (Calendar, Files, Forms, Tables), each admin only until a group is ticked](/screenshots/features/nextcloud-event-triggers-matrix.png)

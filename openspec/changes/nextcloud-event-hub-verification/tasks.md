@@ -58,13 +58,18 @@
 - **acceptance_criteria**:
   - GIVEN `docs/` THEN a page covers the four event families, filtering, the three action kinds, retry policy and self-service gating, with a screenshot of the matrix editor's event-family rows
   - Page written: `docs/features/nextcloud-event-triggers.md` (the four families with their types, sources and data, filtering with the five dialects, the action kinds including flow, the retry defaults and `retryPolicy`, dead letters, and the two-layer per-family gate with a worked example), plus a row in `docs/features/README.md`. Facts checked against `EventService::doesEventMatchSubscription()`, `evaluateFilters()`, `resolveRetryPolicy()`, `lib/actions.seed.json` and `appinfo/routes.php`. Still owed: the screenshot of the matrix editor's event-family rows, which needs a running instance, so the task stays open.
-- [ ] Implement
-- [ ] Test
+  - Screenshot taken 28 Nov 2026 on Nextcloud 34.0.6 + MariaDB (admin settings, Action authorization matrix, Events section) and committed as `docs/static/screenshots/features/nextcloud-event-triggers-matrix.png`, embedded in the example section of the page.
+- [x] Implement
+- [x] Test
+  - Page and screenshot checked against the running instance: the four `event.subscribe-nextcloud-*` rows render beside `event.subscribe`, admin only by default, as the page states.
 
 ## Verification
-- [ ] All tasks checked off
-- [ ] Manual testing against acceptance criteria
+- [x] All tasks checked off
+- [x] Manual testing against acceptance criteria
+  - Task 1 walked live 28 Nov 2026 (Tables/Forms on NC 34 + MariaDB), tasks 2 to 4 run live 25 Nov 2026 (e2e 7/7, Newman 29/29), task 5 screenshot taken on the running instance.
 - [ ] Code review against spec requirements
+  - Left for a reviewer other than the lane that walked the tasks.
 
 ## Tests (company-wide ADR-009)
 - [ ] All tests pass (`composer test`, `newman run`, Playwright suite)
+  - Newman and Playwright pass (25 Nov). `composer test` still carries development's inherited failures (2 errors, 4 failures on 28 Nov, none in this change's files), so this stays open until those are fixed.
