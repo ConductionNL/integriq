@@ -13,13 +13,16 @@
  * rule's action type and sees the approver group, time to live and the two
  * fallback outcomes, which persist on save.
  *
- * The requests are staged as the approval_request objects the rule pipeline
- * writes when it suspends, because suspending a real call needs an endpoint
- * with an approval rule and a caller. The suspension, the resume, the timeout
- * sweep and the two-layer authorization carry `@e2e exclude` in the spec and
- * are covered by PHPUnit. The admin the global setup logs in may act on any
- * request (the admin break-glass of REQ-006), so the approver group is a name
- * of this run's own.
+ * The requests are real suspended calls: each comes from an endpoint whose
+ * only rule is an `approval` rule, called once. A bare approval_request seeded
+ * without an owning run cannot be decided (the decision service refuses to
+ * resume nothing and the request stays pending; walked live on NC 34,
+ * 28 Nov 2026), so staging one tested nothing. The endpoints are GET reads of
+ * this app's own `source` schema: resuming one calls no network and writes
+ * nothing. The timeout sweep and the two-layer authorization carry
+ * `@e2e exclude` in the spec and are covered by PHPUnit and Newman. The admin
+ * the global setup logs in may act on any request (the admin break-glass of
+ * REQ-006), so the approver group is a name of this run's own.
  *
  * Everything is seeded through OpenRegister's object API under this run's
  * marker and deleted afterwards.
@@ -94,32 +97,50 @@ async function openFromPendingList(page: Page, group: string): Promise<void> {
 }
 
 /**
- * A pending request as the rule pipeline stores it on suspension.
+ * Suspend one real call: an approval rule for `group`, a GET endpoint carrying
+ * it, and one call to that endpoint, which answers 202 with the request's id.
  *
- * @param group The approver group.
- * @return The object.
+ * @param request The request fixture.
+ * @param key     A short name for this request within the run.
+ * @param group   The approver group.
+ * @return The approval_request's id.
  */
-function pendingRequest(group: string): Record<string, unknown> {
-	return {
-		status: 'pending',
-		approverGroup: group,
+async function suspendCall(request: APIRequestContext, key: string, group: string): Promise<string> {
+	const rule = await seedObject(request, 'rule', {
+		name: `${RULE_NAME} ${key}`,
+		type: 'approval',
+		action: 'get',
+		order: 1,
 		timing: 'before',
-		resumeOrder: 20,
-		onReject: 'error',
-		onTimeout: 'dead_letter',
-		requesterUserId: 'admin',
-		snapshot: { method: 'POST', path: `/${RUN}/verzoeken`, body: { onderwerp: RUN } },
-		createdAt: new Date().toISOString(),
-		expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
-	}
+		isEnabled: true,
+		configuration: { approval: { approverGroup: group, ttlSeconds: 86_400, onReject: 'error', onTimeout: 'error' } },
+	})
+	await seedObject(request, 'endpoint', {
+		name: `E2E approval endpoint ${key} ${RUN}`,
+		endpoint: `${RUN}-${key}`,
+		method: 'GET',
+		targetType: 'register/schema',
+		targetId: 'integriq/source',
+		rules: [rule],
+		isEnabled: true,
+	})
+
+	const resp = await request.get(`/index.php/apps/integriq/api/endpoint/${RUN}-${key}`, { failOnStatusCode: false, headers: HEADERS })
+	expect(resp.status(), `the call waits for an approver: ${await resp.text()}`).toBe(202)
+	const body = await resp.json()
+	expect(body.status).toBe('pending_approval')
+	expect(typeof body.approvalRequestId).toBe('string')
+	cleanup.push({ schema: 'approval_request', id: body.approvalRequestId as string })
+
+	return body.approvalRequestId as string
 }
 
 test.describe('approval-workflow: the Pending Approvals pages', () => {
 	test.describe.configure({ mode: 'serial' })
 
 	test.beforeAll(async ({ request }) => {
-		ids.approve = await seedObject(request, 'approval_request', pendingRequest(APPROVE_GROUP))
-		ids.reject = await seedObject(request, 'approval_request', pendingRequest(REJECT_GROUP))
+		ids.approve = await suspendCall(request, 'a', APPROVE_GROUP)
+		ids.reject = await suspendCall(request, 'r', REJECT_GROUP)
 	})
 
 	test.afterAll(async ({ request }) => {
@@ -179,6 +200,9 @@ test.describe('approval-workflow: the rule editor\'s approval action', () => {
 		}
 	})
 
+	// The create dialog takes the type only; its parameters are authored in
+	// the full editor (RuleDetail), which hosts every views/Rule/actionForms/
+	// form. The dialog says so under the Type field.
 	test('picking approval shows its fields, and they persist on save', async ({ page, request }) => {
 		await page.goto(`${APP_BASE}/rules`, { waitUntil: 'domcontentloaded' })
 		await page.getByRole('button', { name: 'Add Rule' }).click()
@@ -186,18 +210,34 @@ test.describe('approval-workflow: the rule editor\'s approval action', () => {
 		await expect(dialog).toBeVisible({ timeout: 15_000 })
 
 		await dialog.getByLabel('Name').first().fill(RULE_NAME)
+		await dialog.getByRole('combobox', { name: 'Action' }).click()
+		await page.getByRole('option').filter({ hasText: 'Post (Create)' }).click()
 		await dialog.getByRole('combobox', { name: 'Type' }).click()
 		await page.getByRole('option', { name: 'Approval', exact: true }).click()
+		await expect(dialog.getByText('Configure this type with the Open full editor row action.')).toBeVisible()
+		await dialog.getByRole('button', { name: /save|create/i }).last().click()
+		await expect(dialog).toBeHidden({ timeout: 15_000 })
 
-		await expect(dialog.getByRole('combobox', { name: 'Approver group' })).toBeVisible({ timeout: 10_000 })
-		await expect(dialog.getByLabel('Time to live (seconds, default 86400)')).toBeVisible()
-		await expect(dialog.getByRole('combobox', { name: 'On reject' })).toBeVisible()
-		await expect(dialog.getByRole('combobox', { name: 'On timeout' })).toBeVisible()
+		let ruleId = ''
+		await expect.poll(async () => {
+			const resp = await request.get(`${OR_BASE}/rule`, { failOnStatusCode: false, headers: HEADERS, params: { _search: RULE_NAME } })
+			const results = resp.ok() ? ((await resp.json()).results ?? []) : []
+			const rule = (results as Array<Record<string, unknown>>).find((candidate) => candidate.name === RULE_NAME)
+			ruleId = (rule?.id ?? (rule?.['@self'] as Record<string, unknown> | undefined)?.id ?? '') as string
 
-		await dialog.getByRole('combobox', { name: 'Approver group' }).click()
+			return rule?.type
+		}, { timeout: 15_000 }).toBe('approval')
+
+		await page.goto(`${APP_BASE}/rules/${ruleId}`, { waitUntil: 'domcontentloaded' })
+		await expect(page.getByRole('combobox', { name: 'Approver group' })).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByLabel('Time to live (seconds, default 86400)')).toBeVisible()
+		await expect(page.getByRole('combobox', { name: 'On reject' })).toBeVisible()
+		await expect(page.getByRole('combobox', { name: 'On timeout' })).toBeVisible()
+
+		await page.getByRole('combobox', { name: 'Approver group' }).click()
 		await page.getByRole('option', { name: /^admin$/i }).first().click()
-		await dialog.getByLabel('Time to live (seconds, default 86400)').fill('600')
-		await dialog.getByRole('button', { name: /save|create/i }).first().click()
+		await page.getByLabel('Time to live (seconds, default 86400)').fill('600')
+		await page.getByTestId('rule-save').click()
 
 		await expect.poll(async () => {
 			const resp = await request.get(`${OR_BASE}/rule`, { failOnStatusCode: false, headers: HEADERS, params: { _search: RULE_NAME } })
