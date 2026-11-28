@@ -50,14 +50,14 @@ class SynchronizationSlowestStageTest extends TestCase {
 	 */
 	public function testTheLongestStageIsNamed(): void {
 		$slowest = $this->slowest(
-			[
+			stages: [
 				'configuration_validation' => ['duration_ms' => 1.5, 'description' => 'Configuration'],
 				'object_processing' => ['duration_ms' => 4.25, 'description' => 'Objects'],
 				'cleanup' => ['duration_ms' => 0.5, 'description' => 'Cleanup'],
 			]
 		);
 
-		$this->assertSame(['name' => 'object_processing', 'duration_ms' => 4.25, 'description' => 'Objects'], $slowest);
+		$this->assertSame(expected: ['name' => 'object_processing', 'duration_ms' => 4.25, 'description' => 'Objects'], actual: $slowest);
 	}//end testTheLongestStageIsNamed()
 
 	/**
@@ -67,15 +67,15 @@ class SynchronizationSlowestStageTest extends TestCase {
 	 */
 	public function testStagesThatAllRoundToZeroNameTheFirst(): void {
 		$slowest = $this->slowest(
-			[
+			stages: [
 				'configuration_validation' => ['duration_ms' => 0.0, 'description' => 'Configuration loading and source validation'],
 				'object_processing' => ['duration_ms' => 0.0, 'description' => 'Objects'],
 			]
 		);
 
 		$this->assertSame(
-			['name' => 'configuration_validation', 'duration_ms' => 0.0, 'description' => 'Configuration loading and source validation'],
-			$slowest
+			expected: ['name' => 'configuration_validation', 'duration_ms' => 0.0, 'description' => 'Configuration loading and source validation'],
+			actual: $slowest
 		);
 	}//end testStagesThatAllRoundToZeroNameTheFirst()
 
@@ -85,6 +85,6 @@ class SynchronizationSlowestStageTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoStagesAnswerNone(): void {
-		$this->assertSame('none', $this->slowest([])['name']);
+		$this->assertSame(expected: 'none', actual: $this->slowest(stages: [])['name']);
 	}//end testNoStagesAnswerNone()
 }//end class

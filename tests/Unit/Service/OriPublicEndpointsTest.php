@@ -430,14 +430,14 @@ class OriPublicEndpointsTest extends TestCase {
 	 * @spec openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md#requirement-field-projection-to-ori-popolo-json-ld-shape-req-oripub-003
 	 */
 	public function testOnlyOrganizationsCarryAnEmail(): void {
-		$organization = $this->afterRules('organizations', ['id' => 'o1', 'name' => 'Gemeente Zuiddrecht', 'email' => 'info@example.nl']);
-		$person = $this->afterRules('persons', ['id' => 'p1', 'name' => 'A. Jansen', 'email' => 'a@example.nl']);
-		$membership = $this->afterRules('memberships', ['id' => 'm1', 'email' => 'a@example.nl']);
+		$organization = $this->afterRules(resource: 'organizations', body: ['id' => 'o1', 'name' => 'Gemeente Zuiddrecht', 'email' => 'info@example.nl']);
+		$person = $this->afterRules(resource: 'persons', body: ['id' => 'p1', 'name' => 'A. Jansen', 'email' => 'a@example.nl']);
+		$membership = $this->afterRules(resource: 'memberships', body: ['id' => 'm1', 'email' => 'a@example.nl']);
 
-		$this->assertSame('info@example.nl', $organization['email']);
-		$this->assertSame('A. Jansen', $person['name'], 'name falls back to name when there is no title.');
-		$this->assertArrayNotHasKey('email', $person, 'An anonymous endpoint never publishes a person\'s email.');
-		$this->assertArrayNotHasKey('email', $membership);
+		$this->assertSame(expected: 'info@example.nl', actual: $organization['email']);
+		$this->assertSame(expected: 'A. Jansen', actual: $person['name'], message: 'name falls back to name when there is no title.');
+		$this->assertArrayNotHasKey(key: 'email', array: $person, message: 'An anonymous endpoint never publishes a person\'s email.');
+		$this->assertArrayNotHasKey(key: 'email', array: $membership);
 	}//end testOnlyOrganizationsCarryAnEmail()
 
 	/**

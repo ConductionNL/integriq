@@ -2805,11 +2805,11 @@ class CallServiceTest extends TestCase {
 		);
 
 		foreach (['sync', 'async'] as $mode) {
-			$brokered = $this->createMock(BrokeredCallService::class);
+			$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
 			$brokered->method('hasCredentialRef')->willReturn(false);
-			$service = $this->buildBrokeredCallService($brokered);
+			$service = $this->buildBrokeredCallService(brokered: $brokered);
 
-			$mockClient = $this->createMock(\GuzzleHttp\Client::class);
+			$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
 			$mockClient->method('request')->willThrowException($failure);
 			$mockClient->method('requestAsync')->willReturn(\GuzzleHttp\Promise\Create::rejectionFor($failure));
 			$clientProperty = new \ReflectionProperty(CallService::class, 'client');
@@ -2834,8 +2834,8 @@ class CallServiceTest extends TestCase {
 			}
 
 			$logs = $this->savedCallLogs();
-			$this->assertCount(1, $logs, $mode);
-			$this->assertSame(503, $logs[0]['object']['statusCode'], $mode);
+			$this->assertCount(expectedCount: 1, haystack: $logs, message: $mode);
+			$this->assertSame(expected: 503, actual: $logs[0]['object']['statusCode'], message: $mode);
 		}
 
 	}//end testANetworkFailureThatIsNotARefusedConnectionIsLoggedAs503()
