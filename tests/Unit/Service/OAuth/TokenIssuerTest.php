@@ -12,7 +12,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -294,7 +294,7 @@ final class TokenIssuerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#verification
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#verification
 	 */
 	public function testNoObjectReadCarriesThePrivateKeyOrAClientSecret(): void {
 		$this->issuerKey->create(owner: 'admin');
