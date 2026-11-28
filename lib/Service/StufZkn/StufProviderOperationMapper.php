@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
+ * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use SimpleXMLElement;
 /**
  * Turns a StUF write message into a generic case operation.
  *
- * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
+ * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
  */
 class StufProviderOperationMapper {
 
@@ -119,7 +119,7 @@ class StufProviderOperationMapper {
 	 *
 	 * @return array<string, mixed> The operation.
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
 	 */
 	public function caseOperation(SimpleXMLElement $message, string $mutatiesoort): array {
 		$operation = ['action' => self::ACTION_UNSUPPORTED];
@@ -240,7 +240,7 @@ class StufProviderOperationMapper {
 	 *
 	 * @return array<string, mixed> The operation.
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
 	 */
 	public function documentOperation(SimpleXMLElement $message, string $mutatiesoort): array {
 		$operation = ['action' => self::ACTION_UNSUPPORTED];
@@ -266,7 +266,7 @@ class StufProviderOperationMapper {
 	 *
 	 * @return array<string, string>
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
 	 */
 	private function documentFields(SimpleXMLElement $object): array {
 		$fields = [];
@@ -293,7 +293,7 @@ class StufProviderOperationMapper {
 	 *
 	 * @return array<string, string>
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
 	 */
 	private function documentContent(SimpleXMLElement $object): array {
 		$inhoud = $this->text(xml: $object, path: './*[local-name()="inhoud"]');
@@ -316,7 +316,7 @@ class StufProviderOperationMapper {
 	 *
 	 * @return SimpleXMLElement|null The object, null when the message has none.
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
 	 */
 	public function currentObject(SimpleXMLElement $message): ?SimpleXMLElement {
 		$objects = $message->xpath('./*[local-name()="object"]');

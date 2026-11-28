@@ -73,7 +73,7 @@ interface StufProviderReceiverInterface {
 	 *
 	 * @return array The answer (ProviderAnswer).
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-writes-arrive-on-integriqs-own-route-only
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-writes-arrive-on-integriqs-own-route-only
 	 */
 	public function receiveForwarded(string $rawXml, string $sourceId, string $service): array;
 }

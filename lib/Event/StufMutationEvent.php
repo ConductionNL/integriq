@@ -85,7 +85,7 @@ abstract class StufMutationEvent extends StufProviderQueryEvent {
 	 *
 	 * @return array<string, mixed> The operation, `action` always set when mapped.
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
 	 */
 	public function getOperation(): array {
 		return $this->operation;
