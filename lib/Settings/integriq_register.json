@@ -1306,8 +1306,9 @@
           },
           "status": {
             "type": "string",
-            "description": "Subscription status (active, paused, expired)",
-            "title": "Status"
+            "description": "Subscription status (active, paused, expired). A new subscription starts active: dispatch and the firehose gate read only status 'active', so a subscription stored without a status never received an event.",
+            "title": "Status",
+            "default": "active"
           },
           "action": {
             "type": "object",
