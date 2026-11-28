@@ -67,7 +67,7 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 		$entries = $this->service(logger: $logger)->collect();
 
 		$this->assertSame(
-			expected: 'f492ec2594b276d6f6a23dc394804a75b5053da215b1b73bd22e0f212acf324b',
+			expected: '39aaf791e9b1a7e4bf0ff6bdad9b439d33ba109a00ed3237794a7ff59c48abd2',
 			actual: hash('sha256', json_encode($entries, JSON_THROW_ON_ERROR))
 		);
 
@@ -93,6 +93,25 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 	}//end testTheEcbRatesAreListedUnderBank()
 
 	/**
+	 * The SBB training company source is listed as a mock-seeded source (sources-sbb-training-company-lookup).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-sibling-app-asks-whether-a-company-is-a-recognised-training-company-req-tcl-001
+	 */
+	public function testTheSbbSourceIsListedAsMockSeeded(): void {
+		$entries = array_values(array_filter(
+			$this->service()->collect(),
+			static fn (array $entry): bool => $entry['slug'] === 'source-template:sbb'
+		));
+
+		$this->assertCount(expectedCount: 1, haystack: $entries);
+		$this->assertSame(expected: 'mock-seeded', actual: $entries[0]['mechanism']);
+		$this->assertSame(expected: 'sbb', actual: $entries[0]['sourceTemplateSlug']);
+
+	}//end testTheSbbSourceIsListedAsMockSeeded()
+
+	/**
 	 * Every seed payload, and the misses, are as before.
 	 *
 	 * @return void
@@ -112,7 +131,7 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 
 		$this->assertNull($payloads['no-such-seed']);
 		$this->assertSame(
-			expected: 'f50d427d3cca1815a49d51f6f68be283a158170d3b81b15028c7a5a2adcc059b',
+			expected: '6b5b07d4f60a77dde7b0aaac6b2cb02d5327b9e1d54dc31d9a7135d4081500b2',
 			actual: hash('sha256', json_encode($payloads, JSON_THROW_ON_ERROR))
 		);
 
