@@ -2998,12 +2998,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$run->result['files'] = $collected['pickup'];
 		if ($run->isTest === false) {
-			$summary = $pickup->complete(
-				synchronization: $run->synchronization,
-				source: $source,
-				pickup: $collected['pickup'],
-				objectFailed: $run->objectFailed
-			);
+			$collected['pickup']['objectFailed'] = $run->objectFailed;
+
+			$summary = $pickup->complete(synchronization: $run->synchronization, source: $source, pickup: $collected['pickup']);
 			$run->result['files'] = $summary['files'];
 		}
 

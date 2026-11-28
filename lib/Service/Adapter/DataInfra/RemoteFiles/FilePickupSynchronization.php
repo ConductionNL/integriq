@@ -205,9 +205,9 @@ class FilePickupSynchronization {
 	 *
 	 * @param array                $synchronization The synchronization, with `id`.
 	 * @param array                $source          The source it reads.
-	 * @param array<string, mixed> $pickup          The `pickup` collect() returned.
+	 * @param array<string, mixed> $pickup          The `pickup` collect() returned; its optional `objectFailed`
+	 *                                              says per collected object, in order, whether it failed.
 	 * @param integer|null         $now             The current time; null for now.
-	 * @param bool[]               $objectFailed    Per collected object, in order, whether it failed; empty when unknown.
 	 *
 	 * @return array{found: int, created: int, updated: int, skipped: int, invalid: int, files: array<string, list<array<string, mixed>>>}
 	 *
@@ -215,10 +215,10 @@ class FilePickupSynchronization {
 	 *
 	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
-	public function complete(array $synchronization, array $source, array $pickup, ?int $now=null, array $objectFailed=[]): array {
+	public function complete(array $synchronization, array $source, array $pickup, ?int $now=null): array {
 		[$synchronizationId, $config] = $this->configOf(synchronization: $synchronization, target: 'mapping');
 
-		$pickup = self::holdBackUnwritten(pickup: $pickup, objectFailed: $objectFailed);
+		$pickup = self::holdBackUnwritten(pickup: $pickup);
 		$pickup['picked'] = $this->pickup->archivePicked(source: $source, config: $config, picked: ($pickup['picked'] ?? []));
 
 		return $this->recordPicked(
@@ -233,18 +233,21 @@ class FilePickupSynchronization {
 	/**
 	 * Move each picked file none of whose records was written from `picked` to `failed`.
 	 *
-	 * @param array<string, mixed> $pickup       The `pickup` collect() returned, with `records`.
-	 * @param bool[]               $objectFailed Per collected object, in order, whether it failed.
+	 * @param array<string, mixed> $pickup The `pickup` collect() returned, with `records` and `objectFailed`.
 	 *
 	 * @return array<string, mixed> The pickup, with those files failed and left on the server.
 	 *
 	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
-	private static function holdBackUnwritten(array $pickup, array $objectFailed): array {
-		$counts = $pickup['records'] ?? [];
-		if ($objectFailed === [] || is_array($counts) === false) {
+	private static function holdBackUnwritten(array $pickup): array {
+		$counts       = ($pickup['records'] ?? []);
+		$objectFailed = ($pickup['objectFailed'] ?? []);
+		unset($pickup['objectFailed']);
+		if (is_array($objectFailed) === false || $objectFailed === [] || is_array($counts) === false) {
 			return $pickup;
 		}
+
+		$objectFailed = array_values($objectFailed);
 
 		$failedByFile = [];
 		$offset       = 0;

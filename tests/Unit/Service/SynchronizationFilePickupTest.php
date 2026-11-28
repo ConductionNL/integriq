@@ -254,21 +254,35 @@ class SynchronizationFilePickupTest extends TestCase {
 		$service = $this->service();
 		$this->client->method('fetch')->willReturnCallback(
 			static function (array $source, string $path, $target): void {
-				fwrite($target, ($path === 'besluiten-1.csv') ? "id,titel\n1,Eerste\n2,Tweede\n" : "id,titel\n3,Derde\n");
+				$content = "id,titel\n3,Derde\n";
+				if ($path === 'besluiten-1.csv') {
+					$content = "id,titel\n1,Eerste\n2,Tweede\n";
+				}
+
+				fwrite($target, $content);
 			}
 		);
 		$this->client->expects($this->never())->method('move');
 
 		$synchronization = $this->synchronization();
-		$synchronization['sourceConfig'] = ['pattern' => 'besluiten-*.csv', 'after' => 'move', 'archivePath' => 'processed', 'target' => 'mapping', 'stableSeconds' => 0];
+		$synchronization['sourceConfig'] = [
+			'pattern'       => 'besluiten-*.csv',
+			'after'         => 'move',
+			'archivePath'   => 'processed',
+			'target'        => 'mapping',
+			'stableSeconds' => 0,
+		];
 		$synchronization['sourceTargetMapping'] = 'missing-mapping';
 
 		$log = $service->synchronize(synchronization: $synchronization);
 
-		$this->assertSame(3, $log['result']['objects']['invalid'], 'every record failed');
-		$this->assertSame([], $log['result']['files']['picked']);
-		$this->assertSame(['besluiten-1.csv', 'besluiten-2.csv'], array_column($log['result']['files']['failed'], 'name'));
-		$this->assertStringContainsString('left on the server for the next run', $log['result']['files']['failed'][0]['reason']);
+		$this->assertSame(expected: 3, actual: $log['result']['objects']['invalid'], message: 'every record failed');
+		$this->assertSame(expected: [], actual: $log['result']['files']['picked']);
+		$this->assertSame(expected: ['besluiten-1.csv', 'besluiten-2.csv'], actual: array_column($log['result']['files']['failed'], 'name'));
+		$this->assertStringContainsString(
+			needle: 'left on the server for the next run',
+			haystack: $log['result']['files']['failed'][0]['reason']
+		);
 
 	}//end testAMappingPickupLeavesAFileWhoseRecordsAllFailedOnTheServer()
 
