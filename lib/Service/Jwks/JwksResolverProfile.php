@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -29,7 +29,7 @@ namespace OCA\Integriq\Service\Jwks;
  * Keeps each caller's log lines and call identity its own, so the LTI path
  * still says LTI and the consumer path says consumer.
  *
- * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
  */
 final class JwksResolverProfile {
 
@@ -40,7 +40,7 @@ final class JwksResolverProfile {
 	 * @param string $sourceUuidPrefix Prefix of the ad-hoc source's uuid; the owner uuid is appended.
 	 * @param string $sourceName       Name of the ad-hoc source.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
 	 */
 	public function __construct(
 		public readonly string $logLabel,

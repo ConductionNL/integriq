@@ -2847,9 +2847,9 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/integriq",
-				"evidence": "grep of appinfo/routes.php for a token-issuing endpoint finds only lti#token (line 247, LTI-specific) and eudiWallet#token (line 278, EUDI-wallet-specific); AuthorizationService::authorizeOAuth (lib/Service/AuthorizationService.php:561) only validates that Nextcloud's own OAuth2/session layer already authenticated a Bearer token ($this->userSession->isLoggedIn()), it never mints a token itself. Specified in openspec/changes/access-oauth-and-token-validation/ (OpenSpec pass 2026-09-27).",
+				"evidence": "grep of appinfo/routes.php for a token-issuing endpoint finds only lti#token (line 247, LTI-specific) and eudiWallet#token (line 278, EUDI-wallet-specific); AuthorizationService::authorizeOAuth (lib/Service/AuthorizationService.php:561) only validates that Nextcloud's own OAuth2/session layer already authenticated a Bearer token ($this->userSession->isLoggedIn()), it never mints a token itself. Specified in openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/ (OpenSpec pass 2026-09-27).",
 				"change": "access-oauth-and-token-validation",
-				"requirement": "openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt :: Integriq issues client credentials tokens to consumers (REQ-TOKV-003)"
+				"requirement": "openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt :: Integriq issues client credentials tokens to consumers (REQ-TOKV-003)"
 			},
 			"reachedOn": "nothing reaches it",
 			"note": "Integriq consumes Nextcloud's own OAuth2 app as a bearer-token check, it does not run its own authorisation server for API consumers.",
@@ -2885,9 +2885,9 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/integriq",
-				"evidence": "consumerDraft.js:72-79 AUTHORIZATION_TYPES lists none/basic/bearer/apiKey/oauth2/jwt only, no oidc; case-insensitive grep of lib/ and src/ for oidc/openid finds only the LTI 1.3 platform login flow (appinfo/routes.php:241-244, lti#login), which is a different capability (a Tool logging into integriq-as-Platform), not a consumer authenticating to integriq's own APIs via an external OIDC provider. Specified in openspec/changes/access-oauth-and-token-validation/ (OpenSpec pass 2026-09-27).",
+				"evidence": "consumerDraft.js:72-79 AUTHORIZATION_TYPES lists none/basic/bearer/apiKey/oauth2/jwt only, no oidc; case-insensitive grep of lib/ and src/ for oidc/openid finds only the LTI 1.3 platform login flow (appinfo/routes.php:241-244, lti#login), which is a different capability (a Tool logging into integriq-as-Platform), not a consumer authenticating to integriq's own APIs via an external OIDC provider. Specified in openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/ (OpenSpec pass 2026-09-27).",
 				"change": "access-oauth-and-token-validation",
-				"requirement": "openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt :: A consumer can accept tokens from an outside OpenID Connect provider (REQ-TOKV-002)"
+				"requirement": "openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt :: A consumer can accept tokens from an outside OpenID Connect provider (REQ-TOKV-002)"
 			},
 			"reachedOn": "nothing reaches it",
 			"note": "The authorization-jwt spec's own summary (openspec/features.overlay.json) advertises 'JWT, Basic, OAuth, or API-key per consumer', OIDC is not among them.",
@@ -2999,9 +2999,9 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/integriq",
-				"evidence": "The consumer schema (lib/Settings/integriq_register.json) has no 'scopes' property at all; the only mechanism that limits a consumer to a subset of endpoints is the per-endpoint rule's inline apiKey map (configuration.authentication.keys, consumed at lib/Service/AuthorizationService.php:814-825), configured separately on each endpoint's rule (src/views/Rule/actionForms/AuthenticationForm.vue). Specified in openspec/changes/access-oauth-and-token-validation/ (OpenSpec pass 2026-09-27).",
+				"evidence": "The consumer schema (lib/Settings/integriq_register.json) has no 'scopes' property at all; the only mechanism that limits a consumer to a subset of endpoints is the per-endpoint rule's inline apiKey map (configuration.authentication.keys, consumed at lib/Service/AuthorizationService.php:814-825), configured separately on each endpoint's rule (src/views/Rule/actionForms/AuthenticationForm.vue). Specified in openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/ (OpenSpec pass 2026-09-27).",
 				"change": "access-oauth-and-token-validation",
-				"requirement": "openspec/changes/access-oauth-and-token-validation/specs/consumer-management :: A consumer is limited to the endpoints and actions its scopes allow (REQ-TOKV-005)"
+				"requirement": "openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management :: A consumer is limited to the endpoints and actions its scopes allow (REQ-TOKV-005)"
 			},
 			"reachedOn": "an endpoint's rule authentication config (AddEndpointRuleModal.vue / AuthenticationForm.vue) restricts which keys may call THAT endpoint",
 			"note": "There is no scopes list on the consumer object and no restriction to specific actions within an endpoint (only whole-endpoint, per-rule key allowlisting); the hint's 'ConsumerScopeService' pointer is actually the IP/domain feature (acc-ip), not this one.",
@@ -11494,9 +11494,9 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/integriq",
-				"evidence": "lib/Service/AuthorizationService.php:186-230 getJWK() builds the key set from a static publicKey in the consumer's configuration, never from a JWKS address; lib/Service/Lti/LtiJwksResolverService.php:128 resolveKey() does fetch and cache a JWKS by kid, but only for LTI registrations. Specified in openspec/changes/access-oauth-and-token-validation/ (OpenSpec pass 2026-09-27).",
+				"evidence": "lib/Service/AuthorizationService.php:186-230 getJWK() builds the key set from a static publicKey in the consumer's configuration, never from a JWKS address; lib/Service/Lti/LtiJwksResolverService.php:128 resolveKey() does fetch and cache a JWKS by kid, but only for LTI registrations. Specified in openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/ (OpenSpec pass 2026-09-27).",
 				"change": "access-oauth-and-token-validation",
-				"requirement": "openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt :: A consumer token is checked against its issuer's JWKS (REQ-TOKV-001)"
+				"requirement": "openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt :: A consumer token is checked against its issuer's JWKS (REQ-TOKV-001)"
 			},
 			"reachedOn": "consumer authorizationConfiguration.publicKey (ConsumerEditorModal.vue); JWKS only on LTI tool registrations",
 			"note": "Open APISIX feature request since 2025-12-05 for jwt-auth. Integriq: JWKS lookup exists for LTI tools only, not for gateway consumers.",
@@ -12427,9 +12427,9 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/integriq",
-				"evidence": "grep -riE 'oauth-protected-resource|protectedResourceMetadata|resource_metadata' over lib/ finds nothing; appinfo/routes.php has no .well-known route for gateway endpoints. Specified in openspec/changes/access-oauth-and-token-validation/ (OpenSpec pass 2026-09-27).",
+				"evidence": "grep -riE 'oauth-protected-resource|protectedResourceMetadata|resource_metadata' over lib/ finds nothing; appinfo/routes.php has no .well-known route for gateway endpoints. Specified in openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/ (OpenSpec pass 2026-09-27).",
 				"change": "access-oauth-and-token-validation",
-				"requirement": "openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt :: A protected endpoint publishes where to get a token (REQ-TOKV-004)"
+				"requirement": "openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt :: A protected endpoint publishes where to get a token (REQ-TOKV-004)"
 			},
 			"reachedOn": "nothing reaches it",
 			"note": "Tyk 5.13.0 (2026-05-19) serves /.well-known/oauth-protected-resource as gateway middleware (RFC 9728).",

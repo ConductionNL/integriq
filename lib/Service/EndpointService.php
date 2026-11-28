@@ -550,7 +550,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return array<string, string>
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
 	 */
 	private static function headersWithoutContentType(Response $response): array {
 		$headers = (new \ReflectionProperty(Response::class, 'headers'))->getValue($response);
@@ -4707,7 +4707,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return JSONResponse|null
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
 	 */
 	private static function missingTokenResponse(mixed $header, ?string $challenge): ?JSONResponse {
 		if ($challenge === null || ($header !== '' && $header !== null)) {
@@ -4736,7 +4736,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return JSONResponse|null A 403 naming the missing scopes, or null when the call may go on.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
 	 */
 	private function refuseMissingScopes(array $authentication, string $authenticationType, string $header, string $method): ?JSONResponse {
 		$required = ConsumerScopeCheck::requiredFor(authentication: $authentication, method: $method);
@@ -4801,7 +4801,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
 	 */
 	private function tokenChallenge(array $authentication, string $endpointPath): ?string {
 		if (isset($this->resourceMetadata) === false

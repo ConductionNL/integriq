@@ -19,15 +19,16 @@ A partner system can also get its tokens from integriq itself.
 1. An administrator creates integriq's signing key once: `POST /index.php/apps/integriq/api/oauth/issuer-key`. The private key is stored in OpenRegister's credential broker and never on an object. The public key is published at `/index.php/apps/integriq/.well-known/jwks.json`.
 2. Create a consumer with authorization type `client_credentials` and give it the scopes it may use.
 3. Set its client secret: `POST /index.php/apps/integriq/api/consumers/{id}/client-secret`. The answer shows the client id (the consumer's id) and the secret **once**. Only a hash of the secret is stored, so a lost secret cannot be shown again; set a new one instead.
-4. The partner asks for a token:
+4. The partner asks for a token, with the client id and secret in the form body:
 
    ```
    POST /index.php/apps/integriq/api/oauth/token
-   Authorization: Basic base64(client_id:client_secret)
    Content-Type: application/x-www-form-urlencoded
 
-   grant_type=client_credentials&scope=zaken:read
+   grant_type=client_credentials&client_id=<client id>&client_secret=<client secret>&scope=zaken:read
    ```
+
+   Send the credentials in the body (`client_secret_post`), not in an `Authorization: Basic` header. Nextcloud reads every Basic header as a Nextcloud login before integriq sees the request, and refuses it with `401` when the client id is not a Nextcloud user. It makes that exception only for its own OAuth2 app's token endpoint.
 
    The answer is a bearer token valid for five minutes. It carries the consumer as `sub` and the granted scopes as `scope`. A partner may ask for fewer scopes than it holds, never for more.
 
