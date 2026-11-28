@@ -3307,6 +3307,9 @@
         },
         {
           "name": "POST /oauth/token — no client credentials is 401 invalid_client",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "url": "{{ocBase}}/oauth/token",
@@ -3341,6 +3344,9 @@
         },
         {
           "name": "POST /oauth/token — a wrong secret is 401 invalid_client",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "url": "{{ocBase}}/oauth/token",
@@ -3352,22 +3358,10 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "grant_type=client_credentials"
+              "raw": "client_id={{fxOAuthConsumerUuid}}&client_secret=not-the-secret&grant_type=client_credentials"
             },
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{fxOAuthConsumerUuid}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "not-the-secret",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -3385,6 +3379,9 @@
         },
         {
           "name": "POST /oauth/token — another grant type is 400 unsupported_grant_type",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "url": "{{ocBase}}/oauth/token",
@@ -3396,22 +3393,10 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "grant_type=password"
+              "raw": "client_id={{fxOAuthConsumerUuid}}&client_secret={{fxOAuthClientSecret}}&grant_type=password"
             },
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{fxOAuthConsumerUuid}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{fxOAuthClientSecret}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -3429,6 +3414,9 @@
         },
         {
           "name": "POST /oauth/token — client credentials issues a signed JWT with the consumer's scopes",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "url": "{{ocBase}}/oauth/token",
@@ -3440,22 +3428,10 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "grant_type=client_credentials"
+              "raw": "client_id={{fxOAuthConsumerUuid}}&client_secret={{fxOAuthClientSecret}}&grant_type=client_credentials"
             },
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{fxOAuthConsumerUuid}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{fxOAuthClientSecret}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -3484,6 +3460,9 @@
         },
         {
           "name": "POST /oauth/token — a scope the consumer does not hold is 400 invalid_scope",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "url": "{{ocBase}}/oauth/token",
@@ -3495,22 +3474,10 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "grant_type=client_credentials&scope=zaken%3Awrite"
+              "raw": "client_id={{fxOAuthConsumerUuid}}&client_secret={{fxOAuthClientSecret}}&grant_type=client_credentials&scope=zaken%3Awrite"
             },
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{fxOAuthConsumerUuid}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{fxOAuthClientSecret}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
