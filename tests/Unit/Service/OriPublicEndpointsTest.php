@@ -421,18 +421,24 @@ class OriPublicEndpointsTest extends TestCase {
 	}//end testOneObjectAnswersTheItemWithoutTheListEnvelope()
 
 	/**
-	 * EMAIL_TYPES: a person carries its email, a membership never does.
+	 * Only an organisation carries its email on the anonymous endpoints. A
+	 * person never does (#3982: decidiq's OriController publishes id, name,
+	 * image and biography only), nor does a membership.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md#requirement-field-projection-to-ori-popolo-json-ld-shape-req-oripub-003
 	 */
-	public function testOnlyOrganizationsAndPersonsCarryAnEmail(): void {
+	public function testOnlyOrganizationsCarryAnEmail(): void {
+		$organization = $this->afterRules('organizations', ['id' => 'o1', 'name' => 'Gemeente Zuiddrecht', 'email' => 'info@example.nl']);
 		$person = $this->afterRules('persons', ['id' => 'p1', 'name' => 'A. Jansen', 'email' => 'a@example.nl']);
 		$membership = $this->afterRules('memberships', ['id' => 'm1', 'email' => 'a@example.nl']);
 
+		$this->assertSame('info@example.nl', $organization['email']);
 		$this->assertSame('A. Jansen', $person['name'], 'name falls back to name when there is no title.');
-		$this->assertSame('a@example.nl', $person['email']);
+		$this->assertArrayNotHasKey('email', $person, 'An anonymous endpoint never publishes a person\'s email.');
 		$this->assertArrayNotHasKey('email', $membership);
-	}//end testOnlyOrganizationsAndPersonsCarryAnEmail()
+	}//end testOnlyOrganizationsCarryAnEmail()
 
 	/**
 	 * A publication payload declares its own @type and keeps its payload
