@@ -1478,7 +1478,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"name\": \"newman-approval-rule\", \"type\": \"approval\", \"order\": 1, \"timing\": \"before\", \"isEnabled\": true, \"configuration\": {\"approval\": {\"approverGroup\": \"admin\", \"ttlSeconds\": 3600, \"onReject\": \"error\", \"onTimeout\": \"error\"}}}"
+              "raw": "{\"name\": \"newman-approval-rule\", \"type\": \"approval\", \"action\": \"post\", \"order\": 1, \"timing\": \"before\", \"isEnabled\": true, \"configuration\": {\"approval\": {\"approverGroup\": \"admin\", \"ttlSeconds\": 3600, \"onReject\": \"error\", \"onTimeout\": \"error\"}}}"
             },
             "header": [
               {
@@ -1813,6 +1813,9 @@
         },
         {
           "name": "POST /approvals/{id}/approve — non-member is 403",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "url": {
