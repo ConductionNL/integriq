@@ -22,6 +22,7 @@
   - GIVEN a non-member calls approve THEN `403`; GIVEN a missing id THEN `404`; GIVEN a double approve THEN `409`
 - [x] Implement
 - [x] Test (written, runs in nightly)
+  - Run live 28 Nov 2026 on NC 34.0.6 + MariaDB (folders 01 and 17): 27 requests, 33/33 assertions. Two fixes were needed first. The rule fixture now sends `action` (the rule schema requires it; before, the fixture got a 400 and the folder could not start). The non-member request now has cookies disabled: Newman's jar sent the admin session along with the non-member's basic auth, so the request ran as admin and actually approved.
 
 ## 3. Playwright
 
