@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -49,7 +49,7 @@ use RuntimeException;
 /**
  * The token endpoint, the key set and the admin acts behind them.
  *
- * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
  */
 class OAuthTokenController extends Controller {
 
@@ -62,7 +62,7 @@ class OAuthTokenController extends Controller {
 	 * @param IssuerKeyServiceInterface $issuerKey   The issuer key.
 	 * @param IUserSession              $userSession The admin who creates the key.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	public function __construct(
 		string $appName,
@@ -82,7 +82,7 @@ class OAuthTokenController extends Controller {
 	 *
 	 * @return JSONResponse 200 the token; 400, 401 or 503 with an RFC 6749 error; 429 via AnonRateLimit.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -116,7 +116,7 @@ class OAuthTokenController extends Controller {
 	 *
 	 * @return JSONResponse 200 {keys}
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -130,7 +130,7 @@ class OAuthTokenController extends Controller {
 	 *
 	 * @return JSONResponse 201 the public JWK; 503 when the broker or organisation is missing.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function createIssuerKey(): JSONResponse {
@@ -150,7 +150,7 @@ class OAuthTokenController extends Controller {
 	 *
 	 * @return JSONResponse 201 {clientId, clientSecret}; 404 when it is not a client credentials consumer.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function clientSecret(string $id): JSONResponse {

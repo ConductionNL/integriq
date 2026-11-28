@@ -7,7 +7,7 @@
  * REQ-TOKV-005): it names each consumer with the scopes it lacks, says where
  * the list comes from, and its two buttons cancel or confirm the save.
  *
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 import { translate } from '@nextcloud/l10n'
 import { mount } from '@vue/test-utils'

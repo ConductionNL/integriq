@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-5
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -34,7 +34,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * a token without either, or an API key, holds its consumer's stored
  * `scopes`. A caller without a consumer holds none.
  *
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 final class ConsumerScopeCheck {
 
@@ -50,7 +50,7 @@ final class ConsumerScopeCheck {
 	 *
 	 * @return array<int,string> The required scopes, without duplicates.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
 	 */
 	public static function requiredFor(array $authentication, string $method): array {
 		$required = ($authentication['requiredScopes'] ?? []);
@@ -93,7 +93,7 @@ final class ConsumerScopeCheck {
 	 *
 	 * @return array<int,string> The held scopes.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
 	 */
 	public static function heldBy(?ObjectEntity $consumer, ?array $tokenClaims): array {
 		$fromToken = self::tokenScopes(tokenClaims: $tokenClaims);
@@ -140,7 +140,7 @@ final class ConsumerScopeCheck {
 	 *
 	 * @return array<int,string> The missing scopes; empty when the call may go on.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
 	 */
 	public static function missing(array $required, array $held): array {
 		return array_values(array_diff($required, $held));

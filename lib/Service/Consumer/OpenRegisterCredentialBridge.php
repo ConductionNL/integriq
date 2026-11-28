@@ -387,7 +387,7 @@ class OpenRegisterCredentialBridge implements OpenRegisterCredentialBridgeInterf
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-2
 	 */
 	private function presentToken(string $authorization, ConsumerSource $source): void {
 		if ($source instanceof IntegriqConsumerSource === false) {

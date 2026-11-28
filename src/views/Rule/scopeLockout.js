@@ -15,7 +15,7 @@
  * Only scopes the edit ADDS count: a requirement that was already there
  * locked its consumers out before this save, and a removed one frees them.
  *
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 
 import { scopesFor } from './actionForms/requiredScopes.js'
@@ -26,7 +26,7 @@ import { scopesFor } from './actionForms/requiredScopes.js'
  *
  * @param {object|null|undefined} rule The rule object.
  * @return {Array<string>|object|undefined} The stored value.
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 export function requiredScopesOf(rule) {
 	if (!rule || rule.type !== 'authentication') return undefined
@@ -39,7 +39,7 @@ export function requiredScopesOf(rule) {
  * @param {Array<string>|object|undefined} before The stored `requiredScopes` before the edit.
  * @param {Array<string>|object|undefined} after The `requiredScopes` about to be saved.
  * @return {{read: Array<string>, write: Array<string>}} The added scopes.
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 export function addedScopes(before, after) {
 	const added = {}
@@ -55,7 +55,7 @@ export function addedScopes(before, after) {
  *
  * @param {{read: Array<string>, write: Array<string>}} added The added scopes.
  * @return {boolean} True when at least one scope is added.
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 export function addsScopes(added) {
 	return added.read.length > 0 || added.write.length > 0
@@ -79,7 +79,7 @@ function identifiersOf(object) {
  * @param {Array<object>} endpoints The endpoint objects.
  * @param {object} rule The rule object.
  * @return {Array<object>} The endpoints that use the rule.
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 export function endpointsUsingRule(endpoints, rule) {
 	const names = new Set(identifiersOf(rule))
@@ -94,7 +94,7 @@ export function endpointsUsingRule(endpoints, rule) {
  * @param {Array<object>} rows The inbound call_log rows.
  * @param {Array<object>} endpoints The endpoints that use the rule.
  * @return {Set<string>} The calling consumers' identifiers.
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 export function callersOf(rows, endpoints) {
 	const wanted = new Set(endpoints.flatMap(identifiersOf))
@@ -116,7 +116,7 @@ export function callersOf(rows, endpoints) {
  * @param {Array<object>} input.consumers The consumer objects.
  * @param {Set<string>} input.callers The calling consumers' identifiers.
  * @return {Array<{id: string, name: string, missing: Array<string>}>} The consumers locked out, by name.
- * @spec openspec/changes/access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
  */
 export function lockedOutConsumers({ added, consumers, callers }) {
 	const scopes = [...new Set([...added.read, ...added.write])]

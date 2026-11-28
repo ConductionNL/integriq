@@ -14,7 +14,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -28,7 +28,7 @@ namespace OCA\Integriq\Service\Jwks;
  * The key set is cached per owner (a registration or a consumer), never per
  * URL, so two owners sharing a `jwks_uri` cannot poison each other's cache.
  *
- * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
  */
 final class JwksLookup {
 
@@ -40,7 +40,7 @@ final class JwksLookup {
 	 * @param string $jwksUri   Where the owner publishes its key set.
 	 * @param string $kid       The key id the token names.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
 	 */
 	public function __construct(
 		public readonly string $ownerType,
