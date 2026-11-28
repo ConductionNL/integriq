@@ -276,6 +276,32 @@ final class FtpsSession implements RemoteFileSession {
 	}//end request()
 
 	/**
+	 * The curl URL of a server path, marked absolute.
+	 *
+	 * RemotePath resolves every path against the source's root into an absolute
+	 * server path, as SFTP reads it. curl reads `ftp://host/a/b` as `a/b` under
+	 * the login directory, so on a server that does not chroot its users an
+	 * absolute root such as `/home/partner/exchange` was looked up as
+	 * `/home/partner/home/partner/exchange` and every transfer failed (553 on
+	 * upload, walked live against vsftpd). `%2F` as the first segment makes curl
+	 * start from the server root (RFC 1738, curl's documented form). On a
+	 * chrooted server the root is the user's home, so nothing changes there.
+	 *
+	 * @param string $host The server host.
+	 * @param int    $port The server port.
+	 * @param string $path The absolute server path.
+	 *
+	 * @return string The URL.
+	 *
+	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 */
+	public static function urlOf(string $host, int $port, string $path): string {
+		$encoded = str_replace(['%2F', '%20'], ['/', '%20'], rawurlencode('/' . ltrim($path, '/')));
+
+		return 'ftp://' . $host . ':' . $port . '/%2F' . substr($encoded, 1);
+	}//end urlOf()
+
+	/**
 	 * One curl request against the server, TLS required and verified, with the file time
 	 * curl read (MDTM) when CURLOPT_FILETIME was asked for.
 	 *
@@ -292,7 +318,7 @@ final class FtpsSession implements RemoteFileSession {
 			throw new RemoteFileException('The FTPS connection could not be prepared.');
 		}
 
-		$url = 'ftp://' . $this->server->host . ':' . $this->server->port . str_replace(['%2F', '%20'], ['/', '%20'], rawurlencode($path));
+		$url = self::urlOf(host: $this->server->host, port: $this->server->port, path: $path);
 		curl_setopt_array(
 			$handle,
 			[
