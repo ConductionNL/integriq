@@ -43,9 +43,12 @@ Kind: code. Size M. Rows `integriq:gw-graphql`, `integriq:gw-protocols`.
 - **files**: `docs/gateway/streaming/nginx-websocket-grpc.conf`, `docs/gateway/streaming/mosquitto.conf`, `docs/gateway/streaming.md`
 - **acceptance_criteria**:
   - GIVEN the nginx configuration WHEN a WebSocket client connects with and without a key THEN only the keyed client connects and the call log shows one connection
-- [ ] Implement
-  - Not built in this pass: the configurations are only worth shipping once walked against a real nginx and Mosquitto, which this build had no access to. The route they call is built (task 3).
+- [x] Implement
+  - `docs/gateway/streaming/nginx-websocket-grpc.conf` (WebSocket and gRPC behind `auth_request`, one internal location per protocol; the client key from `X-Api-Key`, `?key=` or a Bearer JWT, read in the main request; `auth_request` turns any status but 2xx/401/403 into 500, so the subrequest status maps 429 back with `Retry-After`, and gRPC clients get grpc-status 16/8; plus a loopback listener the broker asks through, which adds the server secret), `docs/gateway/streaming/mosquitto.conf` (mosquitto-go-auth HTTP backend, 60 s answer cache), `docs/gateway/streaming.md`.
+  - The walk found that the route could not serve the plugin: mosquitto-go-auth's connect check carries no topic (refused as `unknown_connection`) and its topic check no password (refused as `no_consumer`). `GatewayConnectionAuthorizer` now admits a broker connect when some MQTT stream endpoint admits the consumer and counts the connection there, counts nothing on a topic check, and the controller reads the key from the MQTT username last. PHPUnit `tests/Unit/Service/Gateway` + `GatewayAuthorizeControllerTest`.
 - [ ] Test (walked once against nginx and Mosquitto in the dev compose, result recorded in the PR)
+  - 2026-11-28 nginx walked (sandbox Nextcloud 34.0.6 + MariaDB + APCu, OpenRegister main, nginx 1.24 with TLS): WebSocket key by header and by `?key=` 101 with `X-Integriq-Consumer` upstream and no key forwarded; no key, wrong key, uncovered path 401; past `connectionRateLimit` 429 `Retry-After`. gRPC `grpc.health.v1.Health/Check` SERVING with a key, UNAUTHENTICATED without or with a wrong one, RESOURCE_EXHAUSTED over the limit. One call log row per connection with `protocol` and `connectionId`.
+  - Mosquitto not walked: building the mosquitto-go-auth plugin was refused by the session's permission check. The broker listener was sent the plugin's exact requests instead: connect with the key as username 200, without or with a wrong key 401; publish and subscribe under `meldingen/#` 200, outside it 401; superuser 403. Open: one run with Mosquitto and the plugin (publish reaches an upstream subscriber, a client without a key cannot connect).
 
 ## Verification
 - [x] `openspec validate gateway-graphql-and-streaming-protocols --type change --strict` passes (openspec 2.2.0, 25 Nov 2026)
