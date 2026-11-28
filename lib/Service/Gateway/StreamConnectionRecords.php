@@ -71,6 +71,29 @@ class StreamConnectionRecords {
 	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
 	 */
 	public function streamEndpoint(string $protocol, string $target): ?ObjectEntity {
+		foreach ($this->streamEndpoints(protocol: $protocol) as $endpoint) {
+			$route = (string)($endpoint->getObject()['streamRoute'] ?? '');
+			if ($this->matcher->matches(protocol: $protocol, route: $route, target: $target) === true) {
+				return $endpoint;
+			}
+		}
+
+		return null;
+
+	}//end streamEndpoint()
+
+	/**
+	 * Every stream endpoint of this protocol, in the order the register returns them.
+	 *
+	 * A read failure gives none, so the caller refuses.
+	 *
+	 * @param string $protocol The protocol.
+	 *
+	 * @return list<ObjectEntity>
+	 *
+	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 */
+	public function streamEndpoints(string $protocol): array {
 		try {
 			// Unscoped: the caller is a web server, which has no organisation; a
 			// stream endpoint is the app's own route description.
@@ -89,27 +112,24 @@ class StreamConnectionRecords {
 			);
 		} catch (Throwable $e) {
 			$this->logger->warning('integriq: stream endpoints could not be read', ['exception' => $e->getMessage()]);
-			return null;
+			return [];
 		}
 
+		$endpoints = [];
 		foreach (($found['results'] ?? $found) as $endpoint) {
 			if ($endpoint instanceof ObjectEntity === false) {
 				continue;
 			}
 
 			$data = $endpoint->getObject();
-			if (($data['targetType'] ?? '') !== GatewayConnectionAuthorizer::TARGET_TYPE || ($data['streamProtocol'] ?? '') !== $protocol) {
-				continue;
-			}
-
-			if ($this->matcher->matches(protocol: $protocol, route: (string)($data['streamRoute'] ?? ''), target: $target) === true) {
-				return $endpoint;
+			if (($data['targetType'] ?? '') === GatewayConnectionAuthorizer::TARGET_TYPE && ($data['streamProtocol'] ?? '') === $protocol) {
+				$endpoints[] = $endpoint;
 			}
 		}
 
-		return null;
+		return $endpoints;
 
-	}//end streamEndpoint()
+	}//end streamEndpoints()
 
 	/**
 	 * Write one call log row for the connection.
