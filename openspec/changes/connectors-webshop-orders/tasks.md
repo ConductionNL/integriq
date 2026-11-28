@@ -46,5 +46,6 @@ Kind: config. Size S to M. Half for shillinq `sales-webshop-orders` (row shillin
 
 ## Verification
 - [x] `openspec validate connectors-webshop-orders --strict` passes
-- [ ] `composer check:strict` once before push; PHPUnit exit code read
-  - Left open: the whole-app suite on development has 5 failures outside this change (CallServiceTest x2, JobsControllerTest x2, SynchronizationSynchronizeEntryGoldenTest); `WebshopOrderSetsTest` passes (13 tests).
+- [x] `composer check:strict` once before push; PHPUnit exit code read
+  - PHPUnit on development a63311cc (28 Nov 2026, after #4063): Tests 11207, 0 errors, 0 failures; exit code 1 only for 4 warnings/6 deprecations, no failing test. check:strict's phpcs/phpmd/psalm reds are inherited and outside this change's files.
+  - Earlier: the whole-app suite on development had 5 failures outside this change (CallServiceTest x2, JobsControllerTest x2, SynchronizationSynchronizeEntryGoldenTest); `WebshopOrderSetsTest` passes (13 tests).

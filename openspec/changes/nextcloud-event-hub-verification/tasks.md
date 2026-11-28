@@ -71,5 +71,5 @@
   - Left for a reviewer other than the lane that walked the tasks.
 
 ## Tests (company-wide ADR-009)
-- [ ] All tests pass (`composer test`, `newman run`, Playwright suite)
-  - Newman and Playwright pass (25 Nov). `composer test` still carries development's inherited failures (2 errors, 4 failures on 28 Nov, none in this change's files), so this stays open until those are fixed.
+- [x] All tests pass (`composer test`, `newman run`, Playwright suite)
+  - Newman and Playwright pass (25 Nov). `composer test` carried development's inherited failures (2 errors, 4 failures, none in this change's files) until #4063 fixed them. PHPUnit on development a63311cc (28 Nov 2026, after #4063): Tests 11207, 0 errors, 0 failures; exit code 1 only for 4 warnings/6 deprecations, no failing test.
