@@ -25,7 +25,9 @@ declare(strict_types=1);
 namespace OCA\Integriq\Sections;
 
 use OCA\Integriq\Kernel\AppIdentity;
+use OCA\Integriq\Kernel\PeerClassGuard;
 use OCA\Integriq\Sections\IntegriqAdmin as IntegriqAdminSection;
+use OCA\OpenRegister\AppHost\Settings\GenericSettingsSection;
 use OCA\OpenRegister\AppHost\Settings\SectionAppearance;
 use OCA\OpenRegister\AppHost\Settings\SettingsPlacement;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
@@ -57,6 +59,8 @@ final class SectionsBindings {
 	 * @param IRegistrationContext $context The registration context.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/apphost-adoption/spec.md
 	 */
 	private function registerAdminSection(IRegistrationContext $context): void {
 		$context->registerService(
@@ -72,9 +76,15 @@ final class SectionsBindings {
 			 *
 			 * @return IntegriqAdminSection
 			 *
+			 * Without OpenRegister the parent class cannot load; the guard
+			 * throws a QueryException so Nextcloud skips this section instead
+			 * of answering 500 on every admin settings page.
+			 *
 			 * @psalm-suppress TooManyArguments see IntegriqAdminSettings above.
 			 */
 			static function (ContainerInterface $c) {
+				(new PeerClassGuard())->requireLoadable(className: GenericSettingsSection::class, service: 'Integriq admin section');
+
 				$name = $c->get(\OCP\IL10N::class)->t('Integriq');
 
 				return new IntegriqAdminSection(
