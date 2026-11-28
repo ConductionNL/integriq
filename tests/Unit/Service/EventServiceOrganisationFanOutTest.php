@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\Event\EventLoopGuard;
 use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\FlowRunnerService;
 use OCA\Integriq\Service\JobService;
@@ -205,5 +206,36 @@ class EventServiceOrganisationFanOutTest extends TestCase {
 
 		$this->assertSame(expected: ['sub-a', 'sub-b', 'sub-none'], actual: $this->subscribers(messages: $messages));
 	}//end testAnEventWithoutAnOrganisationReachesEverySubscription()
+
+	/**
+	 * Every stored event and event message carries the loop marker.
+	 *
+	 * The first message on an instance has no sibling to resolve its schema id
+	 * from, so the marker is the only thing that stops CloudEventListener
+	 * turning it into two more CloudEvents (walked live on Nextcloud 34).
+	 *
+	 * @spec openspec/changes/stop-cloudevent-recursion/tasks.md
+	 *
+	 * @return void
+	 */
+	public function testEveryStoredEventAndMessageCarriesTheLoopMarker(): void {
+		$object = new ObjectEntity();
+		$object->setUuid('case-3');
+		$object->setObject(['type' => 'case']);
+		$object->setOrganisation(self::ORG_A);
+
+		$this->service->handleObjectCreated($object);
+
+		$this->assertNotEmpty($this->rows['event_message']);
+		foreach (['event', 'event_message'] as $schema) {
+			foreach ($this->rows[$schema] as $row) {
+				$this->assertSame(
+					expected: EventLoopGuard::MARKER_VALUE,
+					actual: ($row->getObject()[EventLoopGuard::MARKER_KEY] ?? null),
+					message: $schema . ' rows are this app\'s own output'
+				);
+			}
+		}
+	}//end testEveryStoredEventAndMessageCarriesTheLoopMarker()
 
 }//end class

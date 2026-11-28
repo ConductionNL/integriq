@@ -55,10 +55,12 @@ after it is hardening, performance, and cleanup.
       45,715 events of which 45,398 (99.3%) are self-generated.
 
 ## 6. Verification
-- [ ] 6.1 `POST /apps/openregister/api/objects/<reg>/<schema>` returns in
+- [x] 6.1 `POST /apps/openregister/api/objects/<reg>/<schema>` returns in
       **< 2 s** (currently >120 s / never) and emits < 50 log lines
       (currently 6,600–68,300).
-- [ ] 6.2 Exactly ONE `event` row per real object create.
+      Walked 28 Nov 2026 on NC 34.0.6 + MariaDB with active subscriptions: `POST .../objects/integriq/source` answered 201 in 0.81 s and wrote 1 log line.
+- [x] 6.2 Exactly ONE `event` row per real object create.
+      Same walk: the create added exactly one `event` row; two cron passes afterwards added only events about other schemas' genuine writes and none whose subject is an `event` or `event_message`. The walk found one leak: the first `event_message` on an instance came back as two CloudEvents (object.created and object.updated about the message). The schema-id guard cannot know a schema with no rows yet, and the marker never reached the listener, because neither `event` nor `event_message` declared `x-generated-by`, so OpenRegister discarded it on save ("Discarding ... x-generated-by" in the log). Both schemas now declare it and `createEventMessage()` stamps it. Walked again from an empty `event_message` table: the new message stores `x_generated_by = integriq` and no event refers to it.
 - [ ] 6.3 larpingapp `crud-persistence` suite passes end-to-end, and the 24
       parked detail tests can be seeded and unparked.
 - [ ] 6.4 `composer check:strict` green.
