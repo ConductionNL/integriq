@@ -128,6 +128,21 @@ class BrpRelationReaderTest extends TestCase {
 	}//end testTheRelationsOfTheShippedPersonAreRead()
 
 	/**
+	 * The shipped mock answer holds several residents. Asked for one of them,
+	 * the reader takes that resident, not the first person in the answer.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 */
+	public function testThePersonAskedForIsTakenFromAnAnswerWithSeveral(): void {
+		$result = $this->reader(configuration: ['relationFields' => true], answer: self::shipped())->read('999994001');
+
+		$this->assertTrue(condition: $result['available']);
+		$this->assertSame(expected: [], actual: $result['relations']);
+	}//end testThePersonAskedForIsTakenFromAnAnswerWithSeveral()
+
+	/**
 	 * The question asks for the three relation numbers and no other field,
 	 * with the number in the body. The reader's gateway double fails on a
 	 * read that records bodies, so every call here went the way that withholds them.

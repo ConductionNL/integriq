@@ -71,6 +71,66 @@ class RegistrySourceGatewayTest extends TestCase {
 	}//end gateway()
 
 	/**
+	 * A source in mock mode answers its shipped mockResponse on both reads,
+	 * and the call engine is never asked (no token, no call log).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 */
+	public function testASourceInMockModeAnswersItsShippedResponseWithoutACall(): void {
+		foreach ([['personen' => [['burgerservicenummer' => '999990019']]], '{"personen":[{"burgerservicenummer":"999990019"}]}'] as $shipped) {
+			$gateway = $this->mockGateway(configuration: ['mock' => true, 'mockResponse' => $shipped]);
+
+			$expected = ['personen' => [['burgerservicenummer' => '999990019']]];
+			$this->assertSame(
+				expected: $expected,
+				actual: $gateway->readWithoutBodies(providerId: 'brp', sourceSlug: 'brp-haalcentraal', endpoint: '/personen', query: [], json: ['type' => 'x'])
+			);
+			$this->assertSame(
+				expected: $expected,
+				actual: $gateway->read(providerId: 'brp', sourceSlug: 'brp-haalcentraal', endpoint: '/personen', query: [], json: ['type' => 'x'])
+			);
+		}
+	}//end testASourceInMockModeAnswersItsShippedResponseWithoutACall()
+
+	/**
+	 * A source in mock mode without a readable mockResponse is unreachable, not empty.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 */
+	public function testASourceInMockModeWithoutAnAnswerIsUnreachable(): void {
+		$gateway = $this->mockGateway(configuration: ['mock' => 'true']);
+
+		$this->expectException(exception: \OCA\Integriq\PropertySource\Exception\SourceUnreachableException::class);
+		$gateway->readWithoutBodies(providerId: 'brp', sourceSlug: 'brp-haalcentraal', endpoint: '/personen');
+	}//end testASourceInMockModeWithoutAnAnswerIsUnreachable()
+
+	/**
+	 * A gateway over one source with the given configuration, whose call engine must not be asked.
+	 *
+	 * @param array<string,mixed> $configuration The source's configuration.
+	 *
+	 * @return RegistrySourceGateway
+	 */
+	private function mockGateway(array $configuration): RegistrySourceGateway {
+		$source = new ObjectEntity();
+		$source->setObject(['configuration' => $configuration]);
+		$store = $this->createMock(originalClassName: ConnectionStore::class);
+		$store->method('findSourceBySlug')->willReturn($source);
+		$calls = $this->createMock(originalClassName: CallService::class);
+		$calls->expects($this->never())->method('call');
+
+		return new RegistrySourceGateway(
+			connectionStore: $store,
+			callService: $calls,
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
+		);
+	}//end mockGateway()
+
+	/**
 	 * Without a body the question is a GET with its query.
 	 *
 	 * @return void

@@ -48,6 +48,14 @@ class ObjectEntity extends Entity {
 	 */
 	protected $name = null;
 
+	/**
+	 * The real ObjectEntity declares `slug` (the object slug, `@self.slug`).
+	 * ConnectionStore::findSourceBySlug() reads it for a seeded source.
+	 *
+	 * @var string|null
+	 */
+	protected $slug = null;
+
 	/** @var string|null */
 	protected $register = null;
 
