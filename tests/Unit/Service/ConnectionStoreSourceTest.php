@@ -134,7 +134,7 @@ class ConnectionStoreSourceTest extends TestCase {
 		$seeded->setSlug('brp-haalcentraal');
 		$asked = [];
 		$objects = $this->objects(methods: ['findAll']);
-		$objects->expects($this->exactly(2))->method('findAll')
+		$objects->expects($this->exactly(count: 2))->method('findAll')
 			->willReturnCallback(function (array $config, bool $rbac, bool $multitenancy) use (&$asked, $seeded): array {
 				$asked[] = [$config['filters'], $rbac, $multitenancy];
 				if (isset($config['filters']['@self']) === true) {
@@ -166,10 +166,16 @@ class ConnectionStoreSourceTest extends TestCase {
 		$other->setSlug('brp-other');
 		$objects = $this->objects(methods: ['findAll']);
 		$objects->method('findAll')->willReturnCallback(
-			fn (array $config): array => isset($config['filters']['@self']) === true ? ['results' => [$other]] : ['results' => []]
+			function (array $config) use ($other): array {
+				if (isset($config['filters']['@self']) === true) {
+					return ['results' => [$other]];
+				}
+
+				return ['results' => []];
+			}
 		);
 
-		$this->assertNull((new ConnectionStore(objectService: $objects))->findSourceBySlug('brp-haalcentraal'));
+		$this->assertNull(actual: (new ConnectionStore(objectService: $objects))->findSourceBySlug('brp-haalcentraal'));
 	}//end testFindSourceBySlugIgnoresAnotherObjectSlug()
 
 	/**

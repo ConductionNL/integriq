@@ -69,16 +69,11 @@ class RegistrySourceGateway {
 	 */
 	public function read(string $providerId, string $sourceSlug, string $endpoint, array $query = [], ?array $json = null): array {
 		$source = $this->source(providerId: $providerId, sourceSlug: $sourceSlug);
-		$read = new RegistryRead(providerId: $providerId, sourceSlug: $sourceSlug);
-		$mocked = $this->mockedAnswer(read: $read, source: $source);
-		if ($mocked !== null) {
-			return $mocked;
-		}
-
 		$question = $this->question(query: $query, json: $json);
 
 		return $this->answer(
-			read: $read,
+			read: new RegistryRead(providerId: $providerId, sourceSlug: $sourceSlug),
+			source: $source,
 			call: fn (): ObjectEntity => $this->callService->call(
 				source: $source,
 				endpoint: $endpoint,
@@ -113,16 +108,11 @@ class RegistrySourceGateway {
 	 */
 	public function readWithoutBodies(string $providerId, string $sourceSlug, string $endpoint, array $query = [], ?array $json = null): array {
 		$source = $this->source(providerId: $providerId, sourceSlug: $sourceSlug);
-		$read = new RegistryRead(providerId: $providerId, sourceSlug: $sourceSlug);
-		$mocked = $this->mockedAnswer(read: $read, source: $source);
-		if ($mocked !== null) {
-			return $mocked;
-		}
-
 		$question = $this->question(query: $query, json: $json);
 
 		return $this->answer(
-			read: $read,
+			read: new RegistryRead(providerId: $providerId, sourceSlug: $sourceSlug),
+			source: $source,
 			call: fn (): ObjectEntity => $this->callService->call(
 				source: $source,
 				endpoint: $endpoint,
@@ -170,15 +160,22 @@ class RegistrySourceGateway {
 
 	/**
 	 * Make the call and read the decoded body out of what the call engine hands back.
+	 * A source in mock mode is answered from its shipped response and not called.
 	 *
 	 * @param RegistryRead $read The asking provider and the source.
+	 * @param ObjectEntity $source The configured source.
 	 * @param callable():ObjectEntity $call The call to make.
 	 *
 	 * @return array<string,mixed> Decoded response body.
 	 *
 	 * @throws SourceUnreachableException When the source did not answer with a usable body.
 	 */
-	private function answer(RegistryRead $read, callable $call): array {
+	private function answer(RegistryRead $read, ObjectEntity $source, callable $call): array {
+		$mocked = $this->mockedAnswer(read: $read, source: $source);
+		if ($mocked !== null) {
+			return $mocked;
+		}
+
 		$data = $this->callLogData(read: $read, call: $call);
 		$this->assertAnswered(read: $read, data: $data);
 

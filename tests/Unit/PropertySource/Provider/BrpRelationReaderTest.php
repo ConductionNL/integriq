@@ -136,10 +136,10 @@ class BrpRelationReaderTest extends TestCase {
 	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
 	 */
 	public function testThePersonAskedForIsTakenFromAnAnswerWithSeveral(): void {
-		$result = $this->reader(['relationFields' => true], self::shipped())->read('999994001');
+		$result = $this->reader(configuration: ['relationFields' => true], answer: self::shipped())->read('999994001');
 
-		$this->assertTrue($result['available']);
-		$this->assertSame([], $result['relations']);
+		$this->assertTrue(condition: $result['available']);
+		$this->assertSame(expected: [], actual: $result['relations']);
 	}//end testThePersonAskedForIsTakenFromAnAnswerWithSeveral()
 
 	/**
