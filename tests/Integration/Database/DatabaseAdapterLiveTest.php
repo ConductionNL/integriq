@@ -123,7 +123,7 @@ class DatabaseAdapterLiveTest extends TestCase {
 			$this->markTestSkipped(message: $env . ' is not set; no ' . $driver . ' server to run against.');
 		}
 
-		// tests/bootstrap.php maps the server's doctrine/dbal when INTEGRIQ_NC_ROOT is set.
+		// The bootstrap maps the server's doctrine/dbal when INTEGRIQ_NC_ROOT is set.
 		if (class_exists(\Doctrine\DBAL\DriverManager::class) === false) {
 			$this->markTestSkipped(message: 'doctrine/dbal is not loadable: set INTEGRIQ_NC_ROOT to a Nextcloud server checkout.');
 		}
@@ -164,9 +164,24 @@ class DatabaseAdapterLiveTest extends TestCase {
 			],
 			'configuration' => ['authentication' => ['password' => ['credentialRef' => ['credentialName' => 'iqtest']]]],
 			'statements' => [
-				['name' => 'zaken-sinds', 'kind' => 'read', 'sql' => 'SELECT id, onderwerp FROM zaken WHERE id > :after ORDER BY id LIMIT :limit', 'pageKey' => 'id'],
-				['name' => 'zaak-op-onderwerp', 'kind' => 'read', 'sql' => 'SELECT id FROM zaken WHERE onderwerp = :onderwerp ORDER BY id', 'parameters' => ['onderwerp']],
-				['name' => 'zaak-status', 'kind' => 'write', 'sql' => 'UPDATE zaken SET status = :status WHERE id = :id', 'parameters' => [['name' => 'id', 'type' => 'integer'], 'status']],
+				[
+					'name' => 'zaken-sinds',
+					'kind' => 'read',
+					'sql' => 'SELECT id, onderwerp FROM zaken WHERE id > :after ORDER BY id LIMIT :limit',
+					'pageKey' => 'id',
+				],
+				[
+					'name' => 'zaak-op-onderwerp',
+					'kind' => 'read',
+					'sql' => 'SELECT id FROM zaken WHERE onderwerp = :onderwerp ORDER BY id',
+					'parameters' => ['onderwerp'],
+				],
+				[
+					'name' => 'zaak-status',
+					'kind' => 'write',
+					'sql' => 'UPDATE zaken SET status = :status WHERE id = :id',
+					'parameters' => [['name' => 'id', 'type' => 'integer'], 'status'],
+				],
 				['name' => 'traag', 'kind' => 'read', 'sql' => $sleep],
 			],
 		];
