@@ -171,7 +171,7 @@ class StufProviderReceiver implements StufProviderReceiverInterface {
 	 *
 	 * @return array The answer (ProviderAnswer).
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-writes-arrive-on-integriqs-own-route-only
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-writes-arrive-on-integriqs-own-route-only
 	 */
 	public function receiveForwarded(string $rawXml, string $sourceId, string $service): array {
 		return $this->process(request: new ProviderRequest(rawXml: $rawXml, sourceId: $sourceId, service: $service, origin: self::ORIGIN_FORWARDED));
@@ -390,7 +390,7 @@ class StufProviderReceiver implements StufProviderReceiverInterface {
 	 * @return array The answer (ProviderAnswer).
 	 *
 	 * @spec openspec/specs/stuf-provider-receiver/spec.md#requirement-an-unanswered-query-is-a-fault-never-an-empty-answer
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-refused-write-is-a-stuf-fault-with-a-refusing-status
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-refused-write-is-a-stuf-fault-with-a-refusing-status
 	 */
 	private function answer(StufProviderQueryEvent $event, ProviderRequestRun $run): array {
 		if ($event->isAnswered() === false) {
@@ -525,8 +525,8 @@ class StufProviderReceiver implements StufProviderReceiverInterface {
 	 *
 	 * @return array{statusCode:int,reason:string}|null The refusal, its reason safe to return; null for a query or a write this adapter carries out.
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-only-create-update-and-document-add-are-carried-out
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-writes-arrive-on-integriqs-own-route-only
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-only-create-update-and-document-add-are-carried-out
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-writes-arrive-on-integriqs-own-route-only
 	 */
 	private function unfitWrite(StufProviderQueryEvent $event, string $origin): ?array {
 		if (($event instanceof StufCaseMutationEvent) === false && ($event instanceof StufDocumentMutationEvent) === false) {
