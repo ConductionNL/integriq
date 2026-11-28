@@ -25,8 +25,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Settings;
 
 use OCA\Integriq\Kernel\AppIdentity;
+use OCA\Integriq\Kernel\PeerClassGuard;
 use OCA\Integriq\Settings\IntegriqAdmin as IntegriqAdminSettings;
 use OCA\OpenRegister\AppHost\Settings\AdminFormServices;
+use OCA\OpenRegister\AppHost\Settings\GenericAdminSettings;
 use OCA\OpenRegister\AppHost\Settings\SettingsPlacement;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use Psr\Container\ContainerInterface;
@@ -57,6 +59,8 @@ final class SettingsBindings {
 	 * @param IRegistrationContext $context The registration context.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/apphost-adoption/spec.md
 	 */
 	private function registerAdminSettings(IRegistrationContext $context): void {
 		// Admin settings form + section: pinned to the pre-adoption metadata
@@ -76,9 +80,15 @@ final class SettingsBindings {
 			 *
 			 * @return IntegriqAdminSettings
 			 *
+			 * Without OpenRegister the parent class cannot load; the guard
+			 * throws a QueryException so Nextcloud skips this form instead of
+			 * answering 500 on every admin settings page.
+			 *
 			 * @psalm-suppress TooManyArguments
 			 */
 			static function (ContainerInterface $c) {
+				PeerClassGuard::requireLoadable(className: GenericAdminSettings::class, service: 'Integriq admin settings');
+
 				return new IntegriqAdminSettings(
 					placement: new SettingsPlacement(appId: AppIdentity::APP_ID, sectionId: 'integriq', priority: 10),
 					services: new AdminFormServices(
