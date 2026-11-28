@@ -17,7 +17,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -44,7 +44,7 @@ use Throwable;
  * per owner, and a refused or failed fetch answers null: the caller refuses
  * the token, it never accepts one it could not verify.
  *
- * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
  */
 class JwksResolver {
 
@@ -71,7 +71,7 @@ class JwksResolver {
 	 * @param LoggerInterface     $logger      The logger.
 	 * @param JwksResolverProfile $profile     The caller's log label and ad-hoc source identity.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
 	 */
 	public function __construct(
 		private readonly ICache $cache,
@@ -89,7 +89,7 @@ class JwksResolver {
 	 *
 	 * @return JWK|null The key, or null when it cannot be found or fetched.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
 	 */
 	public function resolveKey(JwksLookup $lookup): ?JWK {
 		$cacheKey = $this->cacheKey(lookup: $lookup);
@@ -117,7 +117,7 @@ class JwksResolver {
 	 *
 	 * @return array<string,mixed>|null The decoded document, or null when it cannot be fetched or is not a JSON object.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-2
 	 */
 	public function fetchDocument(string $url, string $ownerUuid): ?array {
 		$parts = parse_url($url);

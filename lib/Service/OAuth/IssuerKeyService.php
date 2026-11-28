@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -43,7 +43,7 @@ use Throwable;
 /**
  * Creates, publishes and signs with the issuer key.
  *
- * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
  */
 class IssuerKeyService implements IssuerKeyServiceInterface {
 
@@ -92,7 +92,7 @@ class IssuerKeyService implements IssuerKeyServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	public function __construct(
 		private readonly IAppConfig $appConfig,
@@ -107,7 +107,7 @@ class IssuerKeyService implements IssuerKeyServiceInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	public function issuerUrl(): string {
 		return rtrim($this->urlGenerator->getAbsoluteURL('/apps/' . self::APP), '/');
@@ -118,7 +118,7 @@ class IssuerKeyService implements IssuerKeyServiceInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	public function hasKey(): bool {
 		return $this->value(key: self::CONFIG_CREDENTIAL_REF) !== '' && $this->publicJwk() !== null;
@@ -133,7 +133,7 @@ class IssuerKeyService implements IssuerKeyServiceInterface {
 	 *
 	 * @throws RuntimeException When no broker or organisation is available, or the key cannot be made.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	public function create(string $owner): array {
 		$organisation = (string) ($this->organisations->getDefaultOrganisationUuid() ?? '');
@@ -190,7 +190,7 @@ class IssuerKeyService implements IssuerKeyServiceInterface {
 	 *
 	 * @return array{keys: array<int, array<string, string>>}
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	public function jwks(): array {
 		$jwk = $this->publicJwk();
@@ -206,7 +206,7 @@ class IssuerKeyService implements IssuerKeyServiceInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	public function publicPem(): string {
 		return $this->value(key: self::CONFIG_PUBLIC_PEM);
@@ -221,7 +221,7 @@ class IssuerKeyService implements IssuerKeyServiceInterface {
 	 *
 	 * @throws RuntimeException When there is no key or the broker does not hand it over.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	public function sign(array $claims): string {
 		$jwk = $this->publicJwk();

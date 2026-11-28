@@ -17,7 +17,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -39,7 +39,7 @@ use Throwable;
 /**
  * Builds the metadata document and the 401 challenge.
  *
- * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
+ * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
  */
 class ProtectedResourceMetadata implements ProtectedResourceMetadataInterface {
 
@@ -68,7 +68,7 @@ class ProtectedResourceMetadata implements ProtectedResourceMetadataInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
@@ -85,7 +85,7 @@ class ProtectedResourceMetadata implements ProtectedResourceMetadataInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
 	 */
 	public static function requiresToken(array $authentication): bool {
 		return in_array((string) ($authentication['type'] ?? ''), self::TOKEN_TYPES, true);
@@ -98,7 +98,7 @@ class ProtectedResourceMetadata implements ProtectedResourceMetadataInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
 	 */
 	public function metadataUrl(string $endpointPath): string {
 		return $this->urlGenerator->getAbsoluteURL('/apps/integriq' . self::WELL_KNOWN . trim($endpointPath, '/'));
@@ -111,7 +111,7 @@ class ProtectedResourceMetadata implements ProtectedResourceMetadataInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
 	 */
 	public function challenge(string $endpointPath): string {
 		return 'Bearer resource_metadata="' . $this->metadataUrl(endpointPath: $endpointPath) . '"';
@@ -126,7 +126,7 @@ class ProtectedResourceMetadata implements ProtectedResourceMetadataInterface {
 	 *
 	 * @throws RuntimeException When an endpoint rule could not be read.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-a-protected-endpoint-publishes-where-to-get-a-token-req-tokv-004
 	 */
 	public function forPath(string $endpointPath): ?array {
 		$path = trim($endpointPath, '/');

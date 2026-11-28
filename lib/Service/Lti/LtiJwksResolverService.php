@@ -88,7 +88,7 @@ class LtiJwksResolverService {
 	 * @param CallService     $callService  Outbound HTTP call machinery.
 	 * @param LoggerInterface $logger       Logger.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
 	 */
 	public function __construct(
 		ICacheFactory $cacheFactory,
@@ -121,7 +121,7 @@ class LtiJwksResolverService {
 	 *                  (unknown after refetch, or the refetch guard is active).
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#requirement-external-jwks-resolution-with-kid-lookup-per-registration-caching-and-rate-limited-refetch-req-lti-003
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
 	 */
 	public function resolveKey(string $registrationType, string $registrationUuid, string $jwksUri, string $kid): ?JWK {
 		return $this->resolver->resolveKey(

@@ -118,7 +118,7 @@ class IntegriqConsumerSource implements ConsumerSource {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-2
 	 */
 	public function presentToken(array $header, array $payload): void {
 		$this->tokenHeader = $header;
@@ -137,7 +137,7 @@ class IntegriqConsumerSource implements ConsumerSource {
 	 * taken for a consumer with a static key.
 	 *
 	 * @spec openspec/specs/authorization-jwt/spec.md#requirement-integriq-consumers-are-checked-by-openregister-req-006
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-2
 	 */
 	public function findByIssuer(string $issuer): ?ResolvedConsumer {
 		$own = $this->ownTokenConsumer(issuer: $issuer);
@@ -182,7 +182,7 @@ class IntegriqConsumerSource implements ConsumerSource {
 	 *
 	 * @return ResolvedConsumer|null The consumer, or null when the token is not integriq's own.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
 	 */
 	private function ownTokenConsumer(string $issuer): ?ResolvedConsumer {
 		if ($this->ownIssuer === null
@@ -387,7 +387,7 @@ class IntegriqConsumerSource implements ConsumerSource {
 	 *
 	 * @throws AuthenticationException When a `jwks` or `oidc` key cannot be resolved; it never falls back to the stored key.
 	 *
-	 * @spec openspec/changes/access-oauth-and-token-validation/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-2
 	 */
 	private function verificationConfiguration(string $uuid, array $configuration): array {
 		if ($this->keySources === null || ConsumerKeySourceResolver::keySourceOf(configuration: $configuration) === ConsumerKeySourceResolver::STATIC) {
