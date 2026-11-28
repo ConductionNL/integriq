@@ -14383,9 +14383,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			];
 		}
 
-		$slowestInternship = '';
-		$slowestDuration = 0.0;
-		$slowestDescription = '';
+		// Start from the first stage, so a run whose stages all round to 0 ms
+		// still names one (the first) instead of an empty name.
+		$slowestInternship = (string)array_key_first($stages);
+		$slowestDuration = (float)$stages[$slowestInternship]['duration_ms'];
+		$slowestDescription = $stages[$slowestInternship]['description'];
 
 		foreach ($stages as $stageName => $stageData) {
 			if ($stageData['duration_ms'] > $slowestDuration) {
