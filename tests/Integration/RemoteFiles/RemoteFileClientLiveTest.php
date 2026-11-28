@@ -168,6 +168,18 @@ class RemoteFileClientLiveTest extends TestCase {
 	}//end stream()
 
 	/**
+	 * The listed entries with the given name.
+	 *
+	 * @param array<int, \OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileEntry> $entries The listing.
+	 * @param string                                                                     $name    The file name.
+	 *
+	 * @return array<int, \OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileEntry>
+	 */
+	private static function named(array $entries, string $name): array {
+		return array_values(array_filter($entries, static fn ($entry): bool => $entry->name === $name));
+	}//end named()
+
+	/**
 	 * A file delivered to the outbox is listed with its size, fetched byte for byte, moved to the archive and deleted.
 	 *
 	 * @param string $protocol The protocol.
@@ -186,7 +198,7 @@ class RemoteFileClientLiveTest extends TestCase {
 
 		$client->deliver(source: $source, path: 'outbox/' . $name, stream: self::stream(content: $content));
 		try {
-			$listed = array_values(array_filter($client->listFiles(source: $source, path: 'outbox', pattern: '*.csv'), static fn ($entry): bool => $entry->name === $name));
+			$listed = self::named(entries: $client->listFiles(source: $source, path: 'outbox', pattern: '*.csv'), name: $name);
 			$this->assertCount(expectedCount: 1, haystack: $listed, message: 'the delivered file is listed');
 			$this->assertSame(expected: 'outbox/' . $name, actual: $listed[0]->path);
 			$this->assertSame(expected: strlen($content), actual: $listed[0]->size);
@@ -197,8 +209,8 @@ class RemoteFileClientLiveTest extends TestCase {
 			$this->assertSame(expected: $content, actual: stream_get_contents($target));
 
 			$client->move(source: $source, from: 'outbox/' . $name, to: 'archive/' . $name);
-			$this->assertSame(expected: [], actual: array_values(array_filter($client->listFiles(source: $source, path: 'outbox'), static fn ($entry): bool => $entry->name === $name)));
-			$this->assertCount(expectedCount: 1, haystack: array_filter($client->listFiles(source: $source, path: 'archive'), static fn ($entry): bool => $entry->name === $name));
+			$this->assertSame(expected: [], actual: self::named(entries: $client->listFiles(source: $source, path: 'outbox'), name: $name));
+			$this->assertCount(expectedCount: 1, haystack: self::named(entries: $client->listFiles(source: $source, path: 'archive'), name: $name));
 		} finally {
 			foreach (['outbox/', 'archive/'] as $folder) {
 				try {
@@ -209,7 +221,7 @@ class RemoteFileClientLiveTest extends TestCase {
 			}
 		}
 
-		$this->assertSame(expected: [], actual: array_values(array_filter($client->listFiles(source: $source, path: 'archive'), static fn ($entry): bool => $entry->name === $name)));
+		$this->assertSame(expected: [], actual: self::named(entries: $client->listFiles(source: $source, path: 'archive'), name: $name));
 	}//end testAFileGoesRoundTheOutboxAndArchive()
 
 	/**

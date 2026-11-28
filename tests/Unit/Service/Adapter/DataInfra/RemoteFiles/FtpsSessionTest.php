@@ -61,7 +61,13 @@ final class FtpsSessionTest extends TestCase {
 			expected: 'ftp://files.example.nl:21/%2Fhome/partner/exchange/outbox/besluiten%202026.csv',
 			actual: FtpsSession::urlOf(host: 'files.example.nl', port: 21, path: '/home/partner/exchange/outbox/besluiten 2026.csv')
 		);
-		$this->assertSame(expected: 'ftp://files.example.nl:2121/%2F', actual: FtpsSession::urlOf(host: 'files.example.nl', port: 2121, path: '/'));
-		$this->assertSame(expected: 'ftp://files.example.nl:21/%2Foutbox/', actual: FtpsSession::urlOf(host: 'files.example.nl', port: 21, path: 'outbox/'));
+		$this->assertSame(
+			expected: 'ftp://files.example.nl:2121/%2F',
+			actual: FtpsSession::urlOf(host: 'files.example.nl', port: 2121, path: '/')
+		);
+		$this->assertSame(
+			expected: 'ftp://files.example.nl:21/%2Foutbox/',
+			actual: FtpsSession::urlOf(host: 'files.example.nl', port: 21, path: 'outbox/')
+		);
 	}//end testAServerPathIsAddressedFromTheServerRoot()
 }//end class
