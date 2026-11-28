@@ -266,4 +266,86 @@ final class FilePickupMappingTargetTest extends TestCase {
 
 		$this->assertSame(['delete failed: permission denied', 'kept'], array_column($picked, 'after'));
 	}//end testArchivePickedOnlyArchivesPendingEntries()
+	/**
+	 * A file every record of which failed stays on the server and is read again; a file with one written record is archived.
+	 *
+	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 *
+	 * @return void
+	 */
+	public function testAFileNoneOfWhoseRecordsWasWrittenStaysOnTheServer(): void {
+		$runner    = $this->runner();
+		$collected = $runner->collect(synchronization: $this->synchronization, source: [], now: self::NOW);
+		$this->assertSame(['besluiten-1.csv' => 2, 'besluiten-2.csv' => 1], $collected['pickup']['records']);
+
+		$this->events = [];
+		$summary = $runner->complete(
+			synchronization: $this->synchronization,
+			source: [],
+			pickup: $collected['pickup'],
+			now: self::NOW,
+			objectFailed: [true, true, false]
+		);
+
+		$this->assertSame(
+			[
+				'move in/besluiten-2.csv processed/besluiten-2.csv',
+				'contract besluiten-2.csv -> mapping:besluiten-2.csv (1 records)',
+			],
+			$this->events,
+			'the file whose two records both failed is neither moved nor remembered'
+		);
+		$this->assertSame(['found' => 3, 'created' => 1, 'updated' => 0, 'skipped' => 0, 'invalid' => 2], array_diff_key($summary, ['files' => true]));
+		$this->assertSame(['besluiten-2.csv'], array_column($summary['files']['picked'], 'name'));
+		$this->assertSame(
+			['besluiten-3.csv', 'besluiten-1.csv'],
+			array_column($summary['files']['failed'], 'name')
+		);
+		$this->assertSame(
+			'none of its 2 records was written; left on the server for the next run',
+			$summary['files']['failed'][1]['reason']
+		);
+
+		$this->events = [];
+		$second = $runner->collect(synchronization: $this->synchronization, source: [], now: self::NOW);
+		$this->assertSame([['id' => '1', 'titel' => 'Eerste'], ['id' => '2', 'titel' => 'Tweede']], $second['objects'], 'the next run retries it');
+		$this->assertSame(['fetch in/besluiten-1.csv', 'fetch in/besluiten-3.csv'], $this->events);
+	}//end testAFileNoneOfWhoseRecordsWasWrittenStaysOnTheServer()
+
+	/**
+	 * One written record is enough to archive a file; unknown outcomes archive as before.
+	 *
+	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 *
+	 * @return void
+	 */
+	public function testAFileWithOneWrittenRecordIsArchived(): void {
+		$runner    = $this->runner();
+		$collected = $runner->collect(synchronization: $this->synchronization, source: [], now: self::NOW);
+
+		$this->events = [];
+		$summary = $runner->complete(
+			synchronization: $this->synchronization,
+			source: [],
+			pickup: $collected['pickup'],
+			now: self::NOW,
+			objectFailed: [true, false, true]
+		);
+
+		$this->assertSame(['besluiten-1.csv'], array_column($summary['files']['picked'], 'name'), 'one of its two records was written');
+		$this->assertSame(['besluiten-3.csv', 'besluiten-2.csv'], array_column($summary['files']['failed'], 'name'));
+
+		// Fewer outcomes than records: nothing is held back on a guess.
+		$this->stored = [];
+		$fresh        = $this->runner()->collect(synchronization: $this->synchronization, source: [], now: self::NOW);
+		$this->events = [];
+		$partial      = $this->runner()->complete(
+			synchronization: $this->synchronization,
+			source: [],
+			pickup: $fresh['pickup'],
+			now: self::NOW,
+			objectFailed: [true]
+		);
+		$this->assertSame(['besluiten-1.csv', 'besluiten-2.csv'], array_column($partial['files']['picked'], 'name'));
+	}//end testAFileWithOneWrittenRecordIsArchived()
 }//end class

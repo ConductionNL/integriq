@@ -29,3 +29,9 @@ Integriq MUST let a synchronization pick up new files matching a pattern from a 
 - WHEN the pickup runs
 - THEN the three files are in the Nextcloud folder `Partner/besluiten`, they have moved to `/outgoing/processed` on the server, and the next run fetches nothing
 - @e2e exclude scheduled pickup; covered by PHPUnit and a run against an SFTP container
+
+#### Scenario: a file none of whose records was written is retried
+- GIVEN a pickup with `target: mapping` and a new file every record of which fails in the run
+- WHEN the pickup runs
+- THEN that file is reported as failed, it stays where it was on the server and is not remembered, so the next run reads it again; a file of which at least one record was written is archived as before
+- @e2e exclude scheduled pickup; covered by PHPUnit
