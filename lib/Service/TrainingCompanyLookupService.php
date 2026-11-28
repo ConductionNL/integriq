@@ -32,7 +32,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
-use DateTimeImmutable;
 use OCA\Integriq\PropertySource\Exception\MissingSourceConfigurationException;
 use OCA\Integriq\PropertySource\RegistrySourceGateway;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -158,11 +157,9 @@ class TrainingCompanyLookupService {
 				continue;
 			}
 
-			$erkenning = $company['erkenningsnummer'] ?? null;
-
 			return [
 				'found'           => true,
-				'erkenningNumber' => is_scalar($erkenning) === true && (string)$erkenning !== '' ? (string)$erkenning : null,
+				'erkenningNumber' => self::text(value: $company['erkenningsnummer'] ?? null),
 				'endDate'         => self::date(value: $company['einddatumErkenning'] ?? null),
 			];
 		}
@@ -201,13 +198,28 @@ class TrainingCompanyLookupService {
 			return null;
 		}
 
-		$date = DateTimeImmutable::createFromFormat('!Y-m-d', $match[1]);
-		if ($date === false || $date->format('Y-m-d') !== $match[1]) {
+		[$year, $month, $day] = array_map('intval', explode('-', $match[1]));
+		if (checkdate($month, $day, $year) === false) {
 			return null;
 		}
 
 		return $match[1];
 	}//end date()
+
+	/**
+	 * A scalar as a non-empty string, or null.
+	 *
+	 * @param mixed $value The source's value.
+	 *
+	 * @return string|null The text.
+	 */
+	private static function text(mixed $value): ?string {
+		if (is_scalar($value) === false || trim((string)$value) === '') {
+			return null;
+		}
+
+		return trim((string)$value);
+	}//end text()
 
 	/**
 	 * A refusal result.
