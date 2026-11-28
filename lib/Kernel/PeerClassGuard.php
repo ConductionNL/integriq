@@ -50,7 +50,7 @@ final class PeerClassGuard {
 	 *
 	 * @spec openspec/specs/apphost-adoption/spec.md
 	 */
-	public static function requireLoadable(string $className, string $service): void {
+	public function requireLoadable(string $className, string $service): void {
 		if (class_exists($className) === true) {
 			return;
 		}

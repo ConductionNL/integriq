@@ -83,7 +83,7 @@ final class SectionsBindings {
 			 * @psalm-suppress TooManyArguments see IntegriqAdminSettings above.
 			 */
 			static function (ContainerInterface $c) {
-				PeerClassGuard::requireLoadable(className: GenericSettingsSection::class, service: 'Integriq admin section');
+				(new PeerClassGuard())->requireLoadable(className: GenericSettingsSection::class, service: 'Integriq admin section');
 
 				$name = $c->get(\OCP\IL10N::class)->t('Integriq');
 

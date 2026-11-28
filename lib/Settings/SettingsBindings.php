@@ -87,7 +87,7 @@ final class SettingsBindings {
 			 * @psalm-suppress TooManyArguments
 			 */
 			static function (ContainerInterface $c) {
-				PeerClassGuard::requireLoadable(className: GenericAdminSettings::class, service: 'Integriq admin settings');
+				(new PeerClassGuard())->requireLoadable(className: GenericAdminSettings::class, service: 'Integriq admin settings');
 
 				return new IntegriqAdminSettings(
 					placement: new SettingsPlacement(appId: AppIdentity::APP_ID, sectionId: 'integriq', priority: 10),
