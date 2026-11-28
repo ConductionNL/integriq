@@ -13,8 +13,8 @@
  * company asked for is picked from that list by its KVK number or its
  * erkenningsnummer, so a company the source does not list is `found: false`.
  *
- * @category Service
- * @package  OCA\Integriq\Service
+ * @category EventListener
+ * @package  OCA\Integriq\EventListener
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -30,10 +30,11 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service;
+namespace OCA\Integriq\EventListener;
 
 use OCA\Integriq\PropertySource\Exception\MissingSourceConfigurationException;
 use OCA\Integriq\PropertySource\RegistrySourceGateway;
+use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use Throwable;
 

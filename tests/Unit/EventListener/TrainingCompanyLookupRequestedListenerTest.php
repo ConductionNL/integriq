@@ -27,7 +27,7 @@ use OCA\Integriq\EventListener\TrainingCompanyLookupRequestedListener;
 use OCA\Integriq\PropertySource\RegistrySourceGateway;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\ConnectionStore;
-use OCA\Integriq\Service\TrainingCompanyLookupService;
+use OCA\Integriq\EventListener\TrainingCompanyLookupService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\EventDispatcher\Event;
 use PHPUnit\Framework\TestCase;
@@ -37,7 +37,7 @@ use RuntimeException;
 /**
  * @covers \OCA\Integriq\EventListener\TrainingCompanyLookupRequestedListener
  * @covers \OCA\Integriq\Event\TrainingCompanyLookupRequestedEvent
- * @covers \OCA\Integriq\Service\TrainingCompanyLookupService
+ * @covers \OCA\Integriq\EventListener\TrainingCompanyLookupService
  * @uses   \OCA\Integriq\PropertySource\RegistrySourceGateway
  *
  * @spec openspec/changes/sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-sibling-app-asks-whether-a-company-is-a-recognised-training-company-req-tcl-001
@@ -62,7 +62,7 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * @return array<string,mixed>
 	 */
 	private static function seededSource(): array {
-		$fragment = json_decode((string)file_get_contents(self::SEED), true, 512, JSON_THROW_ON_ERROR);
+		$fragment = json_decode(json: (string)file_get_contents(filename: self::SEED), associative: true, depth: 512, flags: JSON_THROW_ON_ERROR);
 		$object   = $fragment['components']['objects'][0];
 		unset($object['@self']);
 
@@ -78,7 +78,7 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * @return TrainingCompanyLookupRequestedListener
 	 */
 	private function listener(?array $source, ?ObjectEntity $log = null): TrainingCompanyLookupRequestedListener {
-		$store = $this->createMock(ConnectionStore::class);
+		$store = $this->createMock(originalClassName: ConnectionStore::class);
 		$store->method('findSourceBySlug')->willReturnCallback(
 			static function (string $slug) use ($source): ?ObjectEntity {
 				if ($source === null || $slug !== 'sbb') {
@@ -91,7 +91,7 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 			}
 		);
 
-		$engine = $this->createMock(CallService::class);
+		$engine = $this->createMock(originalClassName: CallService::class);
 		$engine->method('call')->willReturnCallback(
 			function (ObjectEntity $called, string $endpoint, string $method, array $config) use ($log): ObjectEntity {
 				$this->calls[] = ['endpoint' => $endpoint, 'method' => $method, 'config' => $config];
@@ -103,8 +103,8 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 			}
 		);
 
-		$logger  = $this->createMock(LoggerInterface::class);
-		$gateway = new RegistrySourceGateway($store, $engine, $logger);
+		$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+		$gateway = new RegistrySourceGateway(connectionStore: $store, callService: $engine, logger: $logger);
 
 		return new TrainingCompanyLookupRequestedListener(
 			lookup: new TrainingCompanyLookupService(connectionStore: $store, gateway: $gateway),
@@ -122,8 +122,8 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 */
 	private static function ask(TrainingCompanyLookupRequestedListener $listener, array $request): TrainingCompanyLookupRequestedEvent {
 		$class = 'OCA\\Integriq\\Event\\TrainingCompanyLookupRequestedEvent';
-		$event = new $class('learniq', $request);
-		$listener->handle($event);
+		$event = new $class(sourceApp: 'learniq', request: $request);
+		$listener->handle(event: $event);
 
 		return $event;
 	}//end ask()
@@ -134,12 +134,12 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSeededMockSourceFindsAListedCompanyByKvkNumber(): void {
-		$event = self::ask($this->listener(source: self::seededSource()), ['source' => 'sbb', 'number' => ' 00000013 ']);
+		$event = self::ask(listener: $this->listener(source: self::seededSource()), request: ['source' => 'sbb', 'number' => ' 00000013 ']);
 
-		self::assertTrue($event->isHandled());
-		self::assertNull($event->getRefusal());
-		self::assertSame(['found' => true, 'erkenningNumber' => '00000053', 'endDate' => '2028-12-31'], $event->getAnswer());
-		self::assertSame([], $this->calls, 'a source in mock mode is not called');
+		self::assertTrue(condition: $event->isHandled());
+		self::assertNull(actual: $event->getRefusal());
+		self::assertSame(expected: ['found' => true, 'erkenningNumber' => '00000053', 'endDate' => '2028-12-31'], actual: $event->getAnswer());
+		self::assertSame(expected: [], actual: $this->calls, message: 'a source in mock mode is not called');
 	}//end testTheSeededMockSourceFindsAListedCompanyByKvkNumber()
 
 	/**
@@ -148,9 +148,9 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnErkenningsnummerFindsTheCompanyWithItsEndDate(): void {
-		$event = self::ask($this->listener(source: self::seededSource()), ['source' => 'sbb', 'number' => '00000057']);
+		$event = self::ask(listener: $this->listener(source: self::seededSource()), request: ['source' => 'sbb', 'number' => '00000057']);
 
-		self::assertSame(['found' => true, 'erkenningNumber' => '00000057', 'endDate' => '2026-06-30'], $event->getAnswer());
+		self::assertSame(expected: ['found' => true, 'erkenningNumber' => '00000057', 'endDate' => '2026-06-30'], actual: $event->getAnswer());
 	}//end testAnErkenningsnummerFindsTheCompanyWithItsEndDate()
 
 	/**
@@ -159,10 +159,10 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnlistedCompanyIsNotFound(): void {
-		$event = self::ask($this->listener(source: self::seededSource()), ['source' => 'sbb', 'number' => '00000020']);
+		$event = self::ask(listener: $this->listener(source: self::seededSource()), request: ['source' => 'sbb', 'number' => '00000020']);
 
-		self::assertTrue($event->isHandled());
-		self::assertSame(['found' => false, 'erkenningNumber' => null, 'endDate' => null], $event->getAnswer());
+		self::assertTrue(condition: $event->isHandled());
+		self::assertSame(expected: ['found' => false, 'erkenningNumber' => null, 'endDate' => null], actual: $event->getAnswer());
 	}//end testAnUnlistedCompanyIsNotFound()
 
 	/**
@@ -180,11 +180,11 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 			'invalid-request'      => [self::seededSource(), ['source' => 'sbb', 'number' => '  ']],
 		];
 		foreach ($cases as $code => [$source, $request]) {
-			$event = self::ask($this->listener(source: $source), $request);
-			self::assertTrue($event->isHandled(), $code);
-			self::assertNull($event->getAnswer(), $code);
-			self::assertSame($code, $event->getRefusal()['code'] ?? null, $code);
-			self::assertNotSame('', $event->getRefusal()['reason'] ?? '', $code);
+			$event = self::ask(listener: $this->listener(source: $source), request: $request);
+			self::assertTrue(condition: $event->isHandled(), message: $code);
+			self::assertNull(actual: $event->getAnswer(), message: $code);
+			self::assertSame(expected: $code, actual: $event->getRefusal()['code'] ?? null, message: $code);
+			self::assertNotSame(expected: '', actual: $event->getRefusal()['reason'] ?? '', message: $code);
 		}
 	}//end testMissingDisabledUnknownAndEmptyAreNamedRefusals()
 
@@ -196,19 +196,20 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	public function testALiveSourceIsAskedAndASilentOneIsRefused(): void {
 		$live = ['slug' => 'sbb', 'isEnabled' => true, 'configuration' => []];
 		$log  = new ObjectEntity();
-		$log->setObject(['statusCode' => 200, 'response' => ['body' => '{"leerbedrijven":[{"kvkNummer":"12345678","erkenningsnummer":"E-1","einddatumErkenning":"2029-01-31T00:00:00+01:00"}]}']]);
+		$body = '{"leerbedrijven":[{"kvkNummer":"12345678","erkenningsnummer":"E-1","einddatumErkenning":"2029-01-31T00:00:00+01:00"}]}';
+		$log->setObject(['statusCode' => 200, 'response' => ['body' => $body]]);
 
-		$event = self::ask($this->listener(source: $live, log: $log), ['source' => 'sbb', 'number' => '12345678']);
-		self::assertSame(['found' => true, 'erkenningNumber' => 'E-1', 'endDate' => '2029-01-31'], $event->getAnswer());
-		self::assertSame('/leerbedrijven', $this->calls[0]['endpoint']);
-		self::assertSame(['kvkNummer' => '12345678'], $this->calls[0]['config']['query']);
+		$event = self::ask(listener: $this->listener(source: $live, log: $log), request: ['source' => 'sbb', 'number' => '12345678']);
+		self::assertSame(expected: ['found' => true, 'erkenningNumber' => 'E-1', 'endDate' => '2029-01-31'], actual: $event->getAnswer());
+		self::assertSame(expected: '/leerbedrijven', actual: $this->calls[0]['endpoint']);
+		self::assertSame(expected: ['kvkNummer' => '12345678'], actual: $this->calls[0]['config']['query']);
 
 		$this->calls = [];
-		self::ask($this->listener(source: $live, log: $log), ['source' => 'sbb', 'number' => 'E-1']);
-		self::assertSame(['erkenningsnummer' => 'E-1'], $this->calls[0]['config']['query']);
+		self::ask(listener: $this->listener(source: $live, log: $log), request: ['source' => 'sbb', 'number' => 'E-1']);
+		self::assertSame(expected: ['erkenningsnummer' => 'E-1'], actual: $this->calls[0]['config']['query']);
 
-		$silent = self::ask($this->listener(source: $live, log: null), ['source' => 'sbb', 'number' => '12345678']);
-		self::assertSame('source-unavailable', $silent->getRefusal()['code'] ?? null);
+		$silent = self::ask(listener: $this->listener(source: $live, log: null), request: ['source' => 'sbb', 'number' => '12345678']);
+		self::assertSame(expected: 'source-unavailable', actual: $silent->getRefusal()['code'] ?? null);
 	}//end testALiveSourceIsAskedAndASilentOneIsRefused()
 
 	/**
@@ -218,12 +219,15 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 */
 	public function testAnUnreadableAnswerIsReadSafely(): void {
 		self::assertSame(
-			['found' => true, 'erkenningNumber' => null, 'endDate' => null],
-			TrainingCompanyLookupService::answerFor(body: ['leerbedrijven' => [['kvkNummer' => '1', 'einddatumErkenning' => '2026-02-31']]], number: '1')
+			expected: ['found' => true, 'erkenningNumber' => null, 'endDate' => null],
+			actual: TrainingCompanyLookupService::answerFor(
+				body: ['leerbedrijven' => [['kvkNummer' => '1', 'einddatumErkenning' => '2026-02-31']]],
+				number: '1'
+			)
 		);
 		self::assertSame(
-			['found' => false, 'erkenningNumber' => null, 'endDate' => null],
-			TrainingCompanyLookupService::answerFor(body: ['leerbedrijven' => 'none'], number: '1')
+			expected: ['found' => false, 'erkenningNumber' => null, 'endDate' => null],
+			actual: TrainingCompanyLookupService::answerFor(body: ['leerbedrijven' => 'none'], number: '1')
 		);
 	}//end testAnUnreadableAnswerIsReadSafely()
 
@@ -233,7 +237,7 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testOtherEventsAreIgnored(): void {
-		$this->listener(source: self::seededSource())->handle(new Event());
-		self::assertSame([], $this->calls);
+		$this->listener(source: self::seededSource())->handle(event: new Event());
+		self::assertSame(expected: [], actual: $this->calls);
 	}//end testOtherEventsAreIgnored()
 }//end class

@@ -25,7 +25,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\EventListener;
 
 use OCA\Integriq\Event\TrainingCompanyLookupRequestedEvent;
-use OCA\Integriq\Service\TrainingCompanyLookupService;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Psr\Log\LoggerInterface;
@@ -81,6 +80,6 @@ class TrainingCompanyLookupRequestedListener implements IEventListener {
 			return;
 		}
 
-		$event->answer(answer: ($result['answer'] ?? ['found' => false, 'erkenningNumber' => null, 'endDate' => null]));
+		$event->setAnswer(answer: ($result['answer'] ?? ['found' => false, 'erkenningNumber' => null, 'endDate' => null]));
 	}//end handle()
 }//end class

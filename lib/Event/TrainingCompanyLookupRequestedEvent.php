@@ -39,44 +39,39 @@ use OCP\EventDispatcher\Event;
  * @spec openspec/changes/sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-sibling-app-asks-whether-a-company-is-a-recognised-training-company-req-tcl-001
  */
 class TrainingCompanyLookupRequestedEvent extends Event {
-	/**
-	 * Whether an integriq listener handled the request.
-	 *
-	 * @var bool
-	 */
-	private bool $handled = false;
+
+	use CommandAnswer;
 
 	/**
-	 * The answer.
+	 * The source asked, such as `sbb`.
 	 *
-	 * @var array<string,mixed>|null
+	 * @var string
 	 */
-	private ?array $answer = null;
+	private readonly string $source;
 
 	/**
-	 * The refusal, `code` and `reason`.
+	 * The KVK number or erkenningsnummer asked for, trimmed.
 	 *
-	 * @var array<string,string>|null
+	 * @var string
 	 */
-	private ?array $refusal = null;
+	private readonly string $number;
 
 	/**
-	 * Constructor.
+	 * Constructor: the request is read once into its source and number.
 	 *
 	 * @param string              $sourceApp The asking app's id.
-	 * @param array<string,mixed> $request   The request: `source` and `number`.
+	 * @param array<string,mixed> $request   `source` and `number`.
 	 *
 	 * @spec openspec/changes/sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-sibling-app-asks-whether-a-company-is-a-recognised-training-company-req-tcl-001
 	 */
-	public function __construct(
-		private readonly string $sourceApp,
-		private readonly array $request,
-	) {
+	public function __construct(private readonly string $sourceApp, array $request) {
 		parent::__construct();
+		$this->source = trim((string)($request['source'] ?? ''));
+		$this->number = trim((string)($request['number'] ?? ''));
 	}//end __construct()
 
 	/**
-	 * The asking app's id.
+	 * The asking app's id, for the log.
 	 *
 	 * @return string The app id.
 	 *
@@ -87,77 +82,37 @@ class TrainingCompanyLookupRequestedEvent extends Event {
 	}//end getSourceApp()
 
 	/**
-	 * The request.
+	 * The request as the lookup reads it.
 	 *
-	 * @return array<string,mixed> The request.
+	 * @return array{source: string, number: string} The source and the number.
 	 *
 	 * @spec openspec/changes/sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-sibling-app-asks-whether-a-company-is-a-recognised-training-company-req-tcl-001
 	 */
 	public function getRequest(): array {
-		return $this->request;
+		return ['source' => $this->source, 'number' => $this->number];
 	}//end getRequest()
 
 	/**
-	 * Answer the request.
+	 * Answer the request: `found`, `erkenningNumber` and `endDate`.
 	 *
-	 * @param array<string,mixed> $answer `found`, `erkenningNumber` and `endDate`.
+	 * @param array<string,mixed> $answer The answer.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-sibling-app-asks-whether-a-company-is-a-recognised-training-company-req-tcl-001
 	 */
-	public function answer(array $answer): void {
-		$this->answer  = $answer;
-		$this->refusal = null;
-		$this->handled = true;
-	}//end answer()
+	public function setAnswer(array $answer): void {
+		$this->answer(result: $answer);
+	}//end setAnswer()
 
 	/**
-	 * Refuse the request.
-	 *
-	 * @param string $code   A machine-readable code.
-	 * @param string $reason A human-readable reason.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-missing-or-disabled-source-is-a-named-refusal-req-tcl-002
-	 */
-	public function refuse(string $code, string $reason): void {
-		$this->refusal = ['code' => $code, 'reason' => $reason];
-		$this->answer  = null;
-		$this->handled = true;
-	}//end refuse()
-
-	/**
-	 * Whether integriq handled the request.
-	 *
-	 * @return bool True once answered or refused.
-	 *
-	 * @spec openspec/changes/sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-sibling-app-asks-whether-a-company-is-a-recognised-training-company-req-tcl-001
-	 */
-	public function isHandled(): bool {
-		return $this->handled;
-	}//end isHandled()
-
-	/**
-	 * The answer.
+	 * The answer, as learniq reads it.
 	 *
 	 * @return array<string,mixed>|null The answer, or null.
 	 *
 	 * @spec openspec/changes/sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-sibling-app-asks-whether-a-company-is-a-recognised-training-company-req-tcl-001
 	 */
 	public function getAnswer(): ?array {
-		return $this->answer;
+		return $this->getResult();
 	}//end getAnswer()
-
-	/**
-	 * The refusal.
-	 *
-	 * @return array<string,string>|null The refusal, or null.
-	 *
-	 * @spec openspec/changes/sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-missing-or-disabled-source-is-a-named-refusal-req-tcl-002
-	 */
-	public function getRefusal(): ?array {
-		return $this->refusal;
-	}//end getRefusal()
 }//end class
