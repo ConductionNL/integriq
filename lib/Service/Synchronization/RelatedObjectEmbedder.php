@@ -209,8 +209,16 @@ class RelatedObjectEmbedder {
 			_multitenancy: false
 		);
 
+		// ObjectService::findAll() answers a plain list of ObjectEntity; only a
+		// paginated search wraps it in `results`. Reading `results` alone embedded
+		// nothing at all (walked live: the payroll push sent an empty file).
+		$results = ($found['results'] ?? $found);
+		if (is_array($results) === false) {
+			$results = [];
+		}
+
 		$rows = [];
-		foreach (($found['results'] ?? []) as $row) {
+		foreach ($results as $row) {
 			if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
 				$row = $row->jsonSerialize();
 			}
