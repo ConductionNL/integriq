@@ -8,8 +8,11 @@
 - **acceptance_criteria**:
   - GIVEN a live instance with Tables and Forms enabled WHEN a row is created/updated/deleted and a form is submitted THEN the dispatched event classes are recorded here verbatim
   - GIVEN a mismatch with what the listeners register for THEN the registrations are corrected and a unit test pins each corrected class name
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  - Walked live 28 Nov 2026 on Nextcloud 34.0.6 + MariaDB, OpenRegister main, Tables 3.0.0-dev (main) and Forms 6.0.0-dev (main). Dispatched classes, verbatim: a row created through the Tables API dispatches `OCA\Tables\Event\RowAddedEvent`, an update `OCA\Tables\Event\RowUpdatedEvent`, a delete `OCA\Tables\Event\RowDeletedEvent`; a Forms submission dispatches `OCA\Forms\Events\FormSubmittedEvent` (note `Events`, plural, in Forms and `Event` in Tables). These are exactly the classes `EventListenerBindings::registerTablesListeners()`/`registerFormsListeners()` register for, and the accessors the listeners call (`getRow()`, `getForm()`, `getWebhookSerializable()`) exist on them, so no registration needed correcting. Each of the four produced its CloudEvent in the `event` schema: `com.nextcloud.tables.row.created`/`.updated`/`.deleted` with source `/nextcloud/tables`, and `com.nextcloud.forms.submission.created` with source `/nextcloud/forms`.
+  - The walk found one defect on the way: a subscription created through `POST /api/events/subscriptions` (or the Webhooks page) is stored without a `status`, and the firehose gate and dispatch read only `status: 'active'`, so the Forms listener ran and stopped at `hasActiveSubscriptions() === false`. Fixed by declaring `default: "active"` on `event_subscription.status` in `lib/Settings/integriq_register.json` (OpenRegister fills declared defaults on create); walked again, the subscription came back `active` and the events above were recorded. Subscriptions already stored without a status stay as they are: activating them is left to their owner.
+- [x] Test
+  - No class name was wrong, so there is no corrected name to pin. `tests/Unit/Settings/EventSubscriptionStatusDefaultTest.php` pins the status default and that it equals the value both dispatch reads filter on.
 
 ## 2. Playwright
 
