@@ -37,7 +37,7 @@ class PeerClassGuardTest extends TestCase {
 	 */
 	public function testLoadableClassPasses(): void {
 		PeerClassGuard::requireLoadable(className: TestCase::class, service: 'test service');
-		$this->addToAssertionCount(1);
+		$this->addToAssertionCount(count: 1);
 	}//end testLoadableClassPasses()
 
 	/**
@@ -46,8 +46,8 @@ class PeerClassGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testAbsentClassThrowsQueryException(): void {
-		$this->expectException(QueryException::class);
-		$this->expectExceptionMessage('Integriq admin settings is not available: OCA\\AbsentPeer\\Settings\\Nothing cannot be loaded');
+		$this->expectException(exception: QueryException::class);
+		$this->expectExceptionMessage(message: 'Integriq admin settings is not available: OCA\\AbsentPeer\\Settings\\Nothing cannot be loaded');
 
 		PeerClassGuard::requireLoadable(className: 'OCA\\AbsentPeer\\Settings\\Nothing', service: 'Integriq admin settings');
 	}//end testAbsentClassThrowsQueryException()
@@ -65,6 +65,6 @@ class PeerClassGuardTest extends TestCase {
 			$caught = $e;
 		}
 
-		$this->assertInstanceOf(QueryException::class, $caught);
+		$this->assertInstanceOf(expected: QueryException::class, actual: $caught);
 	}//end testAbsentClassIsCatchableAsQueryException()
 }//end class
