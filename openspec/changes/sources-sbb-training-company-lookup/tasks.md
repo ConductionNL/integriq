@@ -17,4 +17,5 @@ Kind: code. Size S. Integriq half of learniq `workplace-leerbedrijf-check-throug
 - [x] Test (the PHPUnit test reads the shipped fragment)
 
 ### Task 3: Live
-- [ ] On a dev instance with learniq: verified, rejected and pending through learniq's `checkLeerbedrijf` (learniq task 4.1).
+- [x] On a dev instance with learniq: verified, rejected and pending through learniq's `checkLeerbedrijf` (learniq task 4.1).
+  - Done 28 Nov 2026 on a sandbox instance (NC 34, MariaDB, OpenRegister main, integriq this branch, learniq development): the `sbb` source is seeded in mock mode and enabled; `checkLeerbedrijf` on placements at KVK 00000013 stores `verified` (erkenningsnummer 00000053, until 2028-12-31), at 00000020 `rejected` ("SBB does not list this company as a leerbedrijf"), at 00000017 `expired` (ended 2026-06-30, `endsBeforePlacement`), and with the source switched off `pending` (refusal `source-disabled`, "integriq has no SBB source configured"). `confirm` then answers 200 for the verified placement and 422 for the other three.
