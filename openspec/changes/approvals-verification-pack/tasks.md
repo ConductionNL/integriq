@@ -51,8 +51,10 @@
 - **files**: `docs/`, `docs/images/`
 - **acceptance_criteria**:
   - GIVEN `docs/` THEN a page describes the `approval` rule action, the `requiresApproval` sync gate and the Pending Approvals UI, with one committed screenshot
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  - `docs/features/approvals.md` covers the rule action, the synchronization gate, the Approvals page, who may decide and the API. The screenshot (`docs/static/screenshots/features/approvals-page.png`) was taken 28 Nov 2026 on Nextcloud 34.0.6 + MariaDB with the seeded requests.
+- [x] Test
+  - Checked against the running instance. Taking the screenshot showed the status badges unreadable on Nextcloud 34: white text on the light status backgrounds, about 1.2:1 for pending. Both the index and detail pages now use the paired `--color-<status>-text` colours (pending measures #664700 on #FFEEC5 live), pinned by `tests/vitest/approvalBadgeContrast.spec.js`.
 
 ### Task 6: l10n catalog entries
 - **spec_ref**: `openspec/changes/archive/2026-07-15-hitl-approval-rule-action/specs/approval-workflow/spec.md`
@@ -64,7 +66,7 @@
 - [x] Test
 
 ## Verification
-- [ ] All tasks checked off
+- [x] All tasks checked off
 - [ ] Manual testing against acceptance criteria
 - [ ] Code review against spec requirements
 

@@ -110,6 +110,8 @@ a group you are in, and those you started yourself. Administrators see all of
 them. The list opens on **pending** requests and can be filtered on
 `pending`, `approved`, `rejected`, `expired` and `dead_letter`.
 
+![The Approvals page with the status filter cleared: a pending, an approved and a rejected request, each with its approver group, requester, creation and expiry time and an Open action](/screenshots/features/approvals-page.png)
+
 Opening a request shows who started it, the approver group, when it was
 created and when it expires, what a rejection and a timeout will do, and
 what the paused call or run would write. Approvers can:

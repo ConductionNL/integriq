@@ -341,19 +341,22 @@ export default {
 }
 
 .approvalDetail__badge--pending {
-	background: var(--color-warning, #e9a13b);
-	color: var(--color-primary-text);
+	background: var(--color-warning, #FFEEC5);
+	/* The paired text colour: the primary text colour is white and unreadable on the light status backgrounds. */
+	color: var(--color-warning-text, #664700);
 }
 
 .approvalDetail__badge--approved {
-	background: var(--color-success, #46ba61);
-	color: var(--color-primary-text);
+	background: var(--color-success, #D8F3DA);
+	/* The paired text colour: the primary text colour is white and unreadable on the light status backgrounds. */
+	color: var(--color-success-text, #005416);
 }
 
 .approvalDetail__badge--rejected,
 .approvalDetail__badge--dead_letter {
-	background: var(--color-error, #e9322d);
-	color: var(--color-primary-text);
+	background: var(--color-error, #FFE7E7);
+	/* The paired text colour: the primary text colour is white and unreadable on the light status backgrounds. */
+	color: var(--color-error-text, #8A0000);
 }
 
 .approvalDetail__badge--expired {
