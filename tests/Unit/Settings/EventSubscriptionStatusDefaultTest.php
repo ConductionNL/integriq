@@ -42,13 +42,13 @@ class EventSubscriptionStatusDefaultTest extends TestCase {
 	 */
 	private function statusProperty(): array {
 		$path = (__DIR__ . '/../../../lib/Settings/integriq_register.json');
-		$this->assertFileExists($path);
+		$this->assertFileExists(filename: $path);
 
 		$register = json_decode(file_get_contents($path), true);
-		$this->assertIsArray($register, 'the register must be readable JSON');
+		$this->assertIsArray(actual: $register, message: 'the register must be readable JSON');
 
 		$status = ($register['components']['schemas']['event_subscription']['properties']['status'] ?? null);
-		$this->assertIsArray($status, 'event_subscription.status must exist');
+		$this->assertIsArray(actual: $status, message: 'event_subscription.status must exist');
 
 		return $status;
 	}//end statusProperty()
@@ -59,7 +59,7 @@ class EventSubscriptionStatusDefaultTest extends TestCase {
 	 * @return void
 	 */
 	public function testANewSubscriptionDefaultsToActive(): void {
-		$this->assertSame('active', ($this->statusProperty()['default'] ?? null));
+		$this->assertSame(expected: 'active', actual: ($this->statusProperty()['default'] ?? null));
 	}//end testANewSubscriptionDefaultsToActive()
 
 	/**
@@ -72,7 +72,7 @@ class EventSubscriptionStatusDefaultTest extends TestCase {
 	 */
 	public function testTheDefaultIsTheStatusDispatchReads(): void {
 		$path = (__DIR__ . '/../../../lib/Service/EventService.php');
-		$this->assertFileExists($path);
+		$this->assertFileExists(filename: $path);
 
 		$source = file_get_contents($path);
 		$count  = preg_match_all(
@@ -81,9 +81,13 @@ class EventSubscriptionStatusDefaultTest extends TestCase {
 			$matches
 		);
 
-		$this->assertGreaterThanOrEqual(2, $count, 'hasActiveSubscriptions() and activeSubscriptions() both filter on status');
+		$this->assertGreaterThanOrEqual(
+			expected: 2,
+			actual: $count,
+			message: 'hasActiveSubscriptions() and activeSubscriptions() both filter on status'
+		);
 		foreach ($matches[1] as $read) {
-			$this->assertSame($this->statusProperty()['default'], $read);
+			$this->assertSame(expected: $this->statusProperty()['default'], actual: $read);
 		}
 	}//end testTheDefaultIsTheStatusDispatchReads()
 }//end class
