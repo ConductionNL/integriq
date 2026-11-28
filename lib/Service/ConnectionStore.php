@@ -216,6 +216,12 @@ class ConnectionStore implements ConnectionStoreInterface {
 	/**
 	 * Read a source by its slug.
 	 *
+	 * A source created through the API carries its slug as the `slug`
+	 * property. A source seeded from a register.d fragment carries it only as
+	 * OpenRegister's object slug (`@self.slug`), and its `slug` property stays
+	 * empty, so the property lookup alone never finds a seeded source such as
+	 * `brp-haalcentraal`. The object slug is asked second.
+	 *
 	 * @param string $slug The source slug.
 	 *
 	 * @return ObjectEntity|null
@@ -223,22 +229,47 @@ class ConnectionStore implements ConnectionStoreInterface {
 	 * @spec openspec/specs/connection-registry/spec.md#requirement-add-integration-links-a-source-and-probes-it-at-once-req-conn-007
 	 */
 	public function findSourceBySlug(string $slug): ?ObjectEntity {
-		$result = $this->asSystem(
-			operation: 			fn () => $this->objectService->findAll(
-				config: ['filters' => ['register' => self::REGISTER, 'schema' => 'source', 'slug' => $slug]],
-				_rbac: false,
-				_multitenancy: false
-			)
-		);
+		$byProperty = $this->findSources(filters: ['slug' => $slug]);
+		foreach ($byProperty as $entity) {
+			if (($entity->getObject()['slug'] ?? null) === $slug) {
+				return $entity;
+			}
+		}
 
-		foreach (($result['results'] ?? $result) as $entity) {
-			if ($entity instanceof ObjectEntity === true && (($entity->getObject()['slug'] ?? null) === $slug)) {
+		foreach ($this->findSources(filters: ['@self' => ['slug' => $slug]]) as $entity) {
+			if ($entity->getSlug() === $slug) {
 				return $entity;
 			}
 		}
 
 		return null;
 	}//end findSourceBySlug()
+
+	/**
+	 * The sources matching extra filters, read as the system.
+	 *
+	 * @param array<string,mixed> $filters Filters on top of register and schema.
+	 *
+	 * @return list<ObjectEntity>
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-add-integration-links-a-source-and-probes-it-at-once-req-conn-007
+	 */
+	private function findSources(array $filters): array {
+		$result = $this->asSystem(
+			operation: 			fn () => $this->objectService->findAll(
+				config: ['filters' => array_merge(['register' => self::REGISTER, 'schema' => 'source'], $filters)],
+				_rbac: false,
+				_multitenancy: false
+			)
+		);
+
+		return array_values(
+			array_filter(
+				(array)($result['results'] ?? $result),
+				static fn (mixed $entity): bool => $entity instanceof ObjectEntity
+			)
+		);
+	}//end findSources()
 
 	/**
 	 * Re-read a located source raw, so its write-only credentials survive.

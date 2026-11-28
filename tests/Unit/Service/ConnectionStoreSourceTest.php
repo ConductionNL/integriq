@@ -122,6 +122,57 @@ class ConnectionStoreSourceTest extends TestCase {
 	}//end testFindSourceBySlugMatchesTheSlugAgain()
 
 	/**
+	 * A seeded source carries its slug only as the object slug: the property
+	 * lookup finds nothing, so the object slug is asked second.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-add-integration-links-a-source-and-probes-it-at-once-req-conn-007
+	 */
+	public function testFindSourceBySlugFindsASeededSourceByItsObjectSlug(): void {
+		$seeded = $this->entity(uuid: 's-3', data: ['name' => 'BRP']);
+		$seeded->setSlug('brp-haalcentraal');
+		$asked = [];
+		$objects = $this->objects(methods: ['findAll']);
+		$objects->expects($this->exactly(2))->method('findAll')
+			->willReturnCallback(function (array $config, bool $rbac, bool $multitenancy) use (&$asked, $seeded): array {
+				$asked[] = [$config['filters'], $rbac, $multitenancy];
+				if (isset($config['filters']['@self']) === true) {
+					return ['results' => [$seeded]];
+				}
+
+				return ['results' => []];
+			});
+
+		$this->assertSame(expected: $seeded, actual: (new ConnectionStore(objectService: $objects))->findSourceBySlug('brp-haalcentraal'));
+		$this->assertSame(
+			expected: [
+				[['register' => 'integriq', 'schema' => 'source', 'slug' => 'brp-haalcentraal'], false, false],
+				[['register' => 'integriq', 'schema' => 'source', '@self' => ['slug' => 'brp-haalcentraal']], false, false],
+			],
+			actual: $asked
+		);
+	}//end testFindSourceBySlugFindsASeededSourceByItsObjectSlug()
+
+	/**
+	 * An object-slug hit for another slug is not taken.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-add-integration-links-a-source-and-probes-it-at-once-req-conn-007
+	 */
+	public function testFindSourceBySlugIgnoresAnotherObjectSlug(): void {
+		$other = $this->entity(uuid: 's-4', data: []);
+		$other->setSlug('brp-other');
+		$objects = $this->objects(methods: ['findAll']);
+		$objects->method('findAll')->willReturnCallback(
+			fn (array $config): array => isset($config['filters']['@self']) === true ? ['results' => [$other]] : ['results' => []]
+		);
+
+		$this->assertNull((new ConnectionStore(objectService: $objects))->findSourceBySlug('brp-haalcentraal'));
+	}//end testFindSourceBySlugIgnoresAnotherObjectSlug()
+
+	/**
 	 * findSourceBySlug answers null when nothing matches.
 	 *
 	 * @return void
