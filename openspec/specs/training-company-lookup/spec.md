@@ -1,10 +1,15 @@
+---
+status: implemented
+---
+
 # training-company-lookup Specification
 
 ## Purpose
-Created by archiving change sources-sbb-training-company-lookup.
+integriq answers a sibling app (learniq) whether a company is a recognised training company
+(leerbedrijf) at SBB, by KVK number or erkenningsnummer, through an event and the `sbb` source.
+Archived from change `sources-sbb-training-company-lookup` (2026-11-28).
 
 ## Requirements
-
 ### Requirement: A sibling app asks whether a company is a recognised training company (REQ-TCL-001)
 
 Integriq MUST offer `OCA\Integriq\Event\TrainingCompanyLookupRequestedEvent` with the asking app and a request `{source, number}`, where `number` is a KVK number or an erkenningsnummer. For source `sbb` integriq MUST read its `sbb` source and answer `{found, erkenningNumber, endDate}` (`endDate` as `Y-m-d`, or null). A company the source does not list MUST be answered `found: false`. A source in mock mode MUST be answered from its shipped response without an outbound call. Integriq MUST ship the `sbb` source in mock mode listing the example training companies.
