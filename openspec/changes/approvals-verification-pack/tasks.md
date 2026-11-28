@@ -35,6 +35,7 @@
 - [x] Implement (written, runs in nightly)
 - [x] Test (written, runs in nightly)
   - Written, not run here: `tests/e2e/spec-coverage/approval-workflow.spec.ts` (the list shows two staged pending requests; approve with a comment takes one off the pending list; Reject stays disabled until a comment is typed, and a rejection records the comment, `approverUserId` and `rejectedAt`).
+  - Run live 28 Nov 2026 on NC 34.0.6 + MariaDB: 3/3 per project (chromium and regression). Before it could pass, the staged requests became real suspended calls: a bare approval_request without an owning run cannot be decided (the decision service answered 500 and the request stayed pending), so staging one tested nothing. Each request now comes from a GET endpoint carrying one approval rule, called once (202 with the request id). Resuming a GET read of the app's own `source` schema needs no network and writes nothing.
 
 ### Task 4: Rule editor `approval` action form
 - **spec_ref**: `openspec/changes/archive/2026-07-15-hitl-approval-rule-action/specs/approval-workflow/spec.md`
@@ -44,6 +45,7 @@
 - [x] Implement (written, runs in nightly)
 - [x] Test (written, runs in nightly)
   - Written, not run here: the same file's rule editor test (picking `approval` shows approver group, time to live, on reject and on timeout; the group and the time to live persist on save as `configuration.approval`).
+  - Run live 28 Nov 2026 on NC 34.0.6 + MariaDB: 1/1 per project. The test now follows the current editor: the Create rule dialog takes the type only and says so under Type ("Configure this type with the Open full editor row action"), and the approval fields are on the rule's full editor (RuleDetail), where they are filled and saved. The persisted `configuration.approval` is asserted as before.
 
 ## 4. Docs & l10n
 
@@ -68,7 +70,8 @@
 
 ## Verification
 - [x] All tasks checked off
-- [ ] Manual testing against acceptance criteria
+- [x] Manual testing against acceptance criteria
+  - 28 Nov 2026, NC 34.0.6 + MariaDB: the Playwright spec 8/8, Newman approvals folder 33/33, and the Approvals page and screenshot checked by hand.
 - [ ] Code review against spec requirements
 
 ## Tests (company-wide ADR-009)
