@@ -22,6 +22,7 @@
   - GIVEN a non-member calls approve THEN `403`; GIVEN a missing id THEN `404`; GIVEN a double approve THEN `409`
 - [x] Implement
 - [x] Test (written, runs in nightly)
+  - Run live 28 Nov 2026 on NC 34.0.6 + MariaDB (folders 01 and 17): 27 requests, 33/33 assertions. Two fixes were needed first. The rule fixture now sends `action` (the rule schema requires it; before, the fixture got a 400 and the folder could not start). The non-member request now has cookies disabled: Newman's jar sent the admin session along with the non-member's basic auth, so the request ran as admin and actually approved.
 
 ## 3. Playwright
 
@@ -34,6 +35,7 @@
 - [x] Implement (written, runs in nightly)
 - [x] Test (written, runs in nightly)
   - Written, not run here: `tests/e2e/spec-coverage/approval-workflow.spec.ts` (the list shows two staged pending requests; approve with a comment takes one off the pending list; Reject stays disabled until a comment is typed, and a rejection records the comment, `approverUserId` and `rejectedAt`).
+  - Run live 28 Nov 2026 on NC 34.0.6 + MariaDB: 3/3 per project (chromium and regression). Before it could pass, the staged requests became real suspended calls: a bare approval_request without an owning run cannot be decided (the decision service answered 500 and the request stayed pending), so staging one tested nothing. Each request now comes from a GET endpoint carrying one approval rule, called once (202 with the request id). Resuming a GET read of the app's own `source` schema needs no network and writes nothing.
 
 ### Task 4: Rule editor `approval` action form
 - **spec_ref**: `openspec/changes/archive/2026-07-15-hitl-approval-rule-action/specs/approval-workflow/spec.md`
@@ -43,6 +45,7 @@
 - [x] Implement (written, runs in nightly)
 - [x] Test (written, runs in nightly)
   - Written, not run here: the same file's rule editor test (picking `approval` shows approver group, time to live, on reject and on timeout; the group and the time to live persist on save as `configuration.approval`).
+  - Run live 28 Nov 2026 on NC 34.0.6 + MariaDB: 1/1 per project. The test now follows the current editor: the Create rule dialog takes the type only and says so under Type ("Configure this type with the Open full editor row action"), and the approval fields are on the rule's full editor (RuleDetail), where they are filled and saved. The persisted `configuration.approval` is asserted as before.
 
 ## 4. Docs & l10n
 
@@ -51,8 +54,10 @@
 - **files**: `docs/`, `docs/images/`
 - **acceptance_criteria**:
   - GIVEN `docs/` THEN a page describes the `approval` rule action, the `requiresApproval` sync gate and the Pending Approvals UI, with one committed screenshot
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  - `docs/features/approvals.md` covers the rule action, the synchronization gate, the Approvals page, who may decide and the API. The screenshot (`docs/static/screenshots/features/approvals-page.png`) was taken 28 Nov 2026 on Nextcloud 34.0.6 + MariaDB with the seeded requests.
+- [x] Test
+  - Checked against the running instance. Taking the screenshot showed the status badges unreadable on Nextcloud 34: white text on the light status backgrounds, about 1.2:1 for pending. Both the index and detail pages now use the paired `--color-<status>-text` colours (pending measures #664700 on #FFEEC5 live), pinned by `tests/vitest/approvalBadgeContrast.spec.js`.
 
 ### Task 6: l10n catalog entries
 - **spec_ref**: `openspec/changes/archive/2026-07-15-hitl-approval-rule-action/specs/approval-workflow/spec.md`
@@ -64,8 +69,9 @@
 - [x] Test
 
 ## Verification
-- [ ] All tasks checked off
-- [ ] Manual testing against acceptance criteria
+- [x] All tasks checked off
+- [x] Manual testing against acceptance criteria
+  - 28 Nov 2026, NC 34.0.6 + MariaDB: the Playwright spec 8/8, Newman approvals folder 33/33, and the Approvals page and screenshot checked by hand.
 - [ ] Code review against spec requirements
 
 ## Tests (company-wide ADR-009)
