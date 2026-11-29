@@ -42,6 +42,7 @@ use OCA\Integriq\Service\Event\MappingActionDispatch;
 use OCA\Integriq\Service\Forms\FormsAnswerResolver;
 use OCA\Integriq\Service\Forms\FormsSyncAdapter;
 use OCA\Integriq\Service\Event\ActionDelivery;
+use OCA\Integriq\Service\Event\RequestedSourceRoute;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\Helper\RegisterSave;
@@ -209,6 +210,9 @@ class EventService implements EventServiceInterface {
 	 * @param ProductDeliveryGate|null $productGate Stops a product channel's push delivery once its product
 	 *                                              subscription is not active, and defers one over quota
 	 *                                              (events-async-api-products). Null gates nothing.
+	 * @param RequestedSourceRoute|null $requestedSources Routes a delivery request that names a Source of its own
+	 *                                                  (`action.kind = 'requested-source'`). Null leaves such a
+	 *                                                  request to the configured subscriptions only.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-a-broker-kind-req-013
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
@@ -236,6 +240,7 @@ class EventService implements EventServiceInterface {
 		private readonly ?EventFanOutSchedulerInterface $fanOutScheduler = null,
 		private readonly ?OutboundSendGateInterface $sendGate = null,
 		private readonly ?ProductDeliveryGate $productGate = null,
+		private readonly ?RequestedSourceRoute $requestedSources = null,
 	) {
 		$this->egressGuard = ($egressGuard ?? new EgressGuard());
 
@@ -1421,6 +1426,9 @@ class EventService implements EventServiceInterface {
 			case 'broker':
 				return $this->dispatchBrokerAction(delivery: $delivery);
 
+			case RequestedSourceRoute::ACTION_KIND:
+				return $this->dispatchRequestedSourceAction(delivery: $delivery);
+
 			default:
 				// Unrecognised action.kind: a configuration error, not a
 				// transient failure — fails once without entering the retry loop.
@@ -1764,6 +1772,54 @@ class EventService implements EventServiceInterface {
 		);
 		return false;
 	}//end dispatchNotificatiesAction()
+
+	/**
+	 * Dispatch an `action.kind = 'requested-source'` message: post the stored
+	 * delivery's body to the Source of its own it names. The Source carries the
+	 * address and the Authorization; the payload carries neither. A target the
+	 * requesting app does not own is a configuration error that fails once.
+	 *
+	 * @param ActionDelivery $delivery The message being dispatched, its subscription and the active trace.
+	 *
+	 * @return boolean True when the Source answered 2xx.
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md
+	 */
+	private function dispatchRequestedSourceAction(ActionDelivery $delivery): bool {
+		$messageData = $delivery->message->getObject();
+		$event = $this->findNotificationsEvent(eventId: ($messageData['event'] ?? $messageData['eventId'] ?? null));
+		if ($event === null || $this->requestedSources === null) {
+			return $this->failAction(delivery: $delivery, error: 'event not found');
+		}
+
+		try {
+			$target = $this->requestedSources->target(eventData: $event->getObject());
+		} catch (\InvalidArgumentException $e) {
+			$this->recordConfigurationError(message: $delivery->message, error: $e->getMessage());
+			return false;
+		}
+
+		try {
+			$callLog = $this->callService->call(source: $target['source'], endpoint: '', method: 'POST', config: ['json' => $target['body']]);
+		} catch (\Throwable $e) {
+			return $this->failActionRun(delivery: $delivery, exception: $e);
+		}
+
+		$statusCode = (int)($callLog->getObject()['statusCode'] ?? 0);
+		if ($statusCode >= 200 && $statusCode < 300) {
+			$this->recordDeliverySuccess(message: $delivery->message);
+			return true;
+		}
+
+		$this->recordFailure(
+			message: $delivery->message,
+			error: 'Delivery to the requested Source failed with status code: ' . $statusCode,
+			statusCode: $statusCode,
+			retryAfter: null,
+			retryPolicy: $this->resolveRetryPolicy(subscriptionData: $delivery->subscriptionData)
+		);
+		return false;
+	}//end dispatchRequestedSourceAction()
 
 	/**
 	 * Resolve a `notificaties` action's target `Source`, tolerating a
@@ -2931,6 +2987,11 @@ class EventService implements EventServiceInterface {
 		$run = $this->startDeliveryIngest(request: $request);
 		if ($run->isRefused() === true) {
 			return $this->deliveryAnswer(run: $run, refusal: $this->refuseDelivery(request: $request, optOut: $run->optOut));
+		}
+
+		if ($this->requestedSources !== null && RequestedSourceRoute::namesTarget(payload: $run->payload) === true) {
+			// The route to a Source of its own is integriq's own subscription, made the first time it is needed.
+			$this->requestedSources->ensureSubscription();
 		}
 
 		$run->messages = $this->processEvent(event: $run->event);
