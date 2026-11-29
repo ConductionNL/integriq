@@ -79,13 +79,16 @@ class InitializeRegisterWithoutOpenRegisterTest extends TestCase {
 	#[RunInSeparateProcess]
 	public function testTheCheckAsksTheAutoloader(): void {
 		$step = new InitializeRegister(
-			$this->createMock(ContainerInterface::class),
-			$this->createMock(IAppConfig::class),
-			$this->createMock(LoggerInterface::class)
+			container: $this->createMock(originalClassName: ContainerInterface::class),
+			appConfig: $this->createMock(originalClassName: IAppConfig::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
 		);
 		$check = new \ReflectionMethod($step, 'configurationServiceLoadable');
 
-		$this->assertSame(class_exists('\\OCA\\OpenRegister\\Service\\ConfigurationService'), $check->invoke($step));
+		$this->assertSame(
+			expected: class_exists('\\OCA\\OpenRegister\\Service\\ConfigurationService'),
+			actual: $check->invoke($step)
+		);
 	}//end testTheCheckAsksTheAutoloader()
 
 	/**

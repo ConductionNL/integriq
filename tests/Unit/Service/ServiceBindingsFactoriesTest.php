@@ -306,7 +306,7 @@ class ServiceBindingsFactoriesTest extends TestCase {
 			$this->stringContains('failed to register IntegrationProviders with OR — container broke'),
 			$this->callback(static fn (array $context): bool => $context['exception'] instanceof RuntimeException)
 		);
-		$container = $this->createMock(IServerContainer::class);
+		$container = $this->createMock(originalClassName: IServerContainer::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($logger): object {
 				if ($id === 'Psr\Log\LoggerInterface') {
@@ -323,7 +323,7 @@ class ServiceBindingsFactoriesTest extends TestCase {
 	}//end testABootFailureIsLoggedNotThrown()
 
 	public function testABootFailureWithoutALoggerIsSwallowed(): void {
-		$container = $this->createMock(IServerContainer::class);
+		$container = $this->createMock(originalClassName: IServerContainer::class);
 		$container->method('get')->willThrowException(new RuntimeException('no container'));
 		$context = $this->createMock(IBootContext::class);
 		$context->method('getServerContainer')->willReturn($container);
@@ -362,7 +362,7 @@ class ServiceBindingsFactoriesTest extends TestCase {
 	 * @return IServerContainer
 	 */
 	private function container(): IServerContainer {
-		$container = $this->createMock(IServerContainer::class);
+		$container = $this->createMock(originalClassName: IServerContainer::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id): object {
 				if (isset($this->resolved[$id]) === false) {
