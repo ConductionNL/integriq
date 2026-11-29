@@ -808,7 +808,7 @@
       }
     },
     {
-      "name": "TC-3: voteevents matches OriController",
+      "name": "TC-3: voteevents is switched off (REQ-EP-015)",
       "request": {
         "method": "GET",
         "header": [
@@ -832,21 +832,10 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "// TC-3: the same collection from decidiq's OriController, anonymously, compared order-insensitively.",
-              "const parity = pm.response.json();",
-              "pm.test('voteevents: the endpoint answers 200', () => pm.expect(pm.response.code).to.eql(200));",
-              "pm.sendRequest({ url: pm.variables.replaceIn('{{base_url}}/index.php/apps/decidiq/api/ori/v1/voteevents'), method: 'GET', header: { 'OCS-APIRequest': 'true', Accept: 'application/json', Cookie: '' } }, (error, response) => {",
-              "    pm.test('voteevents: OriController answers 200', () => { pm.expect(error).to.eql(null); pm.expect(response.code).to.eql(200); });",
-              "    if (error || response.code !== 200) { return; }",
-              "    const ori = response.json();",
-              "    const sorted = (items) => (items || []).map((item) => JSON.stringify(item)).sort();",
-              "    pm.test('voteevents: @context, @type and count match OriController', () => {",
-              "        pm.expect(parity['@context']).to.eql(ori['@context']);",
-              "        pm.expect(parity['@type']).to.eql(ori['@type']);",
-              "        pm.expect(parity.count).to.eql(ori.count);",
-              "    });",
-              "    pm.test('voteevents: the items match OriController field for field (order-insensitive)', () => pm.expect(sorted(parity.items)).to.eql(sorted(ori.items)));",
-              "});"
+              "// REQ-EP-015: voteevents is seeded switched off until a rule expresses decidiq's",
+              "// OriVotePublicationRule; it answers the 404 of a path no endpoint is registered for.",
+              "pm.test('voteevents: the switched-off endpoint answers 404', () => pm.expect(pm.response.code).to.eql(404));",
+              "pm.test('voteevents: the answer discloses no vote', () => pm.expect(pm.response.text()).to.not.include('\"items\"'));"
             ]
           }
         }
@@ -856,7 +845,7 @@
       }
     },
     {
-      "name": "TC-3: votes matches OriController",
+      "name": "TC-3: votes is switched off (REQ-EP-015)",
       "request": {
         "method": "GET",
         "header": [
@@ -880,21 +869,10 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "// TC-3: the same collection from decidiq's OriController, anonymously, compared order-insensitively.",
-              "const parity = pm.response.json();",
-              "pm.test('votes: the endpoint answers 200', () => pm.expect(pm.response.code).to.eql(200));",
-              "pm.sendRequest({ url: pm.variables.replaceIn('{{base_url}}/index.php/apps/decidiq/api/ori/v1/votes'), method: 'GET', header: { 'OCS-APIRequest': 'true', Accept: 'application/json', Cookie: '' } }, (error, response) => {",
-              "    pm.test('votes: OriController answers 200', () => { pm.expect(error).to.eql(null); pm.expect(response.code).to.eql(200); });",
-              "    if (error || response.code !== 200) { return; }",
-              "    const ori = response.json();",
-              "    const sorted = (items) => (items || []).map((item) => JSON.stringify(item)).sort();",
-              "    pm.test('votes: @context, @type and count match OriController', () => {",
-              "        pm.expect(parity['@context']).to.eql(ori['@context']);",
-              "        pm.expect(parity['@type']).to.eql(ori['@type']);",
-              "        pm.expect(parity.count).to.eql(ori.count);",
-              "    });",
-              "    pm.test('votes: the items match OriController field for field (order-insensitive)', () => pm.expect(sorted(parity.items)).to.eql(sorted(ori.items)));",
-              "});"
+              "// REQ-EP-015: votes is seeded switched off until a rule expresses decidiq's",
+              "// OriVotePublicationRule; it answers the 404 of a path no endpoint is registered for.",
+              "pm.test('votes: the switched-off endpoint answers 404', () => pm.expect(pm.response.code).to.eql(404));",
+              "pm.test('votes: the answer discloses no vote', () => pm.expect(pm.response.text()).to.not.include('\"items\"'));"
             ]
           }
         }

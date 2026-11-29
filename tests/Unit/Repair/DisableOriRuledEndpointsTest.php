@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for DisableOriPersonEndpoints: the seeded ORI person endpoints are switched off once.
+ * Unit tests for DisableOriRuledEndpoints: the seeded ruled ORI endpoints are switched off once.
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Repair;
 
-use OCA\Integriq\Repair\DisableOriPersonEndpoints;
+use OCA\Integriq\Repair\DisableOriRuledEndpoints;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
@@ -24,9 +24,9 @@ use Psr\Container\ContainerInterface;
 use RuntimeException;
 
 /**
- * DisableOriPersonEndpoints over a fake endpoint store.
+ * DisableOriRuledEndpoints over a fake endpoint store.
  */
-final class DisableOriPersonEndpointsTest extends TestCase {
+final class DisableOriRuledEndpointsTest extends TestCase {
 
 	/**
 	 * Stored endpoints by uuid.
@@ -57,7 +57,7 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 	private int $saves = 0;
 
 	/**
-	 * Three seeded endpoints: the two person endpoints and one other.
+	 * Five seeded endpoints: the four ruled ones and one other.
 	 *
 	 * @return void
 	 */
@@ -65,12 +65,14 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 		$this->stored = [
 			'u-persons' => ['slug' => 'ori-parity-persons', 'endpoint' => 'ori-parity/v1/persons/{{id}}'],
 			'u-memberships' => ['slug' => 'ori-parity-memberships', 'endpoint' => 'ori-parity/v1/memberships/{{id}}'],
+			'u-votes' => ['slug' => 'ori-parity-votes', 'endpoint' => 'ori-parity/v1/votes/{{id}}'],
+			'u-voteevents' => ['slug' => 'ori-parity-voteevents', 'endpoint' => 'ori-parity/v1/voteevents/{{id}}'],
 			'u-motions' => ['slug' => 'ori-parity-motions', 'endpoint' => 'ori-parity/v1/motions/{{id}}'],
 		];
 	}
 
 	/**
-	 * The two seeded person endpoints are switched off; the others are untouched.
+	 * The four ruled endpoints are switched off; the others are untouched.
 	 *
 	 * @return void
 	 */
@@ -79,13 +81,15 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 
 		$this->assertFalse(condition: $this->stored['u-persons']['enabled']);
 		$this->assertFalse(condition: $this->stored['u-memberships']['enabled']);
-		$this->assertArrayNotHasKey(key: 'enabled', array: $this->stored['u-motions'], message: 'Only the two person endpoints are touched.');
+		$this->assertFalse(condition: $this->stored['u-votes']['enabled']);
+		$this->assertFalse(condition: $this->stored['u-voteevents']['enabled']);
+		$this->assertArrayNotHasKey(key: 'enabled', array: $this->stored['u-motions'], message: 'Only the ruled endpoints are touched.');
 		$this->assertSame(
 			expected: 'ori-parity/v1/persons/{{id}}',
 			actual: $this->stored['u-persons']['endpoint'],
 			message: 'The rest of the endpoint is kept.'
 		);
-		$this->assertTrue(condition: $this->config[DisableOriPersonEndpoints::MARKER_KEY]);
+		$this->assertTrue(condition: $this->config[DisableOriRuledEndpoints::MARKER_KEY]);
 	}
 
 	/**
@@ -112,11 +116,13 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 	public function testAnEndpointAlreadyOffIsNotSavedAgain(): void {
 		$this->stored['u-persons']['enabled'] = false;
 		$this->stored['u-memberships']['enabled'] = false;
+		$this->stored['u-votes']['enabled'] = false;
+		$this->stored['u-voteevents']['enabled'] = false;
 
 		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
 
 		$this->assertSame(expected: 0, actual: $this->saves);
-		$this->assertTrue(condition: $this->config[DisableOriPersonEndpoints::MARKER_KEY]);
+		$this->assertTrue(condition: $this->config[DisableOriRuledEndpoints::MARKER_KEY]);
 	}
 
 	/**
@@ -131,15 +137,15 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 
 		$this->repair()->run(output: $output);
 
-		$this->assertArrayNotHasKey(key: DisableOriPersonEndpoints::MARKER_KEY, array: $this->config);
+		$this->assertArrayNotHasKey(key: DisableOriRuledEndpoints::MARKER_KEY, array: $this->config);
 	}
 
 	/**
 	 * The repair step over the fake store; findAll honours the slug filter.
 	 *
-	 * @return DisableOriPersonEndpoints
+	 * @return DisableOriRuledEndpoints
 	 */
-	private function repair(): DisableOriPersonEndpoints {
+	private function repair(): DisableOriRuledEndpoints {
 		$objects = $this->createMock(originalClassName: ObjectService::class);
 		$objects->method('findAll')->willReturnCallback(callback: 
 			function (array $config = []): array {
@@ -183,6 +189,6 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 			}
 		);
 
-		return new DisableOriPersonEndpoints(container: $container, appConfig: $appConfig);
+		return new DisableOriRuledEndpoints(container: $container, appConfig: $appConfig);
 	}
 }

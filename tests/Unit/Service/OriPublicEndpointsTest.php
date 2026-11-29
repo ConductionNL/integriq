@@ -343,19 +343,19 @@ class OriPublicEndpointsTest extends TestCase {
 	}//end testEveryOriEndpointDeclaresDecidiqsCorsValues()
 
 	/**
-	 * REQ-EP-015: persons and memberships are seeded switched off, because no
-	 * fixed filter expresses decidiq's person publication rule yet; the other
-	 * nine resources are served.
+	 * REQ-EP-015: the resources decidiq publishes by rule (persons, memberships,
+	 * votes, voteevents) are seeded switched off, because no fixed filter
+	 * expresses those rules yet; the other seven resources are served.
 	 *
 	 * @return void
 	 */
-	public function testOnlyThePersonAndMembershipEndpointsAreSeededSwitchedOff(): void {
+	public function testOnlyTheRuledEndpointsAreSeededSwitchedOff(): void {
 		foreach (array_keys(self::RESOURCES) as $resource) {
 			$endpoint = self::seed(schema: 'endpoint', slug: 'ori-parity-' . $resource);
-			$expected = (in_array($resource, ['persons', 'memberships'], true) === false);
+			$expected = (in_array($resource, ['persons', 'memberships', 'votes', 'voteevents'], true) === false);
 			$this->assertSame(expected: $expected, actual: ($endpoint['enabled'] ?? true), message: $resource);
 		}
-	}//end testOnlyThePersonAndMembershipEndpointsAreSeededSwitchedOff()
+	}//end testOnlyTheRuledEndpointsAreSeededSwitchedOff()
 
 	/**
 	 * REQ-EP-014: the endpoint schema types the CORS policy, so a policy that
