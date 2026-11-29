@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Publication;
 
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 
 /**
@@ -83,6 +84,37 @@ class EngineObjectReader {
 		return $rows;
 
 	}//end rows()
+
+	/**
+	 * One object of one register schema by its uuid, or null when it is not there.
+	 *
+	 * @param string $register The register slug.
+	 * @param string $schema   The schema slug.
+	 * @param string $uuid     The object's uuid.
+	 *
+	 * @return array<string,mixed>|null The object's data with its `id`.
+	 *
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#requirement-a-delivery-package-carries-sealed-document-versions-to-the-national-register-req-woom-006
+	 */
+	public function one(string $register, string $schema, string $uuid): ?array {
+		try {
+			$entity = $this->objectService->find(
+				id: $uuid,
+				options: new ObjectFindOptions(register: $register, schema: $schema, render: false),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable) {
+			return null;
+		}
+
+		if ($entity instanceof ObjectEntity === false || (string)$entity->getUuid() !== $uuid) {
+			return null;
+		}
+
+		return ((array)$entity->getObject() + ['id' => (string)$entity->getUuid()]);
+
+	}//end one()
 
 	/**
 	 * One page of the schema's objects.
