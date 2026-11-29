@@ -16,7 +16,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+ * @spec openspec/specs/expression-value-sources/spec.md
  */
 
 declare(strict_types=1);
