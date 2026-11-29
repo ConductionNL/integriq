@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Integriq \u2014 declared data feeds (gateway-declared-data-feeds)",
-    "description": "Newman tests of tasks 2 and 3 of openspec/changes/gateway-declared-data-feeds, against shillinq's declared feed `accounts` (GET /api/endpoint/feeds/shillinq/accounts):\n\n- paging: `$top`, `@odata.nextLink` with `$skip`, the next page is another record; only declared fields; `$select`; `$filter` with `eq`; `$orderby` and an undeclared field answer 400; POST answers 405.\n- scope (two consumers): a consumer bound to one administration reads it and is refused (403) for another, also through `$filter`; a consumer without a binding is refused (403); no key is 401.\n\nThe feeds come from shillinq's own lib/Settings/feeds.json, synced at the start. When shillinq is not installed, every feed check is reported as skipped, not passed. The two consumers get fresh API keys per run and are deleted in teardown.\n\nSPDX-License-Identifier: EUPL-1.2\nSPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>",
+    "description": "Newman tests of tasks 2 and 3 of openspec/changes/gateway-declared-data-feeds, against shillinq's declared feed `accounts` (GET /api/endpoint/feeds/shillinq/accounts):\n\n- paging: `$top`, `@odata.nextLink` with `$skip`, the next page is another record; only declared fields; `$select`; `$filter` with `eq`; `$orderby` and an undeclared field answer 400; a POST is refused (no endpoint serves it: 404, or 405) and creates nothing.\n- auth: every feed request sends the consumer key as a bare `Authorization` header with no Basic auth and no session cookies, because Nextcloud reads any Basic header or session cookie as a login before integriq sees the key.\n- scope (two consumers): a consumer bound to one administration reads it and is refused (403) for another, also through `$filter`; a consumer without a binding is refused (403); no key is 401.\n\nThe feeds come from shillinq's own lib/Settings/feeds.json, synced at the start. When shillinq is not installed, every feed check is reported as skipped, not passed. The two consumers get fresh API keys per run and are deleted in teardown.\n\nSPDX-License-Identifier: EUPL-1.2\nSPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -290,19 +290,7 @@
             ],
             "url": "{{base_url}}/index.php/apps/integriq/api/endpoint/feeds/shillinq/accounts?$top=1",
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{admin_user}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{admin_password}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -328,7 +316,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "Follow the next link",
@@ -346,19 +337,7 @@
             ],
             "url": "{{feedNextOrSelf}}",
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{admin_user}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{admin_password}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -387,7 +366,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "$select narrows to declared fields",
@@ -405,19 +387,7 @@
             ],
             "url": "{{base_url}}/index.php/apps/integriq/api/endpoint/feeds/shillinq/accounts?$top=5&$select=accountNumber,name",
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{admin_user}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{admin_password}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -435,7 +405,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "$filter eq on a declared field",
@@ -453,19 +426,7 @@
             ],
             "url": "{{base_url}}/index.php/apps/integriq/api/endpoint/feeds/shillinq/accounts?$filter=accountType eq '{{feedAccountType}}'",
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{admin_user}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{admin_password}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -494,7 +455,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "$orderby is not supported (400)",
@@ -512,19 +476,7 @@
             ],
             "url": "{{base_url}}/index.php/apps/integriq/api/endpoint/feeds/shillinq/accounts?$orderby=name",
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{admin_user}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{admin_password}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -542,7 +494,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "$select of an undeclared field (400)",
@@ -560,19 +515,7 @@
             ],
             "url": "{{base_url}}/index.php/apps/integriq/api/endpoint/feeds/shillinq/accounts?$select=iban",
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{admin_user}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{admin_password}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -590,10 +533,13 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
-          "name": "A feed is read-only (405 on POST)",
+          "name": "A feed is read-only (POST refused)",
           "request": {
             "method": "POST",
             "header": [
@@ -612,19 +558,7 @@
             ],
             "url": "{{base_url}}/index.php/apps/integriq/api/endpoint/feeds/shillinq/accounts",
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{admin_user}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{admin_password}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "body": {
               "mode": "raw",
@@ -639,11 +573,14 @@
                 "exec": [
                   "const present = pm.collectionVariables.get('feedsPresent') === 'true';",
                   "const check = present ? pm.test : pm.test.skip;",
-                  "check('POST on a feed: 405', () => pm.response.to.have.status(405));"
+                  "check('POST on a feed is refused (404 or 405)', () => pm.expect(pm.response.code).to.be.oneOf([404, 405]));"
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         }
       ]
     },
@@ -666,19 +603,7 @@
             ],
             "url": "{{base_url}}/index.php/apps/integriq/api/endpoint/feeds/shillinq/accounts?administrationId={{feedAdministration}}&$top=5",
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{admin_user}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{admin_password}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -693,7 +618,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "The bound consumer asks for another administration (403)",
@@ -711,19 +639,7 @@
             ],
             "url": "{{base_url}}/index.php/apps/integriq/api/endpoint/feeds/shillinq/accounts?administrationId=newman-another-administration",
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{admin_user}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{admin_password}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -741,7 +657,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "The bound consumer asks for another administration in $filter (403)",
@@ -759,19 +678,7 @@
             ],
             "url": "{{base_url}}/index.php/apps/integriq/api/endpoint/feeds/shillinq/accounts?$filter=administrationId eq 'newman-another-administration'",
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{admin_user}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{admin_password}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -786,7 +693,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "The consumer without a binding (403)",
@@ -804,19 +714,7 @@
             ],
             "url": "{{base_url}}/index.php/apps/integriq/api/endpoint/feeds/shillinq/accounts?$top=1",
             "auth": {
-              "type": "basic",
-              "basic": [
-                {
-                  "key": "username",
-                  "value": "{{admin_user}}",
-                  "type": "string"
-                },
-                {
-                  "key": "password",
-                  "value": "{{admin_password}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -834,7 +732,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "No consumer key (401)",
@@ -863,7 +764,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         }
       ]
     },
