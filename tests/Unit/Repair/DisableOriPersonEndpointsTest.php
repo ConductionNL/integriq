@@ -80,7 +80,11 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 		$this->assertFalse(condition: $this->stored['u-persons']['enabled']);
 		$this->assertFalse(condition: $this->stored['u-memberships']['enabled']);
 		$this->assertArrayNotHasKey(key: 'enabled', array: $this->stored['u-motions'], message: 'Only the two person endpoints are touched.');
-		$this->assertSame(expected: 'ori-parity/v1/persons/{{id}}', actual: $this->stored['u-persons']['endpoint'], message: 'The rest of the endpoint is kept.');
+		$this->assertSame(
+			expected: 'ori-parity/v1/persons/{{id}}',
+			actual: $this->stored['u-persons']['endpoint'],
+			message: 'The rest of the endpoint is kept.'
+		);
 		$this->assertTrue(condition: $this->config[DisableOriPersonEndpoints::MARKER_KEY]);
 	}
 
@@ -169,7 +173,9 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 		$container->method('get')->willReturn(value: $objects);
 
 		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
-		$appConfig->method('getValueBool')->willReturnCallback(callback: fn (string $app, string $key, bool $default = false): bool => ($this->config[$key] ?? $default));
+		$appConfig->method('getValueBool')->willReturnCallback(
+			callback: fn (string $app, string $key, bool $default = false): bool => ($this->config[$key] ?? $default)
+		);
 		$appConfig->method('setValueBool')->willReturnCallback(callback: 
 			function (string $app, string $key, bool $value): bool {
 				$this->config[$key] = $value;

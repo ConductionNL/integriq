@@ -377,13 +377,13 @@ class EndpointsControllerTest extends TestCase {
 		$switchedOff = $controller->handlePath(_path: 'ori-parity/v1/motions');
 		$unknown = $controller->handlePath(_path: 'ori-parity/v1/nothing-here');
 
-		$this->assertSame(404, $switchedOff->getStatus());
-		$this->assertSame($unknown->getStatus(), $switchedOff->getStatus());
+		$this->assertSame(expected: 404, actual: $switchedOff->getStatus());
+		$this->assertSame(expected: $unknown->getStatus(), actual: $switchedOff->getStatus());
 		$this->assertSame(
-			array_diff_key($unknown->getData(), ['detail' => true, 'error' => true]),
-			array_diff_key($switchedOff->getData(), ['detail' => true, 'error' => true])
+			expected: array_diff_key($unknown->getData(), ['detail' => true, 'error' => true]),
+			actual: array_diff_key($switchedOff->getData(), ['detail' => true, 'error' => true])
 		);
-		$this->assertStringNotContainsString('served anyway', (string)json_encode($switchedOff->getData()));
+		$this->assertStringNotContainsString(needle: 'served anyway', haystack: (string)json_encode($switchedOff->getData()));
 
 	}//end testASwitchedOffEndpointAnswersLikeAnUnknownPath()
 
@@ -400,8 +400,8 @@ class EndpointsControllerTest extends TestCase {
 			served: new JSONResponse(data: ['items' => [['name' => 'served']]])
 		)->handlePath(_path: 'ori-parity/v1/motions');
 
-		$this->assertSame(200, $answer->getStatus());
-		$this->assertStringContainsString('served', (string)json_encode($answer->getData()));
+		$this->assertSame(expected: 200, actual: $answer->getStatus());
+		$this->assertStringContainsString(needle: 'served', haystack: (string)json_encode($answer->getData()));
 
 	}//end testAnEndpointWithoutTheSettingIsServed()
 

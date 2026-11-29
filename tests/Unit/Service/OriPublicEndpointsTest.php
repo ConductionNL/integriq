@@ -353,7 +353,7 @@ class OriPublicEndpointsTest extends TestCase {
 		foreach (array_keys(self::RESOURCES) as $resource) {
 			$endpoint = self::seed(schema: 'endpoint', slug: 'ori-parity-' . $resource);
 			$expected = (in_array($resource, ['persons', 'memberships'], true) === false);
-			$this->assertSame($expected, ($endpoint['enabled'] ?? true), $resource);
+			$this->assertSame(expected: $expected, actual: ($endpoint['enabled'] ?? true), message: $resource);
 		}
 	}//end testOnlyThePersonAndMembershipEndpointsAreSeededSwitchedOff()
 

@@ -33,7 +33,7 @@ use Throwable;
  * Switches off the ORI parity persons and memberships endpoints an earlier
  * release seeded switched on.
  *
- * decidiq publishes a person only through a public-role membership, which no
+ * The app decidiq publishes a person only through a public-role membership, which no
  * fixed filter can express yet, so the two endpoints would list every person.
  * The seed now carries `enabled: false`; seed objects are never overwritten,
  * so an install that seeded them before needs this step. It runs once: a
