@@ -339,7 +339,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 	 *
 	 * @return \OpenSSLCertificate|false The certificate, or false.
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/tasks.md
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md
 	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
 	 */
 	private function readCertificate(string $pem): \OpenSSLCertificate|false {

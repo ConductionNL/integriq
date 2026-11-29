@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use SensitiveParameter;
  * name, and `CURLUSESSL_ALL` refuses a server that will not switch to TLS.
  * Each call is its own curl request on the same login.
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
  */
 final class FtpsSession implements RemoteFileSession {
 
@@ -59,7 +59,7 @@ final class FtpsSession implements RemoteFileSession {
 	 *
 	 * @return list<array{name: string, size: int|null, modifiedAt: int|null, isDirectory: bool}>
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public static function parseMlsd(string $answer): array {
 		$entries = [];
@@ -149,7 +149,7 @@ final class FtpsSession implements RemoteFileSession {
 	 *
 	 * @return list<array{name: string, size: int|null, modifiedAt: int|null, isDirectory: bool}>
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function listDirectory(string $directory): array {
 		$folder = rtrim($directory, '/') . '/';
@@ -180,7 +180,7 @@ final class FtpsSession implements RemoteFileSession {
 	 *
 	 * @return int|null
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	private function modifiedTimeOf(string $path): ?int {
 		try {
@@ -204,7 +204,7 @@ final class FtpsSession implements RemoteFileSession {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function fetch(string $path, $target): void {
 		$this->request(path: $path, options: [CURLOPT_FILE => $target]);
@@ -218,7 +218,7 @@ final class FtpsSession implements RemoteFileSession {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function deliver(string $path, $source): void {
 		$this->request(path: $path, options: [CURLOPT_UPLOAD => true, CURLOPT_INFILE => $source]);
@@ -232,7 +232,7 @@ final class FtpsSession implements RemoteFileSession {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function move(string $from, string $to): void {
 		$this->request(path: '/', options: [CURLOPT_NOBODY => true, CURLOPT_QUOTE => ['RNFR ' . $from, 'RNTO ' . $to]]);
@@ -245,7 +245,7 @@ final class FtpsSession implements RemoteFileSession {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function delete(string $path): void {
 		$this->request(path: '/', options: [CURLOPT_NOBODY => true, CURLOPT_QUOTE => ['DELE ' . $path]]);
@@ -256,7 +256,7 @@ final class FtpsSession implements RemoteFileSession {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function close(): void {
 	}//end close()
@@ -293,7 +293,7 @@ final class FtpsSession implements RemoteFileSession {
 	 *
 	 * @return string The URL.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public static function urlOf(string $host, int $port, string $path): string {
 		$encoded = str_replace(['%2F', '%20'], ['/', '%20'], rawurlencode('/' . ltrim($path, '/')));

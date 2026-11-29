@@ -9,7 +9,7 @@
  * real FilePickupConfigFields and the real SyncConfigWidget and check that
  * every key is written under the name and in the type the backend reads.
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
  */
 import { translate } from '@nextcloud/l10n'
 import { flushPromises, mount } from '@vue/test-utils'

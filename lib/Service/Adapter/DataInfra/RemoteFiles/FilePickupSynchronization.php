@@ -27,7 +27,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
  */
 
 declare(strict_types=1);
@@ -79,7 +79,7 @@ class FilePickupSynchronization {
 	 *
 	 * @return boolean True for an `sftp` or `ftps` source type.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	public static function handles(array $synchronization): bool {
 		return in_array(($synchronization['sourceType'] ?? null), self::SOURCE_TYPES, true);
@@ -93,7 +93,7 @@ class FilePickupSynchronization {
 	 *
 	 * @return boolean True for `sourceConfig.target` `mapping`.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	public static function feedsMapping(array $synchronization): bool {
 		$config = ($synchronization['sourceConfig'] ?? null);
@@ -112,7 +112,7 @@ class FilePickupSynchronization {
 	 *
 	 * @throws RemoteFileException When the synchronization or its configuration cannot be run.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	public function run(array $synchronization, array $source, ?int $now=null): array {
 		[$synchronizationId, $config] = $this->configOf(synchronization: $synchronization, target: 'files');
@@ -148,7 +148,7 @@ class FilePickupSynchronization {
 	 *
 	 * @throws RemoteFileException When the synchronization or its configuration cannot be run.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	public function preview(array $synchronization, array $source, ?int $now=null): array {
 		[$synchronizationId, $config] = $this->configOf(synchronization: $synchronization, target: 'files');
@@ -178,7 +178,7 @@ class FilePickupSynchronization {
 	 *
 	 * @throws RemoteFileException When the synchronization or its configuration cannot be run.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	public function collect(array $synchronization, array $source, ?int $now=null): array {
 		[$synchronizationId, $config] = $this->configOf(synchronization: $synchronization, target: 'mapping');
@@ -213,7 +213,7 @@ class FilePickupSynchronization {
 	 *
 	 * @throws RemoteFileException When the synchronization or its configuration cannot be run.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	public function complete(array $synchronization, array $source, array $pickup, ?int $now=null): array {
 		[$synchronizationId, $config] = $this->configOf(synchronization: $synchronization, target: 'mapping');
@@ -237,7 +237,7 @@ class FilePickupSynchronization {
 	 *
 	 * @return array<string, mixed> The pickup, with those files failed and left on the server.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	private static function holdBackUnwritten(array $pickup): array {
 		$counts       = ($pickup['records'] ?? []);

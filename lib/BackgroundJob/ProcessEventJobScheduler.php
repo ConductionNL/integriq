@@ -45,7 +45,7 @@ class ProcessEventJobScheduler implements EventFanOutSchedulerInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 */
 	public function scheduleFanOut(string $eventId): void {
 		$this->jobList->add(ProcessEventJob::class, ['eventId' => $eventId]);

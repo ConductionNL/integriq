@@ -226,7 +226,7 @@ class DSOSignatureVerifierServiceCoverageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/tasks.md
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md
 	 */
 	public function testAnUnreadableCertificateRaisesNoPhpWarning(): void {
 		$warnings = [];

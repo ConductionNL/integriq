@@ -55,7 +55,7 @@ namespace OCA\Integriq\Service\Event;
  * This class performs no IO. It is handed the object payload, the schema id
  * and the resolved self-schema ids, and it returns a decision.
  *
- * @spec openspec/changes/stop-cloudevent-recursion/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md#task-1
  */
 class EventLoopGuard implements EventForwardingGuardInterface {
 	/**
