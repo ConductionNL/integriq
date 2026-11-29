@@ -16,7 +16,7 @@ import { translate as t } from '@nextcloud/l10n'
  * The first tab also carries the shell's version card, drawn before its
  * sections.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
+ * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
  * @return {Array<{id: string, label: string, sections: Array<{component: string, title: string}>}>} The tabs.
  */
 export function adminSettingsTabs() {
