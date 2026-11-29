@@ -80,7 +80,7 @@ class CustomerContactsListingTest extends TestCase {
 			}
 		);
 
-		$answer = $handler->index(baseUrl: self::BASE);
+		$answer = $handler->index(userId: 'anna', baseUrl: self::BASE);
 
 		self::assertSame(expected: 200, actual: $answer['status']);
 		self::assertSame(expected: 1, actual: $answer['body']['count']);
@@ -91,6 +91,7 @@ class CustomerContactsListingTest extends TestCase {
 		self::assertSame(expected: 1, actual: $this->asked[0]->getPage());
 		self::assertSame(expected: CustomerContactsListing::PAGE_SIZE, actual: $this->asked[0]->getPageSize());
 		self::assertNull(actual: $this->asked[0]->getUuid());
+		self::assertSame(expected: 'anna', actual: $this->asked[0]->getUserId());
 
 	}//end testAListedKlantcontactCarriesItsSelfUrl()
 
@@ -106,7 +107,7 @@ class CustomerContactsListingTest extends TestCase {
 			}
 		);
 
-		$answer = $handler->index(baseUrl: self::BASE, page: 2);
+		$answer = $handler->index(userId: 'anna', baseUrl: self::BASE, page: 2);
 
 		self::assertSame(expected: 250, actual: $answer['body']['count']);
 		self::assertSame(expected: self::BASE.'/klantcontacten?page=3', actual: $answer['body']['next']);
@@ -122,7 +123,7 @@ class CustomerContactsListingTest extends TestCase {
 	 */
 	public function testNoAnsweringAppIsAnEmptyList(): void {
 		$answer = $this->handler(listener: static function (): void {
-		})->index(baseUrl: self::BASE, page: 0);
+		})->index(userId: 'anna', baseUrl: self::BASE, page: 0);
 
 		self::assertSame(expected: ['count' => 0, 'next' => null, 'previous' => null, 'results' => []], actual: $answer['body']);
 		self::assertSame(expected: 1, actual: $this->asked[0]->getPage());
@@ -143,7 +144,7 @@ class CustomerContactsListingTest extends TestCase {
 			}
 		);
 
-		$answer = $handler->show(baseUrl: self::BASE, uuid: 'abc');
+		$answer = $handler->show(userId: 'anna', baseUrl: self::BASE, uuid: 'abc');
 
 		self::assertSame(expected: 200, actual: $answer['status']);
 		self::assertSame(expected: 'phone', actual: $answer['body']['kanaal']);
@@ -163,8 +164,8 @@ class CustomerContactsListingTest extends TestCase {
 			}
 		);
 
-		self::assertSame(expected: 404, actual: $handler->show(baseUrl: self::BASE, uuid: 'missing')['status']);
-		self::assertSame(expected: 404, actual: $handler->show(baseUrl: self::BASE, uuid: ' ')['status']);
+		self::assertSame(expected: 404, actual: $handler->show(userId: 'anna', baseUrl: self::BASE, uuid: 'missing')['status']);
+		self::assertSame(expected: 404, actual: $handler->show(userId: 'anna', baseUrl: self::BASE, uuid: ' ')['status']);
 		self::assertCount(expectedCount: 1, haystack: $this->asked);
 
 	}//end testAnUnknownKlantcontactIsA404()
@@ -175,7 +176,7 @@ class CustomerContactsListingTest extends TestCase {
 	 * @return void
 	 */
 	public function testANegativeTotalCountsAsZero(): void {
-		$event = new CustomerContactsQueryEvent(page: 1, pageSize: 10);
+		$event = new CustomerContactsQueryEvent(userId: 'anna', page: 1, pageSize: 10);
 		$event->answer(appId: 'pipelinq', results: ['x' => ['uuid' => 'a']], count: -3);
 
 		self::assertSame(expected: ['pipelinq' => ['results' => [['uuid' => 'a']], 'count' => 0]], actual: $event->getAnswers());

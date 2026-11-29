@@ -55,6 +55,7 @@ class CustomerContactsListing {
 	/**
 	 * One page of klantcontacten in the VNG envelope.
 	 *
+	 * @param string  $userId  The signed-in account the answer is for.
 	 * @param string  $baseUrl The absolute URL of `/klantinteracties/api/v1`.
 	 * @param integer $page    The 1-based page; anything below 1 reads as 1.
 	 *
@@ -62,9 +63,9 @@ class CustomerContactsListing {
 	 *
 	 * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
 	 */
-	public function index(string $baseUrl, int $page=1): array {
+	public function index(string $userId, string $baseUrl, int $page=1): array {
 		$page  = max(1, $page);
-		$event = new CustomerContactsQueryEvent(page: $page, pageSize: self::PAGE_SIZE);
+		$event = new CustomerContactsQueryEvent(userId: $userId, page: $page, pageSize: self::PAGE_SIZE);
 		$this->dispatcher->dispatchTyped($event);
 
 		$results = [];
@@ -102,6 +103,7 @@ class CustomerContactsListing {
 	/**
 	 * One klantcontact by uuid, or a 404 problem when no app answers for it.
 	 *
+	 * @param string $userId  The signed-in account the answer is for.
 	 * @param string $baseUrl The absolute URL of `/klantinteracties/api/v1`.
 	 * @param string $uuid    The klantcontact.
 	 *
@@ -109,10 +111,10 @@ class CustomerContactsListing {
 	 *
 	 * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
 	 */
-	public function show(string $baseUrl, string $uuid): array {
+	public function show(string $userId, string $baseUrl, string $uuid): array {
 		$uuid = trim($uuid);
 		if ($uuid !== '') {
-			$event = new CustomerContactsQueryEvent(page: 1, pageSize: 1, uuid: $uuid);
+			$event = new CustomerContactsQueryEvent(userId: $userId, page: 1, pageSize: 1, uuid: $uuid);
 			$this->dispatcher->dispatchTyped($event);
 
 			foreach ($event->getAnswers() as $answer) {

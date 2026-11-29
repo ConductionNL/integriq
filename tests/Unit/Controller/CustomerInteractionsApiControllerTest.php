@@ -31,6 +31,8 @@ use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IRequest;
 use OCP\IURLGenerator;
+use OCP\IUser;
+use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -47,11 +49,12 @@ class CustomerInteractionsApiControllerTest extends TestCase {
 	/**
 	 * A controller over one answering app, asked for the given page.
 	 *
-	 * @param string $page The `page` query parameter.
+	 * @param string  $page     The `page` query parameter.
+	 * @param boolean $signedIn Whether an account is signed in.
 	 *
 	 * @return CustomerInteractionsApiController
 	 */
-	private function controller(string $page='1'): CustomerInteractionsApiController {
+	private function controller(string $page='1', bool $signedIn=true): CustomerInteractionsApiController {
 		$request = $this->createMock(originalClassName: IRequest::class);
 		// phpcs:ignore CustomSniffs.Functions.NamedParameters.RequireNamedParameters -- a mock's method() takes no named argument.
 		$request->method('getParam')->willReturnCallback(
@@ -68,11 +71,23 @@ class CustomerInteractionsApiControllerTest extends TestCase {
 		// phpcs:ignore CustomSniffs.Functions.NamedParameters.RequireNamedParameters -- a mock's method() takes no named argument.
 		$urls->method('linkToRouteAbsolute')->willReturn(value: 'https://nc.example/apps/integriq/klantinteracties/api/v1/klantcontacten');
 
+		$user = $this->createMock(originalClassName: IUser::class);
+		// phpcs:ignore CustomSniffs.Functions.NamedParameters.RequireNamedParameters -- a mock's method() takes no named argument.
+		$user->method('getUID')->willReturn(value: 'anna');
+		$session = $this->createMock(originalClassName: IUserSession::class);
+		$signedInUser = null;
+		if ($signedIn === true) {
+			$signedInUser = $user;
+		}
+
+		// phpcs:ignore CustomSniffs.Functions.NamedParameters.RequireNamedParameters -- a mock's method() takes no named argument.
+		$session->method('getUser')->willReturn(value: $signedInUser);
+
 		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
 		// phpcs:ignore CustomSniffs.Functions.NamedParameters.RequireNamedParameters -- a mock's method() takes no named argument.
 		$dispatcher->method('dispatchTyped')->willReturnCallback(
 			callback: static function (Event $event): void {
-				if ($event instanceof CustomerContactsQueryEvent) {
+				if ($event instanceof CustomerContactsQueryEvent && $event->getUserId() === 'anna') {
 					$event->answer(appId: 'pipelinq', results: [['uuid' => 'abc']], count: 1);
 				}
 			}
@@ -81,6 +96,7 @@ class CustomerInteractionsApiControllerTest extends TestCase {
 		return new CustomerInteractionsApiController(
 			request: $request,
 			urls: $urls,
+			session: $session,
 			contacts: new CustomerContactsListing(dispatcher: $dispatcher),
 		);
 
@@ -112,6 +128,16 @@ class CustomerInteractionsApiControllerTest extends TestCase {
 		self::assertSame(expected: 404, actual: $this->controller()->customerContact(uuid: 'nope')->getStatus());
 
 	}//end testOneKlantcontactAndAnUnknownOne()
+
+	/**
+	 * Without a signed-in account no app answers.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAnAccountNoAppAnswers(): void {
+		self::assertSame(expected: 0, actual: $this->controller(signedIn: false)->customerContacts()->getData()['count']);
+
+	}//end testWithoutAnAccountNoAppAnswers()
 
 	/**
 	 * The routes are for a signed-in account: never a public page.

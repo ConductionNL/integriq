@@ -50,6 +50,7 @@ class CustomerContactsQueryEvent extends Event {
 	/**
 	 * Constructor.
 	 *
+	 * @param string      $userId   The signed-in account the answer is for; a listener answers only under it.
 	 * @param integer     $page     The 1-based page asked for.
 	 * @param integer     $pageSize The page size.
 	 * @param string|null $uuid     One klantcontact asked for by uuid, or null for a list.
@@ -57,6 +58,7 @@ class CustomerContactsQueryEvent extends Event {
 	 * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
 	 */
 	public function __construct(
+		private readonly string $userId,
 		private readonly int $page,
 		private readonly int $pageSize,
 		private readonly ?string $uuid=null,
@@ -64,6 +66,21 @@ class CustomerContactsQueryEvent extends Event {
 		parent::__construct();
 
 	}//end __construct()
+
+	/**
+	 * The signed-in account the answer is for.
+	 *
+	 * A listener reads under this account's access checks and stays silent when
+	 * the account acting in the request is a different one.
+	 *
+	 * @return string The account id.
+	 *
+	 * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
+	 */
+	public function getUserId(): string {
+		return $this->userId;
+
+	}//end getUserId()
 
 	/**
 	 * The 1-based page asked for.

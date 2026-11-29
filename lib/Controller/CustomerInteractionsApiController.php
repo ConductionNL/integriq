@@ -34,6 +34,7 @@ use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 use OCP\IURLGenerator;
+use OCP\IUserSession;
 
 /**
  * Serves the klantcontacten.
@@ -45,13 +46,15 @@ class CustomerInteractionsApiController extends Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param IRequest                      $request  The request.
-	 * @param IURLGenerator                 $urls     Builds the absolute URLs served here.
+	 * @param IRequest                $request  The request.
+	 * @param IURLGenerator           $urls     Builds the absolute URLs served here.
+	 * @param IUserSession            $session  The signed-in account, handed to the answering apps.
 	 * @param CustomerContactsListing $contacts The klantcontacten.
 	 */
 	public function __construct(
 		IRequest $request,
 		private readonly IURLGenerator $urls,
+		private readonly IUserSession $session,
 		private readonly CustomerContactsListing $contacts,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
@@ -74,7 +77,7 @@ class CustomerInteractionsApiController extends Controller {
 			$page = (int)$asked;
 		}
 
-		return $this->answer(answer: $this->contacts->index(baseUrl: $this->baseUrl(), page: $page));
+		return $this->answer(answer: $this->contacts->index(userId: $this->userId(), baseUrl: $this->baseUrl(), page: $page));
 	}//end customerContacts()
 
 	/**
@@ -89,7 +92,7 @@ class CustomerInteractionsApiController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function customerContact(string $uuid): JSONResponse {
-		return $this->answer(answer: $this->contacts->show(baseUrl: $this->baseUrl(), uuid: $uuid));
+		return $this->answer(answer: $this->contacts->show(userId: $this->userId(), baseUrl: $this->baseUrl(), uuid: $uuid));
 	}//end customerContact()
 
 	/**
@@ -102,6 +105,20 @@ class CustomerInteractionsApiController extends Controller {
 	private function answer(array $answer): JSONResponse {
 		return new JSONResponse($answer['body'], $answer['status']);
 	}//end answer()
+
+	/**
+	 * The signed-in account's id, or an empty string (which no app answers).
+	 *
+	 * @return string
+	 */
+	private function userId(): string {
+		$user = $this->session->getUser();
+		if ($user === null) {
+			return '';
+		}
+
+		return $user->getUID();
+	}//end userId()
 
 	/**
 	 * The absolute URL of `/klantinteracties/api/v1`.
