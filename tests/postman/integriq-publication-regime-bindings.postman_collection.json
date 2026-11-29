@@ -1,7 +1,7 @@
 {
   "info": {
     "_postman_id": "integriq-publication-regime-bindings-2026-11-29",
-    "name": "Integriq — publication regime bindings (publication-regime-mappings-from-decidiq 4.1)",
+    "name": "Integriq: publication regime bindings (publication-regime-mappings-from-decidiq 4.1)",
     "description": "publication-regime-mappings-from-decidiq task 4.1, as reworded by the 29 Nov 2026 decision: a Newman walk of the admin-only binding tables. An administrator creates a category binding and a body-identifier binding over the OpenRegister objects API and reads them back; a second ACTIVE identifier binding for one body is refused by IdentifierBindingGuardListener (code organisation_identifier_body_taken, status 409 in `errors`; OpenRegister answers the refused save with HTTP 422) and an inactive one is allowed; a non-admin can neither create, list nor read a binding. The in-process lookup decidiq makes (MappingExecutionRequestedEvent, slugs publication-category and organisation-identifier) has no HTTP surface and stays covered by PHPUnit. Every run uses a fresh body and schema name and removes what it created.\n\nSPDX-FileCopyrightText: 2026 Conduction B.V.\nSPDX-License-Identifier: EUPL-1.2\n\nCookies are off on every request: Newman keeps Nextcloud's session cookie from the admin's calls, and Nextcloud prefers that session over the member's basic auth, so without this the non-admin checks would run as admin.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -36,7 +36,7 @@
   ],
   "item": [
     {
-      "name": "POST OCS user — non-admin member fixture",
+      "name": "POST OCS user: non-admin member fixture",
       "request": {
         "method": "POST",
         "url": "{{base_url}}/ocs/v1.php/cloud/users",
@@ -86,7 +86,7 @@
       }
     },
     {
-      "name": "POST category binding — admin binds an object type to a category",
+      "name": "POST category binding: admin binds an object type to a category",
       "request": {
         "method": "POST",
         "url": "{{orBase}}/publication_category_binding",
@@ -124,7 +124,7 @@
       }
     },
     {
-      "name": "GET category binding — admin reads it back",
+      "name": "GET category binding: admin reads it back",
       "request": {
         "method": "GET",
         "url": "{{orBase}}/publication_category_binding/{{categoryBindingId}}",
@@ -152,7 +152,7 @@
       }
     },
     {
-      "name": "POST identifier binding — admin binds a body to its TOOI identifier",
+      "name": "POST identifier binding: admin binds a body to its TOOI identifier",
       "request": {
         "method": "POST",
         "url": "{{orBase}}/organisation_identifier_binding",
@@ -190,7 +190,7 @@
       }
     },
     {
-      "name": "POST identifier binding — a second ACTIVE binding for the same body is refused",
+      "name": "POST identifier binding: a second ACTIVE binding for the same body is refused",
       "request": {
         "method": "POST",
         "url": "{{orBase}}/organisation_identifier_binding",
@@ -229,7 +229,7 @@
       }
     },
     {
-      "name": "GET identifier bindings — still one active binding for the body",
+      "name": "GET identifier bindings: still one active binding for the body",
       "request": {
         "method": "GET",
         "url": "{{orBase}}/organisation_identifier_binding?_limit=500",
@@ -258,7 +258,7 @@
       }
     },
     {
-      "name": "POST identifier binding — an INACTIVE second binding for the same body is allowed",
+      "name": "POST identifier binding: an INACTIVE second binding for the same body is allowed",
       "request": {
         "method": "POST",
         "url": "{{orBase}}/organisation_identifier_binding",
@@ -294,7 +294,7 @@
       }
     },
     {
-      "name": "POST category binding — a non-admin is refused",
+      "name": "POST category binding: a non-admin is refused",
       "request": {
         "method": "POST",
         "url": "{{orBase}}/publication_category_binding",
@@ -344,7 +344,7 @@
       }
     },
     {
-      "name": "POST identifier binding — a non-admin is refused",
+      "name": "POST identifier binding: a non-admin is refused",
       "request": {
         "method": "POST",
         "url": "{{orBase}}/organisation_identifier_binding",
@@ -394,7 +394,7 @@
       }
     },
     {
-      "name": "GET identifier bindings — a non-admin sees none",
+      "name": "GET identifier bindings: a non-admin sees none",
       "request": {
         "method": "GET",
         "url": "{{orBase}}/organisation_identifier_binding?_limit=500",
@@ -437,7 +437,7 @@
       }
     },
     {
-      "name": "GET identifier binding — a non-admin cannot read one by id",
+      "name": "GET identifier binding: a non-admin cannot read one by id",
       "request": {
         "method": "GET",
         "url": "{{orBase}}/organisation_identifier_binding/{{identifierBindingId}}",
@@ -479,7 +479,7 @@
       }
     },
     {
-      "name": "DELETE inactive identifier binding — cleanup",
+      "name": "DELETE inactive identifier binding: cleanup",
       "request": {
         "method": "DELETE",
         "url": "{{orBase}}/organisation_identifier_binding/{{inactiveBindingId}}",
@@ -506,7 +506,7 @@
       }
     },
     {
-      "name": "DELETE identifier binding — cleanup",
+      "name": "DELETE identifier binding: cleanup",
       "request": {
         "method": "DELETE",
         "url": "{{orBase}}/organisation_identifier_binding/{{identifierBindingId}}",
@@ -533,7 +533,7 @@
       }
     },
     {
-      "name": "DELETE category binding — cleanup",
+      "name": "DELETE category binding: cleanup",
       "request": {
         "method": "DELETE",
         "url": "{{orBase}}/publication_category_binding/{{categoryBindingId}}",
@@ -560,7 +560,7 @@
       }
     },
     {
-      "name": "DELETE OCS user — cleanup",
+      "name": "DELETE OCS user: cleanup",
       "request": {
         "method": "DELETE",
         "url": "{{base_url}}/ocs/v1.php/cloud/users/{{memberUser}}",
