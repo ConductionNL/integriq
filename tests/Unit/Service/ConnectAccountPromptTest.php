@@ -77,7 +77,7 @@ final class ConnectAccountPromptTest extends TestCase {
 		$this->assertSame('https://cloud.example.nl/connect', $document['connectUrl']);
 		$this->assertSame('req-7', $document['instance']);
 		$this->assertSame(
-			[['openregister.credentialOauth2.start', ['provider' => 'google', 'scope' => 'personal', 'returnUrl' => 'https://cloud.example.nl/apps/agenda']]],
+			[['openregister.credentialOauth2.start', ['provider' => 'google', 'scope' => 'personal', 'allowedApps' => ['openconnector'], 'returnUrl' => 'https://cloud.example.nl/apps/agenda']]],
 			$asked
 		);
 	}//end testTheAnswerIsA401ConnectProblem()
@@ -91,6 +91,6 @@ final class ConnectAccountPromptTest extends TestCase {
 		$asked = [];
 		$this->prompt($asked)->connectUrl(provider: 'microsoft', returnUrl: '');
 
-		$this->assertSame([['openregister.credentialOauth2.start', ['provider' => 'microsoft', 'scope' => 'personal']]], $asked);
+		$this->assertSame([['openregister.credentialOauth2.start', ['provider' => 'microsoft', 'scope' => 'personal', 'allowedApps' => ['openconnector']]]], $asked);
 	}//end testWithoutAReturnUrlNoneIsSent()
 }//end class
