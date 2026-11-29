@@ -47,9 +47,10 @@ arrival.
 
 ### 5. Prove it
 
-- [ ] E2E: a flow that calls a Source, maps the response and writes an object runs green end to end on OpenRegister's engine
-- [ ] E2E: an approval step pauses the run and resumes on approve
+- [x] E2E: a flow that calls a Source, maps the response and writes an object runs green end to end on OpenRegister's engine
+- [x] E2E: an approval step pauses the run and resumes on approve
   > Both E2E specs are written in `tests/e2e/spec-coverage/flow-engine-retirement.spec.ts` (occ/worker driving in `tests/e2e/support/flowWorker.ts`). Left unticked until they have run green against a live instance.
+  > 2026-11-29 live (sandbox Nextcloud 34.0.6 + MariaDB, OpenRegister main abdb1d7d, integriq development 37e5f145): 2 passed, twice. The first run found a spec red, not an engine one: the approval flow put its branch conditions on the edges, which OpenRegister's engine does not read (conditions belong on the branching node's `exits`, edges name one with `fromExit`), so a rejected run reached both end nodes and stopped on `approved`. The switch now declares an `approved` exit guarded on the decision and `rejected` as the else, and the test also checks the rejection is what the switch received.
 - [x] The migration repair step runs twice with the same result
   > Proven at the service the repair step calls: `FlowGraphMigrationServiceTest::testMigratingTwiceGivesTheSameResult` runs `migrate(apply: true)` twice over one stateful store; the second run writes nothing and the stored graph is unchanged.
 - [ ] `occ openregister:schemas:prune-retired --app integriq --slug flow` reports not-found afterwards, which is the proof the row is gone rather than the descriptor merely edited
