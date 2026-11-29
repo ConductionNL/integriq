@@ -216,6 +216,9 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// The point-of-sale terminals of a payment source (REQ-LPP-009), for an
 		// administrator registering a device; gated by the payments.create action.
 		['name' => 'payments#terminals', 'url' => '/api/payments/sources/{slug}/terminals', 'verb' => 'GET'],
+		// The log provider's sandbox checkout: opening it settles a log-provider
+		// payment as paid and returns the payer (openspec/changes/payment-sandbox-checkout).
+		['name' => 'sandboxCheckout#pay', 'url' => '/sandbox/checkout/{id}', 'verb' => 'GET'],
 
 		// NotifyNL SMS channel connector (openspec/changes/notifynl-sms-channel).
 		// send/status are authenticated NC-session calls (production binding for

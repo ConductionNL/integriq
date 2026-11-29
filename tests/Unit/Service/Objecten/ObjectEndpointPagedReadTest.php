@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\Objecten;
 
+use OCA\Integriq\Service\Objecten\NarrowedObjectReads;
 use OCA\Integriq\Service\Objecten\ObjectEndpointHandler;
 use OCA\Integriq\Service\Objecten\ObjectRecordTranslator;
 use OCA\Integriq\Service\Objecten\ObjecttypeRegistry;
@@ -88,7 +89,7 @@ class ObjectEndpointPagedReadTest extends TestCase {
 				$this->reads[] = ['full', $register, $schema, $principal];
 				return $this->objectsFor(principal: $principal);
 			},
-			pageRead: $this->pageReadOrNone(pageRead: $pageRead)
+			narrowed: new NarrowedObjectReads(page: $this->pageReadOrNone(pageRead: $pageRead))
 		);
 	}//end handler()
 
@@ -97,14 +98,14 @@ class ObjectEndpointPagedReadTest extends TestCase {
 	 *
 	 * @param callable|false $pageRead The page read, or false for none.
 	 *
-	 * @return callable|null The page read.
+	 * @return \Closure|null The page read.
 	 */
-	private function pageReadOrNone(callable|false $pageRead): ?callable {
+	private function pageReadOrNone(callable|false $pageRead): ?\Closure {
 		if ($pageRead === false) {
 			return null;
 		}
 
-		return $pageRead;
+		return \Closure::fromCallable(callback: $pageRead);
 	}//end pageReadOrNone()
 
 	/**

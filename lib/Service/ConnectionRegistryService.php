@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use DateTimeImmutable;
 use OCP\App\IAppManager;
 use Psr\Log\LoggerInterface;
 
@@ -429,7 +430,7 @@ class ConnectionRegistryService implements ConnectionRegistryServiceInterface {
 		try {
 			$source = $this->store->findSourceRaw(uuid: $sourceUuid);
 			if ($source !== null && $this->keepsResidency(current: ($source->getObject()['residency'] ?? []), next: $next) === false) {
-				$next['recordedAt'] = (new \DateTimeImmutable())->format('c');
+				$next['recordedAt'] = (new DateTimeImmutable())->format('c');
 				$this->store->saveSourceResidency(source: $source, residency: $next);
 			}
 		} catch (\Throwable $e) {

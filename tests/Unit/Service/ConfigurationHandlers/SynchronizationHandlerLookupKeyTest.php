@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/stop-cloudevent-recursion/tasks.md
+ * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md
  * @spec openspec/specs/configuration-export-import/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>

@@ -295,7 +295,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return array<int, string> Schema ids as strings; empty when unresolvable.
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md
 	 */
 	public function getSelfSchemaIds(): array {
 		$ids = [];
@@ -385,7 +385,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return array<int, ObjectEntity>
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
 	 */
 	private function activeSubscriptions(): array {
 		// System context. Events are raised in requests without a session too
@@ -420,8 +420,8 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return integer The number of `event_message` objects created.
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
 	 */
 	public function processQueuedEvents(array $eventIds): int {
 		$events = [];
@@ -469,7 +469,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return array<ObjectEntity> Nothing when queued; the messages when no job list is wired.
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 */
 	private function queueFanOut(ObjectEntity $event): array {
 		if ($this->fanOutScheduler === null) {
@@ -637,7 +637,7 @@ class EventService implements EventServiceInterface {
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
-	 * @spec openspec/changes/stop-cloudevent-recursion/tasks.md
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md
 	 */
 	private function createEventMessage(ObjectEntity $event, ObjectEntity $subscription): ObjectEntity {
 		$subscriptionData = $subscription->getObject();
@@ -3336,7 +3336,7 @@ class EventService implements EventServiceInterface {
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	public function handleObjectCreated(ObjectEntity $object): array {
@@ -3378,7 +3378,7 @@ class EventService implements EventServiceInterface {
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	public function handleObjectUpdated(ObjectEntity $oldObject, ObjectEntity $newObject): array {
@@ -3424,7 +3424,7 @@ class EventService implements EventServiceInterface {
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	public function handleObjectDeleted(ObjectEntity $object): array {

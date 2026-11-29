@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+ * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
  */
 
 declare(strict_types=1);
@@ -201,7 +201,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 */
 	public function testAnObjectWriteQueuesOneJobAndCreatesNoMessages(): void {
 		$this->subscriptions = [$this->subscription('sub-1', 'push')];
@@ -228,7 +228,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
 	 */
 	public function testAQueuedRunQueriesTheSubscriptionsOnce(): void {
 		$this->subscriptions = [$this->subscription('sub-1', 'pull'), $this->subscription('sub-2', 'pull')];
@@ -252,7 +252,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 */
 	public function testAMissingEventIsSkipped(): void {
 		$this->subscriptions = [$this->subscription('sub-1', 'pull')];

@@ -152,7 +152,7 @@ final class JobCalendarSchedule {
 
 		$after = ($from ?? new DateTimeImmutable());
 		$slots = [];
-		while (count($slots) < $count) {
+		for ($slot = 0; $slot < $count; $slot++) {
 			$next = $this->nextRunAfter(after: $after, calendar: $calendar);
 			if ($next === null) {
 				break;

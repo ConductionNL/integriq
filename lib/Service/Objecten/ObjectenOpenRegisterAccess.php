@@ -195,6 +195,36 @@ class ObjectenOpenRegisterAccess {
 	}//end readObjectsPage()
 
 	/**
+	 * The objects of a register and schema with one id, read as the principal.
+	 *
+	 * The same read as readObjects() narrowed to the id in OpenRegister
+	 * (findAll's `ids` selection), so OpenRegister renders at most that object
+	 * instead of every object of the schema. RBAC and multitenancy apply as in
+	 * the full read: an object the principal may not see is not answered.
+	 *
+	 * @param string $register  The register.
+	 * @param string $schema    The schema.
+	 * @param string $uuid      The object's id.
+	 * @param string $principal The token's principal.
+	 *
+	 * @return array<int, array<string, mixed>> The matching objects, rendered: none or one.
+	 *
+	 * @throws RuntimeException When the principal does not resolve.
+	 *
+	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
+	 */
+	public function readObjectById(string $register, string $schema, string $uuid, string $principal): array {
+		$service = $this->objectService();
+
+		$found = $this->runAs(
+			principal: $principal,
+			callback: fn (): mixed => $service->findAll(['filters' => ['register' => $register, 'schema' => $schema], 'ids' => [$uuid]])
+		);
+
+		return $this->rows(found: $found);
+	}//end readObjectById()
+
+	/**
 	 * The stored schema as a JSON Schema document.
 	 *
 	 * Read in the system context: a schema's definition is configuration the

@@ -236,7 +236,7 @@ export default {
 		 * The stored after value, `move` when unset, as FilePickup reads it.
 		 *
 		 * @return {string} move, delete or keep (or an unknown stored value)
-		 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+		 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 		 */
 		after() {
 			return String(this.config?.after ?? 'move') || 'move'
@@ -281,7 +281,7 @@ export default {
 		 * The stored target, `files` when unset, as FilePickupSynchronization reads it.
 		 *
 		 * @return {string} files or mapping (or an unknown stored value)
-		 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+		 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 		 */
 		target() {
 			const fallback = this.watched ? 'mapping' : 'files'
@@ -326,7 +326,7 @@ export default {
 		 * The stored file format, `auto` when unset.
 		 *
 		 * @return {string} one of FORMAT_VALUES (or an unknown stored value)
-		 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+		 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 		 */
 		fileFormat() {
 			return String(this.config?.fileFormat ?? 'auto').toLowerCase() || 'auto'
@@ -397,7 +397,7 @@ export default {
 		 * @param {string} key the sourceConfig key FilePickup reads
 		 * @param {string|number} value the value
 		 * @return {void}
-		 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+		 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 		 */
 		write(key, value) {
 			const next = { ...(this.config ?? {}) }
@@ -428,7 +428,7 @@ export default {
 		 *
 		 * @param {string} value the typed value
 		 * @return {void}
-		 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+		 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 		 */
 		writeStableSeconds(value) {
 			const trimmed = String(value ?? '').trim()

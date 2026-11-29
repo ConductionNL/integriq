@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
  *
  * Each call opens and closes its own connection.
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
  */
 class RemoteFileClient {
 
@@ -70,7 +70,7 @@ class RemoteFileClient {
 	 *
 	 * @throws RemoteFileException When a check refuses or the server fails.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function listFiles(array $source, string $path='', string $pattern='*'): array {
 		$server    = (new RemoteServerConfig())->serverOf(source: $source);
@@ -112,7 +112,7 @@ class RemoteFileClient {
 	 *
 	 * @throws RemoteFileException When a check refuses or the server fails.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function fetch(array $source, string $path, $target): void {
 		$server = (new RemoteServerConfig())->serverOf(source: $source);
@@ -131,7 +131,7 @@ class RemoteFileClient {
 	 *
 	 * @throws RemoteFileException When a check refuses or the server fails.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function deliver(array $source, string $path, $stream): void {
 		$server = (new RemoteServerConfig())->serverOf(source: $source);
@@ -150,7 +150,7 @@ class RemoteFileClient {
 	 *
 	 * @throws RemoteFileException When a check refuses or the server fails.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function move(array $source, string $from, string $to): void {
 		$server     = (new RemoteServerConfig())->serverOf(source: $source);
@@ -169,7 +169,7 @@ class RemoteFileClient {
 	 *
 	 * @throws RemoteFileException When a check refuses or the server fails.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function delete(array $source, string $path): void {
 		$server = (new RemoteServerConfig())->serverOf(source: $source);
@@ -192,7 +192,7 @@ class RemoteFileClient {
 	 *
 	 * @throws RemoteFileException When the source is not reachable SFTP or presents no key.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function presentedHostKey(array $source): string {
 		$server = (new RemoteServerConfig())->serverOf(source: $source);
@@ -228,7 +228,7 @@ class RemoteFileClient {
 	 *
 	 * @throws RemoteFileException When a check refuses or the server fails.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	private function withSession(RemoteServer $server, callable $operation): mixed {
 		$this->assertEgress(server: $server);
@@ -250,7 +250,7 @@ class RemoteFileClient {
 	 *
 	 * @throws RemoteFileException When no credential is set or the broker refuses it.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	private function secret(RemoteServer $server): string {
 		if ($server->credentialId === '') {
