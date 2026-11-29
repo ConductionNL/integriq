@@ -68,7 +68,7 @@ class SandboxCheckoutController extends Controller {
 	/**
 	 * Settle the log-provider payment and send the payer back.
 	 *
-	 * Public by design: it is the provider's hosted checkout page, which the
+	 * Public on purpose: it is the provider's hosted checkout page, which the
 	 * payer opens without a Nextcloud session. Only a log-provider payment
 	 * (which charges nobody) with an unguessable id is ever settled.
 	 *

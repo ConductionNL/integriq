@@ -272,6 +272,10 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 */
 	public function applyStatus(ObjectEntity $record, string $providerPaymentId, string $nativeStatus): array {
 		$data = $record->getObject();
+		// An intent created on a source without a slug stored '', which reads
+		// back as null; OpenRegister refuses null for this required string on
+		// the next save, so send it back as it was created.
+		$data['sourceSlug'] = (string)($data['sourceSlug'] ?? '');
 
 		// Read the last-applied outcome BEFORE mutating $data — it is the
 		// idempotency guard (REQ-LPP-005) and must reflect the persisted state,
