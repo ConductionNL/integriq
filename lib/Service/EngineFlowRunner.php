@@ -35,7 +35,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
-use Exception;
 use OCA\Integriq\Exception\FlowRunException;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
@@ -163,7 +162,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 		} catch (FlowRunException $e) {
 			// A fatal flow-definition error, e.g. duplicate step order.
 			return ['status' => Http::STATUS_UNPROCESSABLE_ENTITY, 'data' => ['error' => $e->getMessage()]];
-		} catch (Exception $e) {
+		} catch (Throwable $e) {
 			return [
 				'status' => Http::STATUS_INTERNAL_SERVER_ERROR,
 				'data' => ['error' => $this->l10n->t('Failed to run flow: %s', [$e->getMessage()])],
