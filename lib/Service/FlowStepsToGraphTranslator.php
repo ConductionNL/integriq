@@ -107,10 +107,12 @@ class FlowStepsToGraphTranslator {
 	/**
 	 * Constructor.
 	 *
-	 * @param IL10N $l10n Translations for the refusal summary.
+	 * @param IL10N                        $l10n       Translations for the refusal summary.
+	 * @param FlowTokenConditionTranslator $conditions Rewrites branch conditions onto the engine's item.
 	 */
 	public function __construct(
 		private readonly IL10N $l10n,
+		private readonly FlowTokenConditionTranslator $conditions = new FlowTokenConditionTranslator(),
 	) {
 
 	}//end __construct()
@@ -156,6 +158,7 @@ class FlowStepsToGraphTranslator {
 	 */
 	private function graphFor(array $steps): array {
 		$graph = new FlowGraph();
+		$graph->feeds = new FlowBranchFeeds(steps: $steps);
 		$graph->nodes[] = ['id' => self::TRIGGER_ID, 'type' => 'openregister.trigger-manual', 'config' => []];
 		$graph->previousId = self::TRIGGER_ID;
 
@@ -243,7 +246,7 @@ class FlowStepsToGraphTranslator {
 			// The engine routes on the exits the switch declares, not on
 			// edge conditions, so the node carries them and each edge names
 			// its exit.
-			$graph->nodes[array_key_last($graph->nodes)]['exits'] = $this->branchExits(step: $step);
+			$graph->nodes[array_key_last($graph->nodes)]['exits'] = $this->branchExits(step: $step, feed: $graph->feeds?->feedOf(order: (int)$step['order']));
 			array_push($graph->edges, ...$this->branchEdges(step: $step, graph: $graph));
 
 			// The branch's outgoing edges are complete; nothing chains
@@ -280,7 +283,7 @@ class FlowStepsToGraphTranslator {
 			$reasons = array_merge($reasons, $this->stepFeatureRefusals(step: new FlowStep(step: $step), orders: $orders));
 		}
 
-		return $reasons;
+		return array_merge($reasons, $this->conditionRefusals(steps: $steps));
 
 	}//end refusalsFor()
 
@@ -492,6 +495,49 @@ class FlowStepsToGraphTranslator {
 	}//end approvalRefusals()
 
 	/**
+	 * The refusals for branch conditions the engine's item cannot answer.
+	 *
+	 * A condition reads the runner's FlowToken slots; one with no
+	 * counterpart on the item would be false on every run, so the flow is
+	 * refused with the path named rather than migrated to always take the
+	 * else.
+	 *
+	 * @param array $steps The steps, sorted by `order`.
+	 *
+	 * @return array<int, string> One sentence per untranslatable part of a condition.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 */
+	private function conditionRefusals(array $steps): array {
+		$feeds   = new FlowBranchFeeds(steps: $steps);
+		$reasons = [];
+		foreach ($steps as $step) {
+			if ((string)($step['type'] ?? '') !== 'branch') {
+				continue;
+			}
+
+			$order = (int)($step['order'] ?? 0);
+			$feed  = $feeds->feedOf(order: $order);
+			foreach ((array)($step['branches'] ?? []) as $branch) {
+				if ($this->isConditionedBranch(branch: $branch) === false || is_array($branch['condition']) === false) {
+					continue;
+				}
+
+				foreach ($this->conditions->problemsIn(condition: $branch['condition'], feed: $feed) as $problem) {
+					$reasons[] = sprintf(
+						'Step %d (branch) has a condition on %s, which the migrated flow cannot evaluate as the runner did, so this branch needs a manual re-model.',
+						$order,
+						$problem
+					);
+				}
+			}
+		}//end foreach
+
+		return array_values(array_unique($reasons));
+
+	}//end conditionRefusals()
+
+	/**
 	 * The refusals for branch targets that resolve to no step.
 	 *
 	 * @param FlowStep        $step   The step.
@@ -693,13 +739,18 @@ class FlowStepsToGraphTranslator {
 	 * condition verbatim, and `default` is the else, which is the runner's
 	 * own first-match-then-fallthrough.
 	 *
-	 * @param array $step The branch step definition.
+	 * The condition is rewritten from the runner's FlowToken slots onto the
+	 * engine's item ({@see FlowTokenConditionTranslator}); a condition that
+	 * cannot be was refused before the graph was drawn.
+	 *
+	 * @param array       $step The branch step definition.
+	 * @param string|null $feed The type of the step whose result reaches the branch.
 	 *
 	 * @return array<int, array<string, mixed>> The exits, the else last.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
-	private function branchExits(array $step): array {
+	private function branchExits(array $step, ?string $feed): array {
 		$exits = [];
 
 		foreach ((array)($step['branches'] ?? []) as $index => $branch) {
@@ -707,7 +758,10 @@ class FlowStepsToGraphTranslator {
 				continue;
 			}
 
-			$exits[] = ['id' => $this->branchExitId(index: $index), 'condition' => $branch['condition']];
+			$exits[] = [
+				'id' => $this->branchExitId(index: $index),
+				'condition' => $this->conditions->translate(logic: $branch['condition'], feed: $feed),
+			];
 		}
 
 		$exits[] = ['id' => self::DEFAULT_EXIT];

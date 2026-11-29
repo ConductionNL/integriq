@@ -130,7 +130,7 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	 * @return void
 	 */
 	public function testBranchTargetsSurviveTranslation(): void {
-		$condition = ['==' => [['var' => 'syncOutputAmended.status'], 'ok']];
+		$condition = ['==' => [['var' => 'syncOutputAmended.statusCode'], 200]];
 
 		$graph = $this->translator->translate(
 			flow: [
@@ -162,11 +162,11 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 
 		$this->assertSame(
 			expected: [
-				['id' => 'branch-0', 'condition' => $condition],
+				['id' => 'branch-0', 'condition' => ['==' => [['var' => 'json.response.status'], 200]]],
 				['id' => 'default'],
 			],
 			actual: $byId['step-30']['exits'],
-			message: 'The switch declares the JsonLogic condition verbatim on an exit, the else last'
+			message: 'The switch declares the condition on an exit, read off the call node\'s response, the else last'
 		);
 
 		foreach ($fromBranch as $edge) {
@@ -182,6 +182,61 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 		$this->assertSame(expected: 'step-50', actual: $byExit['default'] ?? null, message: 'The default exit points at the node whose id is order 50');
 
 	}//end testBranchTargetsSurviveTranslation()
+
+	/**
+	 * A branch condition on a FlowToken slot the engine's item has no
+	 * counterpart for refuses the flow, naming the path: copied verbatim it
+	 * would be false on every run and the flow would always take the else.
+	 *
+	 * @return void
+	 */
+	public function testAConditionTheEngineCannotAnswerIsRefused(): void {
+		try {
+			$this->translator->translate(
+				flow: [
+					'name' => 'request-branch',
+					'steps' => [
+						['order' => 10, 'type' => 'mapping', 'configRef' => 'map-1'],
+						[
+							'order' => 20,
+							'type' => 'branch',
+							'branches' => [['condition' => ['==' => [['var' => 'requestOriginal.method'], 'POST']], 'nextStepOrder' => 30]],
+						],
+						['order' => 30, 'type' => 'mapping', 'configRef' => 'map-2'],
+					],
+				]
+			);
+			$this->fail(message: 'A condition on the request must be refused');
+		} catch (EntityNotMigratableException $refusal) {
+			$reasons = implode(' | ', $refusal->getReasons());
+			$this->assertStringContainsString(needle: 'Step 20 (branch)', haystack: $reasons);
+			$this->assertStringContainsString(needle: '`requestOriginal.method`', haystack: $reasons);
+		}
+
+	}//end testAConditionTheEngineCannotAnswerIsRefused()
+
+	/**
+	 * A condition after a mapping reads the item's record on the engine.
+	 *
+	 * @return void
+	 */
+	public function testAConditionAfterAMappingReadsTheRecord(): void {
+		$graph = $this->translator->translate(
+			flow: [
+				'steps' => [
+					['order' => 1, 'type' => 'mapping', 'configRef' => 'map-1'],
+					['order' => 2, 'type' => 'branch', 'branches' => [['condition' => ['var' => 'syncInputAmended.urgent'], 'nextStepOrder' => 3]]],
+					['order' => 3, 'type' => 'mapping', 'configRef' => 'map-2'],
+				],
+			]
+		);
+
+		$this->assertSame(
+			expected: ['id' => 'branch-0', 'condition' => ['var' => 'json.urgent']],
+			actual: $this->nodesById(graph: $graph)['step-2']['exits'][0]
+		);
+
+	}//end testAConditionAfterAMappingReadsTheRecord()
 
 	/**
 	 * A flow with duplicate step orders is refused, not silently collapsed
