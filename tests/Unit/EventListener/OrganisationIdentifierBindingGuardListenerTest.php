@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\EventListener;
 
 use OCA\Integriq\EventListener\OrganisationIdentifierBindingGuardListener;
+use OCA\Integriq\Service\Object\SavedObjectSchema;
 use OCA\Integriq\Service\Publication\PublicationBindingTable;
 use OCA\Integriq\Tests\Unit\Service\Publication\PublicationBindingWorld;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -39,7 +40,9 @@ require_once __DIR__ . '/../Service/Publication/PublicationBindingWorld.php';
  * One body, one active identifier (REQ-WOOM-005).
  *
  * @covers \OCA\Integriq\EventListener\OrganisationIdentifierBindingGuardListener
+ * @covers \OCA\Integriq\Service\Object\SavedObjectSchema
  * @uses   \OCA\Integriq\Service\Publication\PublicationBindingTable
+ * @uses   \OCA\Integriq\Service\Object\EngineObjectReader
  */
 class OrganisationIdentifierBindingGuardListenerTest extends TestCase {
 	use PublicationBindingWorld;
@@ -53,26 +56,24 @@ class OrganisationIdentifierBindingGuardListenerTest extends TestCase {
 	 * @return OrganisationIdentifierBindingGuardListener
 	 */
 	private function guard(string $schemaSlug = 'organisation_identifier_binding', bool $resolvable = true): OrganisationIdentifierBindingGuardListener {
-		$registerMapper = $this->createMock(RegisterMapper::class);
-		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
+		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
 		if ($resolvable === false) {
 			$registerMapper->method('find')->willThrowException(new RuntimeException('gone'));
 		} else {
-			$registerMapper->method('find')->willReturn($this->slugged('integriq'));
-			$schemaMapper->method('find')->willReturn($this->slugged($schemaSlug));
+			$registerMapper->method('find')->willReturn($this->slugged(slug: 'integriq'));
+			$schemaMapper->method('find')->willReturn($this->slugged(slug: $schemaSlug));
 		}
 
-		$l10n = $this->createMock(IL10N::class);
+		$l10n = $this->createMock(originalClassName: IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters)
 		);
 
 		return new OrganisationIdentifierBindingGuardListener(
 			table: $this->table(),
-			registerMapper: $registerMapper,
-			schemaMapper: $schemaMapper,
+			saved: new SavedObjectSchema(registerMapper: $registerMapper, schemaMapper: $schemaMapper, logger: new NullLogger()),
 			l10n: $l10n,
-			logger: new NullLogger(),
 		);
 	}//end guard()
 
@@ -125,16 +126,16 @@ class OrganisationIdentifierBindingGuardListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testOneBodyOneIdentifier(): void {
-		$this->store(PublicationBindingTable::SCHEMA_IDENTIFIER, 'first', ['body' => 'council', 'identifier' => 'gm0000']);
-		$event = new ObjectCreatingEvent($this->row('second', ['body' => 'council']));
+		$this->store(schema: PublicationBindingTable::SCHEMA_IDENTIFIER, uuid: 'first', data: ['body' => 'council', 'identifier' => 'gm0000']);
+		$event = new ObjectCreatingEvent($this->row(uuid: 'second', data: ['body' => 'council']));
 
 		$this->guard()->handle($event);
 
-		$this->assertTrue($event->isPropagationStopped());
-		$this->assertSame('organisation_identifier_body_taken', $event->getErrors()['code']);
-		$this->assertSame(409, $event->getErrors()['status']);
-		$this->assertSame('first', $event->getErrors()['existing']);
-		$this->assertStringContainsString('first', $event->getErrors()['message']);
+		$this->assertTrue(condition: $event->isPropagationStopped());
+		$this->assertSame(expected: 'organisation_identifier_body_taken', actual: $event->getErrors()['code']);
+		$this->assertSame(expected: 409, actual: $event->getErrors()['status']);
+		$this->assertSame(expected: 'first', actual: $event->getErrors()['existing']);
+		$this->assertStringContainsString(needle: 'first', haystack: $event->getErrors()['message']);
 	}//end testOneBodyOneIdentifier()
 
 	/**
@@ -144,19 +145,27 @@ class OrganisationIdentifierBindingGuardListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testWhatIsNotASecondActiveBindingPasses(): void {
-		$first = $this->store(PublicationBindingTable::SCHEMA_IDENTIFIER, 'first', ['body' => 'council', 'identifier' => 'gm0000']);
-		$this->store(PublicationBindingTable::SCHEMA_IDENTIFIER, 'old', ['body' => 'executive', 'identifier' => 'gm0009', 'isActive' => false]);
+		$first = $this->store(
+			schema: PublicationBindingTable::SCHEMA_IDENTIFIER,
+			uuid: 'first',
+			data: ['body' => 'council', 'identifier' => 'gm0000']
+		);
+		$this->store(
+			schema: PublicationBindingTable::SCHEMA_IDENTIFIER,
+			uuid: 'old',
+			data: ['body' => 'executive', 'identifier' => 'gm0009', 'isActive' => false]
+		);
 
 		$events = [
-			new ObjectUpdatingEvent($this->row('first', ['body' => 'council', 'identifier' => 'gm0002']), $first),
-			new ObjectCreatingEvent($this->row('draft', ['body' => 'council', 'isActive' => false])),
-			new ObjectCreatingEvent($this->row('other', ['body' => 'committee'])),
-			new ObjectCreatingEvent($this->row('new', ['body' => 'executive'])),
-			new ObjectCreatingEvent($this->row('blank', ['body' => ' '])),
+			new ObjectUpdatingEvent($this->row(uuid: 'first', data: ['body' => 'council', 'identifier' => 'gm0002']), $first),
+			new ObjectCreatingEvent($this->row(uuid: 'draft', data: ['body' => 'council', 'isActive' => false])),
+			new ObjectCreatingEvent($this->row(uuid: 'other', data: ['body' => 'committee'])),
+			new ObjectCreatingEvent($this->row(uuid: 'new', data: ['body' => 'executive'])),
+			new ObjectCreatingEvent($this->row(uuid: 'blank', data: ['body' => ' '])),
 		];
 		foreach ($events as $event) {
 			$this->guard()->handle($event);
-			$this->assertFalse($event->isPropagationStopped());
+			$this->assertFalse(condition: $event->isPropagationStopped());
 		}
 	}//end testWhatIsNotASecondActiveBindingPasses()
 
@@ -166,16 +175,16 @@ class OrganisationIdentifierBindingGuardListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testOtherObjectsAreNotJudged(): void {
-		$this->store(PublicationBindingTable::SCHEMA_IDENTIFIER, 'first', ['body' => 'council', 'identifier' => 'gm0000']);
+		$this->store(schema: PublicationBindingTable::SCHEMA_IDENTIFIER, uuid: 'first', data: ['body' => 'council', 'identifier' => 'gm0000']);
 
-		$elsewhere = new ObjectCreatingEvent($this->row('second', ['body' => 'council']));
+		$elsewhere = new ObjectCreatingEvent($this->row(uuid: 'second', data: ['body' => 'council']));
 		$this->guard(schemaSlug: 'publication_category_binding')->handle($elsewhere);
-		$unresolved = new ObjectCreatingEvent($this->row('second', ['body' => 'council']));
+		$unresolved = new ObjectCreatingEvent($this->row(uuid: 'second', data: ['body' => 'council']));
 		$this->guard(resolvable: false)->handle($unresolved);
 		$this->guard()->handle(new \OCP\EventDispatcher\Event());
 
-		$this->assertFalse($elsewhere->isPropagationStopped());
-		$this->assertFalse($unresolved->isPropagationStopped());
-		$this->assertSame([], $this->reads);
+		$this->assertFalse(condition: $elsewhere->isPropagationStopped());
+		$this->assertFalse(condition: $unresolved->isPropagationStopped());
+		$this->assertSame(expected: [], actual: $this->reads);
 	}//end testOtherObjectsAreNotJudged()
 }//end class

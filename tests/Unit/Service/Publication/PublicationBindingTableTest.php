@@ -27,6 +27,7 @@ use PHPUnit\Framework\TestCase;
  * Which row a request matches, and how the rows are read.
  *
  * @covers \OCA\Integriq\Service\Publication\PublicationBindingTable
+ * @covers \OCA\Integriq\Service\Object\EngineObjectReader
  */
 class PublicationBindingTableTest extends TestCase {
 	use PublicationBindingWorld;
@@ -37,10 +38,14 @@ class PublicationBindingTableTest extends TestCase {
 	 * @return void
 	 */
 	public function testASchemaBindingAnswersItsSchemaOnly(): void {
-		$this->store(PublicationBindingTable::SCHEMA_CATEGORY, 'b-1', ['objectSchema' => 'decision', 'category' => 'besluiten', 'label' => 'Besluiten']);
+		$this->store(
+			schema: PublicationBindingTable::SCHEMA_CATEGORY,
+			uuid: 'b-1',
+			data: ['objectSchema' => 'decision', 'category' => 'besluiten', 'label' => 'Besluiten']
+		);
 
-		$this->assertSame('b-1', $this->table()->categoryFor(schema: 'decision', object: [])['id']);
-		$this->assertNull($this->table()->categoryFor(schema: 'motion', object: []));
+		$this->assertSame(expected: 'b-1', actual: $this->table()->categoryFor(schema: 'decision', object: [])['id']);
+		$this->assertNull(actual: $this->table()->categoryFor(schema: 'motion', object: []));
 	}//end testASchemaBindingAnswersItsSchemaOnly()
 
 	/**
@@ -49,23 +54,23 @@ class PublicationBindingTableTest extends TestCase {
 	 * @return void
 	 */
 	public function testADiscriminatorBindingWinsOnItsValue(): void {
-		$this->store(PublicationBindingTable::SCHEMA_CATEGORY, 'plain', ['objectSchema' => 'document', 'category' => 'overig']);
+		$this->store(schema: PublicationBindingTable::SCHEMA_CATEGORY, uuid: 'plain', data: ['objectSchema' => 'document', 'category' => 'overig']);
 		$this->store(
-			PublicationBindingTable::SCHEMA_CATEGORY,
-			'agenda',
-			['objectSchema' => 'document', 'discriminatorField' => 'documentType', 'discriminatorValue' => 'agenda', 'category' => 'vergaderstukken']
+			schema: PublicationBindingTable::SCHEMA_CATEGORY,
+			uuid: 'agenda',
+			data: ['objectSchema' => 'document', 'discriminatorField' => 'documentType', 'discriminatorValue' => 'agenda', 'category' => 'vergaderstukken']
 		);
 		$this->store(
-			PublicationBindingTable::SCHEMA_CATEGORY,
-			'anywhere',
-			['discriminatorField' => 'kind', 'discriminatorValue' => 'advice', 'category' => 'adviezen']
+			schema: PublicationBindingTable::SCHEMA_CATEGORY,
+			uuid: 'anywhere',
+			data: ['discriminatorField' => 'kind', 'discriminatorValue' => 'advice', 'category' => 'adviezen']
 		);
 
 		$table = $this->table();
-		$this->assertSame('agenda', $table->categoryFor(schema: 'document', object: ['documentType' => 'agenda'])['id']);
-		$this->assertSame('plain', $table->categoryFor(schema: 'document', object: ['documentType' => 'minutes'])['id']);
-		$this->assertSame('anywhere', $table->categoryFor(schema: 'note', object: ['kind' => 'advice'])['id']);
-		$this->assertNull($table->categoryFor(schema: 'note', object: ['kind' => 'memo']));
+		$this->assertSame(expected: 'agenda', actual: $table->categoryFor(schema: 'document', object: ['documentType' => 'agenda'])['id']);
+		$this->assertSame(expected: 'plain', actual: $table->categoryFor(schema: 'document', object: ['documentType' => 'minutes'])['id']);
+		$this->assertSame(expected: 'anywhere', actual: $table->categoryFor(schema: 'note', object: ['kind' => 'advice'])['id']);
+		$this->assertNull(actual: $table->categoryFor(schema: 'note', object: ['kind' => 'memo']));
 	}//end testADiscriminatorBindingWinsOnItsValue()
 
 	/**
@@ -74,11 +79,19 @@ class PublicationBindingTableTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnInactiveRowIsIgnored(): void {
-		$this->store(PublicationBindingTable::SCHEMA_CATEGORY, 'off', ['objectSchema' => 'decision', 'category' => 'besluiten', 'isActive' => false]);
-		$this->store(PublicationBindingTable::SCHEMA_IDENTIFIER, 'off-body', ['body' => 'council', 'identifier' => 'gm0000', 'isActive' => false]);
+		$this->store(
+			schema: PublicationBindingTable::SCHEMA_CATEGORY,
+			uuid: 'off',
+			data: ['objectSchema' => 'decision', 'category' => 'besluiten', 'isActive' => false]
+		);
+		$this->store(
+			schema: PublicationBindingTable::SCHEMA_IDENTIFIER,
+			uuid: 'off-body',
+			data: ['body' => 'council', 'identifier' => 'gm0000', 'isActive' => false]
+		);
 
-		$this->assertNull($this->table()->categoryFor(schema: 'decision', object: []));
-		$this->assertNull($this->table()->identifierFor(body: 'council'));
+		$this->assertNull(actual: $this->table()->categoryFor(schema: 'decision', object: []));
+		$this->assertNull(actual: $this->table()->identifierFor(body: 'council'));
 	}//end testAnInactiveRowIsIgnored()
 
 	/**
@@ -87,12 +100,16 @@ class PublicationBindingTableTest extends TestCase {
 	 * @return void
 	 */
 	public function testABodyAnswersItsIdentifier(): void {
-		$this->store(PublicationBindingTable::SCHEMA_IDENTIFIER, 'id-1', ['body' => 'council', 'identifier' => 'gm0000', 'label' => 'Gemeenteraad']);
+		$this->store(
+			schema: PublicationBindingTable::SCHEMA_IDENTIFIER,
+			uuid: 'id-1',
+			data: ['body' => 'council', 'identifier' => 'gm0000', 'label' => 'Gemeenteraad']
+		);
 
 		$table = $this->table();
-		$this->assertSame('gm0000', $table->identifierFor(body: ' council ')['identifier']);
-		$this->assertNull($table->identifierFor(body: 'executive'));
-		$this->assertNull($table->identifierFor(body: ''));
+		$this->assertSame(expected: 'gm0000', actual: $table->identifierFor(body: ' council ')['identifier']);
+		$this->assertNull(actual: $table->identifierFor(body: 'executive'));
+		$this->assertNull(actual: $table->identifierFor(body: ''));
 	}//end testABodyAnswersItsIdentifier()
 
 	/**
@@ -103,9 +120,12 @@ class PublicationBindingTableTest extends TestCase {
 	public function testTheRowsAreAnEngineRead(): void {
 		$this->table()->activeRows(schema: PublicationBindingTable::SCHEMA_IDENTIFIER);
 
-		$this->assertCount(1, $this->reads);
-		$this->assertSame(['register' => 'integriq', 'schema' => 'organisation_identifier_binding'], $this->reads[0]['config']['filters']);
-		$this->assertFalse($this->reads[0]['_rbac']);
-		$this->assertFalse($this->reads[0]['_multitenancy']);
+		$this->assertCount(expectedCount: 1, haystack: $this->reads);
+		$this->assertSame(
+			expected: ['register' => 'integriq', 'schema' => 'organisation_identifier_binding'],
+			actual: $this->reads[0]['config']['filters']
+		);
+		$this->assertFalse(condition: $this->reads[0]['_rbac']);
+		$this->assertFalse(condition: $this->reads[0]['_multitenancy']);
 	}//end testTheRowsAreAnEngineRead()
 }//end class

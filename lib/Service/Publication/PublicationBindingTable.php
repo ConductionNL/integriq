@@ -26,8 +26,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Publication;
 
-use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCA\Integriq\Service\Object\EngineObjectReader;
 
 /**
  * The active binding rows, and the one row a request matches.
@@ -52,22 +51,12 @@ class PublicationBindingTable {
 	public const SCHEMA_IDENTIFIER = 'organisation_identifier_binding';
 
 	/**
-	 * Rows per page read.
-	 */
-	private const PAGE_SIZE = 500;
-
-	/**
-	 * Pages read at most, so a runaway table cannot stall a request.
-	 */
-	private const MAX_PAGES = 20;
-
-	/**
 	 * Constructor.
 	 *
-	 * @param ORObjectService $objectService OpenRegister's object service.
+	 * @param EngineObjectReader $reader Reads the binding schemas as the system.
 	 */
 	public function __construct(
-		private readonly ORObjectService $objectService,
+		private readonly EngineObjectReader $reader,
 	) {
 
 	}//end __construct()
@@ -148,31 +137,12 @@ class PublicationBindingTable {
 	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#requirement-an-object-type-is-bound-to-a-publication-category-req-woom-004
 	 */
 	public function activeRows(string $schema): array {
-		$rows = [];
-		for ($page = 0; $page < self::MAX_PAGES; $page++) {
-			// Unscoped: the bindings are admin configuration, read by integriq as the system.
-			$result = $this->objectService->findAll(
-				config: [
-					'filters' => ['register' => self::REGISTER, 'schema' => $schema],
-					'limit' => self::PAGE_SIZE,
-					'offset' => ($page * self::PAGE_SIZE),
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
-			$entities = array_values((array)($result['results'] ?? $result));
-			foreach ($entities as $entity) {
-				if ($entity instanceof ObjectEntity === true && (((array)$entity->getObject())['isActive'] ?? true) !== false) {
-					$rows[] = ((array)$entity->getObject() + ['id' => (string)$entity->getUuid()]);
-				}
-			}
-
-			if (count($entities) < self::PAGE_SIZE) {
-				break;
-			}
-		}//end for
-
-		return $rows;
+		return array_values(
+			array_filter(
+				$this->reader->rows(register: self::REGISTER, schema: $schema),
+				static fn (array $row): bool => ($row['isActive'] ?? true) !== false
+			)
+		);
 
 	}//end activeRows()
 }//end class

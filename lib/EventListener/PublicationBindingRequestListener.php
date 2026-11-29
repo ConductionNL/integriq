@@ -82,12 +82,12 @@ class PublicationBindingRequestListener implements IEventListener {
 	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#requirement-a-governance-body-is-bound-to-its-national-organisation-identifier-req-woom-005
 	 */
 	public function handle(Event $event): void {
-		if (($event instanceof MappingExecutionRequestedEvent) === false) {
-			return;
+		$slug = '';
+		if ($event instanceof MappingExecutionRequestedEvent) {
+			$slug = $event->getMappingSlug();
 		}
 
-		$slug = $event->getMappingSlug();
-		if ($slug !== self::SLUG_CATEGORY && $slug !== self::SLUG_IDENTIFIER) {
+		if (in_array($slug, [self::SLUG_CATEGORY, self::SLUG_IDENTIFIER], true) === false) {
 			return;
 		}
 

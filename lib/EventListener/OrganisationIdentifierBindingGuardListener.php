@@ -23,17 +23,11 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\EventListener;
 
+use OCA\Integriq\Service\Object\SavedObjectSchema;
 use OCA\Integriq\Service\Publication\PublicationBindingTable;
-use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Db\RegisterMapper;
-use OCA\OpenRegister\Db\SchemaMapper;
-use OCA\OpenRegister\Event\ObjectCreatingEvent;
-use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IL10N;
-use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * A second active binding for one body is refused with 409, naming the first.
@@ -50,18 +44,14 @@ class OrganisationIdentifierBindingGuardListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param PublicationBindingTable $table          The binding rows.
-	 * @param RegisterMapper          $registerMapper Resolves the saved object's register slug.
-	 * @param SchemaMapper            $schemaMapper   Resolves the saved object's schema slug.
-	 * @param IL10N                   $l10n           Translations.
-	 * @param LoggerInterface         $logger         Logger.
+	 * @param PublicationBindingTable $table The binding rows.
+	 * @param SavedObjectSchema       $saved Reads and places the saved object.
+	 * @param IL10N                   $l10n  Translations.
 	 */
 	public function __construct(
 		private readonly PublicationBindingTable $table,
-		private readonly RegisterMapper $registerMapper,
-		private readonly SchemaMapper $schemaMapper,
+		private readonly SavedObjectSchema $saved,
 		private readonly IL10N $l10n,
-		private readonly LoggerInterface $logger,
 	) {
 
 	}//end __construct()
@@ -76,12 +66,10 @@ class OrganisationIdentifierBindingGuardListener implements IEventListener {
 	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#requirement-a-governance-body-is-bound-to-its-national-organisation-identifier-req-woom-005
 	 */
 	public function handle(Event $event): void {
-		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
-			return;
-		}
-
-		$entity = $this->savedObject(event: $event);
-		if ($this->isIdentifierBinding(object: $entity) === false) {
+		$entity = $this->saved->savedBy(event: $event);
+		if ($entity === null
+			|| $this->saved->isIn(object: $entity, register: PublicationBindingTable::REGISTER, schema: PublicationBindingTable::SCHEMA_IDENTIFIER) === false
+		) {
 			return;
 		}
 
@@ -110,40 +98,4 @@ class OrganisationIdentifierBindingGuardListener implements IEventListener {
 		$event->stopPropagation();
 
 	}//end handle()
-
-	/**
-	 * The object being saved.
-	 *
-	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The event.
-	 *
-	 * @return ObjectEntity
-	 */
-	private function savedObject(ObjectCreatingEvent|ObjectUpdatingEvent $event): ObjectEntity {
-		if ($event instanceof ObjectCreatingEvent) {
-			return $event->getObject();
-		}
-
-		return $event->getNewObject();
-
-	}//end savedObject()
-
-	/**
-	 * Whether the object is an integriq `organisation_identifier_binding`.
-	 *
-	 * @param ObjectEntity $object The object.
-	 *
-	 * @return bool
-	 */
-	private function isIdentifierBinding(ObjectEntity $object): bool {
-		try {
-			$registerSlug = $this->registerMapper->find($object->getRegister())->getSlug();
-			$schemaSlug = $this->schemaMapper->find($object->getSchema())->getSlug();
-		} catch (Throwable $failure) {
-			$this->logger->debug('[integriq] identifier binding check: could not resolve register/schema: ' . $failure->getMessage());
-			return false;
-		}
-
-		return $registerSlug === PublicationBindingTable::REGISTER && $schemaSlug === PublicationBindingTable::SCHEMA_IDENTIFIER;
-
-	}//end isIdentifierBinding()
 }//end class

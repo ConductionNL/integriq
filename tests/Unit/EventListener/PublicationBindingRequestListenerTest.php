@@ -38,6 +38,7 @@ require_once __DIR__ . '/../Service/Publication/PublicationBindingWorld.php';
  * @covers \OCA\Integriq\EventListener\PublicationBindingRequestListener
  * @covers \OCA\Integriq\EventListener\MappingExecutionRequestedListener
  * @uses   \OCA\Integriq\Service\Publication\PublicationBindingTable
+ * @uses   \OCA\Integriq\Service\Object\EngineObjectReader
  * @uses   \OCA\Integriq\Event\MappingExecutionRequestedEvent
  */
 class PublicationBindingRequestListenerTest extends TestCase {
@@ -67,15 +68,15 @@ class PublicationBindingRequestListenerTest extends TestCase {
 	 */
 	public function testDecidiqAsksForTheCategoryOfADecision(): void {
 		$this->store(
-			PublicationBindingTable::SCHEMA_CATEGORY,
-			'b-1',
-			['objectSchema' => 'decision', 'category' => 'besluiten', 'label' => 'Besluiten', 'callableBy' => ['decidiq']]
+			schema: PublicationBindingTable::SCHEMA_CATEGORY,
+			uuid: 'b-1',
+			data: ['objectSchema' => 'decision', 'category' => 'besluiten', 'label' => 'Besluiten', 'callableBy' => ['decidiq']]
 		);
 
 		$event = $this->ask(slug: 'publication-category', input: ['schema' => 'decision', 'object' => ['title' => 'Raadsbesluit']]);
 
-		$this->assertSame(['category' => 'besluiten', 'label' => 'Besluiten', 'binding' => 'b-1'], $event->getOutput());
-		$this->assertNull($event->getRefusal());
+		$this->assertSame(expected: ['category' => 'besluiten', 'label' => 'Besluiten', 'binding' => 'b-1'], actual: $event->getOutput());
+		$this->assertNull(actual: $event->getRefusal());
 	}//end testDecidiqAsksForTheCategoryOfADecision()
 
 	/**
@@ -85,20 +86,20 @@ class PublicationBindingRequestListenerTest extends TestCase {
 	 */
 	public function testAnUnboundTypeGetsNoCategory(): void {
 		$this->store(
-			PublicationBindingTable::SCHEMA_CATEGORY,
-			'b-1',
-			['objectSchema' => 'decision', 'category' => 'besluiten', 'callableBy' => ['decidiq']]
+			schema: PublicationBindingTable::SCHEMA_CATEGORY,
+			uuid: 'b-1',
+			data: ['objectSchema' => 'decision', 'category' => 'besluiten', 'callableBy' => ['decidiq']]
 		);
 		$this->store(
-			PublicationBindingTable::SCHEMA_CATEGORY,
-			'b-2',
-			['objectSchema' => 'motion', 'category' => 'moties', 'callableBy' => ['decidiq'], 'isActive' => false]
+			schema: PublicationBindingTable::SCHEMA_CATEGORY,
+			uuid: 'b-2',
+			data: ['objectSchema' => 'motion', 'category' => 'moties', 'callableBy' => ['decidiq'], 'isActive' => false]
 		);
 
 		$event = $this->ask(slug: 'publication-category', input: ['schema' => 'motion']);
 
-		$this->assertNull($event->getOutput());
-		$this->assertSame('not-found', $event->getRefusal()['code']);
+		$this->assertNull(actual: $event->getOutput());
+		$this->assertSame(expected: 'not-found', actual: $event->getRefusal()['code']);
 	}//end testAnUnboundTypeGetsNoCategory()
 
 	/**
@@ -108,14 +109,20 @@ class PublicationBindingRequestListenerTest extends TestCase {
 	 */
 	public function testAnAppOutsideCallableByIsRefused(): void {
 		$this->store(
-			PublicationBindingTable::SCHEMA_CATEGORY,
-			'b-1',
-			['objectSchema' => 'decision', 'category' => 'besluiten', 'callableBy' => ['decidiq']]
+			schema: PublicationBindingTable::SCHEMA_CATEGORY,
+			uuid: 'b-1',
+			data: ['objectSchema' => 'decision', 'category' => 'besluiten', 'callableBy' => ['decidiq']]
 		);
-		$this->store(PublicationBindingTable::SCHEMA_IDENTIFIER, 'id-1', ['body' => 'council', 'identifier' => 'gm0000']);
+		$this->store(schema: PublicationBindingTable::SCHEMA_IDENTIFIER, uuid: 'id-1', data: ['body' => 'council', 'identifier' => 'gm0000']);
 
-		$this->assertSame('not-allowed', $this->ask(slug: 'publication-category', input: ['schema' => 'decision'], app: 'opencatalogi')->getRefusal()['code']);
-		$this->assertSame('not-allowed', $this->ask(slug: 'organisation-identifier', input: ['body' => 'council'])->getRefusal()['code']);
+		$this->assertSame(
+			expected: 'not-allowed',
+			actual: $this->ask(slug: 'publication-category', input: ['schema' => 'decision'], app: 'opencatalogi')->getRefusal()['code']
+		);
+		$this->assertSame(
+			expected: 'not-allowed',
+			actual: $this->ask(slug: 'organisation-identifier', input: ['body' => 'council'])->getRefusal()['code']
+		);
 	}//end testAnAppOutsideCallableByIsRefused()
 
 	/**
@@ -125,15 +132,18 @@ class PublicationBindingRequestListenerTest extends TestCase {
 	 */
 	public function testAPublicationNamesItsBody(): void {
 		$this->store(
-			PublicationBindingTable::SCHEMA_IDENTIFIER,
-			'id-1',
-			['body' => 'council', 'identifier' => 'gm0000', 'label' => 'Gemeenteraad', 'callableBy' => ['decidiq']]
+			schema: PublicationBindingTable::SCHEMA_IDENTIFIER,
+			uuid: 'id-1',
+			data: ['body' => 'council', 'identifier' => 'gm0000', 'label' => 'Gemeenteraad', 'callableBy' => ['decidiq']]
 		);
 
 		$event = $this->ask(slug: 'organisation-identifier', input: ['body' => 'council']);
 
-		$this->assertSame(['identifier' => 'gm0000', 'label' => 'Gemeenteraad', 'binding' => 'id-1'], $event->getOutput());
-		$this->assertSame('not-found', $this->ask(slug: 'organisation-identifier', input: ['body' => 'executive'])->getRefusal()['code']);
+		$this->assertSame(expected: ['identifier' => 'gm0000', 'label' => 'Gemeenteraad', 'binding' => 'id-1'], actual: $event->getOutput());
+		$this->assertSame(
+			expected: 'not-found',
+			actual: $this->ask(slug: 'organisation-identifier', input: ['body' => 'executive'])->getRefusal()['code']
+		);
 	}//end testAPublicationNamesItsBody()
 
 	/**
@@ -145,9 +155,9 @@ class PublicationBindingRequestListenerTest extends TestCase {
 		$event = $this->ask(slug: 'woo-index-publication', input: []);
 		(new PublicationBindingRequestListener(table: $this->table(), logger: new NullLogger()))->handle(new Event());
 
-		$this->assertNull($event->getOutput());
-		$this->assertNull($event->getRefusal());
-		$this->assertSame([], $this->reads);
+		$this->assertNull(actual: $event->getOutput());
+		$this->assertNull(actual: $event->getRefusal());
+		$this->assertSame(expected: [], actual: $this->reads);
 	}//end testOtherRequestsAreLeftAlone()
 
 	/**
@@ -156,13 +166,13 @@ class PublicationBindingRequestListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingReadIsRefusedAsFailed(): void {
-		$table = $this->createMock(PublicationBindingTable::class);
+		$table = $this->createMock(originalClassName: PublicationBindingTable::class);
 		$table->method('categoryFor')->willThrowException(new \RuntimeException('store down'));
 		$event = new MappingExecutionRequestedEvent(mappingSlug: 'publication-category', input: ['schema' => 'decision'], sourceApp: 'decidiq');
 
 		(new PublicationBindingRequestListener(table: $table, logger: new NullLogger()))->handle($event);
 
-		$this->assertSame('failed', $event->getRefusal()['code']);
+		$this->assertSame(expected: 'failed', actual: $event->getRefusal()['code']);
 	}//end testAFailingReadIsRefusedAsFailed()
 
 	/**
@@ -171,7 +181,7 @@ class PublicationBindingRequestListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheMappingListenerLeavesAnAnsweredRequest(): void {
-		$mappings = $this->createMock(MappingServiceInterface::class);
+		$mappings = $this->createMock(originalClassName: MappingServiceInterface::class);
 		$mappings->expects($this->never())->method('findMapping');
 		$listener = new MappingExecutionRequestedListener(mappingService: $mappings, logger: new NullLogger());
 
@@ -183,7 +193,7 @@ class PublicationBindingRequestListenerTest extends TestCase {
 		$listener->handle($answered);
 		$listener->handle($refused);
 
-		$this->assertSame(['category' => 'besluiten'], $answered->getOutput());
-		$this->assertSame('not-found', $refused->getRefusal()['code']);
+		$this->assertSame(expected: ['category' => 'besluiten'], actual: $answered->getOutput());
+		$this->assertSame(expected: 'not-found', actual: $refused->getRefusal()['code']);
 	}//end testTheMappingListenerLeavesAnAnsweredRequest()
 }//end class

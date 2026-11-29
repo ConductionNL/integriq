@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\Publication;
 
+use OCA\Integriq\Service\Object\EngineObjectReader;
 use OCA\Integriq\Service\Publication\PublicationBindingTable;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -69,7 +70,7 @@ trait PublicationBindingWorld {
 	 * @return PublicationBindingTable
 	 */
 	private function table(): PublicationBindingTable {
-		$objectService = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor()->getMock();
+		$objectService = $this->getMockBuilder(className: ORObjectService::class)->disableOriginalConstructor()->getMock();
 		$objectService->method('findAll')->willReturnCallback(
 			function (array $config = [], bool $rbac = true, bool $multitenancy = true): array {
 				$this->reads[] = ['config' => $config, '_rbac' => $rbac, '_multitenancy' => $multitenancy];
@@ -79,6 +80,6 @@ trait PublicationBindingWorld {
 			}
 		);
 
-		return new PublicationBindingTable(objectService: $objectService);
+		return new PublicationBindingTable(reader: new EngineObjectReader(objectService: $objectService));
 	}//end table()
 }//end trait
