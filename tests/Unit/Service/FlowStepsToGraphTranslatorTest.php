@@ -98,28 +98,30 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 
 		$byId = $this->nodesById(graph: $graph);
 		$this->assertArrayHasKey('trigger', $byId);
-		$this->assertArrayHasKey('10', $byId);
-		$this->assertArrayHasKey('20', $byId);
+		$this->assertArrayHasKey('step-10', $byId);
+		$this->assertArrayHasKey('step-20', $byId);
 		$this->assertArrayHasKey('end', $byId);
 
-		$this->assertSame('openconnector.source-call', $byId['10']['type']);
-		$this->assertSame('src-1', $byId['10']['config']['source']);
-		$this->assertSame('/x', $byId['10']['config']['endpoint']);
-		$this->assertSame('POST', $byId['10']['config']['method']);
-		$this->assertSame('continue', $byId['10']['onError']);
+		$this->assertSame('openconnector.source-call', $byId['step-10']['type']);
+		$this->assertSame('src-1', $byId['step-10']['config']['source']);
+		$this->assertSame('/x', $byId['step-10']['config']['endpoint']);
+		$this->assertSame('POST', $byId['step-10']['config']['method']);
+		$this->assertSame('continue', $byId['step-10']['onError']);
 
-		$this->assertSame('openconnector.apply-mapping', $byId['20']['type']);
-		$this->assertSame('map-1', $byId['20']['config']['mapping']);
+		$this->assertSame('openconnector.apply-mapping', $byId['step-20']['type']);
+		$this->assertSame('map-1', $byId['step-20']['config']['mapping']);
 
 		$pairs = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $graph['edges']);
-		$this->assertSame(['trigger>10', '10>20', '20>end'], $pairs, 'Execution order is `order` ascending, not array position');
+		$this->assertSame(['trigger>step-10', 'step-10>step-20', 'step-20>end'], $pairs, 'Execution order is `order` ascending, not array position');
 
 	}//end testLinearFlowChainsInOrder()
 
 	/**
-	 * Branch targets survive translation: the branch node's edges point at
-	 * the nodes whose ids are the referenced orders, conditions riding on
-	 * the edges.
+	 * Branch targets survive translation: the switch declares one exit per
+	 * conditioned branch and a `default` else, and its edges name those
+	 * exits and point at the nodes whose ids are the referenced orders.
+	 * OpenRegister's engine routes on declared exits only; conditions left
+	 * on the edges sent the token down every branch at once.
 	 *
 	 * @return void
 	 */
@@ -147,20 +149,29 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 		);
 
 		$byId = $this->nodesById(graph: $graph);
-		$this->assertSame('openregister.switch', $byId['30']['type']);
+		$this->assertSame('openregister.switch', $byId['step-30']['type']);
 
 		$fromBranch = array_values(
-			array_filter($graph['edges'], static fn (array $edge): bool => $edge['from'] === '30')
+			array_filter($graph['edges'], static fn (array $edge): bool => $edge['from'] === 'step-30')
 		);
 		$this->assertCount(2, $fromBranch);
 
-		$conditioned = array_values(array_filter($fromBranch, static fn (array $edge): bool => isset($edge['condition'])));
-		$this->assertCount(1, $conditioned);
-		$this->assertSame('40', $conditioned[0]['to'], 'The conditioned edge points at the node whose id is order 40');
-		$this->assertSame($condition, $conditioned[0]['condition'], 'The JsonLogic condition rides the edge verbatim');
+		$this->assertSame(
+			[
+				['id' => 'branch-0', 'condition' => $condition],
+				['id' => 'default'],
+			],
+			$byId['step-30']['exits'],
+			'The switch declares the JsonLogic condition verbatim on an exit, the else last'
+		);
 
-		$default = array_values(array_filter($fromBranch, static fn (array $edge): bool => isset($edge['condition']) === false));
-		$this->assertSame('50', $default[0]['to'], 'The default edge points at the node whose id is order 50');
+		foreach ($fromBranch as $edge) {
+			$this->assertArrayNotHasKey('condition', $edge, 'No condition rides an edge: the engine does not read it there');
+		}
+
+		$byExit = array_column($fromBranch, 'to', 'fromExit');
+		$this->assertSame('step-40', $byExit['branch-0'] ?? null, 'The conditioned exit points at the node whose id is order 40');
+		$this->assertSame('step-50', $byExit['default'] ?? null, 'The default exit points at the node whose id is order 50');
 
 	}//end testBranchTargetsSurviveTranslation()
 
@@ -279,13 +290,13 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 
 		$byId = $this->nodesById(graph: $graph);
 
-		$this->assertSame('openconnector.approval-request', $byId['10']['type']);
-		$this->assertFalse($byId['10']['config']['failOnReject'], 'onReject skip routes the rejection onward');
-		$this->assertSame(3600, $byId['10']['config']['ttlSeconds']);
-		$this->assertNotSame('', $byId['10']['config']['question'], 'A question is synthesised when the step has none');
+		$this->assertSame('openconnector.approval-request', $byId['step-10']['type']);
+		$this->assertFalse($byId['step-10']['config']['failOnReject'], 'onReject skip routes the rejection onward');
+		$this->assertSame(3600, $byId['step-10']['config']['ttlSeconds']);
+		$this->assertNotSame('', $byId['step-10']['config']['question'], 'A question is synthesised when the step has none');
 
-		$this->assertTrue($byId['20']['config']['failOnReject'], 'The runner default (error) fails on rejection');
-		$this->assertSame('Ship it?', $byId['20']['config']['question']);
+		$this->assertTrue($byId['step-20']['config']['failOnReject'], 'The runner default (error) fails on rejection');
+		$this->assertSame('Ship it?', $byId['step-20']['config']['question']);
 
 	}//end testApprovalConfigMapsOntoTheNode()
 
@@ -312,16 +323,16 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 
 		$types = array_map(static fn (array $node): string => (string)$node['type'], $this->nodesById(graph: $graph));
 
-		$this->assertSame('openconnector.source-call', $types['10']);
-		$this->assertSame('openconnector.apply-mapping', $types['20']);
-		$this->assertSame('openconnector.synchronization-run', $types['30']);
-		$this->assertSame('openconnector.event-emit', $types['40']);
-		$this->assertSame('openconnector.approval-request', $types['50']);
-		$this->assertSame('openregister.switch', $types['60']);
+		$this->assertSame('openconnector.source-call', $types['step-10']);
+		$this->assertSame('openconnector.apply-mapping', $types['step-20']);
+		$this->assertSame('openconnector.synchronization-run', $types['step-30']);
+		$this->assertSame('openconnector.event-emit', $types['step-40']);
+		$this->assertSame('openconnector.approval-request', $types['step-50']);
+		$this->assertSame('openregister.switch', $types['step-60']);
 
 		$byId = $this->nodesById(graph: $graph);
-		$this->assertTrue($byId['30']['config']['force']);
-		$this->assertSame('subj', $byId['40']['config']['subject']);
+		$this->assertTrue($byId['step-30']['config']['force']);
+		$this->assertSame('subj', $byId['step-40']['config']['subject']);
 
 	}//end testEveryLegacyTypeHasANode()
 }//end class

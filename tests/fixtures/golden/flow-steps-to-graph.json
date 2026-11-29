@@ -8,7 +8,7 @@
                     "config": []
                 },
                 {
-                    "id": "10",
+                    "id": "step-10",
                     "type": "openconnector.source-call",
                     "config": {
                         "source": "src",
@@ -18,14 +18,14 @@
                     }
                 },
                 {
-                    "id": "20",
+                    "id": "step-20",
                     "type": "openconnector.apply-mapping",
                     "config": {
                         "mapping": "m"
                     }
                 },
                 {
-                    "id": "30",
+                    "id": "step-30",
                     "type": "openconnector.synchronization-run",
                     "config": {
                         "synchronization": "s",
@@ -34,7 +34,7 @@
                     }
                 },
                 {
-                    "id": "40",
+                    "id": "step-40",
                     "type": "openconnector.event-emit",
                     "config": {
                         "type": "nl.x",
@@ -43,7 +43,7 @@
                     }
                 },
                 {
-                    "id": "50",
+                    "id": "step-50",
                     "type": "openconnector.approval-request",
                     "config": {
                         "question": "Approve step 50 of this flow.",
@@ -54,7 +54,7 @@
                     "onError": "continue"
                 },
                 {
-                    "id": "60",
+                    "id": "step-60",
                     "type": "openconnector.approval-request",
                     "config": {
                         "question": "Mag dit?",
@@ -71,38 +71,38 @@
             ],
             "edges": [
                 {
-                    "id": "trigger-10",
+                    "id": "trigger-step-10",
                     "from": "trigger",
-                    "to": "10"
+                    "to": "step-10"
                 },
                 {
-                    "id": "10-20",
-                    "from": "10",
-                    "to": "20"
+                    "id": "step-10-step-20",
+                    "from": "step-10",
+                    "to": "step-20"
                 },
                 {
-                    "id": "20-30",
-                    "from": "20",
-                    "to": "30"
+                    "id": "step-20-step-30",
+                    "from": "step-20",
+                    "to": "step-30"
                 },
                 {
-                    "id": "30-40",
-                    "from": "30",
-                    "to": "40"
+                    "id": "step-30-step-40",
+                    "from": "step-30",
+                    "to": "step-40"
                 },
                 {
-                    "id": "40-50",
-                    "from": "40",
-                    "to": "50"
+                    "id": "step-40-step-50",
+                    "from": "step-40",
+                    "to": "step-50"
                 },
                 {
-                    "id": "50-60",
-                    "from": "50",
-                    "to": "60"
+                    "id": "step-50-step-60",
+                    "from": "step-50",
+                    "to": "step-60"
                 },
                 {
-                    "id": "60-end",
-                    "from": "60",
+                    "id": "step-60-end",
+                    "from": "step-60",
                     "to": "end"
                 }
             ]
@@ -117,7 +117,7 @@
                     "config": []
                 },
                 {
-                    "id": "1",
+                    "id": "step-1",
                     "type": "openconnector.source-call",
                     "config": {
                         "source": "src",
@@ -127,7 +127,7 @@
                     }
                 },
                 {
-                    "id": "2",
+                    "id": "step-2",
                     "type": "openconnector.synchronization-run",
                     "config": {
                         "synchronization": "s",
@@ -135,7 +135,7 @@
                     }
                 },
                 {
-                    "id": "3",
+                    "id": "step-3",
                     "type": "openconnector.event-emit",
                     "config": {
                         "type": "nl.y",
@@ -150,23 +150,23 @@
             ],
             "edges": [
                 {
-                    "id": "trigger-1",
+                    "id": "trigger-step-1",
                     "from": "trigger",
-                    "to": "1"
+                    "to": "step-1"
                 },
                 {
-                    "id": "1-2",
-                    "from": "1",
-                    "to": "2"
+                    "id": "step-1-step-2",
+                    "from": "step-1",
+                    "to": "step-2"
                 },
                 {
-                    "id": "2-3",
-                    "from": "2",
-                    "to": "3"
+                    "id": "step-2-step-3",
+                    "from": "step-2",
+                    "to": "step-3"
                 },
                 {
-                    "id": "3-end",
-                    "from": "3",
+                    "id": "step-3-end",
+                    "from": "step-3",
                     "to": "end"
                 }
             ]
@@ -181,26 +181,48 @@
                     "config": []
                 },
                 {
-                    "id": "1",
+                    "id": "step-1",
                     "type": "openconnector.apply-mapping",
                     "config": {
                         "mapping": "m"
                     }
                 },
                 {
-                    "id": "2",
+                    "id": "step-2",
                     "type": "openregister.switch",
-                    "config": []
+                    "config": [],
+                    "exits": [
+                        {
+                            "id": "branch-0",
+                            "condition": {
+                                "==": [
+                                    1,
+                                    1
+                                ]
+                            }
+                        },
+                        {
+                            "id": "branch-4",
+                            "condition": {
+                                "!": {
+                                    "var": "y"
+                                }
+                            }
+                        },
+                        {
+                            "id": "default"
+                        }
+                    ]
                 },
                 {
-                    "id": "3",
+                    "id": "step-3",
                     "type": "openconnector.apply-mapping",
                     "config": {
                         "mapping": "m3"
                     }
                 },
                 {
-                    "id": "4",
+                    "id": "step-4",
                     "type": "openconnector.apply-mapping",
                     "config": {
                         "mapping": "m4"
@@ -214,49 +236,41 @@
             ],
             "edges": [
                 {
-                    "id": "trigger-1",
+                    "id": "trigger-step-1",
                     "from": "trigger",
-                    "to": "1"
+                    "to": "step-1"
                 },
                 {
-                    "id": "1-2",
-                    "from": "1",
-                    "to": "2"
+                    "id": "step-1-step-2",
+                    "from": "step-1",
+                    "to": "step-2"
                 },
                 {
-                    "id": "2-4-0",
-                    "from": "2",
-                    "to": "4",
-                    "condition": {
-                        "==": [
-                            1,
-                            1
-                        ]
-                    }
+                    "id": "step-2-step-4-0",
+                    "from": "step-2",
+                    "fromExit": "branch-0",
+                    "to": "step-4"
                 },
                 {
-                    "id": "2-3-4",
-                    "from": "2",
-                    "to": "3",
-                    "condition": {
-                        "!": {
-                            "var": "y"
-                        }
-                    }
+                    "id": "step-2-step-3-4",
+                    "from": "step-2",
+                    "fromExit": "branch-4",
+                    "to": "step-3"
                 },
                 {
-                    "id": "2-3-default",
-                    "from": "2",
-                    "to": "3"
+                    "id": "step-2-step-3-default",
+                    "from": "step-2",
+                    "fromExit": "default",
+                    "to": "step-3"
                 },
                 {
-                    "id": "3-4",
-                    "from": "3",
-                    "to": "4"
+                    "id": "step-3-step-4",
+                    "from": "step-3",
+                    "to": "step-4"
                 },
                 {
-                    "id": "4-end",
-                    "from": "4",
+                    "id": "step-4-end",
+                    "from": "step-4",
                     "to": "end"
                 }
             ]
@@ -271,16 +285,27 @@
                     "config": []
                 },
                 {
-                    "id": "1",
+                    "id": "step-1",
                     "type": "openconnector.apply-mapping",
                     "config": {
                         "mapping": "m"
                     }
                 },
                 {
-                    "id": "2",
+                    "id": "step-2",
                     "type": "openregister.switch",
-                    "config": []
+                    "config": [],
+                    "exits": [
+                        {
+                            "id": "branch-0",
+                            "condition": {
+                                "var": "a"
+                            }
+                        },
+                        {
+                            "id": "default"
+                        }
+                    ]
                 },
                 {
                     "id": "end",
@@ -290,27 +315,26 @@
             ],
             "edges": [
                 {
-                    "id": "trigger-1",
+                    "id": "trigger-step-1",
                     "from": "trigger",
-                    "to": "1"
+                    "to": "step-1"
                 },
                 {
-                    "id": "1-2",
-                    "from": "1",
-                    "to": "2"
+                    "id": "step-1-step-2",
+                    "from": "step-1",
+                    "to": "step-2"
                 },
                 {
-                    "id": "2-1-0",
-                    "from": "2",
-                    "to": "1",
-                    "condition": {
-                        "var": "a"
-                    }
+                    "id": "step-2-step-1-0",
+                    "from": "step-2",
+                    "fromExit": "branch-0",
+                    "to": "step-1"
                 },
                 {
-                    "id": "2-1-default",
-                    "from": "2",
-                    "to": "1"
+                    "id": "step-2-step-1-default",
+                    "from": "step-2",
+                    "fromExit": "default",
+                    "to": "step-1"
                 }
             ]
         }
@@ -324,12 +348,17 @@
                     "config": []
                 },
                 {
-                    "id": "5",
+                    "id": "step-5",
                     "type": "openregister.switch",
-                    "config": []
+                    "config": [],
+                    "exits": [
+                        {
+                            "id": "default"
+                        }
+                    ]
                 },
                 {
-                    "id": "6",
+                    "id": "step-6",
                     "type": "openconnector.apply-mapping",
                     "config": {
                         "mapping": "m"
@@ -343,18 +372,19 @@
             ],
             "edges": [
                 {
-                    "id": "trigger-5",
+                    "id": "trigger-step-5",
                     "from": "trigger",
-                    "to": "5"
+                    "to": "step-5"
                 },
                 {
-                    "id": "5-6-default",
-                    "from": "5",
-                    "to": "6"
+                    "id": "step-5-step-6-default",
+                    "from": "step-5",
+                    "fromExit": "default",
+                    "to": "step-6"
                 },
                 {
-                    "id": "6-end",
-                    "from": "6",
+                    "id": "step-6-end",
+                    "from": "step-6",
                     "to": "end"
                 }
             ]
