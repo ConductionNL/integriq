@@ -168,22 +168,38 @@ class DsoActivityMappingGuardListenerTest extends TestCase {
 	 * @spec openspec/changes/open-formulieren-submits-into-its-case/tasks.md#task-1.5
 	 */
 	public function testTheSaveTimeCheckRefusesOnCreateAndUpdate(): void {
+		$bouwen = 'nl.imow-gm0000.activiteit.DemoBouwen';
+		$kappen = 'nl.imow-gm0000.activiteit.DemoKappen';
 		$this->stored = [
-			$this->entity('first', ['imowId' => 'nl.imow-gm0000.activiteit.DemoBouwen']),
-			$this->entity('other', ['imowId' => 'nl.imow-gm0000.activiteit.DemoKappen']),
+			$this->entity(uuid: 'first', data: ['imowId' => $bouwen]),
+			$this->entity(uuid: 'other', data: ['imowId' => $kappen]),
 		];
-		$old = $this->entity('other', ['imowId' => 'nl.imow-gm0000.activiteit.DemoKappen']);
+		$old = $this->entity(uuid: 'other', data: ['imowId' => $kappen]);
+		$missing = 'dso_activity_identifier_missing';
+		$taken = 'dso_activity_imow_id_taken';
 		$cases = [
-			'create without identifier' => [new ObjectCreatingEvent($this->entity('new', [])), 'dso_activity_identifier_missing'],
-			'update without identifier' => [new ObjectUpdatingEvent($this->entity('other', ['imowId' => ' ', 'activityId' => '']), $old), 'dso_activity_identifier_missing'],
-			'create with a taken imowId' => [new ObjectCreatingEvent($this->entity('new', ['imowId' => 'nl.imow-gm0000.activiteit.DemoBouwen'])), 'dso_activity_imow_id_taken'],
-			'update to a taken imowId' => [new ObjectUpdatingEvent($this->entity('other', ['imowId' => 'nl.imow-gm0000.activiteit.DemoBouwen']), $old), 'dso_activity_imow_id_taken'],
+			'create without identifier' => [
+				new ObjectCreatingEvent(object: $this->entity(uuid: 'new', data: [])),
+				$missing,
+			],
+			'update without identifier' => [
+				new ObjectUpdatingEvent(newObject: $this->entity(uuid: 'other', data: ['imowId' => ' ', 'activityId' => '']), oldObject: $old),
+				$missing,
+			],
+			'create with a taken imowId' => [
+				new ObjectCreatingEvent(object: $this->entity(uuid: 'new', data: ['imowId' => $bouwen])),
+				$taken,
+			],
+			'update to a taken imowId' => [
+				new ObjectUpdatingEvent(newObject: $this->entity(uuid: 'other', data: ['imowId' => $bouwen]), oldObject: $old),
+				$taken,
+			],
 		];
 
 		foreach ($cases as $name => [$event, $code]) {
-			$this->listener()->handle($event);
-			$this->assertTrue($event->isPropagationStopped(), $name);
-			$this->assertSame($code, $event->getErrors()['code'], $name);
+			$this->listener()->handle(event: $event);
+			$this->assertTrue(condition: $event->isPropagationStopped(), message: $name);
+			$this->assertSame(expected: $code, actual: $event->getErrors()['code'], message: $name);
 		}
 	}//end testTheSaveTimeCheckRefusesOnCreateAndUpdate()
 
