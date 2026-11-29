@@ -19,7 +19,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
+ * @spec openspec/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use OCP\EventDispatcher\IEventDispatcher;
 /**
  * Lists and shows klantcontacten from the apps that answer the query event.
  *
- * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
+ * @spec openspec/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
  */
 class CustomerContactsListing {
 
@@ -61,7 +61,7 @@ class CustomerContactsListing {
 	 *
 	 * @return array{status: int, body: array<string, mixed>}
 	 *
-	 * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
+	 * @spec openspec/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
 	 */
 	public function index(string $userId, string $baseUrl, int $page=1): array {
 		$page  = max(1, $page);
@@ -109,7 +109,7 @@ class CustomerContactsListing {
 	 *
 	 * @return array{status: int, body: array<string, mixed>}
 	 *
-	 * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
+	 * @spec openspec/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
 	 */
 	public function show(string $userId, string $baseUrl, string $uuid): array {
 		$uuid = trim($uuid);

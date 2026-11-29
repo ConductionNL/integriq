@@ -361,6 +361,51 @@ class EndpointsControllerTest extends TestCase {
 	}//end takesTheFastPath()
 
 	/**
+	 * REQ-EP-015: a switched-off endpoint answers the same 404 as a path no
+	 * endpoint is registered for, and never reaches the endpoint service.
+	 *
+	 * @return void
+	 */
+	public function testASwitchedOffEndpointAnswersLikeAnUnknownPath(): void {
+		$controller = $this->controllerFor(
+			endpointData: ['method' => 'GET', 'enabled' => false],
+			server: [],
+			method: 'GET',
+			served: new JSONResponse(data: ['items' => [['name' => 'served anyway']]])
+		);
+
+		$switchedOff = $controller->handlePath(_path: 'ori-parity/v1/motions');
+		$unknown = $controller->handlePath(_path: 'ori-parity/v1/nothing-here');
+
+		$this->assertSame(expected: 404, actual: $switchedOff->getStatus());
+		$this->assertSame(expected: $unknown->getStatus(), actual: $switchedOff->getStatus());
+		$this->assertSame(
+			expected: array_diff_key($unknown->getData(), ['detail' => true, 'error' => true]),
+			actual: array_diff_key($switchedOff->getData(), ['detail' => true, 'error' => true])
+		);
+		$this->assertStringNotContainsString(needle: 'served anyway', haystack: (string)json_encode($switchedOff->getData()));
+
+	}//end testASwitchedOffEndpointAnswersLikeAnUnknownPath()
+
+	/**
+	 * REQ-EP-015: an endpoint that does not declare `enabled` is served.
+	 *
+	 * @return void
+	 */
+	public function testAnEndpointWithoutTheSettingIsServed(): void {
+		$answer = $this->controllerFor(
+			endpointData: ['method' => 'GET'],
+			server: [],
+			method: 'GET',
+			served: new JSONResponse(data: ['items' => [['name' => 'served']]])
+		)->handlePath(_path: 'ori-parity/v1/motions');
+
+		$this->assertSame(expected: 200, actual: $answer->getStatus());
+		$this->assertStringContainsString(needle: 'served', haystack: (string)json_encode($answer->getData()));
+
+	}//end testAnEndpointWithoutTheSettingIsServed()
+
+	/**
 	 * REQ-EP-012: a public endpoint with fixed filters never takes the fast
 	 * path, which answers a single object without the id-fetch guard.
 	 *

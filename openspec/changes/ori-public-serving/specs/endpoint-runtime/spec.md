@@ -158,3 +158,39 @@ shows), and MUST NOT allow credentials.
 - **WHEN** the Endpoint is saved
 - **THEN** the schema refuses the policy
 - @e2e exclude HTTP header contract, covered by PHPUnit (EndpointsControllerTest, EndpointCorsPolicyTest) and TC-13 in the parity run, not browser UI
+
+### Requirement: An endpoint can be switched off without being deleted (REQ-EP-015)
+
+An Endpoint MAY declare `enabled`. Left out, it is `true`. An endpoint with
+`enabled: false` SHALL answer exactly as a path no endpoint is registered for
+(404), so a switched-off public endpoint discloses nothing about what it would
+serve. The ORI parity endpoints whose visibility decidiq decides by rule rather
+than by a filter are seeded switched off: `persons` and `memberships` (a person
+is public only through a public-role membership, `OriPersonPublicationRule`;
+FINISH-ORDER DECISIONS, 25 Nov 2026 late) and `votes` and `voteevents` (public
+only when the round is closed and its decision is public,
+`OriVotePublicationRule`). No fixed filter can express these yet. An upgrade
+switches off the ones already seeded, once; an administrator who switches one
+back on afterwards is not overruled.
+
+#### Scenario: A switched-off endpoint answers like an unknown path
+
+- **GIVEN** the Endpoint `ori-parity/v1/persons/{{id}}` with `enabled: false`
+- **WHEN** an anonymous caller requests `/api/endpoint/ori-parity/v1/persons`
+- **THEN** the answer is the same 404 as for a path no endpoint is registered for
+- @e2e exclude HTTP routing contract, covered by PHPUnit (EndpointsControllerTest) and the parity Newman run, not browser UI
+
+#### Scenario: An endpoint without the setting is served
+
+- **GIVEN** an Endpoint that does not declare `enabled`
+- **WHEN** its path is requested
+- **THEN** it is served as before
+- @e2e exclude HTTP routing contract, covered by PHPUnit (EndpointsControllerTest), not browser UI
+
+#### Scenario: The upgrade switches off the seeded ruled endpoints once
+
+- **GIVEN** an install that seeded `ori-parity-persons`, `ori-parity-memberships`, `ori-parity-votes` and `ori-parity-voteevents` before this change
+- **WHEN** the app is upgraded
+- **THEN** all four carry `enabled: false`
+- **AND** a later upgrade leaves them as the administrator set them
+- @e2e exclude repair step, covered by PHPUnit (DisableOriRuledEndpointsTest), not browser UI

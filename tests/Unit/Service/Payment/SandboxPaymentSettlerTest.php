@@ -149,6 +149,25 @@ class SandboxPaymentSettlerTest extends TestCase {
 	}//end testAnOpenLogPaymentIsSettledAsPaid()
 
 	/**
+	 * An intent created on a source without a slug reads `sourceSlug` back as
+	 * null; it is sent back as '', so OpenRegister does not refuse the save of
+	 * this required string (found live 29 Nov).
+	 *
+	 * @return void
+	 */
+	public function testANullSourceSlugIsSentBackEmpty(): void {
+		$record = $this->intent(data: ['sourceSlug' => null]);
+		$this->objectService->method('findAll')->willReturn(['results' => [$record], 'total' => 1]);
+		$this->objectService->expects($this->once())
+			->method('saveObject')
+			->with($this->callback(static fn (array $object): bool => $object['sourceSlug'] === '' && $object['paymentStatus'] === 'paid'))
+			->willReturn($record);
+
+		$this->assertSame('applied', $this->settler->settle(providerPaymentId: self::ID)['result']);
+
+	}//end testANullSourceSlugIsSentBackEmpty()
+
+	/**
 	 * A second visit emits nothing: the lastOutcome guard of the webhook path applies.
 	 *
 	 * @return void

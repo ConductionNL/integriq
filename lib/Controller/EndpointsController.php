@@ -187,11 +187,14 @@ class EndpointsController extends Controller {
 
 	/**
 	 * The endpoint registered for the path and method (using cache), or the
-	 * 404 when none matches and the 409 when the match is ambiguous.
+	 * 404 when none matches or the match is switched off, and the 409 when the
+	 * match is ambiguous.
 	 *
 	 * @param string $path The path component appended after /api/endpoint/.
 	 *
 	 * @return ObjectEntity|JSONResponse The endpoint, or the refusal.
+	 *
+	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-can-be-switched-off-without-being-deleted-req-ep-015
 	 */
 	private function matchEndpoint(string $path): ObjectEntity|JSONResponse {
 		try {
@@ -199,12 +202,14 @@ class EndpointsController extends Controller {
 				path: $path,
 				method: $this->request->getMethod()
 			);
-			if ($endpoint === null) {
-				return $this->noEndpointFor(path: $path);
-			}
 		} catch (\Exception $e) {
 			// Multiple endpoints found (handled by cache service).
 			return $this->ambiguousEndpoint(exception: $e);
+		}
+
+		// A switched-off endpoint answers as a path nothing is registered for (REQ-EP-015).
+		if ($endpoint === null || ($endpoint->getObject()['enabled'] ?? true) === false) {
+			return $this->noEndpointFor(path: $path);
 		}
 
 		return $endpoint;
