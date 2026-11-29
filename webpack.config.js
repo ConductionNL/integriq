@@ -237,7 +237,7 @@ function chunkExportPairs(file) {
 	let source
 	try {
 		source = fs.readFileSync(file, 'utf8')
-	} catch (e) {
+	} catch {
 		return null
 	}
 	const blocks = source.match(/export\s*\{[^}]*\}/g)

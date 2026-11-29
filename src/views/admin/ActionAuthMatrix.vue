@@ -76,16 +76,7 @@
 									class="integriq-admin__matrix-checkbox"
 									:checked="isChecked(action.name, group)"
 									:disabled="group === 'admin'"
-									:aria-label="
-										t(
-											'integriq',
-											'Allow group {group} to perform {action}',
-											{
-												group: columnTitle(group),
-												action: action.name,
-											},
-										)
-									"
+									:aria-label="cellLabel(action.name, group)"
 									@change="
 										toggle(action.name, group, $event.target.checked)
 									">
@@ -164,6 +155,16 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The cell label, translated once per render instead of once per cell
+		 * (each interpolating t() call sanitises its result; 1,836 cells).
+		 *
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2-live
+		 */
+		cellLabelTemplate() {
+			return this.t('integriq', 'Allow group {group} to perform {action}')
+		},
+
 		/** @spec openspec/changes/archive/2026-11-25-platform-action-rights-coverage/specs/action-authorization/spec.md#requirement-the-screen-groups-actions-by-area-with-labels-req-arc-002 */
 		sections() {
 			return actionSections(this.actions, {
@@ -205,6 +206,21 @@ export default {
 			return group === EVERY_SIGNED_IN_USER
 				? this.t('integriq', 'Every signed-in user')
 				: group
+		},
+
+		/**
+		 * The accessible name of one cell's checkbox.
+		 *
+		 * @param {string} action Action name identifying the matrix row.
+		 * @param {string} group Nextcloud group id identifying the column.
+		 * @return {string} 'Allow group <group> to perform <action>', translated.
+		 *
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2-live
+		 */
+		cellLabel(action, group) {
+			return this.cellLabelTemplate
+				.replace('{group}', () => this.columnTitle(group))
+				.replace('{action}', () => action)
 		},
 
 		/** @spec openspec/specs/action-authorization/spec.md#requirement-the-matrix-is-editable-by-an-administrator-and-only-by-one */

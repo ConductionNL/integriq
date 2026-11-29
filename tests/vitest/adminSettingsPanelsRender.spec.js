@@ -126,21 +126,22 @@ describe('ActionAuthMatrix rendering', () => {
 				.findAll('tbody th .integriq-admin__matrix-label')
 				.map((label) => label.text()),
 		).toEqual(['rule.edit', 'source.delete'])
-		const switches = wrapper.findAllComponents({ name: 'NcCheckboxRadioSwitch' })
+		// Native checkboxes, not one NcCheckboxRadioSwitch per cell (admin-settings-tabs task 2, speed).
+		const boxes = wrapper.findAll('tbody input[type="checkbox"]')
 		expect(
-			switches.map((s) => [s.props('modelValue'), s.props('disabled')]),
+			boxes.map((box) => [box.element.checked, box.element.disabled]),
 		).toEqual([
 			[true, true],
 			[true, false],
 			[true, true],
 			[false, false],
 		])
-		expect(switches[1].vm.$attrs['aria-label']).toBe(
+		expect(boxes[1].attributes('aria-label')).toBe(
 			'Allow group editors to perform rule.edit',
 		)
 
-		switches[3].vm.$emit('update:modelValue', true)
-		await wrapper.vm.$nextTick()
+		boxes[3].element.checked = true
+		await boxes[3].trigger('change')
 		expect(wrapper.vm.matrix['source.delete']).toEqual(['editors'])
 		expect(wrapper.findComponent({ name: 'NcButton' }).text()).toBe(
 			'Save action matrix',
