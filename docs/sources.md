@@ -126,6 +126,8 @@ rather than a list written beside it. A binding added to the registry shows up
 without anybody editing the form, and a binding that is gone stops being
 offered.
 
+![The Create Source dialog with Source Type set to Digital post and the Digital post binding picker open, listing berichtenbox, postex and log](/screenshots/features/digital-post-binding-picker.png)
+
 Three bindings ship today:
 
 * `log` writes the letter to the log and delivers nothing. Use it to try a flow
@@ -142,6 +144,8 @@ Three bindings ship today:
 
 Each binding describes the settings it needs through its own config schema, so
 the fields under the picker change with your choice.
+
+![The berichtenbox binding picked: its settings follow under the picker, among them Sender OIN (required), ebMS adapter URL, CPA id, your party id, Logius party id, CPA service and the subscription check endpoint. The certificate is not typed here; it is uploaded under Administration settings, Integriq](/screenshots/features/digital-post-berichtenbox-settings.png)
 
 If the picker says no binding is installed, none is: the instance carries no
 digital post provider and a letter cannot be sent from it. Install one, or
