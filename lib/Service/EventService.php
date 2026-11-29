@@ -42,6 +42,7 @@ use OCA\Integriq\Service\Event\MappingActionDispatch;
 use OCA\Integriq\Service\Forms\FormsAnswerResolver;
 use OCA\Integriq\Service\Forms\FormsSyncAdapter;
 use OCA\Integriq\Service\Event\ActionDelivery;
+use OCA\Integriq\Service\Event\RequestedSourceRoute;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\Helper\RegisterSave;
@@ -1376,27 +1377,32 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-a-broker-kind-req-013
 	 */
 	private function attemptDeliveryDispatch(ObjectEntity $message, ?ObjectEntity $subscription, ExecutionTraceContext $trace): bool {
-		if ($subscription === null) {
-			$subscription = $this->resolveDispatchSubscription(message: $message);
-		}
-
+		$subscription = ($subscription ?? $this->resolveDispatchSubscription(message: $message));
 		if ($subscription === null) {
 			return false;
 		}
 
 		$subscriptionData = $subscription->getObject();
-		$action = ($subscriptionData['action'] ?? null);
-		$kind = 'webhook';
-		if (is_array($action) === true && empty($action['kind'] ?? '') === false) {
-			$kind = (string)$action['kind'];
-		}
-
-		$actionArray = [];
-		if (is_array($action) === true) {
-			$actionArray = $action;
-		}
-
+		$actionArray = self::subscriptionAction(subscriptionData: $subscriptionData);
 		$delivery = new ActionDelivery(message: $message, subscriptionData: $subscriptionData, action: $actionArray, trace: $trace);
+
+		return $this->dispatchByKind(kind: self::actionKind(action: $actionArray), delivery: $delivery);
+
+	}//end attemptDeliveryDispatch()
+
+	/**
+	 * Run the dispatch branch of an action kind.
+	 *
+	 * @param string         $kind     The action kind, `webhook` when the subscription names none.
+	 * @param ActionDelivery $delivery The message, its subscription, its action and the active trace.
+	 *
+	 * @return boolean True when the attempt succeeded.
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
+	 */
+	private function dispatchByKind(string $kind, ActionDelivery $delivery): bool {
+		$message = $delivery->message;
+		$trace = $delivery->trace;
 
 		switch ($kind) {
 			case 'webhook':
@@ -1421,6 +1427,9 @@ class EventService implements EventServiceInterface {
 			case 'broker':
 				return $this->dispatchBrokerAction(delivery: $delivery);
 
+			case 'requested-source':
+				return $this->dispatchRequestedSourceAction(delivery: $delivery);
+
 			default:
 				// Unrecognised action.kind: a configuration error, not a
 				// transient failure — fails once without entering the retry loop.
@@ -1431,7 +1440,39 @@ class EventService implements EventServiceInterface {
 				return false;
 		}//end switch
 
-	}//end attemptDeliveryDispatch()
+	}//end dispatchByKind()
+
+	/**
+	 * A subscription's `action` block, or an empty one when it holds none.
+	 *
+	 * @param array<string, mixed> $subscriptionData The subscription.
+	 *
+	 * @return array<string, mixed> The action.
+	 */
+	private static function subscriptionAction(array $subscriptionData): array {
+		$action = ($subscriptionData['action'] ?? null);
+		if (is_array($action) === false) {
+			return [];
+		}
+
+		return $action;
+	}//end subscriptionAction()
+
+	/**
+	 * The kind an action names, `webhook` when it names none.
+	 *
+	 * @param array<string, mixed> $action The action.
+	 *
+	 * @return string The kind.
+	 */
+	private static function actionKind(array $action): string {
+		$kind = (string)($action['kind'] ?? '');
+		if ($kind === '') {
+			return 'webhook';
+		}
+
+		return $kind;
+	}//end actionKind()
 
 	/**
 	 * Resolve the subscription a message belongs to, in system context.
@@ -1764,6 +1805,65 @@ class EventService implements EventServiceInterface {
 		);
 		return false;
 	}//end dispatchNotificatiesAction()
+
+	/**
+	 * Dispatch an `action.kind = 'requested-source'` message: post the stored
+	 * delivery's body to the Source of its own it names. The Source carries the
+	 * address and the Authorization; the payload carries neither. A target the
+	 * requesting app does not own is a configuration error that fails once.
+	 *
+	 * @param ActionDelivery $delivery The message being dispatched, its subscription and the active trace.
+	 *
+	 * @return boolean True when the Source answered 2xx.
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md
+	 */
+	private function dispatchRequestedSourceAction(ActionDelivery $delivery): bool {
+		$messageData = $delivery->message->getObject();
+		$event = $this->findNotificationsEvent(eventId: ($messageData['event'] ?? $messageData['eventId'] ?? null));
+		if ($event === null) {
+			return $this->failAction(delivery: $delivery, error: 'event not found');
+		}
+
+		try {
+			$target = $this->requestedSources()->target(eventData: $event->getObject());
+		} catch (\InvalidArgumentException $e) {
+			$this->recordConfigurationError(message: $delivery->message, error: $e->getMessage());
+			return false;
+		}
+
+		try {
+			$callLog = $this->callService->call(source: $target['source'], endpoint: '', method: 'POST', config: ['json' => $target['body']]);
+		} catch (\Throwable $e) {
+			return $this->failActionRun(delivery: $delivery, exception: $e);
+		}
+
+		$statusCode = (int)($callLog->getObject()['statusCode'] ?? 0);
+		if ($statusCode >= 200 && $statusCode < 300) {
+			$this->recordDeliverySuccess(message: $delivery->message);
+			return true;
+		}
+
+		$this->recordFailure(
+			message: $delivery->message,
+			error: 'Delivery to the requested Source failed with status code: ' . $statusCode,
+			statusCode: $statusCode,
+			retryAfter: null,
+			retryPolicy: $this->resolveRetryPolicy(subscriptionData: $delivery->subscriptionData)
+		);
+		return false;
+	}//end dispatchRequestedSourceAction()
+
+	/**
+	 * The route to Sources of their own, over this service's object store.
+	 *
+	 * @return RequestedSourceRoute The route.
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md
+	 */
+	private function requestedSources(): RequestedSourceRoute {
+		return new RequestedSourceRoute(objectService: $this->objectService);
+	}//end requestedSources()
 
 	/**
 	 * Resolve a `notificaties` action's target `Source`, tolerating a
@@ -2931,6 +3031,11 @@ class EventService implements EventServiceInterface {
 		$run = $this->startDeliveryIngest(request: $request);
 		if ($run->isRefused() === true) {
 			return $this->deliveryAnswer(run: $run, refusal: $this->refuseDelivery(request: $request, optOut: $run->optOut));
+		}
+
+		if (RequestedSourceRoute::namesTarget(payload: $run->payload) === true) {
+			// The route to a Source of its own is integriq's own subscription, made the first time it is needed.
+			$this->requestedSources()->ensureSubscription();
 		}
 
 		$run->messages = $this->processEvent(event: $run->event);

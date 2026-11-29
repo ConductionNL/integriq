@@ -1284,7 +1284,7 @@
         "slug": "event_subscription",
         "title": "EventSubscription",
         "icon": "BellOutline",
-        "version": "1.4.0",
+        "version": "1.5.0",
         "summary": "A Consumer × event-type filter binding",
         "description": "An EventSubscription pairs a Consumer with an event-type filter (CloudEvents Subscription API). When a matching Event occurs, an EventMessage is generated. See local ADR-013.",
         "required": [],
@@ -1360,12 +1360,12 @@
           "action": {
             "type": "object",
             "description": "How a matched event is delivered. Leave it empty to post to the sink above.",
-            "x-notes": "{kind: 'webhook'|'synchronization'|'job'|'notificaties'|'flow'|'mapping'|'broker', sink?, synchronizationId?, jobId?, sourceId?, flowId?, mappingId?, brokerId?, topic?, routingKey?, contentMode?, orderingKey?, kanaal?, hoofdObjectField?, resourceField?, actieMap?, kenmerken?}. Absent defaults to kind='webhook' using the top-level `sink` field: 100% backward compatible with subscriptions created before this field existed.",
+            "x-notes": "{kind: 'webhook'|'synchronization'|'job'|'notificaties'|'flow'|'mapping'|'broker'|'requested-source', sink?, synchronizationId?, jobId?, sourceId?, flowId?, mappingId?, brokerId?, topic?, routingKey?, contentMode?, orderingKey?, kanaal?, hoofdObjectField?, resourceField?, actieMap?, kenmerken?}. Absent defaults to kind='webhook' using the top-level `sink` field: 100% backward compatible with subscriptions created before this field existed.",
             "title": "Delivery Action",
             "properties": {
               "kind": {
                 "type": "string",
-                "enum": ["webhook", "synchronization", "job", "notificaties", "flow", "mapping", "broker"],
+                "enum": ["webhook", "synchronization", "job", "notificaties", "flow", "mapping", "broker", "requested-source"],
                 "description": "Which delivery mechanism a matched event drives",
                 "title": "Action Kind"
               },
