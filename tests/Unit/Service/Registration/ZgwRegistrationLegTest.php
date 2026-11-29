@@ -32,6 +32,7 @@ use OCA\Integriq\Service\Registration\RegistrationFiles;
 use OCA\Integriq\Service\Registration\RegistrationRefusal;
 use OCA\Integriq\Service\Registration\ZgwRegistrationLeg;
 use OCA\Integriq\Service\Registration\ZgwCaseLookup;
+use OCA\Integriq\Service\Registration\ZgwInitiator;
 use OCA\Integriq\Service\Registration\ZgwRegistrationRun;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -42,6 +43,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ZgwRegistrationLeg::class)]
 #[UsesClass(ZgwRegistrationRun::class)]
 #[UsesClass(ZgwCaseLookup::class)]
+#[UsesClass(ZgwInitiator::class)]
 #[UsesClass(RegistrationRefusal::class)]
 #[UsesClass(ZgwDocumentDelivery::class)]
 #[UsesClass(DocumentDeliveryRun::class)]
@@ -261,83 +263,105 @@ class ZgwRegistrationLegTest extends TestCase {
 	/**
 	 * Open Zaak refuses POST /rollen without roltype (live, 29 Nov 2026), so the
 	 * leg reads the zaaktype's initiator roltype before it creates the case.
+	 *
+	 * @return void
 	 */
 	public function testWithoutAConfiguredRoltypeTheCatalogiApiNamesIt(): void {
 		$roltype = 'https://catalogi.example/api/v1/roltypen/rt-9';
 		$leg     = $this->leg(
-			[
-				self::listed([['url' => $roltype, 'omschrijvingGeneriek' => 'initiator']]),
-				self::created(['url' => self::ZAAK, 'identificatie' => 'ZAAK-1']),
-				self::created([]),
+			answers: [
+				self::listed(results: [['url' => $roltype, 'omschrijvingGeneriek' => 'initiator']]),
+				self::created(data: ['url' => self::ZAAK, 'identificatie' => 'ZAAK-1']),
+				self::created(data: []),
 			]
 		);
 
 		$leg->register(target: self::catalogiTarget(), mapped: [], handover: self::HANDOVER, steps: []);
 
-		self::assertCount(3, $this->calls);
-		self::assertSame(['src-catalogi', 'GET', '/roltypen'], array_slice($this->calls[0], 0, 3));
+		self::assertCount(expectedCount: 3, haystack: $this->calls);
+		self::assertSame(expected: ['src-catalogi', 'GET', '/roltypen'], actual: array_slice($this->calls[0], 0, 3));
 		self::assertSame(
-			['zaaktype' => 'https://catalogi.example/api/v1/zaaktypen/zt-1', 'omschrijvingGeneriek' => 'initiator'],
-			$this->calls[0][3]['query']
+			expected: ['zaaktype' => 'https://catalogi.example/api/v1/zaaktypen/zt-1', 'omschrijvingGeneriek' => 'initiator'],
+			actual: $this->calls[0][3]['query']
 		);
-		self::assertSame('/zaken', $this->calls[1][2]);
-		self::assertSame('/rollen', $this->calls[2][2]);
-		self::assertSame($roltype, $this->calls[2][3]['json']['roltype']);
+		self::assertSame(expected: '/zaken', actual: $this->calls[1][2]);
+		self::assertSame(expected: '/rollen', actual: $this->calls[2][2]);
+		self::assertSame(expected: $roltype, actual: $this->calls[2][3]['json']['roltype']);
 	}//end testWithoutAConfiguredRoltypeTheCatalogiApiNamesIt()
 
+	/**
+	 * A target with neither a roltype nor a Catalogi API source is refused before any call.
+	 *
+	 * @return void
+	 */
 	public function testATargetThatCannotNameTheRoltypeIsRefusedBeforeTheCase(): void {
 		$target = self::catalogiTarget();
 		unset($target['sources']['catalogi']);
-		$leg = $this->leg([]);
+		$leg = $this->leg(answers: []);
 
 		try {
 			$leg->register(target: $target, mapped: [], handover: self::HANDOVER, steps: []);
-			self::fail('A role without its roltype was going to be sent.');
+			self::fail(message: 'A role without its roltype was going to be sent.');
 		} catch (RegistrationRefusal $e) {
-			self::assertSame(RegistrationRefusal::SOURCE_UNAVAILABLE, $e->getReason());
-			self::assertFalse($e->isRetryable());
-			self::assertStringContainsString('initiatorRoltype', $e->getMessage());
-			self::assertSame([], $e->getSteps());
+			self::assertSame(expected: RegistrationRefusal::SOURCE_UNAVAILABLE, actual: $e->getReason());
+			self::assertFalse(condition: $e->isRetryable());
+			self::assertStringContainsString(needle: 'initiatorRoltype', haystack: $e->getMessage());
+			self::assertSame(expected: [], actual: $e->getSteps());
 		}
 
-		self::assertSame([], $this->calls);
-		self::assertSame([], $this->reads);
+		self::assertSame(expected: [], actual: $this->calls);
+		self::assertSame(expected: [], actual: $this->reads);
 	}//end testATargetThatCannotNameTheRoltypeIsRefusedBeforeTheCase()
 
+	/**
+	 * A zaaktype whose Catalogi API answer names no initiator roltype gets no case.
+	 *
+	 * @return void
+	 */
 	public function testAZaaktypeWithoutAnInitiatorRoltypeCreatesNoCase(): void {
-		$leg = $this->leg([self::listed([['url' => '', 'omschrijvingGeneriek' => 'initiator'], 'not-a-roltype'])]);
+		$leg = $this->leg(answers: [self::listed(results: [['url' => '', 'omschrijvingGeneriek' => 'initiator'], 'not-a-roltype'])]);
 
 		try {
 			$leg->register(target: self::catalogiTarget(), mapped: [], handover: self::HANDOVER, steps: []);
-			self::fail('A case was created for a zaaktype without an initiator roltype.');
+			self::fail(message: 'A case was created for a zaaktype without an initiator roltype.');
 		} catch (RegistrationRefusal $e) {
-			self::assertSame(RegistrationRefusal::SOURCE_UNAVAILABLE, $e->getReason());
-			self::assertStringContainsString('omschrijvingGeneriek initiator', $e->getMessage());
+			self::assertSame(expected: RegistrationRefusal::SOURCE_UNAVAILABLE, actual: $e->getReason());
+			self::assertStringContainsString(needle: 'omschrijvingGeneriek initiator', haystack: $e->getMessage());
 		}
 
-		self::assertCount(1, $this->calls);
-		self::assertSame('/roltypen', $this->calls[0][2]);
+		self::assertCount(expectedCount: 1, haystack: $this->calls);
+		self::assertSame(expected: '/roltypen', actual: $this->calls[0][2]);
 	}//end testAZaaktypeWithoutAnInitiatorRoltypeCreatesNoCase()
 
+	/**
+	 * A resumed hand-over whose case exists reads the roltype for the role only.
+	 *
+	 * @return void
+	 */
 	public function testAResumedRegistrationReadsTheRoltypeOnlyForTheRole(): void {
 		$roltype = 'https://catalogi.example/api/v1/roltypen/rt-9';
-		$leg     = $this->leg([self::listed([['url' => $roltype]]), self::created([])]);
+		$leg     = $this->leg(answers: [self::listed(results: [['url' => $roltype]]), self::created(data: [])]);
 		$steps   = [['step' => 'zaak', 'url' => self::ZAAK, 'reference' => 'ZAAK-1']];
 
 		$result = $leg->register(target: self::catalogiTarget(), mapped: [], handover: self::HANDOVER, steps: $steps);
 
-		self::assertSame(['/roltypen', '/rollen'], array_column($this->calls, 2));
-		self::assertSame($roltype, $this->calls[1][3]['json']['roltype']);
-		self::assertSame([...$steps, ['step' => 'rol']], $result['steps']);
+		self::assertSame(expected: ['/roltypen', '/rollen'], actual: array_column($this->calls, 2));
+		self::assertSame(expected: $roltype, actual: $this->calls[1][3]['json']['roltype']);
+		self::assertSame(expected: [...$steps, ['step' => 'rol']], actual: $result['steps']);
 	}//end testAResumedRegistrationReadsTheRoltypeOnlyForTheRole()
 
+	/**
+	 * A role already done needs no roltype, so the Catalogi API is not asked.
+	 *
+	 * @return void
+	 */
 	public function testAFinishedRoleNeedsNoRoltype(): void {
-		$leg   = $this->leg([]);
+		$leg   = $this->leg(answers: []);
 		$steps = [['step' => 'zaak', 'url' => self::ZAAK, 'reference' => 'ZAAK-1'], ['step' => 'rol']];
 
 		$leg->register(target: self::catalogiTarget(), mapped: [], handover: self::HANDOVER, steps: $steps);
 
-		self::assertSame([], $this->calls);
+		self::assertSame(expected: [], actual: $this->calls);
 	}//end testAFinishedRoleNeedsNoRoltype()
 
 	public function testAResumedRegistrationDoesNotCreateTheCaseAgain(): void {
