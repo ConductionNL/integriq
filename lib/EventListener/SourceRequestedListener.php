@@ -407,7 +407,10 @@ class SourceRequestedListener implements IEventListener {
 				uuid: (string)$existing->getUuid(),
 				changes: array_replace_recursive(['location' => $location], self::ownedFields(event: $event))
 			);
-			$this->logger->info('Integriq: a requested Source of its own was updated to follow its record', self::audit(event: $event, location: $location, slug: $slug));
+			$this->logger->info(
+				'Integriq: a requested Source of its own was updated to follow its record',
+				self::audit(event: $event, location: $location, slug: $slug)
+			);
 		}
 
 		$event->setSource(sourceId: (string)$existing->getUuid(), sourceSlug: $slug, created: false);

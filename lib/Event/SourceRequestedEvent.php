@@ -53,6 +53,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Event;
 
 use OCP\EventDispatcher\Event;
+use SensitiveParameter;
 
 /**
  * Typed cross-app command: "find or create the Source for this base URL".
@@ -124,7 +125,7 @@ class SourceRequestedEvent extends Event {
 		private readonly ?int $timeoutSeconds = null,
 		private readonly ?string $userId = null,
 		private readonly ?string $discriminator = null,
-		#[\SensitiveParameter]
+		#[SensitiveParameter]
 		private readonly ?string $authorization = null,
 	) {
 		parent::__construct();

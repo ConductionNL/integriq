@@ -1381,27 +1381,32 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-a-broker-kind-req-013
 	 */
 	private function attemptDeliveryDispatch(ObjectEntity $message, ?ObjectEntity $subscription, ExecutionTraceContext $trace): bool {
-		if ($subscription === null) {
-			$subscription = $this->resolveDispatchSubscription(message: $message);
-		}
-
+		$subscription = ($subscription ?? $this->resolveDispatchSubscription(message: $message));
 		if ($subscription === null) {
 			return false;
 		}
 
 		$subscriptionData = $subscription->getObject();
-		$action = ($subscriptionData['action'] ?? null);
-		$kind = 'webhook';
-		if (is_array($action) === true && empty($action['kind'] ?? '') === false) {
-			$kind = (string)$action['kind'];
-		}
-
-		$actionArray = [];
-		if (is_array($action) === true) {
-			$actionArray = $action;
-		}
-
+		$actionArray = self::subscriptionAction(subscriptionData: $subscriptionData);
 		$delivery = new ActionDelivery(message: $message, subscriptionData: $subscriptionData, action: $actionArray, trace: $trace);
+
+		return $this->dispatchByKind(kind: self::actionKind(action: $actionArray), delivery: $delivery);
+
+	}//end attemptDeliveryDispatch()
+
+	/**
+	 * Run the dispatch branch of an action kind.
+	 *
+	 * @param string         $kind     The action kind, `webhook` when the subscription names none.
+	 * @param ActionDelivery $delivery The message, its subscription, its action and the active trace.
+	 *
+	 * @return boolean True when the attempt succeeded.
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
+	 */
+	private function dispatchByKind(string $kind, ActionDelivery $delivery): bool {
+		$message = $delivery->message;
+		$trace = $delivery->trace;
 
 		switch ($kind) {
 			case 'webhook':
@@ -1426,7 +1431,7 @@ class EventService implements EventServiceInterface {
 			case 'broker':
 				return $this->dispatchBrokerAction(delivery: $delivery);
 
-			case RequestedSourceRoute::ACTION_KIND:
+			case 'requested-source':
 				return $this->dispatchRequestedSourceAction(delivery: $delivery);
 
 			default:
@@ -1439,7 +1444,39 @@ class EventService implements EventServiceInterface {
 				return false;
 		}//end switch
 
-	}//end attemptDeliveryDispatch()
+	}//end dispatchByKind()
+
+	/**
+	 * A subscription's `action` block, or an empty one when it holds none.
+	 *
+	 * @param array<string, mixed> $subscriptionData The subscription.
+	 *
+	 * @return array<string, mixed> The action.
+	 */
+	private static function subscriptionAction(array $subscriptionData): array {
+		$action = ($subscriptionData['action'] ?? null);
+		if (is_array($action) === false) {
+			return [];
+		}
+
+		return $action;
+	}//end subscriptionAction()
+
+	/**
+	 * The kind an action names, `webhook` when it names none.
+	 *
+	 * @param array<string, mixed> $action The action.
+	 *
+	 * @return string The kind.
+	 */
+	private static function actionKind(array $action): string {
+		$kind = (string)($action['kind'] ?? '');
+		if ($kind === '') {
+			return 'webhook';
+		}
+
+		return $kind;
+	}//end actionKind()
 
 	/**
 	 * Resolve the subscription a message belongs to, in system context.

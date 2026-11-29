@@ -55,6 +55,9 @@ use Throwable;
 /**
  * Routes delivery requests that name a Source of its own to that Source.
  *
+ * @SuppressWarnings(PHPMD.StaticAccess) -- RegisterSave::options() is the app's one way to build OpenRegister
+ * save options (a static value-object factory used by every integriq writer).
+ *
  * @spec openspec/specs/source-requested-event/spec.md
  */
 class RequestedSourceRoute {

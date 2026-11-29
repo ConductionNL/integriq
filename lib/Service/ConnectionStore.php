@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use RuntimeException;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
@@ -339,14 +340,14 @@ class ConnectionStore implements ConnectionStoreInterface {
 	 *
 	 * @return void
 	 *
-	 * @throws \RuntimeException When the source does not exist.
+	 * @throws RuntimeException When the source does not exist.
 	 *
 	 * @spec openspec/specs/source-requested-event/spec.md
 	 */
 	public function updateSource(string $uuid, array $changes): void {
 		$raw = $this->findSourceRaw(uuid: $uuid);
 		if ($raw === null) {
-			throw new \RuntimeException('The source ' . $uuid . ' does not exist');
+			throw new RuntimeException('The source ' . $uuid . ' does not exist');
 		}
 
 		$data = $raw->getObject();
