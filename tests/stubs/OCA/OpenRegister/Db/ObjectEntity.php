@@ -207,7 +207,11 @@ class ObjectEntity extends Entity implements ObjectEntityInterface {
 	 * @return string|null
 	 */
 	public function getOrganisation(): ?string {
-		return $this->organisation === null ? null : (string)$this->organisation;
+		if ($this->organisation === null) {
+			return null;
+		}
+
+		return (string)$this->organisation;
 	}
 
 	/**
@@ -216,7 +220,11 @@ class ObjectEntity extends Entity implements ObjectEntityInterface {
 	 * @return string|null
 	 */
 	public function getOwner(): ?string {
-		return $this->owner === null ? null : (string)$this->owner;
+		if ($this->owner === null) {
+			return null;
+		}
+
+		return (string)$this->owner;
 	}
 
 	public function jsonSerialize(): array {
