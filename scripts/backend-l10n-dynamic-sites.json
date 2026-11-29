@@ -1,0 +1,13 @@
+{
+	"_note": "Every call of t() or n() in the server tree whose first argument is not a string literal, with where its keys come from. 'tree': the keys are string literals somewhere in lib/, templates/ or appinfo/, so scripts/backend-l10n-keys.js already counts them as backend keys. 'external': the keys are not literals in that tree and are listed under 'keys'. npm run check:backend-l10n fails on a site missing here or listed here and gone.",
+	"_meta": {
+		"spdx-license": "EUPL-1.2",
+		"spdx-copyright": "2026 Conduction B.V."
+	},
+	"sites": {
+		"lib/Controller/ApiDesignCheckController.php::waive::$e->getMessage()": {
+			"source": "tree",
+			"from": "the InvalidArgumentException sentences ApiDesignFindingStore::waive() throws"
+		}
+	}
+}
