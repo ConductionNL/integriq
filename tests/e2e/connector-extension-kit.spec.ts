@@ -40,6 +40,10 @@ import { APP_BASE } from './spec-coverage/_helpers.ts'
 import { appDialog } from './support/dialogs.ts'
 import { searchStore } from './support/store.ts'
 
+// Nextcloud refuses a cookie-session API call without a request token (412,
+// "CSRF check failed"); the OCS header is how an API client says it is one.
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const API_BASE = '/index.php/apps/integriq/api'
 
