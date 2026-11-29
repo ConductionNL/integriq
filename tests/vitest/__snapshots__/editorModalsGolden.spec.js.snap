@@ -641,6 +641,7 @@ exports[`ConsumerEditorModal > writes each listener into the draft as recorded 1
       "authorizationType": "none",
       "description": "42",
       "domains": "42",
+      "feedScopesText": "",
       "ips": "42",
       "name": "42",
       "quotaLimit": null,
@@ -657,6 +658,7 @@ exports[`ConsumerEditorModal > writes each listener into the draft as recorded 1
       "authorizationType": "none",
       "description": "42",
       "domains": "42",
+      "feedScopesText": "",
       "ips": "42",
       "name": "42",
       "quotaLimit": null,
@@ -690,6 +692,7 @@ exports[`ConsumerEditorModal > writes each listener into the draft as recorded 1
       "quotaPeriod": null,
       "rateLimitRequestsPerWindow": null,
       "rateLimitWindowSeconds": null,
+      "scopes": "42",
     },
   ],
   [
@@ -706,6 +709,7 @@ exports[`ConsumerEditorModal > writes each listener into the draft as recorded 1
       "quotaPeriod": null,
       "rateLimitRequestsPerWindow": null,
       "rateLimitWindowSeconds": null,
+      "scopes": "42",
     },
   ],
   [

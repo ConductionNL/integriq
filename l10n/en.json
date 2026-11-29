@@ -3073,6 +3073,8 @@
         "Why the exchange job failed as a whole, starting with its error code.": "Why the exchange job failed as a whole, starting with its error code.",
         "Why this rejection was waived. Required when an exchange rejection is discarded.": "Why this rejection was waived. Required when an exchange rejection is discarded.",
         "Run a data exchange": "Run a data exchange",
+        "Sweep the watched folders": "Sweep the watched folders",
+        "Fetch the OpenAPI documents of discovered APIs": "Fetch the OpenAPI documents of discovered APIs",
         "S3-compatible storage with an API key (not AWS S3)": "S3-compatible storage with an API key (not AWS S3)",
         "Body, as JSON": "Body, as JSON",
         "Call actions": "Call actions",

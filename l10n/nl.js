@@ -1715,6 +1715,8 @@ OC.L10N.register(
         "Why the exchange job failed as a whole, starting with its error code.": "Waarom de uitwisselingstaak als geheel mislukte, beginnend met de foutcode.",
         "Why this rejection was waived. Required when an exchange rejection is discarded.": "Waarom van deze afwijzing is afgezien. Verplicht wanneer een uitwisselingsafwijzing wordt afgesloten.",
         "Run a data exchange": "Een gegevensuitwisseling uitvoeren",
+        "Sweep the watched folders": "De bewaakte mappen doorlopen",
+        "Fetch the OpenAPI documents of discovered APIs": "De OpenAPI-documenten van gevonden API's ophalen",
         "S3-compatible storage with an API key (not AWS S3)": "S3-compatibele opslag met een API-sleutel (niet AWS S3)",
         "Body, as JSON": "Inhoud, als JSON",
         "Call actions": "Acties voor deze aanroep",
