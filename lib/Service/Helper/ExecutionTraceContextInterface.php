@@ -31,7 +31,8 @@ interface ExecutionTraceContextInterface {
 	 *
 	 * `$input`/`$output` MUST already be redacted by the caller via
 	 * `SensitiveFieldRegistry::redactArray()` (design.md Decision 3) — this
-	 * method never redacts, and never re-derives redaction from raw data.
+	 * method never redacts by name. It does withhold, by value and BEFORE the
+	 * step is buffered, every value handed to withholdValue().
 	 *
 	 * `$startedAtMicrotime`/`$finishedAtMicrotime` (as returned by
 	 * `microtime(true)`) let the caller report the step's own wall-clock
@@ -64,6 +65,17 @@ interface ExecutionTraceContextInterface {
 		?float $finishedAtMicrotime = null,
 		?string $spanId = null,
 	): void;
+
+	/**
+	 * Withhold a resolved secret from every snapshot this trace buffers.
+	 *
+	 * @param mixed $value The resolved value; arrays are withheld leaf by leaf.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md#requirement-a-resolved-external-value-is-redacted-before-it-is-buffered-req-evs-004
+	 */
+	public function withholdValue(mixed $value): void;
 
 	/**
 	 * Get the minted traceId.

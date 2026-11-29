@@ -34,6 +34,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Expression;
 
+use OCA\Integriq\Service\Helper\ExecutionTraceContextInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -49,6 +50,14 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 * @var string
 	 */
 	public const SEPARATOR = ':';
+
+	/**
+	 * The evaluation-context key under which a traced caller passes its
+	 * execution trace; a resolved secret is withheld from that trace.
+	 *
+	 * @var string
+	 */
+	public const TRACE_CONTEXT_KEY = 'trace';
 
 	/**
 	 * The registered sources, keyed by prefix.
@@ -146,7 +155,10 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 * implementation that guessed the other way.
 	 *
 	 * @param string               $reference The `prefix:key` reference.
-	 * @param array<string, mixed> $context   The evaluation context.
+	 * @param array<string, mixed> $context   The evaluation context. A traced caller puts its
+	 *                                        ExecutionTraceContextInterface under `trace`; a value
+	 *                                        the source declares secret is then withheld from that
+	 *                                        trace before this method returns (REQ-EVS-004).
 	 *
 	 * @return mixed The value.
 	 *
@@ -188,7 +200,16 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 			);
 		}
 
-		return $source->resolve(key: $key, context: $context);
+		$value = $source->resolve(key: $key, context: $context);
+
+		// The trace learns the value BEFORE the caller gets it, so no step can
+		// buffer it first (REQ-EVS-004, execution-trace REQ-003).
+		$trace = ($context[self::TRACE_CONTEXT_KEY] ?? null);
+		if ($trace instanceof ExecutionTraceContextInterface && $source->isSecret(key: $key) === true) {
+			$trace->withholdValue(value: $value);
+		}
+
+		return $value;
 	}//end resolve()
 
 	/**
