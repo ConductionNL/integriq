@@ -7,7 +7,7 @@
  * (endpoint call, job run, event delivery, manual synchronization run) and
  * threaded alongside the existing FlowToken (never merged into it — see
  * design.md Decision 1). Buffers one ordered Step per pipeline stage; never
- * performs name-based redaction itself (design.md Decision 3 — callers redact
+ * performs name-based redaction itself (design.md Decision 3: callers redact
  * via SensitiveFieldRegistry::redactArray() before calling addStep()), with one
  * exception the caller cannot do: a value a value source declared secret is
  * withheld by VALUE (withholdValue(), expression-value-sources REQ-EVS-004),

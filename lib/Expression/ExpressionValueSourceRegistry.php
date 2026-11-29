@@ -52,7 +52,7 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 
 	/**
 	 * The evaluation-context key under which a traced caller passes how its
-	 * recorder withholds a value, `callable(mixed): void` — normally
+	 * recorder withholds a value, `callable(mixed): void`, normally
 	 * `$trace->withholdValue(...)` of an ExecutionTraceContext. A callable
 	 * rather than the trace type keeps the registry free of the recorder.
 	 *
