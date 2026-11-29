@@ -143,7 +143,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 		$page = new ObjectPage(type: $type, query: $query);
 		$page->baseUrl = $baseUrl;
 		if ($this->pushesPage(query: $query) === true) {
-			$read = $this->readPage(declaration: $declaration, principal: $principal, page: $page);
+			$read = $this->readPage(declaration: $declaration, principal: $principal, page: $page, query: $query);
 			if ($read !== null) {
 				return $this->envelope(objects: $read['objects'], total: $read['total'], page: $page);
 			}
@@ -157,14 +157,15 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	/**
 	 * Whether a list query can leave its page to OpenRegister.
 	 *
-	 * Only when nothing narrows or reorders the objects in PHP: then the page
-	 * is a window on OpenRegister's own order, and OpenRegister can render just
-	 * that window and count the rest, instead of rendering every object of the
+	 * Only when nothing narrows the objects in PHP and any ordering is one
+	 * OpenRegister can apply ({@see self::pushedOrder()}): then the page is a
+	 * window on OpenRegister's order, and OpenRegister can render just that
+	 * window and count the rest, instead of rendering every object of the
 	 * schema for this facade to cut 20 out of.
 	 *
 	 * @param array<string, mixed> $query The query parameters.
 	 *
-	 * @return bool True when no data_attrs, date, registrationDate or ordering applies.
+	 * @return bool True when no data_attrs, date or registrationDate applies and the ordering, if any, can be pushed.
 	 *
 	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
 	 */
@@ -173,36 +174,81 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 			return false;
 		}
 
-		foreach (['data_attrs', 'date', 'registrationDate', 'ordering'] as $parameter) {
+		foreach (['data_attrs', 'date', 'registrationDate'] as $parameter) {
 			if (trim((string)($query[$parameter] ?? '')) !== '') {
 				return false;
 			}
 		}
 
-		return true;
+		return $this->pushedOrder(query: $query) !== null;
 	}//end pushesPage()
+
+	/**
+	 * The ordering as OpenRegister's sort, [] for none, or null when it stays in PHP.
+	 *
+	 * `ordering=naam` and `ordering=-naam` name one data field. OpenRegister
+	 * sorts a declared property in the database, ties closed by the row id,
+	 * and skips a field the schema does not declare, which leaves its default
+	 * order: the order the PHP sort keeps for a field no object carries. A
+	 * name that is not a plain property name, or one the record's data never
+	 * carries ({@see ObjectRecordTranslator::STRIPPED_FROM_DATA}), stays in
+	 * PHP, so a metadata column can never be ordered through this parameter.
+	 *
+	 * @param array<string, mixed> $query The query parameters.
+	 *
+	 * @return array<string, string>|null The sort, [] without an ordering, null when it is not pushed.
+	 *
+	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 */
+	private function pushedOrder(array $query): ?array {
+		$ordering = trim((string)($query['ordering'] ?? ''));
+		if ($ordering === '') {
+			return [];
+		}
+
+		$field = ltrim($ordering, '-');
+		if (preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $field) !== 1
+			|| in_array($field, ObjectRecordTranslator::STRIPPED_FROM_DATA, true) === true
+		) {
+			return null;
+		}
+
+		if (str_starts_with($ordering, '-') === true) {
+			return [$field => 'DESC'];
+		}
+
+		return [$field => 'ASC'];
+	}//end pushedOrder()
 
 	/**
 	 * One page of an objecttype's objects and their total, or null when that read failed.
 	 *
 	 * A failed page read answers null so the caller takes the full read, which
-	 * keeps the answer the facade gave before the page was pushed down.
+	 * keeps the answer the facade gave before the page was pushed down. An
+	 * ordering OpenRegister can apply travels in the window as `sort`.
 	 *
 	 * @param array<string, mixed> $declaration The declaration.
 	 * @param string               $principal   The token's principal.
 	 * @param ObjectPage           $page        The requested page.
+	 * @param array<string, mixed> $query       The query parameters, for the ordering.
 	 *
 	 * @return array{objects: array<int, array<string, mixed>>, total: int}|null The page and the total.
 	 *
 	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
 	 */
-	private function readPage(array $declaration, string $principal, ObjectPage $page): ?array {
+	private function readPage(array $declaration, string $principal, ObjectPage $page, array $query): ?array {
+		$window = ['limit' => $page->size, 'offset' => $page->offset()];
+		$sort = $this->pushedOrder(query: $query);
+		if ($sort !== null && $sort !== []) {
+			$window['sort'] = $sort;
+		}
+
 		try {
 			$read = ($this->narrowed->page)(
 				(string)$declaration['register'],
 				(string)$declaration['schema'],
 				$principal,
-				['limit' => $page->size, 'offset' => $page->offset()]
+				$window
 			);
 		} catch (Throwable $e) {
 			return null;

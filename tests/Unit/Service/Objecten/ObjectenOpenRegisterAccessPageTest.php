@@ -183,6 +183,26 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 	}//end testThePageAndTheTotalAreReadAsThePrincipalInTheNamedScope()
 
 	/**
+	 * An ordered page asks OpenRegister for the sort; the total is counted without it.
+	 *
+	 * @return void
+	 */
+	public function testAnOrderedPageAsksOpenRegisterForTheSort(): void {
+		$alice = $this->createMock(originalClassName: IUser::class);
+		$session = $this->session(prior: null);
+		$service = $this->service(session: $session);
+		$access = $this->access(services: [ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], alice: $alice, session: $session);
+
+		$access->readObjectsPage(register: 'reg', schema: 'boom', principal: 'alice', window: ['limit' => 20, 'offset' => 0, 'sort' => ['soort' => 'DESC']]);
+
+		$this->assertSame(
+			expected: ['filters' => ['register' => 'reg', 'schema' => 'boom'], 'limit' => 20, 'offset' => 0, 'sort' => ['soort' => 'DESC']],
+			actual: $service->calls[0][1]
+		);
+		$this->assertSame(expected: ['count', [], $alice], actual: $service->calls[3]);
+	}//end testAnOrderedPageAsksOpenRegisterForTheSort()
+
+	/**
 	 * A principal that is no user reads nothing.
 	 *
 	 * @return void

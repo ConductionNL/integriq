@@ -26,8 +26,8 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
- * A list with nothing to narrow or reorder in PHP reads one page and the total from OpenRegister,
- * and answers exactly what the full read answers.
+ * A list with nothing to narrow in PHP, and an ordering OpenRegister can apply if any, reads one page
+ * and the total from OpenRegister, and answers exactly what the full read answers.
  *
  * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
  */
@@ -77,7 +77,7 @@ class ObjectEndpointPagedReadTest extends TestCase {
 		if ($pageRead === null) {
 			$pageRead = function (string $register, string $schema, string $principal, array $window): array {
 				$this->reads[] = ['page', $register, $schema, $principal, $window];
-				$all = $this->objectsFor(principal: $principal);
+				$all = $this->sortedLikeOpenRegister(objects: $this->objectsFor(principal: $principal), sort: ($window['sort'] ?? []));
 				return ['objects' => array_slice($all, $window['offset'], $window['limit']), 'total' => count($all)];
 			};
 		}
@@ -92,6 +92,35 @@ class ObjectEndpointPagedReadTest extends TestCase {
 			narrowed: new NarrowedObjectReads(page: $this->pageReadOrNone(pageRead: $pageRead))
 		);
 	}//end handler()
+
+	/**
+	 * The fixture in the order OpenRegister answers for a sort: the field, ties in the default order.
+	 *
+	 * The fixture's values are one case and one width, so the database order
+	 * and the byte order are the same here.
+	 *
+	 * @param array<int, array<string, mixed>> $objects The objects, in the default order.
+	 * @param array<string, string>            $sort    One field and its direction, or none.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function sortedLikeOpenRegister(array $objects, array $sort): array {
+		foreach ($sort as $field => $direction) {
+			usort(
+				$objects,
+				static function (array $a, array $b) use ($field, $direction): int {
+					$compared = strcmp((string)($a[$field] ?? ''), (string)($b[$field] ?? ''));
+					if ($direction === 'DESC') {
+						return -$compared;
+					}
+
+					return $compared;
+				}
+			);
+		}
+
+		return $objects;
+	}//end sortedLikeOpenRegister()
 
 	/**
 	 * The page read to wire, or none.
@@ -171,8 +200,11 @@ class ObjectEndpointPagedReadTest extends TestCase {
 			'data_attrs' => [['type' => 'aaa', 'data_attrs' => 'prio__gt__2']],
 			'date' => [['type' => 'aaa', 'date' => '2026-01-02']],
 			'registration date' => [['type' => 'aaa', 'registrationDate' => '2026-01-03']],
-			'ordering' => [['type' => 'aaa', 'ordering' => 'naam']],
-			'descending' => [['type' => 'aaa', 'ordering' => '-prio', 'pageSize' => 2]],
+			'ordering with data_attrs' => [['type' => 'aaa', 'ordering' => 'naam', 'data_attrs' => 'prio__gt__2']],
+			'ordering on a metadata column' => [['type' => 'aaa', 'ordering' => '_created']],
+			'ordering on @self' => [['type' => 'aaa', 'ordering' => '@self.created']],
+			'ordering on a field the data never carries' => [['type' => 'aaa', 'ordering' => '-owner']],
+			'ordering on a path' => [['type' => 'aaa', 'ordering' => 'adres.straat']],
 		];
 	}//end filteredLists()
 
@@ -194,6 +226,42 @@ class ObjectEndpointPagedReadTest extends TestCase {
 		$this->assertSame(expected: $expected, actual: $actual);
 		$this->assertSame(expected: [['full', 'meldingen', 'melding', 'alice']], actual: $this->reads);
 	}//end testAFilteredOrOrderedListKeepsTheFullRead()
+
+	/**
+	 * Orderings OpenRegister applies in the database.
+	 *
+	 * @return array<string, array{0: array<string, mixed>, 1: array<string, string>}>
+	 */
+	public static function pushedOrderings(): array {
+		return [
+			'ascending' => [['type' => 'aaa', 'ordering' => 'naam'], ['naam' => 'ASC']],
+			'descending, page two' => [['type' => 'aaa', 'ordering' => '-prio', 'pageSize' => 2, 'page' => 2], ['prio' => 'DESC']],
+			'padded' => [['type' => 'aaa', 'ordering' => ' prio '], ['prio' => 'ASC']],
+			'a field no object carries' => [['type' => 'aaa', 'ordering' => 'kleur', 'pageSize' => 3], ['kleur' => 'ASC']],
+		];
+	}//end pushedOrderings()
+
+	/**
+	 * An ordered list reads one ordered page and answers what the full read answers.
+	 *
+	 * @param array<string, mixed>  $query The query.
+	 * @param array<string, string> $sort  The sort OpenRegister is asked for.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider pushedOrderings
+	 */
+	public function testAnOrderedListReadsOneOrderedPageAndAnswersWhatTheFullReadAnswers(array $query, array $sort): void {
+		$expected = $this->handler(pageRead: false)->index($query, 'https://example.test', 'alice');
+		$this->reads = [];
+
+		$actual = $this->handler()->index($query, 'https://example.test', 'alice');
+
+		$this->assertSame(expected: $expected, actual: $actual);
+		$this->assertCount(expectedCount: 1, haystack: $this->reads);
+		$this->assertSame(expected: 'page', actual: $this->reads[0][0]);
+		$this->assertSame(expected: $sort, actual: $this->reads[0][4]['sort']);
+	}//end testAnOrderedListReadsOneOrderedPageAndAnswersWhatTheFullReadAnswers()
 
 	/**
 	 * Page reads that cannot be used.
