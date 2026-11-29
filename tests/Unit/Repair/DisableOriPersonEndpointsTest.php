@@ -75,13 +75,13 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSeededPersonAndMembershipEndpointsAreSwitchedOff(): void {
-		$this->repair()->run($this->createMock(IOutput::class));
+		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
 
-		$this->assertFalse($this->stored['u-persons']['enabled']);
-		$this->assertFalse($this->stored['u-memberships']['enabled']);
-		$this->assertArrayNotHasKey('enabled', $this->stored['u-motions'], 'Only the two person endpoints are touched.');
-		$this->assertSame('ori-parity/v1/persons/{{id}}', $this->stored['u-persons']['endpoint'], 'The rest of the endpoint is kept.');
-		$this->assertTrue($this->config[DisableOriPersonEndpoints::MARKER_KEY]);
+		$this->assertFalse(condition: $this->stored['u-persons']['enabled']);
+		$this->assertFalse(condition: $this->stored['u-memberships']['enabled']);
+		$this->assertArrayNotHasKey(key: 'enabled', array: $this->stored['u-motions'], message: 'Only the two person endpoints are touched.');
+		$this->assertSame(expected: 'ori-parity/v1/persons/{{id}}', actual: $this->stored['u-persons']['endpoint'], message: 'The rest of the endpoint is kept.');
+		$this->assertTrue(condition: $this->config[DisableOriPersonEndpoints::MARKER_KEY]);
 	}
 
 	/**
@@ -90,14 +90,14 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 	 * @return void
 	 */
 	public function testALaterUpgradeLeavesAnAdministratorsChoiceAlone(): void {
-		$this->repair()->run($this->createMock(IOutput::class));
+		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
 		$this->stored['u-persons']['enabled'] = true;
 		$saves = $this->saves;
 
-		$this->repair()->run($this->createMock(IOutput::class));
+		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
 
-		$this->assertTrue($this->stored['u-persons']['enabled']);
-		$this->assertSame($saves, $this->saves);
+		$this->assertTrue(condition: $this->stored['u-persons']['enabled']);
+		$this->assertSame(expected: $saves, actual: $this->saves);
 	}
 
 	/**
@@ -109,10 +109,10 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 		$this->stored['u-persons']['enabled'] = false;
 		$this->stored['u-memberships']['enabled'] = false;
 
-		$this->repair()->run($this->createMock(IOutput::class));
+		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
 
-		$this->assertSame(0, $this->saves);
-		$this->assertTrue($this->config[DisableOriPersonEndpoints::MARKER_KEY]);
+		$this->assertSame(expected: 0, actual: $this->saves);
+		$this->assertTrue(condition: $this->config[DisableOriPersonEndpoints::MARKER_KEY]);
 	}
 
 	/**
@@ -122,12 +122,12 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 	 */
 	public function testAFailedSaveLeavesTheMarkerUnsetSoTheNextUpgradeRetries(): void {
 		$this->saveFails = true;
-		$output = $this->createMock(IOutput::class);
+		$output = $this->createMock(originalClassName: IOutput::class);
 		$output->expects($this->once())->method('warning');
 
-		$this->repair()->run($output);
+		$this->repair()->run(output: $output);
 
-		$this->assertArrayNotHasKey(DisableOriPersonEndpoints::MARKER_KEY, $this->config);
+		$this->assertArrayNotHasKey(key: DisableOriPersonEndpoints::MARKER_KEY, array: $this->config);
 	}
 
 	/**
@@ -136,11 +136,11 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 	 * @return DisableOriPersonEndpoints
 	 */
 	private function repair(): DisableOriPersonEndpoints {
-		$objects = $this->createMock(ObjectService::class);
-		$objects->method('findAll')->willReturnCallback(
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('findAll')->willReturnCallback(callback: 
 			function (array $config = []): array {
-				$this->assertSame('integriq', $config['filters']['register']);
-				$this->assertSame('endpoint', $config['filters']['schema']);
+				$this->assertSame(expected: 'integriq', actual: $config['filters']['register']);
+				$this->assertSame(expected: 'endpoint', actual: $config['filters']['schema']);
 				$found = [];
 				foreach ($this->stored as $uuid => $data) {
 					if ($data['slug'] === $config['filters']['slug']) {
@@ -153,30 +153,30 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 				return ['results' => $found];
 			}
 		);
-		$objects->method('saveObject')->willReturnCallback(
+		$objects->method('saveObject')->willReturnCallback(callback: 
 			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true): ObjectEntity {
 				if ($this->saveFails === true) {
 					throw new RuntimeException('database down');
 				}
-				$this->assertSame(['integriq', 'endpoint'], [$options->target->register, $options->target->schema]);
-				$this->assertFalse($_rbac);
+				$this->assertSame(expected: ['integriq', 'endpoint'], actual: [$options->target->register, $options->target->schema]);
+				$this->assertFalse(condition: $_rbac);
 				$this->stored[(string)$options->uuid] = $object;
 				$this->saves++;
 				return new ObjectEntity();
 			}
 		);
-		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->with('OCA\\OpenRegister\\Service\\ObjectService')->willReturn($objects);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn(value: $objects);
 
-		$appConfig = $this->createMock(IAppConfig::class);
-		$appConfig->method('getValueBool')->willReturnCallback(fn (string $app, string $key, bool $default = false): bool => ($this->config[$key] ?? $default));
-		$appConfig->method('setValueBool')->willReturnCallback(
+		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig->method('getValueBool')->willReturnCallback(callback: fn (string $app, string $key, bool $default = false): bool => ($this->config[$key] ?? $default));
+		$appConfig->method('setValueBool')->willReturnCallback(callback: 
 			function (string $app, string $key, bool $value): bool {
 				$this->config[$key] = $value;
 				return true;
 			}
 		);
 
-		return new DisableOriPersonEndpoints($container, $appConfig);
+		return new DisableOriPersonEndpoints(container: $container, appConfig: $appConfig);
 	}
 }

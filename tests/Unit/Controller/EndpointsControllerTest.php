@@ -368,14 +368,14 @@ class EndpointsControllerTest extends TestCase {
 	 */
 	public function testASwitchedOffEndpointAnswersLikeAnUnknownPath(): void {
 		$controller = $this->controllerFor(
-			['method' => 'GET', 'enabled' => false],
-			[],
-			'GET',
-			new JSONResponse(['items' => [['name' => 'served anyway']]])
+			endpointData: ['method' => 'GET', 'enabled' => false],
+			server: [],
+			method: 'GET',
+			served: new JSONResponse(data: ['items' => [['name' => 'served anyway']]])
 		);
 
-		$switchedOff = $controller->handlePath('ori-parity/v1/motions');
-		$unknown = $controller->handlePath('ori-parity/v1/nothing-here');
+		$switchedOff = $controller->handlePath(_path: 'ori-parity/v1/motions');
+		$unknown = $controller->handlePath(_path: 'ori-parity/v1/nothing-here');
 
 		$this->assertSame(404, $switchedOff->getStatus());
 		$this->assertSame($unknown->getStatus(), $switchedOff->getStatus());
@@ -393,8 +393,12 @@ class EndpointsControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEndpointWithoutTheSettingIsServed(): void {
-		$answer = $this->controllerFor(['method' => 'GET'], [], 'GET', new JSONResponse(['items' => [['name' => 'served']]]))
-			->handlePath('ori-parity/v1/motions');
+		$answer = $this->controllerFor(
+			endpointData: ['method' => 'GET'],
+			server: [],
+			method: 'GET',
+			served: new JSONResponse(data: ['items' => [['name' => 'served']]])
+		)->handlePath(_path: 'ori-parity/v1/motions');
 
 		$this->assertSame(200, $answer->getStatus());
 		$this->assertStringContainsString('served', (string)json_encode($answer->getData()));
