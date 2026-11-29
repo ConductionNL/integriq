@@ -98,6 +98,11 @@ class ConnectAccountPrompt {
 	/**
 	 * The connect start for a personal account at a provider, with the return URL.
 	 *
+	 * The start names this app as the one allowed to call with the account
+	 * (`allowedApps`): the broker refuses every brokered call on a credential
+	 * whose allowedApps does not list the caller, so an account connected from
+	 * this prompt without it could never answer the call that asked for it.
+	 *
 	 * @param string $provider  The provider slug.
 	 * @param string $returnUrl Where to come back to.
 	 *
@@ -106,7 +111,11 @@ class ConnectAccountPrompt {
 	 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-without-a-connected-account-is-sent-to-connect-it-req-puoa-002
 	 */
 	public function connectUrl(string $provider, string $returnUrl): string {
-		$parameters = ['provider' => $provider, 'scope' => 'personal'];
+		$parameters = [
+			'provider' => $provider,
+			'scope' => 'personal',
+			'allowedApps' => [BrokeredCallServiceInterface::APP_ID],
+		];
 		if ($returnUrl !== '') {
 			$parameters['returnUrl'] = $returnUrl;
 		}

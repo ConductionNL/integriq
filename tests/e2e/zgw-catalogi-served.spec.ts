@@ -8,7 +8,7 @@
  *
  * What an administrator does here: open the integriq admin settings, press
  * "Create the Woo starter set" in the Woo starter set section
- * (WooStarterSetSettings) and read how many document types it created and how
+ * (InformationCategoryStarterSetSettings) and read how many document types it created and how
  * many categories already had one. A Documenten API client then lists the
  * informatieobjecttypen over the Catalogi API with nothing but its ZGW JWT
  * and finds one type per Woo information category.
@@ -28,7 +28,7 @@
  * Left to PHPUnit and Newman, as the spec's `@e2e exclude` lines say: a type
  * read by its own url, the 405 on a write, the unconfigured 404, the 403
  * without `catalogi.lezen`, hiding concept types, and the refusal when the
- * TOOI scheme is missing (WooStarterSetTest, InformatieobjecttypeEndpointHandlerTest,
+ * TOOI scheme is missing (InformationCategoryStarterSetTest, InformatieobjecttypeEndpointHandlerTest,
  * CatalogiTokenServiceTest; tests/postman/zgw-catalogi-served.postman_collection.json).
  *
  * Runs as the admin the global setup logs in. The binding resolves to the

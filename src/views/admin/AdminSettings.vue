@@ -46,13 +46,13 @@ import DsoPkiSettings from './DsoPkiSettings.vue'
 import ErrorSinkSettings from './ErrorSinkSettings.vue'
 import ExpressionSourceSettings from './ExpressionSourceSettings.vue'
 import IdpRegistrationSettings from './IdpRegistrationSettings.vue'
+import InformationCategoryStarterSetSettings from './InformationCategoryStarterSetSettings.vue'
 import MappingLookupSettings from './MappingLookupSettings.vue'
 import OpenFormulierenConnectionSettings from './OpenFormulierenConnectionSettings.vue'
 import OtelSettings from './OtelSettings.vue'
 import PersonalDataFieldsSettings from './PersonalDataFieldsSettings.vue'
 import RetentionSettings from './RetentionSettings.vue'
 import WebhookConnectionsSettings from './WebhookConnectionsSettings.vue'
-import WooStarterSetSettings from './WooStarterSetSettings.vue'
 import { adminSettingsTabs } from './adminSettingsTabs.js'
 
 /**
@@ -105,7 +105,7 @@ export default {
 		PersonalDataFieldsSettings,
 		RetentionSettings,
 		WebhookConnectionsSettings,
-		WooStarterSetSettings,
+		InformationCategoryStarterSetSettings,
 	},
 
 	data() {

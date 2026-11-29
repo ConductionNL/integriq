@@ -72,11 +72,17 @@ const ACCOUNT = {
 	'@self': { created: '2026-11-01T09:00:00Z' },
 }
 
-/** The broker's listing of the caller's credentials (no query string). */
-const CREDENTIALS_ROUTE = /\/apps\/openregister\/api\/credentials(\?.*)?$/
+/**
+ * The section's listing of the caller's credentials: no query string. The page
+ * reaches the broker under the versioned `/api/v1/` prefix, so both prefixes
+ * match. The settings dialog's own Credentials section asks the same listing
+ * with `?scope=personal`; that request is left to the server, or the canned
+ * account would be listed twice.
+ */
+const CREDENTIALS_ROUTE = /\/apps\/openregister\/api\/(v1\/)?credentials$/
 
-/** The broker's disconnect endpoint for one account. */
-const DISCONNECT_ROUTE = /\/apps\/openregister\/api\/credentials\/oauth2\/[^/?]+/
+/** The broker's disconnect endpoint for one account, under either prefix. */
+const DISCONNECT_ROUTE = /\/apps\/openregister\/api\/(v1\/)?credentials\/oauth2\/[^/?]+/
 
 const cleanup: Array<{ schema: string; id: string }> = []
 

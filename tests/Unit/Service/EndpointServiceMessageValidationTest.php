@@ -476,7 +476,10 @@ class EndpointServiceMessageValidationTest extends TestCase {
 		$document = $response->getData();
 		$this->assertSame(ProblemResponse::TYPE_BASE . 'connect-account-required', $document['type']);
 		$this->assertSame('microsoft', $document['provider']);
-		$this->assertSame('https://cloud.example.nl/openregister.credentialOauth2.start?provider=microsoft&scope=personal', $document['connectUrl']);
+		$this->assertSame(
+			expected: 'https://cloud.example.nl/openregister.credentialOauth2.start?provider=microsoft&scope=personal&allowedApps%5B0%5D=openconnector',
+			actual: $document['connectUrl']
+		);
 		$this->assertStringContainsString('"microsoft"', $document['detail']);
 	}//end testAPerUserSourceWithoutAnAccountAnswersTheConnectPrompt()
 }//end class

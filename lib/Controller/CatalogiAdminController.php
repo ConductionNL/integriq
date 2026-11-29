@@ -27,7 +27,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Controller;
 
 use OCA\Integriq\Kernel\AppIdentity;
-use OCA\Integriq\Service\Catalogi\WooStarterSet;
+use OCA\Integriq\Service\Catalogi\InformationCategoryStarterSet;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -50,13 +50,13 @@ class CatalogiAdminController extends Controller {
 	 * @param IRequest      $request      The request.
 	 * @param IUserSession  $userSession  The caller.
 	 * @param IGroupManager $groupManager Whether the caller is an administrator.
-	 * @param WooStarterSet $starterSet   The starter set.
+	 * @param InformationCategoryStarterSet $starterSet   The starter set.
 	 */
 	public function __construct(
 		IRequest $request,
 		private readonly IUserSession $userSession,
 		private readonly IGroupManager $groupManager,
-		private readonly WooStarterSet $starterSet,
+		private readonly InformationCategoryStarterSet $starterSet,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 

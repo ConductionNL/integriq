@@ -1,7 +1,7 @@
 <?php
 
 /**
- * WooStarterSet unit tests.
+ * InformationCategoryStarterSet unit tests.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Service\Catalogi
@@ -24,7 +24,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Catalogi;
 
 use OCA\Integriq\Service\Catalogi\CatalogiBinding;
 use OCA\Integriq\Service\Catalogi\CatalogiGate;
-use OCA\Integriq\Service\Catalogi\WooStarterSet;
+use OCA\Integriq\Service\Catalogi\InformationCategoryStarterSet;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -32,10 +32,10 @@ use PHPUnit\Framework\TestCase;
 /**
  * One type per missing Woo category, never touching an existing one.
  */
-#[CoversClass(WooStarterSet::class)]
+#[CoversClass(InformationCategoryStarterSet::class)]
 #[UsesClass(CatalogiBinding::class)]
 #[UsesClass(CatalogiGate::class)]
-class WooStarterSetTest extends TestCase {
+class InformationCategoryStarterSetTest extends TestCase {
 
 	use CatalogiFixture;
 
@@ -67,10 +67,10 @@ class WooStarterSetTest extends TestCase {
 	 * @param array|null                       $categories The categories, null for an unreadable scheme.
 	 * @param bool                             $bound      Whether a binding resolves.
 	 *
-	 * @return WooStarterSet
+	 * @return InformationCategoryStarterSet
 	 */
-	private function starterSet(array $stored, ?array $categories, bool $bound = true): WooStarterSet {
-		return new WooStarterSet(
+	private function starterSet(array $stored, ?array $categories, bool $bound = true): InformationCategoryStarterSet {
+		return new InformationCategoryStarterSet(
 			bindingReader: static fn (): ?CatalogiBinding => ($bound === true ? self::binding() : null),
 			typesReader: static fn (): array => $stored,
 			creator: function (CatalogiBinding $binding, array $stored): void {

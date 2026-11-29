@@ -30,6 +30,8 @@ arrival.
 - [x] A repair step that rewrites live `flow` objects in place, idempotent, refusing rather than overwriting when an object already carries `nodes`
   > Delivered 2026-09-02 as `FlowStepsToGraphTranslator` (pure) + `FlowGraphMigrationService` (live objects) + repair step `MigrateFlowStepsToGraph` + occ command `integriq:flow:steps-to-graph` (dry run by default, `--apply` writes, `--rollback --apply` removes the graph again; `steps` is kept through both directions as the rollback shape). The engine-side wiring also landed: `ApprovalService::suspendForEngineRun()`, `EngineSignalService` (guarded `FlowRunSignalService::signalAs` delivery) and the `engineRunUuid`/`signalNodeId`/`question` approval_request schema extension. Tasks 3-5 below stay open on purpose: retiring the runner and the schema only starts once migrated flows have run in anger on the engine.
 
+  > 2026-11-29 live (sandbox Nextcloud 34.0.6 + MariaDB, OpenRegister main abdb1d7d): two defects in the translator's output, found by running it on OpenRegister's engine. (1) Node ids were the bare order ("10"), which OpenRegister's node map turns into integer keys, so every run failed with a TypeError in `FlowDefinitionBuilder` before its first step. Step order 10 is now node `step-10`, which keeps branch targets valid without renumbering. (2) A branch step's conditions rode on its edges, which the engine does not read, so every branch fired. The switch now declares them as `exits` (`branch-<index>`, then `default` as the else) and each edge names its exit with `fromExit`, the shape `RuleToFlowGenerator` already writes. A translated branch flow took exactly one branch both ways live. A flow migrated before this fix keeps the old shape (the repair step skips objects that already carry `nodes`): `--rollback --apply` then `--apply` rewrites it. Still open for task 3: the legacy conditions read FlowToken slots (`syncOutputAmended`, `requestAmended`, ...), which the engine's expression document (`json`, `context`, ...) does not carry, so a migrated condition evaluates false and takes the else.
+
 ### 3. Retire the runner
 
 - [ ] `FlowsController` reads through the openregister register rather than `integriq`
@@ -47,9 +49,10 @@ arrival.
 
 ### 5. Prove it
 
-- [ ] E2E: a flow that calls a Source, maps the response and writes an object runs green end to end on OpenRegister's engine
-- [ ] E2E: an approval step pauses the run and resumes on approve
+- [x] E2E: a flow that calls a Source, maps the response and writes an object runs green end to end on OpenRegister's engine
+- [x] E2E: an approval step pauses the run and resumes on approve
   > Both E2E specs are written in `tests/e2e/spec-coverage/flow-engine-retirement.spec.ts` (occ/worker driving in `tests/e2e/support/flowWorker.ts`). Left unticked until they have run green against a live instance.
+  > 2026-11-29 live (sandbox Nextcloud 34.0.6 + MariaDB, OpenRegister main abdb1d7d, integriq development 37e5f145): 2 passed, twice. The first run found a spec red, not an engine one: the approval flow put its branch conditions on the edges, which OpenRegister's engine does not read (conditions belong on the branching node's `exits`, edges name one with `fromExit`), so a rejected run reached both end nodes and stopped on `approved`. The switch now declares an `approved` exit guarded on the decision and `rejected` as the else, and the test also checks the rejection is what the switch received.
 - [x] The migration repair step runs twice with the same result
   > Proven at the service the repair step calls: `FlowGraphMigrationServiceTest::testMigratingTwiceGivesTheSameResult` runs `migrate(apply: true)` twice over one stateful store; the second run writes nothing and the stored graph is unchanged.
 - [ ] `occ openregister:schemas:prune-retired --app integriq --slug flow` reports not-found afterwards, which is the proof the row is gone rather than the descriptor merely edited

@@ -82,4 +82,4 @@ report how many it created and skipped, and SHALL refuse with
 - GIVEN the TOOI informatiecategorie scheme is absent from the concept register
 - WHEN an administrator runs the starter set
 - THEN it refuses with `tooi-scheme-missing` and creates nothing
-- @e2e exclude a refusal; covered by PHPUnit `WooStarterSetTest::testAMissingSchemeRefuses`
+- @e2e exclude a refusal; covered by PHPUnit `InformationCategoryStarterSetTest::testAMissingSchemeRefuses`

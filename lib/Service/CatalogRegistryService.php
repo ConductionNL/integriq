@@ -163,6 +163,8 @@ class CatalogRegistryService implements CatalogRegistryServiceInterface {
 		'loket-payroll' => 'Payroll',
 		'nmbrs-payroll' => 'Payroll',
 		'payroll-sftp-drop' => 'Payroll',
+		// An HR system that writes who works where onto learniq's learner profiles (connectors-hr-learner-profiles D5).
+		'afas-profit-hr' => 'Education data',
 	];
 
 	/**
