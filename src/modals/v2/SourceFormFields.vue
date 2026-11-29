@@ -871,6 +871,40 @@ export default {
 				this.fetchSmsProviders()
 			}
 		},
+
+		/**
+		 * Load the bindings when the type is switched to digital post in place.
+		 *
+		 * The dialog writes the picked type onto the edited object rather than
+		 * swapping it, so the `formData` watcher above never fires for a type
+		 * picked in the form, and the picker read "No results" on an instance
+		 * carrying three bindings. The computed flag follows the field itself.
+		 *
+		 * @param {boolean} shows Whether the picker is now shown.
+		 * @return {void}
+		 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+		 */
+		showsDigitalPostPicker(shows) {
+			if (shows && this.digitalPostProviders.length === 0 && !this.digitalPostLoading) {
+				this.fetchDigitalPostProviders()
+			}
+		},
+
+		/**
+		 * Load the SMS providers when the type is switched to SMS in place.
+		 *
+		 * Same reason as the digital post watcher: a type picked in the form is
+		 * written onto the edited object, which the `formData` watcher misses.
+		 *
+		 * @param {boolean} shows Whether the picker is now shown.
+		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-a-caller-picks-the-sms-source-and-the-form-picks-the-provider-req-smsp-003
+		 */
+		showsSmsPicker(shows) {
+			if (shows && this.smsProviders.length === 0 && !this.smsLoading) {
+				this.fetchSmsProviders()
+			}
+		},
 	},
 
 	/**

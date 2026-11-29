@@ -14,6 +14,7 @@
  * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-a-caller-picks-the-sms-source-and-the-form-picks-the-provider-req-smsp-003
  */
 import { flushPromises, mount } from '@vue/test-utils'
+import { reactive } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SourceFormFields from '@/modals/v2/SourceFormFields.vue'
 
@@ -102,6 +103,31 @@ describe('SourceFormFields behaviour', () => {
 			label: 'SOAP',
 		})
 		expect(mountFields({}).wrapper.vm.selectedTypeOption).toBeNull()
+	})
+
+	it('a type picked in place loads the digital post bindings and the SMS providers', async () => {
+		get.mockResolvedValue({ data: { providers: [{ providerId: 'log' }] } })
+		const formData = reactive({})
+		const wrapper = mount(SourceFormFields, {
+			props: {
+				fields: FIELDS,
+				formData,
+				updateField: (key, value) => {
+					formData[key] = value
+				},
+			},
+		})
+		await flushPromises()
+		expect(get).not.toHaveBeenCalled()
+
+		wrapper.vm.onTypePick({ id: 'digitalPost' })
+		await flushPromises()
+		expect(get.mock.calls[0][0]).toContain('/apps/integriq/api/digital-post/providers')
+		expect(wrapper.vm.digitalPostProviderOptions).toEqual([{ id: 'log', label: 'log' }])
+
+		wrapper.vm.onTypePick({ id: 'sms' })
+		await flushPromises()
+		expect(get).toHaveBeenCalledTimes(2)
 	})
 
 	it('offers digital post as a source type, so the binding picker can be reached', () => {
