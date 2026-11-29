@@ -333,6 +333,10 @@ final class EventListenerBindings {
 		// organisation identifier binding per governance body.
 		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: IdentifierBindingGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: IdentifierBindingGuardListener::class);
+		// REQ-WOOM-006: a delivery package moved to built is checked, and saved
+		// refused with its validation errors when a version is not sealed.
+		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: DeliveryPackageBuildListener::class);
+		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: DeliveryPackageBuildListener::class);
 		// The idp-broker-yivi-route change: a provider only reached over OIDC (Yivi) may not be
 		// saved as a SAML registration; refused on OpenRegister's own save path,
 		// which is the path the Authentication settings screen writes through.

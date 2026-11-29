@@ -1,5 +1,5 @@
 {
-	"$comment": "ADR-037 register fragment (publication-regime-mappings-from-decidiq, REQ-WOOM-004 and REQ-WOOM-005). Two administrator-filled binding tables that integriq answers through MappingExecutionRequestedEvent: `publication_category_binding` binds a publishable object type (a schema slug, a payload discriminator, or both) to a national publication category and its label, and `organisation_identifier_binding` binds a governance body to its national organisation identifier. PublicationBindingTable reads the active rows as an engine read (_rbac false, read only). Admin-only on every verb: the rows decide what a sibling app publishes under. One rule the schema cannot carry lives in OrganisationIdentifierBindingGuardListener on OpenRegister's save path: one active identifier binding per body. Ships NO rows: an administrator adds them, nothing derives them. Does NOT edit lib/Settings/integriq_register.json.",
+	"$comment": "ADR-037 register fragment (publication-regime-mappings-from-decidiq, REQ-WOOM-004 to REQ-WOOM-006). Two administrator-filled binding tables that integriq answers through MappingExecutionRequestedEvent: `publication_category_binding` binds a publishable object type (a schema slug, a payload discriminator, or both) to a national publication category and its label, and `organisation_identifier_binding` binds a governance body to its national organisation identifier. PublicationBindingTable reads the active rows as an engine read (_rbac false, read only). Admin-only on every verb: the rows decide what a sibling app publishes under. One rule the schema cannot carry lives in IdentifierBindingGuardListener on OpenRegister's save path: one active identifier binding per body. `publication_delivery_package` bundles sealed governing-document versions into a delivery for a national register; DeliveryPackageBuildListener checks every referenced version is sealed when a package is moved to built, and records the package as refused with its validation errors otherwise. Ships NO rows: an administrator adds them, nothing derives them. Does NOT edit lib/Settings/integriq_register.json.",
 	"components": {
 		"schemas": {
 			"publication_category_binding": {
@@ -55,6 +55,120 @@
 						"default": true,
 						"title": "Active",
 						"description": "Inactive rows are never answered."
+					}
+				}
+			},
+			"publication_delivery_package": {
+				"slug": "publication_delivery_package",
+				"title": "Publication delivery package",
+				"icon": "PackageVariantClosed",
+				"version": "1.0.0",
+				"summary": "Sealed document versions bundled for delivery to a national register",
+				"description": "One package per delivery. It references the sealed versions of a governing document that the caller hands over. Moving it to built checks every version: a version that is missing or not sealed refuses the package and is named in its validation errors. A built package is delivered through the configured source, and keeps the reference the register returns.",
+				"type": "object",
+				"required": ["versions", "status"],
+				"authorization": {
+					"create": ["admin"],
+					"read": ["admin"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				},
+				"x-openregister-lifecycle": {
+					"field": "status",
+					"initial": "draft",
+					"states": ["draft", "built", "delivered", "refused"],
+					"terminal": ["delivered"],
+					"transitions": [
+						{"from": "draft", "to": "built"},
+						{"from": "draft", "to": "refused"},
+						{"from": "built", "to": "delivered"},
+						{"from": "built", "to": "refused"},
+						{"from": "refused", "to": "draft"}
+					]
+				},
+				"properties": {
+					"title": {
+						"type": "string",
+						"title": "Title",
+						"description": "A readable name for the delivery."
+					},
+					"document": {
+						"type": "string",
+						"title": "Governing document",
+						"description": "The reference of the governing document the versions belong to."
+					},
+					"versions": {
+						"type": "array",
+						"items": {"type": "string"},
+						"default": [],
+						"title": "Versions",
+						"description": "The references of the sealed versions this package delivers. At least one."
+					},
+					"versionRegister": {
+						"type": "string",
+						"default": "decidiq",
+						"title": "Version register",
+						"description": "The register slug the versions are read from."
+					},
+					"versionSchema": {
+						"type": "string",
+						"default": "governing-document-versie",
+						"title": "Version schema",
+						"description": "The schema slug the versions are read from."
+					},
+					"versionStatusField": {
+						"type": "string",
+						"default": "status",
+						"title": "Version status field",
+						"description": "The field of a version that holds its lifecycle state."
+					},
+					"sealedStates": {
+						"type": "array",
+						"items": {"type": "string"},
+						"default": ["in-effect", "replaced", "lapsed"],
+						"title": "Sealed states",
+						"description": "The version states that count as sealed."
+					},
+					"status": {
+						"type": "string",
+						"enum": ["draft", "built", "delivered", "refused"],
+						"default": "draft",
+						"title": "Status",
+						"description": "draft, built (every version sealed), delivered (the register accepted it) or refused."
+					},
+					"validationErrors": {
+						"type": "array",
+						"items": {"type": "object"},
+						"default": [],
+						"title": "Validation errors",
+						"description": "Why the last build or delivery was refused, one entry per problem, naming the version."
+					},
+					"sourceSlug": {
+						"type": "string",
+						"title": "Delivery source",
+						"description": "The slug of the source the package is delivered through."
+					},
+					"remoteReference": {
+						"type": "string",
+						"title": "Remote reference",
+						"description": "The reference the register returned on delivery."
+					},
+					"builtAt": {
+						"type": "string",
+						"format": "date-time",
+						"title": "Built at",
+						"description": "When the package last built from sealed versions."
+					},
+					"deliveredAt": {
+						"type": "string",
+						"format": "date-time",
+						"title": "Delivered at",
+						"description": "When the register accepted the package."
+					},
+					"migratedFrom": {
+						"type": "string",
+						"title": "Read across from",
+						"description": "The uuid of the row this package was read across from, if any."
 					}
 				}
 			},

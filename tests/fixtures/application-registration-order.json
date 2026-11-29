@@ -353,6 +353,8 @@
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectUpdatingEvent, OCA\\Integriq\\EventListener\\DsoActivityMappingGuardListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectCreatingEvent, OCA\\Integriq\\EventListener\\IdentifierBindingGuardListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectUpdatingEvent, OCA\\Integriq\\EventListener\\IdentifierBindingGuardListener, int)",
+	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectCreatingEvent, OCA\\Integriq\\EventListener\\DeliveryPackageBuildListener, int)",
+	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectUpdatingEvent, OCA\\Integriq\\EventListener\\DeliveryPackageBuildListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectCreatingEvent, OCA\\Integriq\\EventListener\\IdpRegistrationGuardListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectUpdatingEvent, OCA\\Integriq\\EventListener\\IdpRegistrationGuardListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectCreatingEvent, OCA\\Integriq\\EventListener\\OpenFormulierenMappingGuardListener, int)",

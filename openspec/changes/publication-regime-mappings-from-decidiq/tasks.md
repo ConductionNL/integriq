@@ -11,7 +11,9 @@
 
 ## 2. Delivery package
 
-- [ ] 2.1 Add the delivery-package schema (sealed governing-document version references, lifecycle draft/built/delivered/refused, validation errors, remote reference) and its build step. PHPUnit: a package without a sealed version is refused at build.
+- [x] 2.1 Add the delivery-package schema (sealed governing-document version references, lifecycle draft/built/delivered/refused, validation errors, remote reference) and its build step. PHPUnit: a package without a sealed version is refused at build.
+  - Built: `publication_delivery_package` in `lib/Settings/register.d/publication-regime-bindings.json` (`versions`, `document`, where versions live as `versionRegister`/`versionSchema`/`versionStatusField`/`sealedStates` with decidiq's governing-document-versie and its sealed states in-effect/replaced/lapsed as defaults, lifecycle draft/built/delivered/refused, `validationErrors`, `sourceSlug`, `remoteReference`, `builtAt`, `deliveredAt`, `migratedFrom`; admin-only). `DeliveryPackageBuild` reads every referenced version as an engine read and names each one that is missing or not sealed. `DeliveryPackageBuildListener` runs it when a package is saved as built: a package that does not build is saved `refused` with its validation errors (the save is not rejected, so the lifecycle keeps why); one that builds gets its errors cleared and `builtAt` stamped.
+  - PHPUnit: `DeliveryPackageBuildTest`, `DeliveryPackageBuildListenerTest`.
 - [ ] 2.2 Deliver through a configurable source and stub it in tests. The live delivery waits for an environment with the national endpoint (external, not ticked here).
 
 ## 3. Read-across
