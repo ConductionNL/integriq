@@ -228,6 +228,8 @@ class NextcloudCalendarEventListener implements IEventListener {
 	 * @param Event $event The calendar object event, of the expected shape.
 	 *
 	 * @return array<string,mixed> The payload.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-nextcloud-event-hub-verification/tasks.md
 	 */
 	private function payload(Event $event): array {
 		$idMethod = $this->idAccessor(event: $event);
@@ -239,15 +241,25 @@ class NextcloudCalendarEventListener implements IEventListener {
 
 		$objectUri = ($objectData['uri'] ?? null);
 
+		// REQ-002: the parsed summary/dtstart/dtend where the fired event
+		// carries the calendar data (a delete may not).
+		$fields = [];
+		if (is_string($objectData['calendardata'] ?? null) === true) {
+			$fields = (new CalendarObjectFields())->read(calendarData: $objectData['calendardata']);
+		}
+
 		return [
 			'source' => self::SOURCE,
 			'subject' => $objectUri,
-			'data' => [
-				'calendarId' => $calendarId,
-				'objectUri' => $objectUri,
-				'provenance' => self::PROVENANCE[$idMethod],
-				'etag' => ($objectData['etag'] ?? null),
-			],
+			'data' => array_merge(
+				[
+					'calendarId' => $calendarId,
+					'objectUri' => $objectUri,
+					'provenance' => self::PROVENANCE[$idMethod],
+					'etag' => ($objectData['etag'] ?? null),
+				],
+				$fields
+			),
 		];
 
 	}//end payload()

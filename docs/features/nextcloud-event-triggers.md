@@ -28,8 +28,9 @@ Spec: [`openspec/specs/nextcloud-event-triggers/spec.md`](../../openspec/specs/n
 - **Tables and Forms**: without the app, nothing is registered and nothing is
   logged; an absent app is a normal state. The Tables and Forms event class
   names (`OCA\Tables\Event\RowAddedEvent`, `RowUpdatedEvent`,
-  `RowDeletedEvent` and `OCA\Forms\Events\FormSubmittedEvent`) are still to be
-  confirmed on a live instance.
+  `RowDeletedEvent` and `OCA\Forms\Events\FormSubmittedEvent`) were confirmed
+  on a live instance on 28 November 2026 (Nextcloud 34.0.6, Tables 3.0.0-dev,
+  Forms 6.0.0-dev). Note `Events`, plural, in Forms and `Event` in Tables.
 
 Every event is stored as an `event` record and then matched against the
 active subscriptions, the same path an OpenRegister object event takes.
@@ -38,7 +39,9 @@ active subscriptions, the same path an OpenRegister object event takes.
 
 A subscription matches an event when:
 
-- the event and the subscription belong to the same organisation;
+- the event and the subscription belong to the same organisation. A
+  Nextcloud event carries no organisation, so it matches subscriptions of any
+  organisation (the per-family grants below decide who may subscribe);
 - `types`, when set, lists the event's type (any of them matches);
 - `source`, when set, equals the event's source exactly;
 - every entry in `filters` holds for the event's attributes (`type`,
@@ -49,10 +52,16 @@ A subscription matches an event when:
 | Dialect | Example | Holds when |
 | --- | --- | --- |
 | `exact` | `{"exact": {"subject": "4711"}}` | every named attribute equals the value |
-| `prefix` | `{"prefix": {"subject": "/admin/files/Invoices/"}}` | every named attribute starts with the value |
-| `suffix` | `{"suffix": {"subject": ".pdf"}}` | every named attribute ends with the value |
+| `prefix` | `{"prefix": {"source": "/nextcloud/"}}` | every named attribute starts with the value |
+| `suffix` | `{"suffix": {"type": ".deleted"}}` | every named attribute ends with the value |
 | `expression` | `{"expression": "type matches '/created$/'"}` | the Symfony expression is true |
 | `jsonlogic` | `{"jsonlogic": {"==": [{"var": "source"}, "/nextcloud/files"]}}` | the JsonLogic rule is truthy |
+
+`exact`, `prefix` and `suffix` compare top-level attributes only: a Files
+event's subject is the numeric file id and its path sits in `data.path`, so
+to match on a folder or an extension use `expression` (for example
+`data['path'] matches '#^/admin/files/Invoices/#'`) or `jsonlogic` on
+`data.path`.
 
 ## What a match does: the action
 
@@ -61,7 +70,7 @@ plus starting a flow:
 
 | Kind | Fields | What happens |
 | --- | --- | --- |
-| `webhook` (also when `action` is empty) | `sink`, or the subscription's own `sink` | the CloudEvent is posted to the URL, signed when the subscription has a signing secret |
+| `webhook` (also when `action` is empty) | the subscription's `sink` | the CloudEvent is posted to the URL, signed when the subscription has a signing secret |
 | `synchronization` | `synchronizationId` | that synchronization runs |
 | `job` | `jobId` | that job runs |
 | `flow` | `flowId` | that OpenRegister flow starts, with the CloudEvent as its input |
