@@ -326,6 +326,16 @@
 						)
 					}}
 				</div>
+				<div
+					v-for="postField in digitalPostProviderFields"
+					:key="'digitalpost-' + postField.key"
+					class="cn-source-form-fields__field">
+					<SchemaTextField
+						:field="postField"
+						:value="formData?.configuration?.[postField.key] ?? null"
+						:placeholder="postField.placeholder"
+						@update="onSmsConfigInput(postField.key, $event)" />
+				</div>
 			</template>
 
 			<!-- SMS: the provider a source of type sms sends through, built
@@ -461,6 +471,12 @@ const SMS_FIELD_LABELS = {
 	senderId: () => t('integriq', 'Sender'),
 	accountSid: () => t('integriq', 'Account SID'),
 }
+
+/**
+ * Settings the digital post picker never shows as a text field: set by the
+ * picker, or by the certificate upload under Administration settings.
+ */
+const DIGITAL_POST_FIELDS_NOT_TYPED = ['provider', 'certificateRef']
 
 /** Settings the SMS picker never shows as a text field: set by the picker, or by the credential picker. */
 const SMS_FIELDS_NOT_TYPED = ['provider', 'authentication']
@@ -647,6 +663,48 @@ export default {
 				id: provider.providerId,
 				label: provider.providerId,
 			}))
+		},
+
+		/**
+		 * The text settings the picked digital post binding reads, from its config schema.
+		 *
+		 * Each binding describes its own settings, so the fields under the
+		 * picker change with the pick and a binding added to the registry
+		 * brings its fields without this form changing. A property's title is
+		 * its label; a binding that gives none is shown under the key.
+		 *
+		 * @return {object[]} Field descriptors for SchemaTextField.
+		 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+		 */
+		digitalPostProviderFields() {
+			const id = String(this.formData?.configuration?.provider ?? '')
+			const provider = this.digitalPostProviders.find(
+				(candidate) => candidate?.providerId === id,
+			)
+			const schema = provider?.configSchema
+			const properties = schema?.properties
+			if (!properties || typeof properties !== 'object') return []
+			const required = Array.isArray(schema.required) ? schema.required : []
+			return Object.entries(properties)
+				.filter(
+					([key, property]) =>
+						!DIGITAL_POST_FIELDS_NOT_TYPED.includes(key)
+						&& property?.type === 'string',
+				)
+				.map(([key, property]) => ({
+					key,
+					label:
+						typeof property.title === 'string' && property.title !== ''
+							? property.title
+							: key,
+					description:
+						typeof property.description === 'string'
+							? property.description
+							: '',
+					required: required.includes(key),
+					placeholder:
+						typeof property.default === 'string' ? property.default : '',
+				}))
 		},
 
 		/**

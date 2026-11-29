@@ -130,6 +130,48 @@ describe('SourceFormFields behaviour', () => {
 		expect(get).toHaveBeenCalledTimes(2)
 	})
 
+	it('the picked digital post binding shows the text settings its schema declares', async () => {
+		get.mockResolvedValue({
+			data: {
+				providers: [
+					{
+						providerId: 'berichtenbox',
+						configSchema: {
+							properties: {
+								senderOin: { type: 'string', title: 'Sender OIN', description: 'The OIN.' },
+								certificateRef: { type: 'string', title: 'Certificate' },
+								adapterUrl: { type: 'string' },
+								berichtTypes: { type: 'object', title: 'BerichtType per category' },
+							},
+							required: ['senderOin', 'certificateRef'],
+						},
+					},
+					{ providerId: 'log', configSchema: { type: 'object' } },
+				],
+			},
+		})
+		const { wrapper, writes } = mountFields({
+			type: 'digitalPost',
+			configuration: { provider: 'berichtenbox', cpaId: 'x' },
+		})
+		await flushPromises()
+
+		expect(wrapper.vm.digitalPostProviderFields).toEqual([
+			{ key: 'senderOin', label: 'Sender OIN', description: 'The OIN.', required: true, placeholder: '' },
+			{ key: 'adapterUrl', label: 'adapterUrl', description: '', required: false, placeholder: '' },
+		])
+		wrapper.vm.onSmsConfigInput('senderOin', '00000001234567890000')
+		expect(writes.at(-1)).toEqual([
+			'configuration',
+			{ provider: 'berichtenbox', cpaId: 'x', senderOin: '00000001234567890000' },
+		])
+
+		await wrapper.setProps({ formData: { type: 'digitalPost', configuration: { provider: 'log' } } })
+		expect(wrapper.vm.digitalPostProviderFields).toEqual([])
+		await wrapper.setProps({ formData: { type: 'digitalPost', configuration: {} } })
+		expect(wrapper.vm.digitalPostProviderFields).toEqual([])
+	})
+
 	it('offers digital post as a source type, so the binding picker can be reached', () => {
 		const { wrapper, writes } = mountFields({})
 
