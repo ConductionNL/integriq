@@ -30,10 +30,12 @@ if (class_exists(ConfigurationService::class) === false) {
 		 * @param string              $appId   Owning app id.
 		 * @param array<string,mixed> $data    Decoded register descriptor.
 		 * @param string              $version App version the import is tagged with.
+		 * @param bool                $force   Import even when the version is unchanged.
 		 *
-		 * @return void
+		 * @return array<string,mixed> The import result, as openregister main returns it.
 		 */
-		public function importFromApp(string $appId, array $data, string $version): void {
+		public function importFromApp(string $appId, array $data, string $version, bool $force = false): array {
+			return [];
 		}
 	}
 }

@@ -74,6 +74,7 @@ use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\IAppConfig;
 use OCA\Integriq\BackgroundJob\RetentionRebaseSchedulerInterface;
 use PHPUnit\Framework\TestCase;
+use OCP\IServerContainer;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -305,7 +306,7 @@ class ServiceBindingsFactoriesTest extends TestCase {
 			$this->stringContains('failed to register IntegrationProviders with OR — container broke'),
 			$this->callback(static fn (array $context): bool => $context['exception'] instanceof RuntimeException)
 		);
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: IServerContainer::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($logger): object {
 				if ($id === 'Psr\Log\LoggerInterface') {
@@ -322,7 +323,7 @@ class ServiceBindingsFactoriesTest extends TestCase {
 	}//end testABootFailureIsLoggedNotThrown()
 
 	public function testABootFailureWithoutALoggerIsSwallowed(): void {
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: IServerContainer::class);
 		$container->method('get')->willThrowException(new RuntimeException('no container'));
 		$context = $this->createMock(IBootContext::class);
 		$context->method('getServerContainer')->willReturn($container);
@@ -354,10 +355,14 @@ class ServiceBindingsFactoriesTest extends TestCase {
 	/**
 	 * A container handing out one double per id; providers answer to their short class name.
 	 *
-	 * @return ContainerInterface
+	 * The double is an IServerContainer, the type a real Nextcloud's
+	 * IBootContext::getServerContainer() declares (the published OCP package
+	 * declares ContainerInterface), so the double fits both.
+	 *
+	 * @return IServerContainer
 	 */
-	private function container(): ContainerInterface {
-		$container = $this->createMock(ContainerInterface::class);
+	private function container(): IServerContainer {
+		$container = $this->createMock(originalClassName: IServerContainer::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id): object {
 				if (isset($this->resolved[$id]) === false) {

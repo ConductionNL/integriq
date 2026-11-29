@@ -131,9 +131,15 @@ final class RecordingQueryBuilder {
 
 		$rows = (array)($answer['rows'] ?? []);
 		$result = $mock(IResult::class);
-		$result->method('fetchAssociative')->willReturnCallback(static function () use (&$rows) {
+		$next = static function () use (&$rows) {
 			return (array_shift($rows) ?? false);
-		});
+		};
+		// Both read the same rows: the published OCP's QBMapper reads with
+		// fetchAssociative(), the QBMapper of Nextcloud 32 to 34 with fetch().
+		// A double answering only one reads as no rows (or, for findEntity(),
+		// a second row) on the other.
+		$result->method('fetchAssociative')->willReturnCallback($next);
+		$result->method('fetch')->willReturnCallback($next);
 		$result->method('fetchOne')->willReturn($answer['fetchOne'] ?? false);
 		$qb->method('executeQuery')->willReturn($result);
 

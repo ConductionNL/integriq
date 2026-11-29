@@ -419,11 +419,24 @@ class JobToFlowGeneratorTest extends TestCase {
 		$nodeUserManager = $this->createMock(IUserManager::class);
 		$nodeUserManager->method('get')->willReturn($this->createMock(IUser::class));
 
-		$trigger = new $scheduleNode(
-			$this->l10n,
-			$this->createMock(IURLGenerator::class),
-			$nodeUserManager
-		);
+		// OpenRegister later bundled the l10n and URL generator into one
+		// FlowNodePresentation argument. Read the signature rather than pin
+		// one, so the test follows whichever openregister CI cloned.
+		$presentationClass = 'OCA\OpenRegister\Service\Flow\Nodes\FlowNodePresentation';
+		$firstParameter = (new \ReflectionClass($scheduleNode))->getConstructor()?->getParameters()[0] ?? null;
+		$firstType = $firstParameter?->getType();
+		if ($firstType instanceof \ReflectionNamedType && $firstType->getName() === $presentationClass) {
+			$trigger = new $scheduleNode(
+				new $presentationClass($this->l10n, $this->createMock(originalClassName: IURLGenerator::class)),
+				$nodeUserManager
+			);
+		} else {
+			$trigger = new $scheduleNode(
+				$this->l10n,
+				$this->createMock(originalClassName: IURLGenerator::class),
+				$nodeUserManager
+			);
+		}
 		$triggerConfig = $this->node(flow: $flow, id: 'trigger')['config'];
 		$trigger->validateConfig($triggerConfig);
 		$this->assertSame([], array_diff(['cron', 'runAs'], $trigger->configKeys()));

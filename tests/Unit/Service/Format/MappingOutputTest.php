@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(MappingOutput::class)]
 #[UsesClass(ArrayToXml::class)]
-#[UsesClass(XmlElementBuilder::class)]
+#[UsesClass(\OCA\Integriq\Service\Format\XmlElementBuilder::class)]
 #[UsesClass(\OCA\Integriq\Controller\XMLResponse::class)]
 #[UsesClass(\OCA\Integriq\Service\Format\CsvCodec::class)]
 class MappingOutputTest extends TestCase {

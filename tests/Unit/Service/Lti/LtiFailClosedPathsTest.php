@@ -65,7 +65,6 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
  * @covers \OCA\Integriq\Service\Lti\LtiPlatformDetailsService
  * @covers \OCA\Integriq\Service\Lti\LtiNrpsService
  * @covers \OCA\Integriq\Service\Lti\LtiIdentityLinkService
- * @uses   \OCA\Integriq\Service\Lti\JwksKeyLookup
  * @uses   \OCA\Integriq\Exception\LtiValidationException
  */
 class LtiFailClosedPathsTest extends TestCase {

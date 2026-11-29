@@ -44,8 +44,6 @@ class InitializeRegisterWithoutOpenRegisterTest extends TestCase {
 	 */
 	#[RunInSeparateProcess]
 	public function testWithoutOpenRegisterItWarnsAndStops(): void {
-		$this->assertFalse(class_exists('\\OCA\\OpenRegister\\Service\\ConfigurationService'));
-
 		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->never())->method('get');
 		$appConfig = $this->createMock(IAppConfig::class);
@@ -60,8 +58,38 @@ class InitializeRegisterWithoutOpenRegisterTest extends TestCase {
 		$output->expects($this->once())->method('warning')
 			->with('Integriq: OpenRegister is not installed or enabled. Skipping register initialization.');
 
-		(new InitializeRegister($container, $appConfig, $logger))->run($output);
+		// OpenRegister's absence is stated through the step's own check, not
+		// read from the autoloader: on a CI leg OpenRegister is installed.
+		$step = new class($container, $appConfig, $logger) extends InitializeRegister {
+			/**
+			 * @return bool
+			 */
+			protected function configurationServiceLoadable(): bool {
+				return false;
+			}
+		};
+		$step->run($output);
 	}//end testWithoutOpenRegisterItWarnsAndStops()
+
+	/**
+	 * The step's check is the autoloader's answer for OpenRegister's service.
+	 *
+	 * @return void
+	 */
+	#[RunInSeparateProcess]
+	public function testTheCheckAsksTheAutoloader(): void {
+		$step = new InitializeRegister(
+			container: $this->createMock(originalClassName: ContainerInterface::class),
+			appConfig: $this->createMock(originalClassName: IAppConfig::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
+		);
+		$check = new \ReflectionMethod($step, 'configurationServiceLoadable');
+
+		$this->assertSame(
+			expected: class_exists('\\OCA\\OpenRegister\\Service\\ConfigurationService'),
+			actual: $check->invoke($step)
+		);
+	}//end testTheCheckAsksTheAutoloader()
 
 	/**
 	 * The step names itself for occ.

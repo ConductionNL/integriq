@@ -145,7 +145,7 @@ class InitializeRegister implements IRepairStep, InitializeRegisterInterface {
 	 * @return bool
 	 */
 	private function isOpenRegisterAvailable(IOutput $output): bool {
-		if (class_exists('\\OCA\\OpenRegister\\Service\\ConfigurationService') === true) {
+		if ($this->configurationServiceLoadable() === true) {
 			return true;
 		}
 
@@ -156,6 +156,21 @@ class InitializeRegister implements IRepairStep, InitializeRegisterInterface {
 		return false;
 
 	}//end isOpenRegisterAvailable()
+
+	/**
+	 * Whether OpenRegister's ConfigurationService class can be loaded.
+	 *
+	 * Its own method so a test can run the without-OpenRegister path on a
+	 * server where OpenRegister is installed, which is every CI leg.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/repair-and-app-boot/spec.md
+	 */
+	protected function configurationServiceLoadable(): bool {
+		return class_exists('\\OCA\\OpenRegister\\Service\\ConfigurationService');
+
+	}//end configurationServiceLoadable()
 
 	/**
 	 * Read and decode the register descriptor into the run.
