@@ -155,24 +155,56 @@ final class FlowTokenConditionTranslator {
 
 		$translated = [];
 		foreach ($logic as $operator => $operand) {
-			if ($operator !== 'var') {
-				$translated[$operator] = $this->translate(logic: $operand, feed: $feed);
-				continue;
+			$translated[$operator] = $this->translate(logic: $operand, feed: $feed);
+			if ($operator === 'var') {
+				$translated[$operator] = $this->translatedVar(operand: $operand, feed: $feed);
 			}
-
-			if (is_array($operand) === false) {
-				$translated[$operator] = ($this->rewrite(path: (string)$operand, feed: $feed)['path'] ?? (string)$operand);
-				continue;
-			}
-
-			$rewritten    = $operand;
-			$rewritten[0] = ($this->rewrite(path: (string)($operand[0] ?? ''), feed: $feed)['path'] ?? (string)($operand[0] ?? ''));
-			$translated[$operator] = $rewritten;
-		}//end foreach
+		}
 
 		return $translated;
 
 	}//end translate()
+
+	/**
+	 * One `var` operand, its path rewritten onto the engine's item.
+	 *
+	 * @param mixed       $operand The operand: a path, or `[path, default]`.
+	 * @param string|null $feed    The feed.
+	 *
+	 * @return mixed The operand in the same form, path rewritten.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 */
+	private function translatedVar(mixed $operand, ?string $feed): mixed {
+		$path   = $this->pathOf(operand: $operand);
+		$engine = ($this->rewrite(path: $path, feed: $feed)['path'] ?? $path);
+		if (is_array($operand) === false) {
+			return $engine;
+		}
+
+		$operand[0] = $engine;
+
+		return $operand;
+
+	}//end translatedVar()
+
+	/**
+	 * The path a `var` operand names.
+	 *
+	 * @param mixed $operand The operand: a path, or `[path, default]`.
+	 *
+	 * @return string The path.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 */
+	private function pathOf(mixed $operand): string {
+		if (is_array($operand) === true) {
+			return (string)($operand[0] ?? '');
+		}
+
+		return (string)$operand;
+
+	}//end pathOf()
 
 	/**
 	 * Walk a condition, collecting what cannot be translated.
@@ -200,12 +232,7 @@ final class FlowTokenConditionTranslator {
 				continue;
 			}
 
-			$path = $operand;
-			if (is_array($path) === true) {
-				$path = ($path[0] ?? '');
-			}
-
-			$problem = ($this->rewrite(path: (string)$path, feed: $feed)['problem'] ?? null);
+			$problem = ($this->rewrite(path: $this->pathOf(operand: $operand), feed: $feed)['problem'] ?? null);
 			if ($problem !== null) {
 				$found[] = $problem;
 			}

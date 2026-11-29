@@ -108,8 +108,20 @@ class FlowTokenConditionTranslatorTest extends TestCase {
 		$translated = $this->translator->translate(logic: $condition, feed: 'call');
 
 		foreach ([404 => true, 200 => false] as $status => $expected) {
-			$token = ['syncOutputAmended' => ['statusCode' => $status, 'body' => []], 'syncInputAmended' => [], 'requestOriginal' => [], 'requestAmended' => []];
-			$item = ['json' => ['response' => ['status' => $status, 'body' => []]], 'binary' => [], 'itemIndex' => 0, 'itemCount' => 1, 'context' => [], 'subject' => null];
+			$token = [
+				'syncOutputAmended' => ['statusCode' => $status, 'body' => []],
+				'syncInputAmended' => [],
+				'requestOriginal' => [],
+				'requestAmended' => [],
+			];
+			$item = [
+				'json' => ['response' => ['status' => $status, 'body' => []]],
+				'binary' => [],
+				'itemIndex' => 0,
+				'itemCount' => 1,
+				'context' => [],
+				'subject' => null,
+			];
 
 			$this->assertSame(expected: $expected, actual: (bool)JsonLogic::apply($condition, $token), message: 'runner, status ' . $status);
 			$this->assertSame(expected: $expected, actual: (bool)JsonLogic::apply($translated, $item), message: 'engine, status ' . $status);
