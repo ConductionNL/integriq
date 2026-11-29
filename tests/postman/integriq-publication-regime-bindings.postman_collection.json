@@ -1,0 +1,590 @@
+{
+  "info": {
+    "_postman_id": "integriq-publication-regime-bindings-2026-11-29",
+    "name": "Integriq — publication regime bindings (publication-regime-mappings-from-decidiq 4.1)",
+    "description": "publication-regime-mappings-from-decidiq task 4.1, as reworded by the 29 Nov 2026 decision: a Newman walk of the admin-only binding tables. An administrator creates a category binding and a body-identifier binding over the OpenRegister objects API and reads them back; a second ACTIVE identifier binding for one body is refused by IdentifierBindingGuardListener (code organisation_identifier_body_taken, status 409 in `errors`; OpenRegister answers the refused save with HTTP 422) and an inactive one is allowed; a non-admin can neither create, list nor read a binding. The in-process lookup decidiq makes (MappingExecutionRequestedEvent, slugs publication-category and organisation-identifier) has no HTTP surface and stays covered by PHPUnit. Every run uses a fresh body and schema name and removes what it created.\n\nSPDX-FileCopyrightText: 2026 Conduction B.V.\nSPDX-License-Identifier: EUPL-1.2\n\nCookies are off on every request: Newman keeps Nextcloud's session cookie from the admin's calls, and Nextcloud prefers that session over the member's basic auth, so without this the non-admin checks would run as admin.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "{{admin_user}}",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "{{admin_password}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "orBase",
+      "value": "{{base_url}}/index.php/apps/openregister/api/objects/integriq"
+    },
+    {
+      "key": "memberUser",
+      "value": "newman-publication-member"
+    },
+    {
+      "key": "memberPassword",
+      "value": "Newman-Publication-Member-2026!"
+    }
+  ],
+  "item": [
+    {
+      "name": "POST OCS user — non-admin member fixture",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/ocs/v1.php/cloud/users",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "userid",
+              "value": "{{memberUser}}"
+            },
+            {
+              "key": "password",
+              "value": "{{memberPassword}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('runBody', 'newman-raad-' + Date.now());",
+              "pm.collectionVariables.set('runSchema', 'newman-besluit-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('user created (or already there)', () => pm.expect(pm.response.code).to.eql(200));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "POST category binding — admin binds an object type to a category",
+      "request": {
+        "method": "POST",
+        "url": "{{orBase}}/publication_category_binding",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n \"objectSchema\": \"{{runSchema}}\",\n \"category\": \"c_newman_besluit\",\n \"label\": \"Besluit (Newman)\",\n \"callableBy\": [\n  \"decidiq\"\n ],\n \"isActive\": true\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 created', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('the binding is stored as sent', () => { pm.expect(b.category).to.eql('c_newman_besluit'); pm.expect(b.objectSchema).to.eql(pm.collectionVariables.get('runSchema')); pm.expect(b.isActive).to.eql(true); pm.expect(b.callableBy).to.eql(['decidiq']); });",
+              "pm.collectionVariables.set('categoryBindingId', b.id);"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "GET category binding — admin reads it back",
+      "request": {
+        "method": "GET",
+        "url": "{{orBase}}/publication_category_binding/{{categoryBindingId}}",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('same category and label', () => { const b = pm.response.json(); pm.expect(b.category).to.eql('c_newman_besluit'); pm.expect(b.label).to.eql('Besluit (Newman)'); });"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "POST identifier binding — admin binds a body to its TOOI identifier",
+      "request": {
+        "method": "POST",
+        "url": "{{orBase}}/organisation_identifier_binding",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n \"body\": \"{{runBody}}\",\n \"identifier\": \"gm9999\",\n \"label\": \"Gemeenteraad (Newman)\",\n \"callableBy\": [\n  \"decidiq\"\n ],\n \"isActive\": true\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 created', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('the binding is stored as sent', () => { pm.expect(b.body).to.eql(pm.collectionVariables.get('runBody')); pm.expect(b.identifier).to.eql('gm9999'); pm.expect(b.isActive).to.eql(true); });",
+              "pm.collectionVariables.set('identifierBindingId', b.id);"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "POST identifier binding — a second ACTIVE binding for the same body is refused",
+      "request": {
+        "method": "POST",
+        "url": "{{orBase}}/organisation_identifier_binding",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n \"body\": \"{{runBody}}\",\n \"identifier\": \"gm9998\",\n \"label\": \"Second (Newman)\",\n \"isActive\": true\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// OpenRegister answers every save-hook refusal with 422 (ObjectsController maps HookStoppedException to 422);",
+              "// the guard's own status 409 and code travel in `errors`.",
+              "pm.test('refused (422 from OpenRegister)', () => pm.response.to.have.status(422));",
+              "const e = pm.response.json().errors || {};",
+              "pm.test('the refusal is the body-taken guard, status 409, naming the first binding', () => { pm.expect(e.code).to.eql('organisation_identifier_body_taken'); pm.expect(e.status).to.eql(409); pm.expect(e.existing).to.eql(pm.collectionVariables.get('identifierBindingId')); });"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "GET identifier bindings — still one active binding for the body",
+      "request": {
+        "method": "GET",
+        "url": "{{orBase}}/organisation_identifier_binding?_limit=500",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const rows = (pm.response.json().results || []).filter(r => r.body === pm.collectionVariables.get('runBody') && r.isActive !== false);",
+              "pm.test('exactly one active row, the first one', () => { pm.expect(rows.length).to.eql(1); pm.expect(rows[0].id).to.eql(pm.collectionVariables.get('identifierBindingId')); });"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "POST identifier binding — an INACTIVE second binding for the same body is allowed",
+      "request": {
+        "method": "POST",
+        "url": "{{orBase}}/organisation_identifier_binding",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n \"body\": \"{{runBody}}\",\n \"identifier\": \"gm9997\",\n \"label\": \"Inactive (Newman)\",\n \"isActive\": false\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 created', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('inactiveBindingId', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "POST category binding — a non-admin is refused",
+      "request": {
+        "method": "POST",
+        "url": "{{orBase}}/publication_category_binding",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n \"objectSchema\": \"{{runSchema}}\",\n \"category\": \"c_member\",\n \"isActive\": true\n}"
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{memberUser}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{memberPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "POST identifier binding — a non-admin is refused",
+      "request": {
+        "method": "POST",
+        "url": "{{orBase}}/organisation_identifier_binding",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n \"body\": \"{{runBody}}-member\",\n \"identifier\": \"gm0001\",\n \"isActive\": true\n}"
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{memberUser}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{memberPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "GET identifier bindings — a non-admin sees none",
+      "request": {
+        "method": "GET",
+        "url": "{{orBase}}/organisation_identifier_binding?_limit=500",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{memberUser}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{memberPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('no binding is listed to a non-admin', () => pm.expect((pm.response.json().results || []).length).to.eql(0));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "GET identifier binding — a non-admin cannot read one by id",
+      "request": {
+        "method": "GET",
+        "url": "{{orBase}}/organisation_identifier_binding/{{identifierBindingId}}",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{memberUser}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{memberPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('not readable (403 or 404)', () => pm.expect([403, 404]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "DELETE inactive identifier binding — cleanup",
+      "request": {
+        "method": "DELETE",
+        "url": "{{orBase}}/organisation_identifier_binding/{{inactiveBindingId}}",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "DELETE identifier binding — cleanup",
+      "request": {
+        "method": "DELETE",
+        "url": "{{orBase}}/organisation_identifier_binding/{{identifierBindingId}}",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "DELETE category binding — cleanup",
+      "request": {
+        "method": "DELETE",
+        "url": "{{orBase}}/publication_category_binding/{{categoryBindingId}}",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "DELETE OCS user — cleanup",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/ocs/v1.php/cloud/users/{{memberUser}}",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    }
+  ]
+}
