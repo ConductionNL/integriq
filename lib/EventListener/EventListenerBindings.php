@@ -325,7 +325,7 @@ final class EventListenerBindings {
 		// which is the path the Authentication settings screen writes through.
 		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: IdpRegistrationGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: IdpRegistrationGuardListener::class);
-		// open-formulieren-submits-into-its-case: an Open Formulieren form mapping is
+		// Open-formulieren-submits-into-its-case: an Open Formulieren form mapping is
 		// checked against its destination schema before it may be active.
 		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: OpenFormulierenMappingGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: OpenFormulierenMappingGuardListener::class);

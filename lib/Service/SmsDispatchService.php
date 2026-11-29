@@ -471,7 +471,7 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	 * @param string $status The reported normalised status ({@see DeliveryResult::STATUSES}).
 	 * @param string|null $detail An optional reason/detail message.
 	 * @param array{slug: string, provider: string}|null $source The source the callback came through, when
-	 *                                                            known: only a message that source sent is updated.
+	 *                                                           known: only a message that source sent is updated.
 	 *
 	 * @return ObjectEntity|null The updated message, or null when the providerMessageId is unknown.
 	 *
@@ -675,7 +675,8 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	/**
 	 * Find an `sms_message` by its provider-assigned message id.
 	 *
-	 * @param string $providerMessageId The provider message id.
+	 * @param string     $providerMessageId The provider message id.
+	 * @param array|null $source            The source the callback came through, if known: of several matches, the one sent through it.
 	 *
 	 * @return ObjectEntity|null The matching message, or null when none exists.
 	 */
