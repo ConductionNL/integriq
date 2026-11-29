@@ -78,6 +78,8 @@ class ExchangeTargetDispatcher {
 		'lvs-results' => ['import'],
 		'oso' => ['import'],
 		'migration-import' => ['import'],
+		// The school's classes and their members, for learniq's ClassRosterSync (integriq#3888).
+		'class-roster' => ['import'],
 	];
 
 	/**

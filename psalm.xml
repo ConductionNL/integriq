@@ -284,15 +284,6 @@
         <NullableReturnStatement errorLevel="suppress"/>
         <InvalidOperand errorLevel="suppress"/>
         <UndefinedVariable errorLevel="suppress"/>
-        <!-- FlowNodeListener implements IEventListener<RegisterFlowNodesEvent>. Psalm cannot
-             see that the OpenRegister event extends OCP\EventDispatcher\Event (the class is
-             runtime-only, see the referencedClass entries above), so it reports the template
-             param as invalid. Scoped to the one listener rather than suppressed globally. -->
-        <InvalidTemplateParam>
-            <errorLevel type="suppress">
-                <file name="lib/Flow/FlowNodeListener.php"/>
-            </errorLevel>
-        </InvalidTemplateParam>
     </issueHandlers>
     <extraFiles>
         <directory name="vendor/nextcloud/ocp" />
@@ -309,5 +300,13 @@
              in reach, so psalm reads the real definitions and the resolution
              branch in MappingsController is type-checked for real. -->
         <directory name="vendor/conduction/hydra-gates/hydra-gates/contracts" />
+        <!-- The OpenRegister and DBAL types integriq calls since the kernel
+             contracts (ObjectFindOptions, ObjectSaveOptions, SavePolicy, ...)
+             and the flow, file and form seams. PHPUnit already loads these
+             stubs (tests/stubs, copied from openregister); psalm reads the
+             same definitions instead of reporting every call as an
+             UndefinedClass. -->
+        <directory name="tests/stubs/OCA/OpenRegister" />
+        <directory name="tests/stubs/Doctrine" />
     </extraFiles>
 </psalm>
