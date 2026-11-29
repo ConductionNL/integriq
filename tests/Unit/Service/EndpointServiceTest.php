@@ -1203,8 +1203,8 @@ class EndpointServiceTest extends TestCase {
 			path: 'motions/obj-1/votes'
 		);
 
-		$this->assertSame(404, $response->getStatus());
-		$this->assertSame(['error' => 'not found', 'message' => 'the object with id obj-1 does not exist'], $response->getData());
+		$this->assertSame(expected: 404, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'not found', 'message' => 'the object with id obj-1 does not exist'], actual: $response->getData());
 	}//end testASubResourceOfAnObjectFailingTheFixedFiltersAnswersNotFound()
 
 	/**
@@ -1223,8 +1223,8 @@ class EndpointServiceTest extends TestCase {
 			path: 'motions/obj-1/votes'
 		);
 
-		$this->assertSame(200, $response->getStatus());
-		$this->assertSame(['count' => 0, 'results' => []], $response->getData());
+		$this->assertSame(expected: 200, actual: $response->getStatus());
+		$this->assertSame(expected: ['count' => 0, 'results' => []], actual: $response->getData());
 	}//end testASubResourceOfAnAdmittedObjectIsRead()
 	/**
 	 * Run processRules() over the given rules with a custom-rule service.

@@ -2408,6 +2408,101 @@ class EndpointService implements EndpointServiceInterface {
 	}//end rewriteExternalReferences()
 
 	/**
+	 * Whether an endpoint's fixed filters refuse an object: false when the
+	 * endpoint declares none.
+	 *
+	 * @param array $object       The serialized object.
+	 * @param array $fixedFilters The endpoint's fixed filters.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-declarative-id-fetch-guard-for-single-object-get-req-ep-010
+	 */
+	private function fixedFiltersRefuse(array $object, array $fixedFilters): bool {
+		return $fixedFilters !== [] && (new EndpointIdFetchGuard())->admits(object: $object, fixedFilters: $fixedFilters) === false;
+	}//end fixedFiltersRefuse()
+
+	/**
+	 * Fetch a sub-resource of an object: `{id}/{property}` or `{id}/{property}/{subId}`.
+	 *
+	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper for the object type.
+	 * @param array $pathParams The parameters in the path; `id` is not the last.
+	 * @param int $status The HTTP status to return.
+	 * @param array $fixedFilters The endpoint's fixed filters: a main object that fails them is not found.
+	 *
+	 * @return Entity|array The sub-object(s), or the not-found answer.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoints-fixed-filters-narrow-its-collection-and-no-path-skips-them-req-ep-012
+	 */
+	private function getSubResource(
+		ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper,
+		array $pathParams,
+		int &$status,
+		array $fixedFilters,
+	): Entity|array {
+		end($pathParams);
+
+		// Set the array pointer to the location of the id, so we can fetch the parameters further down the line in order.
+		while (prev($pathParams) !== $pathParams['id']) {
+		}
+
+		$property = next($pathParams);
+
+		if (next($pathParams) !== false) {
+			$id = pos($pathParams);
+		}
+
+		$mainObject = $mapper->find($pathParams['id']);
+
+		// REQ-EP-012: a sub-resource path reads through its main object,
+		// so a main object the endpoint's fixed filters refuse gets the
+		// same 404 as on the single-object path; no path skips them.
+		if ($this->fixedFiltersRefuse(object: $mainObject->jsonSerialize(), fixedFilters: $fixedFilters) === true) {
+			$status = 404;
+			return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
+		}
+
+		$main = $mainObject->getObject();
+
+		if (isset($main[$property]) === false) {
+			return $this->replaceInternalReferences(mapper: $mapper, object: $mapper->find($pathParams['id']));
+		}
+
+		$ids = $main[$property];
+
+		if (empty($ids) === true) {
+			$returnArray = [
+				'count' => 0,
+				'results' => [],
+			];
+
+			return $returnArray;
+		}
+
+		if (isset($id) === true && in_array(needle: $id, haystack: $ids) === true) {
+			$object = $mapper->find($id);
+
+			return $this->replaceInternalReferences(mapper: $mapper, object: $object);
+		} elseif (isset($id) === true) {
+			$status = 404;
+			return ['error' => 'not found', 'message' => "the subobject with id $id does not exist"];
+		}
+
+		$results = $mapper->findAll(['ids' => $ids]);
+		foreach ($results as $key => $result) {
+			$results[$key] = $this->replaceInternalReferences(mapper: $mapper, object: $result);
+		}
+
+		$returnArray = [
+			'count' => count($results),
+			'results' => $results,
+		];
+
+		return $returnArray;
+	}//end getSubResource()
+
+	/**
 	 * Fetch objects for the endpoint.
 	 *
 	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper for the object type.
@@ -2446,7 +2541,7 @@ class EndpointService implements EndpointServiceInterface {
 			// id with none, so /motions/{id} answered an amendment. An object
 			// that fails the endpoint's declared fixed filters gets the SAME 404
 			// as a missing one, so the answer says nothing about what it is.
-			if ($fixedFilters !== [] && (new EndpointIdFetchGuard())->admits(object: $serializedObject, fixedFilters: $fixedFilters) === false) {
+			if ($this->fixedFiltersRefuse(object: $serializedObject, fixedFilters: $fixedFilters) === true) {
 				$status = 404;
 				return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
 			}
@@ -2459,63 +2554,7 @@ class EndpointService implements EndpointServiceInterface {
 
 			return $result;
 		} elseif (isset($pathParams['id']) === true) {
-			// Set the array pointer to the location of the id, so we can fetch the parameters further down the line in order.
-			while (prev($pathParams) !== $pathParams['id']) {
-			}
-
-			$property = next($pathParams);
-
-			if (next($pathParams) !== false) {
-				$id = pos($pathParams);
-			}
-
-			$mainObject = $mapper->find($pathParams['id']);
-
-			// REQ-EP-012: a sub-resource path reads through its main object,
-			// so a main object the endpoint's fixed filters refuse gets the
-			// same 404 as on the single-object path; no path skips them.
-			if ($fixedFilters !== [] && (new EndpointIdFetchGuard())->admits(object: $mainObject->jsonSerialize(), fixedFilters: $fixedFilters) === false) {
-				$status = 404;
-				return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
-			}
-
-			$main = $mainObject->getObject();
-
-			if (isset($main[$property]) === false) {
-				return $this->replaceInternalReferences(mapper: $mapper, object: $mapper->find($pathParams['id']));
-			}
-
-			$ids = $main[$property];
-
-			if (empty($ids) === true) {
-				$returnArray = [
-					'count' => 0,
-					'results' => [],
-				];
-
-				return $returnArray;
-			}
-
-			if (isset($id) === true && in_array(needle: $id, haystack: $ids) === true) {
-				$object = $mapper->find($id);
-
-				return $this->replaceInternalReferences(mapper: $mapper, object: $object);
-			} elseif (isset($id) === true) {
-				$status = 404;
-				return ['error' => 'not found', 'message' => "the subobject with id $id does not exist"];
-			}
-
-			$results = $mapper->findAll(['ids' => $ids]);
-			foreach ($results as $key => $result) {
-				$results[$key] = $this->replaceInternalReferences(mapper: $mapper, object: $result);
-			}
-
-			$returnArray = [
-				'count' => count($results),
-				'results' => $results,
-			];
-
-			return $returnArray;
+			return $this->getSubResource(mapper: $mapper, pathParams: $pathParams, status: $status, fixedFilters: $fixedFilters);
 		}//end if
 
 		// REQ-EP-012: the endpoint's fixed filters narrow the collection too,

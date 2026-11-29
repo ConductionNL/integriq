@@ -399,16 +399,16 @@ class EndpointsControllerTest extends TestCase {
 	 */
 	public function testASwitchedOffEndpointsPreflightAnswersLikeAnUnknownPath(): void {
 		$controller = $this->controllerFor(
-			['method' => 'GET', 'enabled' => false, 'cors' => self::ORI_CORS],
-			['HTTP_ORIGIN' => 'https://partner.example.org'],
-			'OPTIONS'
+			endpointData: ['method' => 'GET', 'enabled' => false, 'cors' => self::ORI_CORS],
+			server: ['HTTP_ORIGIN' => 'https://partner.example.org'],
+			method: 'OPTIONS'
 		);
 
-		$switchedOff = $this->rawHeaders($controller->preflightedCors('ori-parity/v1/motions'));
-		$unknown = $this->rawHeaders($controller->preflightedCors('no/such/path'));
+		$switchedOff = $this->rawHeaders(response: $controller->preflightedCors(_path: 'ori-parity/v1/motions'));
+		$unknown = $this->rawHeaders(response: $controller->preflightedCors(_path: 'no/such/path'));
 
-		$this->assertSame($unknown, $switchedOff);
-		$this->assertSame('https://partner.example.org', $switchedOff['Access-Control-Allow-Origin']);
+		$this->assertSame(expected: $unknown, actual: $switchedOff);
+		$this->assertSame(expected: 'https://partner.example.org', actual: $switchedOff['Access-Control-Allow-Origin']);
 
 	}//end testASwitchedOffEndpointsPreflightAnswersLikeAnUnknownPath()
 
