@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-29-admin-settings-tabs/specs/admin-settings/spec.md
  * (REQ-AST-001 the admin settings page is one tabbed shell).
  *
  * What an administrator does here: open integriq's admin settings on its

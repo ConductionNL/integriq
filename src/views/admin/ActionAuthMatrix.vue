@@ -130,7 +130,7 @@ import {
  * Nextcloud admins always pass ActionAuthService::requireAction().
  *
  * @spec openspec/specs/action-authorization/spec.md#requirement-the-matrix-is-editable-by-an-administrator-and-only-by-one
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2-live
+ * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/tasks.md#task-2-live
  */
 export default {
 	name: 'ActionAuthMatrix',
@@ -159,7 +159,7 @@ export default {
 		 * The cell label, translated once per render instead of once per cell
 		 * (each interpolating t() call sanitises its result; 1,836 cells).
 		 *
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2-live
+		 * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/tasks.md#task-2-live
 		 */
 		cellLabelTemplate() {
 			return this.t('integriq', 'Allow group {group} to perform {action}')
@@ -215,7 +215,7 @@ export default {
 		 * @param {string} group Nextcloud group id identifying the column.
 		 * @return {string} 'Allow group <group> to perform <action>', translated.
 		 *
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2-live
+		 * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/tasks.md#task-2-live
 		 */
 		cellLabel(action, group) {
 			return this.cellLabelTemplate

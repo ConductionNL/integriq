@@ -7,8 +7,11 @@
  * (endpoint call, job run, event delivery, manual synchronization run) and
  * threaded alongside the existing FlowToken (never merged into it — see
  * design.md Decision 1). Buffers one ordered Step per pipeline stage; never
- * performs redaction itself (design.md Decision 3 — callers redact via
- * SensitiveFieldRegistry::redactArray() before calling addStep()) and never
+ * performs name-based redaction itself (design.md Decision 3: callers redact
+ * via SensitiveFieldRegistry::redactArray() before calling addStep()), with one
+ * exception the caller cannot do: a value a value source declared secret is
+ * withheld by VALUE (withholdValue(), expression-value-sources REQ-EVS-004),
+ * because it can sit under any key, and never
  * persists itself (ExecutionTraceService::persist() owns the OpenRegister
  * write, REQ-004).
  *
@@ -163,6 +166,32 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 	private const MAX_RETAINED_STEPS = 500;
 
 	/**
+	 * Values a value source declared secret, withheld from every snapshot by
+	 * value (expression-value-sources REQ-EVS-004). Longest first, so a longer
+	 * secret is replaced before a shorter one it contains.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $withheldValues = [];
+
+	/**
+	 * Below this length a withheld value is replaced only where it is the whole
+	 * value: replacing every "1" inside every string would erase the trace.
+	 *
+	 * @var int
+	 */
+	private const MIN_SUBSTRING_LENGTH = 4;
+
+	/**
+	 * Written in place of a withheld value: the same marker as
+	 * SensitiveFieldRegistry::PLACEHOLDER, so a trace reads one redaction
+	 * marker whichever path redacted.
+	 *
+	 * @var string
+	 */
+	public const WITHHELD_MARKER = '***REDACTED***';
+
+	/**
 	 * Constructor. Mints a fresh UUIDv4 traceId unless one is supplied
 	 * (replay/rehydration passes the original traceId to continue an
 	 * existing trace — design.md Decision 2's approval-resume continuation).
@@ -213,7 +242,8 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 	 *
 	 * `$input`/`$output` MUST already be redacted by the caller via
 	 * `SensitiveFieldRegistry::redactArray()` (design.md Decision 3) — this
-	 * method never redacts, and never re-derives redaction from raw data.
+	 * method never redacts by name. It does withhold, by value and BEFORE the
+	 * step is buffered, every value handed to withholdValue().
 	 *
 	 * `$startedAtMicrotime`/`$finishedAtMicrotime` (as returned by
 	 * `microtime(true)`) let the caller report the step's own wall-clock
@@ -234,6 +264,7 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-ordered-per-execution-step-timeline-req-002
+	 * @spec openspec/specs/expression-value-sources/spec.md#requirement-a-resolved-external-value-is-redacted-before-it-is-buffered-req-evs-004
 	 */
 	public function addStep(
 		string $type,
@@ -267,14 +298,104 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 			'durationMs' => (int)round(($end - $start) * 1000),
 			'startedAt' => (new DateTime('@' . ((int)$start)))->format(DateTime::ATOM),
 			'startedAtUs' => (int)round($start * 1000000),
-			'input' => $input,
-			'output' => $output,
+			'input' => $this->withhold(value: $input),
+			'output' => $this->withhold(value: $output),
 		];
 		if ($spanId !== null) {
 			$this->steps[(count($this->steps) - 1)]['spanId'] = $spanId;
 		}
 
 	}//end addStep()
+
+	/**
+	 * Withhold a resolved secret from every snapshot this trace buffers.
+	 *
+	 * Called by the value-source registry the moment it resolves a reference
+	 * its source declares secret, so the value is known to the recorder before
+	 * any step can carry it. Steps already buffered are scrubbed too: the
+	 * buffer never holds the value, whichever came first.
+	 *
+	 * @param mixed $value The resolved value; arrays are withheld leaf by leaf.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#requirement-a-resolved-external-value-is-redacted-before-it-is-buffered-req-evs-004
+	 */
+	public function withholdValue(mixed $value): void {
+		$known = count($this->withheldValues);
+		$this->collectWithheld(value: $value);
+		if (count($this->withheldValues) === $known) {
+			return;
+		}
+
+		usort($this->withheldValues, static fn (string $a, string $b): int => (strlen($b) <=> strlen($a)));
+		$this->steps = $this->withhold(value: $this->steps);
+	}//end withholdValue()
+
+	/**
+	 * Add every scalar leaf of a resolved value to the withheld list.
+	 *
+	 * @param mixed $value The resolved value.
+	 *
+	 * @return void
+	 */
+	private function collectWithheld(mixed $value): void {
+		if (is_array($value) === true) {
+			array_walk_recursive($value, function (mixed $leaf): void {
+				$this->collectWithheld(value: $leaf);
+			});
+			return;
+		}
+
+		if (is_scalar($value) === false || is_bool($value) === true) {
+			return;
+		}
+
+		$text = (string)$value;
+		if ($text === '' || in_array($text, $this->withheldValues, true) === true) {
+			return;
+		}
+
+		$this->withheldValues[] = $text;
+	}//end collectWithheld()
+
+	/**
+	 * A copy of a snapshot with every withheld value replaced by the placeholder.
+	 *
+	 * @param mixed $value The snapshot or one of its leaves.
+	 *
+	 * @return mixed The scrubbed copy.
+	 */
+	private function withhold(mixed $value): mixed {
+		if ($this->withheldValues === []) {
+			return $value;
+		}
+
+		if (is_array($value) === true) {
+			return array_map(fn (mixed $leaf): mixed => $this->withhold(value: $leaf), $value);
+		}
+
+		if (is_scalar($value) === false || is_bool($value) === true) {
+			return $value;
+		}
+
+		$text = (string)$value;
+		if (in_array($text, $this->withheldValues, true) === true) {
+			return self::WITHHELD_MARKER;
+		}
+
+		if (is_string($value) === false) {
+			return $value;
+		}
+
+		foreach ($this->withheldValues as $secret) {
+			if (strlen($secret) >= self::MIN_SUBSTRING_LENGTH) {
+				$text = str_replace($secret, self::WITHHELD_MARKER, $text);
+			}
+		}
+
+		return $text;
+	}//end withhold()
 
 	/**
 	 * Get the minted traceId.

@@ -148,6 +148,15 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 */
 	private function registerSteps(ZgwRegistrationRun $run, array $mapped, array $handover, array $files): void {
 		$settings = $run->settings;
+		// The Zaken API refuses a role without its roltype, so before a case is
+		// created the roltype is known: a target that cannot name it is refused
+		// without leaving a case behind.
+		$role    = ZgwInitiator::role(applicant: (array)($handover['applicant'] ?? []));
+		$roltype = '';
+		if ($role !== null && $run->done(step: 'rol') === null) {
+			$roltype = $this->lookup->initiatorRoltype(settings: $settings);
+		}
+
 		if ($run->done(step: 'zaak') === null) {
 			$run->record(
 				step: $this->lookup->existingCase(settings: $settings, handover: $handover)
@@ -156,10 +165,10 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 		}
 
 		$zaak = (array)$run->done(step: 'zaak');
-		$role = self::initiator(applicant: (array)($handover['applicant'] ?? []), zaak: (string)($zaak['url'] ?? ''));
-		if ($role !== null && $run->done(step: 'rol') === null) {
+		// A roltype was read only when the role is still to be done.
+		if ($roltype !== '') {
 			if ($this->lookup->needsInitiator(settings: $settings, zaak: $zaak) === true) {
-				$role += array_filter(['roltype' => $settings['initiatorRoltype']]);
+				$role = ['zaak' => (string)($zaak['url'] ?? '')] + $role + ['roltype' => $roltype];
 				$this->post(source: $settings['zaken'], call: ['address' => '/rollen', 'json' => $role]);
 			}
 
@@ -190,6 +199,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 			'bronorganisatie' => (string)($zgw['bronorganisatie'] ?? ''),
 			'verantwoordelijkeOrganisatie' => (string)($zgw['verantwoordelijkeOrganisatie'] ?? ($zgw['bronorganisatie'] ?? '')),
 			'initiatorRoltype' => (string)($zgw['initiatorRoltype'] ?? ''),
+			'catalogi' => (string)($target['sources']['catalogi'] ?? ''),
 			'zaakeigenschappen' => (array)($zgw['zaakeigenschappen'] ?? []),
 			'documenten' => (string)($target['sources']['documenten'] ?? ''),
 			'informatieobjecttypePdf' => (string)($zgw['informatieobjecttypePdf'] ?? ($zgw['informatieobjecttype'] ?? '')),
@@ -392,37 +402,6 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 
 		return ['step' => 'zaak', 'url' => $url, 'reference' => (string)($created['identificatie'] ?? '')];
 	}//end createCase()
-
-	/**
-	 * The initiator role for the applicant: a BSN as natuurlijk_persoon, a KvK
-	 * number as niet_natuurlijk_persoon; null without an applicant.
-	 *
-	 * @param array<string,mixed> $applicant The hand-over's applicant: `kind` and `value`.
-	 * @param string              $zaak      The case url.
-	 *
-	 * @return array<string,mixed>|null
-	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
-	 */
-	private static function initiator(array $applicant, string $zaak): ?array {
-		$value = trim((string)($applicant['value'] ?? ''));
-		$kinds = [
-			'bsn' => ['natuurlijk_persoon', ['inpBsn' => $value]],
-			'kvk' => ['niet_natuurlijk_persoon', ['kvkNummer' => $value]],
-		];
-		$kind = ($kinds[(string)($applicant['kind'] ?? '')] ?? null);
-		if ($value === '' || $kind === null) {
-			return null;
-		}
-
-		return [
-			'zaak' => $zaak,
-			'betrokkeneType' => $kind[0],
-			'omschrijvingGeneriek' => 'initiator',
-			'roltoelichting' => 'Indiener',
-			'betrokkeneIdentificatie' => $kind[1],
-		];
-	}//end initiator()
 
 	/**
 	 * Add the target's zaakeigenschappen not added yet, each as its own step.

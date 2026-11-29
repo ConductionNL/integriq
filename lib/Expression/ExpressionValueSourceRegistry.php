@@ -27,7 +27,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+ * @spec openspec/specs/expression-value-sources/spec.md
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Psr\Log\LoggerInterface;
 /**
  * The prefix-to-source lookup, and the one resolve entry point.
  *
- * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+ * @spec openspec/specs/expression-value-sources/spec.md
  */
 class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInterface {
 
@@ -49,6 +49,16 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 * @var string
 	 */
 	public const SEPARATOR = ':';
+
+	/**
+	 * The evaluation-context key under which a traced caller passes how its
+	 * recorder withholds a value, `callable(mixed): void`, normally
+	 * `$trace->withholdValue(...)` of an ExecutionTraceContext. A callable
+	 * rather than the trace type keeps the registry free of the recorder.
+	 *
+	 * @var string
+	 */
+	public const WITHHOLD_CONTEXT_KEY = 'withholdSecret';
 
 	/**
 	 * The registered sources, keyed by prefix.
@@ -85,7 +95,7 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 *
 	 * @return bool True when it was registered, false when a source already held the prefix.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function register(ExpressionValueSourceInterface $source): bool {
 		$prefix = trim($source->prefix());
@@ -114,7 +124,7 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 *
 	 * @return ExpressionValueSourceInterface|null The source.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function sourceFor(string $prefix): ?ExpressionValueSourceInterface {
 		return ($this->sources[trim($prefix)] ?? null);
@@ -125,7 +135,7 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 *
 	 * @return array<int, array<string, mixed>> The descriptions.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function describeAll(): array {
 		$described = [];
@@ -146,13 +156,16 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 * implementation that guessed the other way.
 	 *
 	 * @param string               $reference The `prefix:key` reference.
-	 * @param array<string, mixed> $context   The evaluation context.
+	 * @param array<string, mixed> $context   The evaluation context. A traced caller puts its
+	 *                                        recorder's withhold callable under `withholdSecret`; a
+	 *                                        value the source declares secret is handed to it before
+	 *                                        this method returns (REQ-EVS-004).
 	 *
 	 * @return mixed The value.
 	 *
 	 * @throws ExpressionValueRefused When the prefix or the key may not be resolved.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function resolve(string $reference, array $context = []): mixed {
 		if (str_contains($reference, self::SEPARATOR) === false) {
@@ -188,7 +201,16 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 			);
 		}
 
-		return $source->resolve(key: $key, context: $context);
+		$value = $source->resolve(key: $key, context: $context);
+
+		// The trace learns the value BEFORE the caller gets it, so no step can
+		// buffer it first (REQ-EVS-004, execution-trace REQ-003).
+		$withhold = ($context[self::WITHHOLD_CONTEXT_KEY] ?? null);
+		if (is_callable($withhold) === true && $source->isSecret(key: $key) === true) {
+			$withhold($value);
+		}
+
+		return $value;
 	}//end resolve()
 
 	/**
@@ -204,7 +226,7 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 *
 	 * @return bool True when it must be redacted.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function isSecret(string $reference): bool {
 		if (str_contains($reference, self::SEPARATOR) === false) {
@@ -226,7 +248,7 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 *
 	 * @return array<string, int> Prefix to how many were refused.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function collisions(): array {
 		return $this->collisions;
