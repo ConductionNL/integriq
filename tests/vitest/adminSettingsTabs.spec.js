@@ -58,7 +58,7 @@ vi.mock('@/views/admin/OtelSettings.vue', () => sectionStub('OtelSettings'))
 vi.mock('@/views/admin/PersonalDataFieldsSettings.vue', () => sectionStub('PersonalDataFieldsSettings'))
 vi.mock('@/views/admin/RetentionSettings.vue', () => sectionStub('RetentionSettings'))
 vi.mock('@/views/admin/WebhookConnectionsSettings.vue', () => sectionStub('WebhookConnectionsSettings'))
-vi.mock('@/views/admin/WooStarterSetSettings.vue', () => sectionStub('WooStarterSetSettings'))
+vi.mock('@/views/admin/InformationCategoryStarterSetSettings.vue', () => sectionStub('InformationCategoryStarterSetSettings'))
 
 const { default: AdminSettings } = await import('@/views/admin/AdminSettings.vue')
 

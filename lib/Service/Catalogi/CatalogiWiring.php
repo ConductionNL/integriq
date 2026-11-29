@@ -62,8 +62,8 @@ class CatalogiWiring {
 			)
 		);
 		$context->registerService(
-			WooStarterSet::class,
-			static fn (ContainerInterface $c): WooStarterSet => new WooStarterSet(
+			InformationCategoryStarterSet::class,
+			static fn (ContainerInterface $c): InformationCategoryStarterSet => new InformationCategoryStarterSet(
 				bindingReader: self::access(container: $c)->binding(...),
 				typesReader: self::access(container: $c)->types(...),
 				creator: self::access(container: $c)->createType(...),

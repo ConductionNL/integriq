@@ -1,14 +1,14 @@
 <?php
 
 /**
- * One request DsoClient sends to DSO-LV.
+ * One outbound request a client builds before it dispatches.
  *
- * Kept beside `DsoClient` so its dispatch takes one request instead of the
+ * A client (DsoClient today) builds it so its dispatch takes one request instead of the
  * transport choice, the authentication block, the URL, the options and the
  * method one by one.
  *
  * @category Service
- * @package  OCA\Integriq\Service\Dso
+ * @package  OCA\Integriq\Service\Call
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -24,14 +24,14 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\Dso;
+namespace OCA\Integriq\Service\Call;
 
 /**
- * A DSO-LV request: where it goes, how it travels and what it carries.
+ * An outbound request: where it goes, how it travels and what it carries.
  *
  * @spec openspec/specs/mtls-client-certificate-transport/spec.md#scenario-dsoclient-routes-through-the-mtls-transport-when-configured
  */
-final class DsoTransportRequest {
+final class TransportRequest {
 
 	/**
 	 * The request headers.

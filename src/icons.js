@@ -100,6 +100,7 @@ import MapMarkerRadiusOutline from 'vue-material-design-icons/MapMarkerRadiusOut
 import MedicalBag from 'vue-material-design-icons/MedicalBag.vue'
 import MessageTextOutline from 'vue-material-design-icons/MessageTextOutline.vue'
 import MonitorAccount from 'vue-material-design-icons/MonitorAccount.vue'
+import OfficeBuildingOutline from 'vue-material-design-icons/OfficeBuildingOutline.vue'
 import Package from 'vue-material-design-icons/Package.vue'
 import PackageVariantClosed from 'vue-material-design-icons/PackageVariantClosed.vue'
 import PauseCircleOutline from 'vue-material-design-icons/PauseCircleOutline.vue'
@@ -130,6 +131,7 @@ import SwapHorizontal from 'vue-material-design-icons/SwapHorizontal.vue'
 import Sync from 'vue-material-design-icons/Sync.vue'
 import SyncCircle from 'vue-material-design-icons/SyncCircle.vue'
 import TableArrowRight from 'vue-material-design-icons/TableArrowRight.vue'
+import TagOutline from 'vue-material-design-icons/TagOutline.vue'
 import TextBoxOutline from 'vue-material-design-icons/TextBoxOutline.vue'
 import Timeline from 'vue-material-design-icons/Timeline.vue'
 import ToggleSwitchOffOutline from 'vue-material-design-icons/ToggleSwitchOffOutline.vue'
@@ -233,6 +235,7 @@ export default {
 	MedicalBag,
 	MessageTextOutline,
 	MonitorAccount,
+	OfficeBuildingOutline,
 	Package,
 	PackageVariantClosed,
 	PauseCircleOutline,
@@ -263,6 +266,7 @@ export default {
 	Sync,
 	SyncCircle,
 	TableArrowRight,
+	TagOutline,
 	TextBoxOutline,
 	Timeline,
 	ToggleSwitchOffOutline,

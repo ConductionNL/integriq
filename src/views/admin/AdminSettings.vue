@@ -52,7 +52,7 @@ import OtelSettings from './OtelSettings.vue'
 import PersonalDataFieldsSettings from './PersonalDataFieldsSettings.vue'
 import RetentionSettings from './RetentionSettings.vue'
 import WebhookConnectionsSettings from './WebhookConnectionsSettings.vue'
-import WooStarterSetSettings from './WooStarterSetSettings.vue'
+import InformationCategoryStarterSetSettings from './InformationCategoryStarterSetSettings.vue'
 import { adminSettingsTabs } from './adminSettingsTabs.js'
 
 /**
@@ -105,7 +105,7 @@ export default {
 		PersonalDataFieldsSettings,
 		RetentionSettings,
 		WebhookConnectionsSettings,
-		WooStarterSetSettings,
+		InformationCategoryStarterSetSettings,
 	},
 
 	data() {

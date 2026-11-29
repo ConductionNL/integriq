@@ -28,7 +28,7 @@ use OCA\Integriq\Service\Catalogi\CatalogiOpenRegisterAccess;
 use OCA\Integriq\Service\Catalogi\CatalogiTokenService;
 use OCA\Integriq\Service\Catalogi\CatalogiWiring;
 use OCA\Integriq\Service\Catalogi\InformatieobjecttypeEndpointHandler;
-use OCA\Integriq\Service\Catalogi\WooStarterSet;
+use OCA\Integriq\Service\Catalogi\InformationCategoryStarterSet;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -46,7 +46,7 @@ use RuntimeException;
 #[UsesClass(CatalogiGate::class)]
 #[UsesClass(CatalogiTokenService::class)]
 #[UsesClass(InformatieobjecttypeEndpointHandler::class)]
-#[UsesClass(WooStarterSet::class)]
+#[UsesClass(InformationCategoryStarterSet::class)]
 class CatalogiOpenRegisterAccessTest extends TestCase {
 
 	/**
@@ -268,7 +268,7 @@ class CatalogiOpenRegisterAccessTest extends TestCase {
 			}
 		);
 		CatalogiWiring::register(context: $context);
-		self::assertSame([CatalogiGate::class, InformatieobjecttypeEndpointHandler::class, WooStarterSet::class], array_keys($factories));
+		self::assertSame([CatalogiGate::class, InformatieobjecttypeEndpointHandler::class, InformationCategoryStarterSet::class], array_keys($factories));
 
 		$this->objects['catalogi_binding'] = [['publishedUuid' => 'cat-1', 'typesRegister' => 'documents', 'typesSchema' => 'documentType']];
 		$this->objects['documentType'] = [['id' => 'own', 'category' => 'besluiten']];
@@ -292,7 +292,7 @@ class CatalogiOpenRegisterAccessTest extends TestCase {
 		$types = $container->get(InformatieobjecttypeEndpointHandler::class)->index(authorization: 'Bearer x', baseUrl: 'https://h/v1', query: []);
 		self::assertSame(['own'], array_column($types['body']['results'], 'uuid'), 'the handler reads through the access');
 
-		self::assertSame(['created' => 1, 'skipped' => 1], $container->get(WooStarterSet::class)->run()['body']);
+		self::assertSame(['created' => 1, 'skipped' => 1], $container->get(InformationCategoryStarterSet::class)->run()['body']);
 		self::assertSame('saveObject', end($this->calls)[0]);
 	}//end testEveryHandlerIsBuiltWithItsSeams()
 

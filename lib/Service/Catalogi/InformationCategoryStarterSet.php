@@ -33,7 +33,7 @@ namespace OCA\Integriq\Service\Catalogi;
  *
  * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
  */
-class WooStarterSet {
+class InformationCategoryStarterSet {
 
 	/**
 	 * Resolves the binding.

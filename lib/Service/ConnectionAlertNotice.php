@@ -1,13 +1,13 @@
 <?php
 
 /**
- * Integriq DsoAlertNotice.
+ * Integriq ConnectionAlertNotice.
  *
  * One connection alert as it is sent to every administrator: the reason, the
  * sanitised channel and the send time.
  *
  * @category Service
- * @package  OCA\Integriq\Service\Dso
+ * @package  OCA\Integriq\Service
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -23,14 +23,14 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\Dso;
+namespace OCA\Integriq\Service;
 
 /**
  * Value object for one connection alert (ADR-011).
  *
  * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
  */
-final class DsoAlertNotice {
+final class ConnectionAlertNotice {
 
 	/**
 	 * Constructor.
