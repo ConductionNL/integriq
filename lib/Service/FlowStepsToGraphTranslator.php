@@ -15,10 +15,11 @@
  * THE ID RULE, WHICH IS THE WHOLE MIGRATION
  * -----------------------------------------
  * A step's `order` is a stable identifier that `branch` steps reference BY
- * VALUE (`nextStepOrder`/`defaultNextStepOrder`). It therefore becomes the
- * node id verbatim — node "40" is step order 40 — so every branch target
- * stays valid without renumbering, and a human comparing the two shapes can
- * line them up by eye.
+ * VALUE (`nextStepOrder`/`defaultNextStepOrder`). It therefore names the
+ * node: step order 40 becomes node "step-40", so every branch target stays
+ * valid without renumbering, and a human comparing the two shapes can line
+ * them up by eye. The prefix is not decoration: a bare "40" becomes the
+ * integer key 40 in OpenRegister's node map and the engine refuses it.
  *
  * REFUSALS, NOT APPROXIMATIONS
  * ----------------------------
@@ -95,6 +96,13 @@ class FlowStepsToGraphTranslator {
 	 * @var string
 	 */
 	private const END_ID = 'end';
+
+	/**
+	 * The id of a branch switch's else exit.
+	 *
+	 * @var string
+	 */
+	private const DEFAULT_EXIT = 'default';
 
 	/**
 	 * Constructor.
@@ -182,12 +190,31 @@ class FlowStepsToGraphTranslator {
 	 */
 	private function nextIdAfter(array $orders, int $index): string {
 		if (isset($orders[($index + 1)]) === true) {
-			return (string)$orders[($index + 1)];
+			return $this->nodeIdFor(order: $orders[($index + 1)]);
 		}
 
 		return self::END_ID;
 
 	}//end nextIdAfter()
+
+	/**
+	 * The graph node id of the step with this order.
+	 *
+	 * Never the bare order: OpenRegister's engine keys its node map by id, and
+	 * PHP turns a numeric string key such as "10" into the integer 10, which
+	 * its string-typed graph helpers then refuse with a TypeError, so every
+	 * run of a migrated flow failed before its first step.
+	 *
+	 * @param int $order The step's `order`.
+	 *
+	 * @return string The node id, `step-<order>`.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 */
+	private function nodeIdFor(int $order): string {
+		return sprintf('step-%d', $order);
+
+	}//end nodeIdFor()
 
 	/**
 	 * Add one step's node and the edges into and out of it.
@@ -200,7 +227,7 @@ class FlowStepsToGraphTranslator {
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function addStep(FlowGraph $graph, array $step): void {
-		$id = (string)((int)$step['order']);
+		$id = $this->nodeIdFor(order: (int)$step['order']);
 		$graph->nodes[] = $this->nodeFor(step: $step, id: $id);
 
 		// The edge INTO this step from the sequential predecessor. A
@@ -213,6 +240,10 @@ class FlowStepsToGraphTranslator {
 
 		$graph->previousId = $id;
 		if ((string)($step['type'] ?? '') === 'branch') {
+			// The engine routes on the exits the switch declares, not on
+			// edge conditions, so the node carries them and each edge names
+			// its exit.
+			$graph->nodes[array_key_last($graph->nodes)]['exits'] = $this->branchExits(step: $step);
 			array_push($graph->edges, ...$this->branchEdges(step: $step, graph: $graph));
 
 			// The branch's outgoing edges are complete; nothing chains
@@ -490,7 +521,7 @@ class FlowStepsToGraphTranslator {
 	 * The graph node standing in for one step.
 	 *
 	 * @param array $step The step definition.
-	 * @param string $id The node id (the step's order, verbatim).
+	 * @param string $id The node id ({@see nodeIdFor()}).
 	 *
 	 * @return array<string, mixed> The node.
 	 *
@@ -534,8 +565,8 @@ class FlowStepsToGraphTranslator {
 			'synchronization' => $this->synchronizationConfig(step: $step),
 			'event' => $this->eventConfig(step: $step),
 			'approval' => $this->approvalConfig(step: $step),
-			// The branch case: the switch anchor carries no config — its
-			// routing lives on the conditioned edges.
+			// The branch case: the switch anchor carries no config; its
+			// routing lives on its declared exits.
 			default => [],
 		};
 
@@ -652,13 +683,46 @@ class FlowStepsToGraphTranslator {
 	}//end approvalQuestion()
 
 	/**
-	 * The conditioned edges leaving a branch step.
+	 * The exits a branch step's switch declares.
 	 *
-	 * Each `branches[]` entry becomes an edge carrying its JsonLogic
-	 * condition verbatim — the engine evaluates edge conditions with the
-	 * same JsonLogic the runner used. The default edge (no condition) goes
-	 * to `defaultNextStepOrder` when declared and otherwise to the next
-	 * sequential step, which is the runner's own fallthrough.
+	 * OpenRegister's engine routes a branching node on its declared `exits`,
+	 * tried in order, the first whose condition holds winning; the exit with
+	 * no condition is the else. A `condition` on an edge is not read, so
+	 * conditions carried there sent the token down every branch at once.
+	 * Each `branches[]` entry becomes `branch-<index>` carrying its JsonLogic
+	 * condition verbatim, and `default` is the else, which is the runner's
+	 * own first-match-then-fallthrough.
+	 *
+	 * @param array $step The branch step definition.
+	 *
+	 * @return array<int, array<string, mixed>> The exits, the else last.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 */
+	private function branchExits(array $step): array {
+		$exits = [];
+
+		foreach ((array)($step['branches'] ?? []) as $index => $branch) {
+			if ($this->isConditionedBranch(branch: $branch) === false) {
+				continue;
+			}
+
+			$exits[] = ['id' => $this->branchExitId(index: $index), 'condition' => $branch['condition']];
+		}
+
+		$exits[] = ['id' => self::DEFAULT_EXIT];
+
+		return $exits;
+
+	}//end branchExits()
+
+	/**
+	 * The edges leaving a branch step, one per exit.
+	 *
+	 * Each conditioned `branches[]` entry's edge names its exit with
+	 * `fromExit`. The default edge goes to `defaultNextStepOrder` when
+	 * declared and otherwise to the next sequential step, which is the
+	 * runner's own fallthrough.
 	 *
 	 * @param array     $step  The branch step definition.
 	 * @param FlowGraph $graph The graph so far, with the step's sequential successor.
@@ -668,7 +732,7 @@ class FlowStepsToGraphTranslator {
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function branchEdges(array $step, FlowGraph $graph): array {
-		$id = (string)((int)$step['order']);
+		$id = $this->nodeIdFor(order: (int)$step['order']);
 		$edges = [];
 
 		foreach ((array)($step['branches'] ?? []) as $index => $branch) {
@@ -676,29 +740,44 @@ class FlowStepsToGraphTranslator {
 				continue;
 			}
 
-			$target = (string)((int)$branch['nextStepOrder']);
+			$target = $this->nodeIdFor(order: (int)$branch['nextStepOrder']);
 			$edges[] = [
 				'id' => sprintf('%s-%s-%d', $id, $target, (int)$index),
 				'from' => $id,
+				'fromExit' => $this->branchExitId(index: $index),
 				'to' => $target,
-				'condition' => $branch['condition'],
 			];
 		}
 
 		$defaultTarget = $graph->nextId;
 		if (isset($step['defaultNextStepOrder']) === true) {
-			$defaultTarget = (string)((int)$step['defaultNextStepOrder']);
+			$defaultTarget = $this->nodeIdFor(order: (int)$step['defaultNextStepOrder']);
 		}
 
 		$edges[] = [
 			'id' => sprintf('%s-%s-default', $id, $defaultTarget),
 			'from' => $id,
+			'fromExit' => self::DEFAULT_EXIT,
 			'to' => $defaultTarget,
 		];
 
 		return $edges;
 
 	}//end branchEdges()
+
+	/**
+	 * The exit id of one `branches[]` entry.
+	 *
+	 * @param int|string $index The entry's position in `branches[]`.
+	 *
+	 * @return string The exit id.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 */
+	private function branchExitId(int|string $index): string {
+		return sprintf('branch-%d', (int)$index);
+
+	}//end branchExitId()
 
 	/**
 	 * Whether a `branches[]` entry is a condition with a target.
