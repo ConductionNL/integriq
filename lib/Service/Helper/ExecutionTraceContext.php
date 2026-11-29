@@ -33,7 +33,6 @@
 namespace OCA\Integriq\Service\Helper;
 
 use DateTime;
-use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -182,6 +181,15 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 	 * @var int
 	 */
 	private const MIN_SUBSTRING_LENGTH = 4;
+
+	/**
+	 * Written in place of a withheld value: the same marker as
+	 * SensitiveFieldRegistry::PLACEHOLDER, so a trace reads one redaction
+	 * marker whichever path redacted.
+	 *
+	 * @var string
+	 */
+	public const WITHHELD_MARKER = '***REDACTED***';
 
 	/**
 	 * Constructor. Mints a fresh UUIDv4 traceId unless one is supplied
@@ -373,7 +381,7 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 
 		$text = (string)$value;
 		if (in_array($text, $this->withheldValues, true) === true) {
-			return SensitiveFieldRegistry::PLACEHOLDER;
+			return self::WITHHELD_MARKER;
 		}
 
 		if (is_string($value) === false) {
@@ -382,7 +390,7 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 
 		foreach ($this->withheldValues as $secret) {
 			if (strlen($secret) >= self::MIN_SUBSTRING_LENGTH) {
-				$text = str_replace($secret, SensitiveFieldRegistry::PLACEHOLDER, $text);
+				$text = str_replace($secret, self::WITHHELD_MARKER, $text);
 			}
 		}
 

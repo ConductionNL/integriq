@@ -68,9 +68,9 @@ interface ExpressionValueSourceRegistryInterface {
 	 *
 	 * @param string               $reference The `prefix:key` reference.
 	 * @param array<string, mixed> $context   The evaluation context. A traced caller puts its
-	 *                                        ExecutionTraceContextInterface under `trace`; a value
-	 *                                        the source declares secret is then withheld from that
-	 *                                        trace before this method returns (REQ-EVS-004).
+	 *                                        recorder's withhold callable under `withholdSecret`; a
+	 *                                        value the source declares secret is handed to it before
+	 *                                        this method returns (REQ-EVS-004).
 	 *
 	 * @return mixed The value.
 	 *

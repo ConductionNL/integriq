@@ -53,7 +53,7 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 	 * @return ExpressionValueSourceRegistry The registry.
 	 */
 	private function registry(array $environment): ExpressionValueSourceRegistry {
-		$config = $this->createMock(IAppConfig::class);
+		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => ($this->config[$key] ?? $default)
 		);
@@ -64,13 +64,13 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 			}
 		);
 
-		$allowlist = new EnvironmentAllowlist(appConfig: $config, logger: $this->createMock(LoggerInterface::class));
+		$allowlist = new EnvironmentAllowlist(appConfig: $config, logger: $this->createMock(originalClassName: LoggerInterface::class));
 		$allowlist->add(key: 'SMTP_HOST', principal: 'beheerder');
 		$allowlist->add(key: 'SMTP_PASSWORD', principal: 'beheerder');
 
-		$registry = new ExpressionValueSourceRegistry(logger: $this->createMock(LoggerInterface::class));
+		$registry = new ExpressionValueSourceRegistry(logger: $this->createMock(originalClassName: LoggerInterface::class));
 		$registry->register(
-			new EnvironmentValueSource(
+			source: new EnvironmentValueSource(
 				allowlist: $allowlist,
 				environmentRead: static fn (string $key) => ($environment[$key] ?? false)
 			)
@@ -91,9 +91,9 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 
 		$value = $registry->resolve(
 			reference: 'env:SMTP_PASSWORD',
-			context: [ExpressionValueSourceRegistry::TRACE_CONTEXT_KEY => $trace]
+			context: [ExpressionValueSourceRegistry::WITHHOLD_CONTEXT_KEY => $trace->withholdValue(...)]
 		);
-		$this->assertSame('hunter2-s3cret', $value, 'the caller still gets the value it asked for');
+		$this->assertSame(expected: 'hunter2-s3cret', actual: $value, message: 'the caller still gets the value it asked for');
 
 		$trace->addStep(
 			type: 'rule',
@@ -105,10 +105,13 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 		);
 
 		$step = $trace->getSteps()[0];
-		$this->assertSame(SensitiveFieldRegistry::PLACEHOLDER, $step['input']['smtp']['login']);
-		$this->assertSame('connected with ' . SensitiveFieldRegistry::PLACEHOLDER . ' as user', $step['output']['log']);
-		$this->assertSame(3, $step['output']['n'], 'everything else is kept as it was');
-		$this->assertStringNotContainsString('hunter2-s3cret', json_encode($trace->getSteps()));
+		$this->assertSame(expected: SensitiveFieldRegistry::PLACEHOLDER, actual: $step['input']['smtp']['login']);
+		$this->assertSame(
+			expected: 'connected with ' . SensitiveFieldRegistry::PLACEHOLDER . ' as user',
+			actual: $step['output']['log']
+		);
+		$this->assertSame(expected: 3, actual: $step['output']['n'], message: 'everything else is kept as it was');
+		$this->assertStringNotContainsString(needle: 'hunter2-s3cret', haystack: json_encode($trace->getSteps()));
 	}//end testAnAllowlistedSecretNeverReachesATrace()
 
 	/**
@@ -122,9 +125,9 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 		$trace = new ExecutionTraceContext(entryPoint: 'job');
 		$trace->addStep(type: 'call', name: 'probe', timing: null, status: 'success', output: ['host' => 'mail.example.org']);
 
-		$registry->resolve(reference: 'env:SMTP_HOST', context: [ExpressionValueSourceRegistry::TRACE_CONTEXT_KEY => $trace]);
+		$registry->resolve(reference: 'env:SMTP_HOST', context: [ExpressionValueSourceRegistry::WITHHOLD_CONTEXT_KEY => $trace->withholdValue(...)]);
 
-		$this->assertSame(SensitiveFieldRegistry::PLACEHOLDER, $trace->getSteps()[0]['output']['host']);
+		$this->assertSame(expected: SensitiveFieldRegistry::PLACEHOLDER, actual: $trace->getSteps()[0]['output']['host']);
 	}//end testABufferedStepIsScrubbedWhenTheSecretIsResolvedLater()
 
 	/**
@@ -135,30 +138,55 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 	 */
 	public function testOnlyADeclaredSecretIsWithheld(): void {
 		$public = new class implements ExpressionValueSourceInterface {
+			/**
+			 * The prefix.
+			 *
+			 * @return string The prefix.
+			 */
 			public function prefix(): string {
 				return 'const';
 			}
 
+			/**
+			 * A value derived from the key.
+			 *
+			 * @param string               $key     The key.
+			 * @param array<string, mixed> $context The context.
+			 *
+			 * @return mixed The value.
+			 */
 			public function resolve(string $key, array $context = []): mixed {
 				return 'value-of-' . $key;
 			}
 
+			/**
+			 * The description.
+			 *
+			 * @return array{prefix: string, writable: bool, allowlisted: bool, description: string} The description.
+			 */
 			public function describe(): array {
 				return ['prefix' => 'const', 'writable' => false, 'allowlisted' => false, 'description' => 'test'];
 			}
 
+			/**
+			 * Nothing this source answers is a secret.
+			 *
+			 * @param string $key The key.
+			 *
+			 * @return bool Always false.
+			 */
 			public function isSecret(string $key): bool {
 				return false;
 			}
 		};
-		$registry = new ExpressionValueSourceRegistry(logger: $this->createMock(LoggerInterface::class));
-		$registry->register($public);
+		$registry = new ExpressionValueSourceRegistry(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$registry->register(source: $public);
 		$trace = new ExecutionTraceContext(entryPoint: 'event');
 
-		$registry->resolve(reference: 'const:A', context: [ExpressionValueSourceRegistry::TRACE_CONTEXT_KEY => $trace]);
+		$registry->resolve(reference: 'const:A', context: [ExpressionValueSourceRegistry::WITHHOLD_CONTEXT_KEY => $trace->withholdValue(...)]);
 		$trace->addStep(type: 'rule', name: 'r', timing: null, status: 'success', input: ['a' => 'value-of-A']);
 
-		$this->assertSame('value-of-A', $trace->getSteps()[0]['input']['a']);
+		$this->assertSame(expected: 'value-of-A', actual: $trace->getSteps()[0]['input']['a']);
 	}//end testOnlyADeclaredSecretIsWithheld()
 
 	/**
@@ -180,10 +208,11 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 		);
 
 		$input = $trace->getSteps()[0]['input'];
-		$this->assertSame(SensitiveFieldRegistry::PLACEHOLDER, $input['port']);
-		$this->assertSame(SensitiveFieldRegistry::PLACEHOLDER, $input['portText']);
-		$this->assertSame('took 250 ms', $input['note']);
-		$this->assertTrue($input['ok'], 'a boolean is never withheld: true is not a secret');
-		$this->assertNull($input['none']);
+		$this->assertSame(expected: SensitiveFieldRegistry::PLACEHOLDER, actual: $input['port']);
+		$this->assertSame(expected: SensitiveFieldRegistry::PLACEHOLDER, actual: $input['portText']);
+		$this->assertSame(expected: 'took 250 ms', actual: $input['note']);
+		$this->assertTrue(condition: $input['ok'], message: 'a boolean is never withheld: true is not a secret');
+		$this->assertNull(actual: $input['none']);
+		$this->assertSame(expected: SensitiveFieldRegistry::PLACEHOLDER, actual: ExecutionTraceContext::WITHHELD_MARKER);
 	}//end testAShortSecretIsWithheldOnlyAsAWholeValue()
 }//end class

@@ -34,7 +34,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Expression;
 
-use OCA\Integriq\Service\Helper\ExecutionTraceContextInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -52,12 +51,14 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	public const SEPARATOR = ':';
 
 	/**
-	 * The evaluation-context key under which a traced caller passes its
-	 * execution trace; a resolved secret is withheld from that trace.
+	 * The evaluation-context key under which a traced caller passes how its
+	 * recorder withholds a value, `callable(mixed): void` — normally
+	 * `$trace->withholdValue(...)` of an ExecutionTraceContext. A callable
+	 * rather than the trace type keeps the registry free of the recorder.
 	 *
 	 * @var string
 	 */
-	public const TRACE_CONTEXT_KEY = 'trace';
+	public const WITHHOLD_CONTEXT_KEY = 'withholdSecret';
 
 	/**
 	 * The registered sources, keyed by prefix.
@@ -156,9 +157,9 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 *
 	 * @param string               $reference The `prefix:key` reference.
 	 * @param array<string, mixed> $context   The evaluation context. A traced caller puts its
-	 *                                        ExecutionTraceContextInterface under `trace`; a value
-	 *                                        the source declares secret is then withheld from that
-	 *                                        trace before this method returns (REQ-EVS-004).
+	 *                                        recorder's withhold callable under `withholdSecret`; a
+	 *                                        value the source declares secret is handed to it before
+	 *                                        this method returns (REQ-EVS-004).
 	 *
 	 * @return mixed The value.
 	 *
@@ -204,9 +205,9 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 
 		// The trace learns the value BEFORE the caller gets it, so no step can
 		// buffer it first (REQ-EVS-004, execution-trace REQ-003).
-		$trace = ($context[self::TRACE_CONTEXT_KEY] ?? null);
-		if ($trace instanceof ExecutionTraceContextInterface && $source->isSecret(key: $key) === true) {
-			$trace->withholdValue(value: $value);
+		$withhold = ($context[self::WITHHOLD_CONTEXT_KEY] ?? null);
+		if (is_callable($withhold) === true && $source->isSecret(key: $key) === true) {
+			$withhold($value);
 		}
 
 		return $value;
