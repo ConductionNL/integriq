@@ -100,11 +100,13 @@
 							],
 							"properties": {
 								"name": {
+									"description": "The name a form uses to hand this input over.",
 									"type": "string",
 									"minLength": 1,
 									"title": "Name"
 								},
 								"type": {
+									"description": "The kind of value the input takes.",
 									"type": "string",
 									"enum": [
 										"string",
@@ -115,6 +117,7 @@
 									"title": "Type"
 								},
 								"required": {
+									"description": "When on, the fetch is not called without this input.",
 									"type": "boolean",
 									"default": false,
 									"title": "Required"
@@ -140,19 +143,23 @@
 							],
 							"properties": {
 								"name": {
+									"description": "The name a form reads this output by.",
 									"type": "string",
 									"minLength": 1,
 									"title": "Name"
 								},
 								"type": {
+									"description": "The kind of value the output holds.",
 									"type": "string",
 									"title": "Type"
 								},
 								"label": {
+									"description": "The label a form designer sees for this output.",
 									"type": "string",
 									"title": "Label"
 								},
 								"required": {
+									"description": "When on, an answer the mapping leaves this output out of is refused as a failed mapping.",
 									"type": "boolean",
 									"default": false,
 									"title": "Required"

@@ -434,24 +434,29 @@
             "description": "Where this destination sits: an ISO 3166-1 alpha-2 country, who said so (basis) and on what evidence. Without it the destination reads as unknown and blocks the EU only verdict.",
             "properties": {
               "country": {
+                "title": "Country",
                 "type": "string",
                 "pattern": "^[A-Z]{2}$",
                 "description": "ISO 3166-1 alpha-2 country code, upper case."
               },
               "basis": {
+                "title": "Recorded by whom",
                 "type": "string",
                 "enum": ["set-by-admin", "declared-by-app", "seeded"],
                 "description": "Who recorded the country. An administrator's value always wins over a declared one."
               },
               "evidence": {
+                "title": "Evidence",
                 "type": "string",
                 "description": "A URL or a short text, such as the processor agreement."
               },
               "recordedBy": {
+                "title": "Recorded by",
                 "type": "string",
                 "description": "The user id or app id that recorded the country."
               },
               "recordedAt": {
+                "title": "Recorded at",
                 "type": "string",
                 "format": "date-time",
                 "description": "When the country was recorded."
@@ -582,12 +587,18 @@
               "type": "object",
               "properties": {
                 "id": {
+                  "title": "Credential id",
+                  "description": "Stable id of this credential, used to revoke it.",
                   "type": "string"
                 },
                 "label": {
+                  "title": "Label",
+                  "description": "The name an administrator gave the credential.",
                   "type": "string"
                 },
                 "type": {
+                  "title": "Credential type",
+                  "description": "An API key, or a pinned client certificate.",
                   "type": "string",
                   "enum": [
                     "apiKey",
@@ -595,49 +606,68 @@
                   ]
                 },
                 "createdAt": {
+                  "title": "Created at",
+                  "description": "When the credential was created.",
                   "type": "string",
                   "format": "date-time"
                 },
                 "expiresAt": {
+                  "title": "Expires at",
+                  "description": "After this moment the credential no longer authenticates. Empty means it does not expire.",
                   "type": "string",
                   "nullable": true,
                   "format": "date-time"
                 },
                 "lastUsedAt": {
+                  "title": "Last used at",
+                  "description": "When the credential last authenticated a request.",
                   "type": "string",
                   "nullable": true,
                   "format": "date-time"
                 },
                 "keyPrefix": {
+                  "title": "Key prefix",
+                  "description": "The first characters of the API key, shown so the key can be recognised.",
                   "type": "string"
                 },
                 "keyHash": {
+                  "title": "Key hash",
+                  "description": "The hash of the API key; the key itself is never stored.",
                   "type": "string"
                 },
                 "fingerprint": {
+                  "title": "Certificate fingerprint",
                   "type": "string",
                   "description": "A client certificate pinned by the lowercase hex SHA-256 of its DER bytes."
                 },
                 "subject": {
+                  "title": "Certificate subject",
                   "type": "string",
                   "description": "The pinned certificate's subject, one line."
                 },
                 "oin": {
+                  "title": "OIN",
                   "type": "string",
                   "nullable": true,
                   "description": "The OIN from a PKIoverheid certificate's subject serialNumber."
                 },
                 "issuerCertificate": {
+                  "title": "Issuing CA certificate",
                   "type": "string",
                   "description": "The issuing CA certificate (public, PEM) that must have signed the presented certificate."
                 },
                 "issuerFingerprint": {
+                  "title": "Issuer fingerprint",
+                  "description": "The SHA-256 fingerprint of the issuing CA certificate.",
                   "type": "string"
                 },
                 "issuer": {
+                  "title": "Issuer",
+                  "description": "The issuing CA certificate's subject, one line.",
                   "type": "string"
                 },
                 "subjectPattern": {
+                  "title": "Subject pattern",
                   "type": "string",
                   "description": "Shell pattern the presented certificate's one-line subject must fit, with an issuer pin."
                 }
@@ -871,11 +901,13 @@
             "description": "The endpoint's response cache (gateway-response-cache-and-problem-errors REQ-RCPE-001). Only a source endpoint's answers to safe methods are cached; the authentication and rate limit rules run before a lookup. An upstream answer marked private or no-store is never cached, and a lower upstream max-age shortens the lifetime unless ignoreUpstreamMaxAge is set. The key holds the consumer unless sharedAcrossConsumers is set. An administrator clears it with POST /api/endpoints/{id}/cache/clear.",
             "properties": {
               "enabled": {
+                "description": "Keep answers of this endpoint for a while and serve them again without calling the source.",
                 "type": "boolean",
                 "default": false,
                 "title": "Cache answers"
               },
               "ttlSeconds": {
+                "description": "How long a cached answer is served, in seconds.",
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 86400,
@@ -883,6 +915,7 @@
                 "title": "Lifetime (seconds)"
               },
               "methods": {
+                "description": "The HTTP methods whose answers are cached.",
                 "type": "array",
                 "items": {
                   "type": "string",
@@ -898,6 +931,7 @@
                 "title": "Cached methods"
               },
               "statusCodes": {
+                "description": "Only answers with one of these status codes are cached.",
                 "type": "array",
                 "items": {
                   "type": "integer"
@@ -908,6 +942,7 @@
                 "title": "Cached status codes"
               },
               "varyHeaders": {
+                "description": "Request headers whose value gives a separate cached answer.",
                 "type": "array",
                 "items": {
                   "type": "string"
@@ -916,11 +951,13 @@
                 "title": "Headers that vary the answer"
               },
               "sharedAcrossConsumers": {
+                "description": "When on, every consumer gets the same cached answer; when off, each consumer has its own.",
                 "type": "boolean",
                 "default": false,
                 "title": "Same answer for every consumer"
               },
               "ignoreUpstreamMaxAge": {
+                "description": "Use the lifetime set here even when the source's answer says it may be kept shorter.",
                 "type": "boolean",
                 "default": false,
                 "title": "Ignore the upstream max-age"
