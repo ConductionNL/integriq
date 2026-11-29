@@ -110,6 +110,8 @@ class ProductChannelsController extends Controller {
 	 *                      401 for a credential that does not authenticate, 404 for an unknown product.
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-the-product-publishes-an-asyncapi-document-of-its-channels-req-aapi-004
+	 *
+	 * @no-admin-idor-exempt a public product's AsyncAPI document is public by REQ-AAPI-004; a private product is refused in the body unless the caller's consumer is subscribed (refuseWithoutSubscription).
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]

@@ -72,6 +72,8 @@ class RegistrationTargetController extends Controller {
 	 * @SuppressWarnings(PHPMD.StaticAccess) RegistrationService::allowedApps is the one pure rule for who may use a target.
 	 *
 	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+	 *
+	 * @no-admin-idor-exempt a form designer (not an admin) picks a target; only enabled targets the named app may use are listed, and only their slug, title and kind.
 	 */
 	#[NoAdminRequired]
 	public function index(string $app = ''): JSONResponse {
