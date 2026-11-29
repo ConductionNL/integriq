@@ -26,8 +26,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Publication;
 
-use OCA\Integriq\Service\Object\EngineObjectReader;
-
 /**
  * The active binding rows, and the one row a request matches.
  *

@@ -6,7 +6,7 @@
  * Every object of one register schema, read page by page as the system.
  *
  * @category Service
- * @package  OCA\Integriq\Service\Object
+ * @package  OCA\Integriq\Service\Publication
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -20,7 +20,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\Object;
+namespace OCA\Integriq\Service\Publication;
 
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -77,7 +77,8 @@ class EngineObjectReader {
 			}
 
 			$page++;
-		} while (count($found) === self::PAGE_SIZE && $page < self::MAX_PAGES);
+			$full = (count($found) === self::PAGE_SIZE);
+		} while ($full === true && $page < self::MAX_PAGES);
 
 		return $rows;
 

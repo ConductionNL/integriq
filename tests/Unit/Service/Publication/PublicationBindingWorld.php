@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\Publication;
 
-use OCA\Integriq\Service\Object\EngineObjectReader;
+use OCA\Integriq\Service\Publication\EngineObjectReader;
 use OCA\Integriq\Service\Publication\PublicationBindingTable;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;

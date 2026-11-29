@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Integriq OrganisationIdentifierBindingGuardListener.
+ * Integriq IdentifierBindingGuardListener.
  *
  * One active organisation identifier binding per governance body, refused on
  * OpenRegister's own save path (change publication-regime-mappings-from-decidiq).
@@ -23,7 +23,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\EventListener;
 
-use OCA\Integriq\Service\Object\SavedObjectSchema;
+use OCA\Integriq\Service\Publication\SavedObjectSchema;
 use OCA\Integriq\Service\Publication\PublicationBindingTable;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -39,7 +39,7 @@ use OCP\IL10N;
  *
  * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#requirement-a-governance-body-is-bound-to-its-national-organisation-identifier-req-woom-005
  */
-class OrganisationIdentifierBindingGuardListener implements IEventListener {
+class IdentifierBindingGuardListener implements IEventListener {
 
 	/**
 	 * Constructor.
@@ -84,8 +84,9 @@ class OrganisationIdentifierBindingGuardListener implements IEventListener {
 			return;
 		}
 
-		$event->setErrors(
-			[
+		$this->saved->refuse(
+			event: $event,
+			errors: 			[
 				'code' => 'organisation_identifier_body_taken',
 				'message' => $this->l10n->t(
 					'Body %1$s already has an active identifier binding (%2$s). Edit that binding, or deactivate it first.',
@@ -95,7 +96,6 @@ class OrganisationIdentifierBindingGuardListener implements IEventListener {
 				'existing' => (string)$existing['id'],
 			]
 		);
-		$event->stopPropagation();
 
 	}//end handle()
 }//end class

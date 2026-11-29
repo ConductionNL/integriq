@@ -38,7 +38,7 @@ require_once __DIR__ . '/../Service/Publication/PublicationBindingWorld.php';
  * @covers \OCA\Integriq\EventListener\PublicationBindingRequestListener
  * @covers \OCA\Integriq\EventListener\MappingExecutionRequestedListener
  * @uses   \OCA\Integriq\Service\Publication\PublicationBindingTable
- * @uses   \OCA\Integriq\Service\Object\EngineObjectReader
+ * @uses   \OCA\Integriq\Service\Publication\EngineObjectReader
  * @uses   \OCA\Integriq\Event\MappingExecutionRequestedEvent
  */
 class PublicationBindingRequestListenerTest extends TestCase {

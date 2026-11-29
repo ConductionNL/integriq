@@ -8,7 +8,7 @@
  * asks before it judges a row.
  *
  * @category Service
- * @package  OCA\Integriq\Service\Object
+ * @package  OCA\Integriq\Service\Publication
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -22,16 +22,10 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\Object;
+namespace OCA\Integriq\Service\Publication;
 
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Db\RegisterMapper;
-use OCA\OpenRegister\Db\SchemaMapper;
-use OCA\OpenRegister\Event\ObjectCreatingEvent;
-use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
-use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Reads the saved object off a save event and resolves its slugs.
@@ -43,14 +37,14 @@ class SavedObjectSchema {
 	/**
 	 * Constructor.
 	 *
-	 * @param RegisterMapper  $registerMapper Resolves a register id to its slug.
-	 * @param SchemaMapper    $schemaMapper   Resolves a schema id to its slug.
-	 * @param LoggerInterface $logger         Logger.
+	 * @param \OCA\OpenRegister\Db\RegisterMapper $registerMapper Resolves a register id to its slug.
+	 * @param \OCA\OpenRegister\Db\SchemaMapper   $schemaMapper   Resolves a schema id to its slug.
+	 * @param \Psr\Log\LoggerInterface             $logger         Logger.
 	 */
 	public function __construct(
-		private readonly RegisterMapper $registerMapper,
-		private readonly SchemaMapper $schemaMapper,
-		private readonly LoggerInterface $logger,
+		private readonly \OCA\OpenRegister\Db\RegisterMapper $registerMapper,
+		private readonly \OCA\OpenRegister\Db\SchemaMapper $schemaMapper,
+		private readonly \Psr\Log\LoggerInterface $logger,
 	) {
 
 	}//end __construct()
@@ -65,17 +59,37 @@ class SavedObjectSchema {
 	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#requirement-a-governance-body-is-bound-to-its-national-organisation-identifier-req-woom-005
 	 */
 	public function savedBy(Event $event): ?ObjectEntity {
-		if ($event instanceof ObjectCreatingEvent) {
+		if ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent) {
 			return $event->getObject();
 		}
 
-		if ($event instanceof ObjectUpdatingEvent) {
+		if ($event instanceof \OCA\OpenRegister\Event\ObjectUpdatingEvent) {
 			return $event->getNewObject();
 		}
 
 		return null;
 
 	}//end savedBy()
+
+	/**
+	 * Refuse the save the event carries, with the given errors.
+	 *
+	 * Does nothing for an event that is not a creating or updating event.
+	 *
+	 * @param Event               $event  The save event.
+	 * @param array<string,mixed> $errors The errors: code, message, status and any detail.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#requirement-a-governance-body-is-bound-to-its-national-organisation-identifier-req-woom-005
+	 */
+	public function refuse(Event $event, array $errors): void {
+		if ($event instanceof \OCA\OpenRegister\Event\ObjectCreatingEvent || $event instanceof \OCA\OpenRegister\Event\ObjectUpdatingEvent) {
+			$event->setErrors($errors);
+			$event->stopPropagation();
+		}
+
+	}//end refuse()
 
 	/**
 	 * Whether the object lives in the register and schema with these slugs.
@@ -95,7 +109,7 @@ class SavedObjectSchema {
 		try {
 			return $this->registerMapper->find($object->getRegister())->getSlug() === $register
 				&& $this->schemaMapper->find($object->getSchema())->getSlug() === $schema;
-		} catch (Throwable $failure) {
+		} catch (\Throwable $failure) {
 			$this->logger->debug('[integriq] could not resolve the saved object\'s register or schema: ' . $failure->getMessage());
 			return false;
 		}

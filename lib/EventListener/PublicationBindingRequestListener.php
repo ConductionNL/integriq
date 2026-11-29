@@ -115,14 +115,17 @@ class PublicationBindingRequestListener implements IEventListener {
 	 */
 	private function answer(MappingExecutionRequestedEvent $event, string $slug): void {
 		$input = $event->getInput();
+		$body = (string)($input['body'] ?? '');
+		$row = null;
+		$subject = sprintf('governance body "%s"', $body);
+		if ($slug === self::SLUG_IDENTIFIER) {
+			$row = $this->table->identifierFor(body: $body);
+		}
+
 		if ($slug === self::SLUG_CATEGORY) {
 			$schema = (string)($input['schema'] ?? '');
 			$row = $this->table->categoryFor(schema: $schema, object: (array)($input['object'] ?? []));
 			$subject = sprintf('object type "%s"', $schema);
-		} else {
-			$body = (string)($input['body'] ?? '');
-			$row = $this->table->identifierFor(body: $body);
-			$subject = sprintf('governance body "%s"', $body);
 		}
 
 		if ($row === null) {

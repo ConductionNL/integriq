@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
  * Which row a request matches, and how the rows are read.
  *
  * @covers \OCA\Integriq\Service\Publication\PublicationBindingTable
- * @covers \OCA\Integriq\Service\Object\EngineObjectReader
+ * @covers \OCA\Integriq\Service\Publication\EngineObjectReader
  */
 class PublicationBindingTableTest extends TestCase {
 	use PublicationBindingWorld;

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Tests for OrganisationIdentifierBindingGuardListener.
+ * Tests for IdentifierBindingGuardListener.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\EventListener
@@ -20,8 +20,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\EventListener;
 
-use OCA\Integriq\EventListener\OrganisationIdentifierBindingGuardListener;
-use OCA\Integriq\Service\Object\SavedObjectSchema;
+use OCA\Integriq\EventListener\IdentifierBindingGuardListener;
+use OCA\Integriq\Service\Publication\SavedObjectSchema;
 use OCA\Integriq\Service\Publication\PublicationBindingTable;
 use OCA\Integriq\Tests\Unit\Service\Publication\PublicationBindingWorld;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -39,12 +39,12 @@ require_once __DIR__ . '/../Service/Publication/PublicationBindingWorld.php';
 /**
  * One body, one active identifier (REQ-WOOM-005).
  *
- * @covers \OCA\Integriq\EventListener\OrganisationIdentifierBindingGuardListener
- * @covers \OCA\Integriq\Service\Object\SavedObjectSchema
+ * @covers \OCA\Integriq\EventListener\IdentifierBindingGuardListener
+ * @covers \OCA\Integriq\Service\Publication\SavedObjectSchema
  * @uses   \OCA\Integriq\Service\Publication\PublicationBindingTable
- * @uses   \OCA\Integriq\Service\Object\EngineObjectReader
+ * @uses   \OCA\Integriq\Service\Publication\EngineObjectReader
  */
-class OrganisationIdentifierBindingGuardListenerTest extends TestCase {
+class IdentifierBindingGuardListenerTest extends TestCase {
 	use PublicationBindingWorld;
 
 	/**
@@ -53,9 +53,9 @@ class OrganisationIdentifierBindingGuardListenerTest extends TestCase {
 	 * @param string $schemaSlug The saved object's schema slug.
 	 * @param bool   $resolvable Whether the register and schema resolve.
 	 *
-	 * @return OrganisationIdentifierBindingGuardListener
+	 * @return IdentifierBindingGuardListener
 	 */
-	private function guard(string $schemaSlug = 'organisation_identifier_binding', bool $resolvable = true): OrganisationIdentifierBindingGuardListener {
+	private function guard(string $schemaSlug = 'organisation_identifier_binding', bool $resolvable = true): IdentifierBindingGuardListener {
 		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
 		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
 		if ($resolvable === false) {
@@ -70,7 +70,7 @@ class OrganisationIdentifierBindingGuardListenerTest extends TestCase {
 			static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters)
 		);
 
-		return new OrganisationIdentifierBindingGuardListener(
+		return new IdentifierBindingGuardListener(
 			table: $this->table(),
 			saved: new SavedObjectSchema(registerMapper: $registerMapper, schemaMapper: $schemaMapper, logger: new NullLogger()),
 			l10n: $l10n,
