@@ -2805,13 +2805,15 @@ class CallServiceTest extends TestCase {
 		return [
 			'a refused connection' => [new \GuzzleHttp\Exception\ConnectException('cURL error 7: Failed to connect', $request)],
 			'a tunnel the proxy refused' => [
-				new class('cURL error 56: CONNECT tunnel failed, response 502', $request) extends \RuntimeException implements \Psr\Http\Client\NetworkExceptionInterface, \GuzzleHttp\Exception\GuzzleException {
+				new class('cURL error 56: CONNECT tunnel failed, response 502', $request)
+					extends \RuntimeException
+					implements \Psr\Http\Client\NetworkExceptionInterface, \GuzzleHttp\Exception\GuzzleException {
 					/**
 					 * @param string                                $message The failure.
 					 * @param \Psr\Http\Message\RequestInterface $request The request that failed.
 					 */
 					public function __construct(string $message, private readonly \Psr\Http\Message\RequestInterface $request) {
-						parent::__construct($message);
+						parent::__construct(message: $message);
 					}
 
 					/**
