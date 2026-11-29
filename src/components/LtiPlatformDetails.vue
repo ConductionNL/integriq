@@ -68,6 +68,7 @@ import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton } from '@nextcloud/vue'
+import { sectionObjectId } from '../sectionObjectId.js'
 
 export default {
 	name: 'LtiPlatformDetails',
@@ -98,16 +99,7 @@ export default {
 		 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
 		 */
 		objectId() {
-			const ctx = this.cnSectionContext
-			const value = ctx && ctx.value !== undefined ? ctx.value : ctx
-			const object = (value && value.object) || {}
-			return String(
-				(value && value.objectId)
-					|| object['@self']?.id
-					|| object.uuid
-					|| object.id
-					|| '',
-			)
+			return sectionObjectId(this.cnSectionContext)
 		},
 
 		/**

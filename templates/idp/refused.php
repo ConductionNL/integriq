@@ -22,6 +22,7 @@
 	<p><?php p($_['message']); ?></p>
 	<p><?php p($_['hint']); ?></p>
 	<p>
+		<?php // phpcs:ignore Squiz.NamingConventions.ValidVariableName.NotCamelCaps -- Nextcloud hands a template its parameters as $_. ?>
 		<a class="button primary" href="<?php p($_['actionUrl']); ?>" aria-label="<?php p($_['action']); ?>"><?php p($_['action']); ?></a>
 	</p>
 </div>
