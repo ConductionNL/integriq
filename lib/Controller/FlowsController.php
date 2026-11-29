@@ -30,13 +30,9 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
-use Exception;
-use OCA\Integriq\Exception\EngineFlowRefusedException;
-use OCA\Integriq\Exception\FlowRunException;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCP\AppFramework\Controller;
-use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -82,10 +78,10 @@ class FlowsController extends Controller {
 	 * `flow_run_log` trail, mirroring `JobsController::run()`'s response
 	 * shape.
 	 *
-	 * @param string $id The flow's OpenRegister id.
-	 *
 	 * The flow runs on OpenRegister's flow engine first; an id the engine does
 	 * not know falls back to the legacy integriq runner until that is retired.
+	 *
+	 * @param string $id The flow's OpenRegister id.
 	 *
 	 * @return JSONResponse The resulting flow_run, serialized.
 	 *
@@ -106,40 +102,8 @@ class FlowsController extends Controller {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_FORBIDDEN);
 		}
 
-		try {
-			$resultData = $this->engineFlowRunner->runManually(flowId: $id, context: ['triggerSource' => 'manual']);
-		} catch (EngineFlowRefusedException $e) {
-			return new JSONResponse(['error' => $e->getMessage()], $e->getHttpStatus());
-		} catch (DoesNotExistException $e) {
-			return new JSONResponse(['error' => $this->l->t('Flow not found')], Http::STATUS_NOT_FOUND);
-		} catch (Exception $e) {
-			// FlowRunException (a legacy flow-definition error, e.g. duplicate
-			// step order) maps to 422; any other unexpected failure maps to 500.
-			if ($e instanceof FlowRunException) {
-				return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
-			}
+		$answer = $this->engineFlowRunner->runManually(flowId: $id, context: ['triggerSource' => 'manual']);
 
-			return new JSONResponse(['error' => $this->l->t('Failed to run flow: %s', [$e->getMessage()])], Http::STATUS_INTERNAL_SERVER_ERROR);
-		}
-
-		return $this->runResponse(resultData: $resultData);
+		return new JSONResponse($answer['data'], $answer['status']);
 	}//end run()
-
-	/**
-	 * Answer a finished run: 500 when it ended failed, stopped or dead-lettered.
-	 *
-	 * @param array $resultData The serialised run.
-	 *
-	 * @return JSONResponse
-	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
-	 */
-	private function runResponse(array $resultData): JSONResponse {
-		$status = (string)($resultData['status'] ?? '');
-		if ($status === 'failed' || $status === 'stopped' || $status === 'dead_letter') {
-			return new JSONResponse($resultData, Http::STATUS_INTERNAL_SERVER_ERROR);
-		}
-
-		return new JSONResponse($resultData);
-	}//end runResponse()
 }//end class

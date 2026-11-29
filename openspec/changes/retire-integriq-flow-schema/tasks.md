@@ -39,7 +39,7 @@ arrival.
 ### 3. Retire the runner
 
 - [x] `FlowsController` reads through the openregister register rather than `integriq`
-  > 2026-11-30: `POST /api/flows/{id}/run` resolves the id through OpenRegister's `FlowService` (new `EngineFlowRunner`, referenced by name like `EngineSignalService`) and runs it inline as the manual trigger, so the engine's owner check and published-version rule apply; its refusals keep their status (403 not runnable by the caller, 409 unpublished or dead end, 422 unattributed). An id the engine does not know falls back to `FlowRunnerService` until the item below retires it. PHPUnit: `EngineFlowRunnerTest`, `FlowsControllerTest`.
+  > 2026-11-30: `POST /api/flows/{id}/run` resolves the id through OpenRegister's `FlowService` (new `EngineFlowRunner`, referenced by name like `EngineSignalService`) and runs it inline as the manual trigger, so the engine's owner check and published-version rule apply; its refusals keep their status (403 not runnable by the caller, 409 unpublished or dead end, 422 unattributed) and a run that ended failed, stopped or dead-lettered answers 500. An id the engine does not know falls back to `FlowRunnerService` inside the runner, until the item below retires it; the controller depends on the runner alone. PHPUnit: `EngineFlowRunnerTest`, `FlowsControllerTest`.
 - [ ] `FlowRunnerService` deleted; its callers moved to OpenRegister's `FlowRunService`
 - [ ] `RuleToFlowGenerator` emits `nodes`/`edges`; its `TYPE_FLOW` constant follows
 - [ ] `FlowRunnerService::SCHEMA_FLOW`, `SCHEMA_FLOW_RUN` and `SCHEMA_FLOW_RUN_LOG` removed with it

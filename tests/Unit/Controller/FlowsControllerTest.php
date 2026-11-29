@@ -22,11 +22,8 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\FlowsController;
-use OCA\Integriq\Exception\EngineFlowRefusedException;
-use OCA\Integriq\Exception\FlowRunException;
 use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\EngineFlowRunnerInterface;
-use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\OCS\OCSForbiddenException;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -88,82 +85,39 @@ class FlowsControllerTest extends TestCase {
 	}//end setUp()
 
 	/**
-	 * TC-17: a manual run returns 200 with the run's status when it completes,
+	 * TC-17: the Run action answers the run the engine runner reports, with its status,
 	 * and the run is started as the manual trigger.
 	 *
 	 * @return void
 	 */
-	public function testRunReturnsCompletedFlowRun(): void {
+	public function testRunAnswersTheRunnersStatusAndRun(): void {
 		$this->engineFlowRunner->expects($this->once())
 			->method('runManually')
 			->with('flow-1', ['triggerSource' => 'manual'])
-			->willReturn(['uuid' => 'run-1', 'status' => 'completed']);
+			->willReturn(['status' => 200, 'data' => ['uuid' => 'run-1', 'status' => 'completed']]);
 
 		$response = $this->controller->run(id: 'flow-1');
 
 		$this->assertSame(expected: 200, actual: $response->getStatus());
 		$this->assertSame(expected: 'completed', actual: $response->getData()['status']);
 
-	}//end testRunReturnsCompletedFlowRun()
+	}//end testRunAnswersTheRunnersStatusAndRun()
 
 	/**
-	 * A run ending `stopped`, `failed` or `dead_letter` is surfaced as a 500 —
-	 * the flow itself failed, distinct from a transport-level error.
+	 * A refusal answers the runner's status and reason.
 	 *
 	 * @return void
 	 */
-	public function testRunReturnsErrorStatusForAFailedFlowRun(): void {
-		$this->engineFlowRunner->method('runManually')->willReturnOnConsecutiveCalls(
-			['status' => 'stopped'],
-			['status' => 'failed'],
-			['status' => 'dead_letter']
-		);
-
-		$this->assertSame(expected: 500, actual: $this->controller->run(id: 'flow-1')->getStatus());
-		$this->assertSame(expected: 500, actual: $this->controller->run(id: 'flow-1')->getStatus());
-		$this->assertSame(expected: 500, actual: $this->controller->run(id: 'flow-1')->getStatus());
-
-	}//end testRunReturnsErrorStatusForAFailedFlowRun()
-
-	/**
-	 * A flow neither the engine nor integriq has returns 404.
-	 *
-	 * @return void
-	 */
-	public function testRunUnknownFlowReturns404(): void {
-		$this->engineFlowRunner->method('runManually')->willThrowException(new DoesNotExistException(msg: 'not found'));
-
-		$this->assertSame(expected: 404, actual: $this->controller->run(id: 'missing-flow')->getStatus());
-
-	}//end testRunUnknownFlowReturns404()
-
-	/**
-	 * A legacy flow whose definition cannot run returns 422.
-	 *
-	 * @return void
-	 */
-	public function testALegacyDefinitionErrorReturns422(): void {
-		$this->engineFlowRunner->method('runManually')->willThrowException(new FlowRunException(message: 'duplicate step order'));
-
-		$this->assertSame(expected: 422, actual: $this->controller->run(id: 'legacy-flow')->getStatus());
-
-	}//end testALegacyDefinitionErrorReturns422()
-
-	/**
-	 * An engine refusal answers its own status and reason.
-	 *
-	 * @return void
-	 */
-	public function testAnEngineRefusalAnswersItsStatus(): void {
+	public function testARefusalAnswersItsStatus(): void {
 		$this->engineFlowRunner->method('runManually')
-			->willThrowException(new EngineFlowRefusedException(message: 'This flow has no published version', httpStatus: 409));
+			->willReturn(['status' => 409, 'data' => ['error' => 'This flow has no published version']]);
 
 		$response = $this->controller->run(id: 'or-flow-1');
 
 		$this->assertSame(expected: 409, actual: $response->getStatus());
 		$this->assertSame(expected: 'This flow has no published version', actual: $response->getData()['error']);
 
-	}//end testAnEngineRefusalAnswersItsStatus()
+	}//end testARefusalAnswersItsStatus()
 
 	/**
 	 * A caller outside the `flow.run` action matrix is denied with 403 —
