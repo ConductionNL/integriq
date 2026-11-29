@@ -36,6 +36,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use OCA\Integriq\Exception\EngineFlowRefusedException;
+use OCA\Integriq\Exception\FlowRunException;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use Psr\Container\ContainerInterface;
@@ -84,12 +85,14 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param ContainerInterface $container App container OpenRegister's flow service is resolved from.
+	 * @param ContainerInterface         $container     App container OpenRegister's flow service is resolved from.
+	 * @param FlowRunnerServiceInterface $legacyRunner  Runs a legacy integriq `flow` object, until it is retired.
 	 *
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
+		private readonly FlowRunnerServiceInterface $legacyRunner,
 	) {
 
 	}//end __construct()
@@ -97,16 +100,45 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	/**
 	 * Run an OpenRegister flow as the signed-in user, inline, and answer the finished run.
 	 *
+	 * An id OpenRegister's engine does not know is run as a legacy integriq
+	 * `flow` object (transitional, until `FlowRunnerService` is retired).
+	 *
 	 * @param string $flowId  The OpenRegister flow uuid.
 	 * @param array  $context Run-level metadata handed to the engine (`context`).
 	 *
-	 * @return array|null The serialised run, or null when OpenRegister has no such flow.
+	 * @return array The serialised run.
+	 *
+	 * @throws EngineFlowRefusedException When the engine refuses the run.
+	 * @throws DoesNotExistException When neither the engine nor integriq has the flow.
+	 * @throws FlowRunException When a legacy flow's definition cannot run.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 */
+	public function runManually(string $flowId, array $context = []): array {
+		$engineRun = $this->runOnEngine(flowId: $flowId, context: $context);
+		if ($engineRun !== null) {
+			return $engineRun;
+		}
+
+		$flow = $this->legacyRunner->findFlow(id: $flowId);
+
+		return (array)$this->legacyRunner->run(flow: $flow, triggerSource: self::TRIGGER_MANUAL)->jsonSerialize();
+
+	}//end runManually()
+
+	/**
+	 * Run the flow on OpenRegister's engine, inline, as the manual trigger.
+	 *
+	 * @param string $flowId  The OpenRegister flow uuid.
+	 * @param array  $context Run-level metadata handed to the engine.
+	 *
+	 * @return array|null The serialised run, or null when OpenRegister has no such flow (or no engine).
 	 *
 	 * @throws EngineFlowRefusedException When the engine refuses the run.
 	 *
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
-	public function runManually(string $flowId, array $context = []): ?array {
+	private function runOnEngine(string $flowId, array $context): ?array {
 		$flows = $this->flowService();
 		if ($flows === null || trim($flowId) === '') {
 			return null;
@@ -128,7 +160,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 
 		return (array)$run->jsonSerialize();
 
-	}//end runManually()
+	}//end runOnEngine()
 
 	/**
 	 * OpenRegister's flow service, or null where this OpenRegister has none.
