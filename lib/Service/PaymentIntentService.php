@@ -523,6 +523,8 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 * @return ObjectEntity The resolved source.
 	 *
 	 * @throws PaymentProviderException When no matching/active payment source is configured.
+	 *
+	 * @spec openspec/changes/payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
 	 */
 	private function resolveSource(?string $sourceSlug): ObjectEntity {
 		$filters = [
@@ -547,6 +549,22 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 		);
 		$results = ($matches['results'] ?? $matches);
 
+		// A source seeded or imported with its slug in OpenRegister's metadata
+		// only (`@self.slug`, as the demo data ships `payment-sandbox`) has no
+		// `slug` property, so the filter above misses it and every caller that
+		// names it got "no active payment source". Fall back to the metadata
+		// slug, as ConnectionStore::findSourceBySlug() does.
+		if (empty($results) === true && $sourceSlug !== null && $sourceSlug !== '') {
+			unset($filters['slug']);
+			$filters['@self'] = ['slug' => $sourceSlug];
+			$matches = $this->objectService->findAll(
+				config: ['filters' => $filters, 'limit' => 1],
+				_rbac: false,
+				_multitenancy: false
+			);
+			$results = ($matches['results'] ?? $matches);
+		}
+
 		if (empty($results) === true) {
 			$selector = ', isEnabled=true';
 			if ($sourceSlug !== null && $sourceSlug !== '') {
@@ -554,7 +572,7 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 			}
 
 			throw new PaymentSourceMissingException(
-				message: $this->l->t('No active payment source is configured') . ' (register "openconnector", '
+				message: $this->l->t('No active payment source is configured') . ' (register "' . self::REGISTER . '", '
 					. 'schema "source", type "payment"' . $selector . '). '
 					. 'Configure one before using the payment connector.'
 			);
