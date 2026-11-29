@@ -79,7 +79,7 @@ class SynchronizationSynchronizeEntryGoldenTest extends TestCase {
 	private array $calls = [];
 
 	/**
-	 * Drop clock readings and generated ids, which differ per run.
+	 * Drop clock readings, the stage that happened to be slowest and generated ids, which differ per run.
 	 *
 	 * @param mixed $value The value.
 	 *
@@ -96,7 +96,7 @@ class SynchronizationSynchronizeEntryGoldenTest extends TestCase {
 
 		$out = [];
 		foreach ($value as $key => $item) {
-			if (is_string($key) === true && preg_match('/time|At$|Microtime|duration|Ms$|^id$|^uuid$|^traceId$|^date|Date$|^expires$/i', $key) === 1) {
+			if (is_string($key) === true && preg_match('/time|At$|Microtime|duration|Ms$|^id$|^uuid$|^traceId$|^date|Date$|^expires$|^slowest_stage$/i', $key) === 1) {
 				$out[$key] = ($item === null ? null : '(set)');
 				continue;
 			}
