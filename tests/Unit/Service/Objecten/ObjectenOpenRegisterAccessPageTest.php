@@ -193,7 +193,8 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 		$service = $this->service(session: $session);
 		$access = $this->access(services: [ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], alice: $alice, session: $session);
 
-		$access->readObjectsPage(register: 'reg', schema: 'boom', principal: 'alice', window: ['limit' => 20, 'offset' => 0, 'sort' => ['soort' => 'DESC']]);
+		$window = ['limit' => 20, 'offset' => 0, 'sort' => ['soort' => 'DESC']];
+		$access->readObjectsPage(register: 'reg', schema: 'boom', principal: 'alice', window: $window);
 
 		$this->assertSame(
 			expected: ['filters' => ['register' => 'reg', 'schema' => 'boom'], 'limit' => 20, 'offset' => 0, 'sort' => ['soort' => 'DESC']],
