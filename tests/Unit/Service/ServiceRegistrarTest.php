@@ -250,6 +250,8 @@ use OCA\Integriq\Service\Ownership\RecordOwnershipService;
 use OCA\Integriq\Service\Ownership\RecordOwnershipServiceInterface;
 use OCA\Integriq\Service\Payment\PaymentSettlementService;
 use OCA\Integriq\Service\Payment\PaymentSettlementServiceInterface;
+use OCA\Integriq\Service\Payment\PaymentBatchService;
+use OCA\Integriq\Service\Payment\PaymentBatchServiceInterface;
 use OCA\Integriq\Service\PaymentIntentService;
 use OCA\Integriq\Service\PaymentIntentServiceInterface;
 use OCA\Integriq\Service\PeppolTransmissionService;
@@ -448,6 +450,7 @@ class ServiceRegistrarTest extends TestCase {
 		ApprovalDecisionServiceInterface::class => ApprovalDecisionService::class,
 		UwlrEduVServiceInterface::class => UwlrEduVService::class,
 		PaymentIntentServiceInterface::class => PaymentIntentService::class,
+		PaymentBatchServiceInterface::class => PaymentBatchService::class,
 		EudiIssuerKeyServiceInterface::class => EudiIssuerKeyService::class,
 		TokenIssuerInterface::class => TokenIssuer::class,
 		IssuerKeyServiceInterface::class => IssuerKeyService::class,

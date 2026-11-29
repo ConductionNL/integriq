@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Payment\PaymentBatchService;
+use OCA\Integriq\Service\Payment\PaymentBatchServiceInterface;
 use OCA\Integriq\BackgroundJob\RetentionRebaseSchedulerInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\FtpsAdapter;
 use OCA\Integriq\Observability\Errors\ErrorSinkSettings;
@@ -367,6 +369,7 @@ final class ServiceBindings {
 		ApprovalDecisionServiceInterface::class => ApprovalDecisionService::class,
 		UwlrEduVServiceInterface::class => UwlrEduVService::class,
 		PaymentIntentServiceInterface::class => PaymentIntentService::class,
+		PaymentBatchServiceInterface::class => PaymentBatchService::class,
 		EudiIssuerKeyServiceInterface::class => EudiIssuerKeyService::class,
 		TokenIssuerInterface::class => TokenIssuer::class,
 		IssuerKeyServiceInterface::class => IssuerKeyService::class,

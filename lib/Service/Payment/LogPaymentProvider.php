@@ -41,7 +41,7 @@ use OCP\IURLGenerator;
  *
  * @spec openspec/specs/live-payment-providers/spec.md#requirement-payment-provider-abstraction-with-log-and-mollie-bindings-req-lpp-002
  */
-class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderProbeInterface {
+class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderProbeInterface, PaymentBatchProviderInterface {
 
 	/**
 	 * Per-process counter for synthetic provider payment ids (`MOCK-PAY-<n>`).
@@ -223,4 +223,61 @@ class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderPro
 		return [];
 
 	}//end listTerminals()
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * The sandbox transfers nothing and reads no secret: a line whose creditor
+	 * IBAN passes the ISO 13616 check is accepted with a synthetic
+	 * `MOCK-CT-<n>` id, any other line is refused with the reason, so the
+	 * per-line refusal path runs without a bank.
+	 *
+	 * @param array                $sourceConfiguration The payment source's `configuration` object (unused).
+	 * @param array<string, mixed> $batch               The normalised batch.
+	 *
+	 * @return array{providerBatchId: string, lines: list<array{lineRef: string, providerPaymentId: string, status: string, reason: string}>}
+	 *
+	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
+	 */
+	public function submitBatch(array $sourceConfiguration, array $batch): array {
+		$batchId = 'MOCK-BATCH-' . bin2hex(random_bytes(8));
+		$results = [];
+		foreach (($batch['lines'] ?? []) as $line) {
+			$iban = (string)($line['creditorIban'] ?? '');
+			if ($this->ibanPasses(iban: $iban) === false) {
+				$results[] = [
+					'lineRef' => (string)($line['lineRef'] ?? ''),
+					'providerPaymentId' => '',
+					'status' => 'refused',
+					'reason' => 'The creditor IBAN "' . $iban . '" fails the IBAN check.',
+				];
+				continue;
+			}
+
+			self::$counter++;
+			$results[] = [
+				'lineRef' => (string)($line['lineRef'] ?? ''),
+				'providerPaymentId' => 'MOCK-CT-' . self::$counter . '-' . bin2hex(random_bytes(4)),
+				'status' => 'accepted',
+				'reason' => '',
+			];
+		}//end foreach
+
+		return ['providerBatchId' => $batchId, 'lines' => $results];
+
+	}//end submitBatch()
+
+	/**
+	 * Whether an IBAN passes the ISO 13616 check.
+	 *
+	 * @param string $iban The IBAN.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
+	 */
+	private function ibanPasses(string $iban): bool {
+		return (new IbanCheck())->passes(iban: $iban);
+
+	}//end ibanPasses()
 }//end class

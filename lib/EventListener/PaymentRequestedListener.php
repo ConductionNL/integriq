@@ -34,10 +34,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\EventListener;
 
-use InvalidArgumentException;
 use OCA\Integriq\Event\PaymentRequestedEvent;
-use OCA\Integriq\Exception\PaymentMethodUnsupportedException;
-use OCA\Integriq\Exception\PaymentSourceMissingException;
 use OCA\Integriq\Service\PaymentIntentServiceInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -100,7 +97,7 @@ class PaymentRequestedListener implements IEventListener {
 				dormant: (bool)$created['dormant']
 			);
 		} catch (Throwable $e) {
-			$code = $this->refusalCodeFor(exception: $e);
+			$code = (new PaymentRefusalCode())->codeFor(exception: $e);
 			$this->logger->warning(
 				'integriq: payment request refused',
 				['sourceApp' => $event->getSourceApp(), 'subjectRef' => $event->getSubjectRef(), 'code' => $code, 'error' => $e->getMessage()]
@@ -142,21 +139,4 @@ class PaymentRequestedListener implements IEventListener {
 		return $payload;
 
 	}//end payloadOf()
-
-	/**
-	 * The refusal code for a failure.
-	 *
-	 * @param Throwable $exception The failure.
-	 *
-	 * @return string One of PaymentRequestedEvent::REFUSAL_CODES.
-	 */
-	private function refusalCodeFor(Throwable $exception): string {
-		return match (true) {
-			$exception instanceof InvalidArgumentException => 'invalid',
-			$exception instanceof PaymentSourceMissingException => 'no-source',
-			$exception instanceof PaymentMethodUnsupportedException => 'unsupported',
-			default => 'provider-error',
-		};
-
-	}//end refusalCodeFor()
 }//end class
