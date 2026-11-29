@@ -108,11 +108,14 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 * @param ObjecttypeRegistry      $objecttypes The declared mappings.
 	 * @param ObjectRecordTranslator  $translator  The record shape.
 	 * @param callable|null           $objectRead  Lists objects of a register and schema, as a principal.
+	 * @param callable|null           $pageRead    Reads one page of them and their total, as a principal:
+	 *                                             (register, schema, principal, {limit, offset}) => {objects, total}.
 	 */
 	public function __construct(
 		private readonly ObjecttypeRegistry $objecttypes,
 		private readonly ObjectRecordTranslator $translator,
 		private $objectRead = null,
+		private $pageRead = null,
 	) {
 	}//end __construct()
 
@@ -140,10 +143,78 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 
 		$page = new ObjectPage(type: $type, query: $query);
 		$page->baseUrl = $baseUrl;
+		if ($this->pushesPage(query: $query) === true) {
+			$read = $this->readPage(declaration: $declaration, principal: $principal, page: $page);
+			if ($read !== null) {
+				return $this->envelope(objects: $read['objects'], total: $read['total'], page: $page);
+			}
+		}
+
 		$objects = $this->readObjects(declaration: $declaration, principal: $principal);
 
 		return $this->page(objects: $this->listed(objects: $objects, query: $query), page: $page);
 	}//end index()
+
+	/**
+	 * Whether a list query can leave its page to OpenRegister.
+	 *
+	 * Only when nothing narrows or reorders the objects in PHP: then the page
+	 * is a window on OpenRegister's own order, and OpenRegister can render just
+	 * that window and count the rest, instead of rendering every object of the
+	 * schema for this facade to cut 20 out of.
+	 *
+	 * @param array<string, mixed> $query The query parameters.
+	 *
+	 * @return bool True when no data_attrs, date, registrationDate or ordering applies.
+	 *
+	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 */
+	private function pushesPage(array $query): bool {
+		if ($this->pageRead === null) {
+			return false;
+		}
+
+		foreach (['data_attrs', 'date', 'registrationDate', 'ordering'] as $parameter) {
+			if (trim((string)($query[$parameter] ?? '')) !== '') {
+				return false;
+			}
+		}
+
+		return true;
+	}//end pushesPage()
+
+	/**
+	 * One page of an objecttype's objects and their total, or null when that read failed.
+	 *
+	 * A failed page read answers null so the caller takes the full read, which
+	 * keeps the answer the facade gave before the page was pushed down.
+	 *
+	 * @param array<string, mixed> $declaration The declaration.
+	 * @param string               $principal   The token's principal.
+	 * @param ObjectPage           $page        The requested page.
+	 *
+	 * @return array{objects: array<int, array<string, mixed>>, total: int}|null The page and the total.
+	 *
+	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 */
+	private function readPage(array $declaration, string $principal, ObjectPage $page): ?array {
+		try {
+			$read = ($this->pageRead)(
+				(string)$declaration['register'],
+				(string)$declaration['schema'],
+				$principal,
+				['limit' => $page->size, 'offset' => $page->offset()]
+			);
+		} catch (Throwable $e) {
+			return null;
+		}
+
+		if (is_array($read) === false || is_array($read['objects'] ?? null) === false || is_int($read['total'] ?? null) === false) {
+			return null;
+		}
+
+		return ['objects' => array_values(array_filter($read['objects'], 'is_array')), 'total' => $read['total']];
+	}//end readPage()
 
 	/**
 	 * The objects a list query keeps, in the order it asks for.
@@ -435,8 +506,21 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 */
 	private function page(array $objects, ObjectPage $page): array {
-		$total = count($objects);
+		return $this->envelope(objects: array_slice($objects, $page->offset(), $page->size), total: count($objects), page: $page);
+	}//end page()
 
+	/**
+	 * A page's objects in the standard's list envelope.
+	 *
+	 * @param array<int, array<string, mixed>> $objects The page's objects.
+	 * @param int                              $total   How many objects the whole list holds.
+	 * @param ObjectPage                       $page    The requested page and how its records render.
+	 *
+	 * @return array{status: int, body: array<string, mixed>} The response.
+	 *
+	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 */
+	private function envelope(array $objects, int $total, ObjectPage $page): array {
 		return [
 			'status' => 200,
 			'body' => [
@@ -446,10 +530,10 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 				'count' => $total,
 				'next' => $page->next(total: $total),
 				'previous' => $page->previous(),
-				'results' => $this->records(objects: array_slice($objects, $page->offset(), $page->size), page: $page),
+				'results' => $this->records(objects: $objects, page: $page),
 			],
 		];
-	}//end page()
+	}//end envelope()
 
 	/**
 	 * The records of one page's objects.
