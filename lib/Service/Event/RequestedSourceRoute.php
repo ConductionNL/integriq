@@ -45,7 +45,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Event;
 
 use InvalidArgumentException;
-use OCA\Integriq\EventListener\SourceRequestedListener;
+use OCA\Integriq\Event\SourceRequestedEvent;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -196,7 +196,7 @@ class RequestedSourceRoute {
 
 		$sourceId = trim((string)$payload[self::TARGET_KEY]);
 		$source = $this->source(sourceId: $sourceId);
-		$owner = (array)($source->getObject()['configuration'][SourceRequestedListener::OWNER_KEY] ?? []);
+		$owner = (array)($source->getObject()['configuration'][SourceRequestedEvent::OWNER_KEY] ?? []);
 		if (($owner['app'] ?? null) !== $sourceApp) {
 			throw new InvalidArgumentException('the Source ' . $sourceId . ' is not a Source of its own of ' . $sourceApp);
 		}

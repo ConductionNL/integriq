@@ -210,9 +210,6 @@ class EventService implements EventServiceInterface {
 	 * @param ProductDeliveryGate|null $productGate Stops a product channel's push delivery once its product
 	 *                                              subscription is not active, and defers one over quota
 	 *                                              (events-async-api-products). Null gates nothing.
-	 * @param RequestedSourceRoute|null $requestedSources Routes a delivery request that names a Source of its own
-	 *                                                  (`action.kind = 'requested-source'`). Null leaves such a
-	 *                                                  request to the configured subscriptions only.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-a-broker-kind-req-013
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
@@ -240,7 +237,6 @@ class EventService implements EventServiceInterface {
 		private readonly ?EventFanOutSchedulerInterface $fanOutScheduler = null,
 		private readonly ?OutboundSendGateInterface $sendGate = null,
 		private readonly ?ProductDeliveryGate $productGate = null,
-		private readonly ?RequestedSourceRoute $requestedSources = null,
 	) {
 		$this->egressGuard = ($egressGuard ?? new EgressGuard());
 
@@ -1825,12 +1821,12 @@ class EventService implements EventServiceInterface {
 	private function dispatchRequestedSourceAction(ActionDelivery $delivery): bool {
 		$messageData = $delivery->message->getObject();
 		$event = $this->findNotificationsEvent(eventId: ($messageData['event'] ?? $messageData['eventId'] ?? null));
-		if ($event === null || $this->requestedSources === null) {
+		if ($event === null) {
 			return $this->failAction(delivery: $delivery, error: 'event not found');
 		}
 
 		try {
-			$target = $this->requestedSources->target(eventData: $event->getObject());
+			$target = $this->requestedSources()->target(eventData: $event->getObject());
 		} catch (\InvalidArgumentException $e) {
 			$this->recordConfigurationError(message: $delivery->message, error: $e->getMessage());
 			return false;
@@ -1857,6 +1853,17 @@ class EventService implements EventServiceInterface {
 		);
 		return false;
 	}//end dispatchRequestedSourceAction()
+
+	/**
+	 * The route to Sources of their own, over this service's object store.
+	 *
+	 * @return RequestedSourceRoute The route.
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md
+	 */
+	private function requestedSources(): RequestedSourceRoute {
+		return new RequestedSourceRoute(objectService: $this->objectService);
+	}//end requestedSources()
 
 	/**
 	 * Resolve a `notificaties` action's target `Source`, tolerating a
@@ -3026,9 +3033,9 @@ class EventService implements EventServiceInterface {
 			return $this->deliveryAnswer(run: $run, refusal: $this->refuseDelivery(request: $request, optOut: $run->optOut));
 		}
 
-		if ($this->requestedSources !== null && RequestedSourceRoute::namesTarget(payload: $run->payload) === true) {
+		if (RequestedSourceRoute::namesTarget(payload: $run->payload) === true) {
 			// The route to a Source of its own is integriq's own subscription, made the first time it is needed.
-			$this->requestedSources->ensureSubscription();
+			$this->requestedSources()->ensureSubscription();
 		}
 
 		$run->messages = $this->processEvent(event: $run->event);

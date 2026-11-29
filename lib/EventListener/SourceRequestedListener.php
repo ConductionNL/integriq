@@ -88,7 +88,7 @@ class SourceRequestedListener implements IEventListener {
 	 *
 	 * @var string
 	 */
-	public const OWNER_KEY = 'requestedBy';
+	public const OWNER_KEY = SourceRequestedEvent::OWNER_KEY;
 
 	/**
 	 * Where a Source of its own keeps the fingerprint of its Authorization value, under `configuration`.

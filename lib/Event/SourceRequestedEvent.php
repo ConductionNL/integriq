@@ -67,6 +67,13 @@ use SensitiveParameter;
  */
 class SourceRequestedEvent extends Event {
 	/**
+	 * Where a Source of its own names the app and record it belongs to, under `configuration`.
+	 *
+	 * @var string
+	 */
+	public const OWNER_KEY = 'requestedBy';
+
+	/**
 	 * Whether an Integriq listener handled the request.
 	 *
 	 * @var bool
@@ -95,6 +102,20 @@ class SourceRequestedEvent extends Event {
 	private bool $created = false;
 
 	/**
+	 * The record a Source of its own is for, or null for the shared Source of the base URL.
+	 *
+	 * @var string|null
+	 */
+	private ?string $discriminator = null;
+
+	/**
+	 * The Authorization header value a Source of its own sends.
+	 *
+	 * @var string|null
+	 */
+	private ?string $authorization = null;
+
+	/**
 	 * Why the request was refused, when it was.
 	 *
 	 * @var string|null
@@ -109,10 +130,6 @@ class SourceRequestedEvent extends Event {
 	 * @param string      $purpose        What the Source is for, written into its description.
 	 * @param int|null    $timeoutSeconds The request timeout a created Source gets, or null for the default.
 	 * @param string|null $userId         The acting Nextcloud user, or null for a system request.
-	 * @param string|null $discriminator  Names the record a Source of its own is for (letters, digits and
-	 *                                    dashes), or null for the shared Source of the base URL.
-	 * @param string|null $authorization  The Authorization header value a Source of its own sends, or null
-	 *                                    for none. Ignored without a discriminator.
 	 *
 	 * @return void
 	 *
@@ -124,9 +141,6 @@ class SourceRequestedEvent extends Event {
 		private readonly string $purpose,
 		private readonly ?int $timeoutSeconds = null,
 		private readonly ?string $userId = null,
-		private readonly ?string $discriminator = null,
-		#[SensitiveParameter]
-		private readonly ?string $authorization = null,
 	) {
 		parent::__construct();
 	}//end __construct()
@@ -185,6 +199,23 @@ class SourceRequestedEvent extends Event {
 	public function getUserId(): ?string {
 		return $this->userId;
 	}//end getUserId()
+
+	/**
+	 * Ask for a Source of its own for one record of the requesting app, instead of the shared one.
+	 *
+	 * @param string $discriminator Names the record (letters, digits and dashes, at most 64).
+	 * @param string $authorization The Authorization header value the Source sends, or '' for none.
+	 *
+	 * @return static The request.
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md
+	 */
+	public function forRecord(string $discriminator, #[SensitiveParameter] string $authorization = ''): static {
+		$this->discriminator = $discriminator;
+		$this->authorization = $authorization;
+
+		return $this;
+	}//end forRecord()
 
 	/**
 	 * The record a Source of its own is for.
