@@ -13,6 +13,10 @@
 
 import { expect, test } from '@playwright/test'
 
+// Nextcloud refuses a cookie-session API call without a request token (412,
+// "CSRF check failed"); the OCS header is how an API client says it is one.
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
 const OBJECTS = '/index.php/apps/openregister/api/objects/integriq/mapping'
 const TEST = '/index.php/apps/integriq/api/mappings/test'
 
