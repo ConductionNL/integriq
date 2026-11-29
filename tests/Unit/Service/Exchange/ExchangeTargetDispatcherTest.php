@@ -253,7 +253,7 @@ class ExchangeTargetDispatcherTest extends TestCase {
 		$this->assertFalse($this->dispatcher->supports('surfconext', 'sync'));
 		$this->assertFalse($this->dispatcher->supports('uwlr', 'import'));
 		$this->assertSame('no-handler', $this->dispatcher->dispatch(new ExchangeHandOff('j', 'hr', 'import', [], []))['refusal']);
-		foreach (['lvs-results', 'oso', 'migration-import'] as $target) {
+		foreach (['lvs-results', 'oso', 'migration-import', 'class-roster'] as $target) {
 			$this->assertTrue($this->dispatcher->supports($target, 'import'), $target);
 		}
 

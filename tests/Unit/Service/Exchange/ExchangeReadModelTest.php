@@ -202,7 +202,7 @@ class ExchangeReadModelTest extends TestCase {
 
 		$this->assertTrue($targets['bron-rod']['handled']['export']);
 		$this->assertFalse($targets['surfconext']['handled']['sync']);
-		$this->assertCount(14, $targets);
+		$this->assertCount(15, $targets);
 
 	}//end testTargetsSayWhatIsHandled()
 

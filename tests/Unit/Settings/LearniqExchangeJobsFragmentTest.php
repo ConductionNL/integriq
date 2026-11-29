@@ -94,7 +94,7 @@ class LearniqExchangeJobsFragmentTest extends TestCase {
 
 	/**
 	 * The job target enum equals the catalogue, so the dispatcher, the create
-	 * validation and the schema agree on the fourteen targets.
+	 * validation and the schema agree on the fifteen targets.
 	 *
 	 * @return void
 	 */
@@ -102,7 +102,7 @@ class LearniqExchangeJobsFragmentTest extends TestCase {
 		$job = $this->fragment()['components']['schemas']['job'];
 
 		$this->assertSame((new ExchangeTargetCatalogue())->ids(), $job['properties']['exchangeTarget']['enum']);
-		$this->assertCount(14, $job['properties']['exchangeTarget']['enum']);
+		$this->assertCount(15, $job['properties']['exchangeTarget']['enum']);
 		$this->assertSame(
 			['queued', 'running', 'succeeded', 'partial', 'failed', 'refused'],
 			$job['properties']['exchangeStatus']['enum']
@@ -118,7 +118,7 @@ class LearniqExchangeJobsFragmentTest extends TestCase {
 	public function testSchemaVersionsAreBumped(): void {
 		$schemas = $this->fragment()['components']['schemas'];
 
-		$this->assertSame('1.3.0', $schemas['job']['version']);
+		$this->assertSame('1.4.0', $schemas['job']['version']);
 		$this->assertSame('1.1.0', $schemas['sync_item_dead_letter']['version']);
 
 	}//end testSchemaVersionsAreBumped()

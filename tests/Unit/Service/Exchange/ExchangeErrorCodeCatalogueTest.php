@@ -104,14 +104,14 @@ class ExchangeErrorCodeCatalogueTest extends TestCase {
 	}//end testAStoredRowWins()
 
 	/**
-	 * The target catalogue knows fourteen targets and their directions.
+	 * The target catalogue knows fifteen targets and their directions.
 	 *
 	 * @return void
 	 */
 	public function testTheTargetCatalogue(): void {
 		$targets = new ExchangeTargetCatalogue();
 
-		$this->assertCount(14, $targets->all());
+		$this->assertCount(15, $targets->all());
 		$this->assertTrue($targets->supportsDirection('oso', 'import'));
 		$this->assertFalse($targets->supportsDirection('leerplicht', 'import'));
 		$this->assertFalse($targets->supportsDirection('fax', 'export'));
