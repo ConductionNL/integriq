@@ -35,8 +35,8 @@ class DeliveryPackageBuildTest extends TestCase {
 	public function testSealedVersionsBuild(): void {
 		$this->hold(versions: ['v1' => ['status' => 'in-effect'], 'v2' => ['status' => 'replaced']]);
 
-		$this->assertSame([], $this->build()->errors(package: ['versions' => ['v1', 'v2', 'v1']]));
-		$this->assertSame([['decidiq', 'governing-document-versie'], ['decidiq', 'governing-document-versie']], $this->reads);
+		$this->assertSame(expected: [], actual: $this->build()->errors(package: ['versions' => ['v1', 'v2', 'v1']]));
+		$this->assertSame(expected: [['decidiq', 'governing-document-versie'], ['decidiq', 'governing-document-versie']], actual: $this->reads);
 	}//end testSealedVersionsBuild()
 
 	/**
@@ -50,10 +50,10 @@ class DeliveryPackageBuildTest extends TestCase {
 
 		$errors = $this->build()->errors(package: ['versions' => ['v1', 'v2']]);
 
-		$this->assertCount(1, $errors);
-		$this->assertSame('version-not-sealed', $errors[0]['code']);
-		$this->assertSame('v2', $errors[0]['version']);
-		$this->assertStringContainsString('v2', $errors[0]['message']);
+		$this->assertCount(expectedCount: 1, haystack: $errors);
+		$this->assertSame(expected: 'version-not-sealed', actual: $errors[0]['code']);
+		$this->assertSame(expected: 'v2', actual: $errors[0]['version']);
+		$this->assertStringContainsString(needle: 'v2', haystack: $errors[0]['message']);
 	}//end testAnUnsealedVersionIsNamed()
 
 	/**
@@ -65,12 +65,12 @@ class DeliveryPackageBuildTest extends TestCase {
 	public function testMissingVersionsAreRefused(): void {
 		$build = $this->build();
 
-		$this->assertSame('no-versions', $build->errors(package: [])[0]['code']);
-		$this->assertSame('no-versions', $build->errors(package: ['versions' => ['', '  ']])[0]['code']);
+		$this->assertSame(expected: 'no-versions', actual: $build->errors(package: [])[0]['code']);
+		$this->assertSame(expected: 'no-versions', actual: $build->errors(package: ['versions' => ['', '  ']])[0]['code']);
 
 		$errors = $build->errors(package: ['versions' => ['gone', 'broken']]);
-		$this->assertSame(['version-not-found', 'version-not-found'], array_column($errors, 'code'));
-		$this->assertSame(['gone', 'broken'], array_column($errors, 'version'));
+		$this->assertSame(expected: ['version-not-found', 'version-not-found'], actual: array_column($errors, 'code'));
+		$this->assertSame(expected: ['gone', 'broken'], actual: array_column($errors, 'version'));
 	}//end testMissingVersionsAreRefused()
 
 	/**
@@ -91,8 +91,8 @@ class DeliveryPackageBuildTest extends TestCase {
 			]
 		);
 
-		$this->assertSame(['v2'], array_column($errors, 'version'));
-		$this->assertSame(['rules', 'rule-version'], $this->reads[0]);
+		$this->assertSame(expected: ['v2'], actual: array_column($errors, 'version'));
+		$this->assertSame(expected: ['rules', 'rule-version'], actual: $this->reads[0]);
 	}//end testThePackageSaysWhereVersionsLive()
 
 	/**
@@ -106,6 +106,6 @@ class DeliveryPackageBuildTest extends TestCase {
 
 		$reader = new EngineObjectReader(objectService: $objectService);
 
-		$this->assertNull($reader->one(register: 'r', schema: 's', uuid: 'v1'));
+		$this->assertNull(actual: $reader->one(register: 'r', schema: 's', uuid: 'v1'));
 	}//end testAnotherObjectIsNotTheVersion()
 }//end class

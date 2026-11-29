@@ -156,12 +156,14 @@
 					"builtAt": {
 						"type": "string",
 						"format": "date-time",
-						"title": "Built at"
+						"title": "Built at",
+						"description": "When the package last built from sealed versions."
 					},
 					"deliveredAt": {
 						"type": "string",
 						"format": "date-time",
-						"title": "Delivered at"
+						"title": "Delivered at",
+						"description": "When the register accepted the package."
 					},
 					"migratedFrom": {
 						"type": "string",

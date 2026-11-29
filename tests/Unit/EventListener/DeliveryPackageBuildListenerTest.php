@@ -125,9 +125,9 @@ class DeliveryPackageBuildListenerTest extends TestCase {
 		$this->listener()->handle($event);
 
 		$modified = $event->getModifiedData();
-		$this->assertFalse($event->isPropagationStopped());
-		$this->assertSame('refused', $modified['status']);
-		$this->assertSame(['concept'], array_column($modified['validationErrors'], 'version'));
+		$this->assertFalse(condition: $event->isPropagationStopped());
+		$this->assertSame(expected: 'refused', actual: $modified['status']);
+		$this->assertSame(expected: ['concept'], actual: array_column($modified['validationErrors'], 'version'));
 	}//end testAnUnsealedVersionRefusesTheBuild()
 
 	/**
@@ -141,7 +141,7 @@ class DeliveryPackageBuildListenerTest extends TestCase {
 
 		$this->listener()->handle($event);
 
-		$this->assertSame(['validationErrors' => [], 'builtAt' => '2026-11-29T12:00:00+00:00'], $event->getModifiedData());
+		$this->assertSame(expected: ['validationErrors' => [], 'builtAt' => '2026-11-29T12:00:00+00:00'], actual: $event->getModifiedData());
 	}//end testSealedVersionsBuild()
 
 	/**
@@ -154,8 +154,8 @@ class DeliveryPackageBuildListenerTest extends TestCase {
 
 		$this->listener()->handle($event);
 
-		$this->assertSame('refused', $event->getModifiedData()['status']);
-		$this->assertSame('no-versions', $event->getModifiedData()['validationErrors'][0]['code']);
+		$this->assertSame(expected: 'refused', actual: $event->getModifiedData()['status']);
+		$this->assertSame(expected: 'no-versions', actual: $event->getModifiedData()['validationErrors'][0]['code']);
 	}//end testAPackageWithoutAVersionIsRefused()
 
 	/**
@@ -166,20 +166,20 @@ class DeliveryPackageBuildListenerTest extends TestCase {
 	public function testWhatIsNotABuildIsLeftAlone(): void {
 		$draft = new ObjectCreatingEvent($this->package(data: ['status' => 'draft', 'versions' => ['concept']]));
 		$this->listener()->handle($draft);
-		$this->assertSame([], $draft->getModifiedData());
+		$this->assertSame(expected: [], actual: $draft->getModifiedData());
 
 		$rebuilt = new ObjectUpdatingEvent(
 			$this->package(data: ['status' => 'built', 'versions' => ['concept']]),
 			$this->package(data: ['status' => 'built', 'versions' => ['sealed']])
 		);
 		$this->listener()->handle($rebuilt);
-		$this->assertSame([], $rebuilt->getModifiedData());
+		$this->assertSame(expected: [], actual: $rebuilt->getModifiedData());
 
 		$other = new ObjectCreatingEvent($this->package(data: ['status' => 'built', 'versions' => ['concept']]));
 		$this->listener(schemaSlug: 'something_else')->handle($other);
-		$this->assertSame([], $other->getModifiedData());
+		$this->assertSame(expected: [], actual: $other->getModifiedData());
 
 		$this->listener()->handle(new Event());
-		$this->assertSame([], $this->reads);
+		$this->assertSame(expected: [], actual: $this->reads);
 	}//end testWhatIsNotABuildIsLeftAlone()
 }//end class
