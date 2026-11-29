@@ -47,6 +47,7 @@ use OCA\Integriq\Event\LtiLaunchRequestedEvent;
 use OCA\Integriq\Event\MappingExecutionRequestedEvent;
 use OCA\Integriq\Event\OptOutChangeRequestedEvent;
 use OCA\Integriq\Event\OutboundSendDecisionRequestedEvent;
+use OCA\Integriq\Event\PaymentBatchRequestedEvent;
 use OCA\Integriq\Event\PaymentRequestedEvent;
 use OCA\Integriq\Event\RosterImportRequestedEvent;
 use OCA\Integriq\Event\RouteDistanceRequestedEvent;
@@ -209,6 +210,13 @@ final class EventListenerBindings {
 		$context->registerEventListener(
 			PaymentRequestedEvent::class,
 			PaymentRequestedListener::class
+		);
+		// A sibling submits an approved payment run as one batch of credit
+		// transfers (payment-batch-submission REQ-LPP-011): shillinq
+		// fees-payments-and-the-contract-register task 4.
+		$context->registerEventListener(
+			PaymentBatchRequestedEvent::class,
+			PaymentBatchRequestedListener::class
 		);
 	}//end registerConnectionAndDocumentListeners()
 
