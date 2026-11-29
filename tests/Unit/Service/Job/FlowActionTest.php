@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for FlowAction — the FlowRunnerService-backed cron Action.
+ * Unit tests for FlowAction — the cron Action that runs a flow on OpenRegister's engine.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Service\Job
@@ -14,31 +14,33 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @spec openspec/specs/job-management/spec.md#requirement-flowaction-runs-a-flow-as-a-scheduled-job-req-job-003
+ * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\Job;
 
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\Job\FlowAction;
-use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
-use OCP\AppFramework\Db\DoesNotExistException;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests for FlowAction::run().
- *
- * @spec openspec/specs/job-management/spec.md#requirement-flowaction-runs-a-flow-as-a-scheduled-job-req-job-003
+ * FlowAction asks the engine runner for a `cron` run and maps its answer onto the job_log level.
  */
 class FlowActionTest extends TestCase {
 
 	/**
-	 * @var FlowRunnerService|\PHPUnit\Framework\MockObject\MockObject
+	 * The runner the action asks.
+	 *
+	 * @var EngineFlowRunnerInterface&MockObject
 	 */
-	private $flowRunnerService;
+	private $runner;
 
 	/**
+	 * The action under test.
+	 *
 	 * @var FlowAction
 	 */
 	private FlowAction $action;
@@ -50,94 +52,89 @@ class FlowActionTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-
-		$this->flowRunnerService = $this->createMock(FlowRunnerService::class);
-		$this->action = new FlowAction($this->flowRunnerService);
+		$this->runner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$this->action = new FlowAction(engineFlowRunner: $this->runner);
 
 	}//end setUp()
 
 	/**
-	 * No `flowId` argument is an immediate ERROR, no FlowRunnerService call.
+	 * No flowId → ERROR, and nothing is run.
 	 *
 	 * @return void
 	 */
 	public function testRunWithoutFlowIdReturnsError(): void {
-		$this->flowRunnerService->expects($this->never())->method('run');
+		$this->runner->expects($this->never())->method('run');
 
-		$result = $this->action->run([]);
+		$result = $this->action->run(argument: []);
 
-		$this->assertSame('ERROR', $result['level']);
+		$this->assertSame(expected: 'ERROR', actual: $result['level']);
+		$this->assertSame(expected: 'No flow ID provided', actual: $result['message']);
+
 	}//end testRunWithoutFlowIdReturnsError()
 
 	/**
-	 * An unresolvable flowId is a WARNING (matches SynchronizationAction's
-	 * "not found" precedent), not a fatal error.
+	 * The flow runs as a `cron` run of the job's flowId.
+	 *
+	 * @return void
+	 */
+	public function testTheFlowRunsAsACronRun(): void {
+		$this->runner->expects($this->once())
+			->method('run')
+			->with('flow-1', 'cron')
+			->willReturn(['status' => 200, 'data' => ['uuid' => 'run-1', 'status' => 'completed']]);
+
+		$result = $this->action->run(argument: ['flowId' => 'flow-1']);
+
+		$this->assertSame(expected: 'SUCCESS', actual: $result['level']);
+		$this->assertSame(expected: 'Flow run ended with status: completed', actual: $result['message']);
+
+	}//end testTheFlowRunsAsACronRun()
+
+	/**
+	 * An unknown flow id → WARNING.
 	 *
 	 * @return void
 	 */
 	public function testRunWithUnknownFlowIdReturnsWarning(): void {
-		$this->flowRunnerService->method('findFlow')->willThrowException(new DoesNotExistException('not found'));
+		$this->runner->method('run')->willReturn(['status' => 404, 'data' => ['error' => 'Flow not found']]);
 
-		$result = $this->action->run(['flowId' => 'missing-flow']);
+		$result = $this->action->run(argument: ['flowId' => 'missing']);
 
-		$this->assertSame('WARNING', $result['level']);
+		$this->assertSame(expected: 'WARNING', actual: $result['level']);
+		$this->assertSame(expected: 'Flow not found: missing', actual: $result['message']);
+
 	}//end testRunWithUnknownFlowIdReturnsWarning()
 
 	/**
-	 * A `completed` flow run maps to job_log level SUCCESS and passes
-	 * `triggerSource: 'cron'` through to FlowRunnerService::run() —
-	 * job-management REQ-JOB-003 / TC-15.
+	 * A run the engine refuses (a job without a user, ADR-099) → ERROR with the engine's reason.
 	 *
 	 * @return void
 	 */
-	public function testRunCompletedFlowMapsToSuccess(): void {
-		$flow = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Test flow'], 'flow-1');
-		$flowRun = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'completed'], 'flow-run-1');
+	public function testARefusedRunIsAnErrorWithTheReason(): void {
+		$this->runner->method('run')->willReturn(
+			['status' => 403, 'data' => ['error' => 'There is no signed-in user'], 'reason' => 'There is no signed-in user']
+		);
 
-		$this->flowRunnerService->method('findFlow')->with('flow-1')->willReturn($flow);
-		$this->flowRunnerService->expects($this->once())
-			->method('run')
-			->with($this->identicalTo($flow), [], 'cron')
-			->willReturn($flowRun);
+		$result = $this->action->run(argument: ['flowId' => 'flow-1']);
 
-		$result = $this->action->run(['flowId' => 'flow-1']);
+		$this->assertSame(expected: 'ERROR', actual: $result['level']);
+		$this->assertSame(expected: 'Failed to run flow: There is no signed-in user', actual: $result['message']);
 
-		$this->assertSame('SUCCESS', $result['level']);
-	}//end testRunCompletedFlowMapsToSuccess()
+	}//end testARefusedRunIsAnErrorWithTheReason()
 
 	/**
-	 * A `dead_letter` flow run maps to job_log level WARNING —
-	 * job-management REQ-JOB-003 / TC-25.
+	 * A dead-lettered run → WARNING; a stopped one → ERROR.
 	 *
 	 * @return void
 	 */
-	public function testRunDeadLetterFlowMapsToWarning(): void {
-		$flow = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Test flow'], 'flow-1');
-		$flowRun = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'dead_letter'], 'flow-run-1');
+	public function testEndStatusesMapToLevels(): void {
+		$this->runner->method('run')->willReturnOnConsecutiveCalls(
+			['status' => 500, 'data' => ['status' => 'dead_letter']],
+			['status' => 500, 'data' => ['status' => 'stopped']]
+		);
 
-		$this->flowRunnerService->method('findFlow')->willReturn($flow);
-		$this->flowRunnerService->method('run')->willReturn($flowRun);
+		$this->assertSame(expected: 'WARNING', actual: $this->action->run(argument: ['flowId' => 'flow-1'])['level']);
+		$this->assertSame(expected: 'ERROR', actual: $this->action->run(argument: ['flowId' => 'flow-1'])['level']);
 
-		$result = $this->action->run(['flowId' => 'flow-1']);
-
-		$this->assertSame('WARNING', $result['level']);
-	}//end testRunDeadLetterFlowMapsToWarning()
-
-	/**
-	 * A `stopped`/`failed` flow run maps to job_log level ERROR —
-	 * job-management REQ-JOB-003 / TC-25.
-	 *
-	 * @return void
-	 */
-	public function testRunStoppedFlowMapsToError(): void {
-		$flow = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Test flow'], 'flow-1');
-		$flowRun = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'stopped'], 'flow-run-1');
-
-		$this->flowRunnerService->method('findFlow')->willReturn($flow);
-		$this->flowRunnerService->method('run')->willReturn($flowRun);
-
-		$result = $this->action->run(['flowId' => 'flow-1']);
-
-		$this->assertSame('ERROR', $result['level']);
-	}//end testRunStoppedFlowMapsToError()
+	}//end testEndStatusesMapToLevels()
 }//end class

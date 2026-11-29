@@ -3,6 +3,11 @@
 /**
  * Golden tests for FlowAction::run.
  *
+ * Re-pinned 2026-11-30 when FlowAction moved onto EngineFlowRunner
+ * (retire-integriq-flow-schema task 3): the trace reads `Running flow: <id>`
+ * in place of `Getting flow` + `Running flow`, and a refusal reports the
+ * runner's reason.
+ *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Service\Job
  *
@@ -12,17 +17,16 @@
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\Job;
 
-use Exception;
-use OCA\Integriq\Service\FlowRunnerServiceInterface;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\Job\FlowAction;
-use OCA\OpenRegister\Db\ObjectEntity;
-use OCP\AppFramework\Db\DoesNotExistException;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -33,31 +37,16 @@ class FlowActionGoldenTest extends TestCase {
 	/**
 	 * Run the action over a runner that answers as given.
 	 *
-	 * @param array            $argument The job argument.
-	 * @param \Throwable|null  $findFail What findFlow throws.
-	 * @param \Throwable|null  $runFail  What run throws.
-	 * @param array            $runData  The flow run's object.
+	 * @param array $argument The job argument.
+	 * @param array $answer   The runner's answer.
 	 *
 	 * @return array The response.
 	 */
-	private function respond(array $argument, ?\Throwable $findFail=null, ?\Throwable $runFail=null, array $runData=[]): array {
-		$flow   = $this->createMock(ObjectEntity::class);
-		$runner = $this->createMock(FlowRunnerServiceInterface::class);
-		if ($findFail !== null) {
-			$runner->method('findFlow')->willThrowException($findFail);
-		} else {
-			$runner->method('findFlow')->with('7')->willReturn($flow);
-		}
+	private function respond(array $argument, array $answer = []): array {
+		$runner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$runner->method('run')->with('7', 'cron')->willReturn($answer);
 
-		if ($runFail !== null) {
-			$runner->method('run')->willThrowException($runFail);
-		} else {
-			$flowRun = $this->createMock(ObjectEntity::class);
-			$flowRun->method('getObject')->willReturn($runData);
-			$runner->method('run')->with($flow, [], 'cron')->willReturn($flowRun);
-		}
-
-		return (new FlowAction($runner))->run($argument);
+		return (new FlowAction(engineFlowRunner: $runner))->run(argument: $argument);
 
 	}//end respond()
 
@@ -67,27 +56,39 @@ class FlowActionGoldenTest extends TestCase {
 	 * @return void
 	 */
 	public function testEveryResponse(): void {
-		$start = ['Check for a valid flow ID', 'Getting flow: 7', 'Running flow'];
+		$start = ['Check for a valid flow ID', 'Running flow: 7'];
 		$this->assertSame(
-			['stackTrace' => ['Check for a valid flow ID', 'No flow ID provided'], 'message' => 'No flow ID provided', 'level' => 'ERROR'],
-			$this->respond([])
+			expected: ['stackTrace' => ['Check for a valid flow ID', 'No flow ID provided'], 'message' => 'No flow ID provided', 'level' => 'ERROR'],
+			actual: $this->respond(argument: [])
 		);
 		$this->assertSame(
-			['stackTrace' => ['Check for a valid flow ID', 'Getting flow: 7', 'Flow not found: 7'], 'message' => 'Flow not found: 7', 'level' => 'WARNING'],
-			$this->respond(['flowId' => 7], new DoesNotExistException('x'))
+			expected: ['stackTrace' => array_merge($start, ['Flow not found: 7']), 'message' => 'Flow not found: 7', 'level' => 'WARNING'],
+			actual: $this->respond(argument: ['flowId' => 7], answer: ['status' => 404, 'data' => ['error' => 'Flow not found']])
 		);
 		$this->assertSame(
-			['stackTrace' => array_merge($start, ['Failed to run flow: boom']), 'message' => 'Failed to run flow: boom', 'level' => 'ERROR'],
-			$this->respond(['flowId' => '7'], null, new Exception('boom'))
+			expected: ['stackTrace' => array_merge($start, ['Failed to run flow: boom']), 'message' => 'Failed to run flow: boom', 'level' => 'ERROR'],
+			actual: $this->respond(
+				argument: ['flowId' => '7'],
+				answer: ['status' => 500, 'data' => ['error' => 'Failed to run flow: boom'], 'reason' => 'boom']
+			)
+		);
+		$this->assertSame(
+			expected: ['stackTrace' => array_merge($start, ['Failed to run flow: No user to run this flow as']), 'message' => 'Failed to run flow: No user to run this flow as', 'level' => 'ERROR'],
+			actual: $this->respond(argument: ['flowId' => '7'], answer: ['status' => 403, 'data' => ['error' => 'No user to run this flow as']])
 		);
 
 		$levels = ['completed' => 'SUCCESS', 'dead_letter' => 'WARNING', 'suspended' => 'WARNING', 'failed' => 'ERROR', 'stopped' => 'ERROR', 'running' => 'SUCCESS', '' => 'SUCCESS'];
 		foreach ($levels as $status => $level) {
 			$message = 'Flow run ended with status: '.$status;
+			$data = [];
+			if ($status !== '') {
+				$data = ['status' => $status];
+			}
+
 			$this->assertSame(
-				['stackTrace' => array_merge($start, [$message]), 'message' => $message, 'level' => $level],
-				$this->respond(['flowId' => '7'], null, null, $status === '' ? [] : ['status' => $status]),
-				'status '.$status
+				expected: ['stackTrace' => array_merge($start, [$message]), 'message' => $message, 'level' => $level],
+				actual: $this->respond(argument: ['flowId' => '7'], answer: ['status' => 200, 'data' => $data]),
+				message: 'status '.$status
 			);
 		}
 

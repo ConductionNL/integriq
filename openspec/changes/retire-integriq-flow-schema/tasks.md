@@ -41,6 +41,7 @@ arrival.
 - [x] `FlowsController` reads through the openregister register rather than `integriq`
   > 2026-11-30: `POST /api/flows/{id}/run` resolves the id through OpenRegister's `FlowService` (new `EngineFlowRunner`, referenced by name like `EngineSignalService`) and runs it inline as the manual trigger, so the engine's owner check and published-version rule apply; its refusals keep their status (403 not runnable by the caller, 409 unpublished or dead end, 422 unattributed) and a run that ended failed, stopped or dead-lettered answers 500. An id the engine does not know falls back to `FlowRunnerService` inside the runner, until the item below retires it; the controller depends on the runner alone. PHPUnit: `EngineFlowRunnerTest`, `FlowsControllerTest`.
 - [ ] `FlowRunnerService` deleted; its callers moved to OpenRegister's `FlowRunService`
+  > 2026-11-30, in progress: the Flows page's Run (3.1) and the cron `FlowAction` now run through `EngineFlowRunner` (OpenRegister's `FlowService`, as the session user; a job runs as its `userId`, and a job without one is refused by the engine, ADR-099, logged as the job's ERROR). Still on `FlowRunnerService`: the event action kind `flow` (`EventService`), the endpoint rule type `flow` (`EndpointService`) and approval resume/stop of legacy suspensions (`ApprovalDecisionService`); the service is deleted once those move.
 - [ ] `RuleToFlowGenerator` emits `nodes`/`edges`; its `TYPE_FLOW` constant follows
 - [ ] `FlowRunnerService::SCHEMA_FLOW`, `SCHEMA_FLOW_RUN` and `SCHEMA_FLOW_RUN_LOG` removed with it
 
