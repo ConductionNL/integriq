@@ -46,7 +46,6 @@ use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Exception\BadResponseException;
-use GuzzleHttp\Exception\NetworkException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Promise\Promise;
@@ -79,6 +78,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
+use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -1325,10 +1325,12 @@ class CallService implements CallServiceInterface {
 			} catch (BadResponseException $e) {
 				$this->removeFiles(config: $config);
 				$response = $e->getResponse();
-			} catch (NetworkException $exception) {
-				// NetworkException, not only its subclass ConnectException: a reset
-				// connection, a timeout without a response or a proxy refusing the
-				// tunnel is the same unreachable upstream and gets the same 503 log.
+			} catch (NetworkExceptionInterface $exception) {
+				// PSR-18's network failure, not a Guzzle class: Nextcloud core loads
+				// its own Guzzle, and Guzzle 7's ConnectException and Guzzle 8's
+				// NetworkException both implement it. A refused or reset connection,
+				// a timeout without a response or a proxy refusing the tunnel is the
+				// same unreachable upstream and gets the same 503 log.
 				$this->removeFiles(config: $config);
 				$response = new Response(status: 503, body: $exception->getMessage());
 			}//end try
@@ -2466,7 +2468,7 @@ class CallService implements CallServiceInterface {
 				);
 			} catch (\Throwable $exception) {
 				// Note: dispatchRequest() already converts a Guzzle
-				// BadResponseException/NetworkException into a Response
+				// BadResponseException/NetworkExceptionInterface into a Response
 				// internally for the plain HTTP path; a \Throwable escaping
 				// here is a transport-level failure from the SOAP/brokered
 				// branches (or an otherwise-uncaught Guzzle exception type).
@@ -3887,7 +3889,7 @@ class CallService implements CallServiceInterface {
 			$response = $reason->getResponse();
 		}
 
-		if ($reason instanceof NetworkException === true) {
+		if ($reason instanceof NetworkExceptionInterface === true) {
 			$response = new Response(status: 503, body: $reason->getMessage());
 		}
 

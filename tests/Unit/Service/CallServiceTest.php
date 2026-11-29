@@ -2789,21 +2789,56 @@ class CallServiceTest extends TestCase {
 	}//end testCallAsyncRecordsTheBreakerOutcomeLikeTheRetryLoop()
 
 	/**
-	 * An upstream that fails below HTTP without being a refused connection
-	 * (Guzzle 8 raises NetworkException, the parent of ConnectException, for a
-	 * reset connection, a timeout without a response or a proxy refusing the
-	 * tunnel) is logged as the same synthetic 503, synchronously and async.
+	 * The network failures a call is logged as a synthetic 503 for.
+	 *
+	 * The failure is caught as PSR-18's NetworkExceptionInterface rather than a
+	 * Guzzle class, because Nextcloud core loads its own Guzzle: Guzzle 7's
+	 * ConnectException and Guzzle 8's NetworkException both implement it. A
+	 * Guzzle-8-only class is not constructed here, because on a server whose
+	 * core ships Guzzle 7 its parent is core's and the class does not load.
+	 *
+	 * @return array<string, array{0: \Throwable}>
+	 */
+	public static function networkFailureProvider(): array {
+		$request = new \GuzzleHttp\Psr7\Request('GET', 'https://api.example.invalid/v1/items');
+
+		return [
+			'a refused connection' => [new \GuzzleHttp\Exception\ConnectException('cURL error 7: Failed to connect', $request)],
+			'a tunnel the proxy refused' => [
+				new class('cURL error 56: CONNECT tunnel failed, response 502', $request) extends \RuntimeException implements \Psr\Http\Client\NetworkExceptionInterface, \GuzzleHttp\Exception\GuzzleException {
+					/**
+					 * @param string                                $message The failure.
+					 * @param \Psr\Http\Message\RequestInterface $request The request that failed.
+					 */
+					public function __construct(string $message, private readonly \Psr\Http\Message\RequestInterface $request) {
+						parent::__construct($message);
+					}
+
+					/**
+					 * @return \Psr\Http\Message\RequestInterface
+					 */
+					public function getRequest(): \Psr\Http\Message\RequestInterface {
+						return $this->request;
+					}
+				},
+			],
+		];
+
+	}//end networkFailureProvider()
+
+	/**
+	 * An upstream that fails below HTTP (a refused or reset connection, a
+	 * timeout without a response or a proxy refusing the tunnel) is logged as
+	 * the same synthetic 503, synchronously and async, whichever Guzzle raised it.
+	 *
+	 * @param \Throwable $failure The network failure the client raises.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
 	 */
-	public function testANetworkFailureThatIsNotARefusedConnectionIsLoggedAs503(): void {
-		$failure = new \GuzzleHttp\Exception\NetworkException(
-			'cURL error 56: CONNECT tunnel failed, response 502',
-			new \GuzzleHttp\Psr7\Request('GET', 'https://api.example.invalid/v1/items')
-		);
-
+	#[\PHPUnit\Framework\Attributes\DataProvider('networkFailureProvider')]
+	public function testANetworkFailureThatIsNotARefusedConnectionIsLoggedAs503(\Throwable $failure): void {
 		foreach (['sync', 'async'] as $mode) {
 			$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
 			$brokered->method('hasCredentialRef')->willReturn(false);
