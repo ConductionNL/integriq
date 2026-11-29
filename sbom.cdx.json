@@ -3049,10 +3049,10 @@
       ]
     },
     {
-      "bom-ref": "symfony/expression-language-6.4.48.0",
+      "bom-ref": "symfony/expression-language-6.4.51.0",
       "type": "library",
       "name": "expression-language",
-      "version": "v6.4.48",
+      "version": "v6.4.51",
       "group": "symfony",
       "description": "Provides an engine that can compile and evaluate expressions",
       "author": "Fabien Potencier, Symfony Community",
@@ -3063,17 +3063,17 @@
           }
         }
       ],
-      "purl": "pkg:composer/symfony/expression-language@v6.4.48",
+      "purl": "pkg:composer/symfony/expression-language@v6.4.51",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://api.github.com/repos/symfony/expression-language/zipball/4a38ae0e9352b1b6de25dbb428db93f94a3976bb",
-          "comment": "dist reference: 4a38ae0e9352b1b6de25dbb428db93f94a3976bb"
+          "url": "https://api.github.com/repos/symfony/expression-language/zipball/a62e282ae94b5f1266959ed23dd18404cd804a2a",
+          "comment": "dist reference: a62e282ae94b5f1266959ed23dd18404cd804a2a"
         },
         {
           "type": "vcs",
           "url": "https://github.com/symfony/expression-language.git",
-          "comment": "source reference: 4a38ae0e9352b1b6de25dbb428db93f94a3976bb"
+          "comment": "source reference: a62e282ae94b5f1266959ed23dd18404cd804a2a"
         },
         {
           "type": "website",
@@ -3082,18 +3082,18 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/symfony/expression-language/tree/v6.4.48",
+          "url": "https://github.com/symfony/expression-language/tree/v6.4.51",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
       "properties": [
         {
           "name": "cdx:composer:package:distReference",
-          "value": "4a38ae0e9352b1b6de25dbb428db93f94a3976bb"
+          "value": "a62e282ae94b5f1266959ed23dd18404cd804a2a"
         },
         {
           "name": "cdx:composer:package:sourceReference",
-          "value": "4a38ae0e9352b1b6de25dbb428db93f94a3976bb"
+          "value": "a62e282ae94b5f1266959ed23dd18404cd804a2a"
         },
         {
           "name": "cdx:composer:package:type",
@@ -3102,10 +3102,10 @@
       ]
     },
     {
-      "bom-ref": "symfony/http-foundation-7.4.23.0",
+      "bom-ref": "symfony/http-foundation-7.4.25.0",
       "type": "library",
       "name": "http-foundation",
-      "version": "v7.4.23",
+      "version": "v7.4.25",
       "group": "symfony",
       "description": "Defines an object-oriented layer for the HTTP specification",
       "author": "Fabien Potencier, Symfony Community",
@@ -3116,17 +3116,17 @@
           }
         }
       ],
-      "purl": "pkg:composer/symfony/http-foundation@v7.4.23",
+      "purl": "pkg:composer/symfony/http-foundation@v7.4.25",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://api.github.com/repos/symfony/http-foundation/zipball/7fb73cffa06e2bcc2cb523fcccb1e8174106b206",
-          "comment": "dist reference: 7fb73cffa06e2bcc2cb523fcccb1e8174106b206"
+          "url": "https://api.github.com/repos/symfony/http-foundation/zipball/1ebfef402856383ce114ff009d4fc961bf290743",
+          "comment": "dist reference: 1ebfef402856383ce114ff009d4fc961bf290743"
         },
         {
           "type": "vcs",
           "url": "https://github.com/symfony/http-foundation.git",
-          "comment": "source reference: 7fb73cffa06e2bcc2cb523fcccb1e8174106b206"
+          "comment": "source reference: 1ebfef402856383ce114ff009d4fc961bf290743"
         },
         {
           "type": "website",
@@ -3135,18 +3135,18 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/symfony/http-foundation/tree/v7.4.23",
+          "url": "https://github.com/symfony/http-foundation/tree/v7.4.25",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
       "properties": [
         {
           "name": "cdx:composer:package:distReference",
-          "value": "7fb73cffa06e2bcc2cb523fcccb1e8174106b206"
+          "value": "1ebfef402856383ce114ff009d4fc961bf290743"
         },
         {
           "name": "cdx:composer:package:sourceReference",
-          "value": "7fb73cffa06e2bcc2cb523fcccb1e8174106b206"
+          "value": "1ebfef402856383ce114ff009d4fc961bf290743"
         },
         {
           "name": "cdx:composer:package:type",
@@ -3155,10 +3155,10 @@
       ]
     },
     {
-      "bom-ref": "symfony/http-kernel-6.4.50.0",
+      "bom-ref": "symfony/http-kernel-6.4.52.0",
       "type": "library",
       "name": "http-kernel",
-      "version": "v6.4.50",
+      "version": "v6.4.52",
       "group": "symfony",
       "description": "Provides a structured process for converting a Request into a Response",
       "author": "Fabien Potencier, Symfony Community",
@@ -3169,17 +3169,17 @@
           }
         }
       ],
-      "purl": "pkg:composer/symfony/http-kernel@v6.4.50",
+      "purl": "pkg:composer/symfony/http-kernel@v6.4.52",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://api.github.com/repos/symfony/http-kernel/zipball/e094931cc6c7cd24537494e5494dbe6daf2f0ebb",
-          "comment": "dist reference: e094931cc6c7cd24537494e5494dbe6daf2f0ebb"
+          "url": "https://api.github.com/repos/symfony/http-kernel/zipball/06fde509bce78400c0a9ba21e04457e29c240342",
+          "comment": "dist reference: 06fde509bce78400c0a9ba21e04457e29c240342"
         },
         {
           "type": "vcs",
           "url": "https://github.com/symfony/http-kernel.git",
-          "comment": "source reference: e094931cc6c7cd24537494e5494dbe6daf2f0ebb"
+          "comment": "source reference: 06fde509bce78400c0a9ba21e04457e29c240342"
         },
         {
           "type": "website",
@@ -3188,18 +3188,18 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/symfony/http-kernel/tree/v6.4.50",
+          "url": "https://github.com/symfony/http-kernel/tree/v6.4.52",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
       "properties": [
         {
           "name": "cdx:composer:package:distReference",
-          "value": "e094931cc6c7cd24537494e5494dbe6daf2f0ebb"
+          "value": "06fde509bce78400c0a9ba21e04457e29c240342"
         },
         {
           "name": "cdx:composer:package:sourceReference",
-          "value": "e094931cc6c7cd24537494e5494dbe6daf2f0ebb"
+          "value": "06fde509bce78400c0a9ba21e04457e29c240342"
         },
         {
           "name": "cdx:composer:package:type",
@@ -28954,7 +28954,7 @@
       ]
     },
     {
-      "ref": "symfony/expression-language-6.4.48.0",
+      "ref": "symfony/expression-language-6.4.51.0",
       "dependsOn": [
         "symfony/cache-7.4.19.0",
         "symfony/deprecation-contracts-3.8.1.0",
@@ -28962,20 +28962,20 @@
       ]
     },
     {
-      "ref": "symfony/http-foundation-7.4.23.0",
+      "ref": "symfony/http-foundation-7.4.25.0",
       "dependsOn": [
         "symfony/deprecation-contracts-3.8.1.0",
         "symfony/polyfill-mbstring-1.43.3.0"
       ]
     },
     {
-      "ref": "symfony/http-kernel-6.4.50.0",
+      "ref": "symfony/http-kernel-6.4.52.0",
       "dependsOn": [
         "psr/log-3.0.2.0",
         "symfony/deprecation-contracts-3.8.1.0",
         "symfony/error-handler-7.4.22.0",
         "symfony/event-dispatcher-7.4.17.0",
-        "symfony/http-foundation-7.4.23.0",
+        "symfony/http-foundation-7.4.25.0",
         "symfony/polyfill-ctype-1.37.0.0"
       ]
     },
@@ -29096,9 +29096,9 @@
         "symfony/console-7.4.23.0",
         "symfony/css-selector-7.4.9.0",
         "symfony/dom-crawler-7.4.12.0",
-        "symfony/expression-language-6.4.48.0",
-        "symfony/http-foundation-7.4.23.0",
-        "symfony/http-kernel-6.4.50.0",
+        "symfony/expression-language-6.4.51.0",
+        "symfony/http-foundation-7.4.25.0",
+        "symfony/http-kernel-6.4.52.0",
         "symfony/options-resolver-7.4.8.0",
         "symfony/uid-6.4.32.0",
         "symfony/var-exporter-7.4.22.0",
