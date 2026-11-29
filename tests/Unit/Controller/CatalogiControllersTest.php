@@ -105,7 +105,7 @@ class CatalogiControllersTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonAdminIsRefused(): void {
-		$set = $this->createMock(InformationCategoryStarterSet::class);
+		$set = $this->createMock(originalClassName: InformationCategoryStarterSet::class);
 		$set->expects(self::never())->method('run');
 
 		self::assertSame(403, $this->admin(uid: 'jansen', isAdmin: false, set: $set)->wooStarterSet()->getStatus());
@@ -118,7 +118,7 @@ class CatalogiControllersTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnAdministratorRunsTheSet(): void {
-		$set = $this->createMock(InformationCategoryStarterSet::class);
+		$set = $this->createMock(originalClassName: InformationCategoryStarterSet::class);
 		$set->expects(self::once())->method('run')->willReturn(['status' => 200, 'body' => ['created' => 16, 'skipped' => 1]]);
 
 		$response = $this->admin(uid: 'admin', isAdmin: true, set: $set)->wooStarterSet();
