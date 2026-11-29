@@ -116,7 +116,7 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-hr-learner-profiles/specs/hr-learner-profile-feed/spec.md#requirement-the-hr-templates-ship-dormant-and-need-the-lookup-allowlist-req-hlp-003
+	 * @spec openspec/changes/archive/2026-11-29-connectors-hr-learner-profiles/specs/hr-learner-profile-feed/spec.md#requirement-the-hr-templates-ship-dormant-and-need-the-lookup-allowlist-req-hlp-003
 	 */
 	public function testTheAfasHrSourceIsListedUnderEducationData(): void {
 		$entries = array_values(array_filter(

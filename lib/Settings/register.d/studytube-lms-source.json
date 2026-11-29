@@ -84,7 +84,7 @@
           "first_name": "{{ firstName|default('') }}",
           "last_name": "{{ lastName|default('') }}",
           "username": "{{ nextcloudUserId|default('') }}",
-          "team": "{{ orgUnit|default('') }}",
+          "team": "{{ orgUnit.name|default('') }}",
           "function": "{{ role|default('') }}",
           "manager_uids": "{{ managerUserIds|default([])|json_encode }}",
           "start_date": "{{ startDate|default('') }}",
@@ -142,7 +142,7 @@
             "modifiedSince": "{{ cursor }}"
           },
           "idPosition": "id",
-          "resultsPosition": "_root",
+          "resultsPosition": "people",
           "usesPagination": false,
           "cursorField": "modified"
         },

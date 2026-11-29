@@ -30,6 +30,10 @@ import { APP_BASE } from './spec-coverage/_helpers.ts'
 import { anonymousRequest } from './support/anonymous.ts'
 import { BASE_URL } from './support/baseUrl.ts'
 
+// Nextcloud refuses a cookie-session API call without a request token (412,
+// "CSRF check failed"); the OCS header is how an API client says it is one.
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const API_BASE = '/index.php/apps/integriq/api'
 const SECRET = 'e2e-intake-secret'
@@ -291,7 +295,7 @@ test.describe('intake inbox: assign and reply', () => {
 
 	test.afterAll(async ({ request }) => {
 		await request.delete(
-			`/index.php/ocs/v2.php/cloud/users/${READER}?format=json`,
+			`/ocs/v2.php/cloud/users/${READER}?format=json`,
 			{ failOnStatusCode: false, headers: OCS },
 		)
 	})
@@ -389,7 +393,7 @@ test.describe('intake inbox: assign and reply', () => {
 		request,
 		playwright,
 	}) => {
-		await request.post('/index.php/ocs/v2.php/cloud/users?format=json', {
+		await request.post('/ocs/v2.php/cloud/users?format=json', {
 			failOnStatusCode: false,
 			headers: OCS,
 			form: { userid: READER, password: READER_PASSWORD },
