@@ -1,37 +1,52 @@
-[
-  {
-    "id": "2b7d4c1e-8a3f-4b6d-9e2c-1f0a9b8c7d61",
-    "firstName": "Jan",
-    "lastName": "de Vries",
-    "nextcloudUserId": "j.devries",
-    "orgUnit": "Operations/Infra",
-    "role": "Monteur",
-    "managerUserIds": ["m.bakker"],
-    "startDate": "2019-04-01",
-    "endDate": null,
-    "modified": "2026-11-28T09:12:00+01:00"
-  },
-  {
-    "id": "5c9e0f2a-1b4d-4e7a-8c3f-6d2b1a0e9f72",
-    "firstName": "Sanne",
-    "lastName": "Kok",
-    "nextcloudUserId": "s.kok",
-    "orgUnit": "",
-    "role": "Planner",
-    "managerUserIds": [],
-    "startDate": "2026-12-01",
-    "endDate": null,
-    "modified": "2026-11-28T10:40:00+01:00"
-  },
-  {
-    "id": "9a1f3e5d-7c2b-4a8e-b6d4-3e1c0f9a8b53",
-    "firstName": "Piet",
-    "lastName": "Jansen",
-    "orgUnit": "Kantoor",
-    "role": "Administratief medewerker",
-    "managerUserIds": ["m.bakker"],
-    "startDate": "2026-11-15",
-    "endDate": null,
-    "modified": "2026-11-28T11:05:00+01:00"
-  }
-]
+{
+  "people": [
+    {
+      "id": "2b7d4c1e-8a3f-4b6d-9e2c-1f0a9b8c7d61",
+      "firstName": "Jan",
+      "lastName": "de Vries",
+      "nextcloudUserId": "j.devries",
+      "orgUnit": {
+        "id": "28396563-c535-5145-a280-f4669e378614",
+        "name": "Operations/Infra"
+      },
+      "role": "Monteur",
+      "managerUserIds": [
+        "m.bakker"
+      ],
+      "startDate": "2019-04-01",
+      "endDate": null,
+      "modified": "2026-11-28T09:12:00+01:00"
+    },
+    {
+      "id": "5c9e0f2a-1b4d-4e7a-8c3f-6d2b1a0e9f72",
+      "firstName": "Sanne",
+      "lastName": "Kok",
+      "nextcloudUserId": "s.kok",
+      "orgUnit": {
+        "id": "2c96490a-8a5c-5121-8ce3-f49d770bcc77",
+        "name": ""
+      },
+      "role": "Planner",
+      "managerUserIds": [],
+      "startDate": "2026-12-01",
+      "endDate": null,
+      "modified": "2026-11-28T10:40:00+01:00"
+    },
+    {
+      "id": "9a1f3e5d-7c2b-4a8e-b6d4-3e1c0f9a8b53",
+      "firstName": "Piet",
+      "lastName": "Jansen",
+      "orgUnit": {
+        "id": "f8bdb559-ac72-5fc5-b585-fbff45eff6be",
+        "name": "Kantoor"
+      },
+      "role": "Administratief medewerker",
+      "managerUserIds": [
+        "m.bakker"
+      ],
+      "startDate": "2026-11-15",
+      "endDate": null,
+      "modified": "2026-11-28T11:05:00+01:00"
+    }
+  ]
+}

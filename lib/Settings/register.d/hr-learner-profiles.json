@@ -38,13 +38,14 @@
           "slug": "humaniq-person-to-learniq-profile"
         },
         "name": "humaniq person to learniq learner profile",
-        "description": "One person from humaniq's people feed onto their learniq LearnerProfile (connectors-hr-learner-profiles D1, D2): the profile is found by Nextcloud user (`nextcloudUserId` = `ncUserId`) and updated, or created when the person has none. humaniq's organisation unit is the department, the role the job title and the first manager the manager; an empty value is left out. learniq's own roles stay as the profile has them; a new profile gets `learner` in learniq's default tenant. hrSource is `humaniq`.",
+        "description": "One person from humaniq's people feed onto their learniq LearnerProfile (connectors-hr-learner-profiles D1, D2): the profile is found by Nextcloud user (`nextcloudUserId` = `ncUserId`) and updated, or created when the person has none. humaniq's organisation unit is the department, the role the job title and the first manager the manager; an empty value is left out. learniq's own roles stay as the profile has them; a new profile gets `learner` in learniq's default tenant. hrSource is `humaniq`. The profile's lifecycle is carried over on an update: an OpenRegister write replaces the object, and a profile without its lifecycle is refused.",
         "mapping": {
           "id": "{{ lookup('learniq/learner-profile', {'ncUserId': nextcloudUserId}, 'id', '') }}",
           "ncUserId": "{{ nextcloudUserId }}",
           "tenant_id": "{{ lookup('learniq/learner-profile', {'ncUserId': nextcloudUserId}, 'tenant_id', '00000000-0000-4000-8000-000000000000')|default('00000000-0000-4000-8000-000000000000') }}",
           "roles": "{{ lookup('learniq/learner-profile', {'ncUserId': nextcloudUserId}, 'roles', ['learner'])|default(['learner'])|json_encode }}",
-          "department": "{{ orgUnit|default('') }}",
+          "lifecycle": "{{ lookup('learniq/learner-profile', {'ncUserId': nextcloudUserId}, 'lifecycle', '') }}",
+          "department": "{{ orgUnit.name|default('') }}",
           "jobTitle": "{{ role|default('') }}",
           "managerId": "{{ managerUserIds|default([])|first|default('') }}",
           "hrSource": "humaniq",
@@ -56,7 +57,8 @@
           "roles": "jsonToArray",
           "department": "unsetIfValue==",
           "jobTitle": "unsetIfValue==",
-          "managerId": "unsetIfValue=="
+          "managerId": "unsetIfValue==",
+          "lifecycle": "unsetIfValue=="
         },
         "passThrough": false,
         "version": "1.0.0"
@@ -68,12 +70,13 @@
           "slug": "afas-employee-to-learniq-profile"
         },
         "name": "AFAS employee to learniq learner profile",
-        "description": "One row of the AFAS GetConnector Learniq_Medewerkers onto the person's learniq LearnerProfile (connectors-hr-learner-profiles D1, D2, D4): the profile is found by Nextcloud user (`Gebruiker` = `ncUserId`) and updated, or created when the person has none. Afdeling is the department, Functie the job title and Leidinggevende the manager; an empty value is left out. learniq's own roles stay as the profile has them; a new profile gets `learner` in learniq's default tenant. hrSource is `afas`.",
+        "description": "One row of the AFAS GetConnector Learniq_Medewerkers onto the person's learniq LearnerProfile (connectors-hr-learner-profiles D1, D2, D4): the profile is found by Nextcloud user (`Gebruiker` = `ncUserId`) and updated, or created when the person has none. Afdeling is the department, Functie the job title and Leidinggevende the manager; an empty value is left out. learniq's own roles stay as the profile has them; a new profile gets `learner` in learniq's default tenant. hrSource is `afas`. The profile's lifecycle is carried over on an update: an OpenRegister write replaces the object, and a profile without its lifecycle is refused.",
         "mapping": {
           "id": "{{ lookup('learniq/learner-profile', {'ncUserId': Gebruiker}, 'id', '') }}",
           "ncUserId": "{{ Gebruiker }}",
           "tenant_id": "{{ lookup('learniq/learner-profile', {'ncUserId': Gebruiker}, 'tenant_id', '00000000-0000-4000-8000-000000000000')|default('00000000-0000-4000-8000-000000000000') }}",
           "roles": "{{ lookup('learniq/learner-profile', {'ncUserId': Gebruiker}, 'roles', ['learner'])|default(['learner'])|json_encode }}",
+          "lifecycle": "{{ lookup('learniq/learner-profile', {'ncUserId': Gebruiker}, 'lifecycle', '') }}",
           "department": "{{ Afdeling|default('') }}",
           "jobTitle": "{{ Functie|default('') }}",
           "managerId": "{{ Leidinggevende|default('') }}",
@@ -86,7 +89,8 @@
           "roles": "jsonToArray",
           "department": "unsetIfValue==",
           "jobTitle": "unsetIfValue==",
-          "managerId": "unsetIfValue=="
+          "managerId": "unsetIfValue==",
+          "lifecycle": "unsetIfValue=="
         },
         "passThrough": false,
         "version": "1.0.0"
@@ -108,7 +112,7 @@
             "modifiedSince": "{{ cursor }}"
           },
           "idPosition": "id",
-          "resultsPosition": "_root",
+          "resultsPosition": "people",
           "usesPagination": false,
           "cursorField": "modified"
         },
