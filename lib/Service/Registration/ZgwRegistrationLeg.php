@@ -148,6 +148,15 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 */
 	private function registerSteps(ZgwRegistrationRun $run, array $mapped, array $handover, array $files): void {
 		$settings = $run->settings;
+		// The Zaken API refuses a role without its roltype, so before a case is
+		// created the roltype is known: a target that cannot name it is refused
+		// without leaving a case behind.
+		$roltype = '';
+		$needsRole = (self::initiator(applicant: (array)($handover['applicant'] ?? []), zaak: '') !== null && $run->done(step: 'rol') === null);
+		if ($needsRole === true && $run->done(step: 'zaak') === null) {
+			$roltype = $this->lookup->initiatorRoltype(settings: $settings);
+		}
+
 		if ($run->done(step: 'zaak') === null) {
 			$run->record(
 				step: $this->lookup->existingCase(settings: $settings, handover: $handover)
@@ -159,7 +168,11 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 		$role = self::initiator(applicant: (array)($handover['applicant'] ?? []), zaak: (string)($zaak['url'] ?? ''));
 		if ($role !== null && $run->done(step: 'rol') === null) {
 			if ($this->lookup->needsInitiator(settings: $settings, zaak: $zaak) === true) {
-				$role += array_filter(['roltype' => $settings['initiatorRoltype']]);
+				if ($roltype === '') {
+					$roltype = $this->lookup->initiatorRoltype(settings: $settings);
+				}
+
+				$role['roltype'] = $roltype;
 				$this->post(source: $settings['zaken'], call: ['address' => '/rollen', 'json' => $role]);
 			}
 
@@ -190,6 +203,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 			'bronorganisatie' => (string)($zgw['bronorganisatie'] ?? ''),
 			'verantwoordelijkeOrganisatie' => (string)($zgw['verantwoordelijkeOrganisatie'] ?? ($zgw['bronorganisatie'] ?? '')),
 			'initiatorRoltype' => (string)($zgw['initiatorRoltype'] ?? ''),
+			'catalogi' => (string)($target['sources']['catalogi'] ?? ''),
 			'zaakeigenschappen' => (array)($zgw['zaakeigenschappen'] ?? []),
 			'documenten' => (string)($target['sources']['documenten'] ?? ''),
 			'informatieobjecttypePdf' => (string)($zgw['informatieobjecttypePdf'] ?? ($zgw['informatieobjecttype'] ?? '')),
