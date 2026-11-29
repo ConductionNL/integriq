@@ -322,7 +322,11 @@ class Application extends App implements IBootstrap {
 						appName: self::APP_ID,
 						request: $c->get(IRequest::class),
 						manifestLoader: $orContainer->get(\OCA\OpenRegister\AppHost\Observability\ManifestLoader::class),
-						engine: $orContainer->get(\OCA\OpenRegister\AppHost\Observability\MetricsEngine::class)
+						engine: $orContainer->get(\OCA\OpenRegister\AppHost\Observability\MetricsEngine::class),
+						// Without the guard the engine refuses every caller, the admin
+						// included: it decides who may read (admin session, the app's
+						// scraper token or an allowed address range).
+						accessGuard: self::metricsAccessGuard(orContainer: $orContainer)
 					);
 				}
 
@@ -335,6 +339,27 @@ class Application extends App implements IBootstrap {
 			}
 		);
 	}//end registerAppHostObservability()
+
+	/**
+	 * OpenRegister's metrics access guard, when the installed OpenRegister ships one.
+	 *
+	 * GenericMetricsController takes the guard as an optional argument and answers 403 to
+	 * everyone without it, so a delegate built without it refused the administrator too.
+	 *
+	 * @param \Psr\Container\ContainerInterface $orContainer OpenRegister's app container.
+	 *
+	 * @return \OCA\OpenRegister\AppHost\Observability\MetricsAccessGuard|null The guard, or null on an OpenRegister without it.
+	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md
+	 */
+	private static function metricsAccessGuard(ContainerInterface $orContainer): ?\OCA\OpenRegister\AppHost\Observability\MetricsAccessGuard {
+		if (class_exists(\OCA\OpenRegister\AppHost\Observability\MetricsAccessGuard::class) === false) {
+			return null;
+		}
+
+		return $orContainer->get(\OCA\OpenRegister\AppHost\Observability\MetricsAccessGuard::class);
+
+	}//end metricsAccessGuard()
 
 	/**
 	 * Registers the AppHost preferences controller.
