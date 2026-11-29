@@ -51,24 +51,21 @@ class PaymentBatchService implements PaymentBatchServiceInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param ORObjectService              $objectService  Reads the payment sources.
-	 * @param LogPaymentProvider           $logProvider    The sandbox binding.
-	 * @param MolliePaymentProvider        $mollieProvider The Mollie binding (no batch method).
-	 * @param IL10N                        $l              The localization service.
-	 * @param PaymentProviderRegistry|null $providers      Every payment provider by id; without one, Mollie and the log binding.
+	 * @param ORObjectService         $objectService Reads the payment sources.
+	 * @param PaymentProviderRegistry $providers     Every payment binding by id (Mollie, log, an extension app's).
+	 * @param LogPaymentProvider      $logProvider   The sandbox binding, for an absent or `log` provider.
+	 * @param IL10N                   $l             The localization service.
 	 */
 	public function __construct(
 		ORObjectService $objectService,
+		PaymentProviderRegistry $providers,
 		LogPaymentProvider $logProvider,
-		MolliePaymentProvider $mollieProvider,
 		IL10N $l,
-		?PaymentProviderRegistry $providers = null,
 	) {
 		$this->sources = new PaymentSourceResolver(
 			objectService: $objectService,
-			logProvider: $logProvider,
-			mollieProvider: $mollieProvider,
-			providers: ($providers ?? new PaymentProviderRegistry(providers: [$mollieProvider, $logProvider])),
+			providers: $providers,
+			builtIns: ['log' => $logProvider],
 			l: $l
 		);
 	}//end __construct()

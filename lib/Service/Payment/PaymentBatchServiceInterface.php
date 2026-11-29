@@ -25,9 +25,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Payment;
 
-use InvalidArgumentException;
-use OCA\Integriq\Exception\PaymentProviderException;
-
 /**
  * Submits payment batches.
  *
@@ -41,8 +38,8 @@ interface PaymentBatchServiceInterface {
 	 *
 	 * @return array{providerBatchId: string, provider: string, dormant: bool, lines: list<array<string, string>>}
 	 *
-	 * @throws InvalidArgumentException When the batch misses a field.
-	 * @throws PaymentProviderException When no source is configured, the binding has no batch method, or the provider errors.
+	 * @throws \InvalidArgumentException When the batch misses a field.
+	 * @throws \OCA\Integriq\Exception\PaymentProviderException When no source is configured, the binding has no batch method, or the provider errors.
 	 *
 	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
 	 */

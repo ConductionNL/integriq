@@ -52,17 +52,17 @@ class PaymentSourceResolver {
 	/**
 	 * Constructor.
 	 *
-	 * @param ORObjectService         $objectService  Reads the payment sources.
-	 * @param LogPaymentProvider      $logProvider    The sandbox binding, for an absent or `log` provider.
-	 * @param MolliePaymentProvider   $mollieProvider The built-in Mollie binding.
-	 * @param PaymentProviderRegistry $providers      Every binding by id, an extension app's included.
-	 * @param IL10N                   $l              The localization service.
+	 * @param ORObjectService                         $objectService Reads the payment sources.
+	 * @param PaymentProviderRegistry                 $providers     Every binding by id, an extension app's included.
+	 * @param array<string, PaymentProviderInterface> $builtIns      `log` (for an absent or `log` provider) and,
+	 *                                                              optionally, `mollie`, which answer to their id
+	 *                                                              even when the registry was built without them.
+	 * @param IL10N                                   $l             The localization service.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
-		private readonly LogPaymentProvider $logProvider,
-		private readonly MolliePaymentProvider $mollieProvider,
 		private readonly PaymentProviderRegistry $providers,
+		private readonly array $builtIns,
 		private readonly IL10N $l,
 	) {
 	}//end __construct()
@@ -159,14 +159,14 @@ class PaymentSourceResolver {
 	public function provider(array $configuration): PaymentProviderInterface {
 		$provider = ($configuration['provider'] ?? null);
 		if (in_array($provider, [null, '', 'log'], true) === true) {
-			return $this->logProvider;
+			return $this->builtIns['log'];
 		}
 
 		// The built-in Mollie binding answers to its id as it always did, also
 		// when the registry was built without it.
 		$binding = null;
 		if (is_string($provider) === true) {
-			$binding = ($this->providers->find(providerId: $provider) ?? (['mollie' => $this->mollieProvider][$provider] ?? null));
+			$binding = ($this->providers->find(providerId: $provider) ?? ($this->builtIns[$provider] ?? null));
 		}
 
 		if ($binding !== null) {

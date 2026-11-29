@@ -160,9 +160,8 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 		$this->providers = ($providers ?? new PaymentProviderRegistry(providers: [$mollieProvider, $logProvider]));
 		$this->sources   = new PaymentSourceResolver(
 			objectService: $objectService,
-			logProvider: $logProvider,
-			mollieProvider: $mollieProvider,
 			providers: $this->providers,
+			builtIns: ['log' => $logProvider, 'mollie' => $mollieProvider],
 			l: $l
 		);
 

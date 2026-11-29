@@ -47,7 +47,12 @@ class PaymentBatchRequestTest extends TestCase {
 			'debtorIban' => 'nl02 abna 0123 4567 89',
 			'executionDate' => '2026-12-01',
 			'lines' => [
-				['lineRef' => 'L1', 'amount' => ['value' => '12.5', 'currency' => 'eur'], 'creditorName' => ' Buurthuis ', 'creditorIban' => 'NL91 ABNA 0417 1643 00'],
+				[
+					'lineRef' => 'L1',
+					'amount' => ['value' => '12.5', 'currency' => 'eur'],
+					'creditorName' => ' Buurthuis ',
+					'creditorIban' => 'NL91 ABNA 0417 1643 00',
+				],
 			],
 		];
 	}//end envelope()
@@ -60,10 +65,10 @@ class PaymentBatchRequestTest extends TestCase {
 	public function testACompleteBatchIsNormalised(): void {
 		$batch = PaymentBatchRequest::fromArray(payload: self::envelope())->toArray();
 
-		$this->assertSame('run-1', $batch['batchRef']);
-		$this->assertSame('NL02ABNA0123456789', $batch['debtorIban']);
+		$this->assertSame(expected: 'run-1', actual: $batch['batchRef']);
+		$this->assertSame(expected: 'NL02ABNA0123456789', actual: $batch['debtorIban']);
 		$this->assertSame(
-			[
+			expected: [
 				'lineRef' => 'L1',
 				'amount' => ['value' => '12.50', 'currency' => 'EUR'],
 				'creditorName' => 'Buurthuis',
@@ -72,7 +77,7 @@ class PaymentBatchRequestTest extends TestCase {
 				'remittanceInformation' => '',
 				'endToEndId' => '',
 			],
-			$batch['lines'][0]
+			actual: $batch['lines'][0]
 		);
 	}//end testACompleteBatchIsNormalised()
 
@@ -89,9 +94,10 @@ class PaymentBatchRequestTest extends TestCase {
 		$cases['no batch ref']      = [array_merge($base, ['batchRef' => ''])];
 		$cases['no debtor']         = [array_merge($base, ['debtorIban' => ''])];
 		$cases['bad date']          = [array_merge($base, ['executionDate' => '01-12-2026'])];
-		$cases['zero amount']       = [array_merge($base, ['lines' => [array_merge($base['lines'][0], ['amount' => ['value' => '0', 'currency' => 'EUR']])]])];
-		$cases['negative amount']   = [array_merge($base, ['lines' => [array_merge($base['lines'][0], ['amount' => ['value' => '-5', 'currency' => 'EUR']])]])];
-		$cases['three decimals']    = [array_merge($base, ['lines' => [array_merge($base['lines'][0], ['amount' => ['value' => '1.005', 'currency' => 'EUR']])]])];
+		$line = $base['lines'][0];
+		$cases['zero amount']       = [array_merge($base, ['lines' => [array_merge($line, ['amount' => ['value' => '0', 'currency' => 'EUR']])]])];
+		$cases['negative amount']   = [array_merge($base, ['lines' => [array_merge($line, ['amount' => ['value' => '-5', 'currency' => 'EUR']])]])];
+		$cases['three decimals']    = [array_merge($base, ['lines' => [array_merge($line, ['amount' => ['value' => '1.005', 'currency' => 'EUR']])]])];
 		$cases['no creditor']       = [array_merge($base, ['lines' => [array_merge($base['lines'][0], ['creditorName' => ''])]])];
 		$cases['no creditor iban']  = [array_merge($base, ['lines' => [array_merge($base['lines'][0], ['creditorIban' => ''])]])];
 		$cases['repeated line ref'] = [array_merge($base, ['lines' => [$base['lines'][0], $base['lines'][0]]])];
@@ -109,7 +115,7 @@ class PaymentBatchRequestTest extends TestCase {
 	 */
 	#[DataProvider('incompleteBatches')]
 	public function testAnIncompleteBatchIsRefused(array $payload): void {
-		$this->expectException(InvalidArgumentException::class);
+		$this->expectException(exception: InvalidArgumentException::class);
 		PaymentBatchRequest::fromArray(payload: $payload);
 	}//end testAnIncompleteBatchIsRefused()
 
@@ -119,11 +125,12 @@ class PaymentBatchRequestTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheIbanCheckIsMod97(): void {
-		$this->assertTrue((new IbanCheck())->passes(iban: 'NL91ABNA0417164300'));
-		$this->assertTrue((new IbanCheck())->passes(iban: 'de89 3704 0044 0532 0130 00'));
-		$this->assertTrue((new IbanCheck())->passes(iban: 'GB82WEST12345698765432'));
-		$this->assertFalse((new IbanCheck())->passes(iban: 'NL91ABNA0417164301'));
-		$this->assertFalse((new IbanCheck())->passes(iban: 'NL91'));
-		$this->assertFalse((new IbanCheck())->passes(iban: ''));
+		$check = new IbanCheck();
+		$this->assertTrue(condition: $check->passes(iban: 'NL91ABNA0417164300'));
+		$this->assertTrue(condition: $check->passes(iban: 'de89 3704 0044 0532 0130 00'));
+		$this->assertTrue(condition: $check->passes(iban: 'GB82WEST12345698765432'));
+		$this->assertFalse(condition: $check->passes(iban: 'NL91ABNA0417164301'));
+		$this->assertFalse(condition: $check->passes(iban: 'NL91'));
+		$this->assertFalse(condition: $check->passes(iban: ''));
 	}//end testTheIbanCheckIsMod97()
 }//end class

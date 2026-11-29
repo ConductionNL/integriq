@@ -4,7 +4,7 @@
  * Integriq PaymentBatchRequestedListener
  *
  * Answers the PaymentBatchRequestedEvent command: submits the batch through
- * PaymentIntentService, which validates it, resolves the payment source and
+ * PaymentBatchService, which validates it, resolves the payment source and
  * its binding, and refuses a binding without a batch method. It needs no
  * Nextcloud session: the service reads the source in system context.
  *
@@ -31,10 +31,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\EventListener;
 
-use InvalidArgumentException;
 use OCA\Integriq\Event\PaymentBatchRequestedEvent;
-use OCA\Integriq\Exception\PaymentMethodUnsupportedException;
-use OCA\Integriq\Exception\PaymentSourceMissingException;
 use OCA\Integriq\Service\Payment\PaymentBatchServiceInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -53,17 +50,17 @@ class PaymentBatchRequestedListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param PaymentBatchServiceInterface $payments The batch submission path.
-	 * @param LoggerInterface               $logger   The logger.
+	 * @param PaymentBatchServiceInterface $batches The batch submission path.
+	 * @param LoggerInterface              $logger  The logger.
 	 */
 	public function __construct(
-		private readonly PaymentBatchServiceInterface $payments,
+		private readonly PaymentBatchServiceInterface $batches,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
 
 	/**
-	 * Answer the command.
+	 * Answer the command once; any other event is left alone.
 	 *
 	 * @param Event $event The dispatched event.
 	 *
@@ -76,58 +73,17 @@ class PaymentBatchRequestedListener implements IEventListener {
 			return;
 		}
 
-		$event->setHandled(true);
+		$batch = $event->getBatch();
 		try {
-			$event->setResult(result: $this->payments->submitBatch(payload: $this->payloadOf(event: $event)));
+			$event->setResult(result: $this->batches->submitBatch(payload: $batch));
 		} catch (Throwable $e) {
-			$code = $this->refusalCodeFor(exception: $e);
+			$code = (new PaymentRefusalCode())->codeFor(exception: $e);
 			$this->logger->warning(
 				'integriq: payment batch refused',
-				['sourceApp' => $event->getSourceApp(), 'batchRef' => $event->getBatchRef(), 'code' => $code, 'error' => $e->getMessage()]
+				['sourceApp' => $event->getRequester(), 'batchRef' => ($batch['batchRef'] ?? null), 'code' => $code, 'error' => $e->getMessage()]
 			);
-			$event->setRefusal(reason: $e->getMessage(), code: $code);
+			$event->refuse(code: $code, reason: $e->getMessage());
 		}
 
 	}//end handle()
-
-	/**
-	 * The batch envelope for the event.
-	 *
-	 * @param PaymentBatchRequestedEvent $event The command.
-	 *
-	 * @return array<string, mixed> The envelope PaymentIntentService::submitBatch() takes.
-	 */
-	private function payloadOf(PaymentBatchRequestedEvent $event): array {
-		$payload = [
-			'batchRef' => $event->getBatchRef(),
-			'debtorIban' => $event->getDebtorIban(),
-			'executionDate' => $event->getExecutionDate(),
-			'lines' => $event->getLines(),
-		];
-
-		$sourceSlug = $event->getSourceSlug();
-		if ($sourceSlug !== null && $sourceSlug !== '') {
-			$payload['sourceSlug'] = $sourceSlug;
-		}
-
-		return $payload;
-
-	}//end payloadOf()
-
-	/**
-	 * The refusal code for a failure.
-	 *
-	 * @param Throwable $exception The failure.
-	 *
-	 * @return string One of PaymentBatchRequestedEvent::REFUSAL_CODES.
-	 */
-	private function refusalCodeFor(Throwable $exception): string {
-		return match (true) {
-			$exception instanceof InvalidArgumentException => 'invalid',
-			$exception instanceof PaymentSourceMissingException => 'no-source',
-			$exception instanceof PaymentMethodUnsupportedException => 'unsupported',
-			default => 'provider-error',
-		};
-
-	}//end refusalCodeFor()
 }//end class
