@@ -71,8 +71,10 @@
 								v-for="group in columnsOf(section)"
 								:key="`${action.name}-${group}`"
 								class="integriq-admin__matrix-cell">
-								<NcCheckboxRadioSwitch
-									:modelValue="isChecked(action.name, group)"
+								<input
+									type="checkbox"
+									class="integriq-admin__matrix-checkbox"
+									:checked="isChecked(action.name, group)"
 									:disabled="group === 'admin'"
 									:aria-label="
 										t(
@@ -84,9 +86,9 @@
 											},
 										)
 									"
-									@update:modelValue="
-										toggle(action.name, group, $event)
-									" />
+									@change="
+										toggle(action.name, group, $event.target.checked)
+									">
 							</td>
 						</tr>
 					</tbody>
@@ -114,7 +116,7 @@
 import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcCheckboxRadioSwitch } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 import {
 	actionSections,
 	editableMatrix,
@@ -130,17 +132,20 @@ import {
  * Renders one section per area, one row per declared action (its label, with
  * the action name beneath) and one column per Nextcloud group.
  * Each cell is a checkbox: ticking it adds the group to the action's allowed
- * list. The synthetic `admin` column is always-on and disabled because
+ * list. The cells are native checkboxes, not NcCheckboxRadioSwitch: the
+ * matrix holds ~150 actions x up to 13 columns (1,836 cells on a demo
+ * install), and one component per cell cost ~380 ms of script and ~240 ms of
+ * style and layout on every load of the admin page's first tab. The synthetic `admin` column is always-on and disabled because
  * Nextcloud admins always pass ActionAuthService::requireAction().
  *
  * @spec openspec/specs/action-authorization/spec.md#requirement-the-matrix-is-editable-by-an-administrator-and-only-by-one
+ * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2-live
  */
 export default {
 	name: 'ActionAuthMatrix',
 
 	components: {
 		NcButton,
-		NcCheckboxRadioSwitch,
 	},
 
 	data() {
@@ -373,6 +378,24 @@ export default {
 
 .integriq-admin__matrix-cell {
 	text-align: center;
+}
+
+.integriq-admin__matrix-checkbox {
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	accent-color: var(--color-primary-element);
+	cursor: pointer;
+}
+
+.integriq-admin__matrix-checkbox:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+.integriq-admin__matrix-checkbox:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: 2px;
 }
 
 .integriq-admin__matrix-actions {
