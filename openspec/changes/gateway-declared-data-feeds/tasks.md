@@ -45,7 +45,8 @@ Kind: code. Size M. Half for shillinq `reporting-data-delivery` (row shillinq `r
 - [x] Implement
   - **Data feeds** menu entry opens Endpoints with `?targetType=feed` through a query preset: app, address, declared fields, page size; nothing to create. `docs/features/data-feeds.md`; en/nl strings.
   - Not on this page: the subscribed consumers per feed. They are on the app's API product (`<app> data feeds`), which the footer note points to; a per-row join of product subscriptions is not something an index preset expresses.
-- [ ] Test (Playwright)
+- [x] Test (Playwright)
+  > 2026-11-29, run live (same sandbox as the Newman run): `tests/e2e/declared-data-feeds.spec.ts` 2/2. It was red on the footer note, which never rendered: nextcloud-vue's CnIndexPage mounted the footer only for a paged list or the board look. Fixed in nextcloud-vue#2458 (released as 2.249.3), and integriq now requires `^2.249.3`.
   > 2026-11-17, written: `tests/e2e/declared-data-feeds.spec.ts`: Data feeds from the menu lists a declared feed with its app, address, fields and page size; plain endpoints are not listed and nothing can be added. Not run live yet.
   - Open: needs a running instance.
 
