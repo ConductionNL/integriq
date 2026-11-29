@@ -77,20 +77,39 @@
 - [ ] All tasks checked off
 - [x] `openspec validate hermiq-ai-tooling --type change --strict` passes
 - [ ] Manual testing against acceptance criteria (matrix denial, rejected batch, approved batch, token replay, `forceDeletion` rejection)
-- [ ] Code review against spec requirements
+- [x] Code review against spec requirements (29 Nov 2026). Read against
+      REQ-MCP-101 to 109: the eight dialect schemas declare `search` and `get`
+      only (16 derived reads, no write verb, none on `sync_item_dead_letter`
+      or `event_message`); `IMcpScannableServices::integriq` is the only
+      registration (`McpRegistrar`); the six tools carry the listed scope,
+      reach and hints; each of the five gated actions calls `requireAction()`
+      before anything is found or staged and records the denial; run, test and
+      the two dead-letter actions go through the controllers' own paths
+      (`synchronize()` with `forceDeletion: false`, `SourceTestService::run()`,
+      `replayMessage()` / `discardMessage()` as the granting user); phase 2 is
+      refused unless the staged batch matches tool, store, agent, granting
+      user and the sorted ids, is fresh, and Hermiq's signed verdict names an
+      approver who is not the acting agent; `DeadLetterProjection` answers
+      exactly its twelve keys. No defect found. Two points are design
+      decisions rather than gaps, recorded here so nobody files them again:
+      `listDeadLetters` checks no matrix action and reads under the user's
+      register rights (design D9), while the Dead letters page is
+      admin-only; and the agent is named by the `agentId` argument, not by
+      the MCP session (design D7/D9), because OpenRegister's MCP call passes
+      no agent identity.
 
 ## Tests (company-wide ADR-009)
 
 - [x] PHPUnit unit tests for metadata, argument validation, matrix layering, gate parity, two-phase state machine, token binding, attribution, and projection key-set (`tests/Unit/Mcp/`, Tasks 1–5); zero new failures vs a self-measured baseline
 - [x] Browser tests (Playwright MCP): `tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts` (Task 6): run live 25 Nov 2026 on NC 34 + MariaDB with hermiq development, 5/5. The run found the first approval on an instance refused with `no-verifier-key` (Hermiq makes its key during the verdict request; the verifier now reloads the app values once), and corrected the spec to OpenRegister's listing (tools by `id`, `readOnlyHint` on the descriptor), the dead letter schema (`attempts` is a list) and the dead letters page (the synchronization tab).
-- [ ] All tests pass (`composer test`)
+- [x] All tests pass (`composer test`): `composer check:strict` ALL CHECKS PASSED on development f78f9b74 (PHPUnit 11293, 0 failures), 29 Nov 2026
 - Newman/Postman: N/A — no Integriq HTTP endpoint is added; the MCP surface is served by OpenRegister's `/api/mcp`, and the delegated controller paths keep their existing collection coverage.
 
 ## Documentation (company-wide ADR-010)
 
 - [x] Feature documentation updated in `docs/` (Task 6)
-- [ ] Screenshot — N/A for Integriq UI: the approval flow lives in Hermiq; replay results use the existing DeadLetters UI.
+- [x] Screenshot — N/A for Integriq UI: the approval flow lives in Hermiq; replay results use the existing DeadLetters UI.
 
 ## i18n (company-wide hydra ADR-007)
 
-- [ ] N/A — tool descriptions and staged-proposal fields are agent-facing/backend prose, not UI copy; approval-flow copy is Hermiq's. The two new action ids appear in the existing Action authorization admin UI, which renders ids verbatim like the existing rows.
+- [x] N/A — tool descriptions and staged-proposal fields are agent-facing/backend prose, not UI copy; approval-flow copy is Hermiq's. The two new action ids appear in the existing Action authorization admin UI, which renders ids verbatim like the existing rows.
