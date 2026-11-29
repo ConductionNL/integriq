@@ -76,7 +76,7 @@ class EndpointsControllerTest extends TestCase {
 	 * @return EndpointsController
 	 */
 	private function buildController(array $server): EndpointsController {
-		$request = $this->createMock(RequestWithServer::class);
+		$request = $this->createMock(originalClassName: RequestWithServer::class);
 		$request->server = $server;
 
 		return new EndpointsController(
@@ -207,7 +207,7 @@ class EndpointsControllerTest extends TestCase {
 	 * @return EndpointsController
 	 */
 	private function controllerFor(array $endpointData, array $server, string $method, ?JSONResponse $served=null): EndpointsController {
-		$request = $this->createMock(RequestWithServer::class);
+		$request = $this->createMock(originalClassName: RequestWithServer::class);
 		$request->server = $server;
 		$request->method('getMethod')->willReturn($method);
 		$request->method('getHeader')->willReturnCallback(

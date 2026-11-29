@@ -43,8 +43,8 @@ class SynchronizationHandlerLookupKeyTest extends TestCase {
 	 */
 	private function call(string $method, array $args): mixed {
 		$handler = new SynchronizationHandler(
-			$this->createMock(OrObjectService::class),
-			$this->createMock(SensitiveFieldRegistry::class)
+			orObjectService: $this->createMock(originalClassName: OrObjectService::class),
+			sensitiveFieldRegistry: $this->createMock(originalClassName: SensitiveFieldRegistry::class)
 		);
 		$reflection = new ReflectionMethod($handler, $method);
 
@@ -60,8 +60,8 @@ class SynchronizationHandlerLookupKeyTest extends TestCase {
 		$idToSlug = [1 => 'first-mapping', 2 => 'second-mapping'];
 
 		$this->assertSame(
-			['second-mapping', 2.5, true],
-			$this->call('exportIdList', [[2, 2.5, true], $idToSlug])
+			expected: ['second-mapping', 2.5, true],
+			actual: $this->call(method: 'exportIdList', args: [[2, 2.5, true], $idToSlug])
 		);
 	}//end testAFloatOrBoolIdIsNotExportedAsAnotherEntrysSlug()
 
@@ -73,10 +73,16 @@ class SynchronizationHandlerLookupKeyTest extends TestCase {
 	public function testAFloatOrBoolSlugIsNotImportedAsAnotherEntrysId(): void {
 		$slugToId = ['a-slug' => 4, '8' => 80, '1' => 10];
 
-		$this->assertSame([4, 8.9, true], $this->call('importSlugList', [['a-slug', 8.9, true], $slugToId]));
 		$this->assertSame(
-			['sourceTargetMapping' => 8.9, 'targetSourceMapping' => 4],
-			$this->call('importMappingSlugs', [['sourceTargetMapping' => 8.9, 'targetSourceMapping' => 'a-slug'], $slugToId])
+			expected: [4, 8.9, true],
+			actual: $this->call(method: 'importSlugList', args: [['a-slug', 8.9, true], $slugToId])
+		);
+		$this->assertSame(
+			expected: ['sourceTargetMapping' => 8.9, 'targetSourceMapping' => 4],
+			actual: $this->call(
+				method: 'importMappingSlugs',
+				args: [['sourceTargetMapping' => 8.9, 'targetSourceMapping' => 'a-slug'], $slugToId]
+			)
 		);
 	}//end testAFloatOrBoolSlugIsNotImportedAsAnotherEntrysId()
 }//end class

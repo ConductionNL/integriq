@@ -237,10 +237,10 @@ class DSOSignatureVerifierServiceCoverageTest extends TestCase {
 			restore_error_handler();
 		}
 
-		$this->assertSame([], $warnings);
+		$this->assertSame(expected: [], actual: $warnings);
 		$this->assertSame(
-			['Signing certificate is not a valid X.509 PEM certificate.', 'Root CA is not a valid X.509 PEM certificate.'],
-			$errors
+			expected: ['Signing certificate is not a valid X.509 PEM certificate.', 'Root CA is not a valid X.509 PEM certificate.'],
+			actual: $errors
 		);
 
 	}//end testAnUnreadableCertificateRaisesNoPhpWarning()

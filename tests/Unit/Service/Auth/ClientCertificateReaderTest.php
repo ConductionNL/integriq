@@ -49,7 +49,7 @@ final class ClientCertificateReaderTest extends TestCase {
 	 * @return ClientCertificateReader
 	 */
 	private function reader(array $server, string $header = '', array $proxies = ['10.0.0.0/8'], string $name = 'X-SSL-Client-Cert'): ClientCertificateReader {
-		$request = $this->createMock(RequestWithServer::class);
+		$request = $this->createMock(originalClassName: RequestWithServer::class);
 		// The web server's variables are in $_SERVER; IRequest::getEnv() reads $_ENV and must not be used.
 		// A mock of RequestWithServer, which declares `server`, not a hand-written IRequest: see EndpointsControllerTest::buildController().
 		$request->server = $server;
