@@ -80,7 +80,7 @@ async function choose(page: Page, key: string, option: string): Promise<void> {
 	const input = control.locator('input').first()
 	await input.click()
 	await input.fill(RUN)
-	await page.getByRole('option', { name: option, exact: true }).first().click()
+	await page.getByRole('option').filter({ hasText: option }).first().click()
 }
 
 test.describe('gateway-mcp-proxy: the call log names the MCP tool', () => {
