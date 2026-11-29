@@ -1,12 +1,44 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="7.6.0@4303c7dbbc23efaac3d988707b4acf4d5508a9cc">
+<files psalm-version="7.15.0@2da2040e23d8b54e61be22618bd53517b6bd43df">
   <file src="lib/Adapters/Berichtenbox/EbmsAdapterClient.php">
     <TaintedSSRF>
       <code><![CDATA[$url]]></code>
     </TaintedSSRF>
   </file>
+  <file src="lib/Service/Adapter/DataInfra/Database/DbalDatabaseConnection.php">
+    <UndefinedClass>
+      <code><![CDATA[$this->connection]]></code>
+      <code><![CDATA[$this->connection]]></code>
+      <code><![CDATA[$this->connection]]></code>
+      <code><![CDATA[$this->connection]]></code>
+      <code><![CDATA[$this->connection]]></code>
+      <code><![CDATA[$this->connection]]></code>
+      <code><![CDATA[Connection]]></code>
+      <code><![CDATA[Type]]></code>
+    </UndefinedClass>
+  </file>
+  <file src="lib/Service/Adapter/DataInfra/Database/DbalDatabaseConnectionFactory.php">
+    <UndefinedClass>
+      <code><![CDATA[Connection]]></code>
+      <code><![CDATA[DriverManager]]></code>
+    </UndefinedClass>
+  </file>
   <file src="lib/Service/Adapter/DataInfra/RemoteFiles/FtpsSession.php">
     <TaintedFile>
+      <code><![CDATA[curl_setopt_array(
+			$handle,
+			[
+				CURLOPT_URL            => $url,
+				CURLOPT_USE_SSL        => CURLUSESSL_ALL,
+				CURLOPT_SSL_VERIFYPEER => true,
+				CURLOPT_SSL_VERIFYHOST => 2,
+				CURLOPT_USERNAME       => $this->server->username,
+				CURLOPT_PASSWORD       => $this->password,
+				CURLOPT_CONNECTTIMEOUT => 15,
+				CURLOPT_FTP_FILEMETHOD => CURLFTPMETHOD_NOCWD,
+				CURLOPT_PROTOCOLS      => CURLPROTO_FTP,
+			] + $options
+		)]]></code>
       <code><![CDATA[curl_setopt_array(
 			$handle,
 			[
@@ -53,9 +85,53 @@
 				CURLOPT_PROTOCOLS      => CURLPROTO_FTP,
 			] + $options
 		)]]></code>
+      <code><![CDATA[curl_setopt_array(
+			$handle,
+			[
+				CURLOPT_URL            => $url,
+				CURLOPT_USE_SSL        => CURLUSESSL_ALL,
+				CURLOPT_SSL_VERIFYPEER => true,
+				CURLOPT_SSL_VERIFYHOST => 2,
+				CURLOPT_USERNAME       => $this->server->username,
+				CURLOPT_PASSWORD       => $this->password,
+				CURLOPT_CONNECTTIMEOUT => 15,
+				CURLOPT_FTP_FILEMETHOD => CURLFTPMETHOD_NOCWD,
+				CURLOPT_PROTOCOLS      => CURLPROTO_FTP,
+			] + $options
+		)]]></code>
     </TaintedSSRF>
   </file>
+  <file src="lib/Service/AuthenticationService.php">
+    <InternalClass>
+      <code><![CDATA[new SandboxExtension(policy: $authSandboxPolicy, sandboxed: true)]]></code>
+    </InternalClass>
+    <InternalMethod>
+      <code><![CDATA[new SandboxExtension(policy: $authSandboxPolicy, sandboxed: true)]]></code>
+    </InternalMethod>
+  </file>
   <file src="lib/Service/CallService.php">
+    <InternalClass>
+      <code><![CDATA[new SandboxExtension(
+				policy: new SecurityPolicy(
+					allowedTags: ['if', 'for', 'set'],
+					allowedFilters: ['upper', 'lower', 'trim', 'default', 'replace'],
+					allowedFunctions: [],
+				),
+				sandboxed: true
+			)]]></code>
+      <code><![CDATA[new SandboxExtension(policy: $callSandboxPolicy, sandboxed: true)]]></code>
+    </InternalClass>
+    <InternalMethod>
+      <code><![CDATA[new SandboxExtension(
+				policy: new SecurityPolicy(
+					allowedTags: ['if', 'for', 'set'],
+					allowedFilters: ['upper', 'lower', 'trim', 'default', 'replace'],
+					allowedFunctions: [],
+				),
+				sandboxed: true
+			)]]></code>
+      <code><![CDATA[new SandboxExtension(policy: $callSandboxPolicy, sandboxed: true)]]></code>
+    </InternalMethod>
     <TaintedFile>
       <code><![CDATA[unlink($filename)]]></code>
       <code><![CDATA[unlink($filename)]]></code>
@@ -67,14 +143,59 @@
       <code><![CDATA[$url]]></code>
     </TaintedSSRF>
   </file>
+  <file src="lib/Service/Consumer/ConsumerKeySourceResolver.php">
+    <InternalClass>
+      <code><![CDATA[RSAKey::createFromJWK(jwk: $key->toPublic())]]></code>
+    </InternalClass>
+    <InternalMethod>
+      <code><![CDATA[RSAKey::createFromJWK(jwk: $key->toPublic())]]></code>
+      <code><![CDATA[toPEM]]></code>
+    </InternalMethod>
+  </file>
+  <file src="lib/Service/EndpointService.php">
+    <InvalidNamedArgument>
+      <code><![CDATA[extend]]></code>
+    </InvalidNamedArgument>
+    <InvalidTemplateParam>
+      <code><![CDATA[$response->addHeader('Retry-After', (string)max(1, $retryAfter))]]></code>
+      <code><![CDATA[$response->addHeader('WWW-Authenticate', $challenge)]]></code>
+      <code><![CDATA[$response->addHeader(EndpointResponseCache::HEADER, 'MISS')]]></code>
+    </InvalidTemplateParam>
+  </file>
+  <file src="lib/Service/EngineSignalService.php">
+    <UndefinedClass>
+      <code><![CDATA[RunSignal]]></code>
+    </UndefinedClass>
+  </file>
   <file src="lib/Service/Fsc/FscDirectoryClient.php">
     <TaintedSSRF>
       <code><![CDATA[$run->url]]></code>
     </TaintedSSRF>
   </file>
+  <file src="lib/Service/Helper/RegisterSave.php">
+    <UndefinedClass>
+      <code><![CDATA[Register|string|int|null]]></code>
+    </UndefinedClass>
+  </file>
+  <file src="lib/Service/Integration/SynchronizationContractProvider.php">
+    <LessSpecificImplementedReturnType>
+      <code><![CDATA[array]]></code>
+      <code><![CDATA[array]]></code>
+    </LessSpecificImplementedReturnType>
+  </file>
   <file src="lib/Service/Mtls/MtlsTransportService.php">
     <TaintedSSRF>
       <code><![CDATA[$url]]></code>
     </TaintedSSRF>
+  </file>
+  <file src="lib/Service/Payment/LogPaymentProvider.php">
+    <LessSpecificImplementedReturnType>
+      <code><![CDATA[list<array<string, string>>]]></code>
+    </LessSpecificImplementedReturnType>
+  </file>
+  <file src="lib/Service/RuleService.php">
+    <InvalidNamedArgument>
+      <code><![CDATA[errors]]></code>
+    </InvalidNamedArgument>
   </file>
 </files>
