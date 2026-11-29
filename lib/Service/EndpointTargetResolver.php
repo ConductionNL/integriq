@@ -22,7 +22,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-name-its-target-register-and-schema-by-slug-req-ep-011
+ * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-name-its-target-register-and-schema-by-slug-req-ep-011
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
 /**
  * Turns `register/schema`, by id or by slug, into the two ids.
  *
- * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-name-its-target-register-and-schema-by-slug-req-ep-011
+ * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-name-its-target-register-and-schema-by-slug-req-ep-011
  */
 class EndpointTargetResolver {
 
@@ -69,7 +69,7 @@ class EndpointTargetResolver {
 	 *
 	 * @throws DoesNotExistException When the register, or the schema within it, does not exist.
 	 *
-	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-name-its-target-register-and-schema-by-slug-req-ep-011
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-name-its-target-register-and-schema-by-slug-req-ep-011
 	 */
 	public function resolve(string $targetId): array {
 		$parts = explode('/', $targetId, 2);

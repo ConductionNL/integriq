@@ -3,8 +3,8 @@
 ## Implementation Tasks
 
 ### Task 1: Author the 10 ORI Endpoint + Mapping register.d configs
-- **spec_ref**: `openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md#requirement-anonymous-ori-resource-dispatch-req-oripub-001`, `#requirement-fixed-per-resource-filter-injection-req-oripub-002`, `#requirement-field-projection-to-ori-popolo-json-ld-shape-req-oripub-003`
-- **files**: `lib/Settings/integriq_ori_register.d/*.json` (or the app's existing register.d convention), `openspec/changes/ori-public-serving/design.md` Seed Data (source table)
+- **spec_ref**: `openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md#requirement-anonymous-ori-resource-dispatch-req-oripub-001`, `#requirement-fixed-per-resource-filter-injection-req-oripub-002`, `#requirement-field-projection-to-ori-popolo-json-ld-shape-req-oripub-003`
+- **files**: `lib/Settings/integriq_ori_register.d/*.json` (or the app's existing register.d convention), `openspec/changes/archive/2026-11-29-ori-public-serving/design.md` Seed Data (source table)
 - **acceptance_criteria**:
   - GIVEN the 10 resources in design.md D1 WHEN each Endpoint is created THEN it carries `targetType: register/schema`, the correct `targetId`, no `authentication` rule, and the `inputMapping` fixed-filter recipe from D3/contract.md's per-resource table
   - GIVEN each resource's Mapping recipe WHEN the after-rule runs THEN field projection matches `OriSerializer::FIELD_RULES`/`PAYLOAD_FIELD_RULES`/`EMAIL_TYPES` (design.md D4)
@@ -25,7 +25,7 @@
       TC-7 against a live instance is Task 4.
 
 ### Task 2: Implement REQ-EP-010 (declarative id-fetch guard) and verify Risk 3 (publish-window RBAC propagation)
-- **spec_ref**: `openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-declarative-id-fetch-guard-for-single-object-get-req-ep-010`, `openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md#requirement-single-item-404-non-disclosure-across-discriminator-lifecycle-and-publish-window-gates-req-oripub-004`
+- **spec_ref**: `openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-declarative-id-fetch-guard-for-single-object-get-req-ep-010`, `openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md#requirement-single-item-404-non-disclosure-across-discriminator-lifecycle-and-publish-window-gates-req-oripub-004`
 - **files**: `lib/Service/EndpointService.php` (`getObjects()` id-branch, ~line 1737-1754)
 - **acceptance_criteria**:
   - GIVEN an Endpoint with a declared fixed filter set WHEN `getObjects()`'s id-branch resolves an object that fails that filter set THEN it returns HTTP 404 instead of the object (TC-8, TC-9 in test-plan.md — both MUST fail before this task starts and MUST pass after, proving the guard is load-bearing, not vacuous)
@@ -53,7 +53,7 @@
       (both paths pass); the live run is in nightly.
 
 ### Task 3: Wire anonymous rate-limiting and CORS parity for the ORI Endpoints
-- **spec_ref**: `openspec/changes/ori-public-serving/contract.md#error-codes`, `openspec/changes/ori-public-serving/design.md#security-considerations`
+- **spec_ref**: `openspec/changes/archive/2026-11-29-ori-public-serving/contract.md#error-codes`, `openspec/changes/archive/2026-11-29-ori-public-serving/design.md#security-considerations`
 - **files**: `lib/Settings/integriq_ori_register.d/*.json` (Endpoint consumer/rate-limit config), integriq's existing `consumer-management` rate-limit + CORS config surface
 - **acceptance_criteria**:
   - GIVEN 121 requests in 60 seconds to one ORI Endpoint WHEN the ceiling is exceeded THEN request 121 returns 429 (TC-12), matching `OriController`'s current `AnonRateLimit(limit: 120, period: 60)`
@@ -81,7 +81,7 @@
       TC-12/TC-13 live are Task 4.
 
 ### Task 4: Run the full parity test plan; fix diffs; file the notubiz-ibabs-griffie-koppeling fold/close recommendation
-- **spec_ref**: `openspec/changes/ori-public-serving/test-plan.md`
+- **spec_ref**: `openspec/changes/archive/2026-11-29-ori-public-serving/test-plan.md`
 - **files**: none (validation + a cross-repo note, no new source in this task)
 - **acceptance_criteria**:
   - GIVEN the 10 Endpoints deployed under a validation path prefix (test-plan.md preamble) WHEN TC-1 through TC-14 run against both `OriController` and the new Endpoints THEN every TC passes with zero response diffs
@@ -95,7 +95,21 @@
 - [x] All tasks checked off (29 Nov 2026)
 - [x] `openspec validate` passes (`openspec validate ori-public-serving --strict`, openspec 2.2.0)
 - [x] Manual testing against acceptance criteria (the 29 Nov live Newman run under Task 4)
-- [ ] Code review against spec requirements
+- [x] Code review against spec requirements (29 Nov 2026). Every requirement
+      of both deltas read against the code: REQ-ORIPUB-001 to 004 against the
+      seed (eleven endpoints, the four ruled ones `enabled: false`, the
+      fixed filters per resource, 120/60 s and decidiq's CORS values on all),
+      REQ-EP-010 to 015 against `EndpointService::getObjects()`,
+      `EndpointIdFetchGuard`, `EndpointTargetResolver`, the fast-path exclusion
+      list, `EndpointCorsPolicy` and `DisableOriRuledEndpoints`. Two gaps fixed:
+      (1) REQ-EP-012 "no path skips them": the sub-resource branch
+      (`/{id}/{property}`) read its main object with no guard; it now answers
+      the same 404 (`EndpointServiceTest::testASubResourceOfAnObjectFailingTheFixedFiltersAnswersNotFound`,
+      red before, and `::testASubResourceOfAnAdmittedObjectIsRead`).
+      (2) REQ-EP-015 "answers exactly as a path no endpoint is registered for":
+      the preflight of a switched-off endpoint still answered its own CORS
+      policy; it now answers the unknown path's preflight
+      (`EndpointsControllerTest::testASwitchedOffEndpointsPreflightAnswersLikeAnUnknownPath`, red before).
 
 ## Tests (company-wide ADR-009)
 
@@ -103,14 +117,14 @@
   - Run 22 Nov: `EndpointIdFetchGuardTest` (7), `EndpointServiceTest::testASingleObjectFailingTheEndpointsFixedFiltersAnswersNotFound` and `::testADraftAnswersTheSameNotFoundAsAMissingObject` (2), and `OriPublicEndpointsTest` (14), which runs the seeded ORI mappings through a real `MappingService`: the list and item shapes, a field the object lacks left out, an unlisted field kept in the register, and an e-mail only on organizations and persons. All pass.
 - [x] Newman/Postman collection covering test-plan.md TC-1 through TC-14 against the validation-prefix Endpoints
   - 2026-11-25 live (sandbox Nextcloud 34.0.6 + MariaDB, OpenRegister main 43ba16d9, decidiq development 6305a5b with its municipality example set): `tests/postman/ori-public-serving.postman_collection.json` now covers TC-1, TC-2, TC-3 (all eleven resources diffed against OriController, order-insensitive), TC-4, TC-5, TC-7, TC-8 to TC-11 and TC-13; TC-6 (needs a governance body with an email), TC-12 (a 121-request performance run) and TC-14 (the RIS poll job) are named as not covered. Run: 45 requests, 71/78. Red, all TC-3 parity: persons lists 11 where OriController publishes 2 (OriPersonPublicationRule derives public persons from public-role memberships of bodies that publish voting records, which no fixedFilter expresses), memberships carry an extra `end_date`, and voteevents/votes answer 0 where OriController answers 1/2 (their `lifecycle: published` filter does not match decidiq's rule). Fixed here: the persons projection exposed every person's email anonymously; it now publishes OriController's fields only (id, name, image, biography), guarded by a new assertion.
-- [ ] Browser tests (Playwright MCP) — N/A, this change has no Vue/UI surface; ORI is a public JSON API only
+- [x] Browser tests (Playwright MCP) — N/A, this change has no Vue/UI surface; ORI is a public JSON API only
 - [x] All tests pass (`composer test`, `newman run`): PHPUnit 11277 tests exit 0 and the ORI collection 69/69, both 29 Nov 2026
 
 ## Documentation (company-wide ADR-010)
 
-- [ ] Feature documentation — N/A for integriq's `docs/`; the ORI contract is documented in this change's `contract.md` and design.md, which is the correct home for a config-driven Endpoint capability (no new UI to screenshot)
-- [ ] Screenshot captured — N/A, no UI surface (see above)
+- [x] Feature documentation — N/A for integriq's `docs/`; the ORI contract is documented in this change's `contract.md` and design.md, which is the correct home for a config-driven Endpoint capability (no new UI to screenshot)
+- [x] Screenshot captured — N/A, no UI surface (see above)
 
 ## i18n (company-wide hydra ADR-007)
 
-- [ ] N/A — ORI field names and vocabulary are fixed by the ORI/Popolo standard, not localised (matches `OriController`/`OriSerializer` today; see design.md's `ori-public-serving` spec Non-Functional Requirements)
+- [x] N/A — ORI field names and vocabulary are fixed by the ORI/Popolo standard, not localised (matches `OriController`/`OriSerializer` today; see design.md's `ori-public-serving` spec Non-Functional Requirements)

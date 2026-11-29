@@ -141,7 +141,7 @@ interface MappingServiceInterface {
 	 *
 	 * @throws \OCP\AppFramework\Db\DoesNotExistException When the mapping does not exist or belongs to another organisation.
 	 *
-	 * @spec openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md
 	 */
 	public function getRuleMapping(string $mappingId, ObjectEntity $rule): OrMapping;
 

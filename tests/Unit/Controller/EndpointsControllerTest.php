@@ -388,6 +388,31 @@ class EndpointsControllerTest extends TestCase {
 	}//end testASwitchedOffEndpointAnswersLikeAnUnknownPath()
 
 	/**
+	 * REQ-EP-015: the preflight of a switched-off endpoint answers what an
+	 * unknown path's preflight answers, not the endpoint's own CORS policy.
+	 *
+	 * Red before: the preflight looked the endpoint up without reading
+	 * `enabled`, so a switched-off ORI endpoint still answered its policy and
+	 * betrayed that it exists.
+	 *
+	 * @return void
+	 */
+	public function testASwitchedOffEndpointsPreflightAnswersLikeAnUnknownPath(): void {
+		$controller = $this->controllerFor(
+			endpointData: ['method' => 'GET', 'enabled' => false, 'cors' => self::ORI_CORS],
+			server: ['HTTP_ORIGIN' => 'https://partner.example.org'],
+			method: 'OPTIONS'
+		);
+
+		$switchedOff = $this->rawHeaders(response: $controller->preflightedCors(_path: 'ori-parity/v1/motions'));
+		$unknown = $this->rawHeaders(response: $controller->preflightedCors(_path: 'no/such/path'));
+
+		$this->assertSame(expected: $unknown, actual: $switchedOff);
+		$this->assertSame(expected: 'https://partner.example.org', actual: $switchedOff['Access-Control-Allow-Origin']);
+
+	}//end testASwitchedOffEndpointsPreflightAnswersLikeAnUnknownPath()
+
+	/**
 	 * REQ-EP-015: an endpoint that does not declare `enabled` is served.
 	 *
 	 * @return void

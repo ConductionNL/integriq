@@ -43,7 +43,7 @@ use Throwable;
  * who switched one back on. A failure leaves the marker unset, so the next
  * upgrade tries again. Never throws.
  *
- * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-can-be-switched-off-without-being-deleted-req-ep-015
+ * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-can-be-switched-off-without-being-deleted-req-ep-015
  */
 class DisableOriRuledEndpoints implements IRepairStep {
 
@@ -83,7 +83,7 @@ class DisableOriRuledEndpoints implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-can-be-switched-off-without-being-deleted-req-ep-015
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-can-be-switched-off-without-being-deleted-req-ep-015
 	 */
 	public function getName(): string {
 		return 'Switch off the ORI parity endpoints decidiq publishes by rule';
@@ -96,7 +96,7 @@ class DisableOriRuledEndpoints implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-can-be-switched-off-without-being-deleted-req-ep-015
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-can-be-switched-off-without-being-deleted-req-ep-015
 	 */
 	public function run(IOutput $output): void {
 		if ($this->appConfig->getValueBool(AppIdentity::APP_ID, self::MARKER_KEY, false) === true) {

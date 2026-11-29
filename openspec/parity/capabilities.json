@@ -12644,12 +12644,12 @@
 			"source": "open-change-triage-2026-11-12",
 			"integriq": "partial",
 			"built": {
-				"state": "building",
+				"state": "built",
 				"owner": "ConductionNL/integriq",
-				"plan": "openspec/changes/ori-public-serving",
+				"plan": "openspec/changes/archive/2026-11-29-ori-public-serving",
 				"change": "ori-public-serving",
-				"requirement": "openspec/changes/ori-public-serving/specs/ori-public-serving :: Anonymous ORI resource dispatch (REQ-ORIPUB-001)",
-				"evidence": "Partly built; nl-ris is the import direction; serving ORI 1.4 publicly has no row. 5 of 19 ticked, implementation still open."
+				"requirement": "openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving :: Anonymous ORI resource dispatch (REQ-ORIPUB-001)",
+				"evidence": "Built and archived 29 Nov 2026: eleven anonymous ORI endpoints seeded as configuration (lib/Settings/register.d/ori-public-serving.json); the seven filter-gated resources match decidiq's OriController live (Newman 69/69). persons, memberships, votes and voteevents are seeded switched off until integriq can run decidiq's publication rules, hence partial."
 			},
 			"feature": "ori-public-serving",
 			"featureConfidence": "medium",

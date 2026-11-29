@@ -355,7 +355,7 @@ code, not new tables/columns.
 
 ```
 integriq/
-  openspec/changes/ori-public-serving/     # this change
+  openspec/changes/archive/2026-11-29-ori-public-serving/     # this change
   lib/Service/EndpointService.php          # candidate small addition (Gap 2, Option A)
   lib/Service/MappingService.php           # candidate small addition (Gap 1, if two-rule fallback needs a helper)
   # No new PHP classes. Config lives in register.d seed content (see Seed Data).
