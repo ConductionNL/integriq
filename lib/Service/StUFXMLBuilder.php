@@ -601,7 +601,11 @@ class StUFXMLBuilder {
 	private function appendStufTexts(DOMElement $parent, array $texts): void {
 		foreach ($texts as $tag => $text) {
 			$el = $parent->ownerDocument->createElementNS(self::NS_STUF, $tag);
-			$el->nodeValue = $text;
+			// An explicit text node, also when empty: whether `nodeValue = ''`
+			// leaves an empty text child differs between PHP/libxml builds, so
+			// the same element came out as `<x></x>` on one server and `<x/>`
+			// on another.
+			$el->appendChild($parent->ownerDocument->createTextNode($text));
 			$parent->appendChild($el);
 		}
 
@@ -620,7 +624,11 @@ class StUFXMLBuilder {
 	private function appendPlainTexts(DOMElement $parent, array $texts): void {
 		foreach ($texts as $tag => $text) {
 			$el = $parent->ownerDocument->createElement($tag);
-			$el->nodeValue = $text;
+			// An explicit text node, also when empty: whether `nodeValue = ''`
+			// leaves an empty text child differs between PHP/libxml builds, so
+			// the same element came out as `<x></x>` on one server and `<x/>`
+			// on another.
+			$el->appendChild($parent->ownerDocument->createTextNode($text));
 			$parent->appendChild($el);
 		}
 

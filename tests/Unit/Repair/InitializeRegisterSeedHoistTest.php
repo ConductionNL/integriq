@@ -136,8 +136,10 @@ final class InitializeRegisterSeedHoistTest extends TestCase {
 		$captured = [];
 		$service  = $this->createMock(originalClassName: ConfigurationService::class);
 		$service->method('importFromApp')->willReturnCallback(
-			static function (string $appId, array $data, string $version) use (&$captured): void {
+			static function (string $appId, array $data, string $version) use (&$captured): array {
 				$captured = $data;
+
+				return [];
 			}
 		);
 		$container = $this->createMock(originalClassName: ContainerInterface::class);

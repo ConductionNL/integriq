@@ -112,8 +112,10 @@ final class InitializeRegisterRunTest extends TestCase {
 		$service->expects($this->once())
 			->method('importFromApp')
 			->willReturnCallback(
-				static function (string $appId, array $data, string $version) use (&$captured): void {
+				static function (string $appId, array $data, string $version) use (&$captured): array {
 					$captured = ['appId' => $appId, 'data' => $data, 'version' => $version];
+
+					return [];
 				}
 			);
 
@@ -154,8 +156,10 @@ final class InitializeRegisterRunTest extends TestCase {
 		$captured = [];
 		$service  = $this->createMock(ConfigurationService::class);
 		$service->method('importFromApp')->willReturnCallback(
-			static function (string $appId, array $data, string $version) use (&$captured): void {
+			static function (string $appId, array $data, string $version) use (&$captured): array {
 				$captured = $data;
+
+				return [];
 			}
 		);
 
