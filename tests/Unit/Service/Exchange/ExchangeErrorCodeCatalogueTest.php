@@ -111,7 +111,7 @@ class ExchangeErrorCodeCatalogueTest extends TestCase {
 	public function testTheTargetCatalogue(): void {
 		$targets = new ExchangeTargetCatalogue();
 
-		$this->assertCount(15, $targets->all());
+		$this->assertCount(expectedCount: 15, haystack: $targets->all());
 		$this->assertTrue($targets->supportsDirection('oso', 'import'));
 		$this->assertFalse($targets->supportsDirection('leerplicht', 'import'));
 		$this->assertFalse($targets->supportsDirection('fax', 'export'));

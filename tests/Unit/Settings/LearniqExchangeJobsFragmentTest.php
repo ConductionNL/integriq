@@ -102,7 +102,7 @@ class LearniqExchangeJobsFragmentTest extends TestCase {
 		$job = $this->fragment()['components']['schemas']['job'];
 
 		$this->assertSame((new ExchangeTargetCatalogue())->ids(), $job['properties']['exchangeTarget']['enum']);
-		$this->assertCount(15, $job['properties']['exchangeTarget']['enum']);
+		$this->assertCount(expectedCount: 15, haystack: $job['properties']['exchangeTarget']['enum']);
 		$this->assertSame(
 			['queued', 'running', 'succeeded', 'partial', 'failed', 'refused'],
 			$job['properties']['exchangeStatus']['enum']
@@ -118,7 +118,7 @@ class LearniqExchangeJobsFragmentTest extends TestCase {
 	public function testSchemaVersionsAreBumped(): void {
 		$schemas = $this->fragment()['components']['schemas'];
 
-		$this->assertSame('1.4.0', $schemas['job']['version']);
+		$this->assertSame(expected: '1.4.0', actual: $schemas['job']['version']);
 		$this->assertSame('1.1.0', $schemas['sync_item_dead_letter']['version']);
 
 	}//end testSchemaVersionsAreBumped()
