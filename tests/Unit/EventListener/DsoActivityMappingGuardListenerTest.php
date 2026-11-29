@@ -159,6 +159,35 @@ class DsoActivityMappingGuardListenerTest extends TestCase {
 	}//end testASecondActiveRowWithTheSameImowIdIsRefused()
 
 	/**
+	 * The DSO mapping check at save time (open-formulieren-submits-into-its-case
+	 * 1.5): both refusals hold on create and on update, so no path that saves a
+	 * mapping row can store one that could never match or would never be used.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/open-formulieren-submits-into-its-case/tasks.md#task-1.5
+	 */
+	public function testTheSaveTimeCheckRefusesOnCreateAndUpdate(): void {
+		$this->stored = [
+			$this->entity('first', ['imowId' => 'nl.imow-gm0000.activiteit.DemoBouwen']),
+			$this->entity('other', ['imowId' => 'nl.imow-gm0000.activiteit.DemoKappen']),
+		];
+		$old = $this->entity('other', ['imowId' => 'nl.imow-gm0000.activiteit.DemoKappen']);
+		$cases = [
+			'create without identifier' => [new ObjectCreatingEvent($this->entity('new', [])), 'dso_activity_identifier_missing'],
+			'update without identifier' => [new ObjectUpdatingEvent($this->entity('other', ['imowId' => ' ', 'activityId' => '']), $old), 'dso_activity_identifier_missing'],
+			'create with a taken imowId' => [new ObjectCreatingEvent($this->entity('new', ['imowId' => 'nl.imow-gm0000.activiteit.DemoBouwen'])), 'dso_activity_imow_id_taken'],
+			'update to a taken imowId' => [new ObjectUpdatingEvent($this->entity('other', ['imowId' => 'nl.imow-gm0000.activiteit.DemoBouwen']), $old), 'dso_activity_imow_id_taken'],
+		];
+
+		foreach ($cases as $name => [$event, $code]) {
+			$this->listener()->handle($event);
+			$this->assertTrue($event->isPropagationStopped(), $name);
+			$this->assertSame($code, $event->getErrors()['code'], $name);
+		}
+	}//end testTheSaveTimeCheckRefusesOnCreateAndUpdate()
+
+	/**
 	 * Saving a row again, an inactive duplicate, a duplicate of an inactive
 	 * row, an activityId-only row, and another schema's object all pass.
 	 *

@@ -8,5 +8,7 @@
 - [x] 1.3 Audit log of payload hash, time and outcome
 - [ ] 1.4 `occ integriq:openformulieren:drain`; remove the staging schema and `handoff()` path at zero pending
   - Drain built (`OpenFormulierenDrain`, `SubmissionDrain`); the removal waits for a drain that reports zero pending on the live instances.
-- [ ] 1.5 DSO mapping check at save time
+- [x] 1.5 DSO mapping check at save time
+  - `DsoActivityMappingGuardListener` is that check (decided 29 Nov 2026, FINISH-ORDER DECISIONS, option (a)): it runs on OpenRegister's own create and update path for every `dso_activity_mapping` row, refusing a row without an imowId or activityId and an active row whose imowId another active row has. No new behaviour.
+  - Test: PHPUnit `DsoActivityMappingGuardListenerTest::testTheSaveTimeCheckRefusesOnCreateAndUpdate` pins both refusals on create and on update.
 - [ ] 2.1 `composer check:strict`, `npm run lint`, `openspec validate open-formulieren-submits-into-its-case --strict`
