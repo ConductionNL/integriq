@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use OCA\OpenRegister\Db\ObjectEntity;
+use stdClass;
 
 /**
  * The document is generated from the product's channels on request, never
@@ -124,9 +125,9 @@ class AsyncApiDocumentService implements AsyncApiDocumentServiceInterface {
 		}
 
 		if ($document['channels'] === []) {
-			$document['channels'] = new \stdClass();
-			$document['operations'] = new \stdClass();
-			$document['components']['messages'] = new \stdClass();
+			$document['channels'] = new stdClass();
+			$document['operations'] = new stdClass();
+			$document['components']['messages'] = new stdClass();
 		}
 
 		return $document;
@@ -230,7 +231,7 @@ class AsyncApiDocumentService implements AsyncApiDocumentServiceInterface {
 					'subject' => ['type' => 'string'],
 					'time' => ['type' => 'string', 'format' => 'date-time'],
 					'datacontenttype' => ['type' => 'string'],
-					'data' => new \stdClass(),
+					'data' => new stdClass(),
 				],
 			],
 		];

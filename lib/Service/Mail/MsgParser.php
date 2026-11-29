@@ -28,6 +28,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Mail;
 
+use OCA\Integriq\Service\Helper\QuietCall;
+
 /**
  * Parses `.msg` compound files into a {@see ParsedMessage}.
  *
@@ -215,7 +217,7 @@ class MsgParser {
 			return $value;
 		}
 
-		$converted = @iconv('UTF-16LE', 'UTF-8//IGNORE', $value);
+		$converted = (new QuietCall())->run(static fn () => iconv('UTF-16LE', 'UTF-8//IGNORE', $value));
 		if ($converted === false) {
 			return '';
 		}

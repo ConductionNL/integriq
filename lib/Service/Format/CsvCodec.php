@@ -151,10 +151,12 @@ final class CsvCodec {
 		rewind($stream);
 
 		$records = [];
+		$taken = 0;
 		$record = fgetcsv($stream, null, $delimiter, $enclosure, '');
-		while ($record !== false && ($limit === 0 || count($records) < $limit)) {
+		while ($record !== false && ($limit === 0 || $taken < $limit)) {
 			if ($record !== [null]) {
 				$records[] = array_map(static fn ($value): string => (string)$value, $record);
+				$taken++;
 			}
 
 			$record = fgetcsv($stream, null, $delimiter, $enclosure, '');

@@ -516,6 +516,8 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @return array The settled call per item.
 	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The map callback receives the item; the call reads it from the run by index.
+	 *
 	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private function dispatchCalls(SourceCallRun $run): array {
