@@ -16,8 +16,6 @@
  * @version GIT: <git-id>
  *
  * @link https://OpenRegister.app
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 
 declare(strict_types=1);
@@ -29,8 +27,6 @@ use DateTimeImmutable;
 /**
  * The field, operator and operand of a leaf node, the object's value for the
  * field, and the moment the clause is evaluated at.
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 final class ScheduledFilterClause {
 

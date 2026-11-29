@@ -22,6 +22,6 @@
 	<p><?php p($_['message']); ?></p>
 	<p><?php p($_['hint']); ?></p>
 	<p>
-		<a class="button primary" href="<?php p($_['actionUrl']); ?>"><?php p($_['action']); ?></a>
+		<a class="button primary" href="<?php p($_['actionUrl']); ?>" aria-label="<?php p($_['action']); ?>"><?php p($_['action']); ?></a>
 	</p>
 </div>

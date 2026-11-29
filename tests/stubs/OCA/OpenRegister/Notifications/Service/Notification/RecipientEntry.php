@@ -14,8 +14,6 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://OpenRegister.app
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 
 declare(strict_types=1);
@@ -24,8 +22,6 @@ namespace OCA\OpenRegister\Notifications\Service\Notification;
 
 /**
  * A recipient entry, its index in the list, and the rule that declares it.
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 final class RecipientEntry {
 
@@ -69,8 +65,6 @@ final class RecipientEntry {
 	 * @param string $key The key.
 	 *
 	 * @return mixed
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function value(string $key): mixed {
 		if (is_array($this->recipient) === false) {
@@ -87,8 +81,6 @@ final class RecipientEntry {
 	 * @param string $detail The message after `recipient[n] `.
 	 *
 	 * @return array{code: string, message: string}
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function error(string $code, string $detail): array {
 		return [

@@ -87,7 +87,7 @@ class ConsumerCredentialsController extends Controller {
 			return $refused;
 		}
 
-		$consumer = $this->consumers->find(id: $id);
+		$consumer = $this->consumers->consumer(id: $id);
 		if ($consumer === null) {
 			return new JSONResponse(['error' => $this->l->t('Not Found')], Http::STATUS_NOT_FOUND);
 		}
@@ -117,7 +117,7 @@ class ConsumerCredentialsController extends Controller {
 			return new JSONResponse(['error' => $this->l->t('Give the expiry as a date and time.')], Http::STATUS_BAD_REQUEST);
 		}
 
-		$consumer = $this->consumers->find(id: $id);
+		$consumer = $this->consumers->consumer(id: $id);
 		if ($consumer === null) {
 			return new JSONResponse(['error' => $this->l->t('Not Found')], Http::STATUS_NOT_FOUND);
 		}
@@ -267,7 +267,7 @@ class ConsumerCredentialsController extends Controller {
 			return $refused;
 		}
 
-		$consumer = $this->consumers->find(id: $id);
+		$consumer = $this->consumers->consumer(id: $id);
 		if ($consumer === null) {
 			return new JSONResponse(['error' => $this->l->t('Not Found')], Http::STATUS_NOT_FOUND);
 		}

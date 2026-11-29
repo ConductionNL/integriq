@@ -19,17 +19,21 @@ import AccountKeyOutline from 'vue-material-design-icons/AccountKeyOutline.vue'
 import AccountMultipleOutline from 'vue-material-design-icons/AccountMultipleOutline.vue'
 import AccountNetworkOutline from 'vue-material-design-icons/AccountNetworkOutline.vue'
 import AccountVoice from 'vue-material-design-icons/AccountVoice.vue'
+import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import AlertOutline from 'vue-material-design-icons/AlertOutline.vue'
 import Api from 'vue-material-design-icons/Api.vue'
+import ApiOff from 'vue-material-design-icons/ApiOff.vue'
 import ApplicationOutline from 'vue-material-design-icons/ApplicationOutline.vue'
 import ArrowDown from 'vue-material-design-icons/ArrowDown.vue'
 import ArrowUp from 'vue-material-design-icons/ArrowUp.vue'
 import Bank from 'vue-material-design-icons/Bank.vue'
 import BankOutline from 'vue-material-design-icons/BankOutline.vue'
+import BankTransferIn from 'vue-material-design-icons/BankTransferIn.vue'
 import Bell from 'vue-material-design-icons/Bell.vue'
 import BellOutline from 'vue-material-design-icons/BellOutline.vue'
 import BellRing from 'vue-material-design-icons/BellRing.vue'
 import BellRingOutline from 'vue-material-design-icons/BellRingOutline.vue'
+import BookOpenPageVariantOutline from 'vue-material-design-icons/BookOpenPageVariantOutline.vue'
 import BookOpenVariant from 'vue-material-design-icons/BookOpenVariant.vue'
 import BookOpenVariantOutline from 'vue-material-design-icons/BookOpenVariantOutline.vue'
 import Broadcast from 'vue-material-design-icons/Broadcast.vue'
@@ -40,9 +44,11 @@ import ChartBoxOutline from 'vue-material-design-icons/ChartBoxOutline.vue'
 import CheckboxMarkedCircleOutline from 'vue-material-design-icons/CheckboxMarkedCircleOutline.vue'
 import CheckCircleOutline from 'vue-material-design-icons/CheckCircleOutline.vue'
 import CheckDecagramOutline from 'vue-material-design-icons/CheckDecagramOutline.vue'
+import ClipboardCheckOutline from 'vue-material-design-icons/ClipboardCheckOutline.vue'
 import ClockOutline from 'vue-material-design-icons/ClockOutline.vue'
 import ClockTimeFour from 'vue-material-design-icons/ClockTimeFour.vue'
 import Cloud from 'vue-material-design-icons/Cloud.vue'
+import CloudDownloadOutline from 'vue-material-design-icons/CloudDownloadOutline.vue'
 import CloudSearchOutline from 'vue-material-design-icons/CloudSearchOutline.vue'
 import CloudSyncOutline from 'vue-material-design-icons/CloudSyncOutline.vue'
 import CloudUploadOutline from 'vue-material-design-icons/CloudUploadOutline.vue'
@@ -88,6 +94,7 @@ import KeyPlus from 'vue-material-design-icons/KeyPlus.vue'
 import LanConnect from 'vue-material-design-icons/LanConnect.vue'
 import Laptop from 'vue-material-design-icons/Laptop.vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
+import MapMarkerOutline from 'vue-material-design-icons/MapMarkerOutline.vue'
 import MapMarkerPath from 'vue-material-design-icons/MapMarkerPath.vue'
 import MapMarkerRadiusOutline from 'vue-material-design-icons/MapMarkerRadiusOutline.vue'
 import MedicalBag from 'vue-material-design-icons/MedicalBag.vue'
@@ -111,6 +118,7 @@ import SchoolOutline from 'vue-material-design-icons/SchoolOutline.vue'
 import SendCheckOutline from 'vue-material-design-icons/SendCheckOutline.vue'
 import SendOutline from 'vue-material-design-icons/SendOutline.vue'
 import ServerNetwork from 'vue-material-design-icons/ServerNetwork.vue'
+import ShieldAccountOutline from 'vue-material-design-icons/ShieldAccountOutline.vue'
 import ShieldCheckOutline from 'vue-material-design-icons/ShieldCheckOutline.vue'
 import ShieldKeyOutline from 'vue-material-design-icons/ShieldKeyOutline.vue'
 import SignDirection from 'vue-material-design-icons/SignDirection.vue'
@@ -144,17 +152,21 @@ export default {
 	AccountMultipleOutline,
 	AccountNetworkOutline,
 	AccountVoice,
+	AlertCircleOutline,
 	AlertOutline,
 	Api,
+	ApiOff,
 	ApplicationOutline,
 	ArrowDown,
 	ArrowUp,
 	Bank,
 	BankOutline,
+	BankTransferIn,
 	Bell,
 	BellOutline,
 	BellRing,
 	BellRingOutline,
+	BookOpenPageVariantOutline,
 	BookOpenVariant,
 	BookOpenVariantOutline,
 	Broadcast,
@@ -165,9 +177,11 @@ export default {
 	CheckCircleOutline,
 	CheckDecagramOutline,
 	CheckboxMarkedCircleOutline,
+	ClipboardCheckOutline,
 	ClockOutline,
 	ClockTimeFour,
 	Cloud,
+	CloudDownloadOutline,
 	CloudSearchOutline,
 	CloudSyncOutline,
 	CloudUploadOutline,
@@ -176,6 +190,7 @@ export default {
 	CreditCardOutline,
 	CurrencyEur,
 	DatabaseArrowLeftOutline,
+	DatabaseExportOutline,
 	DatabaseImportOutline,
 	DatabaseOutline,
 	DatabaseSearchOutline,
@@ -212,13 +227,13 @@ export default {
 	LanConnect,
 	Laptop,
 	LinkVariant,
+	MapMarkerOutline,
 	MapMarkerPath,
 	MapMarkerRadiusOutline,
 	MedicalBag,
 	MessageTextOutline,
 	MonitorAccount,
 	Package,
-	DatabaseExportOutline,
 	PackageVariantClosed,
 	PauseCircleOutline,
 	Pencil,
@@ -236,6 +251,7 @@ export default {
 	SendCheckOutline,
 	SendOutline,
 	ServerNetwork,
+	ShieldAccountOutline,
 	ShieldCheckOutline,
 	ShieldKeyOutline,
 	SignDirection,

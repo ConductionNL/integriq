@@ -14,8 +14,6 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://OpenRegister.app
- *
- * @spec openspec/specs/flow-engine/spec.md#requirement-a-run-records-what-each-node-received-returned-and-logged
  */
 
 declare(strict_types=1);
@@ -27,8 +25,6 @@ namespace OCA\OpenRegister\Service\Flow;
  *
  * The items are the data channel ({@see FlowItems}); the context is run-level
  * metadata and never carries data between steps.
- *
- * @spec openspec/specs/flow-engine/spec.md#requirement-a-run-records-what-each-node-received-returned-and-logged
  */
 final class FlowNodeCall {
 	/**

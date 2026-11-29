@@ -41,7 +41,6 @@ namespace OCA\OpenRegister\Notifications\Service\Notification;
  *   Title=`subject`, body=`message`. When absent, the body is auto-derived
  *   ("Open in {AppName}.") if `actions` are declared, else left empty.
  *
- * @spec openspec/specs/notificatie-engine/spec.md
  *
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
  */
@@ -174,9 +173,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param array<string, mixed> $schema Full schema (must include `properties`).
 	 *
 	 * @return array<int, array{code: string, message: string}>
-	 *
-	 * @spec openspec/changes/retrofit-2026-05-25-bw-svc-mid1/tasks.md#task-5
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function validate(array $schema): array {
 		$notifications = ($schema['x-openregister-notifications'] ?? null);
@@ -250,8 +246,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param NotificationRuleContext $rule The rule and the schema it is declared on.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function ruleErrors(NotificationRuleContext $rule): array {
 		return array_merge(
@@ -272,8 +266,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param array<string, mixed> $spec The rule declaration.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateDelivery(string $name, array $spec): array {
 		$actions = fn (mixed $actions): array => $this->content->validateActions(actions: $actions, name: $name);
@@ -296,8 +288,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param array<string, mixed> $spec The rule declaration.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateContent(string $name, array $spec): array {
 		$message = fn (mixed $message): array => $this->content->validateMessage(message: $message, name: $name);
@@ -316,8 +306,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param array<string, mixed> $spec The rule declaration.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateScope(string $name, array $spec): array {
 		$organisation = fn (mixed $org): array => $this->organisationErrors(org: $org, name: $name);
@@ -337,8 +325,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param array<string, callable(mixed): array<int, array<string, mixed>>> $checks Key => check for the key's value.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function declaredKeyErrors(array $spec, array $checks): array {
 		$errors = [];
@@ -364,8 +350,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param array<string, mixed> $spec The rule declaration.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateForcedChannels(string $name, array $spec): array {
 		$errors = [];
@@ -402,8 +386,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param array<string, mixed> $spec The rule declaration.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateChannels(string $name, array $spec): array {
 		$channels = $this->declaredChannels(spec: $spec);
@@ -432,8 +414,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param array<string, mixed> $spec The rule declaration.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateOptInChannels(string $name, array $spec): array {
 		if (array_key_exists('optInChannels', $spec) === false) {
@@ -484,8 +464,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param mixed  $category The declared category, '' when absent.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateMessageCategory(string $name, mixed $category): array {
 		$shown = '';
@@ -526,8 +504,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param array<string, mixed> $spec The rule declaration.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateOriginApp(string $name, array $spec): array {
 		if ($this->isAbsentOrNonEmptyString(spec: $spec, key: 'originApp') === true) {
@@ -547,8 +523,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param mixed  $subject The declared subject, null when absent.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateSubject(string $name, mixed $subject): array {
 		if (is_array($subject) === true) {
@@ -573,8 +547,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param array<mixed, mixed> $subject The declared subject map.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateSubjectMap(string $name, array $subject): array {
 		$errors        = $this->subjectLocaleErrors(name: $name, subject: $subject);
@@ -618,8 +590,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param array<string, mixed> $spec The rule declaration.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateChannelTargets(string $name, array $spec): array {
 		$channels = $this->declaredChannels(spec: $spec);
@@ -675,8 +645,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param string $name The rule key.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function organisationErrors(mixed $org, string $name): array {
 		$error = $this->validateOrganisationGate(org: $org, name: $name);
@@ -697,8 +665,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param array<string, mixed> $spec The rule declaration.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateDomain(string $name, array $spec): array {
 		if ($this->isAbsentOrNonEmptyString(spec: $spec, key: 'domain') === true) {
@@ -730,8 +696,6 @@ final class NotificationAnnotationValidator implements NotificationAnnotationVal
 	 * @param string               $name Notification name (for diagnostics).
 	 *
 	 * @return array<int, array{code: string, message: string}>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateCriticalAndDigest(array $spec, string $name): array {
 		$errors = [];

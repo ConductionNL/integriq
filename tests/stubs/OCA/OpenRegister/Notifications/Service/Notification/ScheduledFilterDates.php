@@ -19,8 +19,6 @@
  * @version GIT: <git-id>
  *
  * @link https://OpenRegister.app
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 
 declare(strict_types=1);
@@ -34,8 +32,6 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Resolves the instants, durations and object dates a filter clause compares.
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 final class ScheduledFilterDates {
 
@@ -61,8 +57,6 @@ final class ScheduledFilterDates {
 	 * @param ScheduledFilterClause $clause The leaf clause; its operand is the instant as written.
 	 *
 	 * @return DateTimeImmutable|null The instant, or null when unresolvable.
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function resolveInstant(ScheduledFilterClause $clause): ?DateTimeImmutable {
 		$value = (string)$clause->operand;
@@ -103,8 +97,6 @@ final class ScheduledFilterDates {
 	 * @param ScheduledFilterClause $clause The leaf clause; field and operator are for diagnostics only.
 	 *
 	 * @return DateInterval|null
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function parseDuration(ScheduledFilterClause $clause): ?DateInterval {
 		$duration = (string)$clause->operand;
@@ -130,8 +122,6 @@ final class ScheduledFilterDates {
 	 * @param string $field Field name for diagnostics only.
 	 *
 	 * @return DateTimeImmutable|null
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function parseDate($value, string $field): ?DateTimeImmutable {
 		if (is_string($value) === false || $value === '') {

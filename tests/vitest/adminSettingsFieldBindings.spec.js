@@ -7,7 +7,9 @@
  * saved request carries what was typed, for the OpenTelemetry export, the
  * DSO signature configuration and the Open Formulieren connection.
  *
- * @spec openspec/specs/admin-settings/spec.md
+ * @spec openspec/specs/execution-trace/spec.md
+ * @spec openspec/specs/dso-omgevingsloket/spec.md
+ * @spec openspec/specs/open-formulieren-intake/spec.md
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

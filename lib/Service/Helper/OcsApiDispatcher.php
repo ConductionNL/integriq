@@ -22,7 +22,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/specs/nextcloud-tables-connector/spec.md
+ * @spec openspec/specs/tables-bridge/spec.md
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Twig\Error\SyntaxError;
 /**
  * Calls a sibling app's OCS API and classifies the outcome.
  *
- * @spec openspec/specs/nextcloud-tables-connector/spec.md
+ * @spec openspec/specs/tables-bridge/spec.md
  */
 final class OcsApiDispatcher {
 
@@ -65,7 +65,7 @@ final class OcsApiDispatcher {
 	 *
 	 * @throws \Exception The API's permission, not-found or upstream exception.
 	 *
-	 * @spec openspec/specs/nextcloud-tables-connector/spec.md
+	 * @spec openspec/specs/tables-bridge/spec.md
 	 */
 	public function dispatch(OcsRequest $request): ?array {
 		$callLog = $this->call(request: $request);

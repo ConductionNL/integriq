@@ -28,8 +28,6 @@ use DateTimeZone;
 
 /**
  * Validates the optional fixed-time `digest` schedule block of a notification rule.
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 final class NotificationDigestValidator {
 
@@ -83,8 +81,6 @@ final class NotificationDigestValidator {
 	 * @param string               $name Notification name (for diagnostics).
 	 *
 	 * @return array<int, array{code: string, message: string}>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function validate(array $spec, string $name): array {
 		if (is_array($spec['digest']) === false) {
@@ -107,8 +103,6 @@ final class NotificationDigestValidator {
 	 * @param string               $name   Notification name (for diagnostics).
 	 *
 	 * @return array<int, array{code: string, message: string}>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function digestErrors(array $digest, string $name): array {
 		$errors = [];
@@ -146,8 +140,6 @@ final class NotificationDigestValidator {
 	 * @param string               $name   Notification name (for diagnostics).
 	 *
 	 * @return array<int, array{code: string, message: string}>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function digestWeekdayErrors(array $digest, string $name): array {
 		$hasWeekday = array_key_exists('weekday', $digest);
@@ -183,8 +175,6 @@ final class NotificationDigestValidator {
 	 * @param mixed $timezone The raw value.
 	 *
 	 * @return bool
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function isValidTimezone(mixed $timezone): bool {
 		if (is_string($timezone) === false || $timezone === '') {

@@ -26,8 +26,6 @@ namespace OCA\OpenRegister\BulkAction;
 
 /**
  * A bulk action in the parameter-object form.
- *
- * @spec openspec/specs/bulk-action-jobs/spec.md
  */
 interface StepBulkActionInterface extends BulkActionInterface {
 	/**
@@ -40,8 +38,6 @@ interface StepBulkActionInterface extends BulkActionInterface {
 	 * @param BulkStep $step The object, the job's parameters, rehearsal or commit, and the actor.
 	 *
 	 * @return BulkActionResult What happened, or what would happen.
-	 *
-	 * @spec openspec/specs/bulk-action-jobs/spec.md
 	 */
 	public function apply(BulkStep $step): BulkActionResult;
 }//end interface

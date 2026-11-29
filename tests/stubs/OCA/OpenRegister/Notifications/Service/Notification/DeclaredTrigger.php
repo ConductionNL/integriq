@@ -29,8 +29,6 @@ namespace OCA\OpenRegister\Notifications\Service\Notification;
  *
  * A bare string names an app event; an object may name one in `event` and
  * declares its reserved `type`. Anything else has neither.
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 final class DeclaredTrigger {
 

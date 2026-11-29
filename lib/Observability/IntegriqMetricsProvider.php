@@ -701,7 +701,7 @@ class IntegriqMetricsProvider implements IMetricsProvider {
 	 *
 	 * @return array<int, array<string, mixed>> The objects' own fields.
 	 *
-	 * @spec openspec/specs/prometheus-metrics/spec.md#req-prom-004-sources-gauge-by-type
+	 * @spec openspec/specs/prometheus-metrics/spec.md#requirement-sources-gauge-by-type-req-prom-004
 	 */
 	private function readGroupedRows(string $name): array {
 		$schemaTitle = self::GROUPED_COUNT_METRICS[$name]['schemaTitle'];
@@ -725,7 +725,7 @@ class IntegriqMetricsProvider implements IMetricsProvider {
 	 *
 	 * @return array<string|int, int> Row count per property value.
 	 *
-	 * @spec openspec/specs/prometheus-metrics/spec.md#req-prom-004-sources-gauge-by-type
+	 * @spec openspec/specs/prometheus-metrics/spec.md#requirement-sources-gauge-by-type-req-prom-004
 	 */
 	private function countByField(array $rows, string $field): array {
 		$counts = [];
@@ -772,7 +772,7 @@ class IntegriqMetricsProvider implements IMetricsProvider {
 	 *
 	 * @return MetricSample The grouped sample set (never empty).
 	 *
-	 * @spec openspec/specs/prometheus-metrics/spec.md#req-prom-004-sources-gauge-by-type
+	 * @spec openspec/specs/prometheus-metrics/spec.md#requirement-sources-gauge-by-type-req-prom-004
 	 */
 	private function groupedCountSample(string $name): MetricSample {
 		$metric = self::GROUPED_COUNT_METRICS[$name];

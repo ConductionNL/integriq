@@ -19,7 +19,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/specs/nextcloud-tables-connector/spec.md
+ * @spec openspec/specs/tables-bridge/spec.md
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 /**
  * Call a sibling app's OCS API once.
  *
- * @spec openspec/specs/nextcloud-tables-connector/spec.md
+ * @spec openspec/specs/tables-bridge/spec.md
  */
 final class OcsRequest {
 

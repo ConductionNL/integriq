@@ -81,7 +81,7 @@ class DeveloperApplications {
 		}
 
 		try {
-			$application = $this->consumers->find(id: $consumerId);
+			$application = $this->consumers->consumer(id: $consumerId);
 		} catch (Throwable) {
 			return Http::STATUS_SERVICE_UNAVAILABLE;
 		}

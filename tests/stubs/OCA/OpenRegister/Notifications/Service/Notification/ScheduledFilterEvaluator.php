@@ -59,8 +59,6 @@ use Psr\Log\NullLogger;
  *    logged at WARNING: that is a rule which can never fire, and the previous
  *    behaviour of accepting it quietly is the defect this class was changed to
  *    end.
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 final class ScheduledFilterEvaluator {
 
@@ -109,8 +107,6 @@ final class ScheduledFilterEvaluator {
 	 * @param ScheduledFilterTarget $target The object's flat field map and the scan's logical "now".
 	 *
 	 * @return bool True when every entry matches, false otherwise.
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function matchesTarget(array $filter, ScheduledFilterTarget $target): bool {
 		if (count($filter) === 0) {

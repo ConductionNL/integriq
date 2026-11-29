@@ -14,8 +14,6 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://OpenRegister.app
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 
 declare(strict_types=1);
@@ -53,8 +51,6 @@ final class NotificationRecipientValidator {
 	 * @param NotificationRuleContext $rule The rule.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function validate(NotificationRuleContext $rule): array {
 		$recipients = ($rule->spec['recipients'] ?? []);
@@ -95,8 +91,6 @@ final class NotificationRecipientValidator {
 	 * @param RecipientEntry $entry The entry.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateRecipient(RecipientEntry $entry): array {
 		if (is_array($entry->recipient) === false) {
@@ -174,8 +168,6 @@ final class NotificationRecipientValidator {
 	 * @param string         $kind  `groups` or `users`, also the list key.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function namedListErrors(RecipientEntry $entry, string $kind): array {
 		$named = $entry->value(key: $kind);
@@ -199,8 +191,6 @@ final class NotificationRecipientValidator {
 	 * @param RecipientEntry $entry The entry.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function fieldRecipientErrors(RecipientEntry $entry): array {
 		$field = (string)($entry->value(key: 'field') ?? '');
@@ -230,8 +220,6 @@ final class NotificationRecipientValidator {
 	 * @param RecipientEntry $entry The entry.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function aclRecipientErrors(RecipientEntry $entry): array {
 		$perm = (string)($entry->value(key: 'permission') ?? '');
@@ -249,8 +237,6 @@ final class NotificationRecipientValidator {
 	 * @param RecipientEntry $entry The entry.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function roleRecipientErrors(RecipientEntry $entry): array {
 		$role     = (string)($entry->value(key: 'role') ?? '');
@@ -273,8 +259,6 @@ final class NotificationRecipientValidator {
 	 * @param RecipientEntry $entry The entry.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function expressionRecipientErrors(RecipientEntry $entry): array {
 		if ((string)($entry->value(key: 'resolver') ?? '') !== '') {
@@ -299,8 +283,6 @@ final class NotificationRecipientValidator {
 	 * @param RecipientEntry $entry The entry.
 	 *
 	 * @return array<int, array{code: string, message: string}>
-	 *
-	 * @spec openspec/specs/external-recipient-opt-out/spec.md#requirement-an-email-recipient-reads-its-address-through-a-reference-req-ero-007
 	 */
 	private function emailRecipientErrors(RecipientEntry $entry): array {
 		$segments = $this->emailSegments(entry: $entry);

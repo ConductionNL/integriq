@@ -28,8 +28,6 @@ use OCA\OpenRegister\Kernel\Contracts\ObjectRef;
 
 /**
  * An integration provider in the parameter-object form.
- *
- * @spec openspec/specs/integration-registry/spec.md
  */
 interface RefIntegrationProvider extends IntegrationProvider {
 	/**

@@ -16,8 +16,6 @@
  * @version GIT: <git-id>
  *
  * @link https://OpenRegister.app
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 
 declare(strict_types=1);
@@ -28,8 +26,6 @@ use DateTimeImmutable;
 
 /**
  * One object's data and the logical "now" of the scan pass.
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 final class ScheduledFilterTarget {
 
