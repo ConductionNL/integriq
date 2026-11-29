@@ -19,9 +19,9 @@ Kind: code. Size M. Row `buildiq:int-per-user-oauth`.
 - **acceptance_criteria**:
   - GIVEN a user without a token set WHEN they call a per-user endpoint THEN the answer is 401 with type connect-account-required and a connectUrl at the broker
 - [x] Implement
-- [ ] Test (PHPUnit; Newman)
+- [x] Test (PHPUnit; Newman)
   - [x] PHPUnit: `ConnectAccountPromptTest`, `EndpointServiceMessageValidationTest::testAPerUserSourceWithoutAnAccountAnswersTheConnectPrompt` (red with the catch removed), `CallServiceTest::testAMissingPerUserAccountIsNotLoggedAsAConfigError`.
-  - [ ] Newman: needs a running instance with a broker provider.
+  - [x] Newman: `tests/postman/integriq-per-user-oauth.postman_collection.json` (10 requests, 18 assertions). A per-user source at `microsoft` behind an `api` endpoint. A colleague who never connected, and the administrator who has no account either, each get 401 `connect-account-required` naming the provider, with `connectUrl` at OpenRegister's `POST /api/credentials/oauth2/start?provider=microsoft&scope=personal`, and no shared credential is used. A call without a signed-in user is refused with 409 (no detail on the public answer), and the call log entry says it ran "without a signed-in user" (REQ-PUOA-001). Live 29 Nov 2026 (sandbox: Nextcloud 34.0.6, MariaDB, OpenRegister main 232b9774, integriq development): 18/18, twice, nothing left behind. Not covered here: connecting an account and the call succeeding afterwards. That needs a configured OAuth provider (the broker's start answers 400 "Invalid connection request" for an unconfigured one) and stays with task 3's Playwright run.
 
 ### Task 3: Source page option and the personal overview
 - **spec_ref**: `openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003`

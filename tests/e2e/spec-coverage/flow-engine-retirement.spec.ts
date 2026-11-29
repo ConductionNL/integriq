@@ -533,7 +533,20 @@ test.describe("Integriq steps on OpenRegister's flow engine", () => {
 							failOnReject: false,
 						},
 					},
-					{ id: 'route', type: 'openregister.switch', config: {} },
+					// The engine routes on the EXITS a branching node declares,
+					// tried in order, the one without a condition being the else;
+					// an edge picks its exit with `fromExit`. A `condition` on the
+					// edge itself is not read, so both branches used to receive
+					// the token and the first end node to fire won.
+					{
+						id: 'route',
+						type: 'openregister.switch',
+						config: {},
+						exits: [
+							{ id: 'approved', condition: decision('approved') },
+							{ id: 'rejected' },
+						],
+					},
 					{ id: 'approved', type: 'openregister.end', config: {} },
 					{ id: 'rejected', type: 'openregister.end', config: {} },
 				],
@@ -543,14 +556,14 @@ test.describe("Integriq steps on OpenRegister's flow engine", () => {
 					{
 						id: 'route-approved',
 						from: 'route',
+						fromExit: 'approved',
 						to: 'approved',
-						condition: decision('approved'),
 					},
 					{
 						id: 'route-rejected',
 						from: 'route',
+						fromExit: 'rejected',
 						to: 'rejected',
-						condition: decision('rejected'),
 					},
 				],
 			},
@@ -619,6 +632,11 @@ test.describe("Integriq steps on OpenRegister's flow engine", () => {
 		)
 		const rejected = await driveRun(rejectRun, SUCCESSFUL, 'the rejected run')
 		const rejectedSteps = stepsOf(rejected)
+		// The reject edge is the else, so prove the rejection is what took it.
+		expect(
+			(rejected.items ?? [])[0]?.json?.approval?.decision,
+			'the approval step hands the rejection on to the switch',
+		).toBe('rejected')
 		expect(
 			rejectedSteps.failed,
 			'a rejection without failOnReject is the flow working, not a failure',

@@ -162,13 +162,14 @@ class ObjectenOpenRegisterAccess {
 	 * OpenRegister renders only the page's objects instead of every object of
 	 * the schema, and counts the rest in the database. Both run in the same
 	 * principal context, so RBAC and multitenancy decide the page and the
-	 * total alike, and the page keeps OpenRegister's default order, which is
-	 * the order the full read answers in.
+	 * total alike. Without a `sort` the page keeps OpenRegister's default
+	 * order, which is the order the full read answers in; with one,
+	 * OpenRegister orders the rows in the database before it cuts the page.
 	 *
 	 * @param string                         $register  The register.
 	 * @param string                         $schema    The schema.
 	 * @param string                         $principal The token's principal.
-	 * @param array{limit: int, offset: int} $window    How many objects, and how many come before them.
+	 * @param array{limit: int, offset: int, sort?: array<string, string>} $window How many objects, how many come before them, and their order.
 	 *
 	 * @return array{objects: array<int, array<string, mixed>>, total: int} The page's objects, rendered, and the total.
 	 *
@@ -183,7 +184,12 @@ class ObjectenOpenRegisterAccess {
 		return $this->runAs(
 			principal: $principal,
 			callback: function () use ($service, $filters, $window, $register, $schema): array {
-				$found = $service->findAll(['filters' => $filters, 'limit' => $window['limit'], 'offset' => $window['offset']]);
+				$config = ['filters' => $filters, 'limit' => $window['limit'], 'offset' => $window['offset']];
+				if (($window['sort'] ?? []) !== []) {
+					$config['sort'] = $window['sort'];
+				}
+
+				$found = $service->findAll($config);
 				// The count reads the register and schema the service is scoped to:
 				// name them, never lean on what the findAll() above left behind.
 				$service->setRegister($register);

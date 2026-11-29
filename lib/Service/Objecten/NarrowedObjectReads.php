@@ -36,7 +36,7 @@ final class NarrowedObjectReads {
 	 * Constructor.
 	 *
 	 * @param Closure|null $page One page and the total, as a principal:
-	 *                           (register, schema, principal, {limit, offset}) => {objects, total}.
+	 *                           (register, schema, principal, {limit, offset, sort?}) => {objects, total}.
 	 * @param Closure|null $id   The objects with one id, as a principal:
 	 *                           (register, schema, uuid, principal) => objects.
 	 */

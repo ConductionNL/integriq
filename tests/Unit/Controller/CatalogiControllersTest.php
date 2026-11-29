@@ -26,7 +26,7 @@ use OCA\Integriq\Controller\CatalogiAdminController;
 use OCA\Integriq\Controller\CatalogiApiController;
 use OCA\Integriq\Service\Catalogi\CatalogusEndpointHandler;
 use OCA\Integriq\Service\Catalogi\InformatieobjecttypeEndpointHandler;
-use OCA\Integriq\Service\Catalogi\WooStarterSet;
+use OCA\Integriq\Service\Catalogi\InformationCategoryStarterSet;
 use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IURLGenerator;
@@ -80,11 +80,11 @@ class CatalogiControllersTest extends TestCase {
 	 *
 	 * @param string|null   $uid     The caller, or none.
 	 * @param bool          $isAdmin Whether the caller is an administrator.
-	 * @param WooStarterSet $set     The starter set.
+	 * @param InformationCategoryStarterSet $set     The starter set.
 	 *
 	 * @return CatalogiAdminController
 	 */
-	private function admin(?string $uid, bool $isAdmin, WooStarterSet $set): CatalogiAdminController {
+	private function admin(?string $uid, bool $isAdmin, InformationCategoryStarterSet $set): CatalogiAdminController {
 		$user = null;
 		if ($uid !== null) {
 			$user = $this->createMock(IUser::class);
@@ -105,7 +105,7 @@ class CatalogiControllersTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonAdminIsRefused(): void {
-		$set = $this->createMock(WooStarterSet::class);
+		$set = $this->createMock(originalClassName: InformationCategoryStarterSet::class);
 		$set->expects(self::never())->method('run');
 
 		self::assertSame(403, $this->admin(uid: 'jansen', isAdmin: false, set: $set)->wooStarterSet()->getStatus());
@@ -118,7 +118,7 @@ class CatalogiControllersTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnAdministratorRunsTheSet(): void {
-		$set = $this->createMock(WooStarterSet::class);
+		$set = $this->createMock(originalClassName: InformationCategoryStarterSet::class);
 		$set->expects(self::once())->method('run')->willReturn(['status' => 200, 'body' => ['created' => 16, 'skipped' => 1]]);
 
 		$response = $this->admin(uid: 'admin', isAdmin: true, set: $set)->wooStarterSet();

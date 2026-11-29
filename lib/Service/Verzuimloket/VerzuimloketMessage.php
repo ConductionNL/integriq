@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Integriq Verzuimloket melding.
+ * Integriq Verzuimloket message.
  *
  * One melding as the envelope translator renders it: the melding kind, the
  * caller's kenmerk and the field payload.
@@ -30,7 +30,7 @@ namespace OCA\Integriq\Service\Verzuimloket;
  *
  * @spec openspec/specs/verzuimloket-adapter/spec.md#requirement-req-002-outbound-envelope-translation-with-a-literal-leak-guard
  */
-final class VerzuimloketMelding {
+final class VerzuimloketMessage {
 
 	/**
 	 * Constructor.

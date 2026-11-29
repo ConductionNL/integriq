@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Dso;
 
+use OCA\Integriq\Service\AccountRightsCheck;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\Object\PermissionAsk;
 use Psr\Container\ContainerInterface;

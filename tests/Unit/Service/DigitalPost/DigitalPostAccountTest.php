@@ -42,7 +42,7 @@ use ReflectionProperty;
  * @uses   \OCA\Integriq\Exception\DsoConnectionUnavailableException
  * @uses   \OCA\Integriq\Service\Dso\DsoConnection
  * @uses   \OCA\Integriq\Service\Dso\DsoAccountRights
- * @uses   \OCA\Integriq\Service\Dso\AccountRightsCheck
+ * @uses   \OCA\Integriq\Service\AccountRightsCheck
  */
 class DigitalPostAccountTest extends TestCase {
 	use DsoConnectionWorld;

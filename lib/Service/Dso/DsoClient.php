@@ -75,6 +75,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use OCA\Integriq\Exception\DsoProviderException;
 use OCA\Integriq\Exception\MtlsTransportException;
+use OCA\Integriq\Service\Call\TransportRequest;
 use OCA\Integriq\Service\PayloadTooLargeException;
 use OCA\Integriq\Service\Mtls\ClientAuthenticationSchema;
 use OCA\Integriq\Service\Mtls\MtlsConfigResolver;
@@ -225,15 +226,15 @@ class DsoClient implements DsoConnectorProviderInterface {
 	 * @param array                 $sourceConfiguration The `dso` source's `configuration` object.
 	 * @param array<string, string> $headers             The request's other headers.
 	 *
-	 * @return DsoTransportRequest The request, without URL or options yet.
+	 * @return TransportRequest The request, without URL or options yet.
 	 *
 	 * @throws DsoProviderException When token mode has no usable credential.
 	 *
 	 * @spec openspec/specs/mtls-client-certificate-transport/spec.md#scenario-token-mode-is-unchanged-when-mtls-is-not-configured
 	 */
-	private function authenticatedRequest(array $sourceConfiguration, array $headers): DsoTransportRequest {
+	private function authenticatedRequest(array $sourceConfiguration, array $headers): TransportRequest {
 		$authConfig = (array)($sourceConfiguration['authentication'] ?? []);
-		$request = new DsoTransportRequest(
+		$request = new TransportRequest(
 			authConfig: $authConfig,
 			useMtls: $this->mtlsConfigResolver->isMtlsConfigured(authConfig: $authConfig)
 		);
@@ -297,13 +298,13 @@ class DsoClient implements DsoConnectorProviderInterface {
 	/**
 	 * Post one outbound message, turning a transport failure into a DsoProviderException.
 	 *
-	 * @param DsoTransportRequest $request The prepared request.
+	 * @param TransportRequest $request The prepared request.
 	 *
 	 * @return ResponseInterface The response, whatever its status.
 	 *
 	 * @throws DsoProviderException When the mTLS or HTTP transport fails.
 	 */
-	private function postMessage(DsoTransportRequest $request): ResponseInterface {
+	private function postMessage(TransportRequest $request): ResponseInterface {
 		try {
 			return $this->dispatch(request: $request);
 		} catch (MtlsTransportException $exception) {
@@ -385,13 +386,13 @@ class DsoClient implements DsoConnectorProviderInterface {
 	/**
 	 * Send the download request, turning a transport failure into a DsoProviderException.
 	 *
-	 * @param DsoTransportRequest $request The prepared GET.
+	 * @param TransportRequest $request The prepared GET.
 	 *
 	 * @return ResponseInterface The response, whatever its status.
 	 *
 	 * @throws DsoProviderException When the mTLS or HTTP transport fails.
 	 */
-	private function fetchDownload(DsoTransportRequest $request): ResponseInterface {
+	private function fetchDownload(TransportRequest $request): ResponseInterface {
 		try {
 			return $this->dispatch(request: $request);
 		} catch (MtlsTransportException $exception) {
@@ -481,7 +482,7 @@ class DsoClient implements DsoConnectorProviderInterface {
 	 * token-mode path (unchanged). Never falls back between the two: an mTLS
 	 * resolve/handshake failure propagates as {@see MtlsTransportException}.
 	 *
-	 * @param DsoTransportRequest $request The prepared request.
+	 * @param TransportRequest $request The prepared request.
 	 *
 	 * @return ResponseInterface The Guzzle response.
 	 *
@@ -490,7 +491,7 @@ class DsoClient implements DsoConnectorProviderInterface {
 	 *
 	 * @spec openspec/specs/mtls-client-certificate-transport/spec.md#scenario-dsoclient-routes-through-the-mtls-transport-when-configured
 	 */
-	private function dispatch(DsoTransportRequest $request): ResponseInterface {
+	private function dispatch(TransportRequest $request): ResponseInterface {
 		if ($request->useMtls === true) {
 			$bundle = $this->mtlsConfigResolver->resolve(authConfig: $request->authConfig);
 			return $this->mtlsTransport->request(

@@ -42,14 +42,14 @@ binding, handler or starter set exists.
 
 ### Task 4: The Woo starter set
 - **spec_ref**: `openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003`
-- **files**: `lib/Service/Catalogi/WooStarterSet.php`, `lib/Controller/CatalogiAdminController.php` (`POST /api/catalogi/woo-starter-set`, admin checked in the method), `appinfo/routes.php`, the integriq admin page (a button with the result counts), `l10n/en.json`, `l10n/nl.json`
+- **files**: `lib/Service/Catalogi/InformationCategoryStarterSet.php`, `lib/Controller/CatalogiAdminController.php` (`POST /api/catalogi/woo-starter-set`, admin checked in the method), `appinfo/routes.php`, the integriq admin page (a button with the result counts), `l10n/en.json`, `l10n/nl.json`
 - **acceptance_criteria**:
   - GIVEN one existing type in "besluiten" and 17 TOOI categories WHEN run THEN 16 created, 1 skipped, and no existing type changed
   - GIVEN the TOOI scheme unreadable WHEN run THEN `tooi-scheme-missing` and nothing created
   - GIVEN a non-administrator WHEN the route is called THEN 403
 - [x] Implement. Read the TOOI scheme through OpenRegister's concept register service; read its real method signature on `openregister` `development` and name it in the PR body. Do not bundle a copy of the category list (decision D3).
-- [x] Test: PHPUnit `WooStarterSetTest::testOnlyMissingCategoriesAreCreated`, `::testAMissingSchemeRefuses`; `CatalogiAdminControllerTest::testANonAdminIsRefused`; the route-reachability gate
-  - The admin page button is `src/views/admin/WooStarterSetSettings.vue`. It shows the created and skipped counts and a message per refusal code, covered by `tests/vitest/wooStarterSetSettings.spec.js`.
+- [x] Test: PHPUnit `InformationCategoryStarterSetTest::testOnlyMissingCategoriesAreCreated`, `::testAMissingSchemeRefuses`; `CatalogiAdminControllerTest::testANonAdminIsRefused`; the route-reachability gate
+  - The admin page button is `src/views/admin/InformationCategoryStarterSetSettings.vue`. It shows the created and skipped counts and a message per refusal code, covered by `tests/vitest/informationCategoryStarterSetSettings.spec.js`.
 
 ### Task 5: Contract tests and documentation
 - **spec_ref**: `openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001`

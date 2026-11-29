@@ -31,6 +31,7 @@ namespace OCA\Integriq\Service\Dso;
 use DateTime;
 use OCA\Integriq\Exception\DsoConnectionUnavailableException;
 use OCA\Integriq\Kernel\AppIdentity;
+use OCA\Integriq\Service\ConnectionAlertNotice;
 use OCA\Integriq\Service\Portal\PortalConnectionAlertsInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
@@ -101,7 +102,7 @@ class DsoConnectionAlerts implements PortalConnectionAlertsInterface {
 	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/design.md
 	 */
 	public function notify(string $reason, string $channel = DsoConnectionUnavailableException::CHANNEL_DSO): bool {
-		$notice = new DsoAlertNotice(
+		$notice = new ConnectionAlertNotice(
 			reason: $reason,
 			channel: (string)preg_replace('/[^a-z]/', '', $channel),
 			now: $this->timeFactory->getTime()
@@ -127,13 +128,13 @@ class DsoConnectionAlerts implements PortalConnectionAlertsInterface {
 	/**
 	 * Remember this send, unless the same channel and reason went out within the hour.
 	 *
-	 * @param DsoAlertNotice $notice The alert.
+	 * @param ConnectionAlertNotice $notice The alert.
 	 *
 	 * @return bool False when the alert is throttled.
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
-	private function claimSlot(DsoAlertNotice $notice): bool {
+	private function claimSlot(ConnectionAlertNotice $notice): bool {
 		$key = $notice->channel . self::LAST_SENT_INFIX . preg_replace('/[^a-z_]/', '', $notice->reason);
 		$last = $this->appConfig->getValueInt(AppIdentity::APP_ID, $key, 0);
 		if ($last > 0 && ($notice->now - $last) < self::THROTTLE_SECONDS) {
@@ -149,13 +150,13 @@ class DsoConnectionAlerts implements PortalConnectionAlertsInterface {
 	 * Send the alert to one administrator; a failure is logged, not thrown.
 	 *
 	 * @param IUser          $admin  The administrator.
-	 * @param DsoAlertNotice $notice The alert.
+	 * @param ConnectionAlertNotice $notice The alert.
 	 *
 	 * @return bool True when the notification went out.
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
-	private function notifyAdmin(IUser $admin, DsoAlertNotice $notice): bool {
+	private function notifyAdmin(IUser $admin, ConnectionAlertNotice $notice): bool {
 		try {
 			$this->notificationManager->notify($this->notificationFor(admin: $admin, notice: $notice));
 			return true;
@@ -173,13 +174,13 @@ class DsoConnectionAlerts implements PortalConnectionAlertsInterface {
 	 * The notification for one administrator.
 	 *
 	 * @param IUser          $admin  The administrator.
-	 * @param DsoAlertNotice $notice The alert.
+	 * @param ConnectionAlertNotice $notice The alert.
 	 *
 	 * @return INotification
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
-	private function notificationFor(IUser $admin, DsoAlertNotice $notice): INotification {
+	private function notificationFor(IUser $admin, ConnectionAlertNotice $notice): INotification {
 		$notification = $this->notificationManager->createNotification();
 		$notification->setApp(AppIdentity::APP_ID)
 			->setUser($admin->getUID())

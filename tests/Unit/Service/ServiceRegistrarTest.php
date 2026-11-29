@@ -589,7 +589,7 @@ class ServiceRegistrarTest extends TestCase {
 		'OCA\\Integriq\\Service\\Objecten\\ObjectWriteHandler',
 		'OCA\\Integriq\\Service\\Catalogi\\CatalogiGate',
 		'OCA\\Integriq\\Service\\Catalogi\\InformatieobjecttypeEndpointHandler',
-		'OCA\\Integriq\\Service\\Catalogi\\WooStarterSet',
+		'OCA\\Integriq\\Service\\Catalogi\\InformationCategoryStarterSet',
 		'OCA\\Integriq\\Service\\Tables\\TablesClientInterface',
 		'OCA\\Integriq\\Service\\Forms\\FormsClientInterface',
 		'OCA\\Integriq\\Service\\Adapter\\Saas\\Microsoft365AdapterInterface',
