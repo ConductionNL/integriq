@@ -223,7 +223,9 @@ test.describe('submission-registration: the Registration targets admin page', ()
 		plain = await pwRequest.newContext({
 			baseURL,
 			storageState: { cookies: [], origins: [] },
-			httpCredentials: PLAIN,
+			// Nextcloud's JSON 401 carries no Basic challenge, so credentials sent
+			// only after one would never go: send them with every request.
+			httpCredentials: { ...PLAIN, send: 'always' },
 			extraHTTPHeaders: { ...HEADERS, Accept: 'application/json' },
 		})
 	})
