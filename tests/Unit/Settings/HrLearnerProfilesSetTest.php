@@ -139,7 +139,12 @@ final class HrLearnerProfilesSetTest extends TestCase {
 				$schema = $filters['schema'];
 				unset($filters['register'], $filters['schema']);
 				$results = [];
-				foreach (($schema === 'learner-profile' ? [self::PROFILE] : []) as $row) {
+				$rows = [];
+				if ($schema === 'learner-profile') {
+					$rows = [self::PROFILE];
+				}
+
+				foreach ($rows as $row) {
 					if (array_intersect_assoc($filters, array_filter($row, 'is_scalar')) === $filters) {
 						$entity = new ObjectEntity();
 						$entity->setObject($row);
@@ -322,7 +327,8 @@ final class HrLearnerProfilesSetTest extends TestCase {
 		$humaniq = $this->seeds()['synchronization']['hr-humaniq-to-learniq-profiles'];
 		$this->assertSame(expected: 'humaniq-learning-people', actual: $humaniq['sourceId']);
 		$this->assertSame(expected: '{{ cursor }}', actual: $humaniq['sourceConfig']['query']['modifiedSince']);
-		$this->assertArrayHasKey(key: $humaniq['sourceConfig']['cursorField'], array: $this->records(sync: 'hr-humaniq-to-learniq-profiles', file: 'humaniq-people.json')[0]);
+		$person = $this->records(sync: 'hr-humaniq-to-learniq-profiles', file: 'humaniq-people.json')[0];
+		$this->assertArrayHasKey(key: $humaniq['sourceConfig']['cursorField'], array: $person);
 
 		$afas = $this->seeds()['synchronization']['hr-afas-to-learniq-profiles'];
 		$this->assertSame(expected: 'afas-profit-hr', actual: $afas['sourceId']);
@@ -330,7 +336,8 @@ final class HrLearnerProfilesSetTest extends TestCase {
 		$this->assertSame(expected: $afas['sourceConfig']['cursorField'], actual: $afas['sourceConfig']['query']['filterfieldids']);
 		$this->assertSame(expected: 'offset', actual: $afas['sourceConfig']['paginationMode']);
 		$this->assertSame(expected: 'skip', actual: $afas['sourceConfig']['paginationQuery']);
-		$this->assertArrayHasKey(key: $afas['sourceConfig']['cursorField'], array: $this->records(sync: 'hr-afas-to-learniq-profiles', file: 'afas-medewerkers.json')[0]);
+		$row = $this->records(sync: 'hr-afas-to-learniq-profiles', file: 'afas-medewerkers.json')[0];
+		$this->assertArrayHasKey(key: $afas['sourceConfig']['cursorField'], array: $row);
 
 		foreach ([$humaniq, $afas] as $sync) {
 			$this->assertSame(expected: 'incremental', actual: $sync['syncMode']);
@@ -351,8 +358,9 @@ final class HrLearnerProfilesSetTest extends TestCase {
 		$source = $this->seeds()['source']['afas-profit-hr'];
 
 		$this->assertFalse(condition: $source['isEnabled']);
-		$this->assertSame(expected: ['credentialRef' => ['credentialName' => 'afas-profit-hr-token']], actual: $source['configuration']['authentication']['token']);
-		$this->assertSame(expected: 'AfasToken {{ source.configuration.authentication.token }}', actual: $source['configuration']['headers']['Authorization']);
+		$configuration = $source['configuration'];
+		$this->assertSame(expected: ['credentialRef' => ['credentialName' => 'afas-profit-hr-token']], actual: $configuration['authentication']['token']);
+		$this->assertSame(expected: 'AfasToken {{ source.configuration.authentication.token }}', actual: $configuration['headers']['Authorization']);
 		$this->assertSame(expected: '', actual: $source['location']);
 	}//end testTheAfasSourceIsDormantAndBrokered()
 }//end class
