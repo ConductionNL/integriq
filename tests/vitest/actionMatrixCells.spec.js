@@ -9,7 +9,7 @@
  * interpolating t() call per cell made the admin page's first tab the slowest
  * page of the settings (admin-settings-tabs task 2, speed).
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2-live
+ * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/tasks.md#task-2-live
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'

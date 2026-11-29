@@ -21,7 +21,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+ * @spec openspec/specs/expression-value-sources/spec.md
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use Throwable;
 /**
  * Raised when a prefixed value may not be resolved.
  *
- * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+ * @spec openspec/specs/expression-value-sources/spec.md
  */
 class ExpressionValueRefused extends RuntimeException {
 

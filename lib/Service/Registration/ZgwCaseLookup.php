@@ -221,6 +221,60 @@ final class ZgwCaseLookup {
 	}//end needsInitiator()
 
 	/**
+	 * The roltype url of the case's initiator role.
+	 *
+	 * The Zaken API refuses a role without its roltype. The target's own
+	 * `initiatorRoltype` wins; without it the roltype of the target's zaaktype
+	 * whose omschrijvingGeneriek is initiator is read from the target's
+	 * Catalogi API source.
+	 *
+	 * @param array<string,mixed> $settings The target settings: `initiatorRoltype`, `catalogi`, `zaaktype`.
+	 *
+	 * @return string The roltype url.
+	 *
+	 * @throws RegistrationRefusal When the target names no roltype and the Catalogi API gives none.
+	 *
+	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 */
+	public function initiatorRoltype(array $settings): string {
+		$roltype = trim((string)($settings['initiatorRoltype'] ?? ''));
+		if ($roltype !== '') {
+			return $roltype;
+		}
+
+		$catalogi = (string)($settings['catalogi'] ?? '');
+		if ($catalogi === '') {
+			throw new RegistrationRefusal(
+				reason: RegistrationRefusal::SOURCE_UNAVAILABLE,
+				retryable: false,
+				message: 'The target names no initiatorRoltype and no Catalogi API source to find it; the Zaken API refuses a role without its roltype.'
+			);
+		}
+
+		$answer = $this->get(
+			source: $catalogi,
+			address: '/roltypen',
+			options: ['query' => ['zaaktype' => (string)($settings['zaaktype'] ?? ''), 'omschrijvingGeneriek' => 'initiator']]
+		);
+		foreach ((array)($answer['results'] ?? []) as $found) {
+			$url = '';
+			if (is_array($found) === true) {
+				$url = trim((string)($found['url'] ?? ''));
+			}
+
+			if ($url !== '') {
+				return $url;
+			}
+		}
+
+		throw new RegistrationRefusal(
+			reason: RegistrationRefusal::SOURCE_UNAVAILABLE,
+			retryable: false,
+			message: 'The zaaktype has no roltype with omschrijvingGeneriek initiator in the Catalogi API.'
+		);
+	}//end initiatorRoltype()
+
+	/**
 	 * Whether a found case already has an initiator role.
 	 *
 	 * @param array<string,mixed> $settings The target settings.

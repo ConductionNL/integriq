@@ -65,11 +65,20 @@ cluster 4. Waits on nothing.
       draws reliably, and redacting all of them costs a hostname in a log while
       redacting by guess costs a password. An unresolvable reference is a
       secret too.
-- [ ] The redaction CALL from `execution-trace` REQ-003's buffering path. The
-      recorder is the caller; wiring it wants that change's owner, and asserting
-      "the buffer holds no value" wants the recorder rather than a double.
-- [ ] Test, with the wiring above.
-  - STATE 29 Sep: nothing in integriq resolves an `env:` reference while a trace records (see the rule-pipeline measurement under task 6), so there is no value in reach of the recorder yet. The first caller is openregister's evaluator (openregister#4169); the redaction call lands with it.
+- [x] The redaction CALL from `execution-trace` REQ-003's buffering path
+      (29 Nov 2026). A traced caller passes its trace under
+      `ExpressionValueSourceRegistry::TRACE_CONTEXT_KEY` (`trace`) in the
+      evaluation context; `resolve()` hands a value its source declares secret
+      to `ExecutionTraceContext::withholdValue()` BEFORE returning it, and
+      `addStep()` replaces every withheld value in `input`/`output` with the
+      redaction marker before the step is buffered (steps already buffered are
+      scrubbed at once). By value, not by key name, so it holds under any key.
+      A value shorter than four characters is withheld only as a whole value.
+- [x] Test, with the wiring above: `tests/Unit/Expression/ResolvedSecretWithheldFromTraceTest.php`
+      (4) runs the real recorder, registry and `env:` source; the buffer is
+      asserted to hold the marker and not the value, including a step buffered
+      before the value was resolved.
+  - STATE 29 Sep (kept for history): nothing in integriq resolved an `env:` reference while a trace recorded. openregister#4169 closed completed 29 Sep (OR main has `lib/Service/Rules/ExpressionValueSources.php`); a caller in either app that resolves during a traced step passes the trace in the context.
 
 ### Task 5: Declared write capability
 - **spec_ref**: `openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md#requirement-writing-back-is-declared-and-absent-unless-declared-req-evs-005`
