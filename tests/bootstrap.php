@@ -149,7 +149,7 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader && is_dir(__DIR__ . '/
 // an INTERFACE, so the guard has to ask both questions; a
 // `require_once` of an already-declared type is a fatal, not a no-op.
 $contractsDir = __DIR__ . '/../vendor/conduction/hydra-gates/hydra-gates/contracts';
-foreach (['RegisterSlugResolution', 'RegisterSlugResolverInterface'] as $contract) {
+foreach (['RegisterSlugResolution', 'RegisterSlugResolverInterface', 'ObjectEntityInterface'] as $contract) {
 	$fqcn = 'OCA\\OpenRegister\\Contract\\' . $contract;
 	if (class_exists($fqcn) === true || interface_exists($fqcn) === true) {
 		continue;
