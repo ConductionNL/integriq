@@ -21,9 +21,11 @@ use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
 use RuntimeException;
 
+/**
+ * DisableOriPersonEndpoints over a fake endpoint store.
+ */
 final class DisableOriPersonEndpointsTest extends TestCase {
 
 	/**
@@ -40,10 +42,25 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 	 */
 	private array $config = [];
 
+	/**
+	 * Whether every save throws.
+	 *
+	 * @var bool
+	 */
 	private bool $saveFails = false;
 
+	/**
+	 * The saves made.
+	 *
+	 * @var int
+	 */
 	private int $saves = 0;
 
+	/**
+	 * Three seeded endpoints: the two person endpoints and one other.
+	 *
+	 * @return void
+	 */
 	protected function setUp(): void {
 		$this->stored = [
 			'u-persons' => ['slug' => 'ori-parity-persons', 'endpoint' => 'ori-parity/v1/persons/{{id}}'],
@@ -52,6 +69,11 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 		];
 	}
 
+	/**
+	 * The two seeded person endpoints are switched off; the others are untouched.
+	 *
+	 * @return void
+	 */
 	public function testTheSeededPersonAndMembershipEndpointsAreSwitchedOff(): void {
 		$this->repair()->run($this->createMock(IOutput::class));
 
@@ -62,6 +84,11 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 		$this->assertTrue($this->config[DisableOriPersonEndpoints::MARKER_KEY]);
 	}
 
+	/**
+	 * Once run, the step leaves an endpoint an administrator switched back on.
+	 *
+	 * @return void
+	 */
 	public function testALaterUpgradeLeavesAnAdministratorsChoiceAlone(): void {
 		$this->repair()->run($this->createMock(IOutput::class));
 		$this->stored['u-persons']['enabled'] = true;
@@ -73,6 +100,11 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 		$this->assertSame($saves, $this->saves);
 	}
 
+	/**
+	 * An endpoint that is already off is not saved again.
+	 *
+	 * @return void
+	 */
 	public function testAnEndpointAlreadyOffIsNotSavedAgain(): void {
 		$this->stored['u-persons']['enabled'] = false;
 		$this->stored['u-memberships']['enabled'] = false;
@@ -83,6 +115,11 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 		$this->assertTrue($this->config[DisableOriPersonEndpoints::MARKER_KEY]);
 	}
 
+	/**
+	 * A failed save warns and leaves the marker unset, so the next upgrade retries.
+	 *
+	 * @return void
+	 */
 	public function testAFailedSaveLeavesTheMarkerUnsetSoTheNextUpgradeRetries(): void {
 		$this->saveFails = true;
 		$output = $this->createMock(IOutput::class);
@@ -140,6 +177,6 @@ final class DisableOriPersonEndpointsTest extends TestCase {
 			}
 		);
 
-		return new DisableOriPersonEndpoints($container, $appConfig, $this->createMock(LoggerInterface::class));
+		return new DisableOriPersonEndpoints($container, $appConfig);
 	}
 }

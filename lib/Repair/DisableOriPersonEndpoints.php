@@ -27,7 +27,6 @@ use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
@@ -70,12 +69,10 @@ class DisableOriPersonEndpoints implements IRepairStep {
 	 *
 	 * @param ContainerInterface $container Resolves OpenRegister's object service.
 	 * @param IAppConfig         $appConfig Holds the run-once marker.
-	 * @param LoggerInterface    $logger    PSR logger.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly IAppConfig $appConfig,
-		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
 
@@ -117,7 +114,6 @@ class DisableOriPersonEndpoints implements IRepairStep {
 			}
 		} catch (Throwable $e) {
 			$output->warning('Integriq: could not switch off the ORI person endpoints: ' . get_class($e));
-			$this->logger->error('[integriq] ORI person endpoints not switched off', ['errorClass' => get_class($e)]);
 			return;
 		}
 
