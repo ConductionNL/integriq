@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\Objecten;
 
+use OCA\Integriq\Service\Objecten\NarrowedObjectReads;
 use OCA\Integriq\Service\Objecten\ObjectEndpointHandler;
 use OCA\Integriq\Service\Objecten\ObjectRecordTranslator;
 use OCA\Integriq\Service\Objecten\ObjecttypeRegistry;
@@ -95,7 +96,7 @@ class ObjectEndpointShowByIdTest extends TestCase {
 				$this->reads[] = ['full', $register, $schema, $principal];
 				return $this->objectsFor(schema: $schema, principal: $principal);
 			},
-			idRead: $this->idReadOrNone(idRead: $idRead)
+			narrowed: new NarrowedObjectReads(id: $this->idReadOrNone(idRead: $idRead))
 		);
 	}//end handler()
 
@@ -104,14 +105,14 @@ class ObjectEndpointShowByIdTest extends TestCase {
 	 *
 	 * @param callable|false $idRead The id read, or false for none.
 	 *
-	 * @return callable|null The id read.
+	 * @return \Closure|null The id read.
 	 */
-	private function idReadOrNone(callable|false $idRead): ?callable {
+	private function idReadOrNone(callable|false $idRead): ?\Closure {
 		if ($idRead === false) {
 			return null;
 		}
 
-		return $idRead;
+		return \Closure::fromCallable(callback: $idRead);
 	}//end idReadOrNone()
 
 	/**

@@ -142,17 +142,19 @@ class OpenRegisterObjectenGateway {
 				schema: $schema,
 				principal: $principal
 			),
-			pageRead: fn (string $register, string $schema, string $principal, array $window): array => $this->access->readObjectsPage(
-				register: $register,
-				schema: $schema,
-				principal: $principal,
-				window: $window
-			),
-			idRead: fn (string $register, string $schema, string $uuid, string $principal): array => $this->access->readObjectById(
-				register: $register,
-				schema: $schema,
-				uuid: $uuid,
-				principal: $principal
+			narrowed: new NarrowedObjectReads(
+				page: fn (string $register, string $schema, string $principal, array $window): array => $this->access->readObjectsPage(
+					register: $register,
+					schema: $schema,
+					principal: $principal,
+					window: $window
+				),
+				id: fn (string $register, string $schema, string $uuid, string $principal): array => $this->access->readObjectById(
+					register: $register,
+					schema: $schema,
+					uuid: $uuid,
+					principal: $principal
+				)
 			)
 		);
 	}//end objects()

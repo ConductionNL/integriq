@@ -108,17 +108,13 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 * @param ObjecttypeRegistry      $objecttypes The declared mappings.
 	 * @param ObjectRecordTranslator  $translator  The record shape.
 	 * @param callable|null           $objectRead  Lists objects of a register and schema, as a principal.
-	 * @param callable|null           $pageRead    Reads one page of them and their total, as a principal:
-	 *                                             (register, schema, principal, {limit, offset}) => {objects, total}.
-	 * @param callable|null           $idRead      Reads the objects with one id, as a principal:
-	 *                                             (register, schema, uuid, principal) => objects.
+	 * @param NarrowedObjectReads     $narrowed    The page and id reads OpenRegister narrows, when wired.
 	 */
 	public function __construct(
 		private readonly ObjecttypeRegistry $objecttypes,
 		private readonly ObjectRecordTranslator $translator,
 		private $objectRead = null,
-		private $pageRead = null,
-		private $idRead = null,
+		private readonly NarrowedObjectReads $narrowed = new NarrowedObjectReads(),
 	) {
 	}//end __construct()
 
@@ -173,7 +169,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
 	 */
 	private function pushesPage(array $query): bool {
-		if ($this->pageRead === null) {
+		if ($this->narrowed->page === null) {
 			return false;
 		}
 
@@ -202,7 +198,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 */
 	private function readPage(array $declaration, string $principal, ObjectPage $page): ?array {
 		try {
-			$read = ($this->pageRead)(
+			$read = ($this->narrowed->page)(
 				(string)$declaration['register'],
 				(string)$declaration['schema'],
 				$principal,
@@ -284,9 +280,9 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
 	 */
 	private function candidatesFor(array $declaration, string $uuid, string $principal): array {
-		if ($this->idRead !== null) {
+		if ($this->narrowed->id !== null) {
 			try {
-				$objects = ($this->idRead)((string)$declaration['register'], (string)$declaration['schema'], $uuid, $principal);
+				$objects = ($this->narrowed->id)((string)$declaration['register'], (string)$declaration['schema'], $uuid, $principal);
 				if (is_array($objects) === true) {
 					return array_values(array_filter($objects, 'is_array'));
 				}
