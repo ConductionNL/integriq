@@ -6,7 +6,7 @@
 
 The system SHALL serve `GET /klantinteracties/api/v1/klantcontacten` and
 `GET /klantinteracties/api/v1/klantcontacten/{uuid}` in the VNG Klantinteracties
-shape. It SHALL obtain the klantcontacten by dispatching `KlantcontactenQueryEvent`
+shape. It SHALL obtain the klantcontacten by dispatching `CustomerContactsQueryEvent`
 and SHALL NOT read another app's store itself. The routes SHALL require a signed-in
 Nextcloud account; the answering app reads with that account's access checks.
 

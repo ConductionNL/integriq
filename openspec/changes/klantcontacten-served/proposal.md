@@ -15,7 +15,7 @@ push. pipelinq keeps the mapping and adds no PHP API surface of its own.
 
 ## What changes
 
-- A typed query event `KlantcontactenQueryEvent` (ADR-041): integriq asks, an app
+- A typed query event `CustomerContactsQueryEvent` (ADR-041): integriq asks, an app
   that holds contact moments answers with klantcontacten and a total. Integriq
   never reads another app's store.
 - `GET /klantinteracties/api/v1/klantcontacten` (paged, VNG envelope `count`,

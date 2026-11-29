@@ -38,7 +38,7 @@ use OCP\EventDispatcher\Event;
  *
  * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
  */
-class KlantcontactenQueryEvent extends Event {
+class CustomerContactsQueryEvent extends Event {
 
 	/**
 	 * The answers, keyed by app id.

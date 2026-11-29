@@ -866,10 +866,15 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'catalogiApi#write', 'url' => '/catalogi/api/v1/{resource}/{uuid}', 'verb' => 'PUT', 'postfix' => 'replace', 'requirements' => ['resource' => 'catalogussen|informatieobjecttypen', 'uuid' => '[^/]+']],
 		['name' => 'catalogiApi#write', 'url' => '/catalogi/api/v1/{resource}/{uuid}', 'verb' => 'PATCH', 'postfix' => 'update', 'requirements' => ['resource' => 'catalogussen|informatieobjecttypen', 'uuid' => '[^/]+']],
 		['name' => 'catalogiApi#write', 'url' => '/catalogi/api/v1/{resource}/{uuid}', 'verb' => 'DELETE', 'postfix' => 'delete', 'requirements' => ['resource' => 'catalogussen|informatieobjecttypen', 'uuid' => '[^/]+']],
-		// klantcontacten-served: the VNG Klantinteracties klantcontacten read half, from the
-		// apps that hold contact moments (KlantcontactenQueryEvent). A signed-in account only.
-		['name' => 'klantinteractiesApi#klantcontacten', 'url' => '/klantinteracties/api/v1/klantcontacten', 'verb' => 'GET'],
-		['name' => 'klantinteractiesApi#klantcontact',   'url' => '/klantinteracties/api/v1/klantcontacten/{uuid}', 'verb' => 'GET', 'requirements' => ['uuid' => '[^/]+']],
+		// Change klantcontacten-served: the VNG Klantinteracties klantcontacten read half, from the
+		// apps that hold contact moments (CustomerContactsQueryEvent). A signed-in account only.
+		['name' => 'customerInteractionsApi#customerContacts', 'url' => '/klantinteracties/api/v1/klantcontacten', 'verb' => 'GET'],
+		[
+			'name'         => 'customerInteractionsApi#customerContact',
+			'url'          => '/klantinteracties/api/v1/klantcontacten/{uuid}',
+			'verb'         => 'GET',
+			'requirements' => ['uuid' => '[^/]+'],
+		],
 		// The Woo starter set, administrator only (AuthorizedAdminSetting and a check in the method).
 		['name' => 'catalogiAdmin#wooStarterSet', 'url' => '/api/catalogi/woo-starter-set', 'verb' => 'POST'],
 		['name' => 'expressionSource#index',  'url' => '/api/admin/expression-sources', 'verb' => 'GET'],

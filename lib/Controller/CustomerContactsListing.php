@@ -4,11 +4,11 @@
  * The served VNG Klantinteracties `klantcontacten` resource, read half.
  *
  * Integriq holds no contact moments. It asks the apps that do through
- * {@see \OCA\Integriq\Event\KlantcontactenQueryEvent}, adds each klantcontact's
+ * {@see \OCA\Integriq\Event\CustomerContactsQueryEvent}, adds each klantcontact's
  * self `url`, and pages the result in the VNG envelope.
  *
- * @category Service
- * @package  OCA\Integriq\Service\Klantinteracties
+ * @category Controller
+ * @package  OCA\Integriq\Controller
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -24,9 +24,9 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\Klantinteracties;
+namespace OCA\Integriq\Controller;
 
-use OCA\Integriq\Event\KlantcontactenQueryEvent;
+use OCA\Integriq\Event\CustomerContactsQueryEvent;
 use OCP\EventDispatcher\IEventDispatcher;
 
 /**
@@ -34,7 +34,7 @@ use OCP\EventDispatcher\IEventDispatcher;
  *
  * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
  */
-class KlantcontactenEndpointHandler {
+class CustomerContactsListing {
 
 	/**
 	 * The VNG default page size.
@@ -64,7 +64,7 @@ class KlantcontactenEndpointHandler {
 	 */
 	public function index(string $baseUrl, int $page=1): array {
 		$page  = max(1, $page);
-		$event = new KlantcontactenQueryEvent(page: $page, pageSize: self::PAGE_SIZE);
+		$event = new CustomerContactsQueryEvent(page: $page, pageSize: self::PAGE_SIZE);
 		$this->dispatcher->dispatchTyped($event);
 
 		$results = [];
@@ -112,7 +112,7 @@ class KlantcontactenEndpointHandler {
 	public function show(string $baseUrl, string $uuid): array {
 		$uuid = trim($uuid);
 		if ($uuid !== '') {
-			$event = new KlantcontactenQueryEvent(page: 1, pageSize: 1, uuid: $uuid);
+			$event = new CustomerContactsQueryEvent(page: 1, pageSize: 1, uuid: $uuid);
 			$this->dispatcher->dispatchTyped($event);
 
 			foreach ($event->getAnswers() as $answer) {
