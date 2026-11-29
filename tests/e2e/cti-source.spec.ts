@@ -112,7 +112,7 @@ test.describe('kcc-cti-adapter: the CTI source form', () => {
 		await dialog.locator('#cn-source-form-type').click()
 		await dialog.locator('#cn-source-form-type').fill('Telephony')
 		await page
-			.getByRole('option', { name: /^Telephony \(CTI\)$/ })
+			.getByRole('option').filter({ hasText: /^Telephony \(CTI\)$/ })
 			.first()
 			.click()
 
@@ -124,13 +124,13 @@ test.describe('kcc-cti-adapter: the CTI source form', () => {
 		await expect(picker).toBeVisible()
 		await picker.click()
 		await expect(
-			page.getByRole('option', { name: /^Phone system webhook$/ }).first(),
+			page.getByRole('option').filter({ hasText: /^Phone system webhook$/ }).first(),
 		).toBeVisible()
 		await expect(
-			page.getByRole('option', { name: /^Sandbox \(log only\)$/ }).first(),
+			page.getByRole('option').filter({ hasText: /^Sandbox \(log only\)$/ }).first(),
 		).toBeVisible()
 		await page
-			.getByRole('option', { name: /^Phone system webhook$/ })
+			.getByRole('option').filter({ hasText: /^Phone system webhook$/ })
 			.first()
 			.click()
 
