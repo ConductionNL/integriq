@@ -5,7 +5,6 @@
 
 <template>
 	<div class="integriq-admin__section" data-testid="admin-digital-post-account">
-		<h3>{{ t('integriq', 'Digital post account') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

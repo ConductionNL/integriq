@@ -5,7 +5,6 @@
 
 <template>
 	<div class="integriq-admin__section" data-testid="admin-woo-starter-set">
-		<h3>{{ t('integriq', 'Woo starter set') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

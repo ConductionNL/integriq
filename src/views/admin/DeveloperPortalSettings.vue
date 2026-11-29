@@ -15,7 +15,6 @@
 	<section
 		class="integriq-admin__section"
 		data-testid="admin-developer-portal-section">
-		<h3>{{ t('integriq', 'Who may use the developer portal') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

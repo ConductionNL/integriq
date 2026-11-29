@@ -48,7 +48,8 @@ const OR_API = '/index.php/apps/openregister/api'
 const OR_BASE = `${OR_API}/objects/integriq`
 const API_BASE = '/index.php/apps/integriq/api'
 const CATALOGI = '/index.php/apps/integriq/catalogi/api/v1'
-const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq'
+// The section sits on the admin page's "government" tab; the tab is the URL fragment.
+const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq#government'
 
 /** One run's marker, so reruns never meet each other's objects. */
 const RUN = `e2e-zcs-${Date.now().toString(36)}`

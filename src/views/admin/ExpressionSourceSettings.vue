@@ -22,7 +22,6 @@
 		testid="admin-expression-sources"
 		field="key"
 		:entries="keys"
-		:title="t('integriq', 'Environment variables an expression may read')"
 		:busy="busy"
 		:hint="
 			t(

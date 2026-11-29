@@ -5,7 +5,6 @@
 
 <template>
 	<div class="integriq-admin__section" data-testid="admin-action-auth-section">
-		<h3>{{ t('integriq', 'Action authorization') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

@@ -5,7 +5,6 @@
 
 <template>
 	<div class="integriq-admin__section" data-testid="admin-openformulieren-section">
-		<h3>{{ t('integriq', 'Open Formulieren connection') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

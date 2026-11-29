@@ -26,7 +26,8 @@
 import { expect, test } from '@playwright/test'
 
 const CONFIG_URL = '/index.php/apps/integriq/api/admin/otel'
-const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq'
+// The section sits on the admin page's "observability" tab; the tab is the URL fragment.
+const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq#observability'
 const HEADERS = { 'OCS-APIRequest': 'true' }
 
 test.describe('opentelemetry export settings', () => {

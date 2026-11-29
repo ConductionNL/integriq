@@ -51,7 +51,8 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { withRequestToken } from './support/requestToken.ts'
 
-const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq'
+// The section sits on the admin page's "government" tab; the tab is the URL fragment.
+const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq#government'
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const OVERVIEW_URL = '/index.php/apps/integriq/api/idp/registrations'
 const HEADERS = { 'OCS-APIRequest': 'true' }
