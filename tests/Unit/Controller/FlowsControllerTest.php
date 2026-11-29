@@ -21,7 +21,9 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\FlowsController;
+use OCA\Integriq\Exception\EngineFlowRefusedException;
 use OCA\Integriq\Service\ActionAuthService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\FlowRunnerService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -43,6 +45,11 @@ class FlowsControllerTest extends TestCase {
 	 * @var FlowRunnerService|\PHPUnit\Framework\MockObject\MockObject
 	 */
 	private $flowRunnerService;
+
+	/**
+	 * @var EngineFlowRunnerInterface|\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private $engineFlowRunner;
 
 	/**
 	 * @var ActionAuthService|\PHPUnit\Framework\MockObject\MockObject
@@ -68,6 +75,9 @@ class FlowsControllerTest extends TestCase {
 		parent::setUp();
 
 		$this->flowRunnerService = $this->createMock(FlowRunnerService::class);
+		// OpenRegister's engine does not know the legacy ids these tests use,
+		// so the legacy runner answers unless a test says otherwise.
+		$this->engineFlowRunner = $this->createMock(EngineFlowRunnerInterface::class);
 		$this->actionAuth = $this->createMock(ActionAuthService::class);
 		$this->userSession = $this->createMock(IUserSession::class);
 		$l = $this->createMock(IL10N::class);
@@ -84,6 +94,7 @@ class FlowsControllerTest extends TestCase {
 		$this->controller = new FlowsController(
 			'integriq',
 			$this->createMock(IRequest::class),
+			$this->engineFlowRunner,
 			$this->flowRunnerService,
 			$this->actionAuth,
 			$this->userSession,
@@ -164,4 +175,55 @@ class FlowsControllerTest extends TestCase {
 		$this->assertSame(403, $response->getStatus());
 
 	}//end testRunDeniedByActionMatrixReturns403()
+	/**
+	 * An OpenRegister flow runs on the engine and the legacy runner is never asked.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 */
+	public function testAnEngineFlowRunsOnOpenRegistersEngine(): void {
+		$this->engineFlowRunner->expects($this->once())
+			->method('runManually')
+			->with('or-flow-1', ['triggerSource' => 'manual'])
+			->willReturn(['uuid' => 'run-1', 'status' => 'completed']);
+		$this->flowRunnerService->expects($this->never())->method('findFlow');
+		$this->flowRunnerService->expects($this->never())->method('run');
+
+		$response = $this->controller->run('or-flow-1');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame('run-1', $response->getData()['uuid']);
+	}//end testAnEngineFlowRunsOnOpenRegistersEngine()
+
+	/**
+	 * An engine run that ends failed answers 500, as a legacy one does.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 */
+	public function testAFailedEngineRunAnswers500(): void {
+		$this->engineFlowRunner->method('runManually')->willReturn(['uuid' => 'run-1', 'status' => 'failed']);
+
+		$this->assertSame(500, $this->controller->run('or-flow-1')->getStatus());
+	}//end testAFailedEngineRunAnswers500()
+
+	/**
+	 * An engine refusal answers its own status and reason, and does not fall back.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 */
+	public function testAnEngineRefusalAnswersItsStatus(): void {
+		$this->engineFlowRunner->method('runManually')
+			->willThrowException(new EngineFlowRefusedException(message: 'This flow has no published version', httpStatus: 409));
+		$this->flowRunnerService->expects($this->never())->method('findFlow');
+
+		$response = $this->controller->run('or-flow-1');
+
+		$this->assertSame(409, $response->getStatus());
+		$this->assertSame('This flow has no published version', $response->getData()['error']);
+	}//end testAnEngineRefusalAnswersItsStatus()
 }//end class

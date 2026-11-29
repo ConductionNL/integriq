@@ -332,6 +332,7 @@ final class ServiceBindings {
 		StufZknSyncServiceInterface::class => StufZknSyncService::class,
 		RuleToFlowGeneratorInterface::class => RuleToFlowGenerator::class,
 		FlowRunnerServiceInterface::class => FlowRunnerService::class,
+		EngineFlowRunnerInterface::class => EngineFlowRunner::class,
 		KissSyncServiceInterface::class => KissSyncService::class,
 		JobToFlowGeneratorInterface::class => JobToFlowGenerator::class,
 		PortalRequestIntakeInterface::class => DsoIngestService::class,

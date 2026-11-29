@@ -152,6 +152,8 @@ use OCA\Integriq\Service\ExecutionTraceService;
 use OCA\Integriq\Service\ExecutionTraceServiceInterface;
 use OCA\Integriq\Service\FlowGraphMigrationService;
 use OCA\Integriq\Service\FlowGraphMigrationServiceInterface;
+use OCA\Integriq\Service\EngineFlowRunner;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\FlowRunnerService;
 use OCA\Integriq\Service\FlowRunnerServiceInterface;
 use OCA\Integriq\Service\Format\ArrayToXml;
@@ -411,6 +413,7 @@ class ServiceRegistrarTest extends TestCase {
 		StufZknSyncServiceInterface::class => StufZknSyncService::class,
 		RuleToFlowGeneratorInterface::class => RuleToFlowGenerator::class,
 		FlowRunnerServiceInterface::class => FlowRunnerService::class,
+		EngineFlowRunnerInterface::class => EngineFlowRunner::class,
 		KissSyncServiceInterface::class => KissSyncService::class,
 		JobToFlowGeneratorInterface::class => JobToFlowGenerator::class,
 		PortalRequestIntakeInterface::class => DsoIngestService::class,
