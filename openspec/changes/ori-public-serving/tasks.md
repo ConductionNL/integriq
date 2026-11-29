@@ -88,6 +88,7 @@
   - GIVEN decidesk's pending `notubiz-ibabs-griffie-koppeling` change (`kind: openconnector`) proposes new NOTUBIZ/iBabs adapters that duplicate integriq's already-shipped `NotuBizConnectorService`/`IBabsConnectorService`/`RISPollJob` (archived changes `2026-06-14-ibabs-notubiz-connector`, `2026-06-15-decidesk-ris-import-bundle`) WHEN this task completes THEN a note/issue is filed against decidesk's change recommending it fold into or reference the shipped connectors instead of re-specifying them, and TC-14 (non-regression against the existing RIS poll job) has run and passed
 - [ ] Implement
 - [ ] Test
+  - STATE 29 Nov 2026: persons and memberships are switched off per FINISH-ORDER DECISIONS (25 Nov 2026 late, option (a) of the privacy question on #3982): an endpoint can declare `enabled` (endpoint 1.5.0, REQ-EP-015), a switched-off one answers the 404 of an unknown path, the two are seeded off and repair step `DisableOriPersonEndpoints` switches off the ones already seeded, once. The Newman collection now expects 404 for both. Still red from the 25 Nov run and open here: memberships' extra `end_date` (moot while switched off) and voteevents/votes answering 0 where OriController answers 1/2 (their `lifecycle: published` filter does not match decidiq's rule); then the live rerun and the decidesk note. The OriPersonPublicationRule rule is its own follow-up change.
 
 ## Verification
 - [ ] All tasks checked off
