@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
  */
 
 declare(strict_types=1);
@@ -27,7 +27,7 @@ namespace OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles;
  * could leave it: a `..` segment, a NUL byte or a backslash. A leading slash on
  * the caller's path is read as relative to the root, never as the server's root.
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
  */
 final class RemotePath {
 
@@ -41,7 +41,7 @@ final class RemotePath {
 	 *
 	 * @throws RemoteFileException When the path could leave the root.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function resolve(string $rootPath, string $path): string {
 		$root = $this->normaliseRoot(rootPath: $rootPath);
@@ -78,7 +78,7 @@ final class RemotePath {
 	 *
 	 * @throws RemoteFileException When the root path itself contains `..`.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function normaliseRoot(string $rootPath): string {
 		$segments = array_values(array_filter(explode('/', trim($rootPath)), fn (string $segment): bool => $segment !== '' && $segment !== '.'));

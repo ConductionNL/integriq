@@ -33,6 +33,7 @@ use DOMElement;
 use Jose\Component\KeyManagement\JWKFactory;
 use OCA\Integriq\Exception\IdpMetadataUnavailableException;
 use OCA\Integriq\Exception\IdpSecretRefusedException;
+use OCA\Integriq\Service\Helper\QuietCall;
 use OCP\IURLGenerator;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -311,7 +312,7 @@ class IdpMetadataService {
 		}
 
 		$body = (string)preg_replace('/\s+/', '', $match[1]);
-		if (base64_decode($body, true) === false || @openssl_x509_read($this->pem(certificate: $body)) === false) {
+		if (base64_decode($body, true) === false || (new QuietCall())->run(fn () => openssl_x509_read($this->pem(certificate: $body))) === false) {
 			throw $this->unavailable(registration: $registration, role: $role, cause: 'the certificate does not parse');
 		}
 

@@ -38,7 +38,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * instance held 45,715 events, 45,398 of them of that kind. A genuine event is
  * never touched. Dry run unless --apply is given, like integriq:contracts:dedupe.
  *
- * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
+ * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
  */
 class PurgeEventRecursion extends Command {
 
@@ -59,7 +59,7 @@ class PurgeEventRecursion extends Command {
 	 * @param OrObjectService $objects  OpenRegister's object service.
 	 * @param int             $pageSize Rows per read and per delete batch.
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
 	 */
 	public function __construct(
 		private readonly OrObjectService $objects,
@@ -73,7 +73,7 @@ class PurgeEventRecursion extends Command {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
 	 */
 	protected function configure(): void {
 		$this->setName(name: 'integriq:events:purge-recursion')
@@ -96,7 +96,7 @@ class PurgeEventRecursion extends Command {
 	 *
 	 * @return boolean
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
 	 */
 	public static function isRecursion(array $event): bool {
 		return in_array(($event['source'] ?? null), self::RECURSION_SOURCES, true);
@@ -110,7 +110,7 @@ class PurgeEventRecursion extends Command {
 	 *
 	 * @return boolean
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
 	 */
 	public static function isOrphan(array $message, array $kept): bool {
 		$eventUuid = ($message['event'] ?? '');
@@ -129,7 +129,7 @@ class PurgeEventRecursion extends Command {
 	 *
 	 * @return integer 0 on success; 1 when OpenRegister removed fewer rows than planned.
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$apply = (bool)$input->getOption('apply');
@@ -168,7 +168,7 @@ class PurgeEventRecursion extends Command {
 	 *
 	 * @return array{events: int, messages: int, doomedEvents: array<int, string>, doomedMessages: array<int, string>}
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
 	 */
 	private function plan(): array {
 		$kept = [];
@@ -209,7 +209,7 @@ class PurgeEventRecursion extends Command {
 	 *
 	 * @return integer 0 when everything planned was removed, else 1.
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
 	 */
 	private function apply(array $plan, OutputInterface $output): int {
 		$deletedEvents = $this->delete(uuids: $plan['doomedEvents']);
@@ -235,7 +235,7 @@ class PurgeEventRecursion extends Command {
 	 *
 	 * @return \Generator<string, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
 	 */
 	private function rows(string $schema): \Generator {
 		$offset = 0;
@@ -269,7 +269,7 @@ class PurgeEventRecursion extends Command {
 	 *
 	 * @return integer
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-the-storm-s-rows-shall-be-removable-without-touching-genuine-events
 	 */
 	private function delete(array $uuids): int {
 		$deleted = 0;

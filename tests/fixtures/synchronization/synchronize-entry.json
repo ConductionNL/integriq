@@ -121,11 +121,7 @@
                     },
                     "total_ms": "(set)",
                     "summary": {
-                        "slowest_stage": {
-                            "name": "configuration_validation",
-                            "duration_ms": "(set)",
-                            "description": "Configuration loading and source validation"
-                        },
+                        "slowest_stage": "(set)",
                         "efficiency_ratio": 0,
                         "objects_per_second": 0
                     }
@@ -185,11 +181,7 @@
                             },
                             "total_ms": "(set)",
                             "summary": {
-                                "slowest_stage": {
-                                    "name": "configuration_validation",
-                                    "duration_ms": "(set)",
-                                    "description": "Configuration loading and source validation"
-                                },
+                                "slowest_stage": "(set)",
                                 "efficiency_ratio": 0,
                                 "objects_per_second": 0
                             }
@@ -264,11 +256,7 @@
                     },
                     "total_ms": "(set)",
                     "summary": {
-                        "slowest_stage": {
-                            "name": "configuration_validation",
-                            "duration_ms": "(set)",
-                            "description": "Configuration loading and source validation"
-                        },
+                        "slowest_stage": "(set)",
                         "efficiency_ratio": 0,
                         "objects_per_second": 0
                     }
@@ -328,11 +316,7 @@
                             },
                             "total_ms": "(set)",
                             "summary": {
-                                "slowest_stage": {
-                                    "name": "configuration_validation",
-                                    "duration_ms": "(set)",
-                                    "description": "Configuration loading and source validation"
-                                },
+                                "slowest_stage": "(set)",
                                 "efficiency_ratio": 0,
                                 "objects_per_second": 0
                             }
@@ -407,11 +391,7 @@
                     },
                     "total_ms": "(set)",
                     "summary": {
-                        "slowest_stage": {
-                            "name": "configuration_validation",
-                            "duration_ms": "(set)",
-                            "description": "Configuration loading and source validation"
-                        },
+                        "slowest_stage": "(set)",
                         "efficiency_ratio": 0,
                         "objects_per_second": 0
                     }
@@ -471,11 +451,7 @@
                             },
                             "total_ms": "(set)",
                             "summary": {
-                                "slowest_stage": {
-                                    "name": "configuration_validation",
-                                    "duration_ms": "(set)",
-                                    "description": "Configuration loading and source validation"
-                                },
+                                "slowest_stage": "(set)",
                                 "efficiency_ratio": 0,
                                 "objects_per_second": 0
                             }
@@ -541,11 +517,7 @@
                     },
                     "total_ms": "(set)",
                     "summary": {
-                        "slowest_stage": {
-                            "name": "configuration_validation",
-                            "duration_ms": "(set)",
-                            "description": "Configuration loading and source validation"
-                        },
+                        "slowest_stage": "(set)",
                         "efficiency_ratio": 0,
                         "objects_per_second": 0
                     }
@@ -605,11 +577,7 @@
                             },
                             "total_ms": "(set)",
                             "summary": {
-                                "slowest_stage": {
-                                    "name": "configuration_validation",
-                                    "duration_ms": "(set)",
-                                    "description": "Configuration loading and source validation"
-                                },
+                                "slowest_stage": "(set)",
                                 "efficiency_ratio": 0,
                                 "objects_per_second": 0
                             }
@@ -675,11 +643,7 @@
                     },
                     "total_ms": "(set)",
                     "summary": {
-                        "slowest_stage": {
-                            "name": "configuration_validation",
-                            "duration_ms": "(set)",
-                            "description": "Configuration loading and source validation"
-                        },
+                        "slowest_stage": "(set)",
                         "efficiency_ratio": 0,
                         "objects_per_second": 0
                     }
@@ -739,11 +703,7 @@
                             },
                             "total_ms": "(set)",
                             "summary": {
-                                "slowest_stage": {
-                                    "name": "configuration_validation",
-                                    "duration_ms": "(set)",
-                                    "description": "Configuration loading and source validation"
-                                },
+                                "slowest_stage": "(set)",
                                 "efficiency_ratio": 0,
                                 "objects_per_second": 0
                             }
@@ -818,11 +778,7 @@
                     },
                     "total_ms": "(set)",
                     "summary": {
-                        "slowest_stage": {
-                            "name": "configuration_validation",
-                            "duration_ms": "(set)",
-                            "description": "Configuration loading and source validation"
-                        },
+                        "slowest_stage": "(set)",
                         "efficiency_ratio": 0,
                         "objects_per_second": 0
                     }
@@ -882,11 +838,7 @@
                             },
                             "total_ms": "(set)",
                             "summary": {
-                                "slowest_stage": {
-                                    "name": "configuration_validation",
-                                    "duration_ms": "(set)",
-                                    "description": "Configuration loading and source validation"
-                                },
+                                "slowest_stage": "(set)",
                                 "efficiency_ratio": 0,
                                 "objects_per_second": 0
                             }
@@ -961,11 +913,7 @@
                     },
                     "total_ms": "(set)",
                     "summary": {
-                        "slowest_stage": {
-                            "name": "configuration_validation",
-                            "duration_ms": "(set)",
-                            "description": "Configuration loading and source validation"
-                        },
+                        "slowest_stage": "(set)",
                         "efficiency_ratio": 0,
                         "objects_per_second": 0
                     }
@@ -1025,11 +973,7 @@
                             },
                             "total_ms": "(set)",
                             "summary": {
-                                "slowest_stage": {
-                                    "name": "configuration_validation",
-                                    "duration_ms": "(set)",
-                                    "description": "Configuration loading and source validation"
-                                },
+                                "slowest_stage": "(set)",
                                 "efficiency_ratio": 0,
                                 "objects_per_second": 0
                             }
@@ -1152,11 +1096,7 @@
                     },
                     "total_ms": "(set)",
                     "summary": {
-                        "slowest_stage": {
-                            "name": "configuration_validation",
-                            "duration_ms": "(set)",
-                            "description": "Configuration loading and source validation"
-                        },
+                        "slowest_stage": "(set)",
                         "efficiency_ratio": 0,
                         "objects_per_second": 0
                     }
@@ -1216,11 +1156,7 @@
                             },
                             "total_ms": "(set)",
                             "summary": {
-                                "slowest_stage": {
-                                    "name": "configuration_validation",
-                                    "duration_ms": "(set)",
-                                    "description": "Configuration loading and source validation"
-                                },
+                                "slowest_stage": "(set)",
                                 "efficiency_ratio": 0,
                                 "objects_per_second": 0
                             }

@@ -14,7 +14,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/sources-sftp-adapter/tasks.md#task-1-settle-the-library
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/tasks.md#task-1-settle-the-library
  */
 
 declare(strict_types=1);
@@ -58,7 +58,7 @@ class RemoteFileLibraryAndSchedulingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/tasks.md#task-1-settle-the-library
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/tasks.md#task-1-settle-the-library
 	 */
 	public function testPhpseclibThreeIsADirectRequirement(): void {
 		$composer = $this->json(file: 'composer.json');
@@ -72,7 +72,7 @@ class RemoteFileLibraryAndSchedulingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/tasks.md#task-1-settle-the-library
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/tasks.md#task-1-settle-the-library
 	 */
 	public function testPhpseclibIsNotPrunedAsCoreProvided(): void {
 		$composer = $this->json(file: 'composer.json');
@@ -85,7 +85,7 @@ class RemoteFileLibraryAndSchedulingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/tasks.md#task-1-settle-the-library
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/tasks.md#task-1-settle-the-library
 	 */
 	public function testTheLockShipsPhpseclibThreeAtRuntime(): void {
 		$lock     = $this->json(file: 'composer.lock');
@@ -105,7 +105,7 @@ class RemoteFileLibraryAndSchedulingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/tasks.md#task-1-settle-the-library
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/tasks.md#task-1-settle-the-library
 	 */
 	public function testTheSessionFactoryUsesThePhpseclibThreeNamespace(): void {
 		$this->assertStringStartsWith(prefix: 'phpseclib3\\', string: RemoteFileSessionFactory::SFTP_CLASS);

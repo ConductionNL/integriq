@@ -51,6 +51,7 @@ use OCA\OpenRegister\Service\FileService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\DB\Exception;
+use RuntimeException;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Uid\UuidV4;
 use Twig\Error\LoaderError;
@@ -108,7 +109,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 */
 	public function lookup(string $schema, array $filters, string $field, mixed $default = null): mixed {
 		if ($this->lookup === null) {
-			throw new \RuntimeException(message: sprintf('lookup() may not read "%s": lookups are not available here.', $schema));
+			throw new RuntimeException(message: sprintf('lookup() may not read "%s": lookups are not available here.', $schema));
 		}
 
 		return $this->lookup->lookup(schema: $schema, filters: $filters, field: $field, default: $default);

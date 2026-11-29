@@ -12,7 +12,7 @@
   it cannot be pinned; pinning (POST) saves it only when the server still
   presents that same key, and says so when it does not.
 
-  @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+  @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 -->
 <template>
 	<section
@@ -116,7 +116,7 @@ export default {
 		 * The loaded source object.
 		 *
 		 * @return {object} the source
-		 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+		 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 		 */
 		source() {
 			const ctx = this.cnSectionContext
@@ -128,7 +128,7 @@ export default {
 		 * The source's id for the endpoint URLs.
 		 *
 		 * @return {string} the id, or ''
-		 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+		 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 		 */
 		objectId() {
 			const ctx = this.cnSectionContext
@@ -146,7 +146,7 @@ export default {
 		 * Whether this is an SFTP source, the only kind with a host key.
 		 *
 		 * @return {boolean} true for type sftp
-		 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+		 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 		 */
 		isSftp() {
 			return String(this.source.type ?? '').toLowerCase() === 'sftp'
@@ -156,7 +156,7 @@ export default {
 		 * The pinned fingerprint: the one just pinned, else the stored one.
 		 *
 		 * @return {string} the fingerprint, or ''
-		 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+		 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 		 */
 		pinned() {
 			return this.pinnedNow || String(this.source.configuration?.hostKeyFingerprint ?? '')
@@ -166,7 +166,7 @@ export default {
 		 * Whether the presented key is the pinned one, as the server compared them.
 		 *
 		 * @return {boolean} true when they match
-		 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+		 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 		 */
 		matches() {
 			return this.presented !== '' && this.presented === this.pinnedNow
@@ -180,7 +180,7 @@ export default {
 		 * Ask the server which host key it presents.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+		 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 		 */
 		async check() {
 			this.checking = true
@@ -202,7 +202,7 @@ export default {
 		 * Pin the presented key; the server refuses it when it presents another key by now.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+		 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 		 */
 		async pin() {
 			this.pinning = true
