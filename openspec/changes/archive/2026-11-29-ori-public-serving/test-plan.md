@@ -11,7 +11,7 @@ diffs the response.
 ## Test Cases
 
 ### TC-1: Anonymous list request needs no credentials
-- **spec_ref**: `openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md#requirement-anonymous-ori-resource-dispatch-req-oripub-001`
+- **spec_ref**: `openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md#requirement-anonymous-ori-resource-dispatch-req-oripub-001`
 - **type**: api
 - **preconditions**: No `Authorization` header, no Nextcloud session cookie
 - **steps**: `GET /api/ori-parity/v1/events` with no auth
@@ -19,7 +19,7 @@ diffs the response.
 - **test command**: `/test-api`
 
 ### TC-2: Unknown resource slug 404s
-- **spec_ref**: `openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md#requirement-anonymous-ori-resource-dispatch-req-oripub-001`
+- **spec_ref**: `openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md#requirement-anonymous-ori-resource-dispatch-req-oripub-001`
 - **type**: api
 - **preconditions**: none
 - **steps**: `GET /api/ori-parity/v1/not-a-real-resource`
@@ -27,7 +27,7 @@ diffs the response.
 - **test command**: `/test-api`
 
 ### TC-3: Parity — collection response byte-for-byte diff, all 10 resources
-- **spec_ref**: `openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md#requirement-fixed-per-resource-filter-injection-req-oripub-002` and `#requirement-field-projection-to-ori-popolo-json-ld-shape-req-oripub-003`
+- **spec_ref**: `openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md#requirement-fixed-per-resource-filter-injection-req-oripub-002` and `#requirement-field-projection-to-ori-popolo-json-ld-shape-req-oripub-003`
 - **type**: regression
 - **preconditions**: Same decidesk dataset seeded once, read by both implementations (no writes between the two calls)
 - **steps**: for each of `organizations`, `persons`, `memberships`, `events`, `agendaitems`, `motions`, `amendments`, `voteevents`, `votes`, `reports`, `publications`: call `GET /api/ori/v1/{resource}` on decidesk's live controller and `GET /api/ori-parity/v1/{resource}` on the new Endpoint, normalise volatile fields (none expected — ORI ids/dates are stable per object), diff the two JSON bodies
@@ -67,7 +67,7 @@ diffs the response.
 - **test command**: `/test-api`
 
 ### TC-8: Single-item discriminator gate — wrong sub-type 404s
-- **spec_ref**: `openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md#requirement-single-item-404-non-disclosure-across-discriminator-lifecycle-and-publish-window-gates-req-oripub-004` and `openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-declarative-id-fetch-guard-for-single-object-get-req-ep-010`
+- **spec_ref**: `openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md#requirement-single-item-404-non-disclosure-across-discriminator-lifecycle-and-publish-window-gates-req-oripub-004` and `openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-declarative-id-fetch-guard-for-single-object-get-req-ep-010`
 - **type**: security
 - **preconditions**: a published `Decision` object with `decisionType: amendment` at id `X`
 - **steps**: `GET /api/ori-parity/v1/motions/X`
@@ -99,7 +99,7 @@ diffs the response.
 - **test command**: `/test-security`
 
 ### TC-12: Anonymous rate limit parity
-- **spec_ref**: `openspec/changes/ori-public-serving/contract.md#error-codes`
+- **spec_ref**: `openspec/changes/archive/2026-11-29-ori-public-serving/contract.md#error-codes`
 - **type**: performance
 - **preconditions**: none
 - **steps**: send 121 requests to `GET /api/ori-parity/v1/events` within 60 seconds
@@ -107,7 +107,7 @@ diffs the response.
 - **test command**: `/test-performance`
 
 ### TC-13: CORS preflight parity
-- **spec_ref**: `openspec/changes/ori-public-serving/contract.md#endpoints`
+- **spec_ref**: `openspec/changes/archive/2026-11-29-ori-public-serving/contract.md#endpoints`
 - **type**: api
 - **preconditions**: none
 - **steps**: `OPTIONS /api/ori-parity/v1/events` and `OPTIONS /api/ori-parity/v1/events/{id}`
@@ -115,7 +115,7 @@ diffs the response.
 - **test command**: `/test-api`
 
 ### TC-14: notubiz-ibabs-griffie-koppeling overlap does not regress existing RIS polling
-- **spec_ref**: `openspec/changes/ori-public-serving/proposal.md#impact`
+- **spec_ref**: `openspec/changes/archive/2026-11-29-ori-public-serving/proposal.md#impact`
 - **type**: regression
 - **preconditions**: `RISPollJob`/`NotuBizConnectorService`/`IBabsConnectorService` running as today
 - **steps**: run the existing RIS poll job after this change's Endpoints are deployed (validation prefix)

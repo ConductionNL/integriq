@@ -194,7 +194,7 @@ class EndpointsController extends Controller {
 	 *
 	 * @return ObjectEntity|JSONResponse The endpoint, or the refusal.
 	 *
-	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-can-be-switched-off-without-being-deleted-req-ep-015
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-can-be-switched-off-without-being-deleted-req-ep-015
 	 */
 	private function matchEndpoint(string $path): ObjectEntity|JSONResponse {
 		try {
@@ -328,7 +328,7 @@ class EndpointsController extends Controller {
 	 * @since 7.0.0
 	 *
 	 * @spec openspec/specs/endpoint-runtime/spec.md
-	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-declare-its-own-cors-policy-req-ep-014
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-declare-its-own-cors-policy-req-ep-014
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -359,7 +359,8 @@ class EndpointsController extends Controller {
 	 *
 	 * @return ObjectEntity|null
 	 *
-	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-declare-its-own-cors-policy-req-ep-014
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-declare-its-own-cors-policy-req-ep-014
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-can-be-switched-off-without-being-deleted-req-ep-015
 	 */
 	private function preflightEndpoint(string $path): ?ObjectEntity {
 		if ($path === '') {
@@ -372,11 +373,19 @@ class EndpointsController extends Controller {
 		}
 
 		try {
-			return $this->endpointCacheService->findByPathRegex(path: $path, method: $method);
+			$endpoint = $this->endpointCacheService->findByPathRegex(path: $path, method: $method);
 		} catch (Exception $e) {
 			// Several endpoints match: answer the default preflight; the call itself answers 409.
 			return null;
 		}
+
+		// A switched-off endpoint's preflight answers as an unknown path's
+		// does, so its own policy does not betray it (REQ-EP-015).
+		if ($endpoint === null || ($endpoint->getObject()['enabled'] ?? true) === false) {
+			return null;
+		}
+
+		return $endpoint;
 	}//end preflightEndpoint()
 
 	/**
@@ -424,7 +433,7 @@ class EndpointsController extends Controller {
 	 * @return boolean True if the endpoint qualifies for the optimised simple path.
 	 *
 	 * @spec openspec/specs/endpoint-runtime/spec.md
-	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoints-fixed-filters-narrow-its-collection-and-no-path-skips-them-req-ep-012
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoints-fixed-filters-narrow-its-collection-and-no-path-skips-them-req-ep-012
 	 */
 	private function isSimpleEndpoint(ObjectEntity $endpoint): bool {
 		$data = $endpoint->getObject();

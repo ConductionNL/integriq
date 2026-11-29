@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-declare-its-own-cors-policy-req-ep-014
+ * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-declare-its-own-cors-policy-req-ep-014
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use OCP\IConfig;
  * instance's own origin, from overwrite.cli.url), `*` or one origin.
  * Credentials are never allowed.
  *
- * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-declare-its-own-cors-policy-req-ep-014
+ * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-declare-its-own-cors-policy-req-ep-014
  */
 class EndpointCorsPolicy implements EndpointCorsPolicyInterface {
 
@@ -69,7 +69,7 @@ class EndpointCorsPolicy implements EndpointCorsPolicyInterface {
 	 *
 	 * @return array<string,string>|null
 	 *
-	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-declare-its-own-cors-policy-req-ep-014
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-declare-its-own-cors-policy-req-ep-014
 	 */
 	public function headersFor(?ObjectEntity $endpoint): ?array {
 		$cors = null;

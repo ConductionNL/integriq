@@ -1182,6 +1182,50 @@ class EndpointServiceTest extends TestCase {
 		$this->assertSame(404, $response->getStatus());
 		$this->assertSame(['error' => 'not found', 'message' => 'the object with id obj-1 does not exist'], $response->getData());
 	}//end testADraftAnswersTheSameNotFoundAsAMissingObject()
+
+	/**
+	 * REQ-EP-012: a sub-resource path reads through its main object, and a
+	 * main object the endpoint's fixed filters refuse answers the same 404.
+	 *
+	 * Red before: /motions/{id}/{property} fetched the main object by id with
+	 * no guard, so an amendment's sub-objects were read through /motions.
+	 *
+	 * @return void
+	 */
+	public function testASubResourceOfAnObjectFailingTheFixedFiltersAnswersNotFound(): void {
+		$response = $this->singleObjectGet(
+			endpointData: [
+				'targetId' => '1/2',
+				'endpointArray' => ['motions', '{{id}}', '{{property}}'],
+				'fixedFilters' => ['decisionType' => 'motion'],
+			],
+			object: ['decisionType' => 'amendment', 'votes' => []],
+			path: 'motions/obj-1/votes'
+		);
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'not found', 'message' => 'the object with id obj-1 does not exist'], $response->getData());
+	}//end testASubResourceOfAnObjectFailingTheFixedFiltersAnswersNotFound()
+
+	/**
+	 * REQ-EP-012: a sub-resource of an object the fixed filters admit is read as before.
+	 *
+	 * @return void
+	 */
+	public function testASubResourceOfAnAdmittedObjectIsRead(): void {
+		$response = $this->singleObjectGet(
+			endpointData: [
+				'targetId' => '1/2',
+				'endpointArray' => ['motions', '{{id}}', '{{property}}'],
+				'fixedFilters' => ['decisionType' => 'motion'],
+			],
+			object: ['decisionType' => 'motion', 'votes' => []],
+			path: 'motions/obj-1/votes'
+		);
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['count' => 0, 'results' => []], $response->getData());
+	}//end testASubResourceOfAnAdmittedObjectIsRead()
 	/**
 	 * Run processRules() over the given rules with a custom-rule service.
 	 *

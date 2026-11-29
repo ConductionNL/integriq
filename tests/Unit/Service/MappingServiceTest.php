@@ -498,7 +498,7 @@ class MappingServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md
 	 */
 	public function testARuleReadsItsMappingUnscopedSoAnAnonymousCallerIsServed(): void {
 		$mappingEntity = new ObjectEntity();
@@ -525,7 +525,7 @@ class MappingServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md
 	 */
 	public function testAMappingOfAnotherOrganisationIsNotFoundForTheRule(): void {
 		$mappingEntity = new ObjectEntity();
@@ -545,7 +545,7 @@ class MappingServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md
 	 */
 	public function testAMissingMappingIsNotFoundForTheRule(): void {
 		$this->orObjectService->method('find')->willReturn(null);

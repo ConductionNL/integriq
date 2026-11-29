@@ -1772,7 +1772,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return JSONResponse|null A 429 response when over the ceiling, null otherwise.
 	 *
-	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-a-public-endpoint-may-declare-its-own-anonymous-rate-limit-req-ep-013
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-a-public-endpoint-may-declare-its-own-anonymous-rate-limit-req-ep-013
 	 */
 	private function enforceAnonymousRateLimit(IRequest $request, ObjectEntity $endpoint): ?JSONResponse {
 		$rateLimit = ($endpoint->getObject()['anonymousRateLimit'] ?? null);
@@ -2421,7 +2421,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @throws Exception
 	 *
 	 * @spec openspec/specs/endpoint-runtime/spec.md
-	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoints-fixed-filters-narrow-its-collection-and-no-path-skips-them-req-ep-012
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoints-fixed-filters-narrow-its-collection-and-no-path-skips-them-req-ep-012
 	 */
 	private function getObjects(
 		ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper,
@@ -2469,7 +2469,17 @@ class EndpointService implements EndpointServiceInterface {
 				$id = pos($pathParams);
 			}
 
-			$main = $mapper->find($pathParams['id'])->getObject();
+			$mainObject = $mapper->find($pathParams['id']);
+
+			// REQ-EP-012: a sub-resource path reads through its main object,
+			// so a main object the endpoint's fixed filters refuse gets the
+			// same 404 as on the single-object path; no path skips them.
+			if ($fixedFilters !== [] && (new EndpointIdFetchGuard())->admits(object: $mainObject->jsonSerialize(), fixedFilters: $fixedFilters) === false) {
+				$status = 404;
+				return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
+			}
+
+			$main = $mainObject->getObject();
 
 			if (isset($main[$property]) === false) {
 				return $this->replaceInternalReferences(mapper: $mapper, object: $mapper->find($pathParams['id']));
@@ -2585,7 +2595,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @throws DoesNotExistException When a slug names no register, or no schema in it.
 	 *
-	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-name-its-target-register-and-schema-by-slug-req-ep-011
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-name-its-target-register-and-schema-by-slug-req-ep-011
 	 */
 	private function resolveTarget(string $targetId): array {
 		$target = explode('/', $targetId);
@@ -2612,7 +2622,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/specs/endpoint-runtime/spec.md
-	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-name-its-target-register-and-schema-by-slug-req-ep-011
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-may-name-its-target-register-and-schema-by-slug-req-ep-011
 	 */
 	private function handleSchemaRequest(ObjectEntity $endpoint, FlowToken &$flowToken, string $path): JSONResponse {
 		$context = new EndpointSchemaRequest(endpointData: $endpoint->getObject(), request: $flowToken->getRequestAmended());
@@ -2710,7 +2720,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @throws Exception
 	 *
 	 * @spec openspec/specs/endpoint-runtime/spec.md
-	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoints-fixed-filters-narrow-its-collection-and-no-path-skips-them-req-ep-012
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoints-fixed-filters-narrow-its-collection-and-no-path-skips-them-req-ep-012
 	 */
 	private function getSchemaObjects(EndpointSchemaRequest $context): JSONResponse {
 		$expand = $this->translateVngParameters(context: $context);
