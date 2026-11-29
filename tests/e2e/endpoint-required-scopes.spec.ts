@@ -17,6 +17,10 @@ import type { APIRequestContext } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 
+// Nextcloud refuses a cookie-session API call without a request token (412,
+// "CSRF check failed"); the OCS header is how an API client says it is one.
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 
 /**
@@ -120,7 +124,9 @@ test.describe('access-oauth-and-token-validation: who a new scope requirement lo
 		await page.goto(`${APP_BASE}/rules/${ruleId}`, {
 			waitUntil: 'domcontentloaded',
 		})
-		const write = page.getByTestId('rule-required-scopes-write').locator('input')
+		const write = page.getByRole('textbox', {
+			name: 'Scopes required to write (comma-separated)',
+		})
 		await expect(write).toBeVisible({ timeout: 15_000 })
 		await write.fill('zaken:write')
 
@@ -142,7 +148,9 @@ test.describe('access-oauth-and-token-validation: who a new scope requirement lo
 		await page.goto(`${APP_BASE}/rules/${ruleId}`, {
 			waitUntil: 'domcontentloaded',
 		})
-		const write = page.getByTestId('rule-required-scopes-write').locator('input')
+		const write = page.getByRole('textbox', {
+			name: 'Scopes required to write (comma-separated)',
+		})
 		await expect(write).toBeVisible({ timeout: 15_000 })
 		await write.fill('zaken:write')
 
