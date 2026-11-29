@@ -116,14 +116,6 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 *
 	 * @var array<string, array{label: string, needsKey: bool}>
 	 */
-	/**
-	 * The provider payment id the log binding issues: a counter and 16 random hex
-	 * characters. Only such an id is settled by the sandbox checkout (REQ-LPP-010).
-	 *
-	 * @var string
-	 */
-	public const SANDBOX_ID_PATTERN = '/^MOCK-PAY-\\d+-[0-9a-f]{16}$/';
-
 	private const PROVIDERS = [
 		'log' => ['label' => 'Log (sandbox, charges nobody)', 'needsKey' => false],
 		'mollie' => ['label' => 'Mollie', 'needsKey' => true],
@@ -267,43 +259,6 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	}//end handleWebhook()
 
 	/**
-	 * Settle a log-provider payment as paid when its payer returns through the sandbox checkout.
-	 *
-	 * Only a payment whose provider is the log binding, with an id of the
-	 * random form the log provider now issues, is settled; it goes through the
-	 * webhook's own status path, so the `lastOutcome` guard applies and a
-	 * second visit emits nothing (REQ-LPP-010).
-	 *
-	 * @param string $providerPaymentId The provider payment id from the checkout address.
-	 *
-	 * @return array{result: string, redirectUrl: string}|null The status result and the payment's
-	 *                                                         return address, or null when nothing may be settled.
-	 *
-	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
-	 */
-	public function settleSandboxPayment(string $providerPaymentId): ?array {
-		if (preg_match(self::SANDBOX_ID_PATTERN, $providerPaymentId) !== 1) {
-			return null;
-		}
-
-		$record = $this->findPaymentIntent(providerPaymentId: $providerPaymentId);
-		if ($record === null) {
-			return null;
-		}
-
-		$data = $record->getObject();
-		if (in_array((string)($data['provider'] ?? ''), ['', 'log'], true) === false
-			|| (string)($data['providerPaymentId'] ?? '') !== $providerPaymentId
-		) {
-			return null;
-		}
-
-		$applied = $this->applyStatus(record: $record, providerPaymentId: $providerPaymentId, nativeStatus: 'paid');
-
-		return ['result' => $applied['result'], 'redirectUrl' => (string)($data['redirectUrl'] ?? '')];
-	}//end settleSandboxPayment()
-
-	/**
 	 * Store a payment's provider-native status and emit its status event once per outcome change.
 	 *
 	 * @param ObjectEntity $record            The `payment_intent`.
@@ -315,7 +270,7 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-idempotency-on-payment-id-a-replayed-webhook-must-not-double-reconcile-req-lpp-005
 	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
 	 */
-	private function applyStatus(ObjectEntity $record, string $providerPaymentId, string $nativeStatus): array {
+	public function applyStatus(ObjectEntity $record, string $providerPaymentId, string $nativeStatus): array {
 		$data = $record->getObject();
 
 		// Read the last-applied outcome BEFORE mutating $data — it is the
@@ -651,8 +606,10 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 * @param string $providerPaymentId The provider-assigned payment id.
 	 *
 	 * @return ObjectEntity|null The matching record, or null when none exists.
+	 *
+	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
 	 */
-	private function findPaymentIntent(string $providerPaymentId): ?ObjectEntity {
+	public function findPaymentIntent(string $providerPaymentId): ?ObjectEntity {
 		$matches = $this->objectService->findAll(
 			config: [
 				'filters' => [

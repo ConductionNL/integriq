@@ -29,18 +29,16 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
-use OCA\Integriq\Service\PaymentIntentServiceInterface;
-use OCP\AppFramework\Controller;
-use OCP\AppFramework\Http;
-use OCP\AppFramework\Http\Attribute\AnonRateLimit;
-use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
-use OCP\AppFramework\Http\Attribute\PublicPage;
-use OCP\AppFramework\Http\JSONResponse;
+use OCA\Integriq\Service\Payment\SandboxPaymentSettler;
 use OCP\AppFramework\Http\RedirectResponse;
-use OCP\IRequest;
+use OCP\AppFramework\Http\JSONResponse;
+use OCP\AppFramework\Http\Attribute\PublicPage;
+use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
+use OCP\AppFramework\Http\Attribute\AnonRateLimit;
+use OCP\AppFramework\Http;
+use OCP\AppFramework\Controller;
 use OCP\IURLGenerator;
-use Psr\Log\LoggerInterface;
-use Throwable;
+use OCP\IRequest;
 
 /**
  * Settles a log-provider payment when its payer opens the sandbox checkout.
@@ -53,18 +51,16 @@ class SandboxCheckoutController extends Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param string                        $appName      App identifier ("integriq").
-	 * @param IRequest                      $request      Current request.
-	 * @param PaymentIntentServiceInterface $payments     Settles the payment.
-	 * @param IURLGenerator                 $urlGenerator The instance root, when a payment has no return address.
-	 * @param LoggerInterface               $logger       Logs a failed settle.
+	 * @param string                $appName      App identifier ("integriq").
+	 * @param IRequest              $request      Current request.
+	 * @param SandboxPaymentSettler $settler      Settles the payment.
+	 * @param IURLGenerator         $urlGenerator The instance root, when a payment has no return address.
 	 */
 	public function __construct(
 		string $appName,
 		IRequest $request,
-		private readonly PaymentIntentServiceInterface $payments,
+		private readonly SandboxPaymentSettler $settler,
 		private readonly IURLGenerator $urlGenerator,
-		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -86,13 +82,7 @@ class SandboxCheckoutController extends Controller {
 	#[PublicPage]
 	#[AnonRateLimit(limit: 30, period: 60)]
 	public function pay(string $id): RedirectResponse|JSONResponse {
-		try {
-			$settled = $this->payments->settleSandboxPayment(providerPaymentId: $id);
-		} catch (Throwable $e) {
-			$this->logger->warning('integriq: sandbox checkout could not settle the payment', ['error' => $e->getMessage()]);
-			$settled = null;
-		}
-
+		$settled = $this->settler->settle(providerPaymentId: $id);
 		if ($settled === null) {
 			return new JSONResponse(['error' => 'not found'], Http::STATUS_NOT_FOUND);
 		}

@@ -148,7 +148,9 @@ class LogPaymentProviderTest extends TestCase {
 		$urlGenerator->expects($this->once())
 			->method('linkToRouteAbsolute')
 			->with(LogPaymentProvider::CHECKOUT_ROUTE, $this->callback(static fn (array $params): bool => str_starts_with($params['id'], 'MOCK-PAY-')))
-			->willReturnCallback(static fn (string $route, array $params): string => 'https://nc.example/index.php/apps/integriq/sandbox/checkout/' . $params['id']);
+			->willReturnCallback(
+				static fn (string $route, array $params): string => 'https://nc.example/index.php/apps/integriq/sandbox/checkout/' . $params['id']
+			);
 
 		$result = (new LogPaymentProvider(urlGenerator: $urlGenerator))->createPayment(
 			sourceConfiguration: [],
@@ -156,7 +158,7 @@ class LogPaymentProviderTest extends TestCase {
 		);
 
 		$this->assertSame('https://nc.example/index.php/apps/integriq/sandbox/checkout/' . $result['providerPaymentId'], $result['checkoutUrl']);
-		$this->assertMatchesRegularExpression(\OCA\Integriq\Service\PaymentIntentService::SANDBOX_ID_PATTERN, $result['providerPaymentId']);
+		$this->assertMatchesRegularExpression(\OCA\Integriq\Service\Payment\SandboxPaymentSettler::ID_PATTERN, $result['providerPaymentId']);
 
 	}//end testTheCheckoutIsIntegriqsSandboxRoute()
 

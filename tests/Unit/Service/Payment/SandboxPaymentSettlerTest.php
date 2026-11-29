@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Unit tests for PaymentIntentService::settleSandboxPayment().
+ * Unit tests for SandboxPaymentSettler.
  *
  * @category Test
- * @package  OCA\Integriq\Tests\Unit\Service
+ * @package  OCA\Integriq\Tests\Unit\Service\Payment
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -18,11 +18,12 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Tests\Unit\Service;
+namespace OCA\Integriq\Tests\Unit\Service\Payment;
 
 use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\Payment\LogPaymentProvider;
 use OCA\Integriq\Service\Payment\MolliePaymentProvider;
+use OCA\Integriq\Service\Payment\SandboxPaymentSettler;
 use OCA\Integriq\Service\PaymentIntentService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -35,7 +36,7 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/changes/payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
  */
-class PaymentIntentServiceSandboxTest extends TestCase {
+class SandboxPaymentSettlerTest extends TestCase {
 
 	/**
 	 * A provider payment id of the form the log provider issues.
@@ -60,9 +61,9 @@ class PaymentIntentServiceSandboxTest extends TestCase {
 	private $eventService;
 
 	/**
-	 * @var PaymentIntentService
+	 * @var SandboxPaymentSettler
 	 */
-	private PaymentIntentService $service;
+	private SandboxPaymentSettler $settler;
 
 	/**
 	 * Set up test fixtures.
@@ -78,14 +79,15 @@ class PaymentIntentServiceSandboxTest extends TestCase {
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnArgument(0);
 
-		$this->service = new PaymentIntentService(
-			$this->objectService,
-			$this->logProvider,
-			$this->createMock(MolliePaymentProvider::class),
-			$this->eventService,
-			$l,
-			$this->createMock(LoggerInterface::class)
+		$payments = new PaymentIntentService(
+			objectService: $this->objectService,
+			logProvider: $this->logProvider,
+			mollieProvider: $this->createMock(originalClassName: MolliePaymentProvider::class),
+			eventService: $this->eventService,
+			l: $l,
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
 		);
+		$this->settler = new SandboxPaymentSettler(payments: $payments);
 
 	}//end setUp()
 
@@ -100,7 +102,14 @@ class PaymentIntentServiceSandboxTest extends TestCase {
 		$entity = new ObjectEntity();
 		$entity->setObject(
 			array_merge(
-				['sourceSlug' => 'payment-sandbox', 'provider' => 'log', 'providerPaymentId' => self::ID, 'paymentStatus' => 'open', 'lastOutcome' => null, 'redirectUrl' => 'https://portal.example/done'],
+				[
+					'sourceSlug' => 'payment-sandbox',
+					'provider' => 'log',
+					'providerPaymentId' => self::ID,
+					'paymentStatus' => 'open',
+					'lastOutcome' => null,
+					'redirectUrl' => 'https://portal.example/done',
+				],
 				$data
 			)
 		);
@@ -133,7 +142,7 @@ class PaymentIntentServiceSandboxTest extends TestCase {
 				$this->callback(static fn (array $data): bool => $data['outcome'] === 'captured')
 			);
 
-		$result = $this->service->settleSandboxPayment(providerPaymentId: self::ID);
+		$result = $this->settler->settle(providerPaymentId: self::ID);
 
 		$this->assertSame(['result' => 'applied', 'redirectUrl' => 'https://portal.example/done'], $result);
 
@@ -150,7 +159,7 @@ class PaymentIntentServiceSandboxTest extends TestCase {
 		$this->objectService->method('saveObject')->willReturn($record);
 		$this->eventService->expects($this->never())->method('emitCloudEvent');
 
-		$result = $this->service->settleSandboxPayment(providerPaymentId: self::ID);
+		$result = $this->settler->settle(providerPaymentId: self::ID);
 
 		$this->assertSame('noop', $result['result']);
 
@@ -166,7 +175,7 @@ class PaymentIntentServiceSandboxTest extends TestCase {
 		$this->objectService->expects($this->never())->method('saveObject');
 		$this->eventService->expects($this->never())->method('emitCloudEvent');
 
-		$this->assertNull($this->service->settleSandboxPayment(providerPaymentId: self::ID));
+		$this->assertNull($this->settler->settle(providerPaymentId: self::ID));
 
 	}//end testALivePaymentIsNeverSettled()
 
@@ -179,9 +188,9 @@ class PaymentIntentServiceSandboxTest extends TestCase {
 		$this->objectService->method('findAll')->willReturn(['results' => [], 'total' => 0]);
 		$this->objectService->expects($this->never())->method('saveObject');
 
-		$this->assertNull($this->service->settleSandboxPayment(providerPaymentId: self::ID));
-		$this->assertNull($this->service->settleSandboxPayment(providerPaymentId: 'MOCK-PAY-1'));
-		$this->assertNull($this->service->settleSandboxPayment(providerPaymentId: ''));
+		$this->assertNull($this->settler->settle(providerPaymentId: self::ID));
+		$this->assertNull($this->settler->settle(providerPaymentId: 'MOCK-PAY-1'));
+		$this->assertNull($this->settler->settle(providerPaymentId: ''));
 
 	}//end testAnUnknownOrGuessableIdSettlesNothing()
 }//end class
