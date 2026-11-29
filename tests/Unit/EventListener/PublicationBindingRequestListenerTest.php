@@ -1,0 +1,189 @@
+<?php
+
+/**
+ * Tests for PublicationBindingRequestListener.
+ *
+ * @category Test
+ * @package  OCA\Integriq\Tests\Unit\EventListener
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @link https://conduction.nl
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Tests\Unit\EventListener;
+
+use OCA\Integriq\Event\MappingExecutionRequestedEvent;
+use OCA\Integriq\EventListener\MappingExecutionRequestedListener;
+use OCA\Integriq\EventListener\PublicationBindingRequestListener;
+use OCA\Integriq\Service\MappingServiceInterface;
+use OCA\Integriq\Service\Publication\PublicationBindingTable;
+use OCA\Integriq\Tests\Unit\Service\Publication\PublicationBindingWorld;
+use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+
+require_once __DIR__ . '/../Service/Publication/PublicationBindingWorld.php';
+
+/**
+ * The scenarios of REQ-WOOM-004 and REQ-WOOM-005, through the event.
+ *
+ * @covers \OCA\Integriq\EventListener\PublicationBindingRequestListener
+ * @covers \OCA\Integriq\EventListener\MappingExecutionRequestedListener
+ * @uses   \OCA\Integriq\Service\Publication\PublicationBindingTable
+ * @uses   \OCA\Integriq\Event\MappingExecutionRequestedEvent
+ */
+class PublicationBindingRequestListenerTest extends TestCase {
+	use PublicationBindingWorld;
+
+	/**
+	 * Run a request through the listener.
+	 *
+	 * @param string              $slug  The slug.
+	 * @param array<string,mixed> $input The input.
+	 * @param string              $app   The asking app.
+	 *
+	 * @return MappingExecutionRequestedEvent
+	 */
+	private function ask(string $slug, array $input, string $app = 'decidiq'): MappingExecutionRequestedEvent {
+		$event = new MappingExecutionRequestedEvent(mappingSlug: $slug, input: $input, sourceApp: $app, correlationId: 'c-1');
+		(new PublicationBindingRequestListener(table: $this->table(), logger: new NullLogger()))->handle($event);
+
+		return $event;
+	}//end ask()
+
+	/**
+	 * GIVEN an active binding of decision to besluiten callable by decidiq
+	 * WHEN decidiq asks for the category of a decision THEN it gets besluiten and its label.
+	 *
+	 * @return void
+	 */
+	public function testDecidiqAsksForTheCategoryOfADecision(): void {
+		$this->store(
+			PublicationBindingTable::SCHEMA_CATEGORY,
+			'b-1',
+			['objectSchema' => 'decision', 'category' => 'besluiten', 'label' => 'Besluiten', 'callableBy' => ['decidiq']]
+		);
+
+		$event = $this->ask(slug: 'publication-category', input: ['schema' => 'decision', 'object' => ['title' => 'Raadsbesluit']]);
+
+		$this->assertSame(['category' => 'besluiten', 'label' => 'Besluiten', 'binding' => 'b-1'], $event->getOutput());
+		$this->assertNull($event->getRefusal());
+	}//end testDecidiqAsksForTheCategoryOfADecision()
+
+	/**
+	 * GIVEN no active binding for motion WHEN decidiq asks THEN it is refused not-found.
+	 *
+	 * @return void
+	 */
+	public function testAnUnboundTypeGetsNoCategory(): void {
+		$this->store(
+			PublicationBindingTable::SCHEMA_CATEGORY,
+			'b-1',
+			['objectSchema' => 'decision', 'category' => 'besluiten', 'callableBy' => ['decidiq']]
+		);
+		$this->store(
+			PublicationBindingTable::SCHEMA_CATEGORY,
+			'b-2',
+			['objectSchema' => 'motion', 'category' => 'moties', 'callableBy' => ['decidiq'], 'isActive' => false]
+		);
+
+		$event = $this->ask(slug: 'publication-category', input: ['schema' => 'motion']);
+
+		$this->assertNull($event->getOutput());
+		$this->assertSame('not-found', $event->getRefusal()['code']);
+	}//end testAnUnboundTypeGetsNoCategory()
+
+	/**
+	 * A binding that does not list the asking app refuses it.
+	 *
+	 * @return void
+	 */
+	public function testAnAppOutsideCallableByIsRefused(): void {
+		$this->store(
+			PublicationBindingTable::SCHEMA_CATEGORY,
+			'b-1',
+			['objectSchema' => 'decision', 'category' => 'besluiten', 'callableBy' => ['decidiq']]
+		);
+		$this->store(PublicationBindingTable::SCHEMA_IDENTIFIER, 'id-1', ['body' => 'council', 'identifier' => 'gm0000']);
+
+		$this->assertSame('not-allowed', $this->ask(slug: 'publication-category', input: ['schema' => 'decision'], app: 'opencatalogi')->getRefusal()['code']);
+		$this->assertSame('not-allowed', $this->ask(slug: 'organisation-identifier', input: ['body' => 'council'])->getRefusal()['code']);
+	}//end testAnAppOutsideCallableByIsRefused()
+
+	/**
+	 * GIVEN the council bound to gm0000 WHEN decidiq asks for its identifier THEN it gets gm0000.
+	 *
+	 * @return void
+	 */
+	public function testAPublicationNamesItsBody(): void {
+		$this->store(
+			PublicationBindingTable::SCHEMA_IDENTIFIER,
+			'id-1',
+			['body' => 'council', 'identifier' => 'gm0000', 'label' => 'Gemeenteraad', 'callableBy' => ['decidiq']]
+		);
+
+		$event = $this->ask(slug: 'organisation-identifier', input: ['body' => 'council']);
+
+		$this->assertSame(['identifier' => 'gm0000', 'label' => 'Gemeenteraad', 'binding' => 'id-1'], $event->getOutput());
+		$this->assertSame('not-found', $this->ask(slug: 'organisation-identifier', input: ['body' => 'executive'])->getRefusal()['code']);
+	}//end testAPublicationNamesItsBody()
+
+	/**
+	 * Any other slug and any other event are left alone, and nothing is read.
+	 *
+	 * @return void
+	 */
+	public function testOtherRequestsAreLeftAlone(): void {
+		$event = $this->ask(slug: 'woo-index-publication', input: []);
+		(new PublicationBindingRequestListener(table: $this->table(), logger: new NullLogger()))->handle(new Event());
+
+		$this->assertNull($event->getOutput());
+		$this->assertNull($event->getRefusal());
+		$this->assertSame([], $this->reads);
+	}//end testOtherRequestsAreLeftAlone()
+
+	/**
+	 * A failing read is refused as failed, not thrown at the asking app.
+	 *
+	 * @return void
+	 */
+	public function testAFailingReadIsRefusedAsFailed(): void {
+		$table = $this->createMock(PublicationBindingTable::class);
+		$table->method('categoryFor')->willThrowException(new \RuntimeException('store down'));
+		$event = new MappingExecutionRequestedEvent(mappingSlug: 'publication-category', input: ['schema' => 'decision'], sourceApp: 'decidiq');
+
+		(new PublicationBindingRequestListener(table: $table, logger: new NullLogger()))->handle($event);
+
+		$this->assertSame('failed', $event->getRefusal()['code']);
+	}//end testAFailingReadIsRefusedAsFailed()
+
+	/**
+	 * The mapping listener does not look up a request already answered or refused.
+	 *
+	 * @return void
+	 */
+	public function testTheMappingListenerLeavesAnAnsweredRequest(): void {
+		$mappings = $this->createMock(MappingServiceInterface::class);
+		$mappings->expects($this->never())->method('findMapping');
+		$listener = new MappingExecutionRequestedListener(mappingService: $mappings, logger: new NullLogger());
+
+		$answered = new MappingExecutionRequestedEvent(mappingSlug: 'publication-category', input: [], sourceApp: 'decidiq');
+		$answered->setOutput(['category' => 'besluiten']);
+		$refused = new MappingExecutionRequestedEvent(mappingSlug: 'organisation-identifier', input: [], sourceApp: 'decidiq');
+		$refused->refuse(reason: 'No active binding.', code: 'not-found');
+
+		$listener->handle($answered);
+		$listener->handle($refused);
+
+		$this->assertSame(['category' => 'besluiten'], $answered->getOutput());
+		$this->assertSame('not-found', $refused->getRefusal()['code']);
+	}//end testTheMappingListenerLeavesAnAnsweredRequest()
+}//end class

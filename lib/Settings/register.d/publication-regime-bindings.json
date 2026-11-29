@@ -1,0 +1,109 @@
+{
+	"$comment": "ADR-037 register fragment (publication-regime-mappings-from-decidiq, REQ-WOOM-004 and REQ-WOOM-005). Two administrator-filled binding tables that integriq answers through MappingExecutionRequestedEvent: `publication_category_binding` binds a publishable object type (a schema slug, a payload discriminator, or both) to a national publication category and its label, and `organisation_identifier_binding` binds a governance body to its national organisation identifier. PublicationBindingTable reads the active rows as an engine read (_rbac false, read only). Admin-only on every verb: the rows decide what a sibling app publishes under. One rule the schema cannot carry lives in OrganisationIdentifierBindingGuardListener on OpenRegister's save path: one active identifier binding per body. Ships NO rows: an administrator adds them, nothing derives them. Does NOT edit lib/Settings/integriq_register.json.",
+	"components": {
+		"schemas": {
+			"publication_category_binding": {
+				"slug": "publication_category_binding",
+				"title": "Publication category binding",
+				"icon": "TagOutline",
+				"version": "1.0.0",
+				"summary": "Which publication category an object type is published under",
+				"description": "One row per publishable object type. A request for the category of an object matches a row on a payload discriminator first, then on the object's schema slug. Inactive rows are ignored, and a type without an active row has no category.",
+				"type": "object",
+				"required": ["category"],
+				"authorization": {
+					"create": ["admin"],
+					"read": ["admin"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				},
+				"properties": {
+					"objectSchema": {
+						"type": "string",
+						"title": "Object schema",
+						"description": "The schema slug of the object type, such as decision. Leave it empty to match on the discriminator alone."
+					},
+					"discriminatorField": {
+						"type": "string",
+						"title": "Discriminator field",
+						"description": "A field of the object's payload that tells its type apart, such as documentType."
+					},
+					"discriminatorValue": {
+						"type": "string",
+						"title": "Discriminator value",
+						"description": "The value the discriminator field has for this type."
+					},
+					"category": {
+						"type": "string",
+						"title": "Category",
+						"description": "The publication category, as the national standard names it."
+					},
+					"label": {
+						"type": "string",
+						"title": "Label",
+						"description": "The category's readable label."
+					},
+					"callableBy": {
+						"type": "array",
+						"items": {"type": "string"},
+						"default": [],
+						"title": "Apps that may ask",
+						"description": "App ids allowed to ask for this binding, such as decidiq. Leave it empty and no app can."
+					},
+					"isActive": {
+						"type": "boolean",
+						"default": true,
+						"title": "Active",
+						"description": "Inactive rows are never answered."
+					}
+				}
+			},
+			"organisation_identifier_binding": {
+				"slug": "organisation_identifier_binding",
+				"title": "Organisation identifier binding",
+				"icon": "OfficeBuildingOutline",
+				"version": "1.0.0",
+				"summary": "Which national organisation identifier a governance body has",
+				"description": "One active row per governance body, binding it to its identifier in the national organisation thesaurus, so a publication can name the body. Inactive rows are ignored.",
+				"type": "object",
+				"required": ["body", "identifier"],
+				"authorization": {
+					"create": ["admin"],
+					"read": ["admin"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				},
+				"properties": {
+					"body": {
+						"type": "string",
+						"title": "Governance body",
+						"description": "The reference of the governance body, as the asking app knows it."
+					},
+					"identifier": {
+						"type": "string",
+						"title": "Organisation identifier",
+						"description": "The body's identifier in the national organisation thesaurus, such as gm0000."
+					},
+					"label": {
+						"type": "string",
+						"title": "Label",
+						"description": "The body's readable name."
+					},
+					"callableBy": {
+						"type": "array",
+						"items": {"type": "string"},
+						"default": [],
+						"title": "Apps that may ask",
+						"description": "App ids allowed to ask for this binding, such as decidiq. Leave it empty and no app can."
+					},
+					"isActive": {
+						"type": "boolean",
+						"default": true,
+						"title": "Active",
+						"description": "Inactive rows are never answered."
+					}
+				}
+			}
+		}
+	}
+}
