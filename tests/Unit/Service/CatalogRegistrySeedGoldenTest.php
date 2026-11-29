@@ -67,7 +67,7 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 		$entries = $this->service(logger: $logger)->collect();
 
 		$this->assertSame(
-			expected: '39aaf791e9b1a7e4bf0ff6bdad9b439d33ba109a00ed3237794a7ff59c48abd2',
+			expected: '85479c2c58907e2e4bd2003c3ba6d4ce7cf2922a632aad36147474ad206ea713',
 			actual: hash('sha256', json_encode($entries, JSON_THROW_ON_ERROR))
 		);
 
@@ -112,6 +112,25 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 	}//end testTheSbbSourceIsListedAsMockSeeded()
 
 	/**
+	 * The AFAS HR source is listed under Education data, beside humaniq's people feed (connectors-hr-learner-profiles D5).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/connectors-hr-learner-profiles/specs/hr-learner-profile-feed/spec.md#requirement-the-hr-templates-ship-dormant-and-need-the-lookup-allowlist-req-hlp-003
+	 */
+	public function testTheAfasHrSourceIsListedUnderEducationData(): void {
+		$entries = array_values(array_filter(
+			$this->service()->collect(),
+			static fn (array $entry): bool => $entry['slug'] === 'source-template:afas-profit-hr'
+		));
+
+		$this->assertCount(expectedCount: 1, haystack: $entries);
+		$this->assertSame(expected: 'Education data', actual: $entries[0]['category']);
+		$this->assertSame(expected: 'afas-profit-hr', actual: $entries[0]['sourceTemplateSlug']);
+
+	}//end testTheAfasHrSourceIsListedUnderEducationData()
+
+	/**
 	 * Every seed payload, and the misses, are as before.
 	 *
 	 * @return void
@@ -131,7 +150,7 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 
 		$this->assertNull($payloads['no-such-seed']);
 		$this->assertSame(
-			expected: '6b5b07d4f60a77dde7b0aaac6b2cb02d5327b9e1d54dc31d9a7135d4081500b2',
+			expected: '55692fa5c798a0d679af6b2d0b529a28886d615ed77c9c85cedf136bc7ec930b',
 			actual: hash('sha256', json_encode($payloads, JSON_THROW_ON_ERROR))
 		);
 
