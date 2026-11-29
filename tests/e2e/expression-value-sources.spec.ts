@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+ * Spec coverage: openspec/specs/expression-value-sources/spec.md
  * (REQ-EVS-002's wildcard refusal and REQ-EVS-003; the Playwright test of
  * task 6 in that change's tasks.md).
  *
