@@ -85,4 +85,5 @@ Kind: code. Size M. Row `integriq:src-sftp`.
 - [x] `openspec validate sources-sftp-adapter --type change --strict` passes (openspec 2.2.0, 25 Nov 2026)
 - [x] No TimedJob class added (REQ-DIC-005)
   - `RemoteFileLibraryAndSchedulingTest::testNoTimedJobRunsARemoteFileSource` scans `lib/` for a class that extends TimedJob and lives under the remote file adapter or names one of its classes; there is none.
-- [ ] PHPUnit and Playwright run, exit codes read
+- [x] PHPUnit and Playwright run, exit codes read
+  > 2026-11-29: PHPUnit 11,213 tests, exit 0 with no warnings and no deprecations (the run that clears the four openssl warnings). Playwright `tests/e2e/sftp-source.spec.ts` 4/4 live on Nextcloud 34.0.6 + MariaDB with OpenRegister main.

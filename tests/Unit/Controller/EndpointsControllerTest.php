@@ -24,6 +24,7 @@ use OCA\Integriq\Service\EndpointCacheService;
 use OCA\Integriq\Service\EndpointCorsPolicy;
 use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\ObjectService;
+use OCA\Integriq\Tests\Support\RequestWithServer;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
@@ -32,6 +33,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+
 
 /**
  * Wire-contract tests for OPTIONS on the generic endpoint surface.
@@ -74,7 +76,7 @@ class EndpointsControllerTest extends TestCase {
 	 * @return EndpointsController
 	 */
 	private function buildController(array $server): EndpointsController {
-		$request = $this->createMock(IRequest::class);
+		$request = $this->createMock(originalClassName: RequestWithServer::class);
 		$request->server = $server;
 
 		return new EndpointsController(
@@ -205,7 +207,7 @@ class EndpointsControllerTest extends TestCase {
 	 * @return EndpointsController
 	 */
 	private function controllerFor(array $endpointData, array $server, string $method, ?JSONResponse $served=null): EndpointsController {
-		$request = $this->createMock(IRequest::class);
+		$request = $this->createMock(originalClassName: RequestWithServer::class);
 		$request->server = $server;
 		$request->method('getMethod')->willReturn($method);
 		$request->method('getHeader')->willReturnCallback(

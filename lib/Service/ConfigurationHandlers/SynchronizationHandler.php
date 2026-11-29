@@ -259,7 +259,7 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 	 */
 	private function importMappingSlugs(array $data, mixed $slugToId): array {
 		foreach (['sourceTargetMapping', 'targetSourceMapping'] as $field) {
-			if (isset($data[$field]) === true && isset($slugToId[$data[$field]]) === true) {
+			if (isset($data[$field]) === true && self::isLookupKey(value: $data[$field]) === true && isset($slugToId[$data[$field]]) === true) {
 				$data[$field] = $slugToId[$data[$field]];
 			}
 		}
@@ -287,7 +287,7 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 					return $id;
 				}
 
-				if (isset($idToSlug[$id]) === true) {
+				if (self::isLookupKey(value: $id) === true && isset($idToSlug[$id]) === true) {
 					return $idToSlug[$id];
 				}
 
@@ -311,7 +311,7 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 		return array_map(
 			function ($slug) use ($slugToId) {
 				// Skip non-scalar entries (nested arrays, objects) — can't be slugs.
-				if (is_scalar($slug) === true && isset($slugToId[$slug]) === true) {
+				if (self::isLookupKey(value: $slug) === true && isset($slugToId[$slug]) === true) {
 					return $slugToId[$slug];
 				}
 
@@ -320,6 +320,23 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 			$slugs
 		);
 	}//end importSlugList()
+
+	/**
+	 * Whether a value can be looked up as a key as it is. PHP turns a float
+	 * or bool array key into an int (2.5 and true become 2 and 1), so such a
+	 * value would be answered with the slug or id of a different entry.
+	 * Only an int or a string is looked up; anything else passes through.
+	 *
+	 * @param mixed $value The id or slug.
+	 *
+	 * @return bool True for an int or a string.
+	 *
+	 * @spec openspec/changes/stop-cloudevent-recursion/tasks.md
+	 * @spec openspec/specs/configuration-export-import/spec.md
+	 */
+	private static function isLookupKey(mixed $value): bool {
+		return is_int($value) === true || is_string($value) === true;
+	}//end isLookupKey()
 
 	/**
 	 * Get the entity type this handler is responsible for.

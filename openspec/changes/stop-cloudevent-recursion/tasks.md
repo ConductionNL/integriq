@@ -64,6 +64,7 @@ after it is hardening, performance, and cleanup.
 - [ ] 6.3 larpingapp `crud-persistence` suite passes end-to-end, and the 24
       parked detail tests can be seeded and unparked.
 - [ ] 6.4 `composer check:strict` green.
+  - 2026-11-29: closer, not green yet. Its PHPUnit step now exits 0: four openssl warnings and six deprecations are gone, one of them a real bug where float ids were looked up as truncated keys. phpcs is down to 0 errors. Still red: phpmd, with 348 findings over `phpmd.baseline.xml`, and psalm, which needs PHP 8.3.16 or newer (the sandbox has 8.3.6).
 
 ## What this branch landed, and what it deliberately did not
 
