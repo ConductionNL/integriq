@@ -71,6 +71,18 @@ interface PaymentIntentServiceInterface {
 	public function handleWebhook(string $providerPaymentId): array;
 
 	/**
+	 * Settle a log-provider payment as paid when its payer returns through the sandbox checkout.
+	 *
+	 * @param string $providerPaymentId The provider payment id from the checkout address.
+	 *
+	 * @return array{result: string, redirectUrl: string}|null The status result and return address,
+	 *                                                         or null when nothing may be settled.
+	 *
+	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
+	 */
+	public function settleSandboxPayment(string $providerPaymentId): ?array;
+
+	/**
 	 * Resolve the payment source's `configuration.webhookSignature` block for
 	 * signature verification. Public so `PaymentsController::webhook()` can
 	 * verify BEFORE calling `handleWebhook()` (mirrors

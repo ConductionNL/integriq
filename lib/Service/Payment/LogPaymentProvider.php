@@ -26,6 +26,7 @@
  * @link https://www.Integriq.nl
  *
  * @spec openspec/specs/live-payment-providers/spec.md#scenario-the-log-provider-creates-a-payment-without-a-network-call-or-secret
+ * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-1
  */
 
 declare(strict_types=1);
@@ -33,6 +34,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Payment;
 
 use OCA\Integriq\Exception\PaymentMethodUnsupportedException;
+use OCP\IURLGenerator;
 
 /**
  * Sandbox payment provider: canned checkout URL, synthetic payment ids, seeded status.
@@ -51,6 +53,32 @@ class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderPro
 	 * @var integer
 	 */
 	private static int $counter = 0;
+
+	/**
+	 * The route of integriq's own sandbox checkout, which settles the payment on return.
+	 *
+	 * @var string
+	 */
+	public const CHECKOUT_ROUTE = 'integriq.sandboxCheckout.pay';
+
+	/**
+	 * The checkout address used when no URL generator is at hand (a bare unit test).
+	 *
+	 * @var string
+	 */
+	private const FALLBACK_CHECKOUT = 'https://sandbox.payment.example/checkout/';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param IURLGenerator|null $urlGenerator Builds the sandbox checkout address; null keeps the example host.
+	 *
+	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-1
+	 */
+	public function __construct(
+		private readonly ?IURLGenerator $urlGenerator = null,
+	) {
+	}//end __construct()
 
 	/**
 	 * The id a payment source names this provider by.
@@ -72,6 +100,7 @@ class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderPro
 	 * @return array{providerPaymentId: string, paymentStatus: string, checkoutUrl: string, extras: array}
 	 *
 	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-the-log-provider-creates-a-payment-without-a-network-call-or-secret
+	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-1
 	 */
 	public function createPayment(array $sourceConfiguration, array $payload): array {
 		if (($payload['method'] ?? null) === 'pointofsale') {
@@ -80,18 +109,38 @@ class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderPro
 		}
 
 		self::$counter++;
-		$providerPaymentId = 'MOCK-PAY-' . self::$counter;
+		// The random part keeps a checkout address, which settles the payment,
+		// from being guessed off the counter (REQ-LPP-010).
+		$providerPaymentId = 'MOCK-PAY-' . self::$counter . '-' . bin2hex(random_bytes(8));
 
 		$method = ($payload['method'] ?? 'ideal');
 
 		return [
 			'providerPaymentId' => $providerPaymentId,
 			'paymentStatus' => 'open',
-			'checkoutUrl' => 'https://sandbox.payment.example/checkout/' . $providerPaymentId,
+			'checkoutUrl' => $this->checkoutUrlFor(providerPaymentId: $providerPaymentId),
 			'extras' => ['method' => $method],
 		];
 
 	}//end createPayment()
+
+	/**
+	 * The sandbox checkout address of a payment: integriq's own route when a URL generator is at hand.
+	 *
+	 * @param string $providerPaymentId The synthetic provider payment id.
+	 *
+	 * @return string The checkout address.
+	 *
+	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-1
+	 */
+	private function checkoutUrlFor(string $providerPaymentId): string {
+		if ($this->urlGenerator === null) {
+			return self::FALLBACK_CHECKOUT . $providerPaymentId;
+		}
+
+		return $this->urlGenerator->linkToRouteAbsolute(self::CHECKOUT_ROUTE, ['id' => $providerPaymentId]);
+
+	}//end checkoutUrlFor()
 
 	/**
 	 * {@inheritDoc}
