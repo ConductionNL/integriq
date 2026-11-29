@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Exchange;
 
 use OCA\Integriq\Event\ExchangeGateRequestedEvent;
 use OCA\Integriq\Service\Exchange\ExchangeGateClient;
+use OCA\Integriq\Service\Exchange\OneRosterClassRosterRead;
 use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use PHPUnit\Framework\TestCase;
@@ -67,7 +68,12 @@ class ExchangeGateClientTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn($appEnabled);
 
-		return new ExchangeGateClient($dispatcher, $apps, $this->createMock(LoggerInterface::class));
+		return new ExchangeGateClient(
+			dispatcher: $dispatcher,
+			appManager: $apps,
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			rosterRead: $this->createMock(originalClassName: OneRosterClassRosterRead::class)
+		);
 
 	}//end client()
 

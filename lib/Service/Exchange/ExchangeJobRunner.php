@@ -166,6 +166,8 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 	 * @param string         $jobId The job's uuid as asked for.
 	 *
 	 * @return array{level: string, message: string} The job_log entry.
+	 *
+	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
 	 */
 	private function askAndDispatch(ExchangeJobRun $run, string $jobId): array {
 		$run->data['exchangeStatus'] = ExchangeJobService::STATUS_RUNNING;
@@ -179,6 +181,16 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 
 		if ($decision['decision'] !== ExchangeGateClient::DECISION_ALLOW) {
 			return $this->finish(run: $run, outcome: $this->refusal(data: $run->data, decision: $decision));
+		}
+
+		// A class-roster import reads its records from the source its scope names, not from the gate.
+		$read = $this->gate->sourceRecords(job: $run->data);
+		if ($read !== null && $read['failure'] !== null) {
+			return $this->fail(run: $run, outcome: $this->failure(code: $read['failure']['code'], detail: $read['failure']['detail']));
+		}
+
+		if ($read !== null) {
+			$records = $read['records'];
 		}
 
 		return $this->dispatchRecords(run: $run, records: $records);

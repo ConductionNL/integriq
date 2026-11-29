@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Exchange;
 
 use DateTime;
+use OCA\Integriq\Adapters\Support\SupplierCallException;
 use OCA\Integriq\Event\ExchangeGateRequestedEvent;
 use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -64,11 +65,13 @@ class ExchangeGateClient {
 	 * @param IEventDispatcher $dispatcher The event dispatcher.
 	 * @param IAppManager      $appManager To check the owning app is enabled.
 	 * @param LoggerInterface  $logger     Logger for gate failures.
+	 * @param OneRosterClassRosterRead $rosterRead Reads a class-roster import's classes from its source.
 	 */
 	public function __construct(
 		private readonly IEventDispatcher $dispatcher,
 		private readonly IAppManager $appManager,
 		private readonly LoggerInterface $logger,
+		private readonly OneRosterClassRosterRead $rosterRead,
 	) {
 
 	}//end __construct()
@@ -147,6 +150,50 @@ class ExchangeGateClient {
 		);
 
 	}//end gateEvent()
+
+	/**
+	 * The records of a job that reads them from a source instead of the gate.
+	 *
+	 * A `class-roster` import reads the school's classes from the OneRoster
+	 * source its scope names (`source`, and `externalSource`, the slug when
+	 * absent), after the owning app allowed it. Other jobs answer null and keep
+	 * the records the gate allowed. Nothing read is stored.
+	 *
+	 * @param array<string,mixed> $job The job's data.
+	 *
+	 * @return array{records: array<int, array<string, mixed>>, failure: array{code: string, detail: string}|null}|null
+	 *     The read records, or the failure that ends the job; null when the job does not read a source.
+	 *
+	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
+	 */
+	public function sourceRecords(array $job): ?array {
+		if ((string)($job['exchangeTarget'] ?? '') !== 'class-roster' || (string)($job['exchangeDirection'] ?? '') !== 'import') {
+			return null;
+		}
+
+		$scope = $job['exchangeScope'] ?? [];
+		$slug = '';
+		$externalSource = '';
+		if (is_array($scope) === true) {
+			$slug = $scope['source'] ?? '';
+			$externalSource = $scope['externalSource'] ?? '';
+		}
+
+		if (is_string($slug) === false || $slug === '') {
+			return ['records' => [], 'failure' => ['code' => 'source-missing', 'detail' => 'The job\'s scope names no source to read.']];
+		}
+
+		if (is_string($externalSource) === false || $externalSource === '') {
+			$externalSource = $slug;
+		}
+
+		try {
+			return ['records' => $this->rosterRead->records(sourceSlug: $slug, externalSource: $externalSource), 'failure' => null];
+		} catch (SupplierCallException $exception) {
+			return ['records' => [], 'failure' => ['code' => 'source-read-failed', 'detail' => $exception->getMessage()]];
+		}
+
+	}//end sourceRecords()
 
 	/**
 	 * Dispatch the gate event; a failing listener refuses the job.

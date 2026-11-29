@@ -20,4 +20,4 @@ learniq built its half: `ExchangeImportLanding` lands target `class-roster` (one
 
 ## Out of scope
 
-- The read itself: fetching `classes`, `enrollments` and `users` from a OneRoster endpoint, Magister or Somtoday on a schedule and starting the import job (follow-up task 3).
+- Magister's and Somtoday's own APIs and a recurring schedule (task 3b). The OneRoster read itself was added by task 3: a `class-roster` import job names its OneRoster source in its scope, and the runner reads it after the gate allowed the job.
