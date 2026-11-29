@@ -14,7 +14,6 @@
 -->
 <template>
 	<section class="integriq-admin__section" data-testid="admin-otel-section">
-		<h3>{{ t('integriq', 'Send traces to a monitoring service') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

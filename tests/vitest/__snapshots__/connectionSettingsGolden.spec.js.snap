@@ -40,7 +40,6 @@ exports[`DsoPkiSettings > a failed load says so 1`] = `
 
 exports[`DsoPkiSettings > a failed load says so 2`] = `
 "<div class="integriq-admin__section" data-testid="admin-dso-pki-section">
-  <h3>DSO STAM webhook signature verification</h3>
   <p class="integriq-admin__hint">Configure how inbound DSO-LV STAM webhook requests are cryptographically verified. HMAC uses a shared secret (pre-production); PKIoverheid uses a certificate chain (production).</p>
   <div class="integriq-admin__action-error" role="alert">Failed to load the DSO signature configuration.</div>
   <div class="integriq-admin__dso-pki-form">
@@ -354,7 +353,6 @@ exports[`DsoPkiSettings > loads a full configuration 1`] = `
 
 exports[`DsoPkiSettings > loads a full configuration 2`] = `
 "<div class="integriq-admin__section" data-testid="admin-dso-pki-section">
-  <h3>DSO STAM webhook signature verification</h3>
   <p class="integriq-admin__hint">Configure how inbound DSO-LV STAM webhook requests are cryptographically verified. HMAC uses a shared secret (pre-production); PKIoverheid uses a certificate chain (production).</p>
   <!--v-if-->
   <div class="integriq-admin__dso-pki-form">
@@ -408,7 +406,6 @@ exports[`DsoPkiSettings > loads an empty configuration 1`] = `
 
 exports[`DsoPkiSettings > loads an empty configuration 2`] = `
 "<div class="integriq-admin__section" data-testid="admin-dso-pki-section">
-  <h3>DSO STAM webhook signature verification</h3>
   <p class="integriq-admin__hint">Configure how inbound DSO-LV STAM webhook requests are cryptographically verified. HMAC uses a shared secret (pre-production); PKIoverheid uses a certificate chain (production).</p>
   <!--v-if-->
   <div class="integriq-admin__dso-pki-form">
@@ -651,7 +648,6 @@ exports[`DsoPkiSettings > starts loading with the defaults 1`] = `
 
 exports[`DsoPkiSettings > starts loading with the defaults 2`] = `
 "<div class="integriq-admin__section" data-testid="admin-dso-pki-section">
-  <h3>DSO STAM webhook signature verification</h3>
   <p class="integriq-admin__hint">Configure how inbound DSO-LV STAM webhook requests are cryptographically verified. HMAC uses a shared secret (pre-production); PKIoverheid uses a certificate chain (production).</p>
   <!--v-if-->
   <p class="integriq-admin__hint">Loading DSO signature configuration…</p>
@@ -706,7 +702,6 @@ exports[`OpenFormulierenConnectionSettings > a failed load says so 1`] = `
 
 exports[`OpenFormulierenConnectionSettings > a failed load says so 2`] = `
 "<div class="integriq-admin__section" data-testid="admin-openformulieren-section">
-  <h3>Open Formulieren connection</h3>
   <p class="integriq-admin__hint">Open Formulieren signs every submission with a shared secret. Integriq checks the signature and stores the submission as the account you choose here.</p>
   <div class="integriq-admin__action-error" role="alert">Failed to load the Open Formulieren connection.</div>
   <div class="integriq-admin__openformulieren-form">
@@ -1064,7 +1059,6 @@ exports[`OpenFormulierenConnectionSettings > loads a full configuration 1`] = `
 
 exports[`OpenFormulierenConnectionSettings > loads a full configuration 2`] = `
 "<div class="integriq-admin__section" data-testid="admin-openformulieren-section">
-  <h3>Open Formulieren connection</h3>
   <p class="integriq-admin__hint">Open Formulieren signs every submission with a shared secret. Integriq checks the signature and stores the submission as the account you choose here.</p>
   <!--v-if-->
   <div class="integriq-admin__openformulieren-form">
@@ -1128,7 +1122,6 @@ exports[`OpenFormulierenConnectionSettings > loads an empty configuration 1`] = 
 
 exports[`OpenFormulierenConnectionSettings > loads an empty configuration 2`] = `
 "<div class="integriq-admin__section" data-testid="admin-openformulieren-section">
-  <h3>Open Formulieren connection</h3>
   <p class="integriq-admin__hint">Open Formulieren signs every submission with a shared secret. Integriq checks the signature and stores the submission as the account you choose here.</p>
   <!--v-if-->
   <div class="integriq-admin__openformulieren-form">
@@ -1399,7 +1392,6 @@ exports[`OpenFormulierenConnectionSettings > starts loading with the defaults 1`
 
 exports[`OpenFormulierenConnectionSettings > starts loading with the defaults 2`] = `
 "<div class="integriq-admin__section" data-testid="admin-openformulieren-section">
-  <h3>Open Formulieren connection</h3>
   <p class="integriq-admin__hint">Open Formulieren signs every submission with a shared secret. Integriq checks the signature and stores the submission as the account you choose here.</p>
   <!--v-if-->
   <p class="integriq-admin__hint">Loading the Open Formulieren connection…</p>

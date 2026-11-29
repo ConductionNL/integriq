@@ -20,7 +20,6 @@
 		testid="admin-mapping-lookups"
 		field="schema"
 		:entries="schemas"
-		:title="t('integriq', 'Register schemas a mapping may look up in')"
 		:busy="busy"
 		:hint="
 			t(

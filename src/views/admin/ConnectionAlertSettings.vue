@@ -16,7 +16,6 @@
 	<section
 		class="integriq-admin__section"
 		data-testid="admin-connection-alert-group-section">
-		<h3>{{ t('integriq', 'Who hears about connection alerts') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

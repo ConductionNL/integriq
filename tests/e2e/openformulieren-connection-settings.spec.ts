@@ -17,7 +17,8 @@
 import { expect, test } from '@playwright/test'
 
 const CONFIG_URL = '/index.php/apps/integriq/api/admin/open-formulieren-connection'
-const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq'
+// The section sits on the admin page's "connections" tab; the tab is the URL fragment.
+const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq#connections'
 const HEADERS = { 'OCS-APIRequest': 'true' }
 
 test.describe('open formulieren connection settings', () => {

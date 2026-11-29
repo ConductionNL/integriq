@@ -5,7 +5,6 @@
 
 <template>
 	<div class="integriq-admin__section" data-testid="admin-webhook-connections">
-		<h3>{{ t('integriq', 'Webhook connections') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

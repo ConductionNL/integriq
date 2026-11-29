@@ -14,7 +14,7 @@
 -->
 <template>
 	<div class="integriq-admin__section" :data-testid="`${testid}-section`">
-		<h3>{{ title }}</h3>
+		<h3 v-if="title">{{ title }}</h3>
 		<p class="integriq-admin__hint">
 			{{ hint }}
 		</p>
@@ -122,7 +122,7 @@ export default {
 		busy: { type: Boolean, default: false },
 		loading: { type: Boolean, default: false },
 		error: { type: String, default: '' },
-		title: { type: String, required: true },
+		title: { type: String, default: '' },
 		hint: { type: String, required: true },
 		emptyText: { type: String, required: true },
 		/** Header of the column that names an entry. */
