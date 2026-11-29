@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use RuntimeException;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
@@ -330,6 +331,37 @@ class ConnectionStore implements ConnectionStoreInterface {
 			)
 		);
 	}//end createSource()
+
+	/**
+	 * Write changes onto a stored source, keeping its other fields (write-only credentials included) as stored.
+	 *
+	 * @param string              $uuid    The source uuid.
+	 * @param array<string,mixed> $changes The fields to change; `configuration` is merged key by key.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the source does not exist.
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md
+	 */
+	public function updateSource(string $uuid, array $changes): void {
+		$raw = $this->findSourceRaw(uuid: $uuid);
+		if ($raw === null) {
+			throw new RuntimeException('The source ' . $uuid . ' does not exist');
+		}
+
+		$data = $raw->getObject();
+		if (is_array($changes['configuration'] ?? null) === true) {
+			$changes['configuration'] = array_replace((array)($data['configuration'] ?? []), $changes['configuration']);
+		}
+
+		$this->asSystem(
+			operation: fn () => $this->objectService->saveObject(
+				object: array_replace($data, $changes),
+				options: RegisterSave::options(register: self::REGISTER, schema: 'source', uuid: $uuid)
+			)
+		);
+	}//end updateSource()
 
 	/**
 	 * Read a source raw by uuid, so a write back keeps its write-only credentials.

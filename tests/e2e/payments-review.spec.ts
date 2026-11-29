@@ -25,6 +25,10 @@ import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 import { appDialog } from './support/dialogs.ts'
 
+// Nextcloud refuses a cookie-session API call without a request token (412,
+// "CSRF check failed"); the OCS header is how an API client says it is one.
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
 const API = '/index.php/apps/integriq/api'
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 
@@ -227,7 +231,8 @@ test.describe('payments review', () => {
 		await page.getByRole('menuitem', { name: 'Refresh status' }).click()
 		expect((await refreshed).status()).toBe(200)
 		await expect(
-			page.getByText('The provider reports this payment as paid.'),
+			// Exact: the same sentence also shows in the toast, as "Success: ...".
+			page.getByText('The provider reports this payment as paid.', { exact: true }),
 		).toBeVisible({ timeout: 10_000 })
 
 		const stored = await request.get(
@@ -260,7 +265,8 @@ test.describe('payments review', () => {
 		}
 
 		await showRow(page, '/payments', `${marker} open row`)
-		await page.getByRole('tab', { name: 'open', exact: true }).click()
+		// The filter tab's name carries its count ("open 2").
+		await page.getByRole('tab', { name: /^open(\s|$)/ }).click()
 
 		const ours = page.getByTestId('cn-object-row').filter({ hasText: marker })
 		await expect(ours.filter({ hasText: `${marker} open row` })).toHaveCount(1, {
@@ -308,7 +314,8 @@ test.describe('payments review', () => {
 		)
 		await dialog.getByRole('button', { name: 'Check provider' }).click()
 		expect((await checked).status()).toBe(200)
-		await expect(dialog.getByRole('status')).toHaveText(
+		// The form also carries an empty live region with the same role.
+		await expect(dialog.getByRole('status').filter({ hasText: /\S/ })).toHaveText(
 			'The log provider is ready. It charges nobody.',
 		)
 	})

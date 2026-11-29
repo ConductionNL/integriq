@@ -7,6 +7,8 @@ depends_on: []
 
 integriq's half of decision 179 (Ruben, 10 October 2026): "We dont intake to an intake, we intake into a case, or ticket or something else." Cross-app change: `hydra/openspec/changes/form-submits-into-its-destination-object`, architecture in hydra ADR-117. Needs `openregister/form-destination-validator`. Ruben answered question Q5 (decision 181): forms only, so Open Formulieren and DSO are in scope and mail, chat and post keep their intake inbox.
 
+The `open-formulieren-intake` delta covers Open Formulieren inbound and its form mappings.
+
 ## Why
 
 An Open Formulieren submit arrives at `OpenFormulierenController::inbound` and is stored as an `openformulieren_submission` (received, then mapped or failed). A later authenticated `handoff()` runs OpenRegister's `HandoffService` to create the case. The per-form `openformulieren_form_mapping` is never checked against the case schema, so a mapping that misses a required property fails only when a person tries the handoff.

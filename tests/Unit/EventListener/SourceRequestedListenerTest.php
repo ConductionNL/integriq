@@ -80,7 +80,7 @@ class SourceRequestedListenerTest extends TestCase {
 		parent::setUp();
 		$this->store = $this->getMockBuilder(ConnectionStore::class)
 			->disableOriginalConstructor()
-			->onlyMethods(['findSourceBySlug', 'createSource'])
+			->onlyMethods(['findSourceBySlug', 'createSource', 'updateSource'])
 			->getMock();
 		$this->hostValidator = $this->createMock(IRemoteHostValidator::class);
 		$this->hostValidator->method('isValid')->willReturn(true);
@@ -230,6 +230,138 @@ class SourceRequestedListenerTest extends TestCase {
 	}//end testTheListenerIsRegisteredForTheEvent()
 
 	/**
+	 * A Source of its own keeps the callback's path and query, names its owner, and stores the Authorization write-only.
+	 *
+	 * @return void
+	 */
+	public function testCreatesASourceOfItsOwnWithItsPathAndAuthorization(): void {
+		$this->store->method('findSourceBySlug')->with(slug: 'url-https-hooks-example-org-abonnement-ab12')->willReturn(null);
+		$payload = null;
+		$this->store->expects($this->once())->method('createSource')->willReturnCallback(
+			function (array $data) use (&$payload): ObjectEntity {
+				$payload = $data;
+				return $this->entity(uuid: 'src-own');
+			}
+		);
+
+		$event = $this->ownRequest(url: 'https://Hooks.Example.org/api/callback/?tenant=7', authorization: 'Bearer s3cret');
+		$this->listener->handle($event);
+
+		$this->assertTrue(condition: $event->isHandled());
+		$this->assertSame(expected: 'src-own', actual: $event->getSourceId());
+		$this->assertSame(expected: 'https://hooks.example.org/api/callback?tenant=7', actual: $payload['location']);
+		$this->assertSame(expected: 'apikey', actual: $payload['auth']);
+		$this->assertSame(expected: 'Authorization', actual: $payload['authorizationHeader']);
+		$this->assertSame(expected: 'Bearer s3cret', actual: $payload['apikey']);
+		$this->assertSame(expected: ['app' => 'dossiq', 'discriminator' => 'abonnement-ab12'], actual: $payload['configuration']['requestedBy']);
+		$this->assertSame(expected: hash('sha256', 'Bearer s3cret'), actual: $payload['configuration']['requestedAuthorizationSha256']);
+		$this->assertStringNotContainsString(needle: 's3cret', haystack: $payload['description']);
+	}//end testCreatesASourceOfItsOwnWithItsPathAndAuthorization()
+
+	/**
+	 * A Source of its own whose record changed its callback or Authorization is updated, not duplicated.
+	 *
+	 * @return void
+	 */
+	public function testASourceOfItsOwnFollowsItsRecord(): void {
+		$this->store->method('findSourceBySlug')->willReturn(
+			$this->entity(uuid: 'src-own', data: [
+				'location' => 'https://hooks.example.org/old',
+				'configuration' => ['requestedBy' => ['app' => 'dossiq', 'discriminator' => 'abonnement-ab12'], 'requestedAuthorizationSha256' => ''],
+			])
+		);
+		$this->store->expects($this->never())->method('createSource');
+		$changes = null;
+		$this->store->expects($this->once())->method('updateSource')->willReturnCallback(
+			function (string $uuid, array $data) use (&$changes): void {
+				$this->assertSame(expected: 'src-own', actual: $uuid);
+				$changes = $data;
+			}
+		);
+
+		$event = $this->ownRequest(url: 'https://hooks.example.org/new', authorization: 'Token abc');
+		$this->listener->handle($event);
+
+		$this->assertTrue(condition: $event->isHandled());
+		$this->assertFalse(condition: $event->wasCreated());
+		$this->assertSame(expected: 'https://hooks.example.org/new', actual: $changes['location']);
+		$this->assertSame(expected: 'Token abc', actual: $changes['apikey']);
+	}//end testASourceOfItsOwnFollowsItsRecord()
+
+	/**
+	 * An unchanged Source of its own is returned without a write.
+	 *
+	 * @return void
+	 */
+	public function testAnUnchangedSourceOfItsOwnIsNotWritten(): void {
+		$this->store->method('findSourceBySlug')->willReturn(
+			$this->entity(uuid: 'src-own', data: [
+				'location' => 'https://hooks.example.org/cb',
+				'configuration' => ['requestedBy' => ['app' => 'dossiq'], 'requestedAuthorizationSha256' => hash('sha256', 'Token abc')],
+			])
+		);
+		$this->store->expects($this->never())->method('updateSource');
+
+		$event = $this->ownRequest(url: 'https://hooks.example.org/cb', authorization: 'Token abc');
+		$this->listener->handle($event);
+
+		$this->assertSame(expected: 'src-own', actual: $event->getSourceId());
+	}//end testAnUnchangedSourceOfItsOwnIsNotWritten()
+
+	/**
+	 * A slug held by a Source another app (or an administrator) owns is never taken over.
+	 *
+	 * @return void
+	 */
+	public function testRefusesASourceOfItsOwnThatBelongsToAnotherApp(): void {
+		$this->store->method('findSourceBySlug')->willReturn(
+			$this->entity(uuid: 'src-x', data: ['location' => 'https://hooks.example.org/cb', 'configuration' => ['requestedBy' => ['app' => 'pipelinq']]])
+		);
+		$this->store->expects($this->never())->method('updateSource');
+
+		$event = $this->ownRequest(url: 'https://hooks.example.org/cb', authorization: '');
+		$this->listener->handle($event);
+
+		$this->assertFalse(condition: $event->isHandled());
+		$this->assertStringContainsString(needle: 'does not belong to dossiq', haystack: (string)$event->getRefusal());
+	}//end testRefusesASourceOfItsOwnThatBelongsToAnotherApp()
+
+	/**
+	 * A discriminator that is not letters, digits and dashes is refused; a fragment is refused on a Source of its own.
+	 *
+	 * @return void
+	 */
+	public function testRefusesABadDiscriminatorAndAFragment(): void {
+		$this->store->expects($this->never())->method('createSource');
+
+		$bad = (new SourceRequestedEvent(sourceApp: 'dossiq', baseUrl: 'https://hooks.example.org', purpose: 'p'))->forRecord(discriminator: '../x');
+		$this->listener->handle($bad);
+		$this->assertFalse(condition: $bad->isHandled());
+		$this->assertStringContainsString(needle: 'discriminator', haystack: (string)$bad->getRefusal());
+
+		$fragment = $this->ownRequest(url: 'https://hooks.example.org/cb#x', authorization: '');
+		$this->listener->handle($fragment);
+		$this->assertFalse(condition: $fragment->isHandled());
+		$this->assertStringContainsString(needle: 'fragment', haystack: (string)$fragment->getRefusal());
+	}//end testRefusesABadDiscriminatorAndAFragment()
+
+	/**
+	 * Build a request for a Source of its own.
+	 *
+	 * @param string $url           The callback URL.
+	 * @param string $authorization The Authorization value.
+	 *
+	 * @return SourceRequestedEvent
+	 */
+	private function ownRequest(string $url, string $authorization): SourceRequestedEvent {
+		return (new SourceRequestedEvent(
+			sourceApp: 'dossiq',
+			baseUrl: $url,
+			purpose: 'a ZGW abonnement callback',
+		))->forRecord(discriminator: 'abonnement-ab12', authorization: $authorization);
+	}//end ownRequest()
+
+	/**
 	 * Build a request.
 	 *
 	 * @param string   $url     The base URL.
@@ -250,14 +382,15 @@ class SourceRequestedListenerTest extends TestCase {
 	/**
 	 * A stored Source.
 	 *
-	 * @param string $uuid Its uuid.
+	 * @param string               $uuid Its uuid.
+	 * @param array<string, mixed> $data Its data.
 	 *
 	 * @return ObjectEntity
 	 */
-	private function entity(string $uuid): ObjectEntity {
+	private function entity(string $uuid, array $data = ['name' => 'hooks.example.org']): ObjectEntity {
 		$entity = new ObjectEntity();
 		$entity->setUuid($uuid);
-		$entity->setObject(['name' => 'hooks.example.org']);
+		$entity->setObject($data);
 
 		return $entity;
 	}//end entity()

@@ -153,9 +153,8 @@ test.describe.serial('data residency', () => {
 			.first()
 			.click()
 		await dialog
-			.getByTestId('source-residency-evidence')
-			.locator('input, textarea')
-			.first()
+			// By its label: the text field puts its test id on the input itself.
+			.getByRole('textbox', { name: 'Evidence' })
 			.fill('verwerkersovereenkomst 2026-03, art. 4')
 		await dialog.getByTestId('source-residency-save').click()
 		await expect(dialog).toBeHidden()
@@ -202,11 +201,13 @@ test.describe.serial('data residency', () => {
 
 		await openFromMenu(page)
 		await expect(page.getByTestId('egress-verdict')).toContainText('Not proven')
-		await page.getByTestId('egress-eu-only').click()
+		// The label: the switch puts its test id on its visually hidden input,
+		// which a click waits on forever.
+		await page.getByText('EU only mode', { exact: true }).click()
 
 		await expect(page.getByTestId('egress-error')).toContainText(gap)
 		await expect(
-			page.getByTestId('egress-eu-only').locator('input'),
+			page.getByRole('switch', { name: 'EU only mode' }),
 		).not.toBeChecked()
 		const mode = await page.request.get(`${API_BASE}/egress/destinations`, {
 			headers: HEADERS,

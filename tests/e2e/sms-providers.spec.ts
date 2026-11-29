@@ -35,6 +35,10 @@ import { absoluteUrl } from './support/baseUrl.ts'
 import { appDialog } from './support/dialogs.ts'
 import { withRequestToken } from './support/requestToken.ts'
 
+// Nextcloud refuses a cookie-session API call without a request token (412,
+// "CSRF check failed"); the OCS header is how an API client says it is one.
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const APP_API = '/index.php/apps/integriq/api'
 const RUN = `e2e-smsp-${Date.now()}`
@@ -233,7 +237,11 @@ test.describe('SMS providers', () => {
 			/^MessageBird$/,
 			/^Twilio$/,
 		]) {
-			await expect(page.getByRole('option', { name }).first()).toBeVisible()
+			// By text, not by accessible name: the picker ellipsises a long label
+			// in the middle, so "MessageBird" is named "Messag eBird".
+			await expect(
+				page.getByRole('option').filter({ hasText: name }).first(),
+			).toBeVisible()
 		}
 
 		// Picking CM.com shows the settings CM.com's binding declares.

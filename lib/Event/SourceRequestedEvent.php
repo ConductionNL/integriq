@@ -17,7 +17,18 @@
  * WHAT IS CREATED CARRIES NO CREDENTIALS. A created Source is enabled, has the
  * base URL as its location and, when asked, a request timeout. Anything that
  * needs a secret must be configured by an administrator through the credential
- * broker. The consumer MUST guard the dispatch with class_exists() and treat
+ * broker. The one exception is a Source asked for with a discriminator (below).
+ *
+ * A SOURCE OF ITS OWN. A request that names a discriminator asks for a Source
+ * that belongs to one record of the requesting app (dossiq: one ZGW
+ * abonnement): its slug is the base slug plus the discriminator, its location
+ * may carry the record's path and query, and the Authorization value the
+ * request carries is stored write-only on that Source (never in a payload or
+ * a stored event). Such a Source follows its record: a later request with a
+ * changed location or Authorization updates it. Its configuration names the
+ * requesting app, so a delivery that targets it is accepted from that app only.
+ *
+ * The consumer MUST guard the dispatch with class_exists() and treat
  * an unhandled event as a refusal, never as a Source.
  *
  * @category Event
@@ -42,6 +53,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Event;
 
 use OCP\EventDispatcher\Event;
+use SensitiveParameter;
 
 /**
  * Typed cross-app command: "find or create the Source for this base URL".
@@ -54,6 +66,13 @@ use OCP\EventDispatcher\Event;
  * @spec openspec/specs/source-requested-event/spec.md
  */
 class SourceRequestedEvent extends Event {
+	/**
+	 * Where a Source of its own names the app and record it belongs to, under `configuration`.
+	 *
+	 * @var string
+	 */
+	public const OWNER_KEY = 'requestedBy';
+
 	/**
 	 * Whether an Integriq listener handled the request.
 	 *
@@ -83,6 +102,20 @@ class SourceRequestedEvent extends Event {
 	private bool $created = false;
 
 	/**
+	 * The record a Source of its own is for, or null for the shared Source of the base URL.
+	 *
+	 * @var string|null
+	 */
+	private ?string $discriminator = null;
+
+	/**
+	 * The Authorization header value a Source of its own sends.
+	 *
+	 * @var string|null
+	 */
+	private ?string $authorization = null;
+
+	/**
 	 * Why the request was refused, when it was.
 	 *
 	 * @var string|null
@@ -99,6 +132,8 @@ class SourceRequestedEvent extends Event {
 	 * @param string|null $userId         The acting Nextcloud user, or null for a system request.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md
 	 */
 	public function __construct(
 		private readonly string $sourceApp,
@@ -164,6 +199,45 @@ class SourceRequestedEvent extends Event {
 	public function getUserId(): ?string {
 		return $this->userId;
 	}//end getUserId()
+
+	/**
+	 * Ask for a Source of its own for one record of the requesting app, instead of the shared one.
+	 *
+	 * @param string $discriminator Names the record (letters, digits and dashes, at most 64).
+	 * @param string $authorization The Authorization header value the Source sends, or '' for none.
+	 *
+	 * @return static The request.
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md
+	 */
+	public function forRecord(string $discriminator, #[SensitiveParameter] string $authorization = ''): static {
+		$this->discriminator = $discriminator;
+		$this->authorization = $authorization;
+
+		return $this;
+	}//end forRecord()
+
+	/**
+	 * The record a Source of its own is for.
+	 *
+	 * @return string|null The discriminator, or null for the shared Source of the base URL.
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md
+	 */
+	public function getDiscriminator(): ?string {
+		return $this->discriminator;
+	}//end getDiscriminator()
+
+	/**
+	 * The Authorization header value a Source of its own sends.
+	 *
+	 * @return string|null The value, or null for none.
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md
+	 */
+	public function getAuthorization(): ?string {
+		return $this->authorization;
+	}//end getAuthorization()
 
 	/**
 	 * Record the Source that answers the request, and mark it handled.

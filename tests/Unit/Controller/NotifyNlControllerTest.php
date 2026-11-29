@@ -234,6 +234,31 @@ class NotifyNlControllerTest extends TestCase {
 	}//end testSendMapsProviderExceptionToBadGateway()
 
 	/**
+	 * A send the service stored as failed (here an unknown provider value) answers the 502
+	 * envelope naming the reason, with the stored record, never a 200.
+	 *
+	 * @return void
+	 */
+	public function testSendAnswersBadGatewayForAMessageStoredAsFailed(): void {
+		$this->request->method('getParams')->willReturn(['to' => '+31612345678', 'body' => 'hello']);
+		$reason  = 'Unknown SMS provider "twillio"; the SMS source must name one of: log, twilio.';
+		$message = new ObjectEntity();
+		$message->setObject(['status' => 'failed', 'provider' => 'twillio', 'detail' => $reason]);
+		$message->setUuid('sms-uuid-2');
+		$this->dispatchService->method('sendMessage')->willReturn($message);
+
+		$response = $this->controller->send();
+
+		$this->assertSame(expected: Http::STATUS_BAD_GATEWAY, actual: $response->getStatus());
+		$data = $response->getData();
+		$this->assertSame(expected: 'sms_send_failed', actual: $data['error']);
+		$this->assertSame(expected: $reason, actual: $data['message']);
+		$this->assertSame(expected: 'sms-uuid-2', actual: $data['smsMessage']['id']);
+		$this->assertSame(expected: 'failed', actual: $data['smsMessage']['status']);
+
+	}//end testSendAnswersBadGatewayForAMessageStoredAsFailed()
+
+	/**
 	 * Every refusal code answers 409 with that code and the refusal's own
 	 * message, and no other code does.
 	 *
