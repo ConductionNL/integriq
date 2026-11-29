@@ -14,8 +14,8 @@
  * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-a-caller-picks-the-sms-source-and-the-form-picks-the-provider-req-smsp-003
  */
 import { flushPromises, mount } from '@vue/test-utils'
-import { reactive } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { reactive } from 'vue'
 import SourceFormFields from '@/modals/v2/SourceFormFields.vue'
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
