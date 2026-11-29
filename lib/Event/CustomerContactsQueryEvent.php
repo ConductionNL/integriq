@@ -25,7 +25,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
+ * @spec openspec/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ namespace OCA\Integriq\Event;
 /**
  * Asks every app that holds contact moments for one page of klantcontacten.
  *
- * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
+ * @spec openspec/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
  */
 class CustomerContactsQueryEvent extends \OCP\EventDispatcher\Event {
 
@@ -54,7 +54,7 @@ class CustomerContactsQueryEvent extends \OCP\EventDispatcher\Event {
 	 * @param integer     $pageSize The page size.
 	 * @param string|null $uuid     One klantcontact asked for by uuid, or null for a list.
 	 *
-	 * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
+	 * @spec openspec/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
 	 */
 	public function __construct(
 		public readonly string $userId,
@@ -74,7 +74,7 @@ class CustomerContactsQueryEvent extends \OCP\EventDispatcher\Event {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
+	 * @spec openspec/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
 	 */
 	public function answer(string $appId, array $results, int $count): void {
 		$this->answers[$appId] = ['results' => array_values($results), 'count' => max(0, $count)];
@@ -86,7 +86,7 @@ class CustomerContactsQueryEvent extends \OCP\EventDispatcher\Event {
 	 *
 	 * @return array<string, array{results: array<int, array<string, mixed>>, count: int}> The answers.
 	 *
-	 * @spec openspec/changes/klantcontacten-served/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
+	 * @spec openspec/specs/vng-klantinteracties-adapter/spec.md#requirement-klantcontacten-are-served-from-the-apps-that-hold-contact-moments-req-005
 	 */
 	public function getAnswers(): array {
 		return $this->answers;
