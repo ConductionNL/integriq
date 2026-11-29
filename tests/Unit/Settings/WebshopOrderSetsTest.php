@@ -409,7 +409,7 @@ final class WebshopOrderSetsTest extends TestCase {
 			$this->assertSame($shop . '-to-webshop-order', $sync['sourceTargetMapping'], $shop);
 			// The synchronization schema has no on/off flag (OpenRegister would drop one
 			// silently); the set stays dormant because its source ships disabled.
-			$this->assertArrayNotHasKey('isEnabled', $sync, $shop);
+			$this->assertArrayNotHasKey(key: 'isEnabled', array: $sync, message: $shop);
 
 			foreach ($this->orders(shop: $shop, file: self::MAPPED[$shop]) as $order) {
 				$this->assertNotNull((new Dot($order))->get($sync['sourceConfig']['cursorField']), $shop . ' orders carry no cursor value.');
