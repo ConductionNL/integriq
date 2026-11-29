@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md
  * (REQ-SFTP-001, a partner's SFTP or FTPS server is a source; the scenario
  * "an administrator pins a partner's server").
  *

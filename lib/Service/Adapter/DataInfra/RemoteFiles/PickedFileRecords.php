@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use JsonException;
  *
  * A file that cannot be read whole throws, so the pickup leaves it on the server.
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
  */
 final class PickedFileRecords {
 
@@ -70,7 +70,7 @@ final class PickedFileRecords {
 	 *
 	 * @throws RemoteFileException When the format is neither configured nor known from the extension.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	public function formatOf(string $name, array $config): string {
 		$configured = strtolower(trim((string)($config['fileFormat'] ?? '')));
@@ -101,7 +101,7 @@ final class PickedFileRecords {
 	 *
 	 * @throws RemoteFileException When the file is too large or cannot be read.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	public function read(string $name, string $content, array $config): array {
 		if (strlen($content) > self::MAX_BYTES) {

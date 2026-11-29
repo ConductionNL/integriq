@@ -2902,7 +2902,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws Exception When the pickup cannot run.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	private function runFilePickup(ExternSyncRun $run): void {
 		$pickup         = $this->filePickupFor(run: $run);
@@ -2937,7 +2937,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws RemoteFileException When the synchronization or its configuration cannot be run.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	private function filePickupSummary(FilePickupSynchronization $pickup, ExternSyncRun $run, array $source): array {
 		if ($run->isTest === true) {
@@ -2964,7 +2964,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws Exception When the pickup cannot run.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	private function runFilePickupIntoMapping(ExternSyncRun $run): bool {
 		$pickup         = $this->filePickupFor(run: $run);
@@ -3470,7 +3470,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	private function processExternObject(ExternSyncRun $run, mixed $object, ?array $contractIndex, int $processed): void {
 		$this->tickRunProgress(run: $run, processed: $processed);

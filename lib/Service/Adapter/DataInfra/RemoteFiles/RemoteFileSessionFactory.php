@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use SensitiveParameter;
  * instance provides it, an SFTP source is reported unavailable rather than
  * failing at the first run.
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
  */
 class RemoteFileSessionFactory {
 
@@ -76,7 +76,7 @@ class RemoteFileSessionFactory {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function isAvailable(string $protocol): bool {
 		if ($protocol === 'sftp') {
@@ -96,7 +96,7 @@ class RemoteFileSessionFactory {
 	 *
 	 * @throws RemoteFileException When the protocol is unavailable, the host key differs or the login fails.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function open(RemoteServer $server, #[SensitiveParameter] string $secret): RemoteFileSession {
 		if ($this->isAvailable(protocol: $server->protocol) === false) {
@@ -127,7 +127,7 @@ class RemoteFileSessionFactory {
 	 *
 	 * @throws RemoteFileException When the server is not SFTP, SFTP is unavailable, or no key is presented.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function presentedFingerprint(RemoteServer $server): string {
 		if ($server->protocol !== 'sftp') {
@@ -154,7 +154,7 @@ class RemoteFileSessionFactory {
 	 *
 	 * @throws RemoteFileException When no key is presented.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function fingerprintOfConnection(object $sftp, RemoteServer $server): string {
 		try {
@@ -206,7 +206,7 @@ class RemoteFileSessionFactory {
 	 *
 	 * @throws RemoteFileException When the host key differs from the pin, or the login fails.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function loggedIn(object $sftp, RemoteServer $server, #[SensitiveParameter] string $secret): SftpSession {
 		(new HostKeyPin())->assertMatches(

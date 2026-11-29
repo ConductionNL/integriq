@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Adapter\DocumentCms;
 
 use InvalidArgumentException;
+use OCA\Integriq\Service\Helper\QuietCall;
 use OCA\Integriq\Service\Zgw\ZgwSetCatalogue;
 
 /**
@@ -90,7 +91,7 @@ class SharePointPublicationSet implements SharePointPublicationSetInterface {
 	 */
 	public function template(): array {
 		$path = ($this->path ?? dirname(__DIR__, 3) . '/Settings/configurations/' . self::SLUG . '.json');
-		$raw  = @file_get_contents($path);
+		$raw  = (new QuietCall())->run(static fn () => file_get_contents($path));
 		if ($raw === false) {
 			throw new InvalidArgumentException(sprintf('The set file "%s" cannot be read.', $path));
 		}

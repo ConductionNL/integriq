@@ -133,12 +133,15 @@ class CloudEventHttpBinding implements CloudEventHttpBindingInterface {
 	 */
 	public function decode(string $body, callable $headerOf): array {
 		$contentType = trim((string)$headerOf('Content-Type'));
-		if (str_starts_with(strtolower($contentType), self::CLOUDEVENTS_JSON) === true) {
+		$structured = str_starts_with(strtolower($contentType), self::CLOUDEVENTS_JSON);
+		if ($structured === true) {
 			$cloudEvent = json_decode($body, true);
 			if (is_array($cloudEvent) === false || array_is_list($cloudEvent) === true) {
 				throw new CloudEventRefusedException(message: 'The body is not a CloudEvent in JSON.');
 			}
-		} else {
+		}
+
+		if ($structured === false) {
 			$cloudEvent = $this->fromHeaders(body: $body, contentType: $contentType, headerOf: $headerOf);
 		}
 

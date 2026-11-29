@@ -294,11 +294,14 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 			'client_id' => $this->registration->text(key: 'clientId'),
 		];
 		$headers = ['Accept' => 'application/json'];
-		if ($this->registration->text(key: 'clientAuth') === self::AUTH_CLIENT_SECRET_BASIC) {
+		$secretBasic = ($this->registration->text(key: 'clientAuth') === self::AUTH_CLIENT_SECRET_BASIC);
+		if ($secretBasic === true) {
 			$headers['Authorization'] = 'Basic '.base64_encode(
 				rawurlencode($this->registration->text(key: 'clientId')).':'.rawurlencode($this->credential(role: 'clientSecret'))
 			);
-		} else {
+		}
+
+		if ($secretBasic === false) {
 			$form['client_assertion_type'] = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
 			$form['client_assertion'] = $this->clientAssertion(audience: $tokenEndpoint);
 		}

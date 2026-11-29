@@ -28,6 +28,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Mail;
 
+use OCA\Integriq\Service\Helper\QuietCall;
+
 /**
  * Reads streams and storages out of a compound file.
  *
@@ -453,7 +455,7 @@ final class CompoundFileReader {
 			return '';
 		}
 
-		$converted = @iconv('UTF-16LE', 'UTF-8//IGNORE', substr($raw, $base, ($nameLength - 2)));
+		$converted = (new QuietCall())->run(static fn () => iconv('UTF-16LE', 'UTF-8//IGNORE', substr($raw, $base, ($nameLength - 2))));
 		if ($converted === false) {
 			return '';
 		}

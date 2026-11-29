@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\DSOSignatureVerifierService;
 use OCA\Integriq\Service\WebhookSignatureService;
+use OCA\Integriq\Tests\Unit\Support\ExpiredCertificate;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -104,10 +105,14 @@ class DSOSignatureVerifierServiceCoverageTest extends TestCase {
 		self::$signingCertPem = $validPem;
 
 		// A negative validity period yields a certificate whose notAfter lies one day in the past.
-		$expiredCert = openssl_csr_sign(openssl_csr_new(['commonName' => 'expired.test'], $leafKey), $rootCert, $rootKey, -1);
-		$expiredPem = '';
-		openssl_x509_export($expiredCert, $expiredPem);
-		self::$expiredCertPem = $expiredPem;
+		$rootKeyPem = '';
+		openssl_pkey_export($rootKey, $rootKeyPem);
+		self::$expiredCertPem = ExpiredCertificate::pem(
+			commonName: 'expired.test',
+			subjectKeyPem: $leafKeyPem,
+			issuerKeyPem: $rootKeyPem,
+			issuerCertPem: $rootCaPem
+		);
 
 	}//end setUpBeforeClass()
 
@@ -221,7 +226,7 @@ class DSOSignatureVerifierServiceCoverageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/tasks.md
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md
 	 */
 	public function testAnUnreadableCertificateRaisesNoPhpWarning(): void {
 		$warnings = [];

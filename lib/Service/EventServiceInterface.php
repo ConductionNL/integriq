@@ -92,7 +92,7 @@ interface EventServiceInterface extends CloudEventEmitterInterface {
 	 *
 	 * @return array<int, string> Schema ids as strings; empty when unresolvable.
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md
 	 */
 	public function getSelfSchemaIds(): array;
 
@@ -123,8 +123,8 @@ interface EventServiceInterface extends CloudEventEmitterInterface {
 	 *
 	 * @return integer The number of `event_message` objects created.
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
 	 */
 	public function processQueuedEvents(array $eventIds): int;
 
@@ -320,7 +320,7 @@ interface EventServiceInterface extends CloudEventEmitterInterface {
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 */
 	public function handleObjectCreated(ObjectEntity $object): array;
 
@@ -336,7 +336,7 @@ interface EventServiceInterface extends CloudEventEmitterInterface {
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 */
 	public function handleObjectUpdated(ObjectEntity $oldObject, ObjectEntity $newObject): array;
 
@@ -351,7 +351,7 @@ interface EventServiceInterface extends CloudEventEmitterInterface {
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 */
 	public function handleObjectDeleted(ObjectEntity $object): array;
 }
