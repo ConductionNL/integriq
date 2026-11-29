@@ -3565,7 +3565,10 @@
         "The publication category, as the national standard names it.": "De publicatiecategorie, zoals de landelijke standaard die noemt.",
         "The reference of the governance body, as the asking app knows it.": "De verwijzing naar het bestuursorgaan, zoals de vragende app die kent.",
         "The schema slug of the object type, such as decision. Leave it empty to match on the discriminator alone.": "De schema-slug van het objecttype, zoals decision. Laat je dit leeg, dan wordt alleen op het onderscheidende veld gezocht.",
-        "The value the discriminator field has for this type.": "De waarde die het onderscheidende veld heeft voor dit type."
+        "The value the discriminator field has for this type.": "De waarde die het onderscheidende veld heeft voor dit type.",
+        "Government services": "Overheidsdiensten",
+        "Observability": "Monitoring",
+        "Retention": "Bewaartermijnen"
     },
     "plurals": {}
 }

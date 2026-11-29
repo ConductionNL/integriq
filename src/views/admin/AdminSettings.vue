@@ -36,7 +36,6 @@
 
 <script>
 import { CnAdminSettingsShell, CnSettingsSection } from '@conduction/nextcloud-vue'
-import { adminSettingsTabs } from './adminSettingsTabs.js'
 import ActionAuthMatrix from './ActionAuthMatrix.vue'
 import BerichtenboxSettings from './BerichtenboxSettings.vue'
 import ConnectionAlertSettings from './ConnectionAlertSettings.vue'
@@ -54,6 +53,7 @@ import PersonalDataFieldsSettings from './PersonalDataFieldsSettings.vue'
 import RetentionSettings from './RetentionSettings.vue'
 import WebhookConnectionsSettings from './WebhookConnectionsSettings.vue'
 import WooStarterSetSettings from './WooStarterSetSettings.vue'
+import { adminSettingsTabs } from './adminSettingsTabs.js'
 
 /**
  * Root admin settings panel for Integriq.

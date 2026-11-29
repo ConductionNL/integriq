@@ -5025,7 +5025,11 @@
         "The publication category, as the national standard names it.": "The publication category, as the national standard names it.",
         "The reference of the governance body, as the asking app knows it.": "The reference of the governance body, as the asking app knows it.",
         "The schema slug of the object type, such as decision. Leave it empty to match on the discriminator alone.": "The schema slug of the object type, such as decision. Leave it empty to match on the discriminator alone.",
-        "The value the discriminator field has for this type.": "The value the discriminator field has for this type."
+        "The value the discriminator field has for this type.": "The value the discriminator field has for this type.",
+        "Connections": "Connections",
+        "Government services": "Government services",
+        "Observability": "Observability",
+        "Retention": "Retention"
     },
     "plurals": {}
 }
