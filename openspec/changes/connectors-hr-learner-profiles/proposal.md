@@ -34,7 +34,7 @@ learniq assigns mandatory training from a person's department, roles, manager an
 
 ## Impact
 
-- New: one register fragment, its test and fixtures. No PHP in `lib/`.
+- New: one register fragment, its test and fixtures; one catalogue category entry in `CatalogRegistryService`.
 - An administrator adds `learniq/learner-profile` to the mapping lookup allowlist before enabling a synchronization.
 
 ## Cross-project dependencies

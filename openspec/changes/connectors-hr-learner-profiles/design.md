@@ -23,3 +23,7 @@ Each mapping looks up the existing `learniq/learner-profile` with `ncUserId` equ
 ## D4. The AFAS GetConnector
 
 The template expects a GetConnector `Learniq_Medewerkers` with `Medewerker` (employee number), `Gebruiker` (the person's Nextcloud user id, usually the sign-in name), `Afdeling` (the department path), `Functie` (job title), `Leidinggevende` (the manager's Nextcloud user id) and `Gewijzigd` (last change). The token is held by the credential broker as `afas-profit-hr-token`.
+
+## D5. Catalogue
+
+`afas-profit-hr` in `Education data`, beside `humaniq-learning-people` (connectors-hr-data-exchange D4).
