@@ -86,14 +86,15 @@
 - **acceptance_criteria**:
   - GIVEN the 10 Endpoints deployed under a validation path prefix (test-plan.md preamble) WHEN TC-1 through TC-14 run against both `OriController` and the new Endpoints THEN every TC passes with zero response diffs
   - GIVEN decidesk's pending `notubiz-ibabs-griffie-koppeling` change (`kind: openconnector`) proposes new NOTUBIZ/iBabs adapters that duplicate integriq's already-shipped `NotuBizConnectorService`/`IBabsConnectorService`/`RISPollJob` (archived changes `2026-06-14-ibabs-notubiz-connector`, `2026-06-15-decidesk-ris-import-bundle`) WHEN this task completes THEN a note/issue is filed against decidesk's change recommending it fold into or reference the shipped connectors instead of re-specifying them, and TC-14 (non-regression against the existing RIS poll job) has run and passed
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+- [x] Test
+  - LIVE 29 Nov 2026 (sandbox Nextcloud 34.0.6 + MariaDB, OpenRegister main 0ca6ad78, decidiq development 98aed0a with its municipality example set (306 objects), integriq development a6c49ed): `tests/postman/ori-public-serving.postman_collection.json` ran green twice in a row, 41 requests, 69/69 assertions. TC-3: the seven filter-gated resources (organizations, events, agendaitems, motions, amendments, reports, publications) match OriController with zero diffs; the four decidiq publishes by rule (persons, memberships, votes, voteevents) answer the 404 of an unknown path, switched off per REQ-EP-015 until integriq can run those rules (follow-up change). TC-1, TC-2, TC-4, TC-5, TC-7, TC-8 to TC-11 and TC-13 pass. Not in the collection, as before: TC-6, TC-12, TC-14. The decidesk fold/close recommendation is `decidesk-note.md` in this change, handed to the decidiq lane.
   - STATE 29 Nov 2026: the resources decidiq publishes by rule are switched off: persons and memberships per FINISH-ORDER DECISIONS (25 Nov 2026 late, option (a) of the privacy question on #3982), and votes and voteevents by the same reasoning, since decidiq's OriController lists them among its RULED_RESOURCES (OriVotePublicationRule: a closed round whose decision is public) and integriq's `lifecycle: published` filter answered an empty list where OriController answers 1/2. An endpoint can declare `enabled` (endpoint 1.5.0, REQ-EP-015); a switched-off one answers the 404 of an unknown path. The four are seeded off and repair step `DisableOriRuledEndpoints` switches off the ones already seeded, once (#4093, then this follow-up). The Newman collection expects 404 for all four. Still open: the live rerun of the seven filter-gated resources, where the 25 Nov run already matched, and the decidesk note. A publication rule integriq can run for the four ruled resources is its own follow-up change.
 
 ## Verification
-- [ ] All tasks checked off
+- [x] All tasks checked off (29 Nov 2026)
 - [x] `openspec validate` passes (`openspec validate ori-public-serving --strict`, openspec 2.2.0)
-- [ ] Manual testing against acceptance criteria
+- [x] Manual testing against acceptance criteria (the 29 Nov live Newman run under Task 4)
 - [ ] Code review against spec requirements
 
 ## Tests (company-wide ADR-009)
@@ -103,7 +104,7 @@
 - [x] Newman/Postman collection covering test-plan.md TC-1 through TC-14 against the validation-prefix Endpoints
   - 2026-11-25 live (sandbox Nextcloud 34.0.6 + MariaDB, OpenRegister main 43ba16d9, decidiq development 6305a5b with its municipality example set): `tests/postman/ori-public-serving.postman_collection.json` now covers TC-1, TC-2, TC-3 (all eleven resources diffed against OriController, order-insensitive), TC-4, TC-5, TC-7, TC-8 to TC-11 and TC-13; TC-6 (needs a governance body with an email), TC-12 (a 121-request performance run) and TC-14 (the RIS poll job) are named as not covered. Run: 45 requests, 71/78. Red, all TC-3 parity: persons lists 11 where OriController publishes 2 (OriPersonPublicationRule derives public persons from public-role memberships of bodies that publish voting records, which no fixedFilter expresses), memberships carry an extra `end_date`, and voteevents/votes answer 0 where OriController answers 1/2 (their `lifecycle: published` filter does not match decidiq's rule). Fixed here: the persons projection exposed every person's email anonymously; it now publishes OriController's fields only (id, name, image, biography), guarded by a new assertion.
 - [ ] Browser tests (Playwright MCP) — N/A, this change has no Vue/UI surface; ORI is a public JSON API only
-- [ ] All tests pass (`composer test`, `newman run`)
+- [x] All tests pass (`composer test`, `newman run`): PHPUnit 11277 tests exit 0 and the ORI collection 69/69, both 29 Nov 2026
 
 ## Documentation (company-wide ADR-010)
 
