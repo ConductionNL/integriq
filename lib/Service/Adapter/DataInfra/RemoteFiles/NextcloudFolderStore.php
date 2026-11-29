@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ use OCP\Files\IRootFolder;
  * written under the next free name (`report (2).csv`), never over the existing
  * one: a partner re-sending a file must not erase what was picked up before.
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
  */
 class NextcloudFolderStore implements PickedFileStore {
 
@@ -58,7 +58,7 @@ class NextcloudFolderStore implements PickedFileStore {
 	 *
 	 * @return string Where the file was written.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	public function store(string $folder, string $name, $stream): string {
 		$target = $this->rootFolder->getUserFolder($this->userId);

@@ -331,7 +331,7 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 	 *
 	 * @return bool True for an int or a string.
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/tasks.md
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md
 	 * @spec openspec/specs/configuration-export-import/spec.md
 	 */
 	private static function isLookupKey(mixed $value): bool {

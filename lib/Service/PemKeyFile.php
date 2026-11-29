@@ -31,6 +31,7 @@ namespace OCA\Integriq\Service;
 
 use Jose\Component\Core\JWK;
 use Jose\Component\KeyManagement\JWKFactory;
+use OCA\Integriq\Service\Helper\QuietCall;
 
 /**
  * Reads a PEM key through a private temp file.
@@ -54,15 +55,16 @@ final class PemKeyFile {
 			return null;
 		}
 
-		@chmod($filename, 0600);
+		$quiet = new QuietCall();
+		$quiet->run(static fn () => chmod($filename, 0600));
 		file_put_contents($filename, $request->pem);
-		@chmod($filename, 0600);
+		$quiet->run(static fn () => chmod($filename, 0600));
 
 		try {
 			return JWKFactory::createFromKeyFile($filename, null, self::parameters(request: $request));
 		} finally {
 			if (file_exists($filename) === true) {
-				@unlink($filename);
+				$quiet->run(static fn () => unlink($filename));
 			}
 		}
 	}//end jwk()

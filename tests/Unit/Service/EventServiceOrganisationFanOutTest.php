@@ -214,7 +214,7 @@ class EventServiceOrganisationFanOutTest extends TestCase {
 	 * from, so the marker is the only thing that stops CloudEventListener
 	 * turning it into two more CloudEvents (walked live on Nextcloud 34).
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/tasks.md
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md
 	 *
 	 * @return void
 	 */

@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
  */
 
 declare(strict_types=1);
@@ -27,7 +27,7 @@ namespace OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles;
  * as given rather than typed, because phpseclib is not a dependency of every
  * install: {@see RemoteFileSessionFactory} only builds one when the class exists.
  *
- * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+ * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
  */
 final class SftpSession implements RemoteFileSession {
 
@@ -56,7 +56,7 @@ final class SftpSession implements RemoteFileSession {
 	 *
 	 * @return list<array{name: string, size: int|null, modifiedAt: int|null, isDirectory: bool}>
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function listDirectory(string $directory): array {
 		$raw = $this->sftp->rawlist($directory);
@@ -101,7 +101,7 @@ final class SftpSession implements RemoteFileSession {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function fetch(string $path, $target): void {
 		if ($this->sftp->get($path, $target) === false) {
@@ -117,7 +117,7 @@ final class SftpSession implements RemoteFileSession {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function deliver(string $path, $source): void {
 		if ($this->sftp->put($path, $source) !== true) {
@@ -133,7 +133,7 @@ final class SftpSession implements RemoteFileSession {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function move(string $from, string $to): void {
 		if ($this->sftp->rename($from, $to) !== true) {
@@ -148,7 +148,7 @@ final class SftpSession implements RemoteFileSession {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function delete(string $path): void {
 		if ($this->sftp->delete($path, false) !== true) {
@@ -161,7 +161,7 @@ final class SftpSession implements RemoteFileSession {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
 	public function close(): void {
 		$this->sftp->disconnect();

@@ -26,7 +26,7 @@ use OCP\IRequest;
  * creates a dynamic property, which PHP 8.2+ deprecates. Mock this class
  * instead: the property is declared, so a test can set it.
  *
- * @spec openspec/changes/stop-cloudevent-recursion/tasks.md
+ * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md
  */
 abstract class RequestWithServer implements IRequest {
 
