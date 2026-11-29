@@ -42,9 +42,9 @@ webpackConfig.entry = {
 	},
 	// ADR-023 admin settings entry — renders the action-authorization matrix
 	// via templates/settings/admin.php (NC admin panel).
-	settings: {
+	adminSettings: {
 		import: path.join(__dirname, 'src', 'settings.js'),
-		filename: appId + '-settings.js',
+		filename: appId + '-adminSettings.js',
 	},
 	// NC-core Dashboard API widget entries (jobQueueWidget / recentCallsWidget
 	// / sourceSyncWidget) removed alongside lib/Dashboard/*Widget.php: the

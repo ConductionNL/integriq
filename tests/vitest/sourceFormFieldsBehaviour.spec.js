@@ -15,6 +15,7 @@
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { reactive } from 'vue'
 import SourceFormFields from '@/modals/v2/SourceFormFields.vue'
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
@@ -102,6 +103,84 @@ describe('SourceFormFields behaviour', () => {
 			label: 'SOAP',
 		})
 		expect(mountFields({}).wrapper.vm.selectedTypeOption).toBeNull()
+	})
+
+	it('a type picked in place loads the digital post bindings and the SMS providers', async () => {
+		get.mockResolvedValue({ data: { providers: [{ providerId: 'log' }] } })
+		const formData = reactive({})
+		const wrapper = mount(SourceFormFields, {
+			props: {
+				fields: FIELDS,
+				formData,
+				updateField: (key, value) => {
+					formData[key] = value
+				},
+			},
+		})
+		await flushPromises()
+		expect(get).not.toHaveBeenCalled()
+
+		wrapper.vm.onTypePick({ id: 'digitalPost' })
+		await flushPromises()
+		expect(get.mock.calls[0][0]).toContain('/apps/integriq/api/digital-post/providers')
+		expect(wrapper.vm.digitalPostProviderOptions).toEqual([{ id: 'log', label: 'log' }])
+
+		wrapper.vm.onTypePick({ id: 'sms' })
+		await flushPromises()
+		expect(get).toHaveBeenCalledTimes(2)
+	})
+
+	it('the picked digital post binding shows the text settings its schema declares', async () => {
+		get.mockResolvedValue({
+			data: {
+				providers: [
+					{
+						providerId: 'berichtenbox',
+						configSchema: {
+							properties: {
+								senderOin: { type: 'string', title: 'Sender OIN', description: 'The OIN.' },
+								certificateRef: { type: 'string', title: 'Certificate' },
+								adapterUrl: { type: 'string' },
+								berichtTypes: { type: 'object', title: 'BerichtType per category' },
+							},
+							required: ['senderOin', 'certificateRef'],
+						},
+					},
+					{ providerId: 'log', configSchema: { type: 'object' } },
+				],
+			},
+		})
+		const { wrapper, writes } = mountFields({
+			type: 'digitalPost',
+			configuration: { provider: 'berichtenbox', cpaId: 'x' },
+		})
+		await flushPromises()
+
+		expect(wrapper.vm.digitalPostProviderFields).toEqual([
+			{ key: 'senderOin', label: 'Sender OIN', description: 'The OIN.', required: true, placeholder: '' },
+			{ key: 'adapterUrl', label: 'adapterUrl', description: '', required: false, placeholder: '' },
+		])
+		wrapper.vm.onSmsConfigInput('senderOin', '00000001234567890000')
+		expect(writes.at(-1)).toEqual([
+			'configuration',
+			{ provider: 'berichtenbox', cpaId: 'x', senderOin: '00000001234567890000' },
+		])
+
+		await wrapper.setProps({ formData: { type: 'digitalPost', configuration: { provider: 'log' } } })
+		expect(wrapper.vm.digitalPostProviderFields).toEqual([])
+		await wrapper.setProps({ formData: { type: 'digitalPost', configuration: {} } })
+		expect(wrapper.vm.digitalPostProviderFields).toEqual([])
+	})
+
+	it('offers digital post as a source type, so the binding picker can be reached', () => {
+		const { wrapper, writes } = mountFields({})
+
+		expect(wrapper.vm.typeOptions.map((option) => option.id)).toContain('digitalPost')
+		wrapper.vm.onTypePick({ id: 'digitalPost' })
+		expect(writes).toEqual([['type', 'digitalPost']])
+		expect(
+			mountFields({ type: 'digitalPost', configuration: {} }).wrapper.vm.selectedTypeOption,
+		).toEqual({ id: 'digitalPost', label: 'Digital post' })
 	})
 
 	it('writes the picked type, or null when cleared', () => {

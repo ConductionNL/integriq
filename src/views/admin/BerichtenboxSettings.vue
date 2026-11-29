@@ -5,7 +5,6 @@
 
 <template>
 	<div class="integriq-admin__section" data-testid="admin-berichtenbox">
-		<h3>{{ t('integriq', 'MijnOverheid Berichtenbox') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

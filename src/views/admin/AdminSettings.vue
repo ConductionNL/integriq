@@ -7,32 +7,35 @@
 	<CnAdminSettingsShell
 		appId="integriq"
 		appName="Integriq"
-		:showVersionCard="false"
+		look="board"
+		:tabs="tabs"
+		tabsVariant="underline"
+		:tabInFragment="true"
+		:lazyTabs="true"
 		:showReimport="false">
-		<div class="integriq-admin">
-			<ActionAuthMatrix />
-			<DsoPkiSettings />
-			<DsoActivityMappingSettings />
-			<OpenFormulierenConnectionSettings />
-			<WebhookConnectionsSettings />
-			<DigitalPostAccountSettings />
-			<IdpRegistrationSettings />
-			<BerichtenboxSettings />
-			<ExpressionSourceSettings />
-			<MappingLookupSettings />
-			<ConnectionAlertSettings />
-			<DeveloperPortalSettings />
-			<PersonalDataFieldsSettings />
-			<OtelSettings />
-			<ErrorSinkSettings />
-			<RetentionSettings />
-			<WooStarterSetSettings />
-		</div>
+		<!-- The first tab: its sections under the version card. -->
+		<CnSettingsSection
+			v-for="section in firstTab.sections"
+			:key="section.component"
+			:name="section.title"
+			:data-section="section.component">
+			<component :is="section.component" />
+		</CnSettingsSection>
+
+		<template v-for="tab in otherTabs" :key="tab.id" #[`tab-${tab.id}`]>
+			<CnSettingsSection
+				v-for="section in tab.sections"
+				:key="section.component"
+				:name="section.title"
+				:data-section="section.component">
+				<component :is="section.component" />
+			</CnSettingsSection>
+		</template>
 	</CnAdminSettingsShell>
 </template>
 
 <script>
-import { CnAdminSettingsShell } from '@conduction/nextcloud-vue'
+import { CnAdminSettingsShell, CnSettingsSection } from '@conduction/nextcloud-vue'
 import ActionAuthMatrix from './ActionAuthMatrix.vue'
 import BerichtenboxSettings from './BerichtenboxSettings.vue'
 import ConnectionAlertSettings from './ConnectionAlertSettings.vue'
@@ -50,22 +53,22 @@ import PersonalDataFieldsSettings from './PersonalDataFieldsSettings.vue'
 import RetentionSettings from './RetentionSettings.vue'
 import WebhookConnectionsSettings from './WebhookConnectionsSettings.vue'
 import WooStarterSetSettings from './WooStarterSetSettings.vue'
+import { adminSettingsTabs } from './adminSettingsTabs.js'
 
 /**
  * Root admin settings panel for Integriq.
  *
- * Wraps the app's settings in the shared CnAdminSettingsShell (uniform title
- * header + version/support chrome) and renders the ADR-023
- * action-authorization matrix editor plus the DSO STAM PKIoverheid signature
- * configuration editor and the environment allowlist expressions may read
- * (allowlisted-expression-sources) as its content.
- *
- * The version card is disabled: integriq's admin getForm() does not
- * provide a `version` initial state, so the card would show "Unknown".
+ * One CnAdminSettingsShell in the board look with six tabs (see
+ * adminSettingsTabs.js): the open tab is the URL fragment
+ * (`/settings/admin/integriq#connections`), only the open tab is mounted,
+ * and each section sits in a CnSettingsSection carrying its title. The
+ * version card shows first on the General tab; the engine's
+ * GenericAdminSettings::getForm() provides the `version` it reads.
  * Re-import is disabled: integriq is not a standard AppHost settings app
- * and exposes no `POST /api/settings/load` route (see appinfo/routes.php —
+ * and exposes no `POST /api/settings/load` route (see appinfo/routes.php;
  * the standard /api/settings surface was removed in the OR-cutover).
  *
+ * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
  * @spec openspec/specs/action-authorization/spec.md#requirement-the-matrix-is-editable-by-an-administrator-and-only-by-one
  * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2
  * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
@@ -85,6 +88,7 @@ export default {
 
 	components: {
 		CnAdminSettingsShell,
+		CnSettingsSection,
 		ActionAuthMatrix,
 		BerichtenboxSettings,
 		ConnectionAlertSettings,
@@ -102,6 +106,47 @@ export default {
 		RetentionSettings,
 		WebhookConnectionsSettings,
 		WooStarterSetSettings,
+	},
+
+	data() {
+		return {
+			allTabs: adminSettingsTabs(),
+		}
+	},
+
+	computed: {
+		/**
+		 * The strip: each tab's id and label.
+		 *
+		 * @return {Array<{id: string, label: string}>} The tabs.
+		 *
+		 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
+		 */
+		tabs() {
+			return this.allTabs.map(({ id, label }) => ({ id, label }))
+		},
+
+		/**
+		 * The first tab, whose sections fill the shell's default slot under the version card.
+		 *
+		 * @return {{id: string, label: string, sections: Array<{component: string, title: string}>}} The tab.
+		 *
+		 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
+		 */
+		firstTab() {
+			return this.allTabs[0]
+		},
+
+		/**
+		 * Every tab after the first, each drawn in its `tab-<id>` slot.
+		 *
+		 * @return {Array<{id: string, label: string, sections: Array<{component: string, title: string}>}>} The tabs.
+		 *
+		 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
+		 */
+		otherTabs() {
+			return this.allTabs.slice(1)
+		},
 	},
 }
 </script>

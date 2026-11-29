@@ -5,7 +5,6 @@
 
 <template>
 	<div class="integriq-admin__section" data-testid="admin-dso-pki-section">
-		<h3>{{ t('integriq', 'DSO STAM webhook signature verification') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

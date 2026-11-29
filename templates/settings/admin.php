@@ -8,7 +8,7 @@
 use OCP\Util;
 
 $appId = OCA\Integriq\AppInfo\Application::APP_ID;
-Util::addScript($appId, $appId . '-settings');
+Util::addScript($appId, $appId . '-adminSettings');
 Util::addStyle($appId, 'main');
 
 ?>

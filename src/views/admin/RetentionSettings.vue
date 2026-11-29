@@ -15,7 +15,6 @@
 -->
 <template>
 	<section class="integriq-admin__section" data-testid="admin-retention-section">
-		<h3>{{ t('integriq', 'Log retention') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

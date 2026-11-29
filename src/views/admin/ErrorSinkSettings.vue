@@ -14,7 +14,6 @@
 -->
 <template>
 	<section class="integriq-admin__section" data-testid="admin-errorsink-section">
-		<h3>{{ t('integriq', 'Send errors to an error service') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

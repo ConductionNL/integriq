@@ -34,7 +34,8 @@ import { occ, parseOccJson } from './support/flowWorker.ts'
 import { withRequestToken } from './support/requestToken.ts'
 
 const SETTINGS_URL = '/index.php/apps/integriq/api/settings'
-const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq'
+// The section sits on the admin page's "retention" tab; the tab is the URL fragment.
+const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq#retention'
 const HEADERS = { 'OCS-APIRequest': 'true' }
 const REBASE_JOB = 'OCA\\Integriq\\BackgroundJob\\RetentionRebaseJob'
 const REBASE_PROGRESS_KEY = 'retention_rebase'

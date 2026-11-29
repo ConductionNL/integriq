@@ -15,7 +15,6 @@
 	<section
 		class="integriq-admin__section"
 		data-testid="admin-personal-data-fields-section">
-		<h3>{{ t('integriq', 'Personal data in logs') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

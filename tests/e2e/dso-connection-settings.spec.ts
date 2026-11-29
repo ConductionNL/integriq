@@ -17,7 +17,8 @@
 import { expect, test } from '@playwright/test'
 
 const CONFIG_URL = '/index.php/apps/integriq/api/admin/dso-pki-config'
-const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq'
+// The section sits on the admin page's "government" tab; the tab is the URL fragment.
+const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq#government'
 const HEADERS = { 'OCS-APIRequest': 'true' }
 
 test.describe('dso connection settings', () => {

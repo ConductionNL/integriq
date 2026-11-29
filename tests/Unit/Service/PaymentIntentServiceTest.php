@@ -167,6 +167,60 @@ class PaymentIntentServiceTest extends TestCase {
 	}//end testCreatePaymentHappyPathPersistsAndReturnsCheckoutEnvelope()
 
 	/**
+	 * A source named by slug that carries the slug only in OpenRegister's
+	 * metadata (as the demo data ships payment-sandbox) is still found.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
+	 */
+	public function testCreatePaymentFindsASourceByItsMetadataSlug(): void {
+		$source  = $this->entity(data: ['type' => 'payment', 'configuration' => ['provider' => 'log']]);
+		$queries = [];
+		$this->objectService->method('findAll')->willReturnCallback(
+			function (array $config) use ($source, &$queries) {
+				$filters   = ($config['filters'] ?? []);
+				$queries[] = $filters;
+				if (($filters['@self']['slug'] ?? null) === 'payment-sandbox') {
+					return ['results' => [$source], 'total' => 1];
+				}
+
+				return ['results' => [], 'total' => 0];
+			}
+		);
+		$this->logProvider->method('createPayment')->willReturn(
+			['providerPaymentId' => 'MOCK-PAY-2', 'paymentStatus' => 'open', 'checkoutUrl' => 'https://x/checkout/MOCK-PAY-2', 'extras' => []]
+		);
+		$this->objectService->method('saveObject')->willReturn($this->entity(data: ['providerPaymentId' => 'MOCK-PAY-2'], uuid: 'pi-uuid-2'));
+
+		$result = $this->service->createPayment(payload: array_merge($this->payload(), ['sourceSlug' => 'payment-sandbox']));
+
+		$this->assertSame(expected: 'MOCK-PAY-2', actual: $result['providerPaymentId']);
+		$this->assertSame(expected: 'payment-sandbox', actual: $queries[0]['slug']);
+		$this->assertSame(expected: ['slug' => 'payment-sandbox'], actual: $queries[1]['@self']);
+		$this->assertArrayNotHasKey(key: 'slug', array: $queries[1]);
+		$this->assertSame(expected: 'payment', actual: $queries[1]['type']);
+
+	}//end testCreatePaymentFindsASourceByItsMetadataSlug()
+
+	/**
+	 * A slug neither the property nor the metadata carries is refused, naming the register.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
+	 */
+	public function testCreatePaymentUnknownSlugNamesTheIntegriqRegister(): void {
+		$this->objectService->method('findAll')->willReturn(['results' => [], 'total' => 0]);
+
+		$this->expectException(exception: PaymentProviderException::class);
+		$this->expectExceptionMessage(message: 'register "integriq"');
+
+		$this->service->createPayment(payload: array_merge($this->payload(), ['sourceSlug' => 'nope']));
+
+	}//end testCreatePaymentUnknownSlugNamesTheIntegriqRegister()
+
+	/**
 	 * A request missing amount.currency is rejected before any provider/persistence call — REQ-LPP-001.
 	 *
 	 * @return void
