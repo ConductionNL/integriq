@@ -138,6 +138,18 @@ interface ConnectionStoreInterface {
 	public function createSource(array $payload): ObjectEntity;
 
 	/**
+	 * Write changes onto a stored source, keeping its other fields (write-only credentials included) as stored.
+	 *
+	 * @param string              $uuid    The source uuid.
+	 * @param array<string,mixed> $changes The fields to change; `configuration` is merged key by key.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md
+	 */
+	public function updateSource(string $uuid, array $changes): void;
+
+	/**
 	 * Read a source raw by uuid, so a write back keeps its write-only credentials.
 	 *
 	 * @param string $uuid The source uuid.
