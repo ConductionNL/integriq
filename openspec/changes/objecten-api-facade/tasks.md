@@ -80,8 +80,9 @@
       side of the same coin: on a large register it reads more rows than a
       spatial index would. Both are stated in the handler's docblock and the PR
       body rather than implied by a green suite.
-- [ ] The query plan read against a seeded register, which the change's own
+- [x] The query plan read against a seeded register, which the change's own
       verification section asks for and which needs an instance.
+  > 2026-11-29, read live (sandbox Nextcloud 34.0.6 + MariaDB 10.11, php -S; OpenRegister main a55c0826, integriq development): a published objecttype over a seeded schema of 4,013 tree objects with GeoJSON points across the Netherlands, read with an `objecten_token`. Captured from the MariaDB general log: one geometry search (`POST /api/v2/objects/search`, 10 km circle) issues ONE read of the objecttype's table, `SELECT t.* FROM oc_openregister_table_<register>_<schema> t WHERE t._deleted IS NULL AND t._archived IS NULL AND (t._status IS NULL OR t._status <> 'draft' OR t._owner = :principal) ORDER BY t._id`, with no geometry predicate. EXPLAIN: `type: index` on PRIMARY, rows 3,949 (all), `Using where`. So every search reads every row, as the handler's docblock says; nothing spatial is assumed. The SQL itself takes 8 ms. The request takes 0.75-0.88 s (17 hits at 10 km, 450 at 50 km, 0 at 1 km) because OpenRegister renders all 4,013 objects before the PHP distance filter. A `GET /api/v2/objects?type=...&pageSize=20` list costs the same 0.72-0.85 s, because the page is cut in PHP after the full read. This is over the 100 ms API budget on this stack (php -S is not the reference stack). The follow-up is to push the page, and a bounding box for the circle, into the OpenRegister read. It is logged in PERF-HANDOFF, not built here.
 - [x] Test, including the leak guard AND a control proving the guard reports a foreign field rather than reporting nothing whatever it is given.
 
 ### Task 4: The Objecten API write path
@@ -178,7 +179,8 @@
 
 - [x] `openspec validate objecten-api-facade --strict` passes
 - [ ] PHPUnit run in the container, exit code read rather than the summary line
-- [ ] The geometry search query plan read against a seeded register, not assumed
+- [x] The geometry search query plan read against a seeded register, not assumed
+  > 2026-11-29: read live, see task 3 (full index scan on PRIMARY, 8 ms SQL, ~0.8 s render at 4,013 rows).
 
 ## Cross-repo follow-ups
 
