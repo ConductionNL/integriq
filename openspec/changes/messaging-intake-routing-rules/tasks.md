@@ -72,7 +72,8 @@ Kind: code. Size M. Rows `dossiq:1.9`, `integriq:msg-routing`,
 - **acceptance_criteria**:
   - GIVEN demo data loaded WHEN an administrator opens "Intake routing" THEN three rules name `teams`, `public-space-report` and `form-submission`, and one of them is disabled
 - [x] Implement
-- [ ] Test (`tests/validate-register.js` and `tests/Unit/Settings/SeededRoutingRulesTest.php` pass; e2e written (not run here: it needs a live instance). `tests/validate-register.js`; `tests/e2e/intake-routing-rules.spec.ts`)
+- [x] Test (`tests/validate-register.js` and `tests/Unit/Settings/SeededRoutingRulesTest.php` pass; e2e written (not run here: it needs a live instance). `tests/validate-register.js`; `tests/e2e/intake-routing-rules.spec.ts`)
+  - Live 29 Nov 2026 (sandbox: Nextcloud 34.0.6, MariaDB, php -S, OpenRegister main 232b9774, integriq development e4e8012, demo dataset loaded through the setup action): the three seeded rules name `teams`, `public-space-report` and `form-submission`, `Formulier bezwaar` is `isEnabled: false`, and the Intake routing page lists all three with the third shown not enabled. `tests/validate-register.js` PASS (2 files, 0 warnings), `SeededRoutingRulesTest` OK (1 test, 11 assertions), `tests/e2e/intake-routing-rules.spec.ts` 8 passed.
 
 ### Task 8: Import a saved .eml or .msg file from the inbox page
 - **spec_ref**: openspec/specs/mail-intake/spec.md#requirement-eml-and-msg-files-import-into-the-same-message-shape-req-mail-002
