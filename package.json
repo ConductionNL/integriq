@@ -40,7 +40,8 @@
     "format:fix": "prettier --write \"**/*.{js,ts,vue,css,scss}\"",
     "prepare": "git config core.hooksPath .githooks || true",
     "l10n:build": "node scripts/build-l10n-js.js",
-    "check:l10n-js": "node scripts/build-l10n-js.js --check"
+    "check:l10n-js": "node scripts/build-l10n-js.js --check",
+    "check:backend-l10n": "node scripts/backend-l10n-keys.js --check"
   },
   "browserslist": [
     "extends @nextcloud/browserslist-config"
