@@ -156,6 +156,45 @@ class ObjectenOpenRegisterAccess {
 	}//end readObjects()
 
 	/**
+	 * One page of the objects of a register and schema, and how many there are, read as the principal.
+	 *
+	 * The same read as readObjects() with the page pushed into OpenRegister:
+	 * OpenRegister renders only the page's objects instead of every object of
+	 * the schema, and counts the rest in the database. Both run in the same
+	 * principal context, so RBAC and multitenancy decide the page and the
+	 * total alike, and the page keeps OpenRegister's default order, which is
+	 * the order the full read answers in.
+	 *
+	 * @param string                         $register  The register.
+	 * @param string                         $schema    The schema.
+	 * @param string                         $principal The token's principal.
+	 * @param array{limit: int, offset: int} $window    How many objects, and how many come before them.
+	 *
+	 * @return array{objects: array<int, array<string, mixed>>, total: int} The page's objects, rendered, and the total.
+	 *
+	 * @throws RuntimeException When the principal does not resolve.
+	 *
+	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
+	 */
+	public function readObjectsPage(string $register, string $schema, string $principal, array $window): array {
+		$service = $this->objectService();
+		$filters = ['register' => $register, 'schema' => $schema];
+
+		return $this->runAs(
+			principal: $principal,
+			callback: function () use ($service, $filters, $window, $register, $schema): array {
+				$found = $service->findAll(['filters' => $filters, 'limit' => $window['limit'], 'offset' => $window['offset']]);
+				// count() reads the register and schema the service is scoped to:
+				// name them, never lean on what the findAll() above left behind.
+				$service->setRegister($register);
+				$service->setSchema($schema);
+
+				return ['objects' => $this->rows(found: $found), 'total' => (int)$service->count([])];
+			}
+		);
+	}//end readObjectsPage()
+
+	/**
 	 * The stored schema as a JSON Schema document.
 	 *
 	 * Read in the system context: a schema's definition is configuration the

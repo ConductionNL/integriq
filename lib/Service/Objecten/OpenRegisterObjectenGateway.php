@@ -141,6 +141,12 @@ class OpenRegisterObjectenGateway {
 				register: $register,
 				schema: $schema,
 				principal: $principal
+			),
+			pageRead: fn (string $register, string $schema, string $principal, array $window): array => $this->access->readObjectsPage(
+				register: $register,
+				schema: $schema,
+				principal: $principal,
+				window: $window
 			)
 		);
 	}//end objects()

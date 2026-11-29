@@ -528,6 +528,23 @@ class ObjectenWiringTest extends TestCase {
 				};
 			}
 		);
+		// The paged list read scopes the service, then counts in that scope.
+		$scope = ['schema' => ''];
+		$service->method('setRegister')->willReturnSelf();
+		$service->method('setSchema')->willReturnCallback(
+			function (string $schema) use (&$scope, $service): ObjectService {
+				$scope['schema'] = $schema;
+				return $service;
+			}
+		);
+		$service->method('count')->willReturnCallback(
+			function () use (&$scope): int {
+				return match ($scope['schema']) {
+					'melding' => 1,
+					default => 0,
+				};
+			}
+		);
 		$service->method('saveObject')->willReturnCallback(
 			function (...$arguments): ObjectEntity {
 				$arguments = LegacyObjectArgs::positional(method: 'saveObject', args: $arguments);
