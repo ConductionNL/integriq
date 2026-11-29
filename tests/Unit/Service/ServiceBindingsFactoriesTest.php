@@ -231,19 +231,22 @@ class ServiceBindingsFactoriesTest extends TestCase {
 			}
 		};
 		$this->resolved[IntegrationRegistry::class] = $registry;
-		$context = $this->createMock(IBootContext::class);
+		$context = $this->createMock(originalClassName: IBootContext::class);
 		$context->method('getServerContainer')->willReturn($this->container());
 
 		(new ServiceBindings())->boot(context: $context);
 
-		$this->assertCount(1, $registry->loaders);
-		$this->assertSame([], $registry->added);
-		$this->assertSame([IntegrationRegistry::class], array_keys($this->resolved), 'Boot built a provider before the registry was read.');
+		$this->assertCount(expectedCount: 1, haystack: $registry->loaders);
+		$this->assertSame(expected: [], actual: $registry->added);
+		$this->assertSame(
+			expected: [IntegrationRegistry::class],
+			actual: array_keys($this->resolved),
+			message: 'Boot built a provider before the registry was read.'
+		);
 
 		($registry->loaders[0])();
 
-		$this->assertSame(
-			[
+		$this->assertSame(expected: [
 				SynchronizationContractProvider::class,
 				AzureVirtualDesktopAdapter::class,
 				IntuneAdapter::class,
@@ -257,7 +260,7 @@ class ServiceBindingsFactoriesTest extends TestCase {
 				NextcloudFolderAdapter::class,
 				DatabaseAdapter::class,
 			],
-			array_map(fn (object $provider): string => $this->classOf($provider), $registry->added)
+			actual: array_map(fn (object $provider): string => $this->classOf(double: $provider), $registry->added)
 		);
 	}//end testBootDefersTheProvidersToOpenRegistersLoader()
 
@@ -269,9 +272,9 @@ class ServiceBindingsFactoriesTest extends TestCase {
 	 * @spec openspec/specs/repair-and-app-boot/spec.md#requirement-integrationprovider-boot-time-registration-with-or-integrationregistry-req-002
 	 */
 	public function testALoaderFailureIsLoggedNotThrown(): void {
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
-			$this->stringContains('failed to register IntegrationProviders with OR — adapter broke')
+			$this->stringContains(string: 'failed to register IntegrationProviders with OR — adapter broke')
 		);
 		$registry = new class extends IntegrationRegistry {
 			/**
@@ -282,7 +285,7 @@ class ServiceBindingsFactoriesTest extends TestCase {
 			public function addProvider(object $provider): void {
 			}
 		};
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($logger): object {
 				if ($id === 'Psr\Log\LoggerInterface') {
