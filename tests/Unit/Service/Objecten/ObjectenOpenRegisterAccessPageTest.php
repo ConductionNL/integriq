@@ -200,4 +200,26 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 			$this->assertSame(expected: [], actual: $service->calls);
 		}
 	}//end testAPrincipalThatIsNoUserReadsNothing()
+
+	/**
+	 * One object is read by its id, as the principal, in the register and schema named.
+	 *
+	 * @return void
+	 */
+	public function testOneObjectIsReadByItsIdAsThePrincipal(): void {
+		$alice = $this->createMock(originalClassName: IUser::class);
+		$prior = $this->createMock(originalClassName: IUser::class);
+		$session = $this->session(prior: $prior);
+		$service = $this->service(session: $session);
+		$access = $this->access(services: [ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], alice: $alice, session: $session);
+
+		$read = $access->readObjectById(register: 'reg', schema: 'boom', uuid: 'o-21', principal: 'alice');
+
+		$this->assertSame(expected: [['@self' => ['id' => 'o-21'], 'naam' => 'Eik']], actual: $read);
+		$this->assertSame(
+			expected: [['findAll', ['filters' => ['register' => 'reg', 'schema' => 'boom'], 'ids' => ['o-21']], true, true, $alice]],
+			actual: $service->calls
+		);
+		$this->assertSame(expected: $prior, actual: $session->getUser());
+	}//end testOneObjectIsReadByItsIdAsThePrincipal()
 }//end class

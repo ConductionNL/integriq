@@ -108,14 +108,13 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 * @param ObjecttypeRegistry      $objecttypes The declared mappings.
 	 * @param ObjectRecordTranslator  $translator  The record shape.
 	 * @param callable|null           $objectRead  Lists objects of a register and schema, as a principal.
-	 * @param callable|null           $pageRead    Reads one page of them and their total, as a principal:
-	 *                                             (register, schema, principal, {limit, offset}) => {objects, total}.
+	 * @param NarrowedObjectReads     $narrowed    The page and id reads OpenRegister narrows, when wired.
 	 */
 	public function __construct(
 		private readonly ObjecttypeRegistry $objecttypes,
 		private readonly ObjectRecordTranslator $translator,
 		private $objectRead = null,
-		private $pageRead = null,
+		private readonly NarrowedObjectReads $narrowed = new NarrowedObjectReads(),
 	) {
 	}//end __construct()
 
@@ -170,7 +169,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
 	 */
 	private function pushesPage(array $query): bool {
-		if ($this->pageRead === null) {
+		if ($this->narrowed->page === null) {
 			return false;
 		}
 
@@ -199,7 +198,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 */
 	private function readPage(array $declaration, string $principal, ObjectPage $page): ?array {
 		try {
-			$read = ($this->pageRead)(
+			$read = ($this->narrowed->page)(
 				(string)$declaration['register'],
 				(string)$declaration['schema'],
 				$principal,
@@ -249,7 +248,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 			return $this->unknownType(type: $type);
 		}
 
-		foreach ($this->readObjects(declaration: $declaration, principal: $principal) as $object) {
+		foreach ($this->candidatesFor(declaration: $declaration, uuid: $uuid, principal: $principal) as $object) {
 			$rendered = $this->translator->toRecord(object: $object, objecttype: $type, baseUrl: $baseUrl);
 			if ($rendered['uuid'] === $uuid) {
 				return ['status' => 200, 'body' => $rendered];
@@ -262,6 +261,38 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 		// outside their permission.
 		return $this->problem(status: 404, detail: sprintf('No object "%s" of this objecttype.', $uuid));
 	}//end show()
+
+	/**
+	 * The objects show() looks for one uuid among.
+	 *
+	 * OpenRegister's read narrowed to the uuid when an id read is wired; the
+	 * whole objecttype otherwise, or when that read fails, so the answer stays
+	 * the one the full read gives. show() still compares every candidate's
+	 * rendered uuid, so the narrowing can only ever leave objects out that
+	 * would not have matched.
+	 *
+	 * @param array<string, mixed> $declaration The declaration.
+	 * @param string               $uuid        The object asked for.
+	 * @param string               $principal   The token's principal.
+	 *
+	 * @return array<int, array<string, mixed>> The candidates.
+	 *
+	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 */
+	private function candidatesFor(array $declaration, string $uuid, string $principal): array {
+		if ($this->narrowed->id !== null) {
+			try {
+				$objects = ($this->narrowed->id)((string)$declaration['register'], (string)$declaration['schema'], $uuid, $principal);
+				if (is_array($objects) === true) {
+					return array_values(array_filter($objects, 'is_array'));
+				}
+			} catch (Throwable $e) {
+				// Fall through to the full read below.
+			}
+		}
+
+		return $this->readObjects(declaration: $declaration, principal: $principal);
+	}//end candidatesFor()
 
 	/**
 	 * `POST /api/v2/objects/search` — the geometry search.
