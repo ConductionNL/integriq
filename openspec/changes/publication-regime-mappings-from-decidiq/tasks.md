@@ -14,7 +14,10 @@
 - [x] 2.1 Add the delivery-package schema (sealed governing-document version references, lifecycle draft/built/delivered/refused, validation errors, remote reference) and its build step. PHPUnit: a package without a sealed version is refused at build.
   - Built: `publication_delivery_package` in `lib/Settings/register.d/publication-regime-bindings.json` (`versions`, `document`, where versions live as `versionRegister`/`versionSchema`/`versionStatusField`/`sealedStates` with decidiq's governing-document-versie and its sealed states in-effect/replaced/lapsed as defaults, lifecycle draft/built/delivered/refused, `validationErrors`, `sourceSlug`, `remoteReference`, `builtAt`, `deliveredAt`, `migratedFrom`; admin-only). `DeliveryPackageBuild` reads every referenced version as an engine read and names each one that is missing or not sealed. `DeliveryPackageBuildListener` runs it when a package is saved as built: a package that does not build is saved `refused` with its validation errors (the save is not rejected, so the lifecycle keeps why); one that builds gets its errors cleared and `builtAt` stamped.
   - PHPUnit: `DeliveryPackageBuildTest`, `DeliveryPackageBuildListenerTest`.
-- [ ] 2.2 Deliver through a configurable source and stub it in tests. The live delivery waits for an environment with the national endpoint (external, not ticked here).
+- [x] 2.2 Deliver through a configurable source and stub it in tests.
+  - Built: `DeliveryPackageDelivery` POSTs `{package, title, document, versions}` to the source the package's `sourceSlug` names (`ConnectionStoreInterface::findSourceBySlug`, read raw), on its `deliveryEndpoint`, and reads the register's reference from the answer field `remoteReferenceField` (default `reference`). No source, a failed call, a non-2xx answer or an answer without a reference is an error. `DeliveryPackageDeliverListener` runs it only on the built-to-delivered move: accepted saves `remoteReference` and `deliveredAt`, anything else saves the package `refused` with a `delivery-failed` validation error.
+  - PHPUnit: `DeliveryPackageDeliveryTest` (stubbed source), `DeliveryPackageDeliverListenerTest`.
+- [ ] 2.3 The live delivery against the national endpoint. Waits for an environment with that endpoint and its credentials (external, split out of 2.2).
 
 ## 3. Read-across
 

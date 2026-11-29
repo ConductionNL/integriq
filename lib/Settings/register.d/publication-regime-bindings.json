@@ -148,6 +148,18 @@
 						"title": "Delivery source",
 						"description": "The slug of the source the package is delivered through."
 					},
+					"deliveryEndpoint": {
+						"type": "string",
+						"default": "",
+						"title": "Delivery endpoint",
+						"description": "The path on the delivery source the package is posted to."
+					},
+					"remoteReferenceField": {
+						"type": "string",
+						"default": "reference",
+						"title": "Reference field",
+						"description": "The field of the register's answer that holds its reference for the delivery."
+					},
 					"remoteReference": {
 						"type": "string",
 						"title": "Remote reference",
