@@ -5,8 +5,9 @@
  *
  * @category Service
  * @package  OCA\Integriq\Service
- * @author   Conduction Development Team <info@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link     https://github.com/ConductionNL/integriq
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
@@ -43,7 +44,15 @@ final class DeferredVendorFiles {
 	/**
 	 * Require every deferred file that is not loaded yet.
 	 *
+	 * Reads and sets composer's own once-only registry of loaded "files"
+	 * (`$GLOBALS['__composer_autoload_files']`), so a file composer already
+	 * loaded is never required twice.
+	 *
 	 * @return int How many files were required now.
+	 *
+	 * @SuppressWarnings(PHPMD.Superglobals) Composer's loaded-files registry lives in $GLOBALS.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md
 	 */
 	public function load(): int {
 		$listFile = $this->vendorDir.'/composer/deferred_files.php';
