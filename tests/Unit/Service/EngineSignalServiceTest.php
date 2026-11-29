@@ -83,10 +83,13 @@ class EngineSignalServiceTest extends TestCase {
 	public function testDeliverAnswersTheRunWithOneRunSignal(): void {
 		require_once __DIR__ . '/Doubles/RecordingFlowRunSignalService.php';
 
-		$signals = new \OCA\OpenRegister\Service\Flow\FlowRunSignalService();
-		if (property_exists($signals, 'answered') === false) {
+		// Asked of the class, before constructing it: the real service takes
+		// constructor arguments, so constructing it to find out is the failure.
+		if (property_exists(\OCA\OpenRegister\Service\Flow\FlowRunSignalService::class, 'answered') === false) {
 			$this->markTestSkipped('A real FlowRunSignalService is present; this test drives a recording double.');
 		}
+
+		$signals = new \OCA\OpenRegister\Service\Flow\FlowRunSignalService();
 
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($signals);

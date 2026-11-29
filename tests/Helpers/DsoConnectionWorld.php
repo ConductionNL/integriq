@@ -296,6 +296,10 @@ trait DsoConnectionWorld {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		$user->method('isEnabled')->willReturn(($this->worldAccounts[$uid] ?? false));
+		// Stated, not left to the double: an unconfigured method answers ''
+		// where IUser declares `: string` (the published OCP) and null where it
+		// does not (Nextcloud 32 to 34), and the goldens hash the answer.
+		$user->method('getDisplayName')->willReturn('');
 
 		return $user;
 	}//end worldUser()
