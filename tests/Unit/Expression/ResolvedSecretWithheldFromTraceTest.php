@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md#requirement-a-resolved-external-value-is-redacted-before-it-is-buffered-req-evs-004
+ * @spec openspec/specs/expression-value-sources/spec.md#requirement-a-resolved-external-value-is-redacted-before-it-is-buffered-req-evs-004
  */
 
 declare(strict_types=1);

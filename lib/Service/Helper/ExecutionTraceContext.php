@@ -264,7 +264,7 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-ordered-per-execution-step-timeline-req-002
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md#requirement-a-resolved-external-value-is-redacted-before-it-is-buffered-req-evs-004
+	 * @spec openspec/specs/expression-value-sources/spec.md#requirement-a-resolved-external-value-is-redacted-before-it-is-buffered-req-evs-004
 	 */
 	public function addStep(
 		string $type,
@@ -319,7 +319,7 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md#requirement-a-resolved-external-value-is-redacted-before-it-is-buffered-req-evs-004
+	 * @spec openspec/specs/expression-value-sources/spec.md#requirement-a-resolved-external-value-is-redacted-before-it-is-buffered-req-evs-004
 	 */
 	public function withholdValue(mixed $value): void {
 		$known = count($this->withheldValues);

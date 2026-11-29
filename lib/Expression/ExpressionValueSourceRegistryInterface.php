@@ -33,7 +33,7 @@ interface ExpressionValueSourceRegistryInterface {
 	 *
 	 * @return bool True when it was registered, false when a source already held the prefix.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function register(ExpressionValueSourceInterface $source): bool;
 
@@ -44,7 +44,7 @@ interface ExpressionValueSourceRegistryInterface {
 	 *
 	 * @return ExpressionValueSourceInterface|null The source.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function sourceFor(string $prefix): ?ExpressionValueSourceInterface;
 
@@ -53,7 +53,7 @@ interface ExpressionValueSourceRegistryInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The descriptions.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function describeAll(): array;
 
@@ -76,7 +76,7 @@ interface ExpressionValueSourceRegistryInterface {
 	 *
 	 * @throws ExpressionValueRefused When the prefix or the key may not be resolved.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function resolve(string $reference, array $context = []): mixed;
 
@@ -93,7 +93,7 @@ interface ExpressionValueSourceRegistryInterface {
 	 *
 	 * @return bool True when it must be redacted.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function isSecret(string $reference): bool;
 
@@ -102,7 +102,7 @@ interface ExpressionValueSourceRegistryInterface {
 	 *
 	 * @return array<string, int> Prefix to how many were refused.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function collisions(): array;
 }

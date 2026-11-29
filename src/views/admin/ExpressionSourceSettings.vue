@@ -14,7 +14,7 @@
   backend refuses anyone but an instance administrator twice
   (/api/admin/expression-sources), and records every change.
 
-  @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md#requirement-the-allowlist-is-administered-and-every-change-is-recorded-req-evs-003
+  @spec openspec/specs/expression-value-sources/spec.md#requirement-the-allowlist-is-administered-and-every-change-is-recorded-req-evs-003
 -->
 <template>
 	<AllowlistEditor
@@ -73,7 +73,7 @@ export default {
 		 *
 		 * @return {Promise<void>} Resolves once the list is shown.
 		 *
-		 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md#requirement-the-allowlist-is-administered-and-every-change-is-recorded-req-evs-003
+		 * @spec openspec/specs/expression-value-sources/spec.md#requirement-the-allowlist-is-administered-and-every-change-is-recorded-req-evs-003
 		 */
 		async load() {
 			const keys = await this.fetchList(API, 'keys')
@@ -88,7 +88,7 @@ export default {
 		 *
 		 * @return {Promise<void>} Resolves once the list is reloaded.
 		 *
-		 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md#requirement-the-allowlist-is-administered-and-every-change-is-recorded-req-evs-003
+		 * @spec openspec/specs/expression-value-sources/spec.md#requirement-the-allowlist-is-administered-and-every-change-is-recorded-req-evs-003
 		 */
 		async add() {
 			const key = this.newKey.trim()
@@ -112,7 +112,7 @@ export default {
 		 *
 		 * @return {Promise<void>} Resolves once the list is reloaded.
 		 *
-		 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md#requirement-the-allowlist-is-administered-and-every-change-is-recorded-req-evs-003
+		 * @spec openspec/specs/expression-value-sources/spec.md#requirement-the-allowlist-is-administered-and-every-change-is-recorded-req-evs-003
 		 */
 		async remove(key) {
 			await this.changeList(

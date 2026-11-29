@@ -73,7 +73,7 @@ interface ExecutionTraceContextInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md#requirement-a-resolved-external-value-is-redacted-before-it-is-buffered-req-evs-004
+	 * @spec openspec/specs/expression-value-sources/spec.md#requirement-a-resolved-external-value-is-redacted-before-it-is-buffered-req-evs-004
 	 */
 	public function withholdValue(mixed $value): void;
 

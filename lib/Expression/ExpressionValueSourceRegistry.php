@@ -27,7 +27,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+ * @spec openspec/specs/expression-value-sources/spec.md
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Psr\Log\LoggerInterface;
 /**
  * The prefix-to-source lookup, and the one resolve entry point.
  *
- * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+ * @spec openspec/specs/expression-value-sources/spec.md
  */
 class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInterface {
 
@@ -95,7 +95,7 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 *
 	 * @return bool True when it was registered, false when a source already held the prefix.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function register(ExpressionValueSourceInterface $source): bool {
 		$prefix = trim($source->prefix());
@@ -124,7 +124,7 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 *
 	 * @return ExpressionValueSourceInterface|null The source.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function sourceFor(string $prefix): ?ExpressionValueSourceInterface {
 		return ($this->sources[trim($prefix)] ?? null);
@@ -135,7 +135,7 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 *
 	 * @return array<int, array<string, mixed>> The descriptions.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function describeAll(): array {
 		$described = [];
@@ -165,7 +165,7 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 *
 	 * @throws ExpressionValueRefused When the prefix or the key may not be resolved.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function resolve(string $reference, array $context = []): mixed {
 		if (str_contains($reference, self::SEPARATOR) === false) {
@@ -226,7 +226,7 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 *
 	 * @return bool True when it must be redacted.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function isSecret(string $reference): bool {
 		if (str_contains($reference, self::SEPARATOR) === false) {
@@ -248,7 +248,7 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 	 *
 	 * @return array<string, int> Prefix to how many were refused.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function collisions(): array {
 		return $this->collisions;
