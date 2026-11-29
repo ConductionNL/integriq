@@ -25,6 +25,10 @@ import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 import { appDialog } from './support/dialogs.ts'
 
+// Nextcloud refuses a cookie-session API call without a request token (412,
+// "CSRF check failed"); the OCS header is how an API client says it is one.
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const API_BASE = '/index.php/apps/integriq/api'
 
@@ -185,7 +189,7 @@ test.describe('REQ-DS-001: a directory connection synchronises users and groups'
 		expect(String(record.runId ?? '')).not.toHaveLength(0)
 
 		const members = await request.get(
-			`/index.php/ocs/v2.php/cloud/groups/${TARGET_GROUP}?format=json`,
+			`/ocs/v2.php/cloud/groups/${TARGET_GROUP}?format=json`,
 			{ failOnStatusCode: false, headers: { 'OCS-APIRequest': 'true' } },
 		)
 		if (members.ok()) {
