@@ -61,3 +61,31 @@ every branch.
 - WHEN the translator runs
 - THEN it refuses the flow, as FlowRunnerService::run() refuses it today
 - AND it does not emit a graph with one of the two nodes missing
+
+### Requirement: The migration MUST translate branch conditions onto the engine's item
+
+`FlowRunnerService` evaluates a branch condition against the FlowToken slots
+(`syncInputAmended`, `syncOutputAmended`, `requestOriginal`, `requestAmended`);
+OpenRegister's engine evaluates it against `{json, binary, itemIndex,
+itemCount, context, subject}`. A condition copied verbatim reads keys the
+engine's document does not have, is false on every run and sends every run
+down the else. The translator MUST rewrite each path onto the item for the
+step whose result reaches the branch, and MUST refuse the flow, naming the
+path, where the item has no counterpart.
+
+#### Scenario: A condition after a call reads the node's response
+- GIVEN a branch after a call step whose condition reads `syncOutputAmended.statusCode`
+- WHEN the flow is translated
+- THEN the switch exit's condition reads `json.response.status`
+- AND it holds on the engine's item for exactly the responses it held for in the runner
+
+#### Scenario: A condition after a mapping reads the record
+- GIVEN a branch after a mapping step whose condition reads `syncInputAmended.urgent`
+- WHEN the flow is translated
+- THEN the switch exit's condition reads `json.urgent`
+
+#### Scenario: A condition the engine cannot answer is refused
+- GIVEN a branch whose condition reads `requestOriginal.method`, or the result of a synchronization or event step, or a result that differs between the paths into the branch
+- WHEN the translator runs
+- THEN it refuses the flow with one sentence naming the step and the path
+- AND it does not emit a graph whose branch always takes the else

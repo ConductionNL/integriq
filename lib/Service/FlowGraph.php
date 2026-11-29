@@ -59,4 +59,11 @@ final class FlowGraph {
 	 * @var string
 	 */
 	public string $nextId = '';
+
+	/**
+	 * Which step's result reaches each branch, for translating its conditions.
+	 *
+	 * @var FlowBranchFeeds|null
+	 */
+	public ?FlowBranchFeeds $feeds = null;
 }//end class
