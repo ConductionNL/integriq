@@ -43,8 +43,13 @@ class DeliveryPackageDeliveryTest extends TestCase {
 		$source->setUuid('source-1');
 
 		$connections = $this->createMock(originalClassName: ConnectionStoreInterface::class);
+		$known = [];
+		if ($answer !== null) {
+			$known['national-register'] = $source;
+		}
+
 		$connections->method('findSourceBySlug')->willReturnCallback(
-			static fn (string $slug): ?ObjectEntity => ($answer === null || $slug !== 'national-register') ? null : $source
+			static fn (string $slug): ?ObjectEntity => ($known[$slug] ?? null)
 		);
 		$connections->method('readSourceRaw')->willReturnArgument(0);
 
@@ -74,7 +79,13 @@ class DeliveryPackageDeliveryTest extends TestCase {
 	 * @return array<string,mixed>
 	 */
 	private function package(array $extra = []): array {
-		return $extra + ['sourceSlug' => 'national-register', 'deliveryEndpoint' => '/deliveries', 'title' => 'Statutes 2026', 'document' => 'doc-1', 'versions' => ['v1']];
+		return $extra + [
+			'sourceSlug' => 'national-register',
+			'deliveryEndpoint' => '/deliveries',
+			'title' => 'Statutes 2026',
+			'document' => 'doc-1',
+			'versions' => ['v1'],
+		];
 	}//end package()
 
 	/**
@@ -84,7 +95,8 @@ class DeliveryPackageDeliveryTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnAcceptedDeliveryKeepsTheReference(): void {
-		$outcome = $this->delivery(answer: ['statusCode' => 201, 'response' => ['body' => '{"reference":"CVDR123"}']])->deliver(package: $this->package(), uuid: 'p-1');
+		$outcome = $this->delivery(answer: ['statusCode' => 201, 'response' => ['body' => '{"reference":"CVDR123"}']])
+			->deliver(package: $this->package(), uuid: 'p-1');
 
 		$this->assertSame(expected: ['reference' => 'CVDR123', 'error' => ''], actual: $outcome);
 		$this->assertSame(expected: '/deliveries', actual: $this->calls[0]['endpoint']);
@@ -124,7 +136,8 @@ class DeliveryPackageDeliveryTest extends TestCase {
 		$failed = $this->delivery(answer: new RuntimeException('timeout'))->deliver(package: $this->package(), uuid: 'p-1');
 		$this->assertStringContainsString(needle: 'timeout', haystack: $failed['error']);
 
-		$refused = $this->delivery(answer: ['statusCode' => 422, 'response' => ['body' => '{"detail":"Schema invalid"}']])->deliver(package: $this->package(), uuid: 'p-1');
+		$refused = $this->delivery(answer: ['statusCode' => 422, 'response' => ['body' => '{"detail":"Schema invalid"}']])
+			->deliver(package: $this->package(), uuid: 'p-1');
 		$this->assertSame(expected: ['reference' => '', 'error' => 'Schema invalid'], actual: $refused);
 
 		$bare = $this->delivery(answer: ['statusCode' => 500])->deliver(package: $this->package(), uuid: 'p-1');

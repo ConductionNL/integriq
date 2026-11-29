@@ -133,7 +133,8 @@ class DeliveryPackageDelivery {
 
 		$body = (array)($body ?? []);
 		if ($status < 200 || $status > 299) {
-			return ['reference' => '', 'error' => (string)($body['title'] ?? $body['detail'] ?? $body['error'] ?? sprintf('The register answered HTTP %d.', $status))];
+			$reason = ($body['title'] ?? $body['detail'] ?? $body['error'] ?? sprintf('The register answered HTTP %d.', $status));
+			return ['reference' => '', 'error' => (string)$reason];
 		}
 
 		if ($field === '') {
