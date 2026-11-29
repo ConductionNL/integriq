@@ -216,6 +216,9 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// The point-of-sale terminals of a payment source (REQ-LPP-009), for an
 		// administrator registering a device; gated by the payments.create action.
 		['name' => 'payments#terminals', 'url' => '/api/payments/sources/{slug}/terminals', 'verb' => 'GET'],
+		// The log provider's sandbox checkout: opening it settles a log-provider
+		// payment as paid and returns the payer (openspec/changes/payment-sandbox-checkout).
+		['name' => 'sandboxCheckout#pay', 'url' => '/sandbox/checkout/{id}', 'verb' => 'GET'],
 
 		// NotifyNL SMS channel connector (openspec/changes/notifynl-sms-channel).
 		// send/status are authenticated NC-session calls (production binding for
@@ -866,6 +869,15 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'catalogiApi#write', 'url' => '/catalogi/api/v1/{resource}/{uuid}', 'verb' => 'PUT', 'postfix' => 'replace', 'requirements' => ['resource' => 'catalogussen|informatieobjecttypen', 'uuid' => '[^/]+']],
 		['name' => 'catalogiApi#write', 'url' => '/catalogi/api/v1/{resource}/{uuid}', 'verb' => 'PATCH', 'postfix' => 'update', 'requirements' => ['resource' => 'catalogussen|informatieobjecttypen', 'uuid' => '[^/]+']],
 		['name' => 'catalogiApi#write', 'url' => '/catalogi/api/v1/{resource}/{uuid}', 'verb' => 'DELETE', 'postfix' => 'delete', 'requirements' => ['resource' => 'catalogussen|informatieobjecttypen', 'uuid' => '[^/]+']],
+		// Change klantcontacten-served: the VNG Klantinteracties klantcontacten read half, from the
+		// apps that hold contact moments (CustomerContactsQueryEvent). A signed-in account only.
+		['name' => 'customerInteractionsApi#customerContacts', 'url' => '/klantinteracties/api/v1/klantcontacten', 'verb' => 'GET'],
+		[
+			'name'         => 'customerInteractionsApi#customerContact',
+			'url'          => '/klantinteracties/api/v1/klantcontacten/{uuid}',
+			'verb'         => 'GET',
+			'requirements' => ['uuid' => '[^/]+'],
+		],
 		// The Woo starter set, administrator only (AuthorizedAdminSetting and a check in the method).
 		['name' => 'catalogiAdmin#wooStarterSet', 'url' => '/api/catalogi/woo-starter-set', 'verb' => 'POST'],
 		['name' => 'expressionSource#index',  'url' => '/api/admin/expression-sources', 'verb' => 'GET'],

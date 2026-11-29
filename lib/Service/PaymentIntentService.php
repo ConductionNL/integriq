@@ -248,6 +248,29 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 			return ['result' => 'not-found', 'outcome' => null, 'paymentStatus' => null];
 		}
 
+		$sourceSlug = (string)($record->getObject()['sourceSlug'] ?? '');
+		$source = $this->resolveSource(sourceSlug: $sourceSlug);
+		$configuration = ($source->getObject()['configuration'] ?? []);
+		$provider = $this->resolveProvider(configuration: $configuration);
+
+		$status = $provider->fetchPaymentStatus(sourceConfiguration: $configuration, providerPaymentId: $providerPaymentId);
+
+		return $this->applyStatus(record: $record, providerPaymentId: $providerPaymentId, nativeStatus: $status['paymentStatus']);
+	}//end handleWebhook()
+
+	/**
+	 * Store a payment's provider-native status and emit its status event once per outcome change.
+	 *
+	 * @param ObjectEntity $record            The `payment_intent`.
+	 * @param string       $providerPaymentId The provider payment id.
+	 * @param string       $nativeStatus      The provider-native status.
+	 *
+	 * @return array{result: string, outcome: ?string, paymentStatus: ?string} `applied` or `noop`.
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-idempotency-on-payment-id-a-replayed-webhook-must-not-double-reconcile-req-lpp-005
+	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
+	 */
+	public function applyStatus(ObjectEntity $record, string $providerPaymentId, string $nativeStatus): array {
 		$data = $record->getObject();
 
 		// Read the last-applied outcome BEFORE mutating $data — it is the
@@ -255,13 +278,6 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 		// not this call's in-progress edits.
 		$previousOutcome = ($data['lastOutcome'] ?? null);
 
-		$sourceSlug = (string)($data['sourceSlug'] ?? '');
-		$source = $this->resolveSource(sourceSlug: $sourceSlug);
-		$configuration = ($source->getObject()['configuration'] ?? []);
-		$provider = $this->resolveProvider(configuration: $configuration);
-
-		$status = $provider->fetchPaymentStatus(sourceConfiguration: $configuration, providerPaymentId: $providerPaymentId);
-		$nativeStatus = $status['paymentStatus'];
 		$outcome = (self::STATUS_OUTCOME_MAP[$nativeStatus] ?? null);
 
 		$data['paymentStatus'] = $nativeStatus;
@@ -303,7 +319,7 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 		$this->emitStatusEvent(providerPaymentId: $providerPaymentId, outcome: $outcome);
 
 		return ['result' => 'applied', 'outcome' => $outcome, 'paymentStatus' => $nativeStatus];
-	}//end handleWebhook()
+	}//end applyStatus()
 
 	/**
 	 * Refresh one payment's status from its provider, through the webhook's own path.
@@ -590,8 +606,10 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 * @param string $providerPaymentId The provider-assigned payment id.
 	 *
 	 * @return ObjectEntity|null The matching record, or null when none exists.
+	 *
+	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
 	 */
-	private function findPaymentIntent(string $providerPaymentId): ?ObjectEntity {
+	public function findPaymentIntent(string $providerPaymentId): ?ObjectEntity {
 		$matches = $this->objectService->findAll(
 			config: [
 				'filters' => [
