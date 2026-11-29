@@ -72,12 +72,21 @@ class FlowActionGoldenTest extends TestCase {
 				answer: ['status' => 500, 'data' => ['error' => 'Failed to run flow: boom'], 'reason' => 'boom']
 			)
 		);
+		$refused = 'Failed to run flow: No user to run this flow as';
 		$this->assertSame(
-			expected: ['stackTrace' => array_merge($start, ['Failed to run flow: No user to run this flow as']), 'message' => 'Failed to run flow: No user to run this flow as', 'level' => 'ERROR'],
+			expected: ['stackTrace' => array_merge($start, [$refused]), 'message' => $refused, 'level' => 'ERROR'],
 			actual: $this->respond(argument: ['flowId' => '7'], answer: ['status' => 403, 'data' => ['error' => 'No user to run this flow as']])
 		);
 
-		$levels = ['completed' => 'SUCCESS', 'dead_letter' => 'WARNING', 'suspended' => 'WARNING', 'failed' => 'ERROR', 'stopped' => 'ERROR', 'running' => 'SUCCESS', '' => 'SUCCESS'];
+		$levels = [
+			'completed' => 'SUCCESS',
+			'dead_letter' => 'WARNING',
+			'suspended' => 'WARNING',
+			'failed' => 'ERROR',
+			'stopped' => 'ERROR',
+			'running' => 'SUCCESS',
+			'' => 'SUCCESS',
+		];
 		foreach ($levels as $status => $level) {
 			$message = 'Flow run ended with status: '.$status;
 			$data = [];
