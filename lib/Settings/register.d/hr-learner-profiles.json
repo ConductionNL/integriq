@@ -113,15 +113,17 @@
           "cursorField": "modified"
         },
         "syncMode": "incremental",
-        "conditions": {
-          "!": [
-            {
-              "missing": [
-                "nextcloudUserId"
-              ]
-            }
-          ]
-        },
+        "conditions": [
+          {
+            "!": [
+              {
+                "missing": [
+                  "nextcloudUserId"
+                ]
+              }
+            ]
+          }
+        ],
         "targetId": "learniq/learner-profile",
         "targetType": "register/schema",
         "version": "1.0.0"
@@ -154,15 +156,17 @@
           "cursorField": "Gewijzigd"
         },
         "syncMode": "incremental",
-        "conditions": {
-          "!": [
-            {
-              "missing": [
-                "Gebruiker"
-              ]
-            }
-          ]
-        },
+        "conditions": [
+          {
+            "!": [
+              {
+                "missing": [
+                  "Gebruiker"
+                ]
+              }
+            ]
+          }
+        ],
         "targetId": "learniq/learner-profile",
         "targetType": "register/schema",
         "version": "1.0.0"

@@ -38,6 +38,7 @@ use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SourceMappingServiceInterface;
 use OCA\Integriq\Service\SynchronizationContractService;
+use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\FileService;
@@ -271,7 +272,7 @@ final class HrLearnerProfilesSetTest extends TestCase {
 		];
 		foreach ($feeds as $slug => $records) {
 			foreach ($records as $record) {
-				if (JsonLogic::apply($conditions[$slug], $record) !== true) {
+				if ($this->holds(conditions: $conditions[$slug], record: $record) === false) {
 					continue;
 				}
 
@@ -294,14 +295,55 @@ final class HrLearnerProfilesSetTest extends TestCase {
 	public function testARecordWithoutANextcloudUserIsSkipped(): void {
 		$humaniq = $this->seeds()['synchronization']['hr-humaniq-to-learniq-profiles']['conditions'];
 		$people = $this->records(sync: 'hr-humaniq-to-learniq-profiles', file: 'humaniq-people.json');
-		$this->assertTrue(condition: JsonLogic::apply($humaniq, $people[0]));
-		$this->assertFalse(condition: JsonLogic::apply($humaniq, $people[2]));
+		$this->assertTrue(condition: $this->holds(conditions: $humaniq, record: $people[0]));
+		$this->assertFalse(condition: $this->holds(conditions: $humaniq, record: $people[2]));
 
 		$afas = $this->seeds()['synchronization']['hr-afas-to-learniq-profiles']['conditions'];
 		$rows = $this->records(sync: 'hr-afas-to-learniq-profiles', file: 'afas-medewerkers.json');
-		$this->assertTrue(condition: JsonLogic::apply($afas, $rows[0]));
-		$this->assertFalse(condition: JsonLogic::apply($afas, $rows[1]));
+		$this->assertTrue(condition: $this->holds(conditions: $afas, record: $rows[0]));
+		$this->assertFalse(condition: $this->holds(conditions: $afas, record: $rows[1]));
 	}//end testARecordWithoutANextcloudUserIsSkipped()
+
+	/**
+	 * Both synchronizations hold their conditions in the shape the synchronization schema types: a list of
+	 * JsonLogic groups. A bare JsonLogic object fails the schema, so the register import left both
+	 * synchronizations out of an install (found live, connectors-hr-learner-profiles task 3).
+	 *
+	 * @spec openspec/changes/connectors-hr-learner-profiles/tasks.md
+	 *
+	 * @return void
+	 */
+	public function testTheConditionsAreTheListTheSchemaTypes(): void {
+		$register = json_decode((string) file_get_contents(dirname(__DIR__, 3).'/lib/Settings/integriq_register.json'), true);
+		$property = $register['components']['schemas']['synchronization']['properties']['conditions'];
+		$this->assertSame(expected: 'array', actual: $property['type']);
+
+		foreach (['hr-humaniq-to-learniq-profiles', 'hr-afas-to-learniq-profiles'] as $slug) {
+			$conditions = $this->seeds()['synchronization'][$slug]['conditions'];
+			$this->assertTrue(condition: array_is_list($conditions), message: $slug.': conditions is a list');
+			$this->assertSame(
+				expected: [],
+				actual: RegisterSchemaValidator::errorsAgainst(
+					schema: ['type' => 'object', 'properties' => ['conditions' => $property]],
+					object: ['conditions' => $conditions]
+				),
+				message: $slug
+			);
+		}
+	}//end testTheConditionsAreTheListTheSchemaTypes()
+
+	/**
+	 * Whether a record passes a synchronization's conditions, decided by the engine itself.
+	 *
+	 * @param mixed                $conditions The synchronization's conditions.
+	 * @param array<string, mixed> $record     The source record.
+	 *
+	 * @return bool
+	 */
+	private function holds(mixed $conditions, array $record): bool {
+		$method = new \ReflectionMethod(SynchronizationService::class, 'conditionsHold');
+		return $method->invoke(null, $conditions, $record);
+	}//end holds()
 
 	/**
 	 * Without learniq/learner-profile on the lookup allowlist the mapping refuses instead of writing a second profile.
