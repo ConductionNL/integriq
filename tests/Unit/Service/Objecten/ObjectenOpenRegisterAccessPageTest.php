@@ -48,11 +48,22 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 			 */
 			public array $calls = [];
 
+			/**
+			 * Constructor.
+			 *
+			 * @param IUserSession $session The session the calls read the user from.
+			 */
 			public function __construct(private IUserSession $session) {
 			}
 
 			/**
+			 * One page: a row and an entry that is not one.
+			 *
 			 * @param array<string,mixed> $config The query.
+			 * @param bool                $rbac   Whether RBAC applies.
+			 * @param bool                $multi  Whether multitenancy applies.
+			 *
+			 * @return array<int, mixed>
 			 */
 			public function findAll(array $config, bool $rbac = true, bool $multi = true): array {
 				$this->calls[] = ['findAll', $config, $rbac, $multi, $this->session->getUser()];
@@ -66,18 +77,36 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 				}, 'not a row'];
 			}
 
+			/**
+			 * Scope to a register.
+			 *
+			 * @param string $register The register.
+			 *
+			 * @return static
+			 */
 			public function setRegister(string $register): static {
 				$this->calls[] = ['setRegister', $register];
 				return $this;
 			}
 
+			/**
+			 * Scope to a schema.
+			 *
+			 * @param string $schema The schema.
+			 *
+			 * @return static
+			 */
 			public function setSchema(string $schema): static {
 				$this->calls[] = ['setSchema', $schema];
 				return $this;
 			}
 
 			/**
+			 * The total in the scope.
+			 *
 			 * @param array<string,mixed> $config The query.
+			 *
+			 * @return int
 			 */
 			public function count(array $config = []): int {
 				$this->calls[] = ['count', $config, $this->session->getUser()];
@@ -91,18 +120,22 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 	 *
 	 * @param array<string, object> $services The registered services.
 	 * @param IUser                 $alice    The principal.
-	 * @param IUser|null            $prior    The user before the call.
-	 * @param IUserSession|null     $session  The session.
+	 * @param IUserSession          $session  The session.
 	 *
 	 * @return ObjectenOpenRegisterAccess
 	 */
-	private function access(array $services, IUser $alice, ?IUser $prior, IUserSession $session): ObjectenOpenRegisterAccess {
-		$container = $this->createMock(ContainerInterface::class);
+	private function access(array $services, IUser $alice, IUserSession $session): ObjectenOpenRegisterAccess {
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $id) => $services[$id] ?? null);
-		$users = $this->createMock(IUserManager::class);
-		$users->method('get')->willReturnCallback(fn (string $uid) => ($uid === 'alice') ? $alice : null);
+		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users->method('get')->willReturnCallback(fn (string $uid): ?IUser => [ 'alice' => $alice ][$uid] ?? null);
 
-		return new ObjectenOpenRegisterAccess($container, $users, $session, $this->createMock(LoggerInterface::class));
+		return new ObjectenOpenRegisterAccess(
+			container: $container,
+			userManager: $users,
+			userSession: $session,
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
+		);
 	}//end access()
 
 	/**
@@ -114,7 +147,7 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 	 */
 	private function session(?IUser $prior): IUserSession {
 		$current = $prior;
-		$session = $this->createMock(IUserSession::class);
+		$session = $this->createMock(originalClassName: IUserSession::class);
 		$session->method('getUser')->willReturnCallback(function () use (&$current): ?IUser {
 			return $current;
 		});
@@ -125,39 +158,46 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 		return $session;
 	}//end session()
 
+	/**
+	 * The page and the total are read as the principal, in the scope the call names.
+	 *
+	 * @return void
+	 */
 	public function testThePageAndTheTotalAreReadAsThePrincipalInTheNamedScope(): void {
-		$alice = $this->createMock(IUser::class);
-		$prior = $this->createMock(IUser::class);
-		$session = $this->session($prior);
-		$service = $this->service($session);
-		$access = $this->access([ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], $alice, $prior, $session);
+		$alice = $this->createMock(originalClassName: IUser::class);
+		$prior = $this->createMock(originalClassName: IUser::class);
+		$session = $this->session(prior: $prior);
+		$service = $this->service(session: $session);
+		$access = $this->access(services: [ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], alice: $alice, session: $session);
 
-		$read = $access->readObjectsPage('reg', 'boom', 'alice', ['limit' => 20, 'offset' => 40]);
+		$read = $access->readObjectsPage(register: 'reg', schema: 'boom', principal: 'alice', window: ['limit' => 20, 'offset' => 40]);
 
-		$this->assertSame(['objects' => [['@self' => ['id' => 'o-21'], 'naam' => 'Eik']], 'total' => 4013], $read);
-		$this->assertSame(
-			[
+		$this->assertSame(expected: ['objects' => [['@self' => ['id' => 'o-21'], 'naam' => 'Eik']], 'total' => 4013], actual: $read);
+		$this->assertSame(expected: [
 				['findAll', ['filters' => ['register' => 'reg', 'schema' => 'boom'], 'limit' => 20, 'offset' => 40], true, true, $alice],
 				['setRegister', 'reg'],
 				['setSchema', 'boom'],
 				['count', [], $alice],
-			],
-			$service->calls
-		);
-		$this->assertSame($prior, $session->getUser());
+			], actual: $service->calls);
+		$this->assertSame(expected: $prior, actual: $session->getUser());
 	}//end testThePageAndTheTotalAreReadAsThePrincipalInTheNamedScope()
 
+	/**
+	 * A principal that is no user reads nothing.
+	 *
+	 * @return void
+	 */
 	public function testAPrincipalThatIsNoUserReadsNothing(): void {
-		$alice = $this->createMock(IUser::class);
-		$session = $this->session(null);
-		$service = $this->service($session);
-		$access = $this->access([ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], $alice, null, $session);
+		$alice = $this->createMock(originalClassName: IUser::class);
+		$session = $this->session(prior: null);
+		$service = $this->service(session: $session);
+		$access = $this->access(services: [ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], alice: $alice, session: $session);
 
 		try {
-			$access->readObjectsPage('reg', 'boom', 'mallory', ['limit' => 20, 'offset' => 0]);
-			$this->fail('A principal that is no user must not read.');
+			$access->readObjectsPage(register: 'reg', schema: 'boom', principal: 'mallory', window: ['limit' => 20, 'offset' => 0]);
+			$this->fail(message: 'A principal that is no user must not read.');
 		} catch (RuntimeException $e) {
-			$this->assertSame([], $service->calls);
+			$this->assertSame(expected: [], actual: $service->calls);
 		}
 	}//end testAPrincipalThatIsNoUserReadsNothing()
 }//end class

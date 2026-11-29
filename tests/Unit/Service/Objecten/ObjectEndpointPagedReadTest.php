@@ -88,9 +88,24 @@ class ObjectEndpointPagedReadTest extends TestCase {
 				$this->reads[] = ['full', $register, $schema, $principal];
 				return $this->objectsFor(principal: $principal);
 			},
-			pageRead: ($pageRead === false) ? null : $pageRead
+			pageRead: $this->pageReadOrNone(pageRead: $pageRead)
 		);
 	}//end handler()
+
+	/**
+	 * The page read to wire, or none.
+	 *
+	 * @param callable|false $pageRead The page read, or false for none.
+	 *
+	 * @return callable|null The page read.
+	 */
+	private function pageReadOrNone(callable|false $pageRead): ?callable {
+		if ($pageRead === false) {
+			return null;
+		}
+
+		return $pageRead;
+	}//end pageReadOrNone()
 
 	/**
 	 * Every list a counterparty pages through without filters.
@@ -113,10 +128,14 @@ class ObjectEndpointPagedReadTest extends TestCase {
 	}//end plainLists()
 
 	/**
-	 * @dataProvider plainLists
+	 * A list without filters reads one page and answers what the full read answers.
 	 *
 	 * @param array<string, mixed> $query     The query.
 	 * @param string               $principal The principal.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider plainLists
 	 */
 	public function testAPlainListReadsOnePageAndAnswersWhatTheFullReadAnswers(array $query, string $principal): void {
 		$expected = $this->handler(pageRead: false)->index($query, 'https://example.test', $principal);
@@ -124,16 +143,21 @@ class ObjectEndpointPagedReadTest extends TestCase {
 
 		$actual = $this->handler()->index($query, 'https://example.test', $principal);
 
-		$this->assertSame($expected, $actual);
-		$this->assertCount(1, $this->reads);
-		$this->assertSame('page', $this->reads[0][0]);
-		$this->assertSame(['meldingen', 'melding', $principal], array_slice($this->reads[0], 1, 3));
+		$this->assertSame(expected: $expected, actual: $actual);
+		$this->assertCount(expectedCount: 1, haystack: $this->reads);
+		$this->assertSame(expected: 'page', actual: $this->reads[0][0]);
+		$this->assertSame(expected: ['meldingen', 'melding', $principal], actual: array_slice($this->reads[0], 1, 3));
 	}//end testAPlainListReadsOnePageAndAnswersWhatTheFullReadAnswers()
 
+	/**
+	 * The window is the page's size and offset.
+	 *
+	 * @return void
+	 */
 	public function testTheWindowIsThePagesSizeAndOffset(): void {
 		$this->handler()->index(['type' => 'aaa', 'pageSize' => 20, 'page' => 3], '', 'alice');
 
-		$this->assertSame([['page', 'meldingen', 'melding', 'alice', ['limit' => 20, 'offset' => 40]]], $this->reads);
+		$this->assertSame(expected: [['page', 'meldingen', 'melding', 'alice', ['limit' => 20, 'offset' => 40]]], actual: $this->reads);
 	}//end testTheWindowIsThePagesSizeAndOffset()
 
 	/**
@@ -152,9 +176,13 @@ class ObjectEndpointPagedReadTest extends TestCase {
 	}//end filteredLists()
 
 	/**
-	 * @dataProvider filteredLists
+	 * A filtered or ordered list keeps the full read.
 	 *
 	 * @param array<string, mixed> $query The query.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider filteredLists
 	 */
 	public function testAFilteredOrOrderedListKeepsTheFullRead(array $query): void {
 		$expected = $this->handler(pageRead: false)->index($query, 'https://example.test', 'alice');
@@ -162,8 +190,8 @@ class ObjectEndpointPagedReadTest extends TestCase {
 
 		$actual = $this->handler()->index($query, 'https://example.test', 'alice');
 
-		$this->assertSame($expected, $actual);
-		$this->assertSame([['full', 'meldingen', 'melding', 'alice']], $this->reads);
+		$this->assertSame(expected: $expected, actual: $actual);
+		$this->assertSame(expected: [['full', 'meldingen', 'melding', 'alice']], actual: $this->reads);
 	}//end testAFilteredOrOrderedListKeepsTheFullRead()
 
 	/**
@@ -184,9 +212,13 @@ class ObjectEndpointPagedReadTest extends TestCase {
 	}//end failingPageReads()
 
 	/**
-	 * @dataProvider failingPageReads
+	 * A page read that fails falls back to the full read.
 	 *
 	 * @param callable $pageRead The failing page read.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider failingPageReads
 	 */
 	public function testAFailedPageReadFallsBackToTheFullRead(callable $pageRead): void {
 		$query = ['type' => 'aaa', 'pageSize' => 3, 'page' => 2];
@@ -195,16 +227,21 @@ class ObjectEndpointPagedReadTest extends TestCase {
 
 		$actual = $this->handler(pageRead: $pageRead)->index($query, 'https://example.test', 'alice');
 
-		$this->assertSame($expected, $actual);
-		$this->assertSame([['full', 'meldingen', 'melding', 'alice']], $this->reads);
+		$this->assertSame(expected: $expected, actual: $actual);
+		$this->assertSame(expected: [['full', 'meldingen', 'melding', 'alice']], actual: $this->reads);
 	}//end testAFailedPageReadFallsBackToTheFullRead()
 
+	/**
+	 * Entries of a page that are not rows are dropped.
+	 *
+	 * @return void
+	 */
 	public function testNonRowsInThePageAreDropped(): void {
 		$handler = $this->handler(pageRead: static fn (): array => ['objects' => ['x', ['@self' => ['id' => 'm-1'], 'naam' => 'A']], 'total' => 2]);
 
 		$body = $handler->index(['type' => 'aaa'], '', 'alice')['body'];
 
-		$this->assertSame(2, $body['count']);
-		$this->assertCount(1, $body['results']);
+		$this->assertSame(expected: 2, actual: $body['count']);
+		$this->assertCount(expectedCount: 1, haystack: $body['results']);
 	}//end testNonRowsInThePageAreDropped()
 }//end class

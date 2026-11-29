@@ -184,7 +184,7 @@ class ObjectenOpenRegisterAccess {
 			principal: $principal,
 			callback: function () use ($service, $filters, $window, $register, $schema): array {
 				$found = $service->findAll(['filters' => $filters, 'limit' => $window['limit'], 'offset' => $window['offset']]);
-				// count() reads the register and schema the service is scoped to:
+				// The count reads the register and schema the service is scoped to:
 				// name them, never lean on what the findAll() above left behind.
 				$service->setRegister($register);
 				$service->setSchema($schema);
