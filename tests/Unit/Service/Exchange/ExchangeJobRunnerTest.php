@@ -27,6 +27,7 @@ use OCA\Integriq\Service\Exchange\ExchangeJobRunner;
 use OCA\Integriq\Service\Exchange\ExchangeJobService;
 use OCA\Integriq\Service\Exchange\ExchangeRejectionService;
 use OCA\Integriq\Service\Exchange\ExchangeTargetDispatcher;
+use OCA\Integriq\Service\Exchange\OneRosterClassRosterRead;
 use OCA\Integriq\Service\Job\ExchangeJobAction;
 use OCA\Integriq\Service\MappingService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -146,7 +147,8 @@ class ExchangeJobRunnerTest extends TestCase {
 			$this->rejections,
 			$this->mappings,
 			$events,
-			$this->createMock(LoggerInterface::class)
+			$this->createMock(LoggerInterface::class),
+			$this->createMock(OneRosterClassRosterRead::class)
 		);
 
 	}//end setUp()
@@ -615,7 +617,7 @@ class ExchangeJobRunnerTest extends TestCase {
 			);
 		}
 
-		$runner = new ExchangeJobRunner($jobs, $gateClient, $dispatcher, $rejections, $mappings, $events, $logger);
+		$runner = new ExchangeJobRunner($jobs, $gateClient, $dispatcher, $rejections, $mappings, $events, $logger, $this->createMock(OneRosterClassRosterRead::class));
 		$log = $runner->run('job-1');
 
 		return ['log' => $log, 'saves' => $this->saves] + $seen;

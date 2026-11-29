@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\Exchange;
 
+use OCA\Integriq\Adapters\Support\SupplierSourceCall;
 use OCA\Integriq\Adapters\Swv\SwvHandoffClient;
 use OCA\Integriq\Event\ExchangeJobConcludedEvent;
 use OCA\Integriq\Event\ExchangeRecordsReceivedEvent;
@@ -32,6 +33,8 @@ use OCA\Integriq\Service\Exchange\ExchangeJobRunner;
 use OCA\Integriq\Service\Exchange\ExchangeJobService;
 use OCA\Integriq\Service\Exchange\ExchangeRejectionService;
 use OCA\Integriq\Service\Exchange\ExchangeTargetDispatcher;
+use OCA\Integriq\Service\Exchange\OneRosterClassRoster;
+use OCA\Integriq\Service\Exchange\OneRosterClassRosterRead;
 use OCA\Integriq\Service\Job\ExchangeJobAction;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\OsoService;
@@ -49,6 +52,7 @@ use RuntimeException;
 /**
  * @covers \OCA\Integriq\Service\Exchange\ExchangeTargetDispatcher
  * @covers \OCA\Integriq\Service\Exchange\ExchangeJobRunner
+ * @covers \OCA\Integriq\Service\Exchange\OneRosterClassRosterRead
  */
 final class ExchangeImportLandingTest extends TestCase {
 
@@ -83,11 +87,13 @@ final class ExchangeImportLandingTest extends TestCase {
 	/**
 	 * Build a runner for one queued import job.
 	 *
-	 * @param string $target The import target.
+	 * @param string                        $target The import target.
+	 * @param array<string, mixed>          $scope  The job's scope.
+	 * @param OneRosterClassRosterRead|null $read   The class-roster read, a bare double when null.
 	 *
 	 * @return ExchangeJobRunner
 	 */
-	private function runner(string $target): ExchangeJobRunner {
+	private function runner(string $target, array $scope=['schoolYear' => '2026-2027'], ?OneRosterClassRosterRead $read=null): ExchangeJobRunner {
 		$job = new ObjectEntity();
 		$job->setUuid('job-1');
 		$job->setObject(
@@ -98,7 +104,7 @@ final class ExchangeImportLandingTest extends TestCase {
 				'ownerRef' => 'import/7',
 				'exchangeTarget' => $target,
 				'exchangeDirection' => 'import',
-				'exchangeScope' => ['schoolYear' => '2026-2027'],
+				'exchangeScope' => $scope,
 				'exchangeStatus' => 'queued',
 			]
 		);
@@ -166,9 +172,109 @@ final class ExchangeImportLandingTest extends TestCase {
 			$rejections,
 			$this->createMock(MappingService::class),
 			$events,
-			$this->createMock(LoggerInterface::class)
+			$this->createMock(LoggerInterface::class),
+			($read ?? $this->createMock(OneRosterClassRosterRead::class))
 		);
 	}//end runner()
+
+	/**
+	 * A class-roster read over a OneRoster source answering one page per collection.
+	 *
+	 * @param int                                     $status      The answered status.
+	 * @param array<string, array<int, array<mixed>>> $collections Collection name to rows.
+	 *
+	 * @return OneRosterClassRosterRead
+	 */
+	private function rosterRead(int $status, array $collections): OneRosterClassRosterRead {
+		$calls = $this->createMock(SupplierSourceCall::class);
+		$calls->method('json')->willReturnCallback(
+			static function (string $slug, string $endpoint) use ($status, $collections): array {
+				if ($status !== 200) {
+					throw new \OCA\Integriq\Adapters\Support\SupplierCallException(message: sprintf('%s answered %s with status %d.', $slug, $endpoint, $status), status: $status);
+				}
+
+				$name = substr($endpoint, (strrpos($endpoint, '/') + 1));
+				return [$name => ($collections[$name] ?? [])];
+			}
+		);
+
+		return new OneRosterClassRosterRead(calls: $calls, roster: new OneRosterClassRoster());
+	}//end rosterRead()
+
+	/**
+	 * A class-roster import reads its classes from the source its scope names and hands them to learniq.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-the-job-reads-its-source-and-hands-the-classes-to-learniq
+	 */
+	public function testAClassRosterImportReadsItsSourceAndHandsTheClassesToLearniq(): void {
+		$this->listener = static fn (ExchangeRecordsReceivedEvent $event) => $event->accept(acceptedCount: 1);
+		$read = $this->rosterRead(
+			status: 200,
+			collections: [
+				'classes' => [['sourcedId' => 'cls-3h1', 'title' => '3H1', 'terms' => [['schoolYear' => '2027']], 'grades' => ['09']]],
+				'enrollments' => [
+					['class' => ['sourcedId' => 'cls-3h1'], 'user' => ['sourcedId' => 'u-121'], 'role' => 'student'],
+					['class' => ['sourcedId' => 'cls-3h1'], 'user' => ['sourcedId' => 'u-123'], 'role' => 'student', 'status' => 'tobedeleted'],
+					['class' => ['sourcedId' => 'cls-3h1'], 'user' => ['sourcedId' => 'u-t1'], 'role' => 'teacher'],
+				],
+				'users' => [['sourcedId' => 'u-121', 'username' => 'vo-leerling-121']],
+			]
+		);
+
+		$this->runner(target: 'class-roster', scope: ['source' => 'oneroster-school', 'externalSource' => 'magister'], read: $read)->run(jobId: 'job-1');
+
+		$this->assertCount(1, $this->landed);
+		$records = $this->landed[0]->getRecords();
+		$this->assertSame(['cls-3h1'], array_column($records, 'recordId'), 'The gate\'s records are not what a class-roster import hands over.');
+		$this->assertSame(
+			[
+				'externalId'     => 'cls-3h1',
+				'externalSource' => 'magister',
+				'name'           => '3H1',
+				'academicYear'   => '2026-2027',
+				'programmeYear'  => 9,
+				'learnerIds'     => ['vo-leerling-121'],
+				'teacherIds'     => ['u-t1'],
+			],
+			$records[0]['data']
+		);
+		$this->assertSame('succeeded', $this->lastSave()['exchangeStatus']);
+	}//end testAClassRosterImportReadsItsSourceAndHandsTheClassesToLearniq()
+
+	/**
+	 * A class-roster import whose scope names no source fails before anything is handed over.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
+	 */
+	public function testAClassRosterImportWithoutASourceFails(): void {
+		$this->runner(target: 'class-roster')->run(jobId: 'job-1');
+
+		$this->assertSame([], $this->landed);
+		$this->assertSame('failed', $this->lastSave()['exchangeStatus']);
+		$this->assertStringStartsWith('source-missing', $this->lastSave()['exchangeError']);
+	}//end testAClassRosterImportWithoutASourceFails()
+
+	/**
+	 * A source that refuses the read ends the job failed, naming the status and no pupil.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
+	 */
+	public function testAFailingSourceEndsTheClassRosterImportFailed(): void {
+		$this->runner(target: 'class-roster', scope: ['source' => 'oneroster-school'], read: $this->rosterRead(status: 401, collections: []))->run(jobId: 'job-1');
+
+		$this->assertSame([], $this->landed);
+		$this->assertSame('failed', $this->lastSave()['exchangeStatus']);
+		$this->assertSame(
+			'source-read-failed: oneroster-school answered /ims/oneroster/v1p1/classes with status 401.',
+			$this->lastSave()['exchangeError']
+		);
+	}//end testAFailingSourceEndsTheClassRosterImportFailed()
 
 	/**
 	 * The last saved job state.
