@@ -1,7 +1,7 @@
 {
   "info": {
     "_postman_id": "integriq-per-user-oauth-2026-11-29",
-    "name": "Integriq — per-user OAuth connect prompt (sources-per-user-oauth task 2)",
+    "name": "Integriq: per-user OAuth connect prompt (sources-per-user-oauth task 2)",
     "description": "sources-per-user-oauth task 2 (REQ-PUOA-002) and the sessionless half of REQ-PUOA-001. A source set to each user's own account at a broker provider sits behind an endpoint. A colleague who never connected an account, and the administrator who has none either, each get 401 `connect-account-required` naming the provider, with a `connectUrl` at OpenRegister's broker connect flow (`POST /api/credentials/oauth2/start?provider=…&scope=personal`, which answers the provider's authorization URL); no shared credential is used instead. A call without a signed-in user is refused (409, no detail on the public answer) and the call log says why. Connecting an account and the successful call after it need a configured OAuth provider and stay with the Playwright run of task 3. Cookies are off on every request so the member and the anonymous call do not ride on the admin's Nextcloud session.\n\nSPDX-FileCopyrightText: 2026 Conduction B.V.\nSPDX-License-Identifier: EUPL-1.2",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -44,7 +44,7 @@
   ],
   "item": [
     {
-      "name": "PU.0 POST OCS user — a colleague without a connected account",
+      "name": "PU.0 POST OCS user: a colleague without a connected account",
       "request": {
         "method": "POST",
         "url": "{{base_url}}/ocs/v1.php/cloud/users",
@@ -93,7 +93,7 @@
       }
     },
     {
-      "name": "PU.1 POST source — calls with each user's own account",
+      "name": "PU.1 POST source: calls with each user's own account",
       "request": {
         "method": "POST",
         "url": "{{orBase}}/source",
@@ -131,7 +131,7 @@
       }
     },
     {
-      "name": "PU.2 POST endpoint — routes to that source",
+      "name": "PU.2 POST endpoint: routes to that source",
       "request": {
         "method": "POST",
         "url": "{{orBase}}/endpoint",
@@ -167,7 +167,7 @@
       }
     },
     {
-      "name": "PU.3 GET endpoint as a colleague who never connected — the connect prompt",
+      "name": "PU.3 GET endpoint as a colleague who never connected: the connect prompt",
       "request": {
         "method": "GET",
         "url": "{{ocBase}}/endpoint/{{epPath}}",
@@ -213,7 +213,7 @@
       }
     },
     {
-      "name": "PU.4 GET endpoint as the administrator, also unconnected — the same prompt, no shared fallback",
+      "name": "PU.4 GET endpoint as the administrator, also unconnected: the same prompt, no shared fallback",
       "request": {
         "method": "GET",
         "url": "{{ocBase}}/endpoint/{{epPath}}",
@@ -244,7 +244,7 @@
       }
     },
     {
-      "name": "PU.5 GET endpoint without a signed-in user — refused, never called",
+      "name": "PU.5 GET endpoint without a signed-in user: refused, never called",
       "request": {
         "method": "GET",
         "url": "{{ocBase}}/endpoint/{{epPath}}",
@@ -275,7 +275,7 @@
       }
     },
     {
-      "name": "PU.6 GET call log — the anonymous refusal names its reason",
+      "name": "PU.6 GET call log: the anonymous refusal names its reason",
       "request": {
         "method": "GET",
         "url": "{{orBase}}/call_log?_limit=50&source={{sourceId}}",
@@ -306,7 +306,7 @@
       }
     },
     {
-      "name": "PU.7 DELETE endpoint — cleanup",
+      "name": "PU.7 DELETE endpoint: cleanup",
       "request": {
         "method": "DELETE",
         "url": "{{orBase}}/endpoint/{{endpointId}}",
@@ -333,7 +333,7 @@
       }
     },
     {
-      "name": "PU.8 DELETE source — cleanup",
+      "name": "PU.8 DELETE source: cleanup",
       "request": {
         "method": "DELETE",
         "url": "{{orBase}}/source/{{sourceId}}",
@@ -360,7 +360,7 @@
       }
     },
     {
-      "name": "PU.9 DELETE OCS user — cleanup",
+      "name": "PU.9 DELETE OCS user: cleanup",
       "request": {
         "method": "DELETE",
         "url": "{{base_url}}/ocs/v1.php/cloud/users/{{memberUser}}",
