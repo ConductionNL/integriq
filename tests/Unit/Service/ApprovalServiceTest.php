@@ -461,9 +461,9 @@ class ApprovalServiceTest extends TestCase {
 
 		// The link is the approval's own page route, not a hash on the
 		// dashboard: the router uses path history, so a hash never routed.
-		$this->assertSame('integriq.ui.approvalsId', $this->linkedRoutes[0]['route']);
-		$this->assertSame(['id' => 'approval-notify-1'], $this->linkedRoutes[0]['params']);
-		$this->assertStringNotContainsString('#', $recordedActions[0]['link']);
+		$this->assertSame(expected: 'integriq.ui.approvalsId', actual: $this->linkedRoutes[0]['route']);
+		$this->assertSame(expected: ['id' => 'approval-notify-1'], actual: $this->linkedRoutes[0]['params']);
+		$this->assertStringNotContainsString(needle: '#', haystack: $recordedActions[0]['link']);
 
 	}//end testNotifyApproversNotifiesEachGroupMemberWithActionableDeepLinks()
 
