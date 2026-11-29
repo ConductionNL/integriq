@@ -69,6 +69,9 @@ async function addScope(page: Page, scope: string): Promise<void> {
 	const input = page.locator('#cn-consumer-editor-scopes')
 	await input.fill(scope)
 	await input.press('Enter')
+	// Leave the field: its open "No results" list otherwise covers the
+	// dialog's buttons. Tab, not Escape, which would close the dialog.
+	await input.press('Tab')
 }
 
 test.describe('access-oauth-and-token-validation: scopes on a consumer', () => {
