@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\Exchange;
 
+use OCA\Integriq\Adapters\Support\SupplierCallException;
 use OCA\Integriq\Adapters\Support\SupplierSourceCall;
 use OCA\Integriq\Adapters\Swv\SwvHandoffClient;
 use OCA\Integriq\Event\ExchangeJobConcludedEvent;
@@ -43,6 +44,7 @@ use OCA\Integriq\Service\UwlrEduVService;
 use OCA\Integriq\Service\VerzuimloketService;
 use OCA\Integriq\Sources\Swv\SwvHandoffSourceAdapter;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
@@ -53,6 +55,7 @@ use RuntimeException;
  * @covers \OCA\Integriq\Service\Exchange\ExchangeTargetDispatcher
  * @covers \OCA\Integriq\Service\Exchange\ExchangeJobRunner
  * @covers \OCA\Integriq\Service\Exchange\OneRosterClassRosterRead
+ * @covers \OCA\Integriq\Service\Exchange\ExchangeGateClient
  */
 final class ExchangeImportLandingTest extends TestCase {
 
@@ -93,7 +96,11 @@ final class ExchangeImportLandingTest extends TestCase {
 	 *
 	 * @return ExchangeJobRunner
 	 */
-	private function runner(string $target, array $scope=['schoolYear' => '2026-2027'], ?OneRosterClassRosterRead $read=null): ExchangeJobRunner {
+	private function runner(
+		string $target,
+		array $scope=['schoolYear' => '2026-2027'],
+		?OneRosterClassRosterRead $read=null
+	): ExchangeJobRunner {
 		$job = new ObjectEntity();
 		$job->setUuid('job-1');
 		$job->setObject(
@@ -118,7 +125,18 @@ final class ExchangeImportLandingTest extends TestCase {
 			}
 		);
 
-		$gate = $this->createMock(ExchangeGateClient::class);
+		// The gate answers allow; its source read is the real one, over the given read.
+		$gate = $this->getMockBuilder(className: ExchangeGateClient::class)
+			->setConstructorArgs(
+				arguments: [
+					$this->createMock(originalClassName: IEventDispatcher::class),
+					$this->createMock(originalClassName: IAppManager::class),
+					$this->createMock(originalClassName: LoggerInterface::class),
+					($read ?? $this->createMock(originalClassName: OneRosterClassRosterRead::class)),
+				]
+			)
+			->onlyMethods(methods: ['ask'])
+			->getMock();
 		$gate->method('ask')->willReturn(
 			[
 				'decision' => 'allow',
@@ -172,8 +190,7 @@ final class ExchangeImportLandingTest extends TestCase {
 			$rejections,
 			$this->createMock(MappingService::class),
 			$events,
-			$this->createMock(LoggerInterface::class),
-			($read ?? $this->createMock(OneRosterClassRosterRead::class))
+			$this->createMock(LoggerInterface::class)
 		);
 	}//end runner()
 
@@ -186,11 +203,11 @@ final class ExchangeImportLandingTest extends TestCase {
 	 * @return OneRosterClassRosterRead
 	 */
 	private function rosterRead(int $status, array $collections): OneRosterClassRosterRead {
-		$calls = $this->createMock(SupplierSourceCall::class);
+		$calls = $this->createMock(originalClassName: SupplierSourceCall::class);
 		$calls->method('json')->willReturnCallback(
 			static function (string $slug, string $endpoint) use ($status, $collections): array {
 				if ($status !== 200) {
-					throw new \OCA\Integriq\Adapters\Support\SupplierCallException(message: sprintf('%s answered %s with status %d.', $slug, $endpoint, $status), status: $status);
+					throw new SupplierCallException(message: sprintf('%s answered %s with status %d.', $slug, $endpoint, $status), status: $status);
 				}
 
 				$name = substr($endpoint, (strrpos($endpoint, '/') + 1));
@@ -223,13 +240,18 @@ final class ExchangeImportLandingTest extends TestCase {
 			]
 		);
 
-		$this->runner(target: 'class-roster', scope: ['source' => 'oneroster-school', 'externalSource' => 'magister'], read: $read)->run(jobId: 'job-1');
+		$scope = ['source' => 'oneroster-school', 'externalSource' => 'magister'];
+		$this->runner(target: 'class-roster', scope: $scope, read: $read)->run(jobId: 'job-1');
 
-		$this->assertCount(1, $this->landed);
+		$this->assertCount(expectedCount: 1, haystack: $this->landed);
 		$records = $this->landed[0]->getRecords();
-		$this->assertSame(['cls-3h1'], array_column($records, 'recordId'), 'The gate\'s records are not what a class-roster import hands over.');
 		$this->assertSame(
-			[
+			expected: ['cls-3h1'],
+			actual: array_column($records, 'recordId'),
+			message: 'The gate\'s records are not what a class-roster import hands over.'
+		);
+		$this->assertSame(
+			expected: [
 				'externalId'     => 'cls-3h1',
 				'externalSource' => 'magister',
 				'name'           => '3H1',
@@ -238,9 +260,9 @@ final class ExchangeImportLandingTest extends TestCase {
 				'learnerIds'     => ['vo-leerling-121'],
 				'teacherIds'     => ['u-t1'],
 			],
-			$records[0]['data']
+			actual: $records[0]['data']
 		);
-		$this->assertSame('succeeded', $this->lastSave()['exchangeStatus']);
+		$this->assertSame(expected: 'succeeded', actual: $this->lastSave()['exchangeStatus']);
 	}//end testAClassRosterImportReadsItsSourceAndHandsTheClassesToLearniq()
 
 	/**
@@ -253,9 +275,9 @@ final class ExchangeImportLandingTest extends TestCase {
 	public function testAClassRosterImportWithoutASourceFails(): void {
 		$this->runner(target: 'class-roster')->run(jobId: 'job-1');
 
-		$this->assertSame([], $this->landed);
-		$this->assertSame('failed', $this->lastSave()['exchangeStatus']);
-		$this->assertStringStartsWith('source-missing', $this->lastSave()['exchangeError']);
+		$this->assertSame(expected: [], actual: $this->landed);
+		$this->assertSame(expected: 'failed', actual: $this->lastSave()['exchangeStatus']);
+		$this->assertStringStartsWith(prefix: 'source-missing', string: $this->lastSave()['exchangeError']);
 	}//end testAClassRosterImportWithoutASourceFails()
 
 	/**
@@ -266,13 +288,14 @@ final class ExchangeImportLandingTest extends TestCase {
 	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
 	 */
 	public function testAFailingSourceEndsTheClassRosterImportFailed(): void {
-		$this->runner(target: 'class-roster', scope: ['source' => 'oneroster-school'], read: $this->rosterRead(status: 401, collections: []))->run(jobId: 'job-1');
+		$read = $this->rosterRead(status: 401, collections: []);
+		$this->runner(target: 'class-roster', scope: ['source' => 'oneroster-school'], read: $read)->run(jobId: 'job-1');
 
-		$this->assertSame([], $this->landed);
-		$this->assertSame('failed', $this->lastSave()['exchangeStatus']);
+		$this->assertSame(expected: [], actual: $this->landed);
+		$this->assertSame(expected: 'failed', actual: $this->lastSave()['exchangeStatus']);
 		$this->assertSame(
-			'source-read-failed: oneroster-school answered /ims/oneroster/v1p1/classes with status 401.',
-			$this->lastSave()['exchangeError']
+			expected: 'source-read-failed: oneroster-school answered /ims/oneroster/v1p1/classes with status 401.',
+			actual: $this->lastSave()['exchangeError']
 		);
 	}//end testAFailingSourceEndsTheClassRosterImportFailed()
 

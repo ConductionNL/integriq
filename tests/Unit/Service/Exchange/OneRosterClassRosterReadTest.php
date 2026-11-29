@@ -50,7 +50,7 @@ final class OneRosterClassRosterReadTest extends TestCase {
 	 * @return OneRosterClassRosterRead
 	 */
 	private function read(array $collections): OneRosterClassRosterRead {
-		$calls = $this->createMock(SupplierSourceCall::class);
+		$calls = $this->createMock(originalClassName: SupplierSourceCall::class);
 		$calls->method('json')->willReturnCallback(
 			function (string $slug, string $endpoint, string $method='GET', array $config=[], bool $withholdBodies=false) use ($collections): array {
 				$offset        = (int) $config['query']['offset'];
@@ -153,8 +153,8 @@ final class OneRosterClassRosterReadTest extends TestCase {
 	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
 	 */
 	public function testAnAnswerWithoutTheCollectionStopsTheRead(): void {
-		$this->expectException(SupplierCallException::class);
-		$this->expectExceptionMessage('oneroster-school answered /ims/oneroster/v1p1/enrollments without enrollments.');
+		$this->expectException(exception: SupplierCallException::class);
+		$this->expectExceptionMessage(message: 'oneroster-school answered /ims/oneroster/v1p1/enrollments without enrollments.');
 
 		$this->read(collections: ['classes' => [], 'enrollments' => null, 'users' => []])
 			->records(sourceSlug: 'oneroster-school', externalSource: 'magister');
@@ -168,12 +168,12 @@ final class OneRosterClassRosterReadTest extends TestCase {
 	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-school-with-more-classes-than-one-page
 	 */
 	public function testAReadWithoutEndStopsAtThePageLimit(): void {
-		$calls = $this->createMock(SupplierSourceCall::class);
+		$calls = $this->createMock(originalClassName: SupplierSourceCall::class);
 		$calls->method('json')->willReturn(['classes' => array_fill(0, OneRosterClassRosterRead::PAGE_SIZE, ['sourcedId' => 'cls-same'])]);
 		$read = new OneRosterClassRosterRead(calls: $calls, roster: new OneRosterClassRoster());
 
-		$this->expectException(SupplierCallException::class);
-		$this->expectExceptionMessage('oneroster-school has more than 500 pages of classes; nothing is imported.');
+		$this->expectException(exception: SupplierCallException::class);
+		$this->expectExceptionMessage(message: 'oneroster-school has more than 500 pages of classes; nothing is imported.');
 
 		$read->records(sourceSlug: 'oneroster-school', externalSource: 'magister');
 	}//end testAReadWithoutEndStopsAtThePageLimit()

@@ -20,6 +20,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Exchange;
 
 use OCA\Integriq\Event\ExchangeGateRequestedEvent;
 use OCA\Integriq\Service\Exchange\ExchangeGateClient;
+use OCA\Integriq\Service\Exchange\OneRosterClassRosterRead;
 use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use PHPUnit\Framework\TestCase;
@@ -88,7 +89,12 @@ class ExchangeGateClientGoldenTest extends TestCase {
 			}
 		);
 
-		return new ExchangeGateClient($dispatcher, $apps, $logger);
+		return new ExchangeGateClient(
+			dispatcher: $dispatcher,
+			appManager: $apps,
+			logger: $logger,
+			rosterRead: $this->createMock(originalClassName: OneRosterClassRosterRead::class)
+		);
 
 	}//end client()
 

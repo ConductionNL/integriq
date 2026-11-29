@@ -26,7 +26,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Exchange;
 
 use DateTime;
-use OCA\Integriq\Adapters\Support\SupplierCallException;
 use OCA\Integriq\Event\ExchangeJobConcludedEvent;
 use OCA\Integriq\Service\MappingService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -58,7 +57,6 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 	 * @param MappingService           $mappings   Applies the job's mapping.
 	 * @param IEventDispatcher         $events     Raises the concluded event.
 	 * @param LoggerInterface          $logger     Logger.
-	 * @param OneRosterClassRosterRead $rosterRead Reads a class-roster import's classes from its source.
 	 */
 	public function __construct(
 		private readonly ExchangeJobService $jobs,
@@ -68,7 +66,6 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 		private readonly MappingService $mappings,
 		private readonly IEventDispatcher $events,
 		private readonly LoggerInterface $logger,
-		private readonly OneRosterClassRosterRead $rosterRead,
 	) {
 
 	}//end __construct()
@@ -169,6 +166,8 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 	 * @param string         $jobId The job's uuid as asked for.
 	 *
 	 * @return array{level: string, message: string} The job_log entry.
+	 *
+	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
 	 */
 	private function askAndDispatch(ExchangeJobRun $run, string $jobId): array {
 		$run->data['exchangeStatus'] = ExchangeJobService::STATUS_RUNNING;
@@ -184,65 +183,19 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 			return $this->finish(run: $run, outcome: $this->refusal(data: $run->data, decision: $decision));
 		}
 
-		if ($this->readsFromSource(data: $run->data) === true) {
-			return $this->readAndDispatch(run: $run);
+		// A class-roster import reads its records from the source its scope names, not from the gate.
+		$read = $this->gate->sourceRecords(job: $run->data);
+		if ($read !== null && $read['failure'] !== null) {
+			return $this->fail(run: $run, outcome: $this->failure(code: $read['failure']['code'], detail: $read['failure']['detail']));
+		}
+
+		if ($read !== null) {
+			$records = $read['records'];
 		}
 
 		return $this->dispatchRecords(run: $run, records: $records);
 
 	}//end askAndDispatch()
-
-	/**
-	 * Whether the job's records come from a source read rather than the gate:
-	 * a `class-roster` import reads the school's classes itself.
-	 *
-	 * @param array<string,mixed> $data The job data.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
-	 */
-	private function readsFromSource(array $data): bool {
-		return (string)($data['exchangeTarget'] ?? '') === 'class-roster'
-			&& (string)($data['exchangeDirection'] ?? '') === 'import';
-
-	}//end readsFromSource()
-
-	/**
-	 * Read the records from the source the job's scope names, then dispatch them.
-	 *
-	 * The scope's `source` is the OneRoster source's slug and `externalSource`
-	 * the student administration the records name (the slug when absent). A
-	 * job without a source, or whose source fails, ends `failed` and hands
-	 * nothing over; the read is never written anywhere.
-	 *
-	 * @param ExchangeJobRun $run The run, already allowed by the gate.
-	 *
-	 * @return array{level: string, message: string} The job_log entry.
-	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
-	 */
-	private function readAndDispatch(ExchangeJobRun $run): array {
-		$scope = $this->scopeOf(data: $run->data);
-		$slug = $scope['source'] ?? '';
-		if (is_string($slug) === false || $slug === '') {
-			return $this->fail(run: $run, outcome: $this->failure(code: 'source-missing', detail: 'The job\'s scope names no source to read.'));
-		}
-
-		$externalSource = $scope['externalSource'] ?? '';
-		if (is_string($externalSource) === false || $externalSource === '') {
-			$externalSource = $slug;
-		}
-
-		try {
-			$records = $this->rosterRead->records(sourceSlug: $slug, externalSource: $externalSource);
-		} catch (SupplierCallException $exception) {
-			return $this->fail(run: $run, outcome: $this->failure(code: 'source-read-failed', detail: $exception->getMessage()));
-		}
-
-		return $this->dispatchRecords(run: $run, records: $records);
-
-	}//end readAndDispatch()
 
 	/**
 	 * The outcome of a job the owning app refused.
