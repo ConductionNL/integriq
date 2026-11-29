@@ -10,24 +10,46 @@
  * @spec openspec/changes/archive/2026-11-25-platform-action-rights-coverage/specs/action-authorization/spec.md#requirement-object-rights-per-configuration-schema-are-set-on-the-screen-req-arc-003
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { isObjectRight, savePayload, sectionColumns, warnsOnGrant } from '@/views/admin/actionMatrix.js'
+import {
+	isObjectRight,
+	savePayload,
+	sectionColumns,
+	warnsOnGrant,
+} from '@/views/admin/actionMatrix.js'
 
 const calls = vi.hoisted(() => ({ put: [], errors: [], successes: [] }))
 
 vi.mock('@nextcloud/axios', () => ({
 	default: {
-		get: () => Promise.resolve({
-			data: {
-				actions: ['object.mapping.update', 'object.source.read', 'job.run'],
-				groups: ['admin', 'integratie-beheer'],
-				matrix: { 'object.mapping.update': ['admin', 'authenticated'], 'object.source.read': ['admin'] },
-				labels: { 'object.mapping.update': 'Edit mappings', 'object.source.read': 'Read sources' },
-				areas: { 'object.mapping.update': 'Configuration objects', 'object.source.read': 'Configuration objects', 'job.run': 'Jobs' },
-			},
-		}),
+		get: () =>
+			Promise.resolve({
+				data: {
+					actions: [
+						'object.mapping.update',
+						'object.source.read',
+						'job.run',
+					],
+					groups: ['admin', 'integratie-beheer'],
+					matrix: {
+						'object.mapping.update': ['admin', 'authenticated'],
+						'object.source.read': ['admin'],
+					},
+					labels: {
+						'object.mapping.update': 'Edit mappings',
+						'object.source.read': 'Read sources',
+					},
+					areas: {
+						'object.mapping.update': 'Configuration objects',
+						'object.source.read': 'Configuration objects',
+						'job.run': 'Jobs',
+					},
+				},
+			}),
 		put: (url, body) => {
 			calls.put.push(body)
-			return Promise.resolve({ data: { matrix: body.matrix, notApplied: ['mapping'] } })
+			return Promise.resolve({
+				data: { matrix: body.matrix, notApplied: ['mapping'] },
+			})
 		},
 	},
 }))
@@ -47,8 +69,13 @@ describe('object rights helpers', () => {
 
 	it('adds every signed-in user only to a section of object rights', () => {
 		const groups = ['integratie-beheer', 'admin', 'authenticated']
-		expect(sectionColumns({ actions: [{ name: 'object.mapping.update' }] }, groups)).toEqual(['admin', 'authenticated', 'integratie-beheer'])
-		expect(sectionColumns({ actions: [{ name: 'job.run' }] }, groups)).toEqual(['admin', 'integratie-beheer'])
+		expect(
+			sectionColumns({ actions: [{ name: 'object.mapping.update' }] }, groups),
+		).toEqual(['admin', 'authenticated', 'integratie-beheer'])
+		expect(sectionColumns({ actions: [{ name: 'job.run' }] }, groups)).toEqual([
+			'admin',
+			'integratie-beheer',
+		])
 		expect(sectionColumns(null, null)).toEqual(['admin'])
 	})
 
@@ -60,8 +87,11 @@ describe('object rights helpers', () => {
 	})
 
 	it('keeps every signed-in user in the saved row', () => {
-		expect(savePayload(['object.mapping.update'], { 'object.mapping.update': ['authenticated', 'admin'] }))
-			.toEqual({ 'object.mapping.update': ['admin', 'authenticated'] })
+		expect(
+			savePayload(['object.mapping.update'], {
+				'object.mapping.update': ['authenticated', 'admin'],
+			}),
+		).toEqual({ 'object.mapping.update': ['admin', 'authenticated'] })
 	})
 })
 
@@ -78,8 +108,15 @@ describe('the screen', () => {
 	 * @return {Promise<{component: object, ctx: object}>} The component and its context.
 	 */
 	async function mounted() {
-		const component = (await import('@/views/admin/ActionAuthMatrix.vue')).default
-		const ctx = { ...component.data(), t: (app, text, vars) => text.replace(/\{(\w+)\}/g, (m, key) => (vars && key in vars ? vars[key] : m)) }
+		const component = (await import('@/views/admin/ActionAuthMatrix.vue'))
+			.default
+		const ctx = {
+			...component.data(),
+			t: (app, text, vars) =>
+				text.replace(/\{(\w+)\}/g, (m, key) =>
+					vars && key in vars ? vars[key] : m,
+				),
+		}
 		for (const [name, fn] of Object.entries(component.methods)) {
 			ctx[name] = typeof fn === 'function' ? fn.bind(ctx) : fn
 		}
@@ -90,9 +127,15 @@ describe('the screen', () => {
 	it('shows every signed-in user as a column of the object rights and ticks it where stored', async () => {
 		const { component, ctx } = await mounted()
 		const sections = component.computed.sections.call(ctx)
-		const objects = sections.find((section) => section.area === 'Configuration objects')
+		const objects = sections.find(
+			(section) => section.area === 'Configuration objects',
+		)
 
-		expect(ctx.columnsOf(objects)).toEqual(['admin', 'authenticated', 'integratie-beheer'])
+		expect(ctx.columnsOf(objects)).toEqual([
+			'admin',
+			'authenticated',
+			'integratie-beheer',
+		])
 		expect(ctx.columnTitle('authenticated')).toBe('Every signed-in user')
 		expect(ctx.columnTitle('integratie-beheer')).toBe('integratie-beheer')
 		expect(ctx.isChecked('object.mapping.update', 'authenticated')).toBe(true)
@@ -106,8 +149,13 @@ describe('the screen', () => {
 		ctx.toggle('object.mapping.update', 'integratie-beheer', true)
 		await ctx.save()
 
-		expect(calls.put[0].matrix['object.mapping.update']).toEqual(['admin', 'integratie-beheer'])
+		expect(calls.put[0].matrix['object.mapping.update']).toEqual([
+			'admin',
+			'integratie-beheer',
+		])
 		expect(calls.successes).toEqual(['Action matrix saved.'])
-		expect(calls.errors).toEqual(['The object rights of these schemas were not applied: mapping'])
+		expect(calls.errors).toEqual([
+			'The object rights of these schemas were not applied: mapping',
+		])
 	})
 })

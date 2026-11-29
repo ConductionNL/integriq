@@ -25,15 +25,27 @@ vi.mock('@nextcloud/vue', async () => {
 			props: ['disabled', 'type', 'variant'],
 			emits: ['click', 'close'],
 			render() {
-				return h('div', { class: name, 'data-disabled': this.disabled ? 'yes' : undefined }, [
-					this.$slots.default?.(),
-				])
+				return h(
+					'div',
+					{
+						class: name,
+						'data-disabled': this.disabled ? 'yes' : undefined,
+					},
+					[this.$slots.default?.()],
+				)
 			},
 		})
-	return { NcButton: stub('NcButton'), NcLoadingIcon: stub('NcLoadingIcon'), NcModal: stub('NcModal'), NcNoteCard: stub('NcNoteCard') }
+	return {
+		NcButton: stub('NcButton'),
+		NcLoadingIcon: stub('NcLoadingIcon'),
+		NcModal: stub('NcModal'),
+		NcNoteCard: stub('NcNoteCard'),
+	}
 })
 
-const RegistrationTargetTestModal = (await import('@/modals/Registration/RegistrationTargetTestModal.vue')).default
+const RegistrationTargetTestModal = (
+	await import('@/modals/Registration/RegistrationTargetTestModal.vue')
+).default
 
 const TARGET = { slug: 'json milieu', title: 'Milieu' }
 
@@ -44,7 +56,9 @@ const TARGET = { slug: 'json milieu', title: 'Milieu' }
  * @return {Promise<object>} The wrapper.
  */
 async function opened(target = TARGET) {
-	const wrapper = mount(RegistrationTargetTestModal, { props: { open: false, target } })
+	const wrapper = mount(RegistrationTargetTestModal, {
+		props: { open: false, target },
+	})
 	await wrapper.setProps({ open: true })
 	return wrapper
 }
@@ -56,7 +70,10 @@ async function opened(target = TARGET) {
  * @return {Promise<void>}
  */
 async function runTest(wrapper) {
-	await wrapper.findAllComponents({ name: 'NcButton' }).find((b) => b.text() === 'Run test').vm.$emit('click')
+	await wrapper
+		.findAllComponents({ name: 'NcButton' })
+		.find((b) => b.text() === 'Run test')
+		.vm.$emit('click')
 	await flushPromises()
 }
 
@@ -66,13 +83,25 @@ beforeEach(() => {
 
 describe('RegistrationTargetTestModal', () => {
 	it('asks the server sample with an empty hand-over and shows the mapped body', async () => {
-		http.post.mockResolvedValue({ data: { ok: true, dry: true, kind: 'json', mapped: { subject: 'milieu' } } })
+		http.post.mockResolvedValue({
+			data: {
+				ok: true,
+				dry: true,
+				kind: 'json',
+				mapped: { subject: 'milieu' },
+			},
+		})
 		const wrapper = await opened()
 
 		await runTest(wrapper)
 
-		expect(http.post).toHaveBeenCalledWith('/index.php/apps/integriq/api/registration-targets/json%20milieu/test', { handover: {} })
-		expect(wrapper.find('pre').text()).toBe(JSON.stringify({ subject: 'milieu' }, null, 2))
+		expect(http.post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/registration-targets/json%20milieu/test',
+			{ handover: {} },
+		)
+		expect(wrapper.find('pre').text()).toBe(
+			JSON.stringify({ subject: 'milieu' }, null, 2),
+		)
 		expect(wrapper.text()).not.toContain('Refused')
 	})
 
@@ -83,11 +112,20 @@ describe('RegistrationTargetTestModal', () => {
 		await wrapper.find('textarea').setValue('{"reference":"OF-1","answers":{}}')
 		await runTest(wrapper)
 
-		expect(http.post.mock.calls[0][1]).toEqual({ handover: { reference: 'OF-1', answers: {} } })
+		expect(http.post.mock.calls[0][1]).toEqual({
+			handover: { reference: 'OF-1', answers: {} },
+		})
 	})
 
 	it('shows a refusal with its code and message, and no body', async () => {
-		http.post.mockResolvedValue({ data: { ok: false, dry: true, code: 'mapping-failed', message: 'no subject' } })
+		http.post.mockResolvedValue({
+			data: {
+				ok: false,
+				dry: true,
+				code: 'mapping-failed',
+				message: 'no subject',
+			},
+		})
 		const wrapper = await opened()
 
 		await runTest(wrapper)
@@ -102,7 +140,9 @@ describe('RegistrationTargetTestModal', () => {
 		for (const input of ['not json', '[1, 2]', 'null']) {
 			await wrapper.find('textarea').setValue(input)
 			await runTest(wrapper)
-			expect(wrapper.find('[role="alert"]').text()).toBe('The hand-over must be a JSON object.')
+			expect(wrapper.find('[role="alert"]').text()).toBe(
+				'The hand-over must be a JSON object.',
+			)
 		}
 		expect(http.post).not.toHaveBeenCalled()
 	})
@@ -140,7 +180,10 @@ describe('RegistrationTargetTestModal', () => {
 	it('closes from the close button', async () => {
 		const wrapper = await opened()
 
-		await wrapper.findAllComponents({ name: 'NcButton' }).find((b) => b.text() === 'Close').vm.$emit('click')
+		await wrapper
+			.findAllComponents({ name: 'NcButton' })
+			.find((b) => b.text() === 'Close')
+			.vm.$emit('click')
 
 		expect(wrapper.emitted('close')).toHaveLength(1)
 	})

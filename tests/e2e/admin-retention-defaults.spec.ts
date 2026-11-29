@@ -43,14 +43,38 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
 /** Each retention the page shows, with its unit (src/views/admin/retentionUnits.js). */
-const FIELDS: Array<{ key: string, unit: 'days' | 'hours', label: string }> = [
-	{ key: 'callLogRetention', unit: 'days', label: 'Call logs with an error, in days' },
-	{ key: 'jobLogRetention', unit: 'days', label: 'Job logs with an error, in days' },
-	{ key: 'syncLogRetention', unit: 'days', label: 'Synchronization logs with an error, in days' },
-	{ key: 'syncContractLogRetention', unit: 'days', label: 'Synchronization contract logs with an error, in days' },
+const FIELDS: Array<{ key: string; unit: 'days' | 'hours'; label: string }> = [
+	{
+		key: 'callLogRetention',
+		unit: 'days',
+		label: 'Call logs with an error, in days',
+	},
+	{
+		key: 'jobLogRetention',
+		unit: 'days',
+		label: 'Job logs with an error, in days',
+	},
+	{
+		key: 'syncLogRetention',
+		unit: 'days',
+		label: 'Synchronization logs with an error, in days',
+	},
+	{
+		key: 'syncContractLogRetention',
+		unit: 'days',
+		label: 'Synchronization contract logs with an error, in days',
+	},
 	{ key: 'eventMessageRetention', unit: 'days', label: 'Event messages, in days' },
-	{ key: 'executionTraceRetention', unit: 'days', label: 'Execution traces, in days' },
-	{ key: 'successLogRetention', unit: 'hours', label: 'Successful logs, in hours' },
+	{
+		key: 'executionTraceRetention',
+		unit: 'days',
+		label: 'Execution traces, in days',
+	},
+	{
+		key: 'successLogRetention',
+		unit: 'hours',
+		label: 'Successful logs, in hours',
+	},
 ]
 
 interface RetentionSettings {
@@ -76,7 +100,9 @@ function inUnit(ms: number, unit: 'days' | 'hours'): number {
  * @param request The request context (logged in as the administrator).
  * @return The headers.
  */
-async function settingsHeaders(request: APIRequestContext): Promise<Record<string, string>> {
+async function settingsHeaders(
+	request: APIRequestContext,
+): Promise<Record<string, string>> {
 	return { ...HEADERS, ...(await withRequestToken(request)) }
 }
 
@@ -86,8 +112,12 @@ async function settingsHeaders(request: APIRequestContext): Promise<Record<strin
  * @param request The request context (logged in as the administrator).
  * @return The retention, its defaults and the last rebase.
  */
-async function storedSettings(request: APIRequestContext): Promise<RetentionSettings> {
-	const resp = await request.get(SETTINGS_URL, { headers: await settingsHeaders(request) })
+async function storedSettings(
+	request: APIRequestContext,
+): Promise<RetentionSettings> {
+	const resp = await request.get(SETTINGS_URL, {
+		headers: await settingsHeaders(request),
+	})
 	expect(resp.status()).toBe(200)
 
 	return resp.json()
@@ -101,8 +131,12 @@ async function storedSettings(request: APIRequestContext): Promise<RetentionSett
  */
 async function openRetention(page: Page): Promise<void> {
 	await page.goto(ADMIN_SETTINGS_URL, { waitUntil: 'domcontentloaded' })
-	await expect(page.getByTestId('admin-retention-section')).toBeVisible({ timeout: 20_000 })
-	await expect(page.getByTestId('admin-retention-callLogRetention')).toBeVisible({ timeout: 20_000 })
+	await expect(page.getByTestId('admin-retention-section')).toBeVisible({
+		timeout: 20_000,
+	})
+	await expect(page.getByTestId('admin-retention-callLogRetention')).toBeVisible({
+		timeout: 20_000,
+	})
 }
 
 /**
@@ -140,8 +174,14 @@ function restoreAppConfig(key: string, value: string | null): void {
  * @return The job ids.
  */
 function queuedRebaseJobs(): string[] {
-	const raw = occ().run(['background-job:list', `--class=${REBASE_JOB}`, '--output=json'])
-	const rows = parseOccJson(raw, 'background-job:list') as Array<{ id: string | number }>
+	const raw = occ().run([
+		'background-job:list',
+		`--class=${REBASE_JOB}`,
+		'--output=json',
+	])
+	const rows = parseOccJson(raw, 'background-job:list') as Array<{
+		id: string | number
+	}>
 
 	return rows.map((row) => String(row.id))
 }
@@ -161,50 +201,78 @@ test.describe('log retention on the admin page', () => {
 		})
 	})
 
-	test('each retention shows in days or hours with its default beside it', async ({ page, request }) => {
+	test('each retention shows in days or hours with its default beside it', async ({
+		page,
+		request,
+	}) => {
 		const stored = await storedSettings(request)
 		await openRetention(page)
 		const section = page.getByTestId('admin-retention-section')
 
 		for (const field of FIELDS) {
 			const input = page.getByTestId(`admin-retention-${field.key}`)
-			await expect(section.getByText(field.label, { exact: true })).toBeVisible()
-			await expect(input).toHaveValue(String(inUnit(stored.retention[field.key], field.unit)))
+			await expect(
+				section.getByText(field.label, { exact: true }),
+			).toBeVisible()
+			await expect(input).toHaveValue(
+				String(inUnit(stored.retention[field.key], field.unit)),
+			)
 
 			const row = section.locator('.retention-settings__row', { has: input })
-			await expect(row).toContainText(`Default: ${inUnit(stored.defaults[field.key], field.unit)}`)
+			await expect(row).toContainText(
+				`Default: ${inUnit(stored.defaults[field.key], field.unit)}`,
+			)
 		}
 	})
 
 	// @e2e logs-and-statistics::an-administrator-keeps-call-logs-for-90-days
-	test('an administrator keeps call logs for 90 days', async ({ page, request }) => {
+	test('an administrator keeps call logs for 90 days', async ({
+		page,
+		request,
+	}) => {
 		await openRetention(page)
 
 		await page.getByTestId('admin-retention-callLogRetention').fill('90')
 		await page.getByTestId('admin-retention-save').click()
 
 		await expect
-			.poll(async () => (await storedSettings(request)).retention.callLogRetention, { timeout: 10_000 })
+			.poll(
+				async () =>
+					(await storedSettings(request)).retention.callLogRetention,
+				{ timeout: 10_000 },
+			)
 			.toBe(90 * DAY)
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
-		await expect(page.getByTestId('admin-retention-callLogRetention')).toHaveValue('90', { timeout: 20_000 })
+		await expect(
+			page.getByTestId('admin-retention-callLogRetention'),
+		).toHaveValue('90', { timeout: 20_000 })
 	})
 
-	test('a negative retention is refused, naming the field, and nothing changes', async ({ page, request }) => {
+	test('a negative retention is refused, naming the field, and nothing changes', async ({
+		page,
+		request,
+	}) => {
 		await openRetention(page)
 
 		await page.getByTestId('admin-retention-callLogRetention').fill('-5')
 		await page.getByTestId('admin-retention-save').click()
 
 		const section = page.getByTestId('admin-retention-section')
-		await expect(section.getByRole('alert')).toContainText('callLogRetention', { timeout: 10_000 })
-		expect((await storedSettings(request)).retention.callLogRetention).toBe(original.callLogRetention)
+		await expect(section.getByRole('alert')).toContainText('callLogRetention', {
+			timeout: 10_000,
+		})
+		expect((await storedSettings(request)).retention.callLogRetention).toBe(
+			original.callLogRetention,
+		)
 	})
 
 	// existing-call-logs-follow-the-new-value is `@e2e exclude` for the job's
 	// work; the spec asks Playwright only that the button queues it.
-	test('"Apply to existing logs" queues the rebase job and shows it is queued', async ({ page, request }) => {
+	test('"Apply to existing logs" queues the rebase job and shows it is queued', async ({
+		page,
+		request,
+	}) => {
 		const progressBefore = appConfigValue(REBASE_PROGRESS_KEY)
 		try {
 			// A rebase still marked queued or running disables the button.
@@ -216,23 +284,37 @@ test.describe('log retention on the admin page', () => {
 			await expect(button).toBeEnabled()
 
 			const queued = page.waitForResponse(
-				(resp) => resp.url().includes('/api/settings/rebase') && resp.request().method() === 'POST',
+				(resp) =>
+					resp.url().includes('/api/settings/rebase')
+					&& resp.request().method() === 'POST',
 			)
 			await button.click()
 			const answer = await queued
 			expect(answer.status()).toBe(202)
 			expect(await answer.json()).toMatchObject({ queued: true })
 
-			await expect(page.getByTestId('admin-retention-rebase-status')).toContainText('Queued', { timeout: 10_000 })
+			await expect(
+				page.getByTestId('admin-retention-rebase-status'),
+			).toContainText('Queued', { timeout: 10_000 })
 			await expect(button).toBeDisabled()
 
-			expect((await storedSettings(request)).rebase).toMatchObject({ status: 'queued', processed: 0, updated: 0 })
+			expect((await storedSettings(request)).rebase).toMatchObject({
+				status: 'queued',
+				processed: 0,
+				updated: 0,
+			})
 			// IJobList::add() does not add a job identical to one already queued,
 			// so a rebase left queued by an earlier run is the one that answers.
 			const jobsAfter = queuedRebaseJobs()
 			const added = jobsAfter.filter((id) => !jobsBefore.includes(id))
-			expect(added.length, 'the button adds at most one rebase job').toBeLessThanOrEqual(1)
-			expect(jobsAfter.length, 'a rebase job is in the job list').toBeGreaterThan(0)
+			expect(
+				added.length,
+				'the button adds at most one rebase job',
+			).toBeLessThanOrEqual(1)
+			expect(
+				jobsAfter.length,
+				'a rebase job is in the job list',
+			).toBeGreaterThan(0)
 		} finally {
 			restoreAppConfig(REBASE_PROGRESS_KEY, progressBefore)
 		}

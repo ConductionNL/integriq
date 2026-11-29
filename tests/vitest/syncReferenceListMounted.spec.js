@@ -24,7 +24,14 @@ vi.mock('@nextcloud/vue', async () => {
 	return {
 		NcSelect: defineComponent({
 			name: 'NcSelect',
-			props: ['inputId', 'inputLabel', 'modelValue', 'options', 'loading', 'placeholder'],
+			props: [
+				'inputId',
+				'inputLabel',
+				'modelValue',
+				'options',
+				'loading',
+				'placeholder',
+			],
 			emits: ['update:modelValue'],
 			render() {
 				return h('div', { class: 'NcSelect' })
@@ -64,7 +71,9 @@ describe('SyncReferenceList', () => {
 		})
 
 		const wrapper = mountList()
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('loading')).toBe(true)
+		expect(wrapper.findComponent({ name: 'NcSelect' }).props('loading')).toBe(
+			true,
+		)
 		await flushPromises()
 
 		expect(get).toHaveBeenCalledWith(
@@ -88,32 +97,43 @@ describe('SyncReferenceList', () => {
 		const wrapper = mountList({ schema: 'synchronization', labelKey: 'summary' })
 		await flushPromises()
 
-		expect(get.mock.calls[0][0]).toBe('/index.php/apps/openregister/api/objects/integriq/synchronization')
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual([
-			{ id: 's-1', label: 'Summary label' },
-		])
+		expect(get.mock.calls[0][0]).toBe(
+			'/index.php/apps/openregister/api/objects/integriq/synchronization',
+		)
+		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual(
+			[{ id: 's-1', label: 'Summary label' }],
+		)
 	})
 
 	it('leaves the excluded synchronisation out of the options', async () => {
 		get.mockResolvedValue({
-			data: { results: [{ slug: 'self', name: 'Me' }, { slug: 'other', name: 'Other' }] },
+			data: {
+				results: [
+					{ slug: 'self', name: 'Me' },
+					{ slug: 'other', name: 'Other' },
+				],
+			},
 		})
 
 		const wrapper = mountList({ schema: 'synchronization', excludeId: 'self' })
 		await flushPromises()
 
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual([
-			{ id: 'other', label: 'Other' },
-		])
+		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual(
+			[{ id: 'other', label: 'Other' }],
+		)
 	})
 
 	it('shows stored slugs with their option label, or the slug itself when unknown', async () => {
-		get.mockResolvedValue({ data: { results: [{ slug: 'r-a', name: 'Rule A' }] } })
+		get.mockResolvedValue({
+			data: { results: [{ slug: 'r-a', name: 'Rule A' }] },
+		})
 
 		const wrapper = mountList({ value: ['r-a', 'gone'] })
 		await flushPromises()
 
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('modelValue')).toEqual([
+		expect(
+			wrapper.findComponent({ name: 'NcSelect' }).props('modelValue'),
+		).toEqual([
 			{ id: 'r-a', label: 'Rule A' },
 			{ id: 'gone', label: 'gone' },
 		])
@@ -123,10 +143,15 @@ describe('SyncReferenceList', () => {
 	it('shows the empty label when nothing is selected or the value is not a list', async () => {
 		get.mockResolvedValue({ data: { results: [] } })
 
-		const wrapper = mountList({ value: 'not-a-list', emptyLabel: 'No rules yet' })
+		const wrapper = mountList({
+			value: 'not-a-list',
+			emptyLabel: 'No rules yet',
+		})
 		await flushPromises()
 
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('modelValue')).toEqual([])
+		expect(
+			wrapper.findComponent({ name: 'NcSelect' }).props('modelValue'),
+		).toEqual([])
 		expect(wrapper.find('.sync-ref-list__empty').text()).toBe('No rules yet')
 	})
 
@@ -136,7 +161,12 @@ describe('SyncReferenceList', () => {
 		await flushPromises()
 
 		const select = wrapper.findComponent({ name: 'NcSelect' })
-		select.vm.$emit('update:modelValue', [{ id: 'a' }, { id: 3 }, { label: 'no id' }, null])
+		select.vm.$emit('update:modelValue', [
+			{ id: 'a' },
+			{ id: 3 },
+			{ label: 'no id' },
+			null,
+		])
 		select.vm.$emit('update:modelValue', null)
 
 		expect(wrapper.emitted('input')).toEqual([[['a', '3']], [[]]])
@@ -152,7 +182,10 @@ describe('SyncReferenceList', () => {
 		const select = wrapper.findComponent({ name: 'NcSelect' })
 		expect(select.props('options')).toEqual([])
 		expect(select.props('loading')).toBe(false)
-		expect(warn).toHaveBeenCalledWith('[SyncReferenceList] rule fetch failed', expect.any(Error))
+		expect(warn).toHaveBeenCalledWith(
+			'[SyncReferenceList] rule fetch failed',
+			expect.any(Error),
+		)
 	})
 
 	it('refetches when the schema changes', async () => {
@@ -171,8 +204,12 @@ describe('SyncReferenceList', () => {
 
 	it('gives each instance its own input id', () => {
 		get.mockResolvedValue({ data: { results: [] } })
-		const first = mountList().findComponent({ name: 'NcSelect' }).props('inputId')
-		const second = mountList().findComponent({ name: 'NcSelect' }).props('inputId')
+		const first = mountList()
+			.findComponent({ name: 'NcSelect' })
+			.props('inputId')
+		const second = mountList()
+			.findComponent({ name: 'NcSelect' })
+			.props('inputId')
 
 		expect(first).toMatch(/^sync-ref-list-\d+$/)
 		expect(second).toMatch(/^sync-ref-list-\d+$/)

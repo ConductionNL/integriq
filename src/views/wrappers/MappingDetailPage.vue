@@ -169,7 +169,9 @@
 				</section>
 			</div>
 
-			<RegressionSuitePanel subjectType="mapping" :subjectId="suiteSubjectId" />
+			<RegressionSuitePanel
+				subjectType="mapping"
+				:subjectId="suiteSubjectId" />
 		</div>
 	</CnDetailPage>
 </template>

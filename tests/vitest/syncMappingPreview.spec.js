@@ -13,16 +13,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const http = { get: vi.fn(), post: vi.fn() }
 
 vi.mock('@nextcloud/axios', () => ({
-	default: { get: (...args) => http.get(...args), post: (...args) => http.post(...args) },
+	default: {
+		get: (...args) => http.get(...args),
+		post: (...args) => http.post(...args),
+	},
 }))
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params = {}) => path.replace(/\{(\w+)\}/g, (match, key) => String(params[key])),
+	generateUrl: (path, params = {}) =>
+		path.replace(/\{(\w+)\}/g, (match, key) => String(params[key])),
 }))
 vi.mock('@nextcloud/vue', () => ({ NcButton: {}, NcLoadingIcon: {} }))
 vi.mock('vue-material-design-icons/ChevronDown.vue', () => ({ default: {} }))
 vi.mock('vue-material-design-icons/ChevronRight.vue', () => ({ default: {} }))
 
-const preview = (await import('@/views/Synchronization/SyncMappingPreview.vue')).default
+const preview = (await import('@/views/Synchronization/SyncMappingPreview.vue'))
+	.default
 
 /**
  * A component context for `mappingId`, with computeds as getters and methods
@@ -46,7 +51,8 @@ function vm(mappingId = '') {
 const mapping = { id: 'm1', mapping: { name: '{{ title }}' } }
 
 beforeEach(() => {
-	globalThis.t = (app, text, vars) => text.replace(/\{(\w+)\}/g, (match, key) => vars?.[key] ?? match)
+	globalThis.t = (app, text, vars) =>
+		text.replace(/\{(\w+)\}/g, (match, key) => vars?.[key] ?? match)
 	globalThis.window = {
 		setTimeout: (...args) => setTimeout(...args),
 		clearTimeout: (...args) => clearTimeout(...args),
@@ -91,7 +97,9 @@ describe('loading the mapping', () => {
 		http.post.mockResolvedValue({ data: { resultObject: { name: 'x' } } })
 		const form = vm('m1')
 		await form.loadAndRun()
-		expect(http.get).toHaveBeenCalledWith('/apps/openregister/api/objects/integriq/mapping/m1')
+		expect(http.get).toHaveBeenCalledWith(
+			'/apps/openregister/api/objects/integriq/mapping/m1',
+		)
 		expect(form.mapping).toEqual(mapping)
 		expect(http.post).toHaveBeenCalledWith('/apps/integriq/api/mappings/test', {
 			inputObject: { example: 'value' },
@@ -153,7 +161,10 @@ describe('running the preview', () => {
 		form.mapping = mapping
 		form.inputJson = '   '
 		await form.runPreview()
-		expect(http.post).toHaveBeenCalledWith('/apps/integriq/api/mappings/test', { inputObject: {}, mapping })
+		expect(http.post).toHaveBeenCalledWith('/apps/integriq/api/mappings/test', {
+			inputObject: {},
+			mapping,
+		})
 		expect(form.result).toEqual({ ok: true })
 	})
 
@@ -172,7 +183,9 @@ describe('running the preview', () => {
 		const form = vm('m1')
 		form.mapping = mapping
 		form.result = { stale: true }
-		http.post.mockRejectedValue({ response: { data: { message: 'Twig error' } } })
+		http.post.mockRejectedValue({
+			response: { data: { message: 'Twig error' } },
+		})
 		await form.runPreview()
 		expect(form.runError).toBe('Twig error')
 		expect(form.result).toBeNull()
@@ -213,7 +226,12 @@ describe('typing input', () => {
 describe('reacting to the mapping and the panel', () => {
 	it('clears stale state and forgets the mapping when the id is cleared', () => {
 		const form = vm('m1')
-		Object.assign(form, { mapping, result: { a: 1 }, runError: 'x', loadError: 'y' })
+		Object.assign(form, {
+			mapping,
+			result: { a: 1 },
+			runError: 'x',
+			loadError: 'y',
+		})
 		preview.watch.mappingId.handler.call(form, '', 'm1')
 		expect(form.mapping).toBeNull()
 		expect(form.result).toBeNull()

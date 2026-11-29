@@ -122,7 +122,9 @@ describe('the log pages declare their filter controls', () => {
 			valueKey: 'mcpTool',
 			filter: { direction: 'outbound', mcpMethod: 'tools/call' },
 		})
-		expect(Object.keys(propertiesOf('call_log'))).toEqual(expect.arrayContaining(['mcpMethod', 'mcpTool']))
+		expect(Object.keys(propertiesOf('call_log'))).toEqual(
+			expect.arrayContaining(['mcpMethod', 'mcpTool']),
+		)
 	})
 
 	it('offers the job log levels JobService writes', () => {

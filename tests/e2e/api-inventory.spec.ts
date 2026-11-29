@@ -48,11 +48,13 @@ const ORDERS_DOCUMENT = {
 	servers: [{ url: 'https://orders.invalid/v2' }],
 	paths: {
 		'/orders': { get: { operationId: 'listOrders', summary: 'List orders' } },
-		'/orders/{id}': { get: { operationId: 'getOrder', summary: 'Read one order' } },
+		'/orders/{id}': {
+			get: { operationId: 'getOrder', summary: 'Read one order' },
+		},
 	},
 }
 
-const cleanup: Array<{ schema: string, id: string }> = []
+const cleanup: Array<{ schema: string; id: string }> = []
 
 /**
  * Create one object through OpenRegister's object API and remember it for cleanup.
@@ -62,9 +64,19 @@ const cleanup: Array<{ schema: string, id: string }> = []
  * @param data    The object.
  * @return The object's OpenRegister id.
  */
-async function seedObject(request: APIRequestContext, schema: string, data: Record<string, unknown>): Promise<string> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { failOnStatusCode: false, headers: HEADERS, data })
-	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(resp.status())
+async function seedObject(
+	request: APIRequestContext,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		failOnStatusCode: false,
+		headers: HEADERS,
+		data,
+	})
+	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(
+		resp.status(),
+	)
 	const body = await resp.json()
 	const id = body.id ?? body.uuid ?? body['@self']?.id
 	expect(typeof id, `the seeded ${schema} has an id`).toBe('string')
@@ -107,18 +119,29 @@ test.describe('gateway-federated-api-discovery: the API inventory', () => {
 
 	test.afterAll(async ({ request }) => {
 		for (const { schema, id } of cleanup.splice(0).reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false, headers: HEADERS })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+				headers: HEADERS,
+			})
 		}
 
 		// The product's inventory row outlives it, marked no longer seen; this run removes it.
-		const rows = await request.get(`${OR_BASE}/external_api?gatewayApiId=${encodeURIComponent(ownProductId)}`, { failOnStatusCode: false, headers: HEADERS })
-		for (const row of ((await rows.json().catch(() => ({})))?.results ?? [])) {
-			await request.delete(`${OR_BASE}/external_api/${row.id ?? row['@self']?.id}`, { failOnStatusCode: false, headers: HEADERS })
+		const rows = await request.get(
+			`${OR_BASE}/external_api?gatewayApiId=${encodeURIComponent(ownProductId)}`,
+			{ failOnStatusCode: false, headers: HEADERS },
+		)
+		for (const row of (await rows.json().catch(() => ({})))?.results ?? []) {
+			await request.delete(
+				`${OR_BASE}/external_api/${row.id ?? row['@self']?.id}`,
+				{ failOnStatusCode: false, headers: HEADERS },
+			)
 		}
 	})
 
 	// @e2e federated-api-inventory::an-architect-finds-every-api-in-one-place
-	test('the inventory lists both APIs and integriq\'s own product with their gateway, and the Azure filter keeps only the Azure one', async ({ page }) => {
+	test("the inventory lists both APIs and integriq's own product with their gateway, and the Azure filter keeps only the Azure one", async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, '/inventory')
 		await expectRouteMatched(page, '/inventory')
 		const azureRow = page.getByRole('row').filter({ hasText: AZURE_API })
@@ -127,12 +150,18 @@ test.describe('gateway-federated-api-discovery: the API inventory', () => {
 		await expect(azureRow).toBeVisible({ timeout: 30_000 })
 		await expect(azureRow).toContainText(`Azure APIM ${RUN}`)
 		await expect(kongRow).toContainText(`Kong ${RUN}`)
-		await expect(ownRow, 'integriq\'s own API product is listed with the discovered APIs').toBeVisible()
+		await expect(
+			ownRow,
+			"integriq's own API product is listed with the discovered APIs",
+		).toBeVisible()
 		await expect(ownRow).toContainText('integriq')
 		await expect(ownRow).toContainText('1.0.0')
 
 		// The vendor facet of the index page's filter sidebar (external_api.vendor is facetable).
-		await page.getByRole('checkbox', { name: /azure-apim/i }).first().check({ force: true })
+		await page
+			.getByRole('checkbox', { name: /azure-apim/i })
+			.first()
+			.check({ force: true })
 		await expect(azureRow).toBeVisible({ timeout: 15_000 })
 		await expect(azureRow).toContainText('2')
 		await expect(kongRow).toHaveCount(0)
@@ -140,12 +169,17 @@ test.describe('gateway-federated-api-discovery: the API inventory', () => {
 	})
 
 	// @e2e federated-api-inventory::an-azure-api-moves-behind-integriq
-	test('"Bring behind integriq" opens the import preview with the API\'s operations', async ({ page }) => {
+	test('"Bring behind integriq" opens the import preview with the API\'s operations', async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, '/inventory')
 		const kongRow = page.getByRole('row').filter({ hasText: KONG_API })
 		await expect(kongRow).toBeVisible({ timeout: 30_000 })
 		await kongRow.getByRole('button', { name: /actions/i }).click()
-		await expect(page.getByRole('menuitem', { name: 'Bring behind integriq' }), 'an API without a stored description offers no import').toHaveCount(0)
+		await expect(
+			page.getByRole('menuitem', { name: 'Bring behind integriq' }),
+			'an API without a stored description offers no import',
+		).toHaveCount(0)
 		await page.keyboard.press('Escape')
 
 		const azureRow = page.getByRole('row').filter({ hasText: AZURE_API })
@@ -153,9 +187,15 @@ test.describe('gateway-federated-api-discovery: the API inventory', () => {
 		await page.getByRole('menuitem', { name: 'Bring behind integriq' }).click()
 
 		const dialog = appDialog(page)
-		await expect(dialog.getByTestId('openapi-import-dialog').or(dialog)).toBeVisible({ timeout: 15_000 })
-		await expect(dialog.getByTestId('openapi-import-prefix').locator('input')).toHaveValue(`orders-${RUN}`)
-		await expect(dialog.locator('[data-operation="listOrders"]')).toBeVisible({ timeout: 15_000 })
+		await expect(
+			dialog.getByTestId('openapi-import-dialog').or(dialog),
+		).toBeVisible({ timeout: 15_000 })
+		await expect(
+			dialog.getByTestId('openapi-import-prefix').locator('input'),
+		).toHaveValue(`orders-${RUN}`)
+		await expect(dialog.locator('[data-operation="listOrders"]')).toBeVisible({
+			timeout: 15_000,
+		})
 		await expect(dialog.locator('[data-operation="getOrder"]')).toBeVisible()
 	})
 })

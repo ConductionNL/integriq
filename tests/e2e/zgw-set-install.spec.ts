@@ -43,7 +43,10 @@ const TARGET = { register: RUN, schema: `${RUN}-zaak` }
  * @return The language, or '' when none is set.
  */
 async function readLanguage(request: APIRequestContext): Promise<string> {
-	const res = await request.get(`/ocs/v2.php/cloud/users/${ADMIN_USER}?format=json`, { headers: HEADERS })
+	const res = await request.get(
+		`/ocs/v2.php/cloud/users/${ADMIN_USER}?format=json`,
+		{ headers: HEADERS },
+	)
 	expect(res.ok(), `reading ${ADMIN_USER}: ${res.status()}`).toBe(true)
 	return String((await res.json())?.ocs?.data?.language ?? '')
 }
@@ -56,12 +59,21 @@ async function readLanguage(request: APIRequestContext): Promise<string> {
  *
  * @return Promise<void>
  */
-async function writeLanguage(request: APIRequestContext, language: string): Promise<void> {
-	const res = await request.put(`/ocs/v2.php/cloud/users/${ADMIN_USER}?format=json`, {
-		headers: HEADERS,
-		form: { key: 'language', value: language },
-	})
-	expect(res.ok(), `setting the language to "${language}": ${res.status()} ${await res.text()}`).toBe(true)
+async function writeLanguage(
+	request: APIRequestContext,
+	language: string,
+): Promise<void> {
+	const res = await request.put(
+		`/ocs/v2.php/cloud/users/${ADMIN_USER}?format=json`,
+		{
+			headers: HEADERS,
+			form: { key: 'language', value: language },
+		},
+	)
+	expect(
+		res.ok(),
+		`setting the language to "${language}": ${res.status()} ${await res.text()}`,
+	).toBe(true)
 }
 
 /**
@@ -72,10 +84,17 @@ async function writeLanguage(request: APIRequestContext, language: string): Prom
  *
  * @return The binding.
  */
-async function bindingOf(request: APIRequestContext, slug: string): Promise<string | null> {
+async function bindingOf(
+	request: APIRequestContext,
+	slug: string,
+): Promise<string | null> {
 	const res = await request.get(SETS, { headers: HEADERS })
-	expect(res.ok(), `listing the sets: ${res.status()} ${await res.text()}`).toBe(true)
-	const set = ((await res.json())?.results ?? []).find((row: { slug: string }) => row.slug === slug)
+	expect(res.ok(), `listing the sets: ${res.status()} ${await res.text()}`).toBe(
+		true,
+	)
+	const set = ((await res.json())?.results ?? []).find(
+		(row: { slug: string }) => row.slug === slug,
+	)
 	expect(set, `${slug} must be one of the packaged sets`).toBeTruthy()
 	return set.binding ?? null
 }
@@ -96,7 +115,10 @@ async function install(
 	slug: string,
 	target: { register: string; schema: string },
 ): Promise<{ status: number; body: Record<string, any> }> {
-	const res = await request.post(`${SETS}/${slug}/install`, { headers: HEADERS, data: target })
+	const res = await request.post(`${SETS}/${slug}/install`, {
+		headers: HEADERS,
+		data: target,
+	})
 	return { status: res.status(), body: await res.json().catch(() => ({})) }
 }
 
@@ -121,29 +143,52 @@ test.describe('installing a ZGW set', () => {
 
 	// @e2e zgw-consumer-connectors::an-operator-binds-zaken-to-the-case-schema
 	// @e2e zgw-consumer-connectors::a-second-set-on-the-same-schema-is-refused
-	test('a second set on the same schema is refused in Dutch, naming the set that holds it', async ({ request }) => {
+	test('a second set on the same schema is refused in Dutch, naming the set that holds it', async ({
+		request,
+	}) => {
 		const first = await install(request, 'zgw-zaken', TARGET)
-		expect(first.status, `installing zgw-zaken: ${JSON.stringify(first.body)}`).toBe(200)
+		expect(
+			first.status,
+			`installing zgw-zaken: ${JSON.stringify(first.body)}`,
+		).toBe(200)
 		expect(first.body.set).toBe('zgw-zaken')
 		expect(first.body.binding).toBe(`${TARGET.register}/${TARGET.schema}`)
-		expect((first.body.synchronizations ?? []).length, 'the set binds its seeded synchronizations').toBeGreaterThan(0)
-		expect(await bindingOf(request, 'zgw-zaken')).toBe(`${TARGET.register}/${TARGET.schema}`)
+		expect(
+			(first.body.synchronizations ?? []).length,
+			'the set binds its seeded synchronizations',
+		).toBeGreaterThan(0)
+		expect(await bindingOf(request, 'zgw-zaken')).toBe(
+			`${TARGET.register}/${TARGET.schema}`,
+		)
 
 		await writeLanguage(request, 'nl')
 		const second = await install(request, 'zgw-besluiten', TARGET)
 		expect(second.status, 'a second set on a bound schema is refused').toBe(409)
-		expect(second.body.error).toContain('Dit schema is al gekoppeld aan "zgw-zaken"')
+		expect(second.body.error).toContain(
+			'Dit schema is al gekoppeld aan "zgw-zaken"',
+		)
 		expect(second.body.error).toContain('"zgw-besluiten"')
-		expect(await bindingOf(request, 'zgw-besluiten'), 'the refused set binds nothing').not.toBe(`${TARGET.register}/${TARGET.schema}`)
+		expect(
+			await bindingOf(request, 'zgw-besluiten'),
+			'the refused set binds nothing',
+		).not.toBe(`${TARGET.register}/${TARGET.schema}`)
 	})
 
-	test('a set without a register and schema is refused before anything is bound', async ({ request }) => {
+	test('a set without a register and schema is refused before anything is bound', async ({
+		request,
+	}) => {
 		await writeLanguage(request, 'nl')
 		const before = await bindingOf(request, 'zgw-documenten')
-		const refused = await install(request, 'zgw-documenten', { register: '', schema: '' })
+		const refused = await install(request, 'zgw-documenten', {
+			register: '',
+			schema: '',
+		})
 		expect(refused.status).toBe(409)
 		expect(String(refused.body.error ?? '')).not.toBe('')
-		expect(refused.body.error, 'the refusal is in the operator\'s language').not.toContain('This set needs a register')
+		expect(
+			refused.body.error,
+			"the refusal is in the operator's language",
+		).not.toContain('This set needs a register')
 		expect(await bindingOf(request, 'zgw-documenten')).toBe(before)
 	})
 })

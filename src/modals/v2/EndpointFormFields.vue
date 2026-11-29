@@ -288,7 +288,7 @@
 					:modelValue="cacheSettings.ignoreUpstreamMaxAge === true"
 					type="switch"
 					@update:modelValue="setCache('ignoreUpstreamMaxAge', $event)">
-					{{ t('integriq', 'Ignore the source\'s max-age') }}
+					{{ t('integriq', "Ignore the source's max-age") }}
 				</NcCheckboxRadioSwitch>
 			</template>
 			<CnFieldHelper
@@ -308,8 +308,12 @@
 				<p
 					v-if="cacheNotice"
 					role="status"
-					class="cn-endpoint-form-fields__note" :class="[
-						{ 'cn-endpoint-form-fields__note--warn': cacheNotice.failed },
+					class="cn-endpoint-form-fields__note"
+					:class="[
+						{
+							'cn-endpoint-form-fields__note--warn':
+								cacheNotice.failed,
+						},
 					]">
 					{{ cacheNotice.text }}
 				</p>
@@ -935,7 +939,11 @@ export default {
 					),
 				)
 				this.cacheNotice = {
-					text: this.t('integriq', 'The cache of this endpoint is cleared.'),
+					text: this.t(
+						'integriq',
+						'The cache of this endpoint is cleared.',
+					),
+
 					failed: false,
 				}
 				return true

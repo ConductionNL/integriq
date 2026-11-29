@@ -85,7 +85,9 @@ vi.mock('vue-router', () => ({
 vi.mock('@/App.vue', () => ({ default: { name: 'App' } }))
 vi.mock('@/registry.js', () => ({
 	default: { CatalogItemCard: { name: 'CatalogItemCard' } },
-	registry: { RuleDetailPage: { kind: 'page', component: { name: 'RuleDetailPage' } } },
+	registry: {
+		RuleDetailPage: { kind: 'page', component: { name: 'RuleDetailPage' } },
+	},
 }))
 vi.mock('@/pinia.js', () => ({ default: { name: 'pinia' } }))
 vi.mock('@/icons.js', () => ({ default: { Cog: 'cog-svg' } }))
@@ -153,7 +155,11 @@ describe('main.js manifest', () => {
 	it('merges the bundled manifest with the fragments in file-name order and the menu layout', async () => {
 		await boot()
 
-		expect(requireContext).toHaveBeenCalledWith('./manifest.d/', false, /\.json$/)
+		expect(requireContext).toHaveBeenCalledWith(
+			'./manifest.d/',
+			false,
+			/\.json$/,
+		)
 		expect(state.buildManifestCalls).toHaveLength(1)
 		const { bundled, fragments, menu } = state.buildManifestCalls[0]
 		expect(fragments).toEqual([{ id: 'first' }, { id: 'second' }])
@@ -168,8 +174,16 @@ describe('main.js routes', () => {
 		await boot()
 
 		const routes = state.routers[0].options.routes
-		expect(routes[0]).toMatchObject({ name: 'Sources', path: '/sources', props: false })
-		expect(routes[1]).toMatchObject({ name: 'SourceDetail', path: '/sources/:id', props: true })
+		expect(routes[0]).toMatchObject({
+			name: 'Sources',
+			path: '/sources',
+			props: false,
+		})
+		expect(routes[1]).toMatchObject({
+			name: 'SourceDetail',
+			path: '/sources/:id',
+			props: true,
+		})
 		expect(routes[0].component).toBe(routes[1].component)
 		expect(routes[0].component.name).toBe('CnPageRenderer')
 	})
@@ -179,13 +193,21 @@ describe('main.js routes', () => {
 
 		const routes = state.routers[0].options.routes
 		const redirects = Object.fromEntries(
-			routes.filter((r) => r.redirect !== undefined).map((r) => [r.path, r.redirect]),
+			routes
+				.filter((r) => r.redirect !== undefined)
+				.map((r) => [r.path, r.redirect]),
 		)
 		expect(redirects).toEqual({
 			'/cloud-events': '/cloud-events/events',
 			'/catalog': '/store',
-			'/cloud-events/deliveries': { path: '/dead-letters', query: { queue: 'events' } },
-			'/synchronizations/dead-letters': { path: '/dead-letters', query: { queue: 'sync' } },
+			'/cloud-events/deliveries': {
+				path: '/dead-letters',
+				query: { queue: 'events' },
+			},
+			'/synchronizations/dead-letters': {
+				path: '/dead-letters',
+				query: { queue: 'sync' },
+			},
 			'/environments': '/sources',
 			'/:pathMatch(.*)*': '/',
 		})
@@ -195,7 +217,9 @@ describe('main.js routes', () => {
 	it('hands /settings off to the admin settings page and cancels the in-app navigation', async () => {
 		await boot()
 
-		const settings = state.routers[0].options.routes.find((r) => r.path === '/settings')
+		const settings = state.routers[0].options.routes.find(
+			(r) => r.path === '/settings',
+		)
 		expect(settings.component.name).toBe('CnPageRenderer')
 		expect(settings.beforeEnter()).toBe(false)
 		expect(fakeWindow.location.href).toBe('/index.php/settings/admin/integriq')
@@ -249,12 +273,17 @@ describe('main.js bootstrap', () => {
 		const vnode = app.options.render()
 		expect(vnode.type).toEqual({ name: 'App' })
 		expect(vnode.props.manifest).toBe(state.manifest)
-		expect(vnode.props.customComponents).toEqual({ CatalogItemCard: { name: 'CatalogItemCard' } })
+		expect(vnode.props.customComponents).toEqual({
+			CatalogItemCard: { name: 'CatalogItemCard' },
+		})
 		expect(vnode.props.registry).toEqual({
 			RuleDetailPage: { kind: 'page', component: { name: 'RuleDetailPage' } },
 		})
 		expect(vnode.props.formatters).toHaveProperty('connectionStatus')
-		expect(vnode.props.pageTypes).toEqual({ index: 'IndexType', detail: 'DetailType' })
+		expect(vnode.props.pageTypes).toEqual({
+			index: 'IndexType',
+			detail: 'DetailType',
+		})
 		expect(app.plugins).toEqual([{ name: 'pinia' }, state.routers[0]])
 		expect(app.mount).toHaveBeenCalledWith('#content')
 	})

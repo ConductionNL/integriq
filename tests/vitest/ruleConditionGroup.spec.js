@@ -10,7 +10,12 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@nextcloud/vue', () => ({ NcButton: {}, NcEmptyContent: {}, NcSelect: {}, NcTextField: {} }))
+vi.mock('@nextcloud/vue', () => ({
+	NcButton: {},
+	NcEmptyContent: {},
+	NcSelect: {},
+	NcTextField: {},
+}))
 vi.mock('vue-material-design-icons/Close.vue', () => ({ default: {} }))
 vi.mock('vue-material-design-icons/FilterVariant.vue', () => ({ default: {} }))
 vi.mock('vue-material-design-icons/FormatListGroup.vue', () => ({ default: {} }))
@@ -73,7 +78,10 @@ describe('reading a group node', () => {
 	})
 
 	it('offers exactly the two boolean operators', () => {
-		expect(vm(null).operatorOptions.map((option) => option.id)).toEqual(['and', 'or'])
+		expect(vm(null).operatorOptions.map((option) => option.id)).toEqual([
+			'and',
+			'or',
+		])
 	})
 })
 
@@ -125,7 +133,9 @@ describe('editing the group', () => {
 	it('adds an empty equals leaf at the end', () => {
 		const form = vm({ or: [leafA] })
 		form.addLeaf()
-		expect(form.events).toEqual([['update', { or: [leafA, { '==': [{ var: '' }, ''] }] }]])
+		expect(form.events).toEqual([
+			['update', { or: [leafA, { '==': [{ var: '' }, ''] }] }],
+		])
 	})
 
 	it('adds an empty AND sub-group at the end', () => {

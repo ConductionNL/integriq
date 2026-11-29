@@ -25,12 +25,13 @@ vi.mock('@nextcloud/dialogs', () => ({ showSuccess: vi.fn(), showError: vi.fn() 
 
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
-	const passthrough = (name) => defineComponent({
-		name,
-		render() {
-			return h('div', { 'data-component': name }, this.$slots.default?.())
-		},
-	})
+	const passthrough = (name) =>
+		defineComponent({
+			name,
+			render() {
+				return h('div', { 'data-component': name }, this.$slots.default?.())
+			},
+		})
 	return {
 		NcModal: passthrough('NcModal'),
 		NcNoteCard: passthrough('NcNoteCard'),
@@ -40,7 +41,11 @@ vi.mock('@nextcloud/vue', async () => {
 			props: ['variant', 'disabled'],
 			emits: ['click'],
 			render() {
-				return h('button', { disabled: this.disabled, onClick: () => this.$emit('click') }, this.$slots.default?.())
+				return h(
+					'button',
+					{ disabled: this.disabled, onClick: () => this.$emit('click') },
+					this.$slots.default?.(),
+				)
 			},
 		}),
 		NcTextField: defineComponent({
@@ -48,7 +53,11 @@ vi.mock('@nextcloud/vue', async () => {
 			props: ['modelValue', 'label'],
 			emits: ['update:modelValue'],
 			render() {
-				return h('input', { 'aria-label': this.label, value: this.modelValue, onInput: (e) => this.$emit('update:modelValue', e.target.value) })
+				return h('input', {
+					'aria-label': this.label,
+					value: this.modelValue,
+					onInput: (e) => this.$emit('update:modelValue', e.target.value),
+				})
 			},
 		}),
 	}
@@ -57,7 +66,11 @@ vi.mock('@nextcloud/vue', async () => {
 const FETCH = {
 	slug: 'kadaster-eigenaar',
 	title: 'Eigenaar volgens het Kadaster',
-	inputs: [{ name: 'bsn', required: true }, { name: 'nummeraanduiding' }, { type: 'nameless' }],
+	inputs: [
+		{ name: 'bsn', required: true },
+		{ name: 'nummeraanduiding' },
+		{ type: 'nameless' },
+	],
 }
 
 /**
@@ -76,58 +89,100 @@ beforeEach(() => {
 
 describe('TestServiceFetchModal', () => {
 	it('offers one field per named input, marking the required ones', () => {
-		const labels = mountIt().findAll('input').map((input) => input.attributes('aria-label'))
+		const labels = mountIt()
+			.findAll('input')
+			.map((input) => input.attributes('aria-label'))
 		expect(labels).toEqual(['bsn (required)', 'nummeraanduiding'])
 	})
 
 	it('posts the filled-in inputs to the test route and shows the raw answer next to the outputs', async () => {
-		post.mockResolvedValue({ data: { raw: { status: 200, body: { eigenaar: true } }, outputs: { isEigenaar: true }, refusal: null, detail: null } })
+		post.mockResolvedValue({
+			data: {
+				raw: { status: 200, body: { eigenaar: true } },
+				outputs: { isEigenaar: true },
+				refusal: null,
+				detail: null,
+			},
+		})
 		const w = mountIt()
 
 		await w.findAll('input')[0].setValue('999993653')
 		await w.get('[data-testid="test-service-fetch-run"]').trigger('click')
 		await flushPromises()
 
-		expect(post).toHaveBeenCalledWith('/index.php/apps/integriq/api/service-fetches/kadaster-eigenaar/test', { inputs: { bsn: '999993653' } })
-		expect(JSON.parse(w.get('[data-testid="test-service-fetch-raw"]').text())).toEqual({ status: 200, body: { eigenaar: true } })
-		expect(JSON.parse(w.get('[data-testid="test-service-fetch-outputs"]').text())).toEqual({ isEigenaar: true })
-		expect(w.find('[data-testid="test-service-fetch-refusal"]').exists()).toBe(false)
+		expect(post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/service-fetches/kadaster-eigenaar/test',
+			{ inputs: { bsn: '999993653' } },
+		)
+		expect(
+			JSON.parse(w.get('[data-testid="test-service-fetch-raw"]').text()),
+		).toEqual({ status: 200, body: { eigenaar: true } })
+		expect(
+			JSON.parse(w.get('[data-testid="test-service-fetch-outputs"]').text()),
+		).toEqual({ isEigenaar: true })
+		expect(w.find('[data-testid="test-service-fetch-refusal"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('names a refusal and still shows the raw answer the source gave', async () => {
-		post.mockResolvedValue({ data: { raw: { status: 200, body: {} }, outputs: null, refusal: 'mapping_failed', detail: 'isEigenaar' } })
+		post.mockResolvedValue({
+			data: {
+				raw: { status: 200, body: {} },
+				outputs: null,
+				refusal: 'mapping_failed',
+				detail: 'isEigenaar',
+			},
+		})
 		const w = mountIt()
 
 		await w.get('[data-testid="test-service-fetch-run"]').trigger('click')
 		await flushPromises()
 
-		expect(w.get('[data-testid="test-service-fetch-refusal"]').text()).toBe('Refused: mapping_failed (isEigenaar)')
+		expect(w.get('[data-testid="test-service-fetch-refusal"]').text()).toBe(
+			'Refused: mapping_failed (isEigenaar)',
+		)
 		expect(w.find('[data-testid="test-service-fetch-raw"]').exists()).toBe(true)
 		expect(w.text()).toContain('No outputs.')
 	})
 
 	it('says why when the test route refuses, and falls back to a plain message', async () => {
-		post.mockRejectedValueOnce({ response: { data: { error: 'Service fetch not found' } } })
+		post.mockRejectedValueOnce({
+			response: { data: { error: 'Service fetch not found' } },
+		})
 		const w = mountIt()
 		await w.get('[data-testid="test-service-fetch-run"]').trigger('click')
 		await flushPromises()
-		expect(w.get('[data-testid="test-service-fetch-error"]').text()).toBe('Service fetch not found')
+		expect(w.get('[data-testid="test-service-fetch-error"]').text()).toBe(
+			'Service fetch not found',
+		)
 
 		post.mockRejectedValueOnce(new Error('network'))
 		await w.get('[data-testid="test-service-fetch-run"]').trigger('click')
 		await flushPromises()
-		expect(w.get('[data-testid="test-service-fetch-error"]').text()).toBe('The service fetch could not be tested.')
+		expect(w.get('[data-testid="test-service-fetch-error"]').text()).toBe(
+			'The service fetch could not be tested.',
+		)
 	})
 
 	it('starts empty for another fetch, and does not run without a slug', async () => {
-		post.mockResolvedValue({ data: { raw: null, outputs: null, refusal: 'invalid_input', detail: 'bsn' } })
+		post.mockResolvedValue({
+			data: {
+				raw: null,
+				outputs: null,
+				refusal: 'invalid_input',
+				detail: 'bsn',
+			},
+		})
 		const w = mountIt()
 		await w.findAll('input')[0].setValue('1')
 		await w.get('[data-testid="test-service-fetch-run"]').trigger('click')
 		await flushPromises()
 
 		await w.setProps({ fetch: { slug: 'rdw', inputs: [] } })
-		expect(w.find('[data-testid="test-service-fetch-refusal"]').exists()).toBe(false)
+		expect(w.find('[data-testid="test-service-fetch-refusal"]').exists()).toBe(
+			false,
+		)
 		expect(w.text()).toContain('This fetch declares no inputs.')
 
 		post.mockClear()
@@ -147,11 +202,26 @@ describe('the Service fetches page', () => {
 	})
 
 	it('is an index page over serviceFetch with the test row action, in the Connections menu', () => {
-		const manifest = JSON.parse(readFileSync(join(__dirname, '..', '..', 'src/manifest.json'), 'utf8'))
+		const manifest = JSON.parse(
+			readFileSync(join(__dirname, '..', '..', 'src/manifest.json'), 'utf8'),
+		)
 		const page = manifest.pages.find((entry) => entry.id === 'ServiceFetches')
-		expect(page).toMatchObject({ type: 'index', route: '/service-fetches', config: { register: 'integriq', schema: 'serviceFetch' } })
-		expect(page.config.actions).toContainEqual(expect.objectContaining({ id: 'test', handler: 'testServiceFetchHandler' }))
-		const connections = manifest.menu.find((entry) => entry.id === 'ConnectionsGroup')
-		expect(connections.children.map((child) => child.route)).toContain('ServiceFetches')
+		expect(page).toMatchObject({
+			type: 'index',
+			route: '/service-fetches',
+			config: { register: 'integriq', schema: 'serviceFetch' },
+		})
+		expect(page.config.actions).toContainEqual(
+			expect.objectContaining({
+				id: 'test',
+				handler: 'testServiceFetchHandler',
+			}),
+		)
+		const connections = manifest.menu.find(
+			(entry) => entry.id === 'ConnectionsGroup',
+		)
+		expect(connections.children.map((child) => child.route)).toContain(
+			'ServiceFetches',
+		)
 	})
 })

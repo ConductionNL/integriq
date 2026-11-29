@@ -14,8 +14,6 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://OpenRegister.app
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 
 declare(strict_types=1);
@@ -24,8 +22,6 @@ namespace OCA\OpenRegister\Notifications\Service\Notification;
 
 /**
  * Validates the `actions` and `message` of one `x-openregister-notifications` rule.
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 final class NotificationContentValidator {
 
@@ -79,8 +75,6 @@ final class NotificationContentValidator {
 	 * @param string $name    Notification name (for diagnostics).
 	 *
 	 * @return array<int, array{code: string, message: string}>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function validateActions(mixed $actions, string $name): array {
 		if (is_array($actions) === false) {
@@ -134,8 +128,6 @@ final class NotificationContentValidator {
 	 * @param string $where  Diagnostic prefix naming the rule and the action index.
 	 *
 	 * @return array<int, array{code: string, message: string}>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function actionErrors(mixed $action, string $where): array {
 		if (is_array($action) === false) {
@@ -163,8 +155,6 @@ final class NotificationContentValidator {
 	 * @param mixed $label The raw label.
 	 *
 	 * @return bool
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function hasNonEmptyLocaleValue(mixed $label): bool {
 		if (is_array($label) === false) {
@@ -187,8 +177,6 @@ final class NotificationContentValidator {
 	 * @param string $where  Diagnostic prefix naming the rule and the action index.
 	 *
 	 * @return array<int, array{code: string, message: string}>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function actionTargetErrors(mixed $target, string $where): array {
 		$targetKind = '';
@@ -238,8 +226,6 @@ final class NotificationContentValidator {
 	 * @param string $where Diagnostic prefix naming the rule and the action index.
 	 *
 	 * @return array<int, array{code: string, message: string}>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function urlTargetErrors(string $href, string $where): array {
 		if ((new LinkableUrl())->accepts(href: $href) === true) {
@@ -267,8 +253,6 @@ final class NotificationContentValidator {
 	 * @param string $where  Diagnostic prefix naming the rule and the action index.
 	 *
 	 * @return array<int, array{code: string, message: string}>
-	 *
-	 * @spec openspec/changes/flow-task-inbox-projections/specs/flow-task-projections/spec.md#requirement-a-binary-decision-is-decidable-from-the-notification
 	 */
 	private function validateTaskVerbTarget(mixed $target, string $where): array {
 		$verb = '';
@@ -306,8 +290,6 @@ final class NotificationContentValidator {
 	 * @param string $name    Notification name (for diagnostics).
 	 *
 	 * @return array<int, array{code: string, message: string}>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function validateMessage(mixed $message, string $name): array {
 		if (is_array($message) === true) {
@@ -333,8 +315,6 @@ final class NotificationContentValidator {
 	 * @param string                   $name    Notification name (for diagnostics).
 	 *
 	 * @return array<int, array{code: string, message: string}>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function messageMapErrors(array $message, string $name): array {
 		$errors = $this->messageLocaleErrors(message: $message, name: $name);
@@ -394,8 +374,6 @@ final class NotificationContentValidator {
 	 * @param array<mixed, mixed> $map The subject or message map.
 	 *
 	 * @return string|null Null when the map declares no default or a declared one.
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function undeclaredDefaultLocale(array $map): ?string {
 		if (isset($map['defaultLocale']) === false) {
@@ -420,8 +398,6 @@ final class NotificationContentValidator {
 	 * @param string $message The diagnostic.
 	 *
 	 * @return array{code: string, message: string}
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function badMessage(string $message): array {
 		return ['code' => 'notification-bad-message', 'message' => $message];

@@ -55,7 +55,7 @@ class ConsumerCredentialList {
 	 *
 	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
 	 */
-	public function find(string $id): ?ObjectEntity {
+	public function consumer(string $id): ?ObjectEntity {
 		try {
 			$consumer = $this->objectService->find(
 				id: $id,
@@ -72,7 +72,7 @@ class ConsumerCredentialList {
 		}
 
 		return $consumer;
-	}//end find()
+	}//end consumer()
 
 	/**
 	 * The stored credentials list, entries that are not objects dropped.

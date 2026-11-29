@@ -66,7 +66,7 @@ class SourceHostKeyStore {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 	 */
-	public function find(string $id): ?ObjectEntity {
+	public function source(string $id): ?ObjectEntity {
 		try {
 			$source = $this->orObjectService->find(
 				id: $id,
@@ -82,7 +82,7 @@ class SourceHostKeyStore {
 		}
 
 		return $source;
-	}//end find()
+	}//end source()
 
 	/**
 	 * A fingerprint in the form pins are compared in.

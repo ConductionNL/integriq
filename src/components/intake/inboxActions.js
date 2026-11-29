@@ -27,8 +27,12 @@ let replyChannelsRequest = null
  */
 export function fetchInboxRights() {
 	if (rightsRequest === null) {
-		rightsRequest = axios.get(generateUrl('/apps/integriq/api/intake/messages/rights'))
-			.then(({ data }) => ({ assign: data?.assign === true, reply: data?.reply === true }))
+		rightsRequest = axios
+			.get(generateUrl('/apps/integriq/api/intake/messages/rights'))
+			.then(({ data }) => ({
+				assign: data?.assign === true,
+				reply: data?.reply === true,
+			}))
 			.catch(() => {
 				rightsRequest = null
 				return NO_RIGHTS
@@ -45,12 +49,16 @@ export function fetchInboxRights() {
  */
 export function fetchReplyChannels() {
 	if (replyChannelsRequest === null) {
-		replyChannelsRequest = axios.get(generateUrl('/apps/integriq/api/intake/channels'))
-			.then(({ data }) => new Set(
-				(Array.isArray(data?.channels) ? data.channels : [])
-					.filter((channel) => channel?.canReply === true)
-					.map((channel) => String(channel.channelId)),
-			))
+		replyChannelsRequest = axios
+			.get(generateUrl('/apps/integriq/api/intake/channels'))
+			.then(
+				({ data }) =>
+					new Set(
+						(Array.isArray(data?.channels) ? data.channels : [])
+							.filter((channel) => channel?.canReply === true)
+							.map((channel) => String(channel.channelId)),
+					),
+			)
 			.catch(() => {
 				replyChannelsRequest = null
 				return new Set()
@@ -89,7 +97,10 @@ export function isAssignable(message) {
  * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
  */
 export function isAnswerable(message, replyChannels) {
-	return typeof message?.channelId === 'string' && replyChannels.has(message.channelId)
+	return (
+		typeof message?.channelId === 'string'
+		&& replyChannels.has(message.channelId)
+	)
 }
 
 /**
@@ -102,7 +113,11 @@ export function isAnswerable(message, replyChannels) {
  */
 export async function assignMessage(id, caseRef) {
 	const { data } = await axios.post(
-		generateUrl('/apps/integriq/api/intake/messages/' + encodeURIComponent(id) + '/assign'),
+		generateUrl(
+			'/apps/integriq/api/intake/messages/'
+				+ encodeURIComponent(id)
+				+ '/assign',
+		),
 		{ caseRef },
 	)
 	return data
@@ -118,7 +133,11 @@ export async function assignMessage(id, caseRef) {
  */
 export async function replyToMessage(id, text) {
 	const { data } = await axios.post(
-		generateUrl('/apps/integriq/api/intake/messages/' + encodeURIComponent(id) + '/reply'),
+		generateUrl(
+			'/apps/integriq/api/intake/messages/'
+				+ encodeURIComponent(id)
+				+ '/reply',
+		),
 		{ text },
 	)
 	return data

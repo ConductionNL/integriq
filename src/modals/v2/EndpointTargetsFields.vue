@@ -10,7 +10,9 @@
   @spec openspec/changes/archive/2026-11-25-gateway-upstream-routing/specs/endpoint-runtime/spec.md#requirement-an-endpoint-routes-to-one-of-several-targets-req-uprt-001
 -->
 <template>
-	<fieldset class="cn-endpoint-targets-fields" data-testid="endpoint-targets-fields">
+	<fieldset
+		class="cn-endpoint-targets-fields"
+		data-testid="endpoint-targets-fields">
 		<legend class="cn-endpoint-targets-fields__legend">
 			{{ t('integriq', 'Upstream') }}
 		</legend>
@@ -29,7 +31,12 @@
 				{{ t('integriq', 'Targets') }}
 			</p>
 			<p v-if="rows.length === 0" class="cn-endpoint-targets-fields__hint">
-				{{ t('integriq', 'No targets: every call goes to the source above. Add targets to split calls over several sources.') }}
+				{{
+					t(
+						'integriq',
+						'No targets: every call goes to the source above. Add targets to split calls over several sources.',
+					)
+				}}
 			</p>
 			<div
 				v-for="(row, index) in rows"
@@ -42,7 +49,9 @@
 					:options="sourceOptions"
 					:loading="sourcesLoading"
 					:clearable="false"
-					@update:modelValue="setRow(index, 'source', $event ? $event.id : '')" />
+					@update:modelValue="
+						setRow(index, 'source', $event ? $event.id : '')
+					" />
 				<NcTextField
 					:label="t('integriq', 'Weight')"
 					type="number"
@@ -53,24 +62,42 @@
 					:label="t('integriq', 'Group')"
 					:modelValue="row.group"
 					@update:modelValue="setRow(index, 'group', $event)" />
-				<span class="cn-endpoint-targets-fields__share" data-testid="endpoint-target-share">
-					{{ t('integriq', '{share}% of its group', { share: shares[index] }) }}
+				<span
+					class="cn-endpoint-targets-fields__share"
+					data-testid="endpoint-target-share">
+					{{
+						t('integriq', '{share}% of its group', {
+							share: shares[index],
+						})
+					}}
 				</span>
 				<span v-if="row.when" class="cn-endpoint-targets-fields__hint">
 					{{ t('integriq', 'Used when its rule matches') }}
 				</span>
 				<NcButton
 					variant="tertiary"
-					:aria-label="t('integriq', 'Remove target {number}', { number: index + 1 })"
+					:aria-label="
+						t('integriq', 'Remove target {number}', {
+							number: index + 1,
+						})
+					"
 					@click="removeRow(index)">
 					{{ t('integriq', 'Remove') }}
 				</NcButton>
 			</div>
-			<NcButton variant="secondary" data-testid="endpoint-add-target" @click="addRow">
+			<NcButton
+				variant="secondary"
+				data-testid="endpoint-add-target"
+				@click="addRow">
 				{{ t('integriq', 'Add a target') }}
 			</NcButton>
 			<p class="cn-endpoint-targets-fields__hint">
-				{{ t('integriq', 'Calls are split by weight within a group: 95 and 5 send about one call in twenty to the second. A target whose source is down is skipped.') }}
+				{{
+					t(
+						'integriq',
+						'Calls are split by weight within a group: 95 and 5 send about one call in twenty to the second. A target whose source is down is skipped.',
+					)
+				}}
 			</p>
 		</div>
 
@@ -83,14 +110,21 @@
 				{{ t('integriq', 'Keep each consumer on the same target') }}
 			</NcCheckboxRadioSwitch>
 			<p class="cn-endpoint-targets-fields__hint">
-				{{ t('integriq', 'With few consumers this unbalances the weights.') }}
+				{{
+					t('integriq', 'With few consumers this unbalances the weights.')
+				}}
 			</p>
 		</template>
 	</fieldset>
 </template>
 
 <script>
-import { NcButton, NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcSelect,
+	NcTextField,
+} from '@nextcloud/vue'
 import endpointSourceFields from '../../mixins/endpointSourceFields.js'
 import { sharesOf, targetRowsOf, targetsOf } from './endpointTargets.js'
 
@@ -125,7 +159,7 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-gateway-upstream-routing/tasks.md#task-4-the-endpoint-editor-and-the-per-target-split
 		 */
 		addRow() {
-			const source = this.rows.length === 0 ? (this.formData.targetId || '') : ''
+			const source = this.rows.length === 0 ? this.formData.targetId || '' : ''
 			this.rows = [...this.rows, { source, weight: 1, group: '', when: null }]
 			this.write()
 		},
@@ -150,7 +184,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-gateway-upstream-routing/tasks.md#task-4-the-endpoint-editor-and-the-per-target-split
 		 */
 		setRow(index, key, value) {
-			this.rows = this.rows.map((row, position) => (position === index ? { ...row, [key]: value } : row))
+			this.rows = this.rows.map((row, position) =>
+				position === index ? { ...row, [key]: value } : row,
+			)
 			this.write()
 		},
 

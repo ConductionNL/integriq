@@ -26,14 +26,22 @@ vi.mock('@nextcloud/vue', async () => {
 			props: ['variant'],
 			emits: ['click'],
 			render() {
-				return h('button', { class: 'NcButton', onClick: () => this.$emit('click') }, this.$slots.default?.())
+				return h(
+					'button',
+					{ class: 'NcButton', onClick: () => this.$emit('click') },
+					this.$slots.default?.(),
+				)
 			},
 		}),
 		NcEmptyContent: defineComponent({
 			name: 'NcEmptyContent',
 			props: ['name', 'description'],
 			render() {
-				return h('div', { class: 'NcEmptyContent' }, [this.name, ' ', this.description])
+				return h('div', { class: 'NcEmptyContent' }, [
+					this.name,
+					' ',
+					this.description,
+				])
 			},
 		}),
 		NcLoadingIcon: defineComponent({
@@ -64,7 +72,10 @@ const URL = '/index.php/apps/integriq/api/approvals'
 async function mountPage() {
 	const push = vi.fn()
 	const wrapper = mount(ApprovalsIndex, {
-		global: { mocks: { $router: { push } }, stubs: { CheckboxMarkedCircleOutline: true } },
+		global: {
+			mocks: { $router: { push } },
+			stubs: { CheckboxMarkedCircleOutline: true },
+		},
 	})
 	await flushPromises()
 	return { wrapper, push }
@@ -80,7 +91,14 @@ describe('ApprovalsIndex', () => {
 		http.get.mockResolvedValue({
 			data: {
 				results: [
-					{ id: 'a1', status: 'pending', approverGroup: 'finance', requester: 'alice', createdAt: '2026-01-01', expiresAt: '2026-01-08' },
+					{
+						id: 'a1',
+						status: 'pending',
+						approverGroup: 'finance',
+						requester: 'alice',
+						createdAt: '2026-01-01',
+						expiresAt: '2026-01-08',
+					},
 					{ id: 'a2', status: 'pending', approverGroup: 'ops' },
 				],
 			},
@@ -91,9 +109,21 @@ describe('ApprovalsIndex', () => {
 		expect(http.get).toHaveBeenCalledWith(URL, { params: { status: 'pending' } })
 		const rows = wrapper.findAll('[data-testid="approvals-table"] tbody tr')
 		expect(rows).toHaveLength(2)
-		expect(rows[0].findAll('td').map((td) => td.text()).slice(0, 5)).toEqual(['Pending', 'finance', 'alice', '2026-01-01', '2026-01-08'])
-		expect(rows[1].findAll('td').map((td) => td.text()).slice(0, 5)).toEqual(['Pending', 'ops', '—', '—', '—'])
-		expect(rows[0].find('.approvals__badge').classes()).toContain('approvals__badge--pending')
+		expect(
+			rows[0]
+				.findAll('td')
+				.map((td) => td.text())
+				.slice(0, 5),
+		).toEqual(['Pending', 'finance', 'alice', '2026-01-01', '2026-01-08'])
+		expect(
+			rows[1]
+				.findAll('td')
+				.map((td) => td.text())
+				.slice(0, 5),
+		).toEqual(['Pending', 'ops', '—', '—', '—'])
+		expect(rows[0].find('.approvals__badge').classes()).toContain(
+			'approvals__badge--pending',
+		)
 		expect(wrapper.find('[data-testid="empty-state"]').exists()).toBe(false)
 		expect(wrapper.vm.loading).toBe(false)
 	})
@@ -103,14 +133,22 @@ describe('ApprovalsIndex', () => {
 		const { wrapper } = await mountPage()
 
 		expect(wrapper.vm.rows).toEqual([])
-		expect(wrapper.find('[data-testid="empty-state"]').text()).toContain('No approval requests')
+		expect(wrapper.find('[data-testid="empty-state"]').text()).toContain(
+			'No approval requests',
+		)
 		expect(wrapper.find('[data-testid="approvals-table"]').exists()).toBe(false)
 	})
 
 	it('shows the loading icon while a load is in flight', async () => {
 		let resolve
-		http.get.mockReturnValue(new Promise((r) => { resolve = r }))
-		const wrapper = mount(ApprovalsIndex, { global: { mocks: { $router: { push: vi.fn() } } } })
+		http.get.mockReturnValue(
+			new Promise((r) => {
+				resolve = r
+			}),
+		)
+		const wrapper = mount(ApprovalsIndex, {
+			global: { mocks: { $router: { push: vi.fn() } } },
+		})
 		await wrapper.vm.$nextTick()
 
 		expect(wrapper.vm.loading).toBe(true)
@@ -121,14 +159,18 @@ describe('ApprovalsIndex', () => {
 	})
 
 	it('toasts and clears the rows when the load fails', async () => {
-		http.get.mockResolvedValueOnce({ data: { results: [{ id: 'a1', status: 'pending', approverGroup: 'g' }] } })
+		http.get.mockResolvedValueOnce({
+			data: { results: [{ id: 'a1', status: 'pending', approverGroup: 'g' }] },
+		})
 		const { wrapper } = await mountPage()
 		expect(wrapper.vm.rows).toHaveLength(1)
 
 		http.get.mockRejectedValueOnce(new Error('boom'))
 		await wrapper.vm.reload()
 
-		expect(toast.showError).toHaveBeenCalledWith('Failed to load approval requests')
+		expect(toast.showError).toHaveBeenCalledWith(
+			'Failed to load approval requests',
+		)
 		expect(wrapper.vm.rows).toEqual([])
 		expect(wrapper.vm.loading).toBe(false)
 	})
@@ -138,9 +180,13 @@ describe('ApprovalsIndex', () => {
 		const { wrapper } = await mountPage()
 
 		wrapper.vm.statusFilter = 'dead_letter'
-		await wrapper.findComponent({ name: 'NcSelect' }).vm.$emit('update:modelValue', 'dead_letter')
+		await wrapper
+			.findComponent({ name: 'NcSelect' })
+			.vm.$emit('update:modelValue', 'dead_letter')
 		await flushPromises()
-		expect(http.get).toHaveBeenLastCalledWith(URL, { params: { status: 'dead_letter' } })
+		expect(http.get).toHaveBeenLastCalledWith(URL, {
+			params: { status: 'dead_letter' },
+		})
 
 		wrapper.vm.statusFilter = null
 		await wrapper.vm.reload()
@@ -151,14 +197,18 @@ describe('ApprovalsIndex', () => {
 		http.get.mockResolvedValue({ data: { results: [] } })
 		const { wrapper } = await mountPage()
 
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual([
-			{ id: 'pending', label: 'Pending' },
-			{ id: 'approved', label: 'Approved' },
-			{ id: 'rejected', label: 'Rejected' },
-			{ id: 'expired', label: 'Expired' },
-			{ id: 'dead_letter', label: 'Dead letter' },
-		])
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('modelValue')).toEqual({ id: 'pending', label: 'Pending' })
+		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual(
+			[
+				{ id: 'pending', label: 'Pending' },
+				{ id: 'approved', label: 'Approved' },
+				{ id: 'rejected', label: 'Rejected' },
+				{ id: 'expired', label: 'Expired' },
+				{ id: 'dead_letter', label: 'Dead letter' },
+			],
+		)
+		expect(
+			wrapper.findComponent({ name: 'NcSelect' }).props('modelValue'),
+		).toEqual({ id: 'pending', label: 'Pending' })
 	})
 
 	it('keeps the status id when an option object is picked, and clears to no status', async () => {
@@ -166,10 +216,15 @@ describe('ApprovalsIndex', () => {
 		const { wrapper } = await mountPage()
 		const select = wrapper.findComponent({ name: 'NcSelect' })
 
-		await select.vm.$emit('update:modelValue', { id: 'expired', label: 'Expired' })
+		await select.vm.$emit('update:modelValue', {
+			id: 'expired',
+			label: 'Expired',
+		})
 		await flushPromises()
 		expect(wrapper.vm.statusFilter).toBe('expired')
-		expect(http.get).toHaveBeenLastCalledWith(URL, { params: { status: 'expired' } })
+		expect(http.get).toHaveBeenLastCalledWith(URL, {
+			params: { status: 'expired' },
+		})
 
 		await select.vm.$emit('update:modelValue', null)
 		await flushPromises()
@@ -178,7 +233,11 @@ describe('ApprovalsIndex', () => {
 	})
 
 	it('navigates to the detail page of the opened row', async () => {
-		http.get.mockResolvedValue({ data: { results: [{ id: 'req-9', status: 'approved', approverGroup: 'g' }] } })
+		http.get.mockResolvedValue({
+			data: {
+				results: [{ id: 'req-9', status: 'approved', approverGroup: 'g' }],
+			},
+		})
 		const { wrapper, push } = await mountPage()
 
 		await wrapper.find('tbody .NcButton').trigger('click')

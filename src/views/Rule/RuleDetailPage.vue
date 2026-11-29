@@ -618,8 +618,17 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
 		 */
 		async onSave() {
-			if (!this.draft || this.saving || this.checkingLockout || this.missingFlow) return
-			const added = addedScopes(requiredScopesOf(this.pristine), requiredScopesOf(this.draft))
+			if (
+				!this.draft
+				|| this.saving
+				|| this.checkingLockout
+				|| this.missingFlow
+			)
+				return
+			const added = addedScopes(
+				requiredScopesOf(this.pristine),
+				requiredScopesOf(this.draft),
+			)
 			if (addsScopes(added)) {
 				this.checkingLockout = true
 				let lockout
@@ -653,10 +662,17 @@ export default {
 					this.listObjects('consumer', {}),
 				])
 				const used = endpointsUsingRule(endpoints, this.draft)
-				const rows = (await Promise.all(used
-					.filter((endpoint) => endpoint.uuid || endpoint.id)
-					.map((endpoint) => this.listObjects('call_log', { endpoint: String(endpoint.uuid || endpoint.id) }))))
-					.flat()
+				const rows = (
+					await Promise.all(
+						used
+							.filter((endpoint) => endpoint.uuid || endpoint.id)
+							.map((endpoint) =>
+								this.listObjects('call_log', {
+									endpoint: String(endpoint.uuid || endpoint.id),
+								}),
+							),
+					)
+				).flat()
 				const callers = callersOf(rows, used)
 				return {
 					consumers: lockedOutConsumers({ added, consumers, callers }),

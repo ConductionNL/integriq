@@ -21,7 +21,9 @@ const read = (relative) => JSON.parse(readFileSync(join(root, relative), 'utf8')
 
 const page = read('src/manifest.json').pages.find((p) => p.id === 'SourceDetail')
 const widget = page.config.widgets.find((w) => w.id === 'src-kpis-pacing')
-const fragment = read('lib/Settings/register.d/sources-outbound-rate-limit-pacing.json').components.schemas
+const fragment = read(
+	'lib/Settings/register.d/sources-outbound-rate-limit-pacing.json',
+).components.schemas
 const nl = read('l10n/nl.json').translations
 
 describe('source page pacing', () => {
@@ -36,16 +38,25 @@ describe('source page pacing', () => {
 	})
 
 	it('shows the remaining budget the source announced', () => {
-		const budget = widget.content.entries.find((e) => e.field === 'rateLimitRemaining')
-		expect(budget).toMatchObject({ schema: 'source', metric: 'sum', filter: { id: '@objectId' } })
+		const budget = widget.content.entries.find(
+			(e) => e.field === 'rateLimitRemaining',
+		)
+		expect(budget).toMatchObject({
+			schema: 'source',
+			metric: 'sum',
+			filter: { id: '@objectId' },
+		})
 	})
 
 	it('places the widget on the page grid without overlapping its neighbours', () => {
 		const cells = page.config.layout
 		const pacing = cells.find((c) => c.widgetId === 'src-kpis-pacing')
 		expect(pacing).toBeDefined()
-		const overlaps = (a, b) => a.gridX < b.gridX + b.gridWidth && b.gridX < a.gridX + a.gridWidth
-			&& a.gridY < b.gridY + b.gridHeight && b.gridY < a.gridY + a.gridHeight
+		const overlaps = (a, b) =>
+			a.gridX < b.gridX + b.gridWidth
+			&& b.gridX < a.gridX + a.gridWidth
+			&& a.gridY < b.gridY + b.gridHeight
+			&& b.gridY < a.gridY + a.gridHeight
 		for (const other of cells.filter((c) => c !== pacing)) {
 			expect(overlaps(pacing, other), other.widgetId).toBe(false)
 		}
@@ -53,7 +64,9 @@ describe('source page pacing', () => {
 	})
 
 	it('reads an aggregation the call log declares, and the pace is a source field', () => {
-		expect(fragment.call_log['x-openregister-aggregations'].pacedMsPerSource).toEqual({
+		expect(
+			fragment.call_log['x-openregister-aggregations'].pacedMsPerSource,
+		).toEqual({
 			metric: 'sum',
 			field: 'pacedMs',
 			groupBy: ['source'],
@@ -64,7 +77,12 @@ describe('source page pacing', () => {
 	})
 
 	it('has Dutch labels for the widget and the pace fields', () => {
-		for (const label of [widget.title, ...widget.content.entries.map((e) => e.title), 'Pace', 'Paced (ms)']) {
+		for (const label of [
+			widget.title,
+			...widget.content.entries.map((e) => e.title),
+			'Pace',
+			'Paced (ms)',
+		]) {
 			expect(nl[label], label).toBeTruthy()
 			expect(nl[label]).not.toBe(label)
 		}

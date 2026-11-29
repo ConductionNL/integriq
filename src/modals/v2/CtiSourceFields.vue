@@ -36,11 +36,11 @@
 			:modelValue="selectedProvider"
 			:options="providerOptions"
 			:clearable="true"
-			:placeholder="t('integriq', 'Select how the phone system delivers its events')"
+			:placeholder="
+				t('integriq', 'Select how the phone system delivers its events')
+			"
 			@update:modelValue="(option) => write('provider', option?.id ?? '')" />
-		<p
-			v-if="unknownProvider"
-			class="cn-cti-fields__note">
+		<p v-if="unknownProvider" class="cn-cti-fields__note">
 			{{
 				t(
 					'integriq',
@@ -79,9 +79,7 @@
 					)
 				}}
 			</p>
-			<p
-				v-if="!hasSecret"
-				class="cn-cti-fields__note">
+			<p v-if="!hasSecret" class="cn-cti-fields__note">
 				{{
 					t(
 						'integriq',
@@ -154,7 +152,9 @@
 			:loading="sourcesLoading"
 			:clearable="true"
 			:placeholder="t('integriq', 'Pick a KISS source')"
-			@update:modelValue="(option) => write('callerLookupSource', option?.id ?? '')" />
+			@update:modelValue="
+				(option) => write('callerLookupSource', option?.id ?? '')
+			" />
 		<p class="cn-cti-fields__helper">
 			{{
 				t(
@@ -178,14 +178,18 @@
 			<span class="cn-cti-fields__label">
 				{{ t('integriq', 'Events URL') }}
 			</span>
-			<code
-				v-if="eventsUrl"
-				class="cn-cti-fields__url">{{ eventsUrl }}</code>
+			<code v-if="eventsUrl" class="cn-cti-fields__url">{{ eventsUrl }}</code>
 			<p class="cn-cti-fields__helper">
 				{{
 					eventsUrl
-						? t('integriq', 'Enter this URL in the phone system as the address it posts call events to.')
-						: t('integriq', 'Save the source to get the URL the phone system posts its call events to.')
+						? t(
+								'integriq',
+								'Enter this URL in the phone system as the address it posts call events to.',
+							)
+						: t(
+								'integriq',
+								'Save the source to get the URL the phone system posts its call events to.',
+							)
 				}}
 			</p>
 		</template>
@@ -261,7 +265,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
 		 */
 		providerOptions() {
-			return CTI_PROVIDERS.map((provider) => ({ id: provider.id, label: provider.label() }))
+			return CTI_PROVIDERS.map((provider) => ({
+				id: provider.id,
+				label: provider.label(),
+			}))
 		},
 
 		/**
@@ -274,7 +281,12 @@ export default {
 		selectedProvider() {
 			const id = String(this.draft.provider ?? '')
 			if (id === '') return null
-			return this.providerOptions.find((option) => option.id === id) ?? { id, label: id }
+			return (
+				this.providerOptions.find((option) => option.id === id) ?? {
+					id,
+					label: id,
+				}
+			)
 		},
 
 		/**
@@ -309,7 +321,10 @@ export default {
 		 * @spec exclude static labelled option list, presentation only
 		 */
 		callFields() {
-			return CTI_CALL_FIELDS.map((field) => ({ key: field.key, label: field.label() }))
+			return CTI_CALL_FIELDS.map((field) => ({
+				key: field.key,
+				label: field.label(),
+			}))
 		},
 
 		/**
@@ -319,7 +334,10 @@ export default {
 		 * @spec exclude static labelled option list, presentation only
 		 */
 		callKinds() {
-			return CTI_CALL_KINDS.map((kind) => ({ id: kind.id, label: kind.label() }))
+			return CTI_CALL_KINDS.map((kind) => ({
+				id: kind.id,
+				label: kind.label(),
+			}))
 		},
 
 		/**
@@ -331,7 +349,10 @@ export default {
 		eventsUrl() {
 			const id = String(this.sourceId ?? '')
 			if (!/^[A-Za-z0-9-]+$/.test(id)) return ''
-			return window.location.origin + generateUrl('/apps/integriq/api/cti/' + id + '/events')
+			return (
+				window.location.origin
+				+ generateUrl('/apps/integriq/api/cti/' + id + '/events')
+			)
 		},
 	},
 
@@ -347,7 +368,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-call-carries-its-caller-context-as-a-typed-event-req-006
 		 */
 		acceptsSource(item) {
-			return item?.type === KISS_SOURCE_TYPE && item?.configuration?.provider === 'rest'
+			return (
+				item?.type === KISS_SOURCE_TYPE
+				&& item?.configuration?.provider === 'rest'
+			)
 		},
 
 		/**
@@ -408,7 +432,9 @@ export default {
 		 */
 		writeKind(kind, words) {
 			const kindMapping = Object.fromEntries(
-				Object.entries(mapOf(this.draft.kindMapping)).filter(([, ours]) => ours !== kind),
+				Object.entries(mapOf(this.draft.kindMapping)).filter(
+					([, ours]) => ours !== kind,
+				),
 			)
 			for (const word of String(words ?? '').split(',')) {
 				const vendor = word.trim()

@@ -65,7 +65,10 @@ export default {
 		async fetchSources() {
 			this.sourcesLoading = true
 			try {
-				const { data } = await axios.get(generateUrl('/apps/openregister/api/objects/integriq/source'), { params: { _limit: 200 } })
+				const { data } = await axios.get(
+					generateUrl('/apps/openregister/api/objects/integriq/source'),
+					{ params: { _limit: 200 } },
+				)
 				this.sources = Array.isArray(data?.results) ? data.results : []
 			} catch {
 				this.sources = []

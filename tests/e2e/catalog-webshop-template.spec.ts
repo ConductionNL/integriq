@@ -57,10 +57,16 @@ const TEMPLATE_NAME = 'WooCommerce shop'
 const SHOP_URL = `https://theehandelvandijk.nl/wp-json/wc/v3?run=${RUN}`
 
 /** The source's fields that would hold a secret in plain text. */
-const PLAIN_SECRET_FIELDS = ['apikey', 'secret', 'password', 'jwt', 'authenticationConfig']
+const PLAIN_SECRET_FIELDS = [
+	'apikey',
+	'secret',
+	'password',
+	'jwt',
+	'authenticationConfig',
+]
 
 /** What the template's source looked like before the run, or null when it did not exist. */
-let before: { id: string, isEnabled: boolean, location: string } | null = null
+let before: { id: string; isEnabled: boolean; location: string } | null = null
 
 /**
  * The id of a stored OpenRegister object, whichever key carries it.
@@ -78,8 +84,13 @@ function idOf(row: Record<string, any>): string {
  * @param request The request fixture.
  * @return The rows.
  */
-async function templateSources(request: APIRequestContext): Promise<Array<Record<string, any>>> {
-	const resp = await request.get(`${OR_BASE}/source?_limit=500`, { headers: HEADERS, failOnStatusCode: false })
+async function templateSources(
+	request: APIRequestContext,
+): Promise<Array<Record<string, any>>> {
+	const resp = await request.get(`${OR_BASE}/source?_limit=500`, {
+		headers: HEADERS,
+		failOnStatusCode: false,
+	})
 	expect(resp.status(), await resp.text()).toBe(200)
 	const rows = ((await resp.json()).results ?? []) as Array<Record<string, any>>
 
@@ -94,8 +105,16 @@ async function templateSources(request: APIRequestContext): Promise<Array<Record
  * @param data    The fields to change.
  * @return Nothing.
  */
-async function patchSource(request: APIRequestContext, id: string, data: Record<string, unknown>): Promise<void> {
-	const resp = await request.patch(`${OR_BASE}/source/${id}`, { headers: HEADERS, data, failOnStatusCode: false })
+async function patchSource(
+	request: APIRequestContext,
+	id: string,
+	data: Record<string, unknown>,
+): Promise<void> {
+	const resp = await request.patch(`${OR_BASE}/source/${id}`, {
+		headers: HEADERS,
+		data,
+		failOnStatusCode: false,
+	})
 	expect(resp.status(), await resp.text()).toBeLessThan(300)
 }
 
@@ -112,13 +131,17 @@ async function sourceRow(page: Page): Promise<Locator> {
 			break
 		}
 		const next = page.getByRole('button', { name: 'Next', exact: true }).first()
-		if ((await next.isEnabled({ timeout: 2_000 }).catch(() => false)) === false) {
+		if (
+			(await next.isEnabled({ timeout: 2_000 }).catch(() => false)) === false
+		) {
 			break
 		}
 		await next.click()
 		await page.waitForTimeout(900)
 	}
-	await expect(row, 'the shop source is listed on the Sources page').toBeVisible({ timeout: 20_000 })
+	await expect(row, 'the shop source is listed on the Sources page').toBeVisible({
+		timeout: 20_000,
+	})
 
 	return row
 }
@@ -128,7 +151,10 @@ test.describe('connectors-webshop-orders: the WooCommerce shop template', () => 
 
 	test.beforeAll(async ({ request }) => {
 		const existing = await templateSources(request)
-		expect(existing.length, 'at most one source is made from the template').toBeLessThanOrEqual(1)
+		expect(
+			existing.length,
+			'at most one source is made from the template',
+		).toBeLessThanOrEqual(1)
 		if (existing.length === 1) {
 			before = {
 				id: idOf(existing[0]),
@@ -152,32 +178,53 @@ test.describe('connectors-webshop-orders: the WooCommerce shop template', () => 
 			return
 		}
 		for (const row of await templateSources(request)) {
-			await request.delete(`${OR_BASE}/source/${idOf(row)}`, { headers: HEADERS, failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/source/${idOf(row)}`, {
+				headers: HEADERS,
+				failOnStatusCode: false,
+			})
 		}
 	})
 
 	// @e2e webshop-order-connectors::a-shop-owner-connects-a-woocommerce-shop
-	test('an administrator instantiates the WooCommerce template and gives it the shop address, with no secret on the source', async ({ page, request }) => {
+	test('an administrator instantiates the WooCommerce template and gives it the shop address, with no secret on the source', async ({
+		page,
+		request,
+	}) => {
 		// The template is in the Store, under Commerce, dormant.
 		await searchStore(page, 'WooCommerce')
-		const card = page.getByTestId('catalog-item-card').filter({ hasText: TEMPLATE_NAME }).first()
+		const card = page
+			.getByTestId('catalog-item-card')
+			.filter({ hasText: TEMPLATE_NAME })
+			.first()
 		await expect(card).toBeVisible({ timeout: 15_000 })
 		await expect(card).toContainText('Commerce')
 		await expect(card.getByTestId('catalog-status-badge')).toHaveText('dormant')
 
-		await page.getByRole('button', { name: `Open catalog item ${TEMPLATE_NAME}` }).click()
+		await page
+			.getByRole('button', { name: `Open catalog item ${TEMPLATE_NAME}` })
+			.click()
 		const detail = page.getByTestId('catalog-item-detail-dialog')
 		const instantiate = detail.getByTestId('catalog-detail-primary-action')
 		await expect(instantiate).toHaveText('Instantiate', { timeout: 15_000 })
 		await expect(instantiate).toBeEnabled({ timeout: 15_000 })
 		await instantiate.click()
-		await expect(detail.getByText('Source instantiated — find it on the Sources page')).toBeVisible({ timeout: 15_000 })
+		await expect(
+			detail.getByText('Source instantiated — find it on the Sources page'),
+		).toBeVisible({ timeout: 15_000 })
 
 		// The click returns before the source is written, so read until it lands.
-		await expect.poll(async () => (await templateSources(request)).filter((row) => row.isEnabled === true).length, {
-			message: 'one enabled source is made from the template',
-			timeout: 15_000,
-		}).toBe(1)
+		await expect
+			.poll(
+				async () =>
+					(await templateSources(request)).filter(
+						(row) => row.isEnabled === true,
+					).length,
+				{
+					message: 'one enabled source is made from the template',
+					timeout: 15_000,
+				},
+			)
+			.toBe(1)
 		const [created] = await templateSources(request)
 		const createdId = idOf(created)
 
@@ -188,26 +235,58 @@ test.describe('connectors-webshop-orders: the WooCommerce shop template', () => 
 		await row.getByRole('button', { name: /actions/i }).click()
 		await page.getByRole('menuitem', { name: 'Edit' }).click()
 		const dialog = appDialog(page)
-		await expect(dialog, 'the edit dialog opens').toBeVisible({ timeout: 15_000 })
-		const location = dialog.getByRole('textbox', { name: 'Location', exact: true })
+		await expect(dialog, 'the edit dialog opens').toBeVisible({
+			timeout: 15_000,
+		})
+		const location = dialog.getByRole('textbox', {
+			name: 'Location',
+			exact: true,
+		})
 		await expect(location).toBeVisible({ timeout: 15_000 })
 		await location.fill(SHOP_URL)
 		// The dialog's save button; its exact name is unconfirmed.
-		await dialog.getByRole('button', { name: /save|update/i }).first().click()
+		await dialog
+			.getByRole('button', { name: /save|update/i })
+			.first()
+			.click()
 
-		await expect.poll(async () => {
-			const resp = await request.get(`${OR_BASE}/source/${createdId}`, { headers: HEADERS })
-			return (await resp.json()).location ?? ''
-		}, { message: 'the source holds the shop address', timeout: 15_000 }).toBe(SHOP_URL)
+		await expect
+			.poll(
+				async () => {
+					const resp = await request.get(
+						`${OR_BASE}/source/${createdId}`,
+						{ headers: HEADERS },
+					)
+					return (await resp.json()).location ?? ''
+				},
+				{ message: 'the source holds the shop address', timeout: 15_000 },
+			)
+			.toBe(SHOP_URL)
 
 		// No key or secret is stored on the source in plain text.
-		const stored = await (await request.get(`${OR_BASE}/source/${createdId}`, { headers: HEADERS })).json()
+		const stored = await (
+			await request.get(`${OR_BASE}/source/${createdId}`, { headers: HEADERS })
+		).json()
 		for (const field of PLAIN_SECRET_FIELDS) {
 			const value = stored[field]
-			expect(value === undefined || value === null || value === '' || (typeof value === 'object' && Object.keys(value).length === 0), `${field} holds no value`).toBe(true)
+			expect(
+				value === undefined
+					|| value === null
+					|| value === ''
+					|| (typeof value === 'object'
+						&& Object.keys(value).length === 0),
+				`${field} holds no value`,
+			).toBe(true)
 		}
-		expect(stored.auth, 'the template authenticates with HTTP Basic').toBe('basic')
-		const authentication = (stored.configuration?.authentication ?? {}) as Record<string, unknown>
-		expect(typeof authentication.password === 'string' && authentication.password !== '', 'the consumer secret is not written out under configuration').toBe(false)
+		expect(stored.auth, 'the template authenticates with HTTP Basic').toBe(
+			'basic',
+		)
+		const authentication = (stored.configuration?.authentication
+			?? {}) as Record<string, unknown>
+		expect(
+			typeof authentication.password === 'string'
+				&& authentication.password !== '',
+			'the consumer secret is not written out under configuration',
+		).toBe(false)
 	})
 })

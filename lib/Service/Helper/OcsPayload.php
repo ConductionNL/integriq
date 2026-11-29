@@ -18,7 +18,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/specs/nextcloud-tables-connector/spec.md
+ * @spec openspec/specs/tables-bridge/spec.md
  */
 
 declare(strict_types=1);
@@ -28,7 +28,7 @@ namespace OCA\Integriq\Service\Helper;
 /**
  * Reads decoded OCS payload members.
  *
- * @spec openspec/specs/nextcloud-tables-connector/spec.md
+ * @spec openspec/specs/tables-bridge/spec.md
  */
 final class OcsPayload {
 
@@ -39,7 +39,7 @@ final class OcsPayload {
 	 *
 	 * @return array The value, or an empty array.
 	 *
-	 * @spec openspec/specs/nextcloud-tables-connector/spec.md
+	 * @spec openspec/specs/tables-bridge/spec.md
 	 */
 	public static function asArray(mixed $value): array {
 		if (is_array($value) === true) {

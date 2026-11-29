@@ -27,19 +27,27 @@ vi.mock('@nextcloud/vue', async () => {
 			props: ['variant', 'disabled'],
 			emits: ['click'],
 			render() {
-				return h('button', {
-					class: 'NcButton',
-					disabled: this.disabled || undefined,
-					'data-testid': this.$attrs['data-testid'],
-					onClick: () => this.$emit('click'),
-				}, this.$slots.default?.())
+				return h(
+					'button',
+					{
+						class: 'NcButton',
+						disabled: this.disabled || undefined,
+						'data-testid': this.$attrs['data-testid'],
+						onClick: () => this.$emit('click'),
+					},
+					this.$slots.default?.(),
+				)
 			},
 		}),
 		NcEmptyContent: defineComponent({
 			name: 'NcEmptyContent',
 			props: ['name', 'description'],
 			render() {
-				return h('div', { class: 'NcEmptyContent' }, [this.name, ' ', this.description])
+				return h('div', { class: 'NcEmptyContent' }, [
+					this.name,
+					' ',
+					this.description,
+				])
 			},
 		}),
 		NcLoadingIcon: defineComponent({
@@ -78,7 +86,14 @@ async function mountPage() {
 	const wrapper = mount(TraceDetailPage, {
 		global: {
 			mocks: { $route: { params: { id: 't-7' } }, $router: { push } },
-			stubs: { TraceTimelineWidget: { name: 'TraceTimelineWidget', props: ['steps'], template: '<div class="timeline" />' }, AlertCircleOutline: true },
+			stubs: {
+				TraceTimelineWidget: {
+					name: 'TraceTimelineWidget',
+					props: ['steps'],
+					template: '<div class="timeline" />',
+				},
+				AlertCircleOutline: true,
+			},
 		},
 	})
 	await flushPromises()
@@ -110,21 +125,46 @@ describe('TraceDetailPage', () => {
 
 		expect(http.get).toHaveBeenCalledWith(TRACE_URL)
 		expect(wrapper.find('.traceDetail__badge').text()).toBe('failed')
-		expect(wrapper.find('.traceDetail__badge').classes()).toContain('traceDetail__badge--failed')
+		expect(wrapper.find('.traceDetail__badge').classes()).toContain(
+			'traceDetail__badge--failed',
+		)
 		const dd = wrapper.findAll('dd').map((d) => d.text())
-		expect(dd).toEqual(['webhook (wh-1)', '2026-03-01T10:00:00Z', '2026-03-01T10:00:02Z', '2000 ms', 't-1'])
-		expect(wrapper.find('[data-testid="trace-error"]').text()).toContain('mapping failed')
-		expect(wrapper.findAllComponents({ name: 'TraceTimelineWidget' })[0].props('steps')).toEqual(TRACE.steps)
+		expect(dd).toEqual([
+			'webhook (wh-1)',
+			'2026-03-01T10:00:00Z',
+			'2026-03-01T10:00:02Z',
+			'2000 ms',
+			't-1',
+		])
+		expect(wrapper.find('[data-testid="trace-error"]').text()).toContain(
+			'mapping failed',
+		)
+		expect(
+			wrapper
+				.findAllComponents({ name: 'TraceTimelineWidget' })[0]
+				.props('steps'),
+		).toEqual(TRACE.steps)
 		expect(wrapper.vm.loading).toBe(false)
 	})
 
 	it('fills the dashes and zero for a sparse trace and omits replay-of and error', async () => {
-		http.get.mockResolvedValue({ data: { id: 't-7', status: 'ok', entryPoint: 'cron' } })
+		http.get.mockResolvedValue({
+			data: { id: 't-7', status: 'ok', entryPoint: 'cron' },
+		})
 		const { wrapper } = await mountPage()
 
-		expect(wrapper.findAll('dd').map((d) => d.text())).toEqual(['cron (—)', '—', '—', '0 ms'])
+		expect(wrapper.findAll('dd').map((d) => d.text())).toEqual([
+			'cron (—)',
+			'—',
+			'—',
+			'0 ms',
+		])
 		expect(wrapper.find('[data-testid="trace-error"]').exists()).toBe(false)
-		expect(wrapper.findAllComponents({ name: 'TraceTimelineWidget' })[0].props('steps')).toEqual([])
+		expect(
+			wrapper
+				.findAllComponents({ name: 'TraceTimelineWidget' })[0]
+				.props('steps'),
+		).toEqual([])
 	})
 
 	it('shows the not-found state when the load fails', async () => {
@@ -155,8 +195,14 @@ describe('TraceDetailPage', () => {
 		expect(http.post).toHaveBeenCalledTimes(1)
 		expect(http.post).toHaveBeenCalledWith(REPLAY_URL, { force: false })
 		expect(toast.showSuccess).toHaveBeenCalledWith('Dry-run preview complete')
-		expect(wrapper.find('[data-testid="replay-preview-notice"]').exists()).toBe(true)
-		expect(wrapper.findAllComponents({ name: 'TraceTimelineWidget' })[1].props('steps')).toEqual([{ id: 'ps' }])
+		expect(wrapper.find('[data-testid="replay-preview-notice"]').exists()).toBe(
+			true,
+		)
+		expect(
+			wrapper
+				.findAllComponents({ name: 'TraceTimelineWidget' })[1]
+				.props('steps'),
+		).toEqual([{ id: 'ps' }])
 		expect(wrapper.vm.busy).toBe(false)
 	})
 
@@ -169,9 +215,13 @@ describe('TraceDetailPage', () => {
 
 		await button(wrapper, 'Force replay (real write)').trigger('click')
 		expect(http.post).toHaveBeenCalledTimes(1)
-		expect(wrapper.find('[data-testid="force-confirm-notice"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="force-confirm-notice"]').exists()).toBe(
+			true,
+		)
 
-		http.post.mockResolvedValueOnce({ data: { id: 'r-1', steps: [{ id: 'real' }] } })
+		http.post.mockResolvedValueOnce({
+			data: { id: 'r-1', steps: [{ id: 'real' }] },
+		})
 		await wrapper.find('[data-testid="confirm-force-replay"]').trigger('click')
 		await flushPromises()
 
@@ -180,7 +230,9 @@ describe('TraceDetailPage', () => {
 		expect(toast.showSuccess).toHaveBeenLastCalledWith('Forced replay complete')
 		expect(wrapper.vm.preview).toEqual({ id: 'r-1', steps: [{ id: 'real' }] })
 		expect(wrapper.vm.confirmingForce).toBe(false)
-		expect(wrapper.find('[data-testid="force-confirm-notice"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="force-confirm-notice"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('cancels the confirmation without sending anything', async () => {
@@ -211,20 +263,30 @@ describe('TraceDetailPage', () => {
 	it('disables the replay button while a replay is in flight', async () => {
 		http.get.mockResolvedValue({ data: TRACE })
 		let resolve
-		http.post.mockReturnValue(new Promise((r) => { resolve = r }))
+		http.post.mockReturnValue(
+			new Promise((r) => {
+				resolve = r
+			}),
+		)
 		const { wrapper } = await mountPage()
 
 		const pending = wrapper.vm.runDryRun()
 		await wrapper.vm.$nextTick()
 		expect(wrapper.vm.busy).toBe(true)
-		expect(button(wrapper, 'Replay (dry-run preview)').attributes('disabled')).toBeDefined()
+		expect(
+			button(wrapper, 'Replay (dry-run preview)').attributes('disabled'),
+		).toBeDefined()
 		resolve({ data: { steps: [] } })
 		await pending
 		expect(wrapper.vm.busy).toBe(false)
 	})
 
 	for (const [label, err, expected] of [
-		['server error text', { response: { data: { error: 'locked' } } }, ': locked'],
+		[
+			'server error text',
+			{ response: { data: { error: 'locked' } } },
+			': locked',
+		],
 		['network message', { message: 'Network Error' }, ': Network Error'],
 		['bare failure', {}, ''],
 	]) {
@@ -234,7 +296,9 @@ describe('TraceDetailPage', () => {
 			const { wrapper } = await mountPage()
 
 			await wrapper.vm.runDryRun()
-			expect(toast.showError).toHaveBeenCalledWith(`Dry-run preview failed${expected}`)
+			expect(toast.showError).toHaveBeenCalledWith(
+				`Dry-run preview failed${expected}`,
+			)
 			expect(toast.showSuccess).not.toHaveBeenCalled()
 			expect(wrapper.vm.preview).toBeNull()
 			expect(wrapper.vm.busy).toBe(false)
@@ -248,7 +312,9 @@ describe('TraceDetailPage', () => {
 
 			await wrapper.vm.runForced()
 			expect(http.post).toHaveBeenCalledWith(REPLAY_URL, { force: true })
-			expect(toast.showError).toHaveBeenCalledWith(`Forced replay failed${expected}`)
+			expect(toast.showError).toHaveBeenCalledWith(
+				`Forced replay failed${expected}`,
+			)
 			expect(wrapper.vm.confirmingForce).toBe(true)
 			expect(wrapper.vm.busy).toBe(false)
 		})

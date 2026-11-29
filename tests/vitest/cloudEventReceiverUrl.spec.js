@@ -27,7 +27,10 @@ vi.mock('@nextcloud/vue', async () => {
 			render() {
 				return h(
 					'button',
-					{ 'aria-label': this.ariaLabel, onClick: () => this.$emit('click') },
+					{
+						'aria-label': this.ariaLabel,
+						onClick: () => this.$emit('click'),
+					},
 					this.$slots.default?.(),
 				)
 			},
@@ -47,8 +50,9 @@ describe('CloudEventReceiverUrl', () => {
 	it('shows the exact receiver URL of the source, lower-cased as the route matches it', () => {
 		const w = mount(CloudEventReceiverUrl, { props: { sourceId: 'AB12-cd34' } })
 
-		expect(w.get('[data-testid="cloudevent-receiver-url-value"]').text())
-			.toBe(`${origin}/index.php/apps/integriq/api/cloudevents/sources/ab12-cd34`)
+		expect(w.get('[data-testid="cloudevent-receiver-url-value"]').text()).toBe(
+			`${origin}/index.php/apps/integriq/api/cloudevents/sources/ab12-cd34`,
+		)
 		expect(w.find('button').exists()).toBe(true)
 	})
 
@@ -60,7 +64,9 @@ describe('CloudEventReceiverUrl', () => {
 		await w.get('button').trigger('click')
 		await flushPromises()
 
-		expect(writeText).toHaveBeenCalledWith(`${origin}/index.php/apps/integriq/api/cloudevents/sources/src-1`)
+		expect(writeText).toHaveBeenCalledWith(
+			`${origin}/index.php/apps/integriq/api/cloudevents/sources/src-1`,
+		)
 		expect(w.get('button').text()).toBe('Copied')
 
 		await w.setProps({ sourceId: 'src-2' })
@@ -68,7 +74,13 @@ describe('CloudEventReceiverUrl', () => {
 	})
 
 	it('keeps saying Copy when the clipboard refuses', async () => {
-		vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn(async () => { throw new Error('denied') }) } })
+		vi.stubGlobal('navigator', {
+			clipboard: {
+				writeText: vi.fn(async () => {
+					throw new Error('denied')
+				}),
+			},
+		})
 		const w = mount(CloudEventReceiverUrl, { props: { sourceId: 'src-1' } })
 
 		await w.get('button').trigger('click')
@@ -80,8 +92,11 @@ describe('CloudEventReceiverUrl', () => {
 	it('shows the pattern without a copy action when no source is known, or the id is not one the route accepts', () => {
 		for (const sourceId of ['', 'a/b', 'x y']) {
 			const w = mount(CloudEventReceiverUrl, { props: { sourceId } })
-			expect(w.get('[data-testid="cloudevent-receiver-url-value"]').text())
-				.toBe(`${origin}/index.php/apps/integriq/api/cloudevents/sources/{source id}`)
+			expect(
+				w.get('[data-testid="cloudevent-receiver-url-value"]').text(),
+			).toBe(
+				`${origin}/index.php/apps/integriq/api/cloudevents/sources/{source id}`,
+			)
 			expect(w.find('button').exists()).toBe(false)
 			expect(w.text()).toContain('Open the source to copy its exact URL.')
 		}
@@ -89,9 +104,15 @@ describe('CloudEventReceiverUrl', () => {
 
 	it('is placed on the source page with the source id, and on the endpoint page without one', () => {
 		const page = (id) => manifest.pages.find((entry) => entry.id === id)
-		const section = (id) => (page(id).config.bodyWidgets || []).find((entry) => entry.component === 'CloudEventReceiverUrl')
+		const section = (id) =>
+			(page(id).config.bodyWidgets || []).find(
+				(entry) => entry.component === 'CloudEventReceiverUrl',
+			)
 
-		expect(section('SourceDetail')).toMatchObject({ placement: 'after-data', props: { sourceId: '@objectId' } })
+		expect(section('SourceDetail')).toMatchObject({
+			placement: 'after-data',
+			props: { sourceId: '@objectId' },
+		})
 		expect(section('EndpointDetail')).toMatchObject({ placement: 'after-data' })
 		expect(section('EndpointDetail').props).toBeUndefined()
 	})

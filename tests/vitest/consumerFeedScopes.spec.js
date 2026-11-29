@@ -19,18 +19,25 @@ import {
 
 describe('the feed scopes text', () => {
 	it('shows one line per app, sorted', () => {
-		expect(feedScopesText({ shillinq: ['adm-1', 'adm-2'], pipelinq: ['p-1'] })).toBe('pipelinq: p-1\nshillinq: adm-1, adm-2')
+		expect(
+			feedScopesText({ shillinq: ['adm-1', 'adm-2'], pipelinq: ['p-1'] }),
+		).toBe('pipelinq: p-1\nshillinq: adm-1, adm-2')
 		expect(feedScopesText(null)).toBe('')
 		expect(feedScopesText(['shillinq'])).toBe('')
 	})
 
 	it('reads back what it shows', () => {
 		const scopes = { pipelinq: ['p-1'], shillinq: ['adm-1', 'adm-2'] }
-		expect(parseFeedScopes(feedScopesText(scopes))).toEqual({ scopes, error: '' })
+		expect(parseFeedScopes(feedScopesText(scopes))).toEqual({
+			scopes,
+			error: '',
+		})
 	})
 
 	it('skips blank lines and merges an app named twice, each value once', () => {
-		expect(parseFeedScopes('\nshillinq: a, b\n\n  shillinq: b , c  \n')).toEqual({ scopes: { shillinq: ['a', 'b', 'c'] }, error: '' })
+		expect(parseFeedScopes('\nshillinq: a, b\n\n  shillinq: b , c  \n')).toEqual(
+			{ scopes: { shillinq: ['a', 'b', 'c'] }, error: '' },
+		)
 	})
 
 	it.each([
@@ -44,17 +51,28 @@ describe('the feed scopes text', () => {
 })
 
 describe('the consumer payload', () => {
-	const item = { name: 'powerbi', authorizationType: 'apiKey', feedScopes: { shillinq: ['adm-1'] } }
+	const item = {
+		name: 'powerbi',
+		authorizationType: 'apiKey',
+		feedScopes: { shillinq: ['adm-1'] },
+	}
 
 	it('seeds the draft from the stored binding and keeps it on save', () => {
 		const draft = consumerDraftFromItem(item)
 		expect(draft.feedScopesText).toBe('shillinq: adm-1')
-		expect(buildConsumerPayload(item, draft, undefined).feedScopes).toEqual({ shillinq: ['adm-1'] })
+		expect(buildConsumerPayload(item, draft, undefined).feedScopes).toEqual({
+			shillinq: ['adm-1'],
+		})
 	})
 
 	it('sends the edited binding', () => {
-		const draft = { ...consumerDraftFromItem(item), feedScopesText: 'shillinq: adm-1, adm-2' }
-		expect(buildConsumerPayload(item, draft, undefined).feedScopes).toEqual({ shillinq: ['adm-1', 'adm-2'] })
+		const draft = {
+			...consumerDraftFromItem(item),
+			feedScopesText: 'shillinq: adm-1, adm-2',
+		}
+		expect(buildConsumerPayload(item, draft, undefined).feedScopes).toEqual({
+			shillinq: ['adm-1', 'adm-2'],
+		})
 	})
 
 	it('clears the binding when the field is emptied, so every feed refuses the consumer', () => {

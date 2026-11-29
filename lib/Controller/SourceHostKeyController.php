@@ -148,7 +148,7 @@ class SourceHostKeyController extends Controller {
 	 * @return ObjectEntity|JSONResponse The source, or the refusal.
 	 */
 	private function sftpSource(string $id): ObjectEntity|JSONResponse {
-		$source = $this->sources->find(id: $id);
+		$source = $this->sources->source(id: $id);
 		if ($source === null) {
 			return $this->error(message: $this->l->t('Not Found'), status: Http::STATUS_NOT_FOUND);
 		}

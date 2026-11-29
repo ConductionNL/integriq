@@ -30,7 +30,13 @@ export const RULE_FIELDS = [
 export const OPERATORS = ['equals', 'contains', 'exists', 'in']
 
 /** The source expressions `readSource()` reads without a key. */
-export const MESSAGE_FIELDS = ['text', 'channelId', 'externalId', 'location', 'receivedAt']
+export const MESSAGE_FIELDS = [
+	'text',
+	'channelId',
+	'externalId',
+	'location',
+	'receivedAt',
+]
 
 /** The correspondent keys a normalised message carries. */
 export const CORRESPONDENT_FIELDS = ['name', 'email', 'phone']
@@ -82,10 +88,15 @@ export function draftFromRule(rule) {
 		description: text(rule.description),
 		channelId: text(rule.channelId),
 		conditionField: text(condition.field),
-		conditionOperator: OPERATORS.includes(condition.operator) ? condition.operator : 'equals',
+		conditionOperator: OPERATORS.includes(condition.operator)
+			? condition.operator
+			: 'equals',
 		conditionValue: text(condition.value),
 		targetSchema: text(rule.targetSchema),
-		mappings: Object.entries(mapping).map(([target, source]) => ({ target, source: text(source) })),
+		mappings: Object.entries(mapping).map(([target, source]) => ({
+			target,
+			source: text(source),
+		})),
 		locationField: text(rule.locationField),
 		order: Number.isInteger(rule.order) ? rule.order : DEFAULT_ORDER,
 		isEnabled: rule.isEnabled !== false,
@@ -254,11 +265,17 @@ export function caseTypeOptions(registers, schemas) {
 				id: text(schema.slug || schema.id),
 				label: register === '' ? title : register + ' – ' + title,
 				register,
-				properties: isPlainObject(schema.properties) ? Object.keys(schema.properties) : [],
+				properties: isPlainObject(schema.properties)
+					? Object.keys(schema.properties)
+					: [],
 			}
 		})
 		.filter((option) => option.id !== '')
-		.sort((a, b) => a.register.localeCompare(b.register) || a.label.localeCompare(b.label))
+		.sort(
+			(a, b) =>
+				a.register.localeCompare(b.register)
+				|| a.label.localeCompare(b.label),
+		)
 }
 
 /**
@@ -272,7 +289,14 @@ export function caseTypeOptions(registers, schemas) {
 export function sampleMessage(sampleText, heldMessage = null) {
 	if (heldMessage && typeof heldMessage === 'object') {
 		const sample = {}
-		for (const key of ['text', 'externalId', 'location', 'receivedAt', 'correspondent', 'fields']) {
+		for (const key of [
+			'text',
+			'externalId',
+			'location',
+			'receivedAt',
+			'correspondent',
+			'fields',
+		]) {
 			if (heldMessage[key] !== undefined && heldMessage[key] !== null) {
 				sample[key] = heldMessage[key]
 			}
@@ -300,7 +324,11 @@ export function moveWrites(rules, move) {
 	const sorted = (rules || [])
 		.filter((row) => text(row.channelId) === text(rule?.channelId))
 		.slice()
-		.sort((a, b) => toOrder(a.order) - toOrder(b.order) || text(a.name).localeCompare(text(b.name)))
+		.sort(
+			(a, b) =>
+				toOrder(a.order) - toOrder(b.order)
+				|| text(a.name).localeCompare(text(b.name)),
+		)
 	const index = sorted.findIndex((row) => ruleId(row) === id)
 	const neighbourIndex = direction === 'up' ? index - 1 : index + 1
 	if (index === -1 || neighbourIndex < 0 || neighbourIndex >= sorted.length) {
@@ -334,7 +362,9 @@ function conditionOf(draft) {
 		return {}
 	}
 
-	const operator = OPERATORS.includes(draft.conditionOperator) ? draft.conditionOperator : 'equals'
+	const operator = OPERATORS.includes(draft.conditionOperator)
+		? draft.conditionOperator
+		: 'equals'
 	if (operator === 'exists') {
 		return { field, operator }
 	}
@@ -374,5 +404,7 @@ function text(value) {
  * @return {boolean} True for an object that is not an array.
  */
 function isPlainObject(value) {
-	return value !== null && typeof value === 'object' && Array.isArray(value) === false
+	return (
+		value !== null && typeof value === 'object' && Array.isArray(value) === false
+	)
 }

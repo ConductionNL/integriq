@@ -30,11 +30,21 @@
 			<p v-else-if="error" class="intakeRouteAgain__error" role="alert">
 				{{ error }}
 			</p>
-			<p v-else-if="messages.length === 0" data-testid="intake-route-again-empty">
-				{{ t('integriq', 'No message is held. There is nothing to route again.') }}
+			<p
+				v-else-if="messages.length === 0"
+				data-testid="intake-route-again-empty">
+				{{
+					t(
+						'integriq',
+						'No message is held. There is nothing to route again.',
+					)
+				}}
 			</p>
 
-			<ul v-else class="intakeRouteAgain__list" data-testid="intake-route-again-list">
+			<ul
+				v-else
+				class="intakeRouteAgain__list"
+				data-testid="intake-route-again-list">
 				<li v-for="message in messages" :key="idOf(message)">
 					<NcCheckboxRadioSwitch
 						:modelValue="selected.includes(idOf(message))"
@@ -45,7 +55,11 @@
 					<span
 						v-if="outcomes[idOf(message)]"
 						class="intakeRouteAgain__outcome"
-						:class="outcomes[idOf(message)].routed ? 'intakeRouteAgain__outcome--ok' : 'intakeRouteAgain__outcome--held'"
+						:class="
+							outcomes[idOf(message)].routed
+								? 'intakeRouteAgain__outcome--ok'
+								: 'intakeRouteAgain__outcome--held'
+						"
 						data-testid="intake-route-again-item-outcome">
 						{{ outcomes[idOf(message)].text }}
 					</span>
@@ -62,7 +76,14 @@
 					:disabled="selected.length === 0 || busy"
 					data-testid="intake-route-again-send"
 					@click="routeSelected">
-					{{ n('integriq', 'Route %n message again', 'Route %n messages again', selected.length) }}
+					{{
+						n(
+							'integriq',
+							'Route %n message again',
+							'Route %n messages again',
+							selected.length,
+						)
+					}}
 				</NcButton>
 				<NcButton @click="$emit('close')">
 					{{ t('integriq', 'Close') }}
@@ -76,7 +97,11 @@
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcButton, NcCheckboxRadioSwitch, NcModal } from '@nextcloud/vue'
 import { describeOutcome } from '../../components/intake/routeAgainOutcome.js'
-import { fetchWaitingMessages, refusalOf, routeAgainMany } from '../v2/intakeRuleApi.js'
+import {
+	fetchWaitingMessages,
+	refusalOf,
+	routeAgainMany,
+} from '../v2/intakeRuleApi.js'
 import { ruleId } from '../v2/intakeRuleDraft.js'
 
 export default {
@@ -137,7 +162,10 @@ export default {
 				this.messages = await fetchWaitingMessages()
 			} catch (error) {
 				this.messages = []
-				this.error = refusalOf(error, t('integriq', 'The held messages could not be loaded.'))
+				this.error = refusalOf(
+					error,
+					t('integriq', 'The held messages could not be loaded.'),
+				)
 			} finally {
 				this.loading = false
 			}
@@ -160,7 +188,9 @@ export default {
 		 * @return {string}
 		 */
 		labelOf(message) {
-			const textPart = String(message.text || message.externalId || this.idOf(message)).slice(0, 80)
+			const textPart = String(
+				message.text || message.externalId || this.idOf(message),
+			).slice(0, 80)
 			return '[' + (message.channelId || '?') + '] ' + textPart
 		},
 
@@ -193,13 +223,27 @@ export default {
 					outcomes[String(result.id)] = describeOutcome(result)
 				}
 				this.outcomes = outcomes
-				const routed = Object.values(outcomes).filter((outcome) => outcome.routed).length
-				this.summary = n('integriq', '%n message routed', '%n messages routed', routed)
-					+ ', ' + n('integriq', '%n still waiting', '%n still waiting', results.length - routed)
-				this.selected = this.selected.filter((id) => outcomes[id]?.routed !== true)
+				const routed = Object.values(outcomes).filter(
+					(outcome) => outcome.routed,
+				).length
+				this.summary =
+					n('integriq', '%n message routed', '%n messages routed', routed)
+					+ ', '
+					+ n(
+						'integriq',
+						'%n still waiting',
+						'%n still waiting',
+						results.length - routed,
+					)
+				this.selected = this.selected.filter(
+					(id) => outcomes[id]?.routed !== true,
+				)
 				this.$emit('routed', results)
 			} catch (error) {
-				this.error = refusalOf(error, t('integriq', 'The messages could not be routed again.'))
+				this.error = refusalOf(
+					error,
+					t('integriq', 'The messages could not be routed again.'),
+				)
 			} finally {
 				this.busy = false
 			}

@@ -20,7 +20,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/specs/nextcloud-tables-connector/spec.md
+ * @spec openspec/specs/tables-bridge/spec.md
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ namespace OCA\Integriq\Service\Helper;
 /**
  * A sibling app's OCS API and its client's exceptions.
  *
- * @spec openspec/specs/nextcloud-tables-connector/spec.md
+ * @spec openspec/specs/tables-bridge/spec.md
  */
 final class OcsApi {
 

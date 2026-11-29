@@ -26,6 +26,7 @@
 
 <script>
 import CredentialKeysPanel from './CredentialKeysPanel.vue'
+import { sectionObjectId } from '../sectionObjectId.js'
 import { consumerCredentialsUrl } from './credentialKeys.js'
 
 export default {
@@ -45,10 +46,7 @@ export default {
 		 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
 		 */
 		consumerId() {
-			const ctx = this.cnSectionContext
-			const value = ctx && ctx.value !== undefined ? ctx.value : ctx
-			const object = (value && value.object) || {}
-			return String((value && value.objectId) || object['@self']?.id || object.uuid || object.id || '')
+			return sectionObjectId(this.cnSectionContext)
 		},
 
 		/**

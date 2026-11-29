@@ -17,7 +17,12 @@
 	<section class="integriq-admin__section" data-testid="admin-retention-section">
 		<h3>{{ t('integriq', 'Log retention') }}</h3>
 		<p class="integriq-admin__hint">
-			{{ t('integriq', 'How long integriq keeps each kind of log. 0 keeps it indefinitely. A change applies to logs written afterwards.') }}
+			{{
+				t(
+					'integriq',
+					'How long integriq keeps each kind of log. 0 keeps it indefinitely. A change applies to logs written afterwards.',
+				)
+			}}
 		</p>
 
 		<div v-if="error" class="integriq-admin__action-error" role="alert">
@@ -29,7 +34,7 @@
 		</p>
 		<div v-else class="retention-settings__form">
 			<div
-v-for="field in fields"
+				v-for="field in fields"
 				:key="field.key"
 				class="retention-settings__row">
 				<NcTextField
@@ -53,7 +58,12 @@ v-for="field in fields"
 
 			<h4>{{ t('integriq', 'Existing logs') }}</h4>
 			<p class="integriq-admin__hint">
-				{{ t('integriq', 'Recompute when the logs already stored expire, from when each was written. This runs in the background and can take a while on a large instance.') }}
+				{{
+					t(
+						'integriq',
+						'Recompute when the logs already stored expire, from when each was written. This runs in the background and can take a while on a large instance.',
+					)
+				}}
 			</p>
 			<NcButton
 				data-testid="admin-retention-rebase"
@@ -62,7 +72,7 @@ v-for="field in fields"
 				{{ t('integriq', 'Apply to existing logs') }}
 			</NcButton>
 			<p
-v-if="rebaseStatus"
+				v-if="rebaseStatus"
 				class="integriq-admin__hint"
 				data-testid="admin-retention-rebase-status">
 				{{ rebaseStatus }}
@@ -119,16 +129,30 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-platform-admin-defaults/specs/logs-and-statistics/spec.md#requirement-changed-retention-can-be-applied-to-existing-logs-req-adef-003
 		 */
 		rebaseStatus() {
-			const counts = { processed: this.progress.processed || 0, updated: this.progress.updated || 0 }
+			const counts = {
+				processed: this.progress.processed || 0,
+				updated: this.progress.updated || 0,
+			}
 			switch (this.progress.status) {
-			case 'queued':
-				return t('integriq', 'Queued: the background job starts with the next cron run.')
-			case 'running':
-				return t('integriq', 'Running: {processed} logs read, {updated} given a new expiry.', counts)
-			case 'done':
-				return t('integriq', 'Done: {processed} logs read, {updated} given a new expiry.', counts)
-			default:
-				return ''
+				case 'queued':
+					return t(
+						'integriq',
+						'Queued: the background job starts with the next cron run.',
+					)
+				case 'running':
+					return t(
+						'integriq',
+						'Running: {processed} logs read, {updated} given a new expiry.',
+						counts,
+					)
+				case 'done':
+					return t(
+						'integriq',
+						'Done: {processed} logs read, {updated} given a new expiry.',
+						counts,
+					)
+				default:
+					return ''
 			}
 		},
 	},
@@ -147,8 +171,16 @@ export default {
 			const labels = {
 				callLogRetention: t('integriq', 'Call logs with an error, in days'),
 				jobLogRetention: t('integriq', 'Job logs with an error, in days'),
-				syncLogRetention: t('integriq', 'Synchronization logs with an error, in days'),
-				syncContractLogRetention: t('integriq', 'Synchronization contract logs with an error, in days'),
+				syncLogRetention: t(
+					'integriq',
+					'Synchronization logs with an error, in days',
+				),
+
+				syncContractLogRetention: t(
+					'integriq',
+					'Synchronization contract logs with an error, in days',
+				),
+
 				eventMessageRetention: t('integriq', 'Event messages, in days'),
 				executionTraceRetention: t('integriq', 'Execution traces, in days'),
 				successLogRetention: t('integriq', 'Successful logs, in hours'),
@@ -164,7 +196,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-platform-admin-defaults/specs/logs-and-statistics/spec.md#requirement-an-administrator-sets-retention-on-the-admin-page-req-adef-002
 		 */
 		defaultOf(field) {
-			return t('integriq', 'Default: {value}', { value: toUnit(this.defaults[field.key], field.unit) })
+			return t('integriq', 'Default: {value}', {
+				value: toUnit(this.defaults[field.key], field.unit),
+			})
 		},
 
 		/**
@@ -196,7 +230,8 @@ export default {
 			const retention = {}
 			for (const field of this.fields) {
 				const ms = toMilliseconds(this.values[field.key], field.unit)
-				retention[field.key] = ms === null ? String(this.values[field.key]) : ms
+				retention[field.key] =
+					ms === null ? String(this.values[field.key]) : ms
 			}
 			return { retention }
 		},
@@ -212,9 +247,16 @@ export default {
 			this.error = ''
 			try {
 				const { data } = await axios.post(generateUrl(URL + '/rebase'), {})
-				this.progress = { status: 'queued', kinds: data?.kinds || [], processed: 0, updated: 0 }
+				this.progress = {
+					status: 'queued',
+					kinds: data?.kinds || [],
+					processed: 0,
+					updated: 0,
+				}
 			} catch (e) {
-				this.error = e?.response?.data?.error || t('integriq', 'The rebase could not be queued.')
+				this.error =
+					e?.response?.data?.error
+					|| t('integriq', 'The rebase could not be queued.')
 			} finally {
 				this.busy = false
 			}

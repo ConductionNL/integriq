@@ -15,26 +15,38 @@
   @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 -->
 <template>
-	<section
-		v-if="isDatabase"
-		class="dbSource"
-		data-testid="database-source-panel">
+	<section v-if="isDatabase" class="dbSource" data-testid="database-source-panel">
 		<h3>{{ t('integriq', 'Database connection') }}</h3>
 
 		<p data-testid="database-source-connection">
 			{{ connectionText }}
 		</p>
 		<p
-			:class="{ 'dbSource__warning': hasWriteStatements }"
+			:class="{ dbSource__warning: hasWriteStatements }"
 			data-testid="database-source-account-advice">
-			{{ hasWriteStatements
-				? t('integriq', 'This source declares write statements. Its account needs only the rights those statements use.')
-				: t('integriq', 'This source only reads. Connect with a read-only account.') }}
+			{{
+				hasWriteStatements
+					? t(
+							'integriq',
+							'This source declares write statements. Its account needs only the rights those statements use.',
+						)
+					: t(
+							'integriq',
+							'This source only reads. Connect with a read-only account.',
+						)
+			}}
 		</p>
 
 		<h4>{{ t('integriq', 'Declared statements') }}</h4>
-		<p v-if="statements.length === 0" data-testid="database-source-no-statements">
-			{{ t('integriq', 'No statements are declared. Integriq runs only the statements you declare on the source.') }}
+		<p
+			v-if="statements.length === 0"
+			data-testid="database-source-no-statements">
+			{{
+				t(
+					'integriq',
+					'No statements are declared. Integriq runs only the statements you declare on the source.',
+				)
+			}}
 		</p>
 		<ul v-else class="dbSource__statements">
 			<li
@@ -45,7 +57,11 @@
 				<div class="dbSource__statementHead">
 					<strong>{{ statement.name }}</strong>
 					<span class="dbSource__kind">
-						{{ statement.kind === 'write' ? t('integriq', 'Write statement') : t('integriq', 'Read statement') }}
+						{{
+							statement.kind === 'write'
+								? t('integriq', 'Write statement')
+								: t('integriq', 'Read statement')
+						}}
 					</span>
 				</div>
 				<code class="dbSource__sql">{{ statement.sql }}</code>
@@ -58,7 +74,9 @@
 							:modelValue="valueOf(statement.name, parameter)"
 							:label="parameter"
 							:data-testid="`database-source-parameter-${parameter}`"
-							@update:modelValue="setValue(statement.name, parameter, $event)" />
+							@update:modelValue="
+								setValue(statement.name, parameter, $event)
+							" />
 					</div>
 					<NcButton
 						variant="secondary"
@@ -73,25 +91,45 @@
 					v-if="results[statement.name]"
 					class="dbSource__result"
 					data-testid="database-source-test-result">
-					<p v-if="results[statement.name].error" class="dbSource__error" role="alert">
+					<p
+						v-if="results[statement.name].error"
+						class="dbSource__error"
+						role="alert">
 						{{ results[statement.name].error }}
 					</p>
 					<template v-else>
 						<p data-testid="database-source-test-summary">
 							{{ summaryOf(results[statement.name]) }}
 						</p>
-						<div v-if="results[statement.name].rows.length > 0" class="dbSource__tableWrap">
-							<table class="dbSource__table" data-testid="database-source-test-rows">
+						<div
+							v-if="results[statement.name].rows.length > 0"
+							class="dbSource__tableWrap">
+							<table
+								class="dbSource__table"
+								data-testid="database-source-test-rows">
 								<thead>
 									<tr>
-										<th v-for="column in columnsOf(results[statement.name].rows)" :key="column" scope="col">
+										<th
+											v-for="column in columnsOf(
+												results[statement.name].rows,
+											)"
+											:key="column"
+											scope="col">
 											{{ column }}
 										</th>
 									</tr>
 								</thead>
 								<tbody>
-									<tr v-for="(row, index) in results[statement.name].rows" :key="index">
-										<td v-for="column in columnsOf(results[statement.name].rows)" :key="column">
+									<tr
+										v-for="(row, index) in results[
+											statement.name
+										].rows"
+										:key="index">
+										<td
+											v-for="column in columnsOf(
+												results[statement.name].rows,
+											)"
+											:key="column">
 											{{ cell(row[column]) }}
 										</td>
 									</tr>
@@ -114,17 +152,35 @@
 		<p v-if="schemaError" class="dbSource__error" role="alert">
 			{{ schemaError }}
 		</p>
-		<p v-else-if="tables !== null && tables.length === 0" data-testid="database-source-no-tables">
-			{{ t('integriq', 'The database has no tables or views this account can see.') }}
+		<p
+			v-else-if="tables !== null && tables.length === 0"
+			data-testid="database-source-no-tables">
+			{{
+				t(
+					'integriq',
+					'The database has no tables or views this account can see.',
+				)
+			}}
 		</p>
-		<ul v-else-if="tables !== null" class="dbSource__tables" data-testid="database-source-tables">
+		<ul
+			v-else-if="tables !== null"
+			class="dbSource__tables"
+			data-testid="database-source-tables">
 			<li v-for="table in tables" :key="table.name" :data-table="table.name">
 				<strong>{{ table.name }}</strong>
 				<span class="dbSource__kind">
-					{{ table.kind === 'view' ? t('integriq', 'Database view') : t('integriq', 'Table') }}
+					{{
+						table.kind === 'view'
+							? t('integriq', 'Database view')
+							: t('integriq', 'Table')
+					}}
 				</span>
 				<span class="dbSource__columns">
-					{{ (table.columns || []).map((column) => `${column.name} (${column.type})`).join(', ') }}
+					{{
+						(table.columns || [])
+							.map((column) => `${column.name} (${column.type})`)
+							.join(', ')
+					}}
 				</span>
 			</li>
 		</ul>
@@ -215,7 +271,10 @@ export default {
 		 */
 		statements() {
 			return Array.isArray(this.source.statements)
-				? this.source.statements.filter((statement) => statement && typeof statement.name === 'string')
+				? this.source.statements.filter(
+						(statement) =>
+							statement && typeof statement.name === 'string',
+					)
 				: []
 		},
 
@@ -242,7 +301,9 @@ export default {
 			}
 			return t('integriq', 'Database {dbname} on {host} as {user}', {
 				dbname: database.dbname,
-				host: database.port ? `${database.host}:${database.port}` : database.host,
+				host: database.port
+					? `${database.host}:${database.port}`
+					: database.host,
 				user: database.user || t('integriq', 'no account'),
 			})
 		},
@@ -259,10 +320,19 @@ export default {
 		 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 		 */
 		parametersOf(statement) {
-			const declared = Array.isArray(statement.parameters) ? statement.parameters : []
+			const declared = Array.isArray(statement.parameters)
+				? statement.parameters
+				: []
 			return declared
-				.map((parameter) => (typeof parameter === 'string' ? parameter : parameter?.name))
-				.filter((name) => typeof name === 'string' && name !== '' && !RESERVED.includes(name))
+				.map((parameter) =>
+					typeof parameter === 'string' ? parameter : parameter?.name,
+				)
+				.filter(
+					(name) =>
+						typeof name === 'string'
+						&& name !== ''
+						&& !RESERVED.includes(name),
+				)
 		},
 
 		/**
@@ -287,7 +357,13 @@ export default {
 		 * @spec exclude form plumbing
 		 */
 		setValue(statement, parameter, value) {
-			this.values = { ...this.values, [statement]: { ...(this.values[statement] || {}), [parameter]: value } }
+			this.values = {
+				...this.values,
+				[statement]: {
+					...(this.values[statement] || {}),
+					[parameter]: value,
+				},
+			}
 		},
 
 		/**
@@ -306,11 +382,26 @@ export default {
 					),
 					{ parameters: this.values[name] || {} },
 				)
-				this.results = { ...this.results, [name]: { rows: Array.isArray(data?.rows) ? data.rows : [], more: data?.more === true, durationMs: Number(data?.durationMs ?? 0), error: '' } }
+				this.results = {
+					...this.results,
+					[name]: {
+						rows: Array.isArray(data?.rows) ? data.rows : [],
+						more: data?.more === true,
+						durationMs: Number(data?.durationMs ?? 0),
+						error: '',
+					},
+				}
 			} catch (e) {
 				this.results = {
 					...this.results,
-					[name]: { rows: [], more: false, durationMs: 0, error: e?.response?.data?.error || t('integriq', 'The statement could not be run.') },
+					[name]: {
+						rows: [],
+						more: false,
+						durationMs: 0,
+						error:
+							e?.response?.data?.error
+							|| t('integriq', 'The statement could not be run.'),
+					},
 				}
 			} finally {
 				this.running = ''
@@ -328,12 +419,16 @@ export default {
 			this.schemaError = ''
 			try {
 				const { data } = await axios.get(
-					generateUrl(`/apps/integriq/api/sources/${encodeURIComponent(this.objectId)}/database/schema`),
+					generateUrl(
+						`/apps/integriq/api/sources/${encodeURIComponent(this.objectId)}/database/schema`,
+					),
 				)
 				this.tables = Array.isArray(data?.tables) ? data.tables : []
 			} catch (e) {
 				this.tables = null
-				this.schemaError = e?.response?.data?.error || t('integriq', 'The tables and columns could not be read.')
+				this.schemaError =
+					e?.response?.data?.error
+					|| t('integriq', 'The tables and columns could not be read.')
 			} finally {
 				this.discovering = false
 			}
@@ -349,8 +444,16 @@ export default {
 		summaryOf(result) {
 			const values = { count: result.rows.length, duration: result.durationMs }
 			return result.more
-				? t('integriq', 'Rows on the first page: {count}, in {duration} ms. More rows follow.', values)
-				: t('integriq', 'Rows on the first page: {count}, in {duration} ms.', values)
+				? t(
+						'integriq',
+						'Rows on the first page: {count}, in {duration} ms. More rows follow.',
+						values,
+					)
+				: t(
+						'integriq',
+						'Rows on the first page: {count}, in {duration} ms.',
+						values,
+					)
 		},
 
 		/**
@@ -361,7 +464,9 @@ export default {
 		 * @spec exclude display helper
 		 */
 		columnsOf(rows) {
-			return rows.length > 0 && rows[0] && typeof rows[0] === 'object' ? Object.keys(rows[0]) : []
+			return rows.length > 0 && rows[0] && typeof rows[0] === 'object'
+				? Object.keys(rows[0])
+				: []
 		},
 
 		/**
@@ -438,7 +543,8 @@ export default {
 .dbSource__table th,
 .dbSource__table td {
 	text-align: start;
-	padding: calc(var(--default-grid-baseline) * 1) calc(var(--default-grid-baseline) * 2);
+	padding: calc(var(--default-grid-baseline) * 1)
+		calc(var(--default-grid-baseline) * 2);
 	border-bottom: 1px solid var(--color-border);
 }
 </style>

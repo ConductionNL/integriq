@@ -14,8 +14,6 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://OpenRegister.app
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 
 declare(strict_types=1);
@@ -124,8 +122,6 @@ final class NotificationTriggerValidator {
 	 * @param mixed  $trigger The declared trigger.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function validate(string $name, mixed $trigger): array {
 		$declared = new DeclaredTrigger(trigger: $trigger);
@@ -157,8 +153,6 @@ final class NotificationTriggerValidator {
 	 * @param DeclaredTrigger $trigger The declared trigger.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateTriggerKind(string $name, DeclaredTrigger $trigger): array {
 		if ($trigger->appEvent !== null) {
@@ -179,8 +173,6 @@ final class NotificationTriggerValidator {
 	 * @param DeclaredTrigger $trigger The declared trigger.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateTriggerType(string $name, DeclaredTrigger $trigger): array {
 		if ($trigger->spec === null) {
@@ -211,8 +203,6 @@ final class NotificationTriggerValidator {
 	 * @param mixed  $event   The declared event name.
 	 *
 	 * @return array<int, array<string, mixed>> Errors, empty when the name is well-formed.
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateAppEvent(string $ruleKey, mixed $event): array {
 		$error = $this->appEventError(ruleKey: $ruleKey, event: $event);
@@ -289,8 +279,6 @@ final class NotificationTriggerValidator {
 	 * @param array<string, mixed> $trigger The declared trigger.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateScheduledTrigger(string $name, array $trigger): array {
 		$errors      = [];
@@ -321,8 +309,6 @@ final class NotificationTriggerValidator {
 	 * @param mixed  $filter The declared filter.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateScheduledFilter(string $name, mixed $filter): array {
 		if (is_array($filter) === true) {
@@ -347,8 +333,6 @@ final class NotificationTriggerValidator {
 	 * @param mixed  $dedupeFields The declared dedupe fields.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateDedupeFields(string $name, mixed $dedupeFields): array {
 		if (is_array($dedupeFields) === false || $dedupeFields === []) {
@@ -403,8 +387,6 @@ final class NotificationTriggerValidator {
 	 * @param array<string, mixed> $trigger The declared trigger.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateThresholdTrigger(string $name, array $trigger): array {
 		$errors = [];
@@ -431,8 +413,6 @@ final class NotificationTriggerValidator {
 	 * @param array<string, mixed> $trigger The declared trigger.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateCalculatedChangeTrigger(string $name, array $trigger): array {
 		$errors = [];
@@ -455,8 +435,6 @@ final class NotificationTriggerValidator {
 	 * @param mixed  $clause The declared clause, null when absent.
 	 *
 	 * @return array<int, array<string, mixed>>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateCalculatedChangeClause(string $where, mixed $clause): array {
 		if ($clause === null) {

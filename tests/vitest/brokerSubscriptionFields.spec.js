@@ -119,19 +119,22 @@ describe('brokerFields', () => {
 		)
 		expect(action).toEqual(FIXTURE.action)
 
-		let settings = buildBrokerSettings(
-			undefined,
-			{ patch: { baseUrl: 'https://rabbit.gemeente.example.nl' }, brokerId: 'rabbitmq' },
-		)
-		settings = buildBrokerSettings(settings, { patch: { vhost: 'zaken' }, brokerId: 'rabbitmq' })
-		settings = buildBrokerSettings(
-			settings,
-			{ patch: { username: 'integriq' }, brokerId: 'rabbitmq' },
-		)
-		settings = buildBrokerSettings(
-			settings,
-			{ patch: { credentialRef: { credentialId: 'cred-rabbitmq-zaken' } }, brokerId: 'rabbitmq' },
-		)
+		let settings = buildBrokerSettings(undefined, {
+			patch: { baseUrl: 'https://rabbit.gemeente.example.nl' },
+			brokerId: 'rabbitmq',
+		})
+		settings = buildBrokerSettings(settings, {
+			patch: { vhost: 'zaken' },
+			brokerId: 'rabbitmq',
+		})
+		settings = buildBrokerSettings(settings, {
+			patch: { username: 'integriq' },
+			brokerId: 'rabbitmq',
+		})
+		settings = buildBrokerSettings(settings, {
+			patch: { credentialRef: { credentialId: 'cred-rabbitmq-zaken' } },
+			brokerId: 'rabbitmq',
+		})
 		expect(settings).toEqual(FIXTURE.protocolSettings)
 	})
 
@@ -166,7 +169,10 @@ describe('brokerFields', () => {
 				},
 				headers: { 'X-Tenant': 'x' },
 			},
-			{ patch: { credentialRef: { credentialId: 'cred-1' } }, brokerId: 'rabbitmq' },
+			{
+				patch: { credentialRef: { credentialId: 'cred-1' } },
+				brokerId: 'rabbitmq',
+			},
 		)
 		expect(settings.broker).toEqual({
 			baseUrl: 'https://rabbit.example.nl',

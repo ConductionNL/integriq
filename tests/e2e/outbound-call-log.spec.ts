@@ -242,26 +242,38 @@ test.describe('outbound call log', () => {
 				name: `E2E investigation window sync ${Date.now()}`,
 				sourceId,
 				sourceType: 'api',
-				sourceConfig: { endpoint: '', resultsPosition: '_root', idPosition: 'version', usesPagination: false },
+				sourceConfig: {
+					endpoint: '',
+					resultsPosition: '_root',
+					idPosition: 'version',
+					usesPagination: false,
+				},
 				targetType: 'register/schema',
 				targetId: 'integriq/event',
 			},
 		})
-		expect(sync.status(), 'seeding a synchronization must succeed').toBeLessThan(300)
+		expect(sync.status(), 'seeding a synchronization must succeed').toBeLessThan(
+			300,
+		)
 		const syncBody = await sync.json()
 		const syncId = String(syncBody.id ?? syncBody.uuid)
 
 		const seen = new Set<string>()
 		const runAndReadLog = async () => {
-			const run = await request.post(`${API_BASE}/synchronizations/${syncId}/run`, {
-				failOnStatusCode: false,
-				headers: { 'OCS-APIRequest': 'true' },
-				data: { test: true },
-			})
+			const run = await request.post(
+				`${API_BASE}/synchronizations/${syncId}/run`,
+				{
+					failOnStatusCode: false,
+					headers: { 'OCS-APIRequest': 'true' },
+					data: { test: true },
+				},
+			)
 			expect(run.status(), 'the synchronization run must answer').toBe(200)
-			const list = await (await request.get(`${OR_BASE}/call_log?_limit=200`, {
-				headers: { 'OCS-APIRequest': 'true' },
-			})).json()
+			const list = await (
+				await request.get(`${OR_BASE}/call_log?_limit=200`, {
+					headers: { 'OCS-APIRequest': 'true' },
+				})
+			).json()
 			const fresh = (list.results ?? []).filter(
 				(row) => row.source === sourceId && !seen.has(String(row.id)),
 			)
@@ -270,7 +282,9 @@ test.describe('outbound call log', () => {
 			return fresh[0]
 		}
 
-		await page.goto(`${APP_BASE}/sources/${sourceId}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_BASE}/sources/${sourceId}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await expect(page.getByTestId('body-capture-state')).toHaveText(
 			/No investigation window is open/,
 			{ timeout: 20_000 },
@@ -278,15 +292,26 @@ test.describe('outbound call log', () => {
 
 		await page.getByTestId('body-capture-open').click()
 		await page.getByTestId('body-capture-hours').fill('1')
-		await page.getByTestId('body-capture-reason').fill('E2E onderzoek naar een fout')
+		await page
+			.getByTestId('body-capture-reason')
+			.fill('E2E onderzoek naar een fout')
 		await page.getByTestId('body-capture-submit').click()
-		await expect(page.getByTestId('body-capture-state')).toHaveText(/Bodies are stored until/, {
-			timeout: 10_000,
-		})
+		await expect(page.getByTestId('body-capture-state')).toHaveText(
+			/Bodies are stored until/,
+			{
+				timeout: 10_000,
+			},
+		)
 
 		const captured = await runAndReadLog()
-		expect(captured, 'the call inside the window is on the call log').toBeTruthy()
-		expect(captured.bodyCaptured, 'a call inside the window keeps its bodies').toBe(true)
+		expect(
+			captured,
+			'the call inside the window is on the call log',
+		).toBeTruthy()
+		expect(
+			captured.bodyCaptured,
+			'a call inside the window keeps its bodies',
+		).toBe(true)
 		expect(String(captured.response?.body ?? '')).toContain('installed')
 
 		await page.getByTestId('body-capture-stop').click()
@@ -296,6 +321,9 @@ test.describe('outbound call log', () => {
 		)
 
 		const after = await runAndReadLog()
-		expect(after.bodyCaptured, 'a call after the window is stopped keeps no bodies').toBe(false)
+		expect(
+			after.bodyCaptured,
+			'a call after the window is stopped keeps no bodies',
+		).toBe(false)
 	})
 })

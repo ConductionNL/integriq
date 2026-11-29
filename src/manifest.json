@@ -2724,7 +2724,9 @@
               "OCA\\Integriq\\Service\\Job\\FlowAction",
               "OCA\\Integriq\\Service\\Job\\EventAction",
               "OCA\\Integriq\\Service\\Job\\PingAction",
-              "OCA\\Integriq\\Service\\Job\\ExchangeJobAction"
+              "OCA\\Integriq\\Service\\Job\\ExchangeJobAction",
+              "OCA\\Integriq\\Service\\Job\\WatchedFolderSweepAction",
+              "OCA\\Integriq\\Service\\Job\\ApiDocumentExportAction"
             ]
           },
           "arguments": {

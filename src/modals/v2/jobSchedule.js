@@ -19,7 +19,12 @@
 export const WEEKDAY_NUMBERS = Object.freeze([1, 2, 3, 4, 5, 6, 7])
 
 /** The day-of-month rules that are not a day number, in the order the form offers them. */
-export const DAY_RULES = Object.freeze(['first', 'last', 'firstWorkingDay', 'lastWorkingDay'])
+export const DAY_RULES = Object.freeze([
+	'first',
+	'last',
+	'firstWorkingDay',
+	'lastWorkingDay',
+])
 
 /** The time zone a new calendar starts in when the browser cannot tell. */
 export const FALLBACK_TIME_ZONE = 'Europe/Amsterdam'
@@ -115,7 +120,13 @@ export function withDayOfMonth(schedule, rule) {
  * @return {Array<string>} The items.
  */
 export function splitList(text) {
-	return [...new Set(String(text || '').split(/[\s,]+/).filter((item) => item !== ''))]
+	return [
+		...new Set(
+			String(text || '')
+				.split(/[\s,]+/)
+				.filter((item) => item !== ''),
+		),
+	]
 }
 
 /**
@@ -137,8 +148,13 @@ export function joinList(list) {
  * @return {boolean} True when a preview can be asked for.
  */
 export function canPreview(schedule) {
-	return scheduleType(schedule) === 'calendar'
-		&& Array.isArray(schedule.weekdays) && schedule.weekdays.length > 0
-		&& Array.isArray(schedule.times) && schedule.times.length > 0
-		&& typeof schedule.timeZone === 'string' && schedule.timeZone !== ''
+	return (
+		scheduleType(schedule) === 'calendar'
+		&& Array.isArray(schedule.weekdays)
+		&& schedule.weekdays.length > 0
+		&& Array.isArray(schedule.times)
+		&& schedule.times.length > 0
+		&& typeof schedule.timeZone === 'string'
+		&& schedule.timeZone !== ''
+	)
 }

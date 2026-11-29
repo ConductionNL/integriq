@@ -27,14 +27,22 @@ vi.mock('@nextcloud/vue', async () => {
 			props: ['variant'],
 			emits: ['click'],
 			render() {
-				return h('button', { class: 'NcButton', onClick: () => this.$emit('click') }, this.$slots.default?.())
+				return h(
+					'button',
+					{ class: 'NcButton', onClick: () => this.$emit('click') },
+					this.$slots.default?.(),
+				)
 			},
 		}),
 		NcEmptyContent: defineComponent({
 			name: 'NcEmptyContent',
 			props: ['name', 'description'],
 			render() {
-				return h('div', { class: 'NcEmptyContent' }, [this.name, ' ', this.description])
+				return h('div', { class: 'NcEmptyContent' }, [
+					this.name,
+					' ',
+					this.description,
+				])
 			},
 		}),
 		NcLoadingIcon: defineComponent({
@@ -46,25 +54,38 @@ vi.mock('@nextcloud/vue', async () => {
 		}),
 	}
 })
-vi.mock('@/modals/NotificatiesAbonnement/NotificatiesAbonnementForm.vue', async () => {
-	const { defineComponent, h } = await import('vue')
-	return {
-		default: defineComponent({
-			name: 'NotificatiesAbonnementForm',
-			props: ['open', 'abonnement'],
-			emits: ['close', 'saved'],
-			render() {
-				return h('div', { class: 'form' })
-			},
-		}),
-	}
-})
+vi.mock(
+	'@/modals/NotificatiesAbonnement/NotificatiesAbonnementForm.vue',
+	async () => {
+		const { defineComponent, h } = await import('vue')
+		return {
+			default: defineComponent({
+				name: 'NotificatiesAbonnementForm',
+				props: ['open', 'abonnement'],
+				emits: ['close', 'saved'],
+				render() {
+					return h('div', { class: 'form' })
+				},
+			}),
+		}
+	},
+)
 
 const LIST_URL = '/index.php/apps/integriq/api/notificaties/abonnementen'
 
 const ROWS = [
-	{ id: 'ab-1', name: 'Zaken', status: 'active', kanalen: [{ naam: 'zaken' }, { naam: '' }, { naam: 'documenten' }] },
-	{ uuid: 'uu-2', status: 'error', lastError: 'remote 500', kanalen: 'not-an-array' },
+	{
+		id: 'ab-1',
+		name: 'Zaken',
+		status: 'active',
+		kanalen: [{ naam: 'zaken' }, { naam: '' }, { naam: 'documenten' }],
+	},
+	{
+		uuid: 'uu-2',
+		status: 'error',
+		lastError: 'remote 500',
+		kanalen: 'not-an-array',
+	},
 	{ id: 'ab-3', name: 'Besluiten', status: 'error', kanalen: [] },
 ]
 
@@ -74,7 +95,9 @@ const ROWS = [
  * @return {Promise<object>} The wrapper.
  */
 async function mountPage() {
-	const wrapper = mount(NotificatiesAbonnementenPage, { global: { stubs: { BellRingOutline: true } } })
+	const wrapper = mount(NotificatiesAbonnementenPage, {
+		global: { stubs: { BellRingOutline: true } },
+	})
 	await flushPromises()
 	return wrapper
 }
@@ -103,22 +126,34 @@ describe('NotificatiesAbonnementenPage', () => {
 
 		expect(http.get).toHaveBeenCalledTimes(1)
 		expect(http.get).toHaveBeenCalledWith(LIST_URL)
-		const cells = wrapper.findAll('[data-testid="abonnementen-table"] tbody tr')
-			.map((tr) => tr.findAll('td').slice(0, 4).map((td) => td.text()))
+		const cells = wrapper
+			.findAll('[data-testid="abonnementen-table"] tbody tr')
+			.map((tr) =>
+				tr
+					.findAll('td')
+					.slice(0, 4)
+					.map((td) => td.text()),
+			)
 		expect(cells).toEqual([
 			['Zaken', 'zaken, documenten', 'active', '—'],
 			['—', '—', 'error', 'remote 500'],
 			['Besluiten', '—', 'error', '—'],
 		])
-		expect(wrapper.find('.notificatiesAbonnementen__badge').classes()).toContain('notificatiesAbonnementen__badge--active')
+		expect(wrapper.find('.notificatiesAbonnementen__badge').classes()).toContain(
+			'notificatiesAbonnementen__badge--active',
+		)
 	})
 
 	it('shows the empty state when there are no abonnementen', async () => {
 		http.get.mockResolvedValue({ data: {} })
 		const wrapper = await mountPage()
 
-		expect(wrapper.find('[data-testid="empty-state"]').text()).toContain('No abonnementen yet')
-		expect(wrapper.find('[data-testid="abonnementen-table"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="empty-state"]').text()).toContain(
+			'No abonnementen yet',
+		)
+		expect(wrapper.find('[data-testid="abonnementen-table"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('toasts a failed load and keeps the previous rows', async () => {
@@ -137,7 +172,11 @@ describe('NotificatiesAbonnementenPage', () => {
 		const wrapper = await mountPage()
 		expect(form(wrapper).props('open')).toBe(false)
 
-		await wrapper.findAll('tbody tr')[0].findAll('button').find((b) => b.text() === 'Edit').trigger('click')
+		await wrapper
+			.findAll('tbody tr')[0]
+			.findAll('button')
+			.find((b) => b.text() === 'Edit')
+			.trigger('click')
 		expect(form(wrapper).props('open')).toBe(true)
 		expect(form(wrapper).props('abonnement')).toEqual(ROWS[0])
 
@@ -165,7 +204,11 @@ describe('NotificatiesAbonnementenPage', () => {
 		http.delete.mockResolvedValue({})
 		const wrapper = await mountPage()
 
-		await wrapper.findAll('tbody tr')[0].findAll('button').find((b) => b.text() === 'Delete').trigger('click')
+		await wrapper
+			.findAll('tbody tr')[0]
+			.findAll('button')
+			.find((b) => b.text() === 'Delete')
+			.trigger('click')
 		await flushPromises()
 		expect(http.delete).toHaveBeenCalledWith(`${LIST_URL}/ab-1`)
 		expect(toast.showSuccess).toHaveBeenCalledWith('Abonnement deleted')
@@ -192,7 +235,11 @@ describe('NotificatiesAbonnementenPage', () => {
 	})
 
 	for (const [label, err, expected] of [
-		['server error text', { response: { data: { error: 'in use' } } }, ': in use'],
+		[
+			'server error text',
+			{ response: { data: { error: 'in use' } } },
+			': in use',
+		],
 		['network message', { message: 'Network Error' }, ': Network Error'],
 		['bare failure', {}, ''],
 	]) {
@@ -202,7 +249,9 @@ describe('NotificatiesAbonnementenPage', () => {
 			const wrapper = await mountPage()
 
 			await wrapper.vm.remove(ROWS[0])
-			expect(toast.showError).toHaveBeenCalledWith(`Failed to delete abonnement${expected}`)
+			expect(toast.showError).toHaveBeenCalledWith(
+				`Failed to delete abonnement${expected}`,
+			)
 			expect(toast.showSuccess).not.toHaveBeenCalled()
 			expect(http.get).toHaveBeenCalledTimes(1)
 		})

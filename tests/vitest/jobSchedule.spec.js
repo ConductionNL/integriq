@@ -51,14 +51,25 @@ describe('withType', () => {
 	})
 
 	it('keeps the calendar fields a job already had', () => {
-		const stored = { type: 'interval', weekdays: [6], times: ['09:15'], timeZone: 'UTC' }
+		const stored = {
+			type: 'interval',
+			weekdays: [6],
+			times: ['09:15'],
+			timeZone: 'UTC',
+		}
 		expect(withType(stored, 'calendar', 'Europe/Berlin')).toEqual({
-			type: 'calendar', weekdays: [6], times: ['09:15'], timeZone: 'UTC', skipDates: [],
+			type: 'calendar',
+			weekdays: [6],
+			times: ['09:15'],
+			timeZone: 'UTC',
+			skipDates: [],
 		})
 	})
 
 	it('stores only the type when switching back to an interval', () => {
-		expect(withType({ type: 'calendar', weekdays: [1] }, 'interval')).toEqual({ type: 'interval' })
+		expect(withType({ type: 'calendar', weekdays: [1] }, 'interval')).toEqual({
+			type: 'interval',
+		})
 	})
 })
 
@@ -74,15 +85,23 @@ describe('withWeekday', () => {
 
 describe('withDayOfMonth', () => {
 	it('sets a named rule or a number and drops an empty one', () => {
-		expect(withDayOfMonth({ type: 'calendar' }, 'lastWorkingDay').dayOfMonth).toBe('lastWorkingDay')
+		expect(
+			withDayOfMonth({ type: 'calendar' }, 'lastWorkingDay').dayOfMonth,
+		).toBe('lastWorkingDay')
 		expect(withDayOfMonth({ type: 'calendar' }, 15).dayOfMonth).toBe(15)
-		expect(withDayOfMonth({ type: 'calendar', dayOfMonth: 'first' }, null)).toEqual({ type: 'calendar' })
+		expect(
+			withDayOfMonth({ type: 'calendar', dayOfMonth: 'first' }, null),
+		).toEqual({ type: 'calendar' })
 	})
 })
 
 describe('splitList and joinList', () => {
 	it('splits on commas and spaces, dropping blanks and repeats', () => {
-		expect(splitList('07:00, 12:30,,07:00  18:00')).toEqual(['07:00', '12:30', '18:00'])
+		expect(splitList('07:00, 12:30,,07:00  18:00')).toEqual([
+			'07:00',
+			'12:30',
+			'18:00',
+		])
 		expect(splitList('')).toEqual([])
 		expect(splitList(undefined)).toEqual([])
 	})
@@ -106,8 +125,20 @@ describe('canPreview', () => {
 
 describe('the day rules match the schema fragment', () => {
 	it('offers exactly the named rules the job schema accepts', () => {
-		const fragment = JSON.parse(fs.readFileSync(path.join(root, 'lib/Settings/register.d/job-calendar-schedule.json'), 'utf8'))
-		const enumValues = fragment.components.schemas.job.properties.schedule.properties.dayOfMonth.enum
-		expect(enumValues.filter((value) => typeof value === 'string')).toEqual([...DAY_RULES])
+		const fragment = JSON.parse(
+			fs.readFileSync(
+				path.join(
+					root,
+					'lib/Settings/register.d/job-calendar-schedule.json',
+				),
+				'utf8',
+			),
+		)
+		const enumValues =
+			fragment.components.schemas.job.properties.schedule.properties.dayOfMonth
+				.enum
+		expect(enumValues.filter((value) => typeof value === 'string')).toEqual([
+			...DAY_RULES,
+		])
 	})
 })

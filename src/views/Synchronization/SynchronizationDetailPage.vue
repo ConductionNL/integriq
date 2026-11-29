@@ -418,7 +418,9 @@
 				</section>
 			</div>
 
-			<RegressionSuitePanel subjectType="synchronization" :subjectId="suiteSubjectId" />
+			<RegressionSuitePanel
+				subjectType="synchronization"
+				:subjectId="suiteSubjectId" />
 
 			<NcNoteCard v-if="saveError" type="error">
 				<p>{{ saveError }}</p>

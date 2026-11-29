@@ -220,18 +220,25 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
 				(window as unknown as { OC?: { requestToken?: string } }).OC
 					?.requestToken ?? ''
 			const headers = { requesttoken: token, Accept: 'application/json' }
-			const status = await fetch('/index.php/apps/integriq/api/setup/status', { headers })
+			const status = await fetch('/index.php/apps/integriq/api/setup/status', {
+				headers,
+			})
 			if (status.ok === false) {
 				return status.status
 			}
-			const body = await status.json() as { steps?: Record<string, { done?: boolean }> }
+			const body = (await status.json()) as {
+				steps?: Record<string, { done?: boolean }>
+			}
 			if (body.steps?.['demo-data']?.done !== false) {
 				return 200
 			}
-			const res = await fetch('/index.php/apps/integriq/api/setup/action/skip-demo-data', {
-				method: 'POST',
-				headers,
-			})
+			const res = await fetch(
+				'/index.php/apps/integriq/api/setup/action/skip-demo-data',
+				{
+					method: 'POST',
+					headers,
+				},
+			)
 			return res.status
 		} catch {
 			return -1

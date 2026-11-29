@@ -35,7 +35,10 @@ const created: string[] = []
  * @param data    The endpoint.
  * @return the endpoint's id
  */
-async function createEndpoint(request: APIRequestContext, data: Record<string, unknown>): Promise<string> {
+async function createEndpoint(
+	request: APIRequestContext,
+	data: Record<string, unknown>,
+): Promise<string> {
 	const resp = await request.post(`${OBJECTS}/endpoint`, {
 		data,
 		headers: await withRequestToken(request),
@@ -52,7 +55,8 @@ test.describe('declared data feeds page', () => {
 	test.beforeAll(async ({ request }) => {
 		await createEndpoint(request, {
 			name: FEED_NAME,
-			description: 'Declared by the e2e test, as FeedDeclarationService stores a feed.',
+			description:
+				'Declared by the e2e test, as FeedDeclarationService stores a feed.',
 			reference: `feed:${APP}:ledger-lines`,
 			endpoint: `feeds/${APP}/ledger-lines`,
 			endpointArray: ['feeds', APP, 'ledger-lines'],
@@ -84,17 +88,25 @@ test.describe('declared data feeds page', () => {
 	test.afterAll(async ({ request }) => {
 		const headers = await withRequestToken(request)
 		for (const id of created) {
-			await request.delete(`${OBJECTS}/endpoint/${id}`, { headers, failOnStatusCode: false })
+			await request.delete(`${OBJECTS}/endpoint/${id}`, {
+				headers,
+				failOnStatusCode: false,
+			})
 		}
 	})
 
 	// @e2e declared-data-feeds::an-administrator-sees-the-declared-feeds
-	test('Data feeds in the menu lists the declared feed with its address, fields and page size', async ({ page }) => {
+	test('Data feeds in the menu lists the declared feed with its address, fields and page size', async ({
+		page,
+	}) => {
 		await page.goto('/index.php/apps/integriq/')
 		// Data feeds sits in the Gateway group, which starts collapsed.
 		const dataFeeds = page.getByRole('link', { name: 'Data feeds' }).first()
 		if (!(await dataFeeds.isVisible())) {
-			await page.getByRole('navigation').getByText('Gateway', { exact: true }).click()
+			await page
+				.getByRole('navigation')
+				.getByText('Gateway', { exact: true })
+				.click()
 		}
 		await dataFeeds.click()
 		await expect(page).toHaveURL(/targetType=feed/)
@@ -109,11 +121,23 @@ test.describe('declared data feeds page', () => {
 	})
 
 	// @e2e declared-data-feeds::a-feed-is-declared-not-added
-	test('the list holds feeds only, and offers nothing to add', async ({ page }) => {
+	test('the list holds feeds only, and offers nothing to add', async ({
+		page,
+	}) => {
 		await page.goto('/index.php/apps/integriq/endpoints?targetType=feed')
-		await expect(page.getByRole('row').filter({ hasText: FEED_NAME })).toBeVisible({ timeout: 15_000 })
-		await expect(page.getByRole('row').filter({ hasText: PLAIN_NAME })).toHaveCount(0)
-		await expect(page.getByText('A feed is declared by its app in lib/Settings/feeds.json.')).toBeVisible()
-		await expect(page.getByRole('button', { name: /^(Add|New|Create)/ })).toHaveCount(0)
+		await expect(
+			page.getByRole('row').filter({ hasText: FEED_NAME }),
+		).toBeVisible({ timeout: 15_000 })
+		await expect(
+			page.getByRole('row').filter({ hasText: PLAIN_NAME }),
+		).toHaveCount(0)
+		await expect(
+			page.getByText(
+				'A feed is declared by its app in lib/Settings/feeds.json.',
+			),
+		).toBeVisible()
+		await expect(
+			page.getByRole('button', { name: /^(Add|New|Create)/ }),
+		).toHaveCount(0)
 	})
 })

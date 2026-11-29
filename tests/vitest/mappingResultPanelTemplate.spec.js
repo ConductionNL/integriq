@@ -22,23 +22,40 @@ vi.mock('@nextcloud/axios', () => ({ default: http }))
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
-	const stub = (name, props = []) => defineComponent({
-		name,
-		props,
-		emits: ['update:modelValue', 'click'],
-		render() {
-			return h('div', { class: name, 'data-label': this.ariaLabelCombobox, 'data-disabled': String(!!this.disabled) }, [
-				this.$slots.icon?.(),
-				this.$slots.default?.(),
-				this.$slots.option?.({ label: 'Opt', description: '' }),
-			])
-		},
-	})
+	const stub = (name, props = []) =>
+		defineComponent({
+			name,
+			props,
+			emits: ['update:modelValue', 'click'],
+			render() {
+				return h(
+					'div',
+					{
+						class: name,
+						'data-label': this.ariaLabelCombobox,
+						'data-disabled': String(!!this.disabled),
+					},
+					[
+						this.$slots.icon?.(),
+						this.$slots.default?.(),
+						this.$slots.option?.({ label: 'Opt', description: '' }),
+					],
+				)
+			},
+		})
 	return {
 		NcButton: stub('NcButton', ['variant', 'disabled']),
 		NcLoadingIcon: stub('NcLoadingIcon', ['size']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
-		NcSelect: stub('NcSelect', ['modelValue', 'ariaLabelCombobox', 'options', 'loading', 'placeholder', 'clearable', 'inputId']),
+		NcSelect: stub('NcSelect', [
+			'modelValue',
+			'ariaLabelCombobox',
+			'options',
+			'loading',
+			'placeholder',
+			'clearable',
+			'inputId',
+		]),
 	}
 })
 
@@ -53,10 +70,20 @@ const panel = (await import('@/components/mapping/MappingResultPanel.vue')).defa
  */
 async function mountPanel(props = {}, state = {}) {
 	const wrapper = mount(panel, {
-		props: { auto: false, showSchemaPicker: false, allowSaveToRegister: false, ...props },
+		props: {
+			auto: false,
+			showSchemaPicker: false,
+			allowSaveToRegister: false,
+			...props,
+		},
 		global: {
 			mocks: { t: translate },
-			stubs: { CheckCircleIcon: true, CloseCircleIcon: true, ContentSaveOutlineIcon: true, DatabaseOutlineIcon: true },
+			stubs: {
+				CheckCircleIcon: true,
+				CloseCircleIcon: true,
+				ContentSaveOutlineIcon: true,
+				DatabaseOutlineIcon: true,
+			},
 		},
 	})
 	await flushPromises()
@@ -73,7 +100,9 @@ beforeEach(() => {
 describe('MappingResultPanel template', () => {
 	it('shows only the empty text before a run, worded after the run mode', async () => {
 		const explicit = await mountPanel()
-		expect(explicit.find('.cn-mapping-result__empty').text()).toBe('Run the test to see the result here.')
+		expect(explicit.find('.cn-mapping-result__empty').text()).toBe(
+			'Run the test to see the result here.',
+		)
 		expect(explicit.find('.cn-mapping-result__pre').exists()).toBe(false)
 		expect(explicit.find('.NcSelect').exists()).toBe(false)
 		expect(explicit.find('.NcLoadingIcon').exists()).toBe(false)
@@ -85,12 +114,19 @@ describe('MappingResultPanel template', () => {
 		const label = wrapper.find('label.cn-mapping-result__label')
 		expect(label.text()).toBe('Validation schema (optional)')
 		expect(label.attributes('for')).toMatch(/^cn-mapping-result-schema-\d+$/)
-		expect(wrapper.find('.NcSelect').attributes('data-label')).toBe('Validation schema (optional)')
+		expect(wrapper.find('.NcSelect').attributes('data-label')).toBe(
+			'Validation schema (optional)',
+		)
 	})
 
 	it('shows the spinner while running and the error instead of the empty text', async () => {
-		const wrapper = await mountPanel({}, { running: true, runError: 'Mapping test failed (500)' })
-		expect(wrapper.find('.cn-mapping-result__status .NcLoadingIcon').exists()).toBe(true)
+		const wrapper = await mountPanel(
+			{},
+			{ running: true, runError: 'Mapping test failed (500)' },
+		)
+		expect(
+			wrapper.find('.cn-mapping-result__status .NcLoadingIcon').exists(),
+		).toBe(true)
 		expect(wrapper.find('.NcNoteCard').text()).toBe('Mapping test failed (500)')
 		expect(wrapper.find('.cn-mapping-result__empty').exists()).toBe(false)
 	})
@@ -103,32 +139,55 @@ describe('MappingResultPanel template', () => {
 	})
 
 	it('says the result is valid against the picked schema', async () => {
-		const wrapper = await mountPanel({}, { result: { a: 1 }, selectedSchema: { id: 3 }, isValid: true })
-		expect(wrapper.find('.cn-mapping-result__valid').text()).toBe('Result is valid against the selected schema.')
+		const wrapper = await mountPanel(
+			{},
+			{ result: { a: 1 }, selectedSchema: { id: 3 }, isValid: true },
+		)
+		expect(wrapper.find('.cn-mapping-result__valid').text()).toBe(
+			'Result is valid against the selected schema.',
+		)
 		expect(wrapper.find('.cn-mapping-result__invalid').exists()).toBe(false)
 	})
 
 	it('says the result is invalid and lists the errors per field', async () => {
-		const wrapper = await mountPanel({}, {
-			result: { a: 1 },
-			selectedSchema: { id: 3 },
-			isValid: false,
-			validationErrors: { title: ['is required', { message: 'too short' }], age: 'must be a number' },
-		})
-		expect(wrapper.find('.cn-mapping-result__invalid').text()).toBe('Result is not valid against the selected schema.')
+		const wrapper = await mountPanel(
+			{},
+			{
+				result: { a: 1 },
+				selectedSchema: { id: 3 },
+				isValid: false,
+				validationErrors: {
+					title: ['is required', { message: 'too short' }],
+					age: 'must be a number',
+				},
+			},
+		)
+		expect(wrapper.find('.cn-mapping-result__invalid').text()).toBe(
+			'Result is not valid against the selected schema.',
+		)
 		const rows = wrapper.findAll('.cn-mapping-result__errors tbody tr')
 		expect(rows).toHaveLength(2)
 		expect(rows[0].find('td').text()).toBe('title')
-		expect(rows[0].findAll('li').map((li) => li.text())).toEqual(['is required', 'too short'])
-		expect(rows[1].findAll('li').map((li) => li.text())).toEqual(['must be a number'])
+		expect(rows[0].findAll('li').map((li) => li.text())).toEqual([
+			'is required',
+			'too short',
+		])
+		expect(rows[1].findAll('li').map((li) => li.text())).toEqual([
+			'must be a number',
+		])
 	})
 
 	it('offers the save block once OpenRegister is there and a result exists', async () => {
-		const wrapper = await mountPanel({ allowSaveToRegister: true }, { openRegisterAvailable: true, result: { a: 1 } })
+		const wrapper = await mountPanel(
+			{ allowSaveToRegister: true },
+			{ openRegisterAvailable: true, result: { a: 1 } },
+		)
 		const block = wrapper.find('.cn-mapping-result__save')
 		expect(block.find('h4').text()).toBe('Save result as object')
 		expect(block.find('.NcSelect').attributes('data-label')).toBe('Register')
-		expect(block.find('.cn-mapping-result__register-option small').text()).toBe('No description')
+		expect(block.find('.cn-mapping-result__register-option small').text()).toBe(
+			'No description',
+		)
 		expect(block.find('.cn-mapping-result__hint').exists()).toBe(false)
 		expect(block.find('.NcButton').attributes('data-disabled')).toBe('true')
 		expect(block.find('.NcButton').text()).toContain('Save to register')
@@ -137,7 +196,11 @@ describe('MappingResultPanel template', () => {
 	it('hints at the missing schema once a register is picked', async () => {
 		const wrapper = await mountPanel(
 			{ allowSaveToRegister: true },
-			{ openRegisterAvailable: true, result: { a: 1 }, selectedRegister: { id: 9 } },
+			{
+				openRegisterAvailable: true,
+				result: { a: 1 },
+				selectedRegister: { id: 9 },
+			},
 		)
 		expect(wrapper.find('.cn-mapping-result__hint').text()).toBe(
 			'Pick a validation schema above — the result is stored against that schema.',
@@ -174,6 +237,10 @@ describe('MappingResultPanel template', () => {
 			{ allowSaveToRegister: true },
 			{ openRegisterAvailable: true, result: { a: 1 }, savingResult: true },
 		)
-		expect(wrapper.find('.cn-mapping-result__save .NcButton .NcLoadingIcon').exists()).toBe(true)
+		expect(
+			wrapper
+				.find('.cn-mapping-result__save .NcButton .NcLoadingIcon')
+				.exists(),
+		).toBe(true)
 	})
 })

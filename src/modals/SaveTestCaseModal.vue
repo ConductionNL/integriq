@@ -45,7 +45,12 @@
 				type="warning"
 				data-testid="save-test-case-redacted">
 				<p>
-					{{ t('integriq', 'These fields were redacted when the trace was stored. Replace them with test values, or the case will not pass.') }}
+					{{
+						t(
+							'integriq',
+							'These fields were redacted when the trace was stored. Replace them with test values, or the case will not pass.',
+						)
+					}}
 				</p>
 			</NcNoteCard>
 
@@ -60,7 +65,12 @@
 			<NcTextField
 				:modelValue="ignoredPathsText"
 				:label="t('integriq', 'Ignored paths')"
-				:helperText="t('integriq', 'Dot paths left out of the comparison, separated by commas.')"
+				:helperText="
+					t(
+						'integriq',
+						'Dot paths left out of the comparison, separated by commas.',
+					)
+				"
 				data-testid="save-test-case-ignored"
 				@update:modelValue="ignoredPathsText = $event" />
 
@@ -193,7 +203,7 @@ export default {
 		onSelectStep(option) {
 			this.selectedStep = option
 			this.replacements = {}
-			this.name = option ? (option.step.name || option.step.type) : ''
+			this.name = option ? option.step.name || option.step.type : ''
 		},
 
 		/**
@@ -221,9 +231,15 @@ export default {
 			for (const [path, value] of Object.entries(this.replacements)) {
 				if (value === '') continue
 				if (path.startsWith('input.')) {
-					input = withValueAt(input, { path: path.slice('input.'.length), value })
+					input = withValueAt(input, {
+						path: path.slice('input.'.length),
+						value,
+					})
 				} else if (path.startsWith('expectedOutput.')) {
-					expectedOutput = withValueAt(expectedOutput, { path: path.slice('expectedOutput.'.length), value })
+					expectedOutput = withValueAt(expectedOutput, {
+						path: path.slice('expectedOutput.'.length),
+						value,
+					})
 				}
 			}
 			return {
@@ -245,14 +261,18 @@ export default {
 			this.errorMessage = ''
 			try {
 				const res = await axios.post(
-					generateUrl(`/apps/integriq/api/execution-traces/${encodeURIComponent(this.traceId)}/test-case`),
+					generateUrl(
+						`/apps/integriq/api/execution-traces/${encodeURIComponent(this.traceId)}/test-case`,
+					),
 					this.requestBody(),
 				)
 				showSuccess(t('integriq', 'Test case saved'))
 				this.$emit('saved', res.data)
 				this.$emit('close')
 			} catch (err) {
-				this.errorMessage = err?.response?.data?.error || t('integriq', 'The test case could not be saved.')
+				this.errorMessage =
+					err?.response?.data?.error
+					|| t('integriq', 'The test case could not be saved.')
 			} finally {
 				this.saving = false
 			}

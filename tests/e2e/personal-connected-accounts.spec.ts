@@ -78,7 +78,7 @@ const CREDENTIALS_ROUTE = /\/apps\/openregister\/api\/credentials(\?.*)?$/
 /** The broker's disconnect endpoint for one account. */
 const DISCONNECT_ROUTE = /\/apps\/openregister\/api\/credentials\/oauth2\/[^/?]+/
 
-const cleanup: Array<{ schema: string, id: string }> = []
+const cleanup: Array<{ schema: string; id: string }> = []
 
 /**
  * Create one object through OpenRegister's object API and remember it for cleanup.
@@ -88,9 +88,19 @@ const cleanup: Array<{ schema: string, id: string }> = []
  * @param data    The object.
  * @return The object's OpenRegister id.
  */
-async function seedObject(request: APIRequestContext, schema: string, data: Record<string, unknown>): Promise<string> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { failOnStatusCode: false, headers: HEADERS, data })
-	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(resp.status())
+async function seedObject(
+	request: APIRequestContext,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		failOnStatusCode: false,
+		headers: HEADERS,
+		data,
+	})
+	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(
+		resp.status(),
+	)
 	const body = await resp.json()
 	const id = body.id ?? body.uuid ?? body['@self']?.id
 	expect(typeof id, `the seeded ${schema} has an id`).toBe('string')
@@ -123,7 +133,11 @@ async function stageBroker(page: Page): Promise<string[]> {
 			return
 		}
 		const results = disconnected.includes(ACCOUNT.id) ? [] : [ACCOUNT]
-		await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ results }) })
+		await route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ results }),
+		})
 	})
 
 	return disconnected
@@ -140,13 +154,17 @@ async function openPersonalSettings(page: Page): Promise<void> {
 	await gotoAppRoute(page, '/')
 	const nav = page.getByTestId('cn-nav')
 	const entry = nav.getByTestId('cn-nav-personal-settings')
-	await expect(nav.getByTestId('cn-nav-settings')).toBeAttached({ timeout: 30_000 })
+	await expect(nav.getByTestId('cn-nav-settings')).toBeAttached({
+		timeout: 30_000,
+	})
 	if ((await entry.isVisible().catch(() => false)) === false) {
 		// The foldout's own toggle; its label is the library's "Advanced".
 		await nav.getByTestId('cn-nav-settings').getByRole('button').first().click()
 	}
 	await entry.click()
-	await expect(appDialog(page), 'the settings dialog opens').toBeVisible({ timeout: 15_000 })
+	await expect(appDialog(page), 'the settings dialog opens').toBeVisible({
+		timeout: 15_000,
+	})
 }
 
 /**
@@ -155,8 +173,13 @@ async function openPersonalSettings(page: Page): Promise<void> {
  * @param request The request fixture, which carries the admin session.
  * @return The status and the problem document.
  */
-async function callAsLoggedInUser(request: APIRequestContext): Promise<{ status: number, body: Record<string, any> }> {
-	const resp = await request.get(`${API_BASE}/endpoint/${ENDPOINT_PATH}`, { headers: HEADERS, failOnStatusCode: false })
+async function callAsLoggedInUser(
+	request: APIRequestContext,
+): Promise<{ status: number; body: Record<string, any> }> {
+	const resp = await request.get(`${API_BASE}/endpoint/${ENDPOINT_PATH}`, {
+		headers: HEADERS,
+		failOnStatusCode: false,
+	})
 	const text = await resp.text()
 	let body: Record<string, any>
 	try {
@@ -168,7 +191,7 @@ async function callAsLoggedInUser(request: APIRequestContext): Promise<{ status:
 	return { status: resp.status(), body }
 }
 
-test.describe('sources-per-user-oauth: a user\'s connected accounts', () => {
+test.describe("sources-per-user-oauth: a user's connected accounts", () => {
 	test.describe.configure({ mode: 'serial' })
 
 	test.beforeAll(async ({ request }) => {
@@ -178,7 +201,11 @@ test.describe('sources-per-user-oauth: a user\'s connected accounts', () => {
 			type: 'api',
 			location: 'https://calendar.invalid',
 			isEnabled: true,
-			configuration: { authentication: { credentialRef: { provider: PROVIDER, perUser: true } } },
+			configuration: {
+				authentication: {
+					credentialRef: { provider: PROVIDER, perUser: true },
+				},
+			},
 		})
 		await seedObject(request, 'endpoint', {
 			name: `E2E my calendar ${RUN}`,
@@ -196,30 +223,63 @@ test.describe('sources-per-user-oauth: a user\'s connected accounts', () => {
 	test.afterAll(async ({ request }) => {
 		// The endpoint first, then the source it calls.
 		for (const { schema, id } of cleanup.splice(0).reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false, headers: HEADERS })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+				headers: HEADERS,
+			})
 		}
 	})
 
 	// @e2e http-call-engine::a-user-disconnects-an-account
-	test('a user disconnects their account in the settings dialog, and the next call asks them to connect it', async ({ page, request }) => {
+	test('a user disconnects their account in the settings dialog, and the next call asks them to connect it', async ({
+		page,
+		request,
+	}) => {
 		const disconnected = await stageBroker(page)
 		await openPersonalSettings(page)
 		const dialog = appDialog(page)
 
-		await expect(dialog.getByText('Connected accounts', { exact: true }).first()).toBeVisible({ timeout: 15_000 })
-		await expect(dialog.getByText(PROVIDER, { exact: true }), 'the account names its provider').toBeVisible({ timeout: 15_000 })
-		await expect(dialog.getByText(ACCOUNT.account.displayName, { exact: true }), 'and the identity the provider returned').toBeVisible()
+		await expect(
+			dialog.getByText('Connected accounts', { exact: true }).first(),
+		).toBeVisible({ timeout: 15_000 })
+		await expect(
+			dialog.getByText(PROVIDER, { exact: true }),
+			'the account names its provider',
+		).toBeVisible({ timeout: 15_000 })
+		await expect(
+			dialog.getByText(ACCOUNT.account.displayName, { exact: true }),
+			'and the identity the provider returned',
+		).toBeVisible()
 
-		await dialog.getByRole('button', { name: `Disconnect ${ACCOUNT.account.displayName}` }).click()
+		await dialog
+			.getByRole('button', {
+				name: `Disconnect ${ACCOUNT.account.displayName}`,
+			})
+			.click()
 
-		await expect.poll(() => disconnected, { message: 'the section asked the broker to disconnect this account' }).toEqual([ACCOUNT.id])
-		await expect(dialog.getByText(ACCOUNT.account.displayName, { exact: true }), 'the account is gone from the list').toHaveCount(0)
-		await expect(dialog.getByText('You have not connected an account yet.')).toBeVisible()
+		await expect
+			.poll(() => disconnected, {
+				message: 'the section asked the broker to disconnect this account',
+			})
+			.toEqual([ACCOUNT.id])
+		await expect(
+			dialog.getByText(ACCOUNT.account.displayName, { exact: true }),
+			'the account is gone from the list',
+		).toHaveCount(0)
+		await expect(
+			dialog.getByText('You have not connected an account yet.'),
+		).toBeVisible()
 
 		const next = await callAsLoggedInUser(request)
-		expect(next.status, `the next call answers the connect prompt: ${JSON.stringify(next.body)}`).toBe(401)
+		expect(
+			next.status,
+			`the next call answers the connect prompt: ${JSON.stringify(next.body)}`,
+		).toBe(401)
 		expect(String(next.body.type ?? '')).toMatch(/connect-account-required$/)
 		expect(next.body.provider).toBe(PROVIDER)
-		expect(String(next.body.connectUrl ?? ''), 'the prompt links to the broker\'s connect start').toContain(encodeURIComponent(PROVIDER))
+		expect(
+			String(next.body.connectUrl ?? ''),
+			"the prompt links to the broker's connect start",
+		).toContain(encodeURIComponent(PROVIDER))
 	})
 })

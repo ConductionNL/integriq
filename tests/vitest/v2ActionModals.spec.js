@@ -46,7 +46,8 @@ vi.mock('@nextcloud/vue', async () => {
 	return new Proxy(
 		{},
 		{
-			get: (_t, key) => (typeof key === 'string' && /^Nc/.test(key) ? stub(key) : undefined),
+			get: (_t, key) =>
+				typeof key === 'string' && /^Nc/.test(key) ? stub(key) : undefined,
 			has: (_t, key) => typeof key === 'string' && /^Nc/.test(key),
 		},
 	)
@@ -56,7 +57,8 @@ globalThis.t = translate
 
 const RunActionModal = (await import('@/modals/v2/RunActionModal.vue')).default
 const TestSourceModal = (await import('@/modals/v2/TestSourceModal.vue')).default
-const AddEndpointRuleModal = (await import('@/modals/v2/AddEndpointRuleModal.vue')).default
+const AddEndpointRuleModal = (await import('@/modals/v2/AddEndpointRuleModal.vue'))
+	.default
 const TestMappingModal = (await import('@/modals/v2/TestMappingModal.vue')).default
 
 const GLOBAL = { mocks: { t: translate, n: (app, one) => one } }
@@ -88,12 +90,20 @@ beforeEach(() => {
 
 describe('RunActionModal', () => {
 	it('renders nothing for an unknown target', async () => {
-		const wrapper = await opened(RunActionModal, { target: 'nope', mode: 'run', item: { id: 1 } })
+		const wrapper = await opened(RunActionModal, {
+			target: 'nope',
+			mode: 'run',
+			item: { id: 1 },
+		})
 		expect(wrapper.html()).not.toContain('cn-run-action')
 	})
 
 	it('seeds a locked option on and keeps it on', async () => {
-		const wrapper = await opened(RunActionModal, { target: 'job', mode: 'test', item: { id: 7, name: 'Nightly' } })
+		const wrapper = await opened(RunActionModal, {
+			target: 'job',
+			mode: 'test',
+			item: { id: 7, name: 'Nightly' },
+		})
 		expect(wrapper.vm.values).toEqual({ forceRun: true })
 		expect(wrapper.text()).toContain('Nightly')
 		const option = wrapper.vm.options[0]
@@ -103,14 +113,23 @@ describe('RunActionModal', () => {
 	})
 
 	it('posts the run with its switches and shows the job result', async () => {
-		http.post.mockResolvedValueOnce({ data: { level: 'INFO', executionTime: 12.4, jobClass: 'X' } })
-		const wrapper = await opened(RunActionModal, { target: 'job', mode: 'run', item: { id: 7 } })
+		http.post.mockResolvedValueOnce({
+			data: { level: 'INFO', executionTime: 12.4, jobClass: 'X' },
+		})
+		const wrapper = await opened(RunActionModal, {
+			target: 'job',
+			mode: 'run',
+			item: { id: 7 },
+		})
 		wrapper.vm.setOption(wrapper.vm.options[0], true)
 
 		await wrapper.vm.fire()
 		await flushPromises()
 
-		expect(http.post).toHaveBeenCalledWith('/index.php/apps/integriq/api/jobs/run/7', { forceRun: true })
+		expect(http.post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/jobs/run/7',
+			{ forceRun: true },
+		)
 		expect(wrapper.vm.step).toBe('result')
 		expect(wrapper.vm.sections.map((s) => s.id)).toEqual(['run'])
 		expect(wrapper.vm.formattedPayload).toContain('"jobClass": "X"')
@@ -118,20 +137,35 @@ describe('RunActionModal', () => {
 
 	it('re-routes a synchronization run in test mode and hides force deletion', async () => {
 		http.post.mockResolvedValueOnce({ data: null })
-		const wrapper = await opened(RunActionModal, { target: 'synchronization', mode: 'run', item: { id: 's1' } })
-		expect(wrapper.vm.options.map((o) => o.key)).toEqual(['test', 'force', 'forceDeletion'])
+		const wrapper = await opened(RunActionModal, {
+			target: 'synchronization',
+			mode: 'run',
+			item: { id: 's1' },
+		})
+		expect(wrapper.vm.options.map((o) => o.key)).toEqual([
+			'test',
+			'force',
+			'forceDeletion',
+		])
 
 		wrapper.vm.setOption(wrapper.vm.options[0], true)
 		expect(wrapper.vm.options.map((o) => o.key)).toEqual(['test', 'force'])
 
 		await wrapper.vm.fire()
 		await flushPromises()
-		expect(http.post).toHaveBeenCalledWith('/index.php/apps/integriq/api/synchronizations/s1/test', { force: false })
+		expect(http.post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/synchronizations/s1/test',
+			{ force: false },
+		)
 		expect(wrapper.vm.payload).toBeNull()
 	})
 
 	it('disables force deletion for an incremental synchronization and says why', async () => {
-		const wrapper = await opened(RunActionModal, { target: 'synchronization', mode: 'run', item: { id: 's1', syncMode: 'incremental' } })
+		const wrapper = await opened(RunActionModal, {
+			target: 'synchronization',
+			mode: 'run',
+			item: { id: 's1', syncMode: 'incremental' },
+		})
 		const option = wrapper.vm.options.find((o) => o.key === 'forceDeletion')
 
 		expect(wrapper.vm.isOptionDisabled(option)).toBe(true)
@@ -140,15 +174,25 @@ describe('RunActionModal', () => {
 		wrapper.vm.setOption(option, true)
 		expect(wrapper.vm.values.forceDeletion).toBe(false)
 
-		const full = await opened(RunActionModal, { target: 'synchronization', mode: 'run', item: { id: 's1' } })
+		const full = await opened(RunActionModal, {
+			target: 'synchronization',
+			mode: 'run',
+			item: { id: 's1' },
+		})
 		const fullOption = full.vm.options.find((o) => o.key === 'forceDeletion')
 		expect(full.vm.noteTypeFor(fullOption)).toBe('warning')
 		expect(full.vm.noteFor(fullOption)).toContain('deletion-ratio guard')
 	})
 
 	it('shows the server error and hides sections, logs and retry', async () => {
-		http.post.mockRejectedValueOnce({ response: { data: { message: 'Source down' } } })
-		const wrapper = await opened(RunActionModal, { target: 'job', mode: 'run', item: { id: 7 } })
+		http.post.mockRejectedValueOnce({
+			response: { data: { message: 'Source down' } },
+		})
+		const wrapper = await opened(RunActionModal, {
+			target: 'job',
+			mode: 'run',
+			item: { id: 7 },
+		})
 
 		await wrapper.vm.fire()
 		await flushPromises()
@@ -160,14 +204,23 @@ describe('RunActionModal', () => {
 	})
 
 	it('falls back through error fields to a generic sentence', () => {
-		const wrapper = mount(RunActionModal, { props: { open: false }, global: GLOBAL })
-		expect(wrapper.vm.extractError({ response: { data: { error: 'E' } } })).toBe('E')
+		const wrapper = mount(RunActionModal, {
+			props: { open: false },
+			global: GLOBAL,
+		})
+		expect(wrapper.vm.extractError({ response: { data: { error: 'E' } } })).toBe(
+			'E',
+		)
 		expect(wrapper.vm.extractError({ message: 'network' })).toBe('network')
 		expect(wrapper.vm.extractError(undefined)).toBe('The request failed.')
 	})
 
 	it('sends nothing for a row without an id', async () => {
-		const wrapper = await opened(RunActionModal, { target: 'job', mode: 'run', item: {} })
+		const wrapper = await opened(RunActionModal, {
+			target: 'job',
+			mode: 'run',
+			item: {},
+		})
 		expect(wrapper.text()).toContain('This row has no id, so it cannot be run.')
 		await wrapper.vm.fire()
 		expect(http.post).not.toHaveBeenCalled()
@@ -175,23 +228,49 @@ describe('RunActionModal', () => {
 	})
 
 	it('offers a force-deletion retry when the ratio guard stopped the run, and runs again with it', async () => {
-		http.post.mockResolvedValueOnce({ data: { result: { objects: { deletionGuard: { guarded: true, reason: 'ratio_threshold_exceeded' } } } } })
-		const wrapper = await opened(RunActionModal, { target: 'synchronization', mode: 'run', item: { id: 's1' } })
+		http.post.mockResolvedValueOnce({
+			data: {
+				result: {
+					objects: {
+						deletionGuard: {
+							guarded: true,
+							reason: 'ratio_threshold_exceeded',
+						},
+					},
+				},
+			},
+		})
+		const wrapper = await opened(RunActionModal, {
+			target: 'synchronization',
+			mode: 'run',
+			item: { id: 's1' },
+		})
 		await wrapper.vm.fire()
 		await flushPromises()
 
 		const retry = wrapper.vm.retryAction
-		expect(retry).toEqual({ label: 'Run again with force deletion', values: { forceDeletion: true } })
+		expect(retry).toEqual({
+			label: 'Run again with force deletion',
+			values: { forceDeletion: true },
+		})
 
 		wrapper.vm.runAgain(retry.values)
 		expect(wrapper.vm.step).toBe('options')
 		expect(wrapper.vm.payload).toBeNull()
-		expect(wrapper.vm.values).toEqual({ test: false, force: false, forceDeletion: true })
+		expect(wrapper.vm.values).toEqual({
+			test: false,
+			force: false,
+			forceDeletion: true,
+		})
 	})
 
 	it('reopening resets the switches and the result', async () => {
 		http.post.mockResolvedValueOnce({ data: {} })
-		const wrapper = await opened(RunActionModal, { target: 'job', mode: 'run', item: { id: 7 } })
+		const wrapper = await opened(RunActionModal, {
+			target: 'job',
+			mode: 'run',
+			item: { id: 7 },
+		})
 		wrapper.vm.setOption(wrapper.vm.options[0], true)
 		await wrapper.vm.fire()
 		await flushPromises()
@@ -204,9 +283,19 @@ describe('RunActionModal', () => {
 	})
 
 	it('closes and navigates to the logs, swallowing only a duplicate navigation', async () => {
-		const push = vi.fn().mockImplementationOnce(() => Promise.reject(Object.assign(new Error('dup'), { name: 'NavigationDuplicated' })))
+		const push = vi.fn().mockImplementationOnce(() =>
+			Promise.reject(
+				Object.assign(new Error('dup'), {
+					name: 'NavigationDuplicated',
+				}),
+			),
+		)
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-		const wrapper = await opened(RunActionModal, { target: 'job', mode: 'run', item: { id: 7 } }, { mocks: { ...GLOBAL.mocks, $router: { push } } })
+		const wrapper = await opened(
+			RunActionModal,
+			{ target: 'job', mode: 'run', item: { id: 7 } },
+			{ mocks: { ...GLOBAL.mocks, $router: { push } } },
+		)
 
 		const link = wrapper.vm.logsLink
 		expect(link).not.toBeNull()
@@ -227,8 +316,12 @@ describe('RunActionModal', () => {
 
 describe('TestSourceModal', () => {
 	it('posts the request in lower-case type, leaving out a blank body', async () => {
-		http.post.mockResolvedValueOnce({ data: { response: { statusCode: 200, body: '{"a":1}' } } })
-		const wrapper = await opened(TestSourceModal, { source: { uuid: 'u1', name: 'Kadaster' } })
+		http.post.mockResolvedValueOnce({
+			data: { response: { statusCode: 200, body: '{"a":1}' } },
+		})
+		const wrapper = await opened(TestSourceModal, {
+			source: { uuid: 'u1', name: 'Kadaster' },
+		})
 		expect(wrapper.text()).toContain('Kadaster')
 		wrapper.vm.endpoint = '/ping'
 		wrapper.vm.body = '   '
@@ -236,7 +329,10 @@ describe('TestSourceModal', () => {
 
 		await wrapper.vm.runTest()
 
-		expect(http.post).toHaveBeenCalledWith('/index.php/apps/integriq/api/sources/test/u1', { method: 'GET', endpoint: '/ping', type: 'xml' })
+		expect(http.post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/sources/test/u1',
+			{ method: 'GET', endpoint: '/ping', type: 'xml' },
+		)
 		expect(wrapper.vm.isSuccess).toBe(true)
 		expect(wrapper.vm.hasResult).toBe(true)
 		expect(toasts).toEqual([['success', 'Test completed.']])
@@ -244,13 +340,18 @@ describe('TestSourceModal', () => {
 
 	it('sends a body when there is one and reads a non-2xx as not a success', async () => {
 		http.post.mockResolvedValueOnce({ data: { response: { statusCode: 404 } } })
-		const wrapper = await opened(TestSourceModal, { source: { '@self': { id: 's9' } } })
+		const wrapper = await opened(TestSourceModal, {
+			source: { '@self': { id: 's9' } },
+		})
 		wrapper.vm.method = 'POST'
 		wrapper.vm.body = '{"x":1}'
 
 		await wrapper.vm.runTest()
 
-		expect(http.post.mock.calls[0]).toEqual(['/index.php/apps/integriq/api/sources/test/s9', { method: 'POST', endpoint: '', type: 'json', body: '{"x":1}' }])
+		expect(http.post.mock.calls[0]).toEqual([
+			'/index.php/apps/integriq/api/sources/test/s9',
+			{ method: 'POST', endpoint: '', type: 'json', body: '{"x":1}' },
+		])
 		expect(wrapper.vm.isSuccess).toBe(false)
 	})
 
@@ -263,9 +364,13 @@ describe('TestSourceModal', () => {
 
 		http.post.mockResolvedValueOnce({ data: {} })
 		await wrapper.vm.runTest()
-		expect(wrapper.vm.runError).toBe('The source test returned no response data.')
+		expect(wrapper.vm.runError).toBe(
+			'The source test returned no response data.',
+		)
 
-		http.post.mockRejectedValueOnce({ response: { data: { message: 'Bad gateway' } } })
+		http.post.mockRejectedValueOnce({
+			response: { data: { message: 'Bad gateway' } },
+		})
 		await wrapper.vm.runTest()
 		expect(wrapper.vm.runError).toBe('Source test failed: Bad gateway')
 
@@ -273,7 +378,12 @@ describe('TestSourceModal', () => {
 		await wrapper.vm.runTest()
 		expect(wrapper.vm.runError).toBe('Source test failed')
 		expect(wrapper.vm.running).toBe(false)
-		expect(toasts.map(([kind]) => kind)).toEqual(['error', 'error', 'error', 'error'])
+		expect(toasts.map(([kind]) => kind)).toEqual([
+			'error',
+			'error',
+			'error',
+			'error',
+		])
 	})
 
 	it('runs nothing without a source id, and reopening resets the form', async () => {
@@ -287,11 +397,19 @@ describe('TestSourceModal', () => {
 		wrapper.vm.response = { statusCode: 500 }
 		await wrapper.setProps({ open: false })
 		await wrapper.setProps({ open: true })
-		expect([wrapper.vm.method, wrapper.vm.type, wrapper.vm.endpoint, wrapper.vm.response]).toEqual(['GET', 'JSON', '', null])
+		expect([
+			wrapper.vm.method,
+			wrapper.vm.type,
+			wrapper.vm.endpoint,
+			wrapper.vm.response,
+		]).toEqual(['GET', 'JSON', '', null])
 	})
 
 	it('formats durations and prettifies bodies', () => {
-		const wrapper = mount(TestSourceModal, { props: { open: false }, global: GLOBAL })
+		const wrapper = mount(TestSourceModal, {
+			props: { open: false },
+			global: GLOBAL,
+		})
 		expect(wrapper.vm.formatMs(null)).toBe('—')
 		expect(wrapper.vm.formatMs(12.6)).toBe('13 ms')
 		expect(wrapper.vm.prettify('')).toBe('—')
@@ -306,18 +424,36 @@ describe('TestSourceModal', () => {
 
 describe('AddEndpointRuleModal', () => {
 	it('loads the rules not yet on the endpoint', async () => {
-		http.get.mockResolvedValueOnce({ data: { results: [{ id: 1, name: 'Auth' }, { uuid: 'r2', title: 'Rate' }, { id: 3 }] } })
-		const wrapper = await opened(AddEndpointRuleModal, { endpoint: { id: 'e1', name: 'Orders', rules: [{ id: 1 }, null] } })
+		http.get.mockResolvedValueOnce({
+			data: {
+				results: [
+					{ id: 1, name: 'Auth' },
+					{ uuid: 'r2', title: 'Rate' },
+					{ id: 3 },
+				],
+			},
+		})
+		const wrapper = await opened(AddEndpointRuleModal, {
+			endpoint: { id: 'e1', name: 'Orders', rules: [{ id: 1 }, null] },
+		})
 
-		expect(http.get).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/integriq/rule', { params: { _limit: 500 } })
-		expect(wrapper.vm.availableRules).toEqual([{ id: 'r2', label: 'Rate' }, { id: '3', label: 3 }])
+		expect(http.get).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/integriq/rule',
+			{ params: { _limit: 500 } },
+		)
+		expect(wrapper.vm.availableRules).toEqual([
+			{ id: 'r2', label: 'Rate' },
+			{ id: '3', label: 3 },
+		])
 		expect(wrapper.vm.loadingRules).toBe(false)
 		expect(wrapper.text()).toContain('Orders')
 	})
 
 	it('accepts a bare list and says when the rules cannot be loaded', async () => {
 		http.get.mockResolvedValueOnce({ data: [{ id: 5, name: 'Five' }] })
-		const wrapper = await opened(AddEndpointRuleModal, { endpoint: { id: 'e1' } })
+		const wrapper = await opened(AddEndpointRuleModal, {
+			endpoint: { id: 'e1' },
+		})
 		expect(wrapper.vm.availableRules).toEqual([{ id: '5', label: 'Five' }])
 
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -332,25 +468,34 @@ describe('AddEndpointRuleModal', () => {
 	it('saves the existing and new rule ids merged without duplicates', async () => {
 		http.get.mockResolvedValueOnce({ data: { results: [] } })
 		http.patch.mockResolvedValueOnce({ data: {} })
-		const wrapper = await opened(AddEndpointRuleModal, { endpoint: { uuid: 'e2', rules: ['1', { uuid: 'r2' }] } })
+		const wrapper = await opened(AddEndpointRuleModal, {
+			endpoint: { uuid: 'e2', rules: ['1', { uuid: 'r2' }] },
+		})
 		expect(wrapper.vm.canSave).toBe(false)
 		wrapper.vm.selectedRules = [{ id: 'r2' }, { id: 9 }]
 
 		await wrapper.vm.onSave()
 
-		expect(http.patch).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/integriq/endpoint/e2', { rules: ['1', 'r2', '9'] })
+		expect(http.patch).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/integriq/endpoint/e2',
+			{ rules: ['1', 'r2', '9'] },
+		)
 		expect(wrapper.vm.success).toBe(true)
 		expect(toasts).toEqual([['success', 'Rule(s) added to endpoint.']])
 	})
 
 	it('reports a failed save and saves nothing without a selection or an id', async () => {
 		http.get.mockResolvedValue({ data: { results: [] } })
-		const wrapper = await opened(AddEndpointRuleModal, { endpoint: { id: 'e1' } })
+		const wrapper = await opened(AddEndpointRuleModal, {
+			endpoint: { id: 'e1' },
+		})
 		await wrapper.vm.onSave()
 		expect(http.patch).not.toHaveBeenCalled()
 
 		wrapper.vm.selectedRules = [{ id: 1 }]
-		http.patch.mockRejectedValueOnce({ response: { data: { message: 'Locked' } } })
+		http.patch.mockRejectedValueOnce({
+			response: { data: { message: 'Locked' } },
+		})
 		await wrapper.vm.onSave()
 		expect(wrapper.vm.error).toBe('Failed to add rule to endpoint: Locked')
 		expect(wrapper.vm.saving).toBe(false)
@@ -372,22 +517,36 @@ describe('TestMappingModal', () => {
 	}
 
 	it('names the mapping and runs only with a mapping and input', async () => {
-		const wrapper = await opened(TestMappingModal, { mapping: { name: 'Zaak naar case' } }, { stubs: { MappingResultPanel: PANEL } })
+		const wrapper = await opened(
+			TestMappingModal,
+			{ mapping: { name: 'Zaak naar case' } },
+			{ stubs: { MappingResultPanel: PANEL } },
+		)
 		expect(wrapper.text()).toContain('Testing mapping: Zaak naar case')
 		expect(wrapper.vm.canRun).toBe(true)
-		expect(wrapper.findComponent({ name: 'MappingResultPanel' }).props('auto')).toBe(false)
+		expect(
+			wrapper.findComponent({ name: 'MappingResultPanel' }).props('auto'),
+		).toBe(false)
 
 		wrapper.vm.inputJson = '   '
 		expect(wrapper.vm.canRun).toBe(false)
 
-		const none = await opened(TestMappingModal, { mapping: null }, { stubs: { MappingResultPanel: PANEL } })
+		const none = await opened(
+			TestMappingModal,
+			{ mapping: null },
+			{ stubs: { MappingResultPanel: PANEL } },
+		)
 		expect(none.vm.canRun).toBe(false)
 		expect(none.text()).not.toContain('Testing mapping')
 	})
 
 	it('delegates the run to the result panel and clears the input error on reopen', async () => {
 		PANEL.methods.run.mockClear()
-		const wrapper = await opened(TestMappingModal, { mapping: { name: 'm' } }, { stubs: { MappingResultPanel: PANEL } })
+		const wrapper = await opened(
+			TestMappingModal,
+			{ mapping: { name: 'm' } },
+			{ stubs: { MappingResultPanel: PANEL } },
+		)
 
 		wrapper.vm.runTest()
 		expect(PANEL.methods.run).toHaveBeenCalledTimes(1)

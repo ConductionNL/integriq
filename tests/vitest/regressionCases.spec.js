@@ -36,13 +36,22 @@ vi.mock('@nextcloud/vue', async () => {
 			props,
 			emits: ['click', 'close', 'update:modelValue'],
 			render() {
-				return h('div', { class: name }, [this.$slots.icon?.(), this.$slots.default?.()])
+				return h('div', { class: name }, [
+					this.$slots.icon?.(),
+					this.$slots.default?.(),
+				])
 			},
 		})
 	return {
 		NcModal: stub('NcModal', ['labelId', 'size']),
 		NcButton: stub('NcButton', ['variant', 'disabled']),
-		NcSelect: stub('NcSelect', ['modelValue', 'options', 'inputLabel', 'clearable', 'label']),
+		NcSelect: stub('NcSelect', [
+			'modelValue',
+			'options',
+			'inputLabel',
+			'clearable',
+			'label',
+		]),
 		NcTextField: stub('NcTextField', ['modelValue', 'label', 'helperText']),
 		NcLoadingIcon: stub('NcLoadingIcon', ['size']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
@@ -58,7 +67,13 @@ const STEPS = [
 		input: { Name: 'Ada', headers: { authorization: '***REDACTED***' } },
 		output: { name: 'Ada' },
 	},
-	{ order: 3, type: 'mapping', name: 'lowercase-keys', input: { A: 1 }, output: { a: 1 } },
+	{
+		order: 3,
+		type: 'mapping',
+		name: 'lowercase-keys',
+		input: { A: 1 },
+		output: { a: 1 },
+	},
 ]
 
 describe('regressionCases helpers', () => {
@@ -68,25 +83,48 @@ describe('regressionCases helpers', () => {
 	})
 
 	it('finds redacted values at every depth', () => {
-		expect(redactedPaths({ a: '***REDACTED***', b: { c: '***REDACTED***', d: 'x' }, e: [{ f: '***REDACTED***' }] }, 'input'))
-			.toEqual(['input.a', 'input.b.c', 'input.e.0.f'])
+		expect(
+			redactedPaths(
+				{
+					a: '***REDACTED***',
+					b: { c: '***REDACTED***', d: 'x' },
+					e: [{ f: '***REDACTED***' }],
+				},
+				'input',
+			),
+		).toEqual(['input.a', 'input.b.c', 'input.e.0.f'])
 		expect(redactedPaths('text')).toEqual([])
 	})
 
 	it('replaces a value in a copy and leaves the original alone', () => {
 		const original = { headers: { authorization: '***REDACTED***' } }
-		expect(withValueAt(original, { path: 'headers.authorization', value: 'Bearer test' })).toEqual({ headers: { authorization: 'Bearer test' } })
+		expect(
+			withValueAt(original, {
+				path: 'headers.authorization',
+				value: 'Bearer test',
+			}),
+		).toEqual({ headers: { authorization: 'Bearer test' } })
 		expect(original.headers.authorization).toBe('***REDACTED***')
-		expect(withValueAt(original, { path: 'missing.path', value: 'x' })).toEqual(original)
+		expect(withValueAt(original, { path: 'missing.path', value: 'x' })).toEqual(
+			original,
+		)
 	})
 
 	it('splits ignored paths on commas and newlines', () => {
-		expect(parseIgnoredPaths(' dateModified, meta.id\n\n,x ')).toEqual(['dateModified', 'meta.id', 'x'])
+		expect(parseIgnoredPaths(' dateModified, meta.id\n\n,x ')).toEqual([
+			'dateModified',
+			'meta.id',
+			'x',
+		])
 	})
 
 	it('names a subject by its slug before its id', () => {
-		expect(subjectIdOf({ slug: 'lowercase-keys' }, 'uuid-1')).toBe('lowercase-keys')
-		expect(subjectIdOf({ '@self': { slug: 'from-self' } }, 'uuid-1')).toBe('from-self')
+		expect(subjectIdOf({ slug: 'lowercase-keys' }, 'uuid-1')).toBe(
+			'lowercase-keys',
+		)
+		expect(subjectIdOf({ '@self': { slug: 'from-self' } }, 'uuid-1')).toBe(
+			'from-self',
+		)
 		expect(subjectIdOf(null, 'uuid-1')).toBe('uuid-1')
 	})
 
@@ -107,19 +145,33 @@ describe('RegressionSuitePanel', () => {
 				total: 2,
 				passed: 1,
 				failed: 1,
-				failures: [{ caseId: 'c-2', caseName: 'Status maps', differences: [{ path: 'status', expected: 'open', actual: 'closed' }] }],
+				failures: [
+					{
+						caseId: 'c-2',
+						caseName: 'Status maps',
+						differences: [
+							{ path: 'status', expected: 'open', actual: 'closed' },
+						],
+					},
+				],
 			},
 		})
-		const wrapper = mount(RegressionSuitePanel, { props: { subjectType: 'mapping', subjectId: 'lowercase-keys' } })
+		const wrapper = mount(RegressionSuitePanel, {
+			props: { subjectType: 'mapping', subjectId: 'lowercase-keys' },
+		})
 
 		await wrapper.findComponent({ name: 'NcButton' }).vm.$emit('click')
 		await flushPromises()
 
-		expect(post).toHaveBeenCalledWith('/index.php/apps/integriq/api/regression-suites/mapping/lowercase-keys/run')
+		expect(post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/regression-suites/mapping/lowercase-keys/run',
+		)
 		const result = wrapper.find('[data-testid="regression-suite-result"]').text()
 		expect(result).toContain('Passed: 1')
 		expect(result).toContain('Failed: 1')
-		const failure = wrapper.find('[data-testid="regression-suite-failure"]').text()
+		const failure = wrapper
+			.find('[data-testid="regression-suite-failure"]')
+			.text()
 		expect(failure).toContain('Status maps')
 		expect(failure).toContain('status')
 		expect(failure).toContain('"open"')
@@ -127,14 +179,26 @@ describe('RegressionSuitePanel', () => {
 	})
 
 	it('shows the refusal the server gives', async () => {
-		post.mockRejectedValue(Object.assign(new Error('403'), { response: { data: { error: 'You are not allowed to run test cases.' } } }))
-		const wrapper = mount(RegressionSuitePanel, { props: { subjectType: 'synchronization', subjectId: 's-1' } })
+		post.mockRejectedValue(
+			Object.assign(new Error('403'), {
+				response: {
+					data: { error: 'You are not allowed to run test cases.' },
+				},
+			}),
+		)
+		const wrapper = mount(RegressionSuitePanel, {
+			props: { subjectType: 'synchronization', subjectId: 's-1' },
+		})
 
 		await wrapper.findComponent({ name: 'NcButton' }).vm.$emit('click')
 		await flushPromises()
 
-		expect(wrapper.find('[role="alert"]').text()).toBe('You are not allowed to run test cases.')
-		expect(wrapper.find('[data-testid="regression-suite-result"]').exists()).toBe(false)
+		expect(wrapper.find('[role="alert"]').text()).toBe(
+			'You are not allowed to run test cases.',
+		)
+		expect(
+			wrapper.find('[data-testid="regression-suite-result"]').exists(),
+		).toBe(false)
 	})
 })
 
@@ -150,7 +214,9 @@ describe('SaveTestCaseModal', () => {
 	 * @return {Promise<object>} the wrapper
 	 */
 	async function openModal() {
-		const wrapper = mount(SaveTestCaseModal, { props: { open: false, traceId: 'trace-1', steps: STEPS } })
+		const wrapper = mount(SaveTestCaseModal, {
+			props: { open: false, traceId: 'trace-1', steps: STEPS },
+		})
 		await wrapper.setProps({ open: true })
 		return wrapper
 	}
@@ -161,8 +227,16 @@ describe('SaveTestCaseModal', () => {
 		expect(wrapper.vm.stepOptions.map((option) => option.id)).toEqual([2, 3])
 		expect(wrapper.vm.selectedStep.id).toBe(2)
 		expect(wrapper.vm.name).toBe('Contacts')
-		expect(wrapper.find('[data-testid="save-test-case-redacted"]').exists()).toBe(true)
-		expect(wrapper.find('[data-testid="save-test-case-redacted-input.headers.authorization"]').exists()).toBe(true)
+		expect(
+			wrapper.find('[data-testid="save-test-case-redacted"]').exists(),
+		).toBe(true)
+		expect(
+			wrapper
+				.find(
+					'[data-testid="save-test-case-redacted-input.headers.authorization"]',
+				)
+				.exists(),
+		).toBe(true)
 	})
 
 	it('saves the snapshot with the replaced field and the ignored paths', async () => {
@@ -173,15 +247,20 @@ describe('SaveTestCaseModal', () => {
 
 		await wrapper.vm.save()
 
-		expect(post).toHaveBeenCalledWith('/index.php/apps/integriq/api/execution-traces/trace-1/test-case', {
-			step: 2,
-			name: 'Contacts',
-			input: { Name: 'Ada', headers: { authorization: 'Bearer test' } },
-			expectedOutput: { name: 'Ada' },
-			ignoredPaths: ['dateModified'],
-		})
+		expect(post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/execution-traces/trace-1/test-case',
+			{
+				step: 2,
+				name: 'Contacts',
+				input: { Name: 'Ada', headers: { authorization: 'Bearer test' } },
+				expectedOutput: { name: 'Ada' },
+				ignoredPaths: ['dateModified'],
+			},
+		)
 		expect(showSuccess).toHaveBeenCalledWith('Test case saved')
-		expect(wrapper.emitted('saved')).toEqual([[{ id: 'case-1', redactedPaths: [] }]])
+		expect(wrapper.emitted('saved')).toEqual([
+			[{ id: 'case-1', redactedPaths: [] }],
+		])
 		expect(wrapper.emitted('close')).toHaveLength(1)
 	})
 
@@ -193,16 +272,32 @@ describe('SaveTestCaseModal', () => {
 		expect(wrapper.vm.redacted).toEqual([])
 		await wrapper.vm.save()
 
-		expect(post.mock.calls[0][1]).toEqual({ step: 3, name: 'lowercase-keys', input: { A: 1 }, expectedOutput: { a: 1 }, ignoredPaths: [] })
+		expect(post.mock.calls[0][1]).toEqual({
+			step: 3,
+			name: 'lowercase-keys',
+			input: { A: 1 },
+			expectedOutput: { a: 1 },
+			ignoredPaths: [],
+		})
 	})
 
 	it('keeps the dialog open with the server error when saving fails', async () => {
-		post.mockRejectedValue(Object.assign(new Error('400'), { response: { data: { error: 'A test case is saved from a mapping or synchronization step only.' } } }))
+		post.mockRejectedValue(
+			Object.assign(new Error('400'), {
+				response: {
+					data: {
+						error: 'A test case is saved from a mapping or synchronization step only.',
+					},
+				},
+			}),
+		)
 		const wrapper = await openModal()
 
 		await wrapper.vm.save()
 
-		expect(wrapper.vm.errorMessage).toBe('A test case is saved from a mapping or synchronization step only.')
+		expect(wrapper.vm.errorMessage).toBe(
+			'A test case is saved from a mapping or synchronization step only.',
+		)
 		expect(wrapper.emitted('close')).toBeUndefined()
 	})
 })

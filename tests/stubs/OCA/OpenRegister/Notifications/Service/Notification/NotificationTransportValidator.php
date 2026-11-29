@@ -26,8 +26,6 @@ namespace OCA\OpenRegister\Notifications\Service\Notification;
 
 /**
  * Validates the optional `transports` block of a notification rule.
- *
- * @spec openspec/specs/notificatie-engine/spec.md#requirement-one-rule-reaches-a-person-and-an-integration-recorded-once-req-nrg-004
  */
 final class NotificationTransportValidator {
 
@@ -61,8 +59,6 @@ final class NotificationTransportValidator {
 	 * @param string $name       The notification name (for error messages).
 	 *
 	 * @return array<int, array{code: string, message: string}> One entry per fault.
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md#requirement-one-rule-reaches-a-person-and-an-integration-recorded-once-req-nrg-004
 	 */
 	public function validate(mixed $transports, string $name): array {
 		if (is_array($transports) === false) {

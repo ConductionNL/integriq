@@ -11,6 +11,7 @@
 						"order": 41,
 						"properties": {
 							"type": {
+								"description": "Run the job every interval, or on the days and times of a calendar.",
 								"type": "string",
 								"enum": ["interval", "calendar"],
 								"default": "interval",
@@ -51,6 +52,7 @@
 								"description": "An IANA time zone such as Europe/Amsterdam."
 							},
 							"skipDates": {
+								"description": "Days on which the job does not run, such as public holidays.",
 								"type": "array",
 								"uniqueItems": true,
 								"items": {

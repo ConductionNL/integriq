@@ -21,7 +21,9 @@ vi.mock('@nextcloud/axios', () => ({
 		get: () => Promise.resolve({ data: { results: [] } }),
 		post: (url) => {
 			trace.push(['post', url])
-			return server.post instanceof Error || server.post?.response ? Promise.reject(server.post) : Promise.resolve({ data: server.post })
+			return server.post instanceof Error || server.post?.response
+				? Promise.reject(server.post)
+				: Promise.resolve({ data: server.post })
 		},
 	},
 }))
@@ -31,7 +33,14 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showSuccess: (text) => trace.push(['success', text]),
 }))
 
-vi.mock('@nextcloud/vue', () => ({ NcButton: {}, NcDialog: {}, NcModal: {}, NcSelect: {}, NcNoteCard: {}, NcLoadingIcon: {} }))
+vi.mock('@nextcloud/vue', () => ({
+	NcButton: {},
+	NcDialog: {},
+	NcModal: {},
+	NcSelect: {},
+	NcNoteCard: {},
+	NcLoadingIcon: {},
+}))
 
 globalThis.t = (app, text) => text
 
@@ -78,15 +87,33 @@ describe('configuration export golden', () => {
 			trace.push(['createObjectURL', href, blob.type])
 			return href
 		}
-		URL.revokeObjectURL = (href) => trace.push(['revokeObjectURL', href, document.body.contains(document.querySelector(`a[href="${href}"]`))])
-		const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function() {
-			trace.push(['click', this.getAttribute('href'), this.download, document.body.contains(this)])
-		})
+		URL.revokeObjectURL = (href) =>
+			trace.push([
+				'revokeObjectURL',
+				href,
+				document.body.contains(document.querySelector(`a[href="${href}"]`)),
+			])
+		const click = vi
+			.spyOn(HTMLAnchorElement.prototype, 'click')
+			.mockImplementation(function () {
+				trace.push([
+					'click',
+					this.getAttribute('href'),
+					this.download,
+					document.body.contains(this),
+				])
+			})
 
 		const answers = [
-			{ name: 'ok', post: { configuration: { title: 'Zaken' }, secrets: '[redacted]' } },
+			{
+				name: 'ok',
+				post: { configuration: { title: 'Zaken' }, secrets: '[redacted]' },
+			},
 			{ name: 'empty body', post: null },
-			{ name: 'server error', post: { response: { data: { error: 'not allowed' } } } },
+			{
+				name: 'server error',
+				post: { response: { data: { error: 'not allowed' } } },
+			},
 			{ name: 'network', post: new Error('Network Error') },
 			{ name: 'bare', post: { response: {} } },
 		]
@@ -105,7 +132,16 @@ describe('configuration export golden', () => {
 						files.push(await readBlob(blobText[entry[1]]))
 					}
 				}
-				runs.push({ selected, answer: answer.name, exportingDuring, exporting: ctx.exporting, errorMessage: ctx.errorMessage, files, trace: [...trace], linksLeft: document.querySelectorAll('a').length })
+				runs.push({
+					selected,
+					answer: answer.name,
+					exportingDuring,
+					exporting: ctx.exporting,
+					errorMessage: ctx.errorMessage,
+					files,
+					trace: [...trace],
+					linksLeft: document.querySelectorAll('a').length,
+				})
 			}
 		}
 		click.mockRestore()

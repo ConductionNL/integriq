@@ -31,13 +31,18 @@ export const MESSAGE_SCHEMA = 'intake_message'
 export async function saveRule(id, rule) {
 	if (id) {
 		const { data } = await axios.put(
-			generateUrl('/apps/integriq/api/intake/routing-rules/' + encodeURIComponent(id)),
+			generateUrl(
+				'/apps/integriq/api/intake/routing-rules/' + encodeURIComponent(id),
+			),
 			rule,
 		)
 		return data
 	}
 
-	const { data } = await axios.post(generateUrl('/apps/integriq/api/intake/routing-rules'), rule)
+	const { data } = await axios.post(
+		generateUrl('/apps/integriq/api/intake/routing-rules'),
+		rule,
+	)
 	return data
 }
 
@@ -64,7 +69,9 @@ export async function testRule(rule, sample) {
  * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-an-administrator-writes-a-routing-rule-on-the-intake-routing-page-req-ire-001
  */
 export async function fetchChannels() {
-	const { data } = await axios.get(generateUrl('/apps/integriq/api/intake/channels'))
+	const { data } = await axios.get(
+		generateUrl('/apps/integriq/api/intake/channels'),
+	)
 	return Array.isArray(data?.channels) ? data.channels : []
 }
 
@@ -76,8 +83,12 @@ export async function fetchChannels() {
  */
 export async function fetchRegistersAndSchemas() {
 	const [registers, schemas] = await Promise.all([
-		axios.get(generateUrl('/apps/openregister/api/registers'), { params: { _limit: 500 } }),
-		axios.get(generateUrl('/apps/openregister/api/schemas'), { params: { _limit: 1000 } }),
+		axios.get(generateUrl('/apps/openregister/api/registers'), {
+			params: { _limit: 500 },
+		}),
+		axios.get(generateUrl('/apps/openregister/api/schemas'), {
+			params: { _limit: 1000 },
+		}),
 	])
 
 	return {
@@ -107,14 +118,20 @@ export async function fetchChannelRules(channelId) {
  * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-a-held-message-is-routed-again-on-request-with-its-files-req-ire-003
  */
 export async function fetchWaitingMessages() {
-	const lists = await Promise.all(['held', 'failed'].map(async (status) => {
-		const { data } = await axios.get(objectsUrl(MESSAGE_SCHEMA), {
-			params: { status, _limit: 200 },
-		})
-		return data?.results || []
-	}))
+	const lists = await Promise.all(
+		['held', 'failed'].map(async (status) => {
+			const { data } = await axios.get(objectsUrl(MESSAGE_SCHEMA), {
+				params: { status, _limit: 200 },
+			})
+			return data?.results || []
+		}),
+	)
 
-	return lists.flat().sort((a, b) => String(b.receivedAt || '').localeCompare(String(a.receivedAt || '')))
+	return lists
+		.flat()
+		.sort((a, b) =>
+			String(b.receivedAt || '').localeCompare(String(a.receivedAt || '')),
+		)
 }
 
 /**
@@ -126,7 +143,11 @@ export async function fetchWaitingMessages() {
  */
 export async function routeAgain(id) {
 	const { data } = await axios.post(
-		generateUrl('/apps/integriq/api/intake/messages/' + encodeURIComponent(id) + '/route'),
+		generateUrl(
+			'/apps/integriq/api/intake/messages/'
+				+ encodeURIComponent(id)
+				+ '/route',
+		),
 	)
 	return data
 }
@@ -139,7 +160,10 @@ export async function routeAgain(id) {
  * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-a-held-message-is-routed-again-on-request-with-its-files-req-ire-003
  */
 export async function routeAgainMany(ids) {
-	const { data } = await axios.post(generateUrl('/apps/integriq/api/intake/messages/route'), { ids })
+	const { data } = await axios.post(
+		generateUrl('/apps/integriq/api/intake/messages/route'),
+		{ ids },
+	)
 	return Array.isArray(data?.results) ? data.results : []
 }
 
@@ -170,7 +194,9 @@ export function refusalOf(error, fallback) {
  * @return {string} The URL.
  */
 function objectsUrl(schema) {
-	return generateUrl('/apps/openregister/api/objects/' + INTAKE_REGISTER + '/' + schema)
+	return generateUrl(
+		'/apps/openregister/api/objects/' + INTAKE_REGISTER + '/' + schema,
+	)
 }
 
 /**
@@ -180,7 +206,9 @@ function objectsUrl(schema) {
  * @spec openspec/specs/mail-intake/spec.md#requirement-eml-and-msg-files-import-into-the-same-message-shape-req-mail-002
  */
 export async function fetchMailImportOptions() {
-	const { data } = await axios.get(generateUrl('/apps/integriq/api/mail-intake/import/options'))
+	const { data } = await axios.get(
+		generateUrl('/apps/integriq/api/mail-intake/import/options'),
+	)
 	return {
 		allowed: data?.allowed === true,
 		mailboxes: Array.isArray(data?.mailboxes) ? data.mailboxes : [],
@@ -199,6 +227,9 @@ export async function importMailFile(sourceId, file) {
 	const form = new FormData()
 	form.append('sourceId', sourceId)
 	form.append('file', file)
-	const { data } = await axios.post(generateUrl('/apps/integriq/api/mail-intake/import'), form)
+	const { data } = await axios.post(
+		generateUrl('/apps/integriq/api/mail-intake/import'),
+		form,
+	)
 	return data
 }

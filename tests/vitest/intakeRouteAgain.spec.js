@@ -10,7 +10,10 @@
  * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-a-held-message-is-routed-again-on-request-with-its-files-req-ire-003
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { describeOutcome, isRoutable } from '@/components/intake/routeAgainOutcome.js'
+import {
+	describeOutcome,
+	isRoutable,
+} from '@/components/intake/routeAgainOutcome.js'
 
 const axios = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 const dialogs = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }))
@@ -28,7 +31,8 @@ vi.mock('@nextcloud/vue', () => ({
 	NcTextField: {},
 }))
 
-const rowActions = (await import('@/components/intake/IntakeMessageRowActions.vue')).default
+const rowActions = (await import('@/components/intake/IntakeMessageRowActions.vue'))
+	.default
 const bulkModal = (await import('@/modals/Intake/IntakeRouteAgainModal.vue')).default
 
 /**
@@ -72,42 +76,71 @@ describe('routeAgainOutcome', () => {
 	})
 
 	it('names the rule and the case of a routed message', () => {
-		expect(describeOutcome({ status: 'routed', ruleName: 'Teams', targetRef: 'ZAAK-1' }))
-			.toEqual({ routed: true, text: 'Routed by "Teams" to ZAAK-1' })
-		expect(describeOutcome({ status: 'routed', ruleName: 'Teams', targetRef: '' }))
-			.toEqual({ routed: true, text: 'Routed by "Teams"' })
+		expect(
+			describeOutcome({
+				status: 'routed',
+				ruleName: 'Teams',
+				targetRef: 'ZAAK-1',
+			}),
+		).toEqual({ routed: true, text: 'Routed by "Teams" to ZAAK-1' })
+		expect(
+			describeOutcome({ status: 'routed', ruleName: 'Teams', targetRef: '' }),
+		).toEqual({ routed: true, text: 'Routed by "Teams"' })
 	})
 
 	it('gives the reason a message is still waiting, or the refusal', () => {
-		expect(describeOutcome({ status: 'held', reason: 'No routing rule matched' }))
-			.toEqual({ routed: false, text: 'Still held: No routing rule matched' })
-		expect(describeOutcome({ id: 'x', error: 'Not a held message' }))
-			.toEqual({ routed: false, text: 'Not a held message' })
+		expect(
+			describeOutcome({ status: 'held', reason: 'No routing rule matched' }),
+		).toEqual({ routed: false, text: 'Still held: No routing rule matched' })
+		expect(describeOutcome({ id: 'x', error: 'Not a held message' })).toEqual({
+			routed: false,
+			text: 'Not a held message',
+		})
 	})
 })
 
 describe('IntakeMessageRowActions', () => {
 	it('is shown on a held message with a uuid, not on a routed one', () => {
-		expect(context(rowActions, { row: { id: 'm1', status: 'held' } }).routable).toBe(true)
-		expect(context(rowActions, { row: { id: 'm1', status: 'routed' } }).routable).toBe(false)
+		expect(
+			context(rowActions, { row: { id: 'm1', status: 'held' } }).routable,
+		).toBe(true)
+		expect(
+			context(rowActions, { row: { id: 'm1', status: 'routed' } }).routable,
+		).toBe(false)
 		expect(context(rowActions, { row: { status: 'held' } }).routable).toBe(false)
 	})
 
 	it('routes the message again, says where it went and reads the inbox again', async () => {
-		axios.post.mockResolvedValue({ data: { id: 'm1', status: 'routed', ruleName: 'Teams', targetRef: 'ZAAK-1', reason: '' } })
+		axios.post.mockResolvedValue({
+			data: {
+				id: 'm1',
+				status: 'routed',
+				ruleName: 'Teams',
+				targetRef: 'ZAAK-1',
+				reason: '',
+			},
+		})
 		const page = logsPage()
 		const ctx = context(rowActions, { row: { id: 'm1', status: 'held' } })
 		ctx.$parent = page
 
 		expect(await ctx.onRouteAgain()).toBe(true)
 
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/integriq/api/intake/messages/m1/route')
-		expect(dialogs.showSuccess).toHaveBeenCalledWith('Routed by "Teams" to ZAAK-1')
+		expect(axios.post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/intake/messages/m1/route',
+		)
+		expect(dialogs.showSuccess).toHaveBeenCalledWith(
+			'Routed by "Teams" to ZAAK-1',
+		)
 		expect(page.refresh).toHaveBeenCalledTimes(1)
 	})
 
 	it('reports a refusal as an error', async () => {
-		axios.post.mockRejectedValue(Object.assign(new Error('x'), { response: { data: { id: 'm1', error: 'Not held' } } }))
+		axios.post.mockRejectedValue(
+			Object.assign(new Error('x'), {
+				response: { data: { id: 'm1', error: 'Not held' } },
+			}),
+		)
 		const ctx = context(rowActions, { row: { id: 'm1', status: 'failed' } })
 
 		expect(await ctx.onRouteAgain()).toBe(false)
@@ -119,18 +152,36 @@ describe('IntakeMessageRowActions', () => {
 
 describe('IntakeRouteAgainModal', () => {
 	it('loads the held and failed messages, newest first', async () => {
-		axios.get.mockImplementation((url, { params }) => Promise.resolve({
-			data: {
-				results: params.status === 'held'
-					? [{ id: 'h1', status: 'held', receivedAt: '2026-11-01T10:00:00Z' }]
-					: [{ id: 'f1', status: 'failed', receivedAt: '2026-11-02T10:00:00Z' }],
-			},
-		}))
+		axios.get.mockImplementation((url, { params }) =>
+			Promise.resolve({
+				data: {
+					results:
+						params.status === 'held'
+							? [
+									{
+										id: 'h1',
+										status: 'held',
+										receivedAt: '2026-11-01T10:00:00Z',
+									},
+								]
+							: [
+									{
+										id: 'f1',
+										status: 'failed',
+										receivedAt: '2026-11-02T10:00:00Z',
+									},
+								],
+				},
+			}),
+		)
 		const ctx = context(bulkModal, { open: true })
 
 		await ctx.load()
 
-		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/integriq/intake_message', { params: { status: 'held', _limit: 200 } })
+		expect(axios.get).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/integriq/intake_message',
+			{ params: { status: 'held', _limit: 200 } },
+		)
 		expect(ctx.messages.map((message) => message.id)).toEqual(['f1', 'h1'])
 	})
 
@@ -138,9 +189,27 @@ describe('IntakeRouteAgainModal', () => {
 		axios.post.mockResolvedValue({
 			data: {
 				results: [
-					{ id: 'a', status: 'routed', ruleName: 'Teams', targetRef: 'ZAAK-1', reason: '' },
-					{ id: 'b', status: 'held', ruleName: '', targetRef: '', reason: 'No routing rule matched' },
-					{ id: 'c', status: 'routed', ruleName: 'Teams', targetRef: 'ZAAK-2', reason: '' },
+					{
+						id: 'a',
+						status: 'routed',
+						ruleName: 'Teams',
+						targetRef: 'ZAAK-1',
+						reason: '',
+					},
+					{
+						id: 'b',
+						status: 'held',
+						ruleName: '',
+						targetRef: '',
+						reason: 'No routing rule matched',
+					},
+					{
+						id: 'c',
+						status: 'routed',
+						ruleName: 'Teams',
+						targetRef: 'ZAAK-2',
+						reason: '',
+					},
 				],
 			},
 		})
@@ -149,9 +218,18 @@ describe('IntakeRouteAgainModal', () => {
 
 		await ctx.routeSelected()
 
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/integriq/api/intake/messages/route', { ids: ['a', 'b', 'c'] })
-		expect(ctx.outcomes.a).toEqual({ routed: true, text: 'Routed by "Teams" to ZAAK-1' })
-		expect(ctx.outcomes.b).toEqual({ routed: false, text: 'Still held: No routing rule matched' })
+		expect(axios.post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/intake/messages/route',
+			{ ids: ['a', 'b', 'c'] },
+		)
+		expect(ctx.outcomes.a).toEqual({
+			routed: true,
+			text: 'Routed by "Teams" to ZAAK-1',
+		})
+		expect(ctx.outcomes.b).toEqual({
+			routed: false,
+			text: 'Still held: No routing rule matched',
+		})
 		expect(ctx.selected).toEqual(['b'])
 		expect(ctx.summary).toBe('%n messages routed, %n still waiting')
 		expect(ctx.$emit).toHaveBeenCalledWith('routed', expect.any(Array))

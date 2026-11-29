@@ -14,7 +14,6 @@
  *
  * @link https://OpenRegister.app
  *
- * @spec openspec/specs/notificatie-engine/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -29,8 +28,6 @@ namespace OCA\OpenRegister\Notifications\Service\Notification;
  * place in a filter, and the structured errors reported there.
  *
  * The key is the field an entry tests, or the combinator it names.
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 final class ScheduledFilterPosition {
 
@@ -56,8 +53,6 @@ final class ScheduledFilterPosition {
 	 * @param int $index The clause index.
 	 *
 	 * @return self
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function clause(int $index): self {
 		return new self(ruleKey: $this->ruleKey, path: sprintf('%s[%d]', $this->path, $index), depth: $this->depth, key: $this->key);
@@ -69,8 +64,6 @@ final class ScheduledFilterPosition {
 	 * @param string $combinator Either `all` or `any`.
 	 *
 	 * @return self
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function nested(string $combinator): self {
 		return new self(
@@ -87,8 +80,6 @@ final class ScheduledFilterPosition {
 	 * @param string $field The field the clause tests.
 	 *
 	 * @return self
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function testing(string $field): self {
 		return new self(ruleKey: $this->ruleKey, path: $this->path, depth: $this->depth, key: $field);
@@ -100,8 +91,6 @@ final class ScheduledFilterPosition {
 	 * @param string $suffix Appended as is, e.g. `.operator`.
 	 *
 	 * @return string
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function field(string $suffix = ''): string {
 		return sprintf('trigger.filter.%s', $this->path).$suffix;
@@ -113,8 +102,6 @@ final class ScheduledFilterPosition {
 	 * @param string $diagnosis Appended as is, starting with its own separator.
 	 *
 	 * @return string
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function message(string $diagnosis): string {
 		return sprintf('Notification "%s" trigger.filter.%s', $this->ruleKey, $this->path).$diagnosis;
@@ -127,8 +114,6 @@ final class ScheduledFilterPosition {
 	 * @param array{field: string, value: mixed, message: string} $issue The offending key, value and diagnosis.
 	 *
 	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function error(string $code, array $issue): array {
 		return [

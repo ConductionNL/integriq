@@ -21,19 +21,30 @@ import { rowId } from './rowId.js'
 export async function refreshPayment(payment) {
 	const id = rowId(payment)
 	if (!id) {
-		showError(t('integriq', 'This payment has no id, so its status cannot be refreshed.'))
+		showError(
+			t(
+				'integriq',
+				'This payment has no id, so its status cannot be refreshed.',
+			),
+		)
 		return null
 	}
 
 	try {
 		const { data } = await axios.post(
-			generateUrl(`/apps/integriq/api/payments/${encodeURIComponent(id)}/refresh`),
+			generateUrl(
+				`/apps/integriq/api/payments/${encodeURIComponent(id)}/refresh`,
+			),
 		)
 		showSuccess(refreshedText(data))
 		return data
 	} catch (error) {
 		const reason = error?.response?.data?.message || error?.message || ''
-		showError(t('integriq', 'The payment status was not refreshed: {reason}', { reason }))
+		showError(
+			t('integriq', 'The payment status was not refreshed: {reason}', {
+				reason,
+			}),
+		)
 		return null
 	}
 }
@@ -49,5 +60,7 @@ function refreshedText(data) {
 	if (!status) {
 		return t('integriq', 'The payment status was refreshed.')
 	}
-	return t('integriq', 'The provider reports this payment as {status}.', { status })
+	return t('integriq', 'The provider reports this payment as {status}.', {
+		status,
+	})
 }

@@ -68,12 +68,16 @@ vi.mock('@nextcloud/vue', async () => {
 	}
 })
 
-const PRODUCT_URL = '/index.php/apps/openregister/api/objects/integriq/api_product/p1'
+const PRODUCT_URL =
+	'/index.php/apps/openregister/api/objects/integriq/api_product/p1'
 const ENDPOINTS_URL = '/index.php/apps/openregister/api/objects/integriq/endpoint'
 const ANALYTICS_URL = '/index.php/apps/integriq/api/products/p1/analytics'
-const SUBS_URL = '/index.php/apps/openregister/api/objects/integriq/api_product_subscription'
-const FINDINGS_URL = '/index.php/apps/openregister/api/objects/integriq/api_design_finding'
-const NOTICES_URL = '/index.php/apps/openregister/api/objects/integriq/product_change_notice'
+const SUBS_URL =
+	'/index.php/apps/openregister/api/objects/integriq/api_product_subscription'
+const FINDINGS_URL =
+	'/index.php/apps/openregister/api/objects/integriq/api_design_finding'
+const NOTICES_URL =
+	'/index.php/apps/openregister/api/objects/integriq/product_change_notice'
 
 const PRODUCT = {
 	name: 'Zaken API',
@@ -160,7 +164,8 @@ function listItems(wrapper, index) {
 }
 
 beforeEach(() => {
-	for (const fn of [...Object.values(http), ...Object.values(toast)]) fn.mockReset()
+	for (const fn of [...Object.values(http), ...Object.values(toast)])
+		fn.mockReset()
 	serve({
 		[PRODUCT_URL]: () => structuredClone(PRODUCT),
 		[ENDPOINTS_URL]: { results: ENDPOINTS },
@@ -206,7 +211,9 @@ describe('ApiProductDetail loading', () => {
 			[SUBS_URL]: [],
 		})
 		const { wrapper } = await mountPage()
-		expect(wrapper.find('.apiProductDetail__sunsetNotice').text()).toBe('Deprecated — sunset —')
+		expect(wrapper.find('.apiProductDetail__sunsetNotice').text()).toBe(
+			'Deprecated — sunset —',
+		)
 	})
 
 	it('shows no notice for an active product', async () => {
@@ -229,13 +236,20 @@ describe('ApiProductDetail loading', () => {
 		})
 		const { wrapper } = await mountPage()
 		expect(wrapper.find('.apiProductDetail__body').exists()).toBe(false)
-		expect(wrapper.find('.NcEmptyContent').text()).toContain('API product not found')
+		expect(wrapper.find('.NcEmptyContent').text()).toContain(
+			'API product not found',
+		)
 	})
 
 	it('shows the spinner while the product loads', () => {
 		http.get.mockImplementation(() => new Promise(() => {}))
 		const wrapper = mount(ApiProductDetail, {
-			global: { mocks: { $route: { params: { id: 'p1' } }, $router: { push: vi.fn() } } },
+			global: {
+				mocks: {
+					$route: { params: { id: 'p1' } },
+					$router: { push: vi.fn() },
+				},
+			},
 		})
 		return wrapper.vm.$nextTick().then(() => {
 			expect(wrapper.find('.apiProductDetail__loading').exists()).toBe(true)
@@ -258,10 +272,12 @@ describe('ApiProductDetail endpoints', () => {
 
 	it('offers only unattached endpoints, by name, path or id', async () => {
 		const { wrapper } = await mountPage()
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual([
-			{ id: 'e2', label: '/documents' },
-			{ id: 'e3', label: 'e3' },
-		])
+		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual(
+			[
+				{ id: 'e2', label: '/documents' },
+				{ id: 'e3', label: 'e3' },
+			],
+		)
 	})
 
 	it('accepts a plain array of endpoints', async () => {
@@ -272,9 +288,9 @@ describe('ApiProductDetail endpoints', () => {
 			[SUBS_URL]: [],
 		})
 		const { wrapper } = await mountPage()
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual([
-			{ id: '7', label: 'Seven' },
-		])
+		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual(
+			[{ id: '7', label: 'Seven' }],
+		)
 		expect(listItems(wrapper, 0)).toEqual(['No endpoints attached yet.'])
 	})
 
@@ -286,7 +302,9 @@ describe('ApiProductDetail endpoints', () => {
 			[SUBS_URL]: [],
 		})
 		let { wrapper } = await mountPage()
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual([])
+		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual(
+			[],
+		)
 		expect(wrapper.findAll('tbody tr')).toHaveLength(0)
 		serve({
 			[PRODUCT_URL]: { name: 'X' },
@@ -295,8 +313,12 @@ describe('ApiProductDetail endpoints', () => {
 			[SUBS_URL]: [],
 		})
 		;({ wrapper } = await mountPage())
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual([])
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('loading')).toBe(false)
+		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual(
+			[],
+		)
+		expect(wrapper.findComponent({ name: 'NcSelect' }).props('loading')).toBe(
+			false,
+		)
 	})
 
 	it('adds the selected endpoints once each, then reloads and clears the pick', async () => {
@@ -311,15 +333,22 @@ describe('ApiProductDetail endpoints', () => {
 		http.get.mockClear()
 		await add().trigger('click')
 		await flushPromises()
-		expect(http.patch).toHaveBeenCalledWith(PRODUCT_URL, { endpoints: ['e1', 'gone', 'e2'] })
+		expect(http.patch).toHaveBeenCalledWith(PRODUCT_URL, {
+			endpoints: ['e1', 'gone', 'e2'],
+		})
 		expect(http.get).toHaveBeenCalledWith(PRODUCT_URL)
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('modelValue')).toEqual([])
+		expect(
+			wrapper.findComponent({ name: 'NcSelect' }).props('modelValue'),
+		).toEqual([])
 		expect(toast.showSuccess).toHaveBeenCalledWith('Endpoint(s) added')
 	})
 
 	it('removes one endpoint by its id', async () => {
 		const { wrapper } = await mountPage()
-		await wrapper.findAll('ul.apiProductDetail__list')[0].find('button').trigger('click')
+		await wrapper
+			.findAll('ul.apiProductDetail__list')[0]
+			.find('button')
+			.trigger('click')
 		await flushPromises()
 		expect(http.patch).toHaveBeenCalledWith(PRODUCT_URL, { endpoints: ['gone'] })
 	})
@@ -328,7 +357,9 @@ describe('ApiProductDetail endpoints', () => {
 		http.patch.mockRejectedValue({ response: { data: { message: 'Locked' } } })
 		const { wrapper } = await mountPage()
 		await wrapper.vm.removeEndpoint('e1')
-		expect(toast.showError).toHaveBeenCalledWith('Failed to update API product: Locked')
+		expect(toast.showError).toHaveBeenCalledWith(
+			'Failed to update API product: Locked',
+		)
 		expect(wrapper.vm.saving).toBe(false)
 	})
 
@@ -348,9 +379,12 @@ describe('ApiProductDetail endpoints', () => {
 describe('ApiProductDetail tiers', () => {
 	it('lists each tier with dashes for what it lacks', async () => {
 		const { wrapper } = await mountPage()
-		const rows = wrapper
-			.findAll('tbody tr')
-			.map((tr) => tr.findAll('td').slice(0, 5).map((td) => td.text()))
+		const rows = wrapper.findAll('tbody tr').map((tr) =>
+			tr
+				.findAll('td')
+				.slice(0, 5)
+				.map((td) => td.text()),
+		)
 		expect(rows).toEqual([
 			['gold', '100', '60', 'Yes', 'admins'],
 			['free', '—', '—', 'No', '—'],
@@ -377,7 +411,9 @@ describe('ApiProductDetail tiers', () => {
 				},
 			},
 		})
-		expect(wrapper.find('.apiProductDetail__tierForm input').element.value).toBe('')
+		expect(wrapper.find('.apiProductDetail__tierForm input').element.value).toBe(
+			'',
+		)
 		expect(toast.showSuccess).toHaveBeenCalledWith('Tier added')
 	})
 
@@ -410,7 +446,9 @@ describe('ApiProductDetail tiers', () => {
 describe('ApiProductDetail analytics', () => {
 	it('formats the error rate and latency percentiles', async () => {
 		const { wrapper } = await mountPage()
-		const values = wrapper.findAll('[data-testid="analytics-summary"] dd').map((d) => d.text())
+		const values = wrapper
+			.findAll('[data-testid="analytics-summary"] dd')
+			.map((d) => d.text())
 		expect(values).toEqual(['42', '1.25%', '12 ms', '81 ms', '—'])
 	})
 
@@ -422,7 +460,9 @@ describe('ApiProductDetail analytics', () => {
 			[SUBS_URL]: [],
 		})
 		const { wrapper } = await mountPage()
-		const values = wrapper.findAll('[data-testid="analytics-summary"] dd').map((d) => d.text())
+		const values = wrapper
+			.findAll('[data-testid="analytics-summary"] dd')
+			.map((d) => d.text())
 		expect(values).toEqual(['0', '—', '—', '—', '—'])
 	})
 
@@ -434,7 +474,9 @@ describe('ApiProductDetail analytics', () => {
 			[SUBS_URL]: { results: SUBS },
 		})
 		const { wrapper } = await mountPage()
-		expect(wrapper.find('[data-testid="analytics-summary"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="analytics-summary"]').exists()).toBe(
+			false,
+		)
 		expect(wrapper.find('h2').text()).toBe('Zaken API')
 		expect(listItems(wrapper, 1)).toHaveLength(2)
 	})
@@ -444,7 +486,10 @@ describe('ApiProductDetail subscriptions', () => {
 	it('offers approve and reject on pending subscriptions only', async () => {
 		const { wrapper } = await mountPage()
 		const items = wrapper.findAll('ul.apiProductDetail__list')[1].findAll('li')
-		expect(items[0].findAll('button').map((b) => b.text())).toEqual(['Approve', 'Reject'])
+		expect(items[0].findAll('button').map((b) => b.text())).toEqual([
+			'Approve',
+			'Reject',
+		])
 		expect(items[1].findAll('button')).toHaveLength(0)
 		expect(items[1].text()).toBe('Gemeente B — free — active')
 	})
@@ -458,7 +503,9 @@ describe('ApiProductDetail subscriptions', () => {
 			'/index.php/apps/integriq/api/products/subscriptions/s1/approve',
 		)
 		expect(toast.showSuccess).toHaveBeenCalledWith('Subscription approved')
-		expect(http.get).toHaveBeenCalledWith(SUBS_URL, { params: { product: 'p1', _limit: 100 } })
+		expect(http.get).toHaveBeenCalledWith(SUBS_URL, {
+			params: { product: 'p1', _limit: 100 },
+		})
 		expect(wrapper.vm.busy).toBe(false)
 	})
 
@@ -475,7 +522,9 @@ describe('ApiProductDetail subscriptions', () => {
 	it('reports gate failures with the server error, and no reload', async () => {
 		const { wrapper } = await mountPage()
 		http.get.mockClear()
-		http.post.mockRejectedValue({ response: { data: { error: 'Not an approver' } } })
+		http.post.mockRejectedValue({
+			response: { data: { error: 'Not an approver' } },
+		})
 		await wrapper.vm.approveSubscription({ id: 's1' })
 		await wrapper.vm.rejectSubscription({ id: 's1' })
 		expect(toast.showError.mock.calls).toEqual([
@@ -492,7 +541,10 @@ describe('ApiProductDetail subscriptions', () => {
 		http.post.mockRejectedValue({})
 		await wrapper.vm.approveSubscription({ id: 's1' })
 		await wrapper.vm.rejectSubscription({ id: 's1' })
-		expect(toast.showError.mock.calls).toEqual([['Approve failed'], ['Reject failed']])
+		expect(toast.showError.mock.calls).toEqual([
+			['Approve failed'],
+			['Reject failed'],
+		])
 	})
 
 	it('shows the empty state for a plain empty list, a bad shape or a failure', async () => {

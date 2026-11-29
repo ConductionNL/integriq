@@ -13530,6 +13530,639 @@
         "rateDate": "2026-03-03",
         "rate": 0.9391,
         "source": "ecb"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "addresses",
+          "slug": "addresses-addresses-1-1"
+        },
+        "pdokId": "Voorbeeld Pdokid 1",
+        "source": "Voorbeeld Source 1",
+        "fetchedAt": "2026-03-01T09:00:00+00:00",
+        "displayName": "Voorbeeld Displayname 1",
+        "streetAddress": "Voorbeeld Streetaddress 1",
+        "houseNumber": "Voorbeeld Housenumber 1",
+        "houseNumberAddition": "Voorbeeld Housenumberaddition 1",
+        "postalCode": "Voorbeeld Postalcode 1",
+        "addressLocality": "Voorbeeld Addresslocality 1",
+        "addressRegion": "Voorbeeld Addressregion 1",
+        "addressCountry": "Voorbeeld Addresscountry 1",
+        "bagAddressId": "Voorbeeld Bagaddressid 1",
+        "bagBuildingId": [
+          "Voorbeeld Bagbuildingid 1"
+        ],
+        "location": {}
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "addresses",
+          "slug": "addresses-addresses-2-2"
+        },
+        "pdokId": "Voorbeeld Pdokid 2",
+        "source": "Voorbeeld Source 2",
+        "fetchedAt": "2026-03-02T09:00:00+00:00",
+        "displayName": "Voorbeeld Displayname 2",
+        "streetAddress": "Voorbeeld Streetaddress 2",
+        "houseNumber": "Voorbeeld Housenumber 2",
+        "houseNumberAddition": "Voorbeeld Housenumberaddition 2",
+        "postalCode": "Voorbeeld Postalcode 2",
+        "addressLocality": "Voorbeeld Addresslocality 2",
+        "addressRegion": "Voorbeeld Addressregion 2",
+        "addressCountry": "Voorbeeld Addresscountry 2",
+        "bagAddressId": "Voorbeeld Bagaddressid 2",
+        "bagBuildingId": [
+          "Voorbeeld Bagbuildingid 2"
+        ],
+        "location": {}
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "addresses",
+          "slug": "addresses-addresses-3-3"
+        },
+        "pdokId": "Voorbeeld Pdokid 3",
+        "source": "Voorbeeld Source 3",
+        "fetchedAt": "2026-03-03T09:00:00+00:00",
+        "displayName": "Voorbeeld Displayname 3",
+        "streetAddress": "Voorbeeld Streetaddress 3",
+        "houseNumber": "Voorbeeld Housenumber 3",
+        "houseNumberAddition": "Voorbeeld Housenumberaddition 3",
+        "postalCode": "Voorbeeld Postalcode 3",
+        "addressLocality": "Voorbeeld Addresslocality 3",
+        "addressRegion": "Voorbeeld Addressregion 3",
+        "addressCountry": "Voorbeeld Addresscountry 3",
+        "bagAddressId": "Voorbeeld Bagaddressid 3",
+        "bagBuildingId": [
+          "Voorbeeld Bagbuildingid 3"
+        ],
+        "location": {}
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "idpRegistration",
+          "slug": "idpregistration-idpregistration-1-1"
+        },
+        "organisation": "00000000-0000-4000-8000-000000000000",
+        "provider": "digid",
+        "kind": "saml-sp",
+        "enabled": false,
+        "label": "Voorbeeld Label 1",
+        "idpMetadataUrl": "https://example.invalid/resource/0",
+        "issuer": "https://example.invalid/resource/0",
+        "spEntityId": "Voorbeeld Spentityid 1",
+        "clientId": "Voorbeeld Clientid 1",
+        "clientAuth": "private_key_jwt",
+        "subjectMapping": {
+          "bsn": "Voorbeeld Bsn 1",
+          "pseudonym": "Voorbeeld Pseudonym 1",
+          "kvk": "Voorbeeld Kvk 1",
+          "rsin": "Voorbeeld Rsin 1",
+          "branch": "Voorbeeld Branch 1",
+          "eidasPersonIdentifier": "Voorbeeld Eidaspersonidentifier 1"
+        },
+        "assuranceMapping": {},
+        "pseudonymisation": "polymorphic",
+        "credentials": {
+          "signing": "Voorbeeld Signing 1",
+          "decryption": "Voorbeeld Decryption 1",
+          "clientSecret": "Voorbeeld Clientsecret 1",
+          "pseudonymKeys": "Voorbeeld Pseudonymkeys 1",
+          "salt": "Voorbeeld Salt 1"
+        },
+        "yiviAttributes": [],
+        "yiviTrust": "low",
+        "yiviBsnToConsumer": false
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "idpRegistration",
+          "slug": "idpregistration-idpregistration-2-2"
+        },
+        "organisation": "00000000-0000-4000-8000-000000000001",
+        "provider": "eherkenning",
+        "kind": "oidc-rp",
+        "enabled": false,
+        "label": "Voorbeeld Label 2",
+        "idpMetadataUrl": "https://example.invalid/resource/1",
+        "issuer": "https://example.invalid/resource/1",
+        "spEntityId": "Voorbeeld Spentityid 2",
+        "clientId": "Voorbeeld Clientid 2",
+        "clientAuth": "client_secret_basic",
+        "subjectMapping": {
+          "bsn": "Voorbeeld Bsn 2",
+          "pseudonym": "Voorbeeld Pseudonym 2",
+          "kvk": "Voorbeeld Kvk 2",
+          "rsin": "Voorbeeld Rsin 2",
+          "branch": "Voorbeeld Branch 2",
+          "eidasPersonIdentifier": "Voorbeeld Eidaspersonidentifier 2"
+        },
+        "assuranceMapping": {},
+        "pseudonymisation": "hmac",
+        "credentials": {
+          "signing": "Voorbeeld Signing 2",
+          "decryption": "Voorbeeld Decryption 2",
+          "clientSecret": "Voorbeeld Clientsecret 2",
+          "pseudonymKeys": "Voorbeeld Pseudonymkeys 2",
+          "salt": "Voorbeeld Salt 2"
+        },
+        "yiviAttributes": [],
+        "yiviTrust": "substantial",
+        "yiviBsnToConsumer": false
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "idpRegistration",
+          "slug": "idpregistration-idpregistration-3-3"
+        },
+        "organisation": "00000000-0000-4000-8000-000000000002",
+        "provider": "eidas",
+        "kind": "saml-sp",
+        "enabled": false,
+        "label": "Voorbeeld Label 3",
+        "idpMetadataUrl": "https://example.invalid/resource/2",
+        "issuer": "https://example.invalid/resource/2",
+        "spEntityId": "Voorbeeld Spentityid 3",
+        "clientId": "Voorbeeld Clientid 3",
+        "clientAuth": "private_key_jwt",
+        "subjectMapping": {
+          "bsn": "Voorbeeld Bsn 3",
+          "pseudonym": "Voorbeeld Pseudonym 3",
+          "kvk": "Voorbeeld Kvk 3",
+          "rsin": "Voorbeeld Rsin 3",
+          "branch": "Voorbeeld Branch 3",
+          "eidasPersonIdentifier": "Voorbeeld Eidaspersonidentifier 3"
+        },
+        "assuranceMapping": {},
+        "pseudonymisation": "polymorphic",
+        "credentials": {
+          "signing": "Voorbeeld Signing 3",
+          "decryption": "Voorbeeld Decryption 3",
+          "clientSecret": "Voorbeeld Clientsecret 3",
+          "pseudonymKeys": "Voorbeeld Pseudonymkeys 3",
+          "salt": "Voorbeeld Salt 3"
+        },
+        "yiviAttributes": [],
+        "yiviTrust": "low",
+        "yiviBsnToConsumer": false
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "integration_test_case",
+          "slug": "integration-test-case-voorbeeld-name-1-1"
+        },
+        "name": "Voorbeeld Name 1",
+        "subjectType": "mapping",
+        "subjectId": "Voorbeeld Subjectid 1",
+        "description": "Voorbeeld Description 1",
+        "input": {},
+        "expectedOutput": {},
+        "ignoredPaths": [
+          "Voorbeeld Ignoredpaths 1"
+        ]
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "integration_test_case",
+          "slug": "integration-test-case-voorbeeld-name-2-2"
+        },
+        "name": "Voorbeeld Name 2",
+        "subjectType": "synchronization",
+        "subjectId": "Voorbeeld Subjectid 2",
+        "description": "Voorbeeld Description 2",
+        "input": {},
+        "expectedOutput": {},
+        "ignoredPaths": [
+          "Voorbeeld Ignoredpaths 2"
+        ]
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "integration_test_case",
+          "slug": "integration-test-case-voorbeeld-name-3-3"
+        },
+        "name": "Voorbeeld Name 3",
+        "subjectType": "mapping",
+        "subjectId": "Voorbeeld Subjectid 3",
+        "description": "Voorbeeld Description 3",
+        "input": {},
+        "expectedOutput": {},
+        "ignoredPaths": [
+          "Voorbeeld Ignoredpaths 3"
+        ]
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "integration_test_run",
+          "slug": "integration-test-run-integration-test-run-1-1"
+        },
+        "subjectType": "mapping",
+        "subjectId": "Voorbeeld Subjectid 1",
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "failures": [
+          {}
+        ],
+        "runBy": "Voorbeeld Runby 1",
+        "startedAt": "2026-03-01T09:00:00+00:00",
+        "finishedAt": "2026-03-01T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "integration_test_run",
+          "slug": "integration-test-run-integration-test-run-2-2"
+        },
+        "subjectType": "synchronization",
+        "subjectId": "Voorbeeld Subjectid 2",
+        "total": 1,
+        "passed": 1,
+        "failed": 1,
+        "failures": [
+          {}
+        ],
+        "runBy": "Voorbeeld Runby 2",
+        "startedAt": "2026-03-02T09:00:00+00:00",
+        "finishedAt": "2026-03-02T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "integration_test_run",
+          "slug": "integration-test-run-integration-test-run-3-3"
+        },
+        "subjectType": "mapping",
+        "subjectId": "Voorbeeld Subjectid 3",
+        "total": 2,
+        "passed": 2,
+        "failed": 2,
+        "failures": [
+          {}
+        ],
+        "runBy": "Voorbeeld Runby 3",
+        "startedAt": "2026-03-03T09:00:00+00:00",
+        "finishedAt": "2026-03-03T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "payment_settlement",
+          "slug": "payment-settlement-payment-settlement-1-1"
+        },
+        "sourceSlug": "Voorbeeld Sourceslug 1",
+        "provider": "Voorbeeld Provider 1",
+        "settlementReference": "Voorbeeld Settlementreference 1",
+        "settledAt": "2026-03-01T09:00:00+00:00",
+        "currency": "Voorbeeld Currency 1",
+        "amountNet": "Voorbeeld Amountnet 1",
+        "amountGross": "Voorbeeld Amountgross 1",
+        "amountFees": "Voorbeeld Amountfees 1",
+        "amountRefunds": "Voorbeeld Amountrefunds 1",
+        "amountChargebacks": "Voorbeeld Amountchargebacks 1",
+        "transactions": [
+          {}
+        ],
+        "reportedAt": "2026-03-01T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "payment_settlement",
+          "slug": "payment-settlement-payment-settlement-2-2"
+        },
+        "sourceSlug": "Voorbeeld Sourceslug 2",
+        "provider": "Voorbeeld Provider 2",
+        "settlementReference": "Voorbeeld Settlementreference 2",
+        "settledAt": "2026-03-02T09:00:00+00:00",
+        "currency": "Voorbeeld Currency 2",
+        "amountNet": "Voorbeeld Amountnet 2",
+        "amountGross": "Voorbeeld Amountgross 2",
+        "amountFees": "Voorbeeld Amountfees 2",
+        "amountRefunds": "Voorbeeld Amountrefunds 2",
+        "amountChargebacks": "Voorbeeld Amountchargebacks 2",
+        "transactions": [
+          {}
+        ],
+        "reportedAt": "2026-03-02T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "payment_settlement",
+          "slug": "payment-settlement-payment-settlement-3-3"
+        },
+        "sourceSlug": "Voorbeeld Sourceslug 3",
+        "provider": "Voorbeeld Provider 3",
+        "settlementReference": "Voorbeeld Settlementreference 3",
+        "settledAt": "2026-03-03T09:00:00+00:00",
+        "currency": "Voorbeeld Currency 3",
+        "amountNet": "Voorbeeld Amountnet 3",
+        "amountGross": "Voorbeeld Amountgross 3",
+        "amountFees": "Voorbeeld Amountfees 3",
+        "amountRefunds": "Voorbeeld Amountrefunds 3",
+        "amountChargebacks": "Voorbeeld Amountchargebacks 3",
+        "transactions": [
+          {}
+        ],
+        "reportedAt": "2026-03-03T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "peppol_inbound_document",
+          "slug": "peppol-inbound-document-peppol-inbound-document-1-1"
+        },
+        "senderPeppolId": "Voorbeeld Senderpeppolid 1",
+        "accessPointReference": "Voorbeeld Accesspointreference 1",
+        "status": "stored",
+        "documentType": "Voorbeeld Documenttype 1",
+        "receivedAt": "2026-03-01T09:00:00+00:00",
+        "detail": "Voorbeeld Detail 1",
+        "fileId": 1,
+        "fileName": "Voorbeeld Filename 1"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "peppol_inbound_document",
+          "slug": "peppol-inbound-document-peppol-inbound-document-2-2"
+        },
+        "senderPeppolId": "Voorbeeld Senderpeppolid 2",
+        "accessPointReference": "Voorbeeld Accesspointreference 2",
+        "status": "fetch-failed",
+        "documentType": "Voorbeeld Documenttype 2",
+        "receivedAt": "2026-03-02T09:00:00+00:00",
+        "detail": "Voorbeeld Detail 2",
+        "fileId": 2,
+        "fileName": "Voorbeeld Filename 2"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "peppol_inbound_document",
+          "slug": "peppol-inbound-document-peppol-inbound-document-3-3"
+        },
+        "senderPeppolId": "Voorbeeld Senderpeppolid 3",
+        "accessPointReference": "Voorbeeld Accesspointreference 3",
+        "status": "stored",
+        "documentType": "Voorbeeld Documenttype 3",
+        "receivedAt": "2026-03-03T09:00:00+00:00",
+        "detail": "Voorbeeld Detail 3",
+        "fileId": 3,
+        "fileName": "Voorbeeld Filename 3"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "registrationRecord",
+          "slug": "registrationrecord-registrationrecord-1-1"
+        },
+        "target": "Voorbeeld Target 1",
+        "app": "Voorbeeld App 1",
+        "submissionReference": "Voorbeeld Submissionreference 1",
+        "state": "started",
+        "steps": [
+          {}
+        ],
+        "externalReference": "Voorbeeld Externalreference 1",
+        "externalUrl": "Voorbeeld Externalurl 1",
+        "lastError": {},
+        "startedAt": "2026-03-01T09:00:00+00:00",
+        "finishedAt": "2026-03-01T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "registrationRecord",
+          "slug": "registrationrecord-registrationrecord-2-2"
+        },
+        "target": "Voorbeeld Target 2",
+        "app": "Voorbeeld App 2",
+        "submissionReference": "Voorbeeld Submissionreference 2",
+        "state": "done",
+        "steps": [
+          {}
+        ],
+        "externalReference": "Voorbeeld Externalreference 2",
+        "externalUrl": "Voorbeeld Externalurl 2",
+        "lastError": {},
+        "startedAt": "2026-03-02T09:00:00+00:00",
+        "finishedAt": "2026-03-02T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "registrationRecord",
+          "slug": "registrationrecord-registrationrecord-3-3"
+        },
+        "target": "Voorbeeld Target 3",
+        "app": "Voorbeeld App 3",
+        "submissionReference": "Voorbeeld Submissionreference 3",
+        "state": "failed",
+        "steps": [
+          {}
+        ],
+        "externalReference": "Voorbeeld Externalreference 3",
+        "externalUrl": "Voorbeeld Externalurl 3",
+        "lastError": {},
+        "startedAt": "2026-03-03T09:00:00+00:00",
+        "finishedAt": "2026-03-03T09:00:00+00:00"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "registrationTarget",
+          "slug": "registrationtarget-voorbeeld-title-1-1"
+        },
+        "slug": "Voorbeeld Slug 1",
+        "title": "Voorbeeld Title 1",
+        "kind": "zgw",
+        "sources": {
+          "zaken": "Voorbeeld Zaken 1",
+          "documenten": "Voorbeeld Documenten 1",
+          "catalogi": "Voorbeeld Catalogi 1",
+          "objects": "Voorbeeld Objects 1",
+          "zkn": "Voorbeeld Zkn 1",
+          "endpoint": "Voorbeeld Endpoint 1"
+        },
+        "mapping": "Voorbeeld Mapping 1",
+        "zgw": {},
+        "objectsApi": {},
+        "stufZds": {},
+        "json": {},
+        "allowedApps": [
+          "portaliq"
+        ],
+        "enabled": false
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "registrationTarget",
+          "slug": "registrationtarget-voorbeeld-title-2-2"
+        },
+        "slug": "Voorbeeld Slug 2",
+        "title": "Voorbeeld Title 2",
+        "kind": "objects-api",
+        "sources": {
+          "zaken": "Voorbeeld Zaken 2",
+          "documenten": "Voorbeeld Documenten 2",
+          "catalogi": "Voorbeeld Catalogi 2",
+          "objects": "Voorbeeld Objects 2",
+          "zkn": "Voorbeeld Zkn 2",
+          "endpoint": "Voorbeeld Endpoint 2"
+        },
+        "mapping": "Voorbeeld Mapping 2",
+        "zgw": {},
+        "objectsApi": {},
+        "stufZds": {},
+        "json": {},
+        "allowedApps": [
+          "portaliq"
+        ],
+        "enabled": false
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "registrationTarget",
+          "slug": "registrationtarget-voorbeeld-title-3-3"
+        },
+        "slug": "Voorbeeld Slug 3",
+        "title": "Voorbeeld Title 3",
+        "kind": "stuf-zds",
+        "sources": {
+          "zaken": "Voorbeeld Zaken 3",
+          "documenten": "Voorbeeld Documenten 3",
+          "catalogi": "Voorbeeld Catalogi 3",
+          "objects": "Voorbeeld Objects 3",
+          "zkn": "Voorbeeld Zkn 3",
+          "endpoint": "Voorbeeld Endpoint 3"
+        },
+        "mapping": "Voorbeeld Mapping 3",
+        "zgw": {},
+        "objectsApi": {},
+        "stufZds": {},
+        "json": {},
+        "allowedApps": [
+          "portaliq"
+        ],
+        "enabled": false
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "serviceFetch",
+          "slug": "servicefetch-voorbeeld-title-1-1"
+        },
+        "slug": "aa",
+        "title": "Voorbeeld Title 1",
+        "source": "00000000-0000-4000-8000-000000000000",
+        "method": "GET",
+        "outputMapping": "00000000-0000-4000-8000-000000000000",
+        "description": "Voorbeeld Description 1",
+        "path": "Voorbeeld Path 1",
+        "query": {},
+        "bodyMapping": "00000000-0000-4000-8000-000000000000",
+        "inputs": [
+          {
+            "name": "Voorbeeld Name 1",
+            "type": "string",
+            "required": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "Voorbeeld Name 1",
+            "type": "Voorbeeld Type 1",
+            "label": "Voorbeeld Label 1",
+            "required": false
+          }
+        ],
+        "allowedApps": [],
+        "timeoutMs": 5000,
+        "cacheSeconds": 0,
+        "enabled": false
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "serviceFetch",
+          "slug": "servicefetch-voorbeeld-title-2-2"
+        },
+        "slug": "bb",
+        "title": "Voorbeeld Title 2",
+        "source": "00000000-0000-4000-8000-000000000001",
+        "method": "POST",
+        "outputMapping": "00000000-0000-4000-8000-000000000001",
+        "description": "Voorbeeld Description 2",
+        "path": "Voorbeeld Path 2",
+        "query": {},
+        "bodyMapping": "00000000-0000-4000-8000-000000000001",
+        "inputs": [
+          {
+            "name": "Voorbeeld Name 2",
+            "type": "number",
+            "required": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "Voorbeeld Name 2",
+            "type": "Voorbeeld Type 2",
+            "label": "Voorbeeld Label 2",
+            "required": false
+          }
+        ],
+        "allowedApps": [],
+        "timeoutMs": 5000,
+        "cacheSeconds": 0,
+        "enabled": false
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "serviceFetch",
+          "slug": "servicefetch-voorbeeld-title-3-3"
+        },
+        "slug": "cc",
+        "title": "Voorbeeld Title 3",
+        "source": "00000000-0000-4000-8000-000000000002",
+        "method": "GET",
+        "outputMapping": "00000000-0000-4000-8000-000000000002",
+        "description": "Voorbeeld Description 3",
+        "path": "Voorbeeld Path 3",
+        "query": {},
+        "bodyMapping": "00000000-0000-4000-8000-000000000002",
+        "inputs": [
+          {
+            "name": "Voorbeeld Name 3",
+            "type": "date",
+            "required": false
+          }
+        ],
+        "outputs": [
+          {
+            "name": "Voorbeeld Name 3",
+            "type": "Voorbeeld Type 3",
+            "label": "Voorbeeld Label 3",
+            "required": false
+          }
+        ],
+        "allowedApps": [],
+        "timeoutMs": 5000,
+        "cacheSeconds": 0,
+        "enabled": false
       }
     ]
   }

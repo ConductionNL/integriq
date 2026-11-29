@@ -52,7 +52,12 @@
 					:modelValue="String(draft.order)"
 					:label="t('integriq', 'Order')"
 					type="number"
-					:helperText="t('integriq', 'The first enabled rule that matches on a channel wins.')"
+					:helperText="
+						t(
+							'integriq',
+							'The first enabled rule that matches on a channel wins.',
+						)
+					"
 					:disabled="saving"
 					@update:modelValue="updateDraft('order', $event)" />
 			</div>
@@ -66,7 +71,9 @@
 				@update:modelValue="updateDraft('description', $event)" />
 
 			<div class="intake-rule-editor__grid">
-				<div class="intake-rule-editor__field" data-testid="intake-rule-channel">
+				<div
+					class="intake-rule-editor__field"
+					data-testid="intake-rule-channel">
 					<NcSelect
 						:modelValue="selectedChannel"
 						:options="channelOptions"
@@ -76,11 +83,15 @@
 						:clearable="false"
 						:disabled="saving"
 						@update:modelValue="onChannelPicked" />
-					<p v-if="fieldErrors.channelId" class="intake-rule-editor__error">
+					<p
+						v-if="fieldErrors.channelId"
+						class="intake-rule-editor__error">
 						{{ fieldErrors.channelId }}
 					</p>
 				</div>
-				<div class="intake-rule-editor__field" data-testid="intake-rule-case-type">
+				<div
+					class="intake-rule-editor__field"
+					data-testid="intake-rule-case-type">
 					<NcSelect
 						:modelValue="selectedCaseType"
 						:options="caseTypes"
@@ -89,8 +100,12 @@
 						:loading="caseTypesLoading"
 						:clearable="false"
 						:disabled="saving"
-						@update:modelValue="updateDraft('targetSchema', $event ? $event.id : '')" />
-					<p v-if="fieldErrors.targetSchema" class="intake-rule-editor__error">
+						@update:modelValue="
+							updateDraft('targetSchema', $event ? $event.id : '')
+						" />
+					<p
+						v-if="fieldErrors.targetSchema"
+						class="intake-rule-editor__error">
 						{{ fieldErrors.targetSchema }}
 					</p>
 				</div>
@@ -99,7 +114,12 @@
 			<section class="intake-rule-editor__section">
 				<h3>{{ t('integriq', 'Condition') }}</h3>
 				<p class="intake-rule-editor__hint">
-					{{ t('integriq', 'Without a condition the rule matches every message on its channel.') }}
+					{{
+						t(
+							'integriq',
+							'Without a condition the rule matches every message on its channel.',
+						)
+					}}
 				</p>
 				<div class="intake-rule-editor__condition">
 					<NcSelect
@@ -107,7 +127,9 @@
 						:options="sourceOptions"
 						:inputLabel="t('integriq', 'Field')"
 						:disabled="saving"
-						@update:modelValue="updateDraft('conditionField', $event || '')" />
+						@update:modelValue="
+							updateDraft('conditionField', $event || '')
+						" />
 					<NcSelect
 						:modelValue="selectedOperator"
 						:options="operatorOptions"
@@ -115,7 +137,12 @@
 						label="label"
 						:clearable="false"
 						:disabled="saving || !draft.conditionField"
-						@update:modelValue="updateDraft('conditionOperator', $event ? $event.id : 'equals')" />
+						@update:modelValue="
+							updateDraft(
+								'conditionOperator',
+								$event ? $event.id : 'equals',
+							)
+						" />
 					<NcTextField
 						v-if="draft.conditionOperator !== 'exists'"
 						:modelValue="draft.conditionValue"
@@ -134,7 +161,10 @@
 					v-for="(row, index) in draft.mappings"
 					:key="index"
 					class="intake-rule-editor__mapping"
-					:class="{ 'intake-rule-editor__mapping--refused': row.target !== '' && row.target === mappingErrorTarget }"
+					:class="{
+						'intake-rule-editor__mapping--refused':
+							row.target !== '' && row.target === mappingErrorTarget,
+					}"
 					data-testid="intake-rule-mapping-row">
 					<NcSelect
 						:modelValue="row.target || null"
@@ -142,13 +172,17 @@
 						:inputLabel="t('integriq', 'Case field')"
 						:taggable="true"
 						:disabled="saving"
-						@update:modelValue="updateMapping(index, 'target', $event || '')" />
+						@update:modelValue="
+							updateMapping(index, 'target', $event || '')
+						" />
 					<NcSelect
 						:modelValue="row.source || null"
 						:options="sourceOptions"
 						:inputLabel="t('integriq', 'From the message')"
 						:disabled="saving"
-						@update:modelValue="updateMapping(index, 'source', $event || '')" />
+						@update:modelValue="
+							updateMapping(index, 'source', $event || '')
+						" />
 					<NcButton
 						variant="tertiary"
 						:aria-label="t('integriq', 'Remove mapping')"
@@ -165,15 +199,21 @@
 					</template>
 					{{ t('integriq', 'Add mapping') }}
 				</NcButton>
-				<div v-if="selectedChannelSupportsLocation" class="intake-rule-editor__field">
+				<div
+					v-if="selectedChannelSupportsLocation"
+					class="intake-rule-editor__field">
 					<NcSelect
 						:modelValue="draft.locationField || null"
 						:options="targetFieldOptions"
 						:inputLabel="t('integriq', 'Location field')"
 						:taggable="true"
 						:disabled="saving"
-						@update:modelValue="updateDraft('locationField', $event || '')" />
-					<p v-if="fieldErrors.locationField" class="intake-rule-editor__error">
+						@update:modelValue="
+							updateDraft('locationField', $event || '')
+						" />
+					<p
+						v-if="fieldErrors.locationField"
+						class="intake-rule-editor__error">
 						{{ fieldErrors.locationField }}
 					</p>
 				</div>
@@ -187,10 +227,17 @@
 				{{ t('integriq', 'Enabled') }}
 			</NcCheckboxRadioSwitch>
 
-			<section class="intake-rule-editor__section" data-testid="intake-rule-test">
+			<section
+				class="intake-rule-editor__section"
+				data-testid="intake-rule-test">
 				<h3>{{ t('integriq', 'Test this rule') }}</h3>
 				<p class="intake-rule-editor__hint">
-					{{ t('integriq', 'Tests the rule as it is drafted against a sample message. Nothing is saved and no case is opened.') }}
+					{{
+						t(
+							'integriq',
+							'Tests the rule as it is drafted against a sample message. Nothing is saved and no case is opened.',
+						)
+					}}
 				</p>
 				<NcSelect
 					:modelValue="pickedHeld"
@@ -209,7 +256,10 @@
 					resize="vertical"
 					:disabled="testing"
 					@update:modelValue="sampleText = $event" />
-				<NcButton variant="secondary" :disabled="testing || !canTest" @click="runTest">
+				<NcButton
+					variant="secondary"
+					:disabled="testing || !canTest"
+					@click="runTest">
 					<template #icon>
 						<NcLoadingIcon v-if="testing" :size="20" />
 						<PlayOutlineIcon v-else :size="20" />
@@ -219,15 +269,35 @@
 				<NcNoteCard v-if="testError" type="error">
 					<p>{{ testError }}</p>
 				</NcNoteCard>
-				<div v-if="testResult" class="intake-rule-editor__result" data-testid="intake-rule-test-result">
+				<div
+					v-if="testResult"
+					class="intake-rule-editor__result"
+					data-testid="intake-rule-test-result">
 					<NcNoteCard :type="testResult.matches ? 'success' : 'warning'">
-						<p>{{ testResult.matches ? t('integriq', 'The rule matches this message.') : t('integriq', 'The rule does not match this message.') }}</p>
+						<p>
+							{{
+								testResult.matches
+									? t('integriq', 'The rule matches this message.')
+									: t(
+											'integriq',
+											'The rule does not match this message.',
+										)
+							}}
+						</p>
 						<p>{{ winningRuleText }}</p>
 					</NcNoteCard>
-					<table v-if="payloadRows.length > 0" class="intake-rule-editor__payload">
-						<caption>{{ t('integriq', 'What the case would receive') }}</caption>
+					<table
+						v-if="payloadRows.length > 0"
+						class="intake-rule-editor__payload">
+						<caption>
+							{{
+								t('integriq', 'What the case would receive')
+							}}
+						</caption>
 						<tbody>
-							<tr v-for="payloadRow in payloadRows" :key="payloadRow.field">
+							<tr
+								v-for="payloadRow in payloadRows"
+								:key="payloadRow.field">
 								<th scope="row">
 									{{ payloadRow.field }}
 								</th>
@@ -360,7 +430,9 @@ export default {
 		 * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-an-administrator-writes-a-routing-rule-on-the-intake-routing-page-req-ire-001
 		 */
 		dialogTitle() {
-			return this.isCreate ? t('integriq', 'New routing rule') : t('integriq', 'Edit routing rule')
+			return this.isCreate
+				? t('integriq', 'New routing rule')
+				: t('integriq', 'Edit routing rule')
 		},
 
 		/**
@@ -372,7 +444,9 @@ export default {
 		channelOptions() {
 			return this.channels.map((channel) => ({
 				id: String(channel.channelId),
-				label: channel.label ? channel.label + ' (' + channel.channelId + ')' : String(channel.channelId),
+				label: channel.label
+					? channel.label + ' (' + channel.channelId + ')'
+					: String(channel.channelId),
 			}))
 		},
 
@@ -383,7 +457,11 @@ export default {
 		 * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-an-administrator-writes-a-routing-rule-on-the-intake-routing-page-req-ire-001
 		 */
 		selectedChannel() {
-			return this.channelOptions.find((option) => option.id === this.draft.channelId) || null
+			return (
+				this.channelOptions.find(
+					(option) => option.id === this.draft.channelId,
+				) || null
+			)
 		},
 
 		/**
@@ -392,7 +470,11 @@ export default {
 		 * @return {object|null}
 		 */
 		channel() {
-			return this.channels.find((channel) => String(channel.channelId) === this.draft.channelId) || null
+			return (
+				this.channels.find(
+					(channel) => String(channel.channelId) === this.draft.channelId,
+				) || null
+			)
 		},
 
 		/**
@@ -401,7 +483,10 @@ export default {
 		 * @return {boolean}
 		 */
 		selectedChannelSupportsLocation() {
-			return this.channel?.supportsLocation === true || this.draft.locationField !== ''
+			return (
+				this.channel?.supportsLocation === true
+				|| this.draft.locationField !== ''
+			)
 		},
 
 		/**
@@ -410,7 +495,11 @@ export default {
 		 * @return {object|null}
 		 */
 		selectedCaseType() {
-			return this.caseTypes.find((option) => option.id === this.draft.targetSchema) || null
+			return (
+				this.caseTypes.find(
+					(option) => option.id === this.draft.targetSchema,
+				) || null
+			)
 		},
 
 		/**
@@ -452,7 +541,11 @@ export default {
 		 * @return {object|null}
 		 */
 		selectedOperator() {
-			return this.operatorOptions.find((option) => option.id === this.draft.conditionOperator) || null
+			return (
+				this.operatorOptions.find(
+					(option) => option.id === this.draft.conditionOperator,
+				) || null
+			)
 		},
 
 		/**
@@ -462,10 +555,16 @@ export default {
 		 */
 		heldOptions() {
 			return this.heldMessages
-				.filter((message) => this.draft.channelId === '' || message.channelId === this.draft.channelId)
+				.filter(
+					(message) =>
+						this.draft.channelId === ''
+						|| message.channelId === this.draft.channelId,
+				)
 				.map((message) => ({
 					id: ruleId(message),
-					label: String(message.text || '').slice(0, 80) || String(message.externalId || ruleId(message)),
+					label:
+						String(message.text || '').slice(0, 80)
+						|| String(message.externalId || ruleId(message)),
 					message,
 				}))
 		},
@@ -474,12 +573,15 @@ export default {
 		 * Whether the draft has what a save needs.
 		 *
 		 * @return {boolean}
+		 * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-an-administrator-writes-a-routing-rule-on-the-intake-routing-page-req-ire-001
 		 */
 		canSave() {
-			return !this.saving
+			return (
+				!this.saving
 				&& NAME_PATTERN.test(this.draft.name)
 				&& this.draft.channelId !== ''
 				&& this.draft.targetSchema !== ''
+			)
 		},
 
 		/**
@@ -503,7 +605,10 @@ export default {
 			}
 			return Object.entries(payload).map(([field, value]) => ({
 				field,
-				value: typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value ?? ''),
+				value:
+					typeof value === 'object' && value !== null
+						? JSON.stringify(value)
+						: String(value ?? ''),
 			}))
 		},
 
@@ -515,12 +620,19 @@ export default {
 		winningRuleText() {
 			const winner = this.testResult?.winningRule
 			if (!winner) {
-				return t('integriq', 'No saved rule matches this message today, so it would be held.')
+				return t(
+					'integriq',
+					'No saved rule matches this message today, so it would be held.',
+				)
 			}
-			return t('integriq', 'Today the saved rule "{name}" (order {order}) wins for this message.', {
-				name: winner.name,
-				order: winner.order,
-			})
+			return t(
+				'integriq',
+				'Today the saved rule "{name}" (order {order}) wins for this message.',
+				{
+					name: winner.name,
+					order: winner.order,
+				},
+			)
 		},
 	},
 
@@ -555,16 +667,23 @@ export default {
 			this.loadError = ''
 			this.channelsLoading = true
 			this.caseTypesLoading = true
-			const [channels, lists] = await Promise.allSettled([fetchChannels(), fetchRegistersAndSchemas()])
+			const [channels, lists] = await Promise.allSettled([
+				fetchChannels(),
+				fetchRegistersAndSchemas(),
+			])
 			this.channelsLoading = false
 			this.caseTypesLoading = false
 
 			this.channels = channels.status === 'fulfilled' ? channels.value : []
-			this.caseTypes = lists.status === 'fulfilled'
-				? caseTypeOptions(lists.value.registers, lists.value.schemas)
-				: []
+			this.caseTypes =
+				lists.status === 'fulfilled'
+					? caseTypeOptions(lists.value.registers, lists.value.schemas)
+					: []
 			if (channels.status === 'rejected' || lists.status === 'rejected') {
-				this.loadError = t('integriq', 'The channels or case types could not be loaded. Reopen the dialog to try again.')
+				this.loadError = t(
+					'integriq',
+					'The channels or case types could not be loaded. Reopen the dialog to try again.',
+				)
 			}
 		},
 
@@ -619,7 +738,10 @@ export default {
 		 * @return {void}
 		 */
 		addMapping() {
-			this.draft = { ...this.draft, mappings: [...this.draft.mappings, { target: '', source: '' }] }
+			this.draft = {
+				...this.draft,
+				mappings: [...this.draft.mappings, { target: '', source: '' }],
+			}
 		},
 
 		/**
@@ -629,7 +751,10 @@ export default {
 		 * @return {void}
 		 */
 		removeMapping(index) {
-			this.draft = { ...this.draft, mappings: this.draft.mappings.filter((row, i) => i !== index) }
+			this.draft = {
+				...this.draft,
+				mappings: this.draft.mappings.filter((row, i) => i !== index),
+			}
 			this.clearMappingError()
 		},
 
@@ -642,7 +767,9 @@ export default {
 		 * @return {void}
 		 */
 		updateMapping(index, side, value) {
-			const mappings = this.draft.mappings.map((row, i) => (i === index ? { ...row, [side]: value } : row))
+			const mappings = this.draft.mappings.map((row, i) =>
+				i === index ? { ...row, [side]: value } : row,
+			)
 			this.draft = { ...this.draft, mappings }
 			this.clearMappingError()
 		},
@@ -676,7 +803,9 @@ export default {
 			try {
 				await saveRule(ruleId(this.item), buildRulePayload(this.draft))
 			} catch (error) {
-				this.showRefusal(refusalOf(error, t('integriq', 'The rule could not be saved.')))
+				this.showRefusal(
+					refusalOf(error, t('integriq', 'The rule could not be saved.')),
+				)
 				return false
 			} finally {
 				this.saving = false
@@ -718,10 +847,16 @@ export default {
 			try {
 				this.testResult = await testRule(
 					buildRulePayload(this.draft),
-					sampleMessage(this.sampleText, this.pickedHeld ? this.pickedHeld.message : null),
+					sampleMessage(
+						this.sampleText,
+						this.pickedHeld ? this.pickedHeld.message : null,
+					),
 				)
 			} catch (error) {
-				this.testError = refusalOf(error, t('integriq', 'The test could not run.'))
+				this.testError = refusalOf(
+					error,
+					t('integriq', 'The test could not run.'),
+				)
 			} finally {
 				this.testing = false
 			}

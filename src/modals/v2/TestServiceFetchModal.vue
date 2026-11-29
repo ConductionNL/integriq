@@ -13,13 +13,23 @@
   pressed.
 -->
 <template>
-	<NcModal v-if="open" labelId="testServiceFetchModal" size="large" @close="onClose">
+	<NcModal
+		v-if="open"
+		labelId="testServiceFetchModal"
+		size="large"
+		@close="onClose">
 		<div class="cn-test-service-fetch" data-testid="test-service-fetch-modal">
 			<h2 id="testServiceFetchModal">
 				{{ t('integriq', 'Test service fetch') }}
 			</h2>
 			<NcNoteCard v-if="fetchName" type="info">
-				<p>{{ t('integriq', 'Testing service fetch: {name}', { name: fetchName }) }}</p>
+				<p>
+					{{
+						t('integriq', 'Testing service fetch: {name}', {
+							name: fetchName,
+						})
+					}}
+				</p>
 			</NcNoteCard>
 
 			<section class="cn-test-service-fetch__inputs">
@@ -31,7 +41,13 @@
 					v-for="input in inputs"
 					:key="input.name"
 					:modelValue="values[input.name] || ''"
-					:label="input.required ? t('integriq', '{name} (required)', { name: input.name }) : input.name"
+					:label="
+						input.required
+							? t('integriq', '{name} (required)', {
+									name: input.name,
+								})
+							: input.name
+					"
 					:data-testid="`test-service-fetch-input-${input.name}`"
 					@update:modelValue="setValue(input.name, $event)" />
 				<div class="cn-test-service-fetch__actions">
@@ -51,7 +67,11 @@
 				</div>
 			</section>
 
-			<p v-if="error" class="cn-test-service-fetch__error" role="alert" data-testid="test-service-fetch-error">
+			<p
+				v-if="error"
+				class="cn-test-service-fetch__error"
+				role="alert"
+				data-testid="test-service-fetch-error">
 				{{ error }}
 			</p>
 			<NcNoteCard v-if="result && result.refusal" type="warning">
@@ -63,14 +83,19 @@
 			<div v-if="result" class="cn-test-service-fetch__panes">
 				<section class="cn-test-service-fetch__pane">
 					<h3>{{ t('integriq', 'Answer from the source') }}</h3>
-					<pre v-if="result.raw" data-testid="test-service-fetch-raw">{{ pretty(result.raw) }}</pre>
+					<pre v-if="result.raw" data-testid="test-service-fetch-raw">{{
+						pretty(result.raw)
+					}}</pre>
 					<p v-else class="cn-test-service-fetch__muted">
 						{{ t('integriq', 'The source was not called.') }}
 					</p>
 				</section>
 				<section class="cn-test-service-fetch__pane">
 					<h3>{{ t('integriq', 'Mapped outputs') }}</h3>
-					<pre v-if="result.outputs" data-testid="test-service-fetch-outputs">{{ pretty(result.outputs) }}</pre>
+					<pre
+						v-if="result.outputs"
+						data-testid="test-service-fetch-outputs"
+						>{{ pretty(result.outputs) }}</pre>
 					<p v-else class="cn-test-service-fetch__muted">
 						{{ t('integriq', 'No outputs.') }}
 					</p>
@@ -84,7 +109,13 @@
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcLoadingIcon, NcModal, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcLoadingIcon,
+	NcModal,
+	NcNoteCard,
+	NcTextField,
+} from '@nextcloud/vue'
 
 export default {
 	name: 'TestServiceFetchModal',
@@ -144,10 +175,18 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-forms-service-fetch-for-apps/specs/service-fetch/spec.md#requirement-an-administrator-defines-a-service-fetch-with-inputs-and-mapped-outputs-req-sf-001
 		 */
 		inputs() {
-			const declared = Array.isArray(this.fetch?.inputs) ? this.fetch.inputs : []
+			const declared = Array.isArray(this.fetch?.inputs)
+				? this.fetch.inputs
+				: []
 			return declared
-				.filter((input) => input && typeof input.name === 'string' && input.name !== '')
-				.map((input) => ({ name: input.name, required: input.required === true }))
+				.filter(
+					(input) =>
+						input && typeof input.name === 'string' && input.name !== '',
+				)
+				.map((input) => ({
+					name: input.name,
+					required: input.required === true,
+				}))
 		},
 
 		/**
@@ -236,7 +275,9 @@ export default {
 			this.result = null
 			try {
 				const { data } = await axios.post(
-					generateUrl(`/apps/integriq/api/service-fetches/${encodeURIComponent(this.slug)}/test`),
+					generateUrl(
+						`/apps/integriq/api/service-fetches/${encodeURIComponent(this.slug)}/test`,
+					),
 					{ inputs },
 				)
 				this.result = {
@@ -246,7 +287,9 @@ export default {
 					detail: data?.detail ?? null,
 				}
 			} catch (e) {
-				this.error = e?.response?.data?.error || t('integriq', 'The service fetch could not be tested.')
+				this.error =
+					e?.response?.data?.error
+					|| t('integriq', 'The service fetch could not be tested.')
 			} finally {
 				this.running = false
 			}

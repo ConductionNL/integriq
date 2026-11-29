@@ -57,9 +57,13 @@ vi.mock('@nextcloud/vue', async () => {
 globalThis.t = (_app, text, vars = {}) =>
 	text.replace(/\{(\w+)\}/g, (_match, key) => String(vars[key] ?? ''))
 
-const RegistryLookupDialog = (await import('@/dialogs/RegistryLookupDialog.vue')).default
-const ImportPreviewDialog = (await import('@/dialogs/ImportPreviewDialog.vue')).default
-const ExportConfigurationDialog = (await import('@/dialogs/ExportConfigurationDialog.vue')).default
+const RegistryLookupDialog = (await import('@/dialogs/RegistryLookupDialog.vue'))
+	.default
+const ImportPreviewDialog = (await import('@/dialogs/ImportPreviewDialog.vue'))
+	.default
+const ExportConfigurationDialog = (
+	await import('@/dialogs/ExportConfigurationDialog.vue')
+).default
 const { setRouter } = await import('@/handlers/routerRef.js')
 
 const API = '/apps/integriq/api/property-sources'
@@ -100,7 +104,10 @@ function errorNotes(wrapper) {
  * @return {object} The wrapper.
  */
 function mountGlobalT(component, open) {
-	return mount(component, { props: { open }, global: { mocks: { t: globalThis.t } } })
+	return mount(component, {
+		props: { open },
+		global: { mocks: { t: globalThis.t } },
+	})
 }
 
 beforeEach(() => {
@@ -175,8 +182,12 @@ describe('registry lookup when the registry does not cooperate', () => {
 		await wrapper.vm.runSuggest()
 		await flushPromises()
 
-		expect(wrapper.text()).toContain('The registry found nothing for this search.')
-		expect(wrapper.find('[data-testid="registry-lookup-suggestions"]').exists()).toBe(false)
+		expect(wrapper.text()).toContain(
+			'The registry found nothing for this search.',
+		)
+		expect(
+			wrapper.find('[data-testid="registry-lookup-suggestions"]').exists(),
+		).toBe(false)
 	})
 
 	it('shows the server error of a failed search, else a generic one', async () => {
@@ -235,13 +246,19 @@ describe('registry lookup when the registry does not cooperate', () => {
 		await flushPromises()
 		expect(wrapper.vm.stateNoteType).toBe('warning')
 		expect(
-			wrapper.findComponent('[data-testid="registry-lookup-state"]').props('type'),
+			wrapper
+				.findComponent('[data-testid="registry-lookup-state"]')
+				.props('type'),
 		).toBe('warning')
 
 		get.mockResolvedValueOnce({
 			data: {
 				value: 'x',
-				provenance: { unreachable: false, live: false, cacheAgeSeconds: 7200 },
+				provenance: {
+					unreachable: false,
+					live: false,
+					cacheAgeSeconds: 7200,
+				},
 			},
 		})
 		await wrapper.vm.resolve('adr-1', false)
@@ -255,7 +272,9 @@ describe('registry lookup when the registry does not cooperate', () => {
 		await wrapper.find('[data-testid="registry-lookup-resync"]').trigger('click')
 		await flushPromises()
 
-		const report = wrapper.findComponent('[data-testid="registry-lookup-resync-report"]')
+		const report = wrapper.findComponent(
+			'[data-testid="registry-lookup-resync-report"]',
+		)
 		expect(report.props('type')).toBe('success')
 		expect(report.text()).toBe('Resynced. 4 entries changed.')
 
@@ -300,10 +319,9 @@ describe('registry lookup when the registry does not cooperate', () => {
 		wrapper.vm.resyncReport = { succeeded: true }
 		wrapper.vm.error = 'old'
 
-		wrapper.findComponent({ name: 'NcSelect' }).vm.$emit(
-			'update:modelValue',
-			wrapper.vm.providerOptions[1],
-		)
+		wrapper
+			.findComponent({ name: 'NcSelect' })
+			.vm.$emit('update:modelValue', wrapper.vm.providerOptions[1])
 		await flushPromises()
 
 		expect(wrapper.vm.query).toBe('')
@@ -337,7 +355,8 @@ describe('configuration import when the file or the server does not cooperate', 
 	 * @return {Promise<void>}
 	 */
 	async function choose(wrapper, content) {
-		const files = content === null ? [] : [{ text: () => Promise.resolve(content) }]
+		const files =
+			content === null ? [] : [{ text: () => Promise.resolve(content) }]
 		await wrapper.vm.onFileChosen({ target: { files } })
 		await flushPromises()
 	}
@@ -380,13 +399,17 @@ describe('configuration import when the file or the server does not cooperate', 
 				unresolvedReferences: [
 					{ type: 'endpoint', slug: 'e1', field: 'source', value: 'gone' },
 				],
-				credentialsNeedingReentry: [{ slug: 'kvk', fields: ['apikey', 'secret'] }],
+				credentialsNeedingReentry: [
+					{ slug: 'kvk', fields: ['apikey', 'secret'] },
+				],
 			},
 		})
 		await choose(wrapper, '{"a":1}')
 
 		expect(wrapper.vm.step).toBe('preview')
-		expect(wrapper.find('[data-testid="preview-creates"]').text()).toContain('kvk')
+		expect(wrapper.find('[data-testid="preview-creates"]').text()).toContain(
+			'kvk',
+		)
 		expect(wrapper.find('[data-testid="preview-collisions"]').text()).toContain(
 			'm1 —',
 		)
@@ -402,7 +425,11 @@ describe('configuration import when the file or the server does not cooperate', 
 	it('does not import while dangling references are unacknowledged', async () => {
 		const wrapper = mountGlobalT(ImportPreviewDialog, true)
 		post.mockResolvedValueOnce({
-			data: { unresolvedReferences: [{ type: 'e', slug: 's', field: 'f', value: 'v' }] },
+			data: {
+				unresolvedReferences: [
+					{ type: 'e', slug: 's', field: 'f', value: 'v' },
+				],
+			},
 		})
 		await choose(wrapper, '{"a":1}')
 		post.mockReset()
@@ -414,10 +441,13 @@ describe('configuration import when the file or the server does not cooperate', 
 		post.mockResolvedValueOnce({ data: {} })
 		await wrapper.vm.confirmImport()
 		await flushPromises()
-		expect(post).toHaveBeenCalledWith('/apps/integriq/api/configurations/import', {
-			document: { a: 1 },
-			confirmed: true,
-		})
+		expect(post).toHaveBeenCalledWith(
+			'/apps/integriq/api/configurations/import',
+			{
+				document: { a: 1 },
+				confirmed: true,
+			},
+		)
 		expect(wrapper.vm.step).toBe('done')
 	})
 
@@ -447,7 +477,9 @@ describe('configuration import when the file or the server does not cooperate', 
 		post.mockResolvedValueOnce({ data: {} })
 		await choose(wrapper, '{"a":1}')
 		post.mockResolvedValueOnce({
-			data: { credentialsNeedingReentry: [{ slug: 'kvk', fields: ['apikey'] }] },
+			data: {
+				credentialsNeedingReentry: [{ slug: 'kvk', fields: ['apikey'] }],
+			},
 		})
 		await wrapper.vm.confirmImport()
 		await flushPromises()
@@ -527,7 +559,9 @@ describe('configuration export before a group is chosen', () => {
 		get.mockImplementationOnce(() => serverError('Forbidden'))
 		await wrapper.setProps({ open: true })
 		await flushPromises()
-		expect(errorNotes(wrapper)).toEqual(['Could not load configuration groups: Forbidden'])
+		expect(errorNotes(wrapper)).toEqual([
+			'Could not load configuration groups: Forbidden',
+		])
 
 		get.mockRejectedValueOnce({})
 		await wrapper.vm.fetchConfigurations()

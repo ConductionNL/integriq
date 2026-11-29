@@ -64,14 +64,28 @@ const CREDENTIALS_ROUTE = '**/apps/openregister/api/credentials'
 const RUN = Date.now().toString(16).padStart(12, '0').slice(-12)
 
 /** The organisation the add scenario registers, made for this run. */
-const ORG_X = { uuid: `e2e00000-0000-4000-8000-${RUN}`, name: `E2E gemeente-x ${RUN}` }
+const ORG_X = {
+	uuid: `e2e00000-0000-4000-8000-${RUN}`,
+	name: `E2E gemeente-x ${RUN}`,
+}
 
 /** The organisation the Test and delete scenarios register, made for this run. */
-const ORG_Y = { uuid: `e2e00001-0000-4000-8000-${RUN}`, name: `E2E gemeente-y ${RUN}` }
+const ORG_Y = {
+	uuid: `e2e00001-0000-4000-8000-${RUN}`,
+	name: `E2E gemeente-y ${RUN}`,
+}
 
 /** Credential references as OpenRegister's broker lists them; none of them exists in Keepiq. */
-const SIGNING = { id: 'e2e0c0de-0000-4000-8000-00000000051a', name: 'E2E IdP signing key', allowedApps: ['integriq'] }
-const SALT = { id: 'e2e0c0de-0000-4000-8000-0000000005a1', name: 'E2E IdP pseudonym salt', allowedApps: ['integriq'] }
+const SIGNING = {
+	id: 'e2e0c0de-0000-4000-8000-00000000051a',
+	name: 'E2E IdP signing key',
+	allowedApps: ['integriq'],
+}
+const SALT = {
+	id: 'e2e0c0de-0000-4000-8000-0000000005a1',
+	name: 'E2E IdP pseudonym salt',
+	allowedApps: ['integriq'],
+}
 
 /**
  * A marker riding on the canned credential rows. The picker must never show
@@ -115,8 +129,13 @@ async function overview(request: APIRequestContext): Promise<Record<string, any>
  * @param organisation The organisation uuid.
  * @return The rows.
  */
-async function rowsOf(request: APIRequestContext, organisation: string): Promise<Array<Record<string, any>>> {
-	const rows = ((await overview(request)).registrations ?? []) as Array<Record<string, any>>
+async function rowsOf(
+	request: APIRequestContext,
+	organisation: string,
+): Promise<Array<Record<string, any>>> {
+	const rows = ((await overview(request)).registrations ?? []) as Array<
+		Record<string, any>
+	>
 
 	return rows.filter((row) => row.organisation === organisation)
 }
@@ -127,9 +146,14 @@ async function rowsOf(request: APIRequestContext, organisation: string): Promise
  * @param request The request fixture.
  * @param organisation The organisation uuid.
  */
-async function removeRegistrationsOf(request: APIRequestContext, organisation: string): Promise<void> {
+async function removeRegistrationsOf(
+	request: APIRequestContext,
+	organisation: string,
+): Promise<void> {
 	for (const row of await rowsOf(request, organisation)) {
-		await request.delete(`${OR_BASE}/idpRegistration/${row.id}`, { failOnStatusCode: false })
+		await request.delete(`${OR_BASE}/idpRegistration/${row.id}`, {
+			failOnStatusCode: false,
+		})
 	}
 }
 
@@ -140,12 +164,21 @@ async function removeRegistrationsOf(request: APIRequestContext, organisation: s
  * @param page The page.
  */
 async function answerPickers(page: Page): Promise<void> {
-	await page.route(ORGANISATIONS_ROUTE, (route) => route.fulfill({
-		json: { results: [ORG_X, ORG_Y] },
-	}))
-	await page.route(CREDENTIALS_ROUTE, (route) => route.fulfill({
-		json: { results: [SIGNING, SALT].map((credential) => ({ ...credential, value: NOT_A_SECRET })) },
-	}))
+	await page.route(ORGANISATIONS_ROUTE, (route) =>
+		route.fulfill({
+			json: { results: [ORG_X, ORG_Y] },
+		}),
+	)
+	await page.route(CREDENTIALS_ROUTE, (route) =>
+		route.fulfill({
+			json: {
+				results: [SIGNING, SALT].map((credential) => ({
+					...credential,
+					value: NOT_A_SECRET,
+				})),
+			},
+		}),
+	)
 }
 
 /**
@@ -158,8 +191,12 @@ async function openSection(page: Page): Promise<Locator> {
 	await page.goto(ADMIN_SETTINGS_URL, { waitUntil: 'domcontentloaded' })
 	const section = page.getByTestId('admin-idp-registrations')
 	await expect(section).toBeVisible({ timeout: 20_000 })
-	await expect(section.getByRole('heading', { name: 'Authenticatie' })).toBeVisible()
-	await expect(section).not.toContainText('Loading the registrations…', { timeout: 20_000 })
+	await expect(
+		section.getByRole('heading', { name: 'Authenticatie' }),
+	).toBeVisible()
+	await expect(section).not.toContainText('Loading the registrations…', {
+		timeout: 20_000,
+	})
 
 	return section
 }
@@ -184,7 +221,9 @@ async function pick(page: Page, select: Locator, name: string): Promise<void> {
  * @return The row.
  */
 function rowOf(section: Locator, organisationName: string): Locator {
-	return section.locator('[data-testid^="idp-registration-row-"]').filter({ hasText: organisationName })
+	return section
+		.locator('[data-testid^="idp-registration-row-"]')
+		.filter({ hasText: organisationName })
 }
 
 test.describe('portal-idp-broker-config: Beheer > Authenticatie', () => {
@@ -204,38 +243,69 @@ test.describe('portal-idp-broker-config: Beheer > Authenticatie', () => {
 		// The scenario starts from no registrations; a shared instance may
 		// already hold some, and then the button under the table adds.
 		if ((before.registrations ?? []).length === 0) {
-			await expect(section.getByTestId('idp-registrations-empty')).toBeVisible()
+			await expect(
+				section.getByTestId('idp-registrations-empty'),
+			).toBeVisible()
 			await section.getByTestId('idp-registrations-add-empty').click()
 		} else {
 			await section.getByTestId('idp-registrations-add').click()
 		}
 
 		const modal = page.getByTestId('idp-registration-modal')
-		await expect(modal.getByRole('heading', { name: 'Add registration' })).toBeVisible({ timeout: 10_000 })
+		await expect(
+			modal.getByRole('heading', { name: 'Add registration' }),
+		).toBeVisible({ timeout: 10_000 })
 
-		await pick(page, modal.getByTestId('idp-registration-organisation'), ORG_X.name)
+		await pick(
+			page,
+			modal.getByTestId('idp-registration-organisation'),
+			ORG_X.name,
+		)
 		await pick(page, modal.getByTestId('idp-registration-provider'), 'DigiD')
-		await pick(page, modal.getByTestId('idp-registration-kind'), 'SAML Service Provider')
+		await pick(
+			page,
+			modal.getByTestId('idp-registration-kind'),
+			'SAML Service Provider',
+		)
 
 		// Only the chosen kind's fields show.
-		await expect(modal.getByTestId('idp-registration-metadata-url')).toBeVisible()
+		await expect(
+			modal.getByTestId('idp-registration-metadata-url'),
+		).toBeVisible()
 		await expect(modal.getByTestId('idp-registration-entity-id')).toBeVisible()
 		await expect(modal.getByTestId('idp-registration-issuer')).toHaveCount(0)
 		await expect(modal.getByTestId('idp-registration-client-id')).toHaveCount(0)
 
 		// NcTextField puts data-testid on the input itself.
-		await modal.getByTestId('idp-registration-metadata-url').fill(IDP_METADATA_URL)
-		await pick(page, modal.getByTestId('idp-registration-credential-signing'), SIGNING.name)
-		await pick(page, modal.getByTestId('idp-registration-credential-salt'), SALT.name)
+		await modal
+			.getByTestId('idp-registration-metadata-url')
+			.fill(IDP_METADATA_URL)
+		await pick(
+			page,
+			modal.getByTestId('idp-registration-credential-signing'),
+			SIGNING.name,
+		)
+		await pick(
+			page,
+			modal.getByTestId('idp-registration-credential-salt'),
+			SALT.name,
+		)
 
 		// No field takes or shows a secret.
 		await expect(modal.locator('input[type="password"]')).toHaveCount(0)
 		await expect(modal).not.toContainText(NOT_A_SECRET)
 		for (const input of await modal.locator('input, textarea').all()) {
-			expect(await input.inputValue(), 'no field holds a secret value').not.toContain(NOT_A_SECRET)
+			expect(
+				await input.inputValue(),
+				'no field holds a secret value',
+			).not.toContain(NOT_A_SECRET)
 		}
 
-		const saved = page.waitForRequest((req) => req.method() === 'POST' && req.url().includes('/api/objects/integriq/idpRegistration'))
+		const saved = page.waitForRequest(
+			(req) =>
+				req.method() === 'POST'
+				&& req.url().includes('/api/objects/integriq/idpRegistration'),
+		)
 		await modal.getByTestId('idp-registration-save').click()
 		const payload = (await saved).postDataJSON()
 		expect(payload).toMatchObject({
@@ -245,20 +315,30 @@ test.describe('portal-idp-broker-config: Beheer > Authenticatie', () => {
 			idpMetadataUrl: IDP_METADATA_URL,
 			credentials: { signing: SIGNING.id, salt: SALT.id },
 		})
-		expect(JSON.stringify(payload), 'the payload carries credential ids, never a value').not.toContain(NOT_A_SECRET)
+		expect(
+			JSON.stringify(payload),
+			'the payload carries credential ids, never a value',
+		).not.toContain(NOT_A_SECRET)
 
 		await expect(modal).toHaveCount(0, { timeout: 15_000 })
 		const row = rowOf(section, ORG_X.name)
 		await expect(row).toBeVisible({ timeout: 15_000 })
 		await expect(row).toContainText('DigiD')
 		await expect(row).toContainText('SAML Service Provider')
-		await expect(row.locator('code')).toContainText(`/api/idp/metadata/${ORG_X.uuid}/digid`)
+		await expect(row.locator('code')).toContainText(
+			`/api/idp/metadata/${ORG_X.uuid}/digid`,
+		)
 		await expect(row.getByTestId('idp-registration-status')).not.toBeEmpty()
 		await expect(row.getByTestId('idp-registration-copy')).toBeVisible()
 
 		const stored = await rowsOf(request, ORG_X.uuid)
-		expect(stored, 'one registration is stored for the organisation').toHaveLength(1)
-		expect(stored[0].metadataUrl).toContain(`/api/idp/metadata/${ORG_X.uuid}/digid`)
+		expect(
+			stored,
+			'one registration is stored for the organisation',
+		).toHaveLength(1)
+		expect(stored[0].metadataUrl).toContain(
+			`/api/idp/metadata/${ORG_X.uuid}/digid`,
+		)
 	})
 
 	test.describe('a registration whose salt credential is gone', () => {
@@ -293,32 +373,49 @@ test.describe('portal-idp-broker-config: Beheer > Authenticatie', () => {
 		})
 
 		// @e2e idp-broker-configuration::test-reports-a-missing-credential-by-role
-		test('Test reports a missing credential by role', async ({ page, request }) => {
+		test('Test reports a missing credential by role', async ({
+			page,
+			request,
+		}) => {
 			const { keepiqAvailable } = await overview(request)
 
 			// The route the button calls: every check by name, the salt one failed.
-			const direct = await request.post(`${OVERVIEW_URL}/${registrationId}/test`, {
-				headers: { ...HEADERS, ...(await withRequestToken(request)) },
-				failOnStatusCode: false,
-			})
+			const direct = await request.post(
+				`${OVERVIEW_URL}/${registrationId}/test`,
+				{
+					headers: { ...HEADERS, ...(await withRequestToken(request)) },
+					failOnStatusCode: false,
+				},
+			)
 			expect(direct.status(), await direct.text()).toBe(200)
 			const checks = (await direct.json()).checks as Array<Record<string, any>>
-			expect(checks.map((check) => check.check)).toEqual(['metadata', 'credential:signing', 'credential:salt'])
-			expect(checks.find((check) => check.check === 'credential:salt')).toMatchObject({ passed: false })
+			expect(checks.map((check) => check.check)).toEqual([
+				'metadata',
+				'credential:signing',
+				'credential:salt',
+			])
+			expect(
+				checks.find((check) => check.check === 'credential:salt'),
+			).toMatchObject({ passed: false })
 
 			await answerPickers(page)
 			const section = await openSection(page)
 			const row = rowOf(section, ORG_Y.name)
 			await expect(row).toBeVisible({ timeout: 15_000 })
 
-			const tested = page.waitForResponse((resp) => resp.url().includes(`/api/idp/registrations/${registrationId}/test`))
+			const tested = page.waitForResponse((resp) =>
+				resp.url().includes(`/api/idp/registrations/${registrationId}/test`),
+			)
 			await row.getByTestId('idp-registration-test').click()
 			expect((await tested).status()).toBe(200)
 
 			const shown = row.getByTestId('idp-registration-checks')
 			await expect(shown).toBeVisible({ timeout: 15_000 })
 			await expect(shown).toContainText('Salt credential: failed')
-			await expect(shown, 'the metadata check is listed by name').toContainText('Identity provider metadata:')
+			await expect(
+				shown,
+				'the metadata check is listed by name',
+			).toContainText('Identity provider metadata:')
 			await expect(shown).not.toContainText(NOT_A_SECRET)
 
 			// The screen shows the status the runtime acts on. Without Keepiq
@@ -337,7 +434,10 @@ test.describe('portal-idp-broker-config: Beheer > Authenticatie', () => {
 
 		// REQ-IDPC-008: "Delete" asks for confirmation naming the organisation
 		// whose logins stop. No scenario of its own, so no @e2e tag.
-		test('Delete names the organisation whose logins stop', async ({ page, request }) => {
+		test('Delete names the organisation whose logins stop', async ({
+			page,
+			request,
+		}) => {
 			await answerPickers(page)
 			const section = await openSection(page)
 			const row = rowOf(section, ORG_Y.name)
@@ -348,8 +448,12 @@ test.describe('portal-idp-broker-config: Beheer > Authenticatie', () => {
 			// the dialog is found by its role and name.
 			const dialog = page.getByRole('dialog', { name: 'Delete registration' })
 			await expect(dialog).toBeVisible({ timeout: 10_000 })
-			await expect(dialog.getByTestId('idp-registration-delete-text')).toContainText(ORG_Y.name)
-			await expect(dialog.getByTestId('idp-registration-delete-text')).toContainText('DigiD')
+			await expect(
+				dialog.getByTestId('idp-registration-delete-text'),
+			).toContainText(ORG_Y.name)
+			await expect(
+				dialog.getByTestId('idp-registration-delete-text'),
+			).toContainText('DigiD')
 
 			await dialog.getByTestId('idp-registration-delete-confirm').click()
 			await expect(row).toHaveCount(0, { timeout: 15_000 })
@@ -358,7 +462,10 @@ test.describe('portal-idp-broker-config: Beheer > Authenticatie', () => {
 	})
 
 	// @e2e idp-broker-configuration::without-keepiq-the-screen-says-why-nothing-can-be-ready
-	test('without Keepiq the screen says why nothing can be ready', async ({ page, request }) => {
+	test('without Keepiq the screen says why nothing can be ready', async ({
+		page,
+		request,
+	}) => {
 		const { keepiqAvailable } = await overview(request)
 
 		// The nightly instance may or may not ship Keepiq, and a spec cannot
@@ -366,20 +473,32 @@ test.describe('portal-idp-broker-config: Beheer > Authenticatie', () => {
 		// there, the overview is answered as it would be without it; where it
 		// is not, the real overview already says so and nothing is replaced.
 		if (keepiqAvailable) {
-			await page.route('**/apps/integriq/api/idp/registrations', async (route) => {
-				const real = await route.fetch()
-				await route.fulfill({ response: real, json: { ...(await real.json()), keepiqAvailable: false } })
-			})
+			await page.route(
+				'**/apps/integriq/api/idp/registrations',
+				async (route) => {
+					const real = await route.fetch()
+					await route.fulfill({
+						response: real,
+						json: { ...(await real.json()), keepiqAvailable: false },
+					})
+				},
+			)
 		}
 
 		const section = await openSection(page)
 		const note = section.getByTestId('idp-registrations-keepiq-missing')
 		await expect(note).toBeVisible({ timeout: 15_000 })
 		await expect(note).toContainText('Identity provider keys live in Keepiq.')
-		await expect(note).toContainText('No registration can log anyone in until Keepiq is enabled.')
+		await expect(note).toContainText(
+			'No registration can log anyone in until Keepiq is enabled.',
+		)
 
 		// The note stands above the table, or above the empty state.
-		const below = section.locator('[data-testid="idp-registrations-table"], [data-testid="idp-registrations-empty"]').first()
+		const below = section
+			.locator(
+				'[data-testid="idp-registrations-table"], [data-testid="idp-registrations-empty"]',
+			)
+			.first()
 		await expect(below).toBeVisible()
 		const noteBox = await note.boundingBox()
 		const belowBox = await below.boundingBox()

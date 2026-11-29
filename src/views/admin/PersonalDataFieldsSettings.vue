@@ -33,8 +33,14 @@
 			{{ t('integriq', 'Loading the setting…') }}
 		</p>
 		<template v-else>
-			<p class="integriq-admin__hint" data-testid="admin-personal-data-defaults">
-				{{ t('integriq', 'Always masked: {fields}', { fields: defaults.join(', ') }) }}
+			<p
+				class="integriq-admin__hint"
+				data-testid="admin-personal-data-defaults">
+				{{
+					t('integriq', 'Always masked: {fields}', {
+						fields: defaults.join(', '),
+					})
+				}}
 			</p>
 			<div class="personal-data-fields__row">
 				<NcTextField

@@ -14,8 +14,6 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://OpenRegister.app
- *
- * @spec openspec/specs/external-recipient-opt-out/spec.md#requirement-an-email-recipient-reads-its-address-through-a-reference-req-ero-007
  */
 
 declare(strict_types=1);
@@ -51,8 +49,6 @@ interface ReferencedAddressNotifierInterface {
 	 * @param MailingRequest  $request The rule's recipients, subject, body and category.
 	 *
 	 * @return array<int, array{field: string, outcome: string}> One outcome per `email` entry.
-	 *
-	 * @spec openspec/specs/external-recipient-opt-out/spec.md#requirement-an-email-recipient-reads-its-address-through-a-reference-req-ero-007
 	 */
 	public function mail(ReferenceOrigin $origin, MailingRequest $request): array;
 }//end interface

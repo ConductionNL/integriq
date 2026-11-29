@@ -71,9 +71,19 @@ describe('intake channels manifest fragment', () => {
 			'toggleIntakeRuleHandler',
 		])
 		const enable = rules.config.actions.find((action) => action.id === 'enable')
-		const disable = rules.config.actions.find((action) => action.id === 'disable')
-		expect(enable.visibleWhen).toEqual({ field: 'isEnabled', op: 'eq', value: false })
-		expect(disable.visibleWhen).toEqual({ field: 'isEnabled', op: 'neq', value: false })
+		const disable = rules.config.actions.find(
+			(action) => action.id === 'disable',
+		)
+		expect(enable.visibleWhen).toEqual({
+			field: 'isEnabled',
+			op: 'eq',
+			value: false,
+		})
+		expect(disable.visibleWhen).toEqual({
+			field: 'isEnabled',
+			op: 'neq',
+			value: false,
+		})
 	})
 
 	it('offers Route again in the inbox, per row and for a selection', () => {

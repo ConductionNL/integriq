@@ -111,26 +111,32 @@
 						"description": "The attribute (SAML) or claim (OIDC) name per subject field.",
 						"properties": {
 							"bsn": {
+								"description": "The claim or attribute that carries the citizen's BSN.",
 								"type": "string",
 								"title": "BSN"
 							},
 							"pseudonym": {
+								"description": "The claim or attribute that carries the pseudonym.",
 								"type": "string",
 								"title": "Pseudonym"
 							},
 							"kvk": {
+								"description": "The claim or attribute that carries the KvK number.",
 								"type": "string",
 								"title": "KvK number"
 							},
 							"rsin": {
+								"description": "The claim or attribute that carries the RSIN.",
 								"type": "string",
 								"title": "RSIN"
 							},
 							"branch": {
+								"description": "The claim or attribute that carries the branch number.",
 								"type": "string",
 								"title": "Branch number"
 							},
 							"eidasPersonIdentifier": {
+								"description": "The claim or attribute that carries the eIDAS person identifier.",
 								"type": "string",
 								"title": "eIDAS person identifier"
 							}

@@ -15,7 +15,11 @@
 <template>
 	<NcDialog
 		v-if="kind !== ''"
-		:name="kind === 'assign' ? t('integriq', 'Assign to case') : t('integriq', 'Reply')"
+		:name="
+			kind === 'assign'
+				? t('integriq', 'Assign to case')
+				: t('integriq', 'Reply')
+		"
 		:noClose="sending"
 		data-testid="intake-message-action-dialog"
 		@closing="onClose">
@@ -38,7 +42,11 @@
 				:disabled="sending || !canSubmit"
 				data-testid="intake-message-action-submit"
 				@click="onSubmit">
-				{{ kind === 'assign' ? t('integriq', 'Assign') : t('integriq', 'Send') }}
+				{{
+					kind === 'assign'
+						? t('integriq', 'Assign')
+						: t('integriq', 'Send')
+				}}
 			</NcButton>
 		</template>
 	</NcDialog>

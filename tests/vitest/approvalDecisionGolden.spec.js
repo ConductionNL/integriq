@@ -22,7 +22,9 @@ vi.mock('@nextcloud/axios', () => ({
 		},
 		post: (url, body) => {
 			trace.push(['post', url, body])
-			return server.post === null ? Promise.resolve({ data: {} }) : Promise.reject(server.post)
+			return server.post === null
+				? Promise.resolve({ data: {} })
+				: Promise.reject(server.post)
 		},
 	},
 }))
@@ -33,7 +35,11 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showWarning: (text) => trace.push(['warning', text]),
 }))
 
-vi.mock('@nextcloud/vue', () => ({ NcButton: {}, NcEmptyContent: {}, NcLoadingIcon: {} }))
+vi.mock('@nextcloud/vue', () => ({
+	NcButton: {},
+	NcEmptyContent: {},
+	NcLoadingIcon: {},
+}))
 
 const page = (await import('@/views/Approvals/ApprovalDetail.vue')).default
 
@@ -58,9 +64,15 @@ function context(comment) {
 
 const ANSWERS = {
 	ok: null,
-	superseded: { response: { status: 409, data: { _approval: { supersededBy: 'r-2' } } } },
-	'409 without successor': { response: { status: 409, data: { error: 'conflict' } } },
-	'superseded but 500': { response: { status: 500, data: { _approval: { supersededBy: 'r-3' } } } },
+	superseded: {
+		response: { status: 409, data: { _approval: { supersededBy: 'r-2' } } },
+	},
+	'409 without successor': {
+		response: { status: 409, data: { error: 'conflict' } },
+	},
+	'superseded but 500': {
+		response: { status: 500, data: { _approval: { supersededBy: 'r-3' } } },
+	},
 	'server error text': { response: { status: 500, data: { error: 'boom' } } },
 	'network message': { message: 'Network Error' },
 	bare: {},
@@ -78,7 +90,13 @@ describe('approval decision golden', () => {
 					const pending = ctx[action]()
 					const busyDuring = ctx.busy
 					await pending
-					runs.push({ comment, answer: name, busyDuring, busyAfter: ctx.busy, trace: [...trace] })
+					runs.push({
+						comment,
+						answer: name,
+						busyDuring,
+						busyAfter: ctx.busy,
+						trace: [...trace],
+					})
 				}
 			}
 			expect(runs).toMatchSnapshot()

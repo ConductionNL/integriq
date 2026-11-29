@@ -40,7 +40,11 @@ vi.mock('@nextcloud/vue', async () => {
 			props: ['modelValue', 'disabled', 'type'],
 			emits: ['update:modelValue'],
 			render() {
-				return render('label', { class: 'NcCheckboxRadioSwitch' }, this.$slots.default?.())
+				return render(
+					'label',
+					{ class: 'NcCheckboxRadioSwitch' },
+					this.$slots.default?.(),
+				)
 			},
 		}),
 	}
@@ -58,10 +62,11 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 			name: 'CnTab',
 			props: ['title'],
 			render() {
-				return render('section', { class: 'CnTab', 'data-title': this.title }, [
-					this.$slots.title?.(),
-					this.$slots.default?.(),
-				])
+				return render(
+					'section',
+					{ class: 'CnTab', 'data-title': this.title },
+					[this.$slots.title?.(), this.$slots.default?.()],
+				)
 			},
 		}),
 	}
@@ -127,9 +132,7 @@ function mountEditor(props = RULES) {
  * @return {Promise<void>}
  */
 async function clickButton(wrapper, label) {
-	const button = wrapper
-		.findAll('button.NcButton')
-		.find((b) => b.text() === label)
+	const button = wrapper.findAll('button.NcButton').find((b) => b.text() === label)
 	await button.trigger('click')
 }
 
@@ -158,23 +161,28 @@ function table(wrapper, index) {
 
 describe('MappingRulesEditor rule dialog', () => {
 	it('opens no dialog until asked', () => {
-		expect(mountEditor().findComponent(EditMappingRuleDialog).exists()).toBe(false)
+		expect(mountEditor().findComponent(EditMappingRuleDialog).exists()).toBe(
+			false,
+		)
 	})
 
 	it.each([
 		['Add mapping rule', 'mapping', '', ['a', 'b']],
 		['Add cast rule', 'cast', 'string', ['n', 'm']],
 		['Add unset rule', 'unset', '', ['p', 'q']],
-	])('%s opens a create dialog with every key taken', async (label, kind, value, keys) => {
-		const wrapper = mountEditor()
-		await clickButton(wrapper, label)
-		expect(dialogProps(wrapper)).toEqual({
-			kind,
-			property: null,
-			value,
-			existingKeys: keys,
-		})
-	})
+	])(
+		'%s opens a create dialog with every key taken',
+		async (label, kind, value, keys) => {
+			const wrapper = mountEditor()
+			await clickButton(wrapper, label)
+			expect(dialogProps(wrapper)).toEqual({
+				kind,
+				property: null,
+				value,
+				existingKeys: keys,
+			})
+		},
+	)
 
 	it('edits a mapping rule with its own key not counted as taken', async () => {
 		const wrapper = mountEditor()
@@ -263,7 +271,9 @@ describe('MappingRulesEditor rule dialog', () => {
 		wrapper
 			.findComponent(EditMappingRuleDialog)
 			.vm.$emit('submit', { kind: 'mapping', property: 'a', value: 'new' })
-		expect(wrapper.emitted('update-mapping')).toEqual([[{ a: 'new', b: '{{ y }}' }]])
+		expect(wrapper.emitted('update-mapping')).toEqual([
+			[{ a: 'new', b: '{{ y }}' }],
+		])
 	})
 
 	it('renames and creates cast rules', async () => {
@@ -303,7 +313,10 @@ describe('MappingRulesEditor rule dialog', () => {
 		wrapper
 			.findComponent(EditMappingRuleDialog)
 			.vm.$emit('submit', { kind: 'unset', property: 'p', value: 'p' })
-		expect(wrapper.emitted('update-unset')).toEqual([[['p', 'q', 'r']], [['p', 'q']]])
+		expect(wrapper.emitted('update-unset')).toEqual([
+			[['p', 'q', 'r']],
+			[['p', 'q']],
+		])
 	})
 
 	it('appends when the renamed unset entry is no longer listed', async () => {
@@ -324,7 +337,9 @@ describe('MappingRulesEditor rule dialog', () => {
 			.findComponent(EditMappingRuleDialog)
 			.vm.$emit('submit', { kind: 'other', property: 'x', value: 'y' })
 		await wrapper.vm.$nextTick()
-		expect(Object.keys(wrapper.emitted()).filter((e) => e.startsWith('update-'))).toEqual([])
+		expect(
+			Object.keys(wrapper.emitted()).filter((e) => e.startsWith('update-')),
+		).toEqual([])
 		expect(wrapper.findComponent(EditMappingRuleDialog).exists()).toBe(false)
 	})
 })
@@ -337,8 +352,12 @@ describe('MappingRulesEditor drafts and options', () => {
 			castRules: { c: 'float' },
 			unsetRules: ['u'],
 		})
-		expect(table(wrapper, 0).props('rows')).toEqual([{ key: 'only', value: 't' }])
-		expect(table(wrapper, 1).props('rows')).toEqual([{ key: 'c', value: 'float' }])
+		expect(table(wrapper, 0).props('rows')).toEqual([
+			{ key: 'only', value: 't' },
+		])
+		expect(table(wrapper, 1).props('rows')).toEqual([
+			{ key: 'c', value: 'float' },
+		])
 		expect(table(wrapper, 2).props('rows')).toEqual(['u'])
 	})
 
@@ -358,7 +377,11 @@ describe('MappingRulesEditor drafts and options', () => {
 	})
 
 	it('points to the Options tab and forwards its switch', async () => {
-		const wrapper = mountEditor({ ...RULES, passThrough: false, showOptionsTab: true })
+		const wrapper = mountEditor({
+			...RULES,
+			passThrough: false,
+			showOptionsTab: true,
+		})
 		expect(wrapper.find('.cn-rules-editor__warning').text()).toBe(
 			'Enable pass-through in the Options tab to add unset rules.',
 		)

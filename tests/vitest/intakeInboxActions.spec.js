@@ -27,8 +27,10 @@ vi.mock('@nextcloud/vue', () => ({
 }))
 
 const actions = await import('@/components/intake/inboxActions.js')
-const rowActions = (await import('@/components/intake/IntakeMessageRowActions.vue')).default
-const actionDialog = (await import('@/modals/Intake/IntakeMessageActionDialog.vue')).default
+const rowActions = (await import('@/components/intake/IntakeMessageRowActions.vue'))
+	.default
+const actionDialog = (await import('@/modals/Intake/IntakeMessageActionDialog.vue'))
+	.default
 
 /**
  * A plain context with a component's props, data, computed getters and methods.
@@ -95,30 +97,40 @@ describe('inboxActions', () => {
 	it('asks for the rights once per page load', async () => {
 		answers({ assign: true, reply: false })
 
-		expect(await actions.fetchInboxRights()).toEqual({ assign: true, reply: false })
+		expect(await actions.fetchInboxRights()).toEqual({
+			assign: true,
+			reply: false,
+		})
 		await actions.fetchInboxRights()
 
 		expect(axios.get).toHaveBeenCalledTimes(1)
-		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/integriq/api/intake/messages/rights')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/intake/messages/rights',
+		)
 	})
 
 	it('allows nothing when the rights cannot be read', async () => {
 		axios.get.mockRejectedValue(new Error('403'))
 
-		expect(await actions.fetchInboxRights()).toEqual({ assign: false, reply: false })
+		expect(await actions.fetchInboxRights()).toEqual({
+			assign: false,
+			reply: false,
+		})
 	})
 
 	it('reads which channels can reply', async () => {
 		answers({ assign: false, reply: true })
 
-		expect([...await actions.fetchReplyChannels()]).toEqual(['whatsapp'])
+		expect([...(await actions.fetchReplyChannels())]).toEqual(['whatsapp'])
 	})
 })
 
 describe('IntakeMessageRowActions: who sees what', () => {
 	it('shows a handler with both rights Assign on a held WhatsApp message, and Reply', async () => {
 		answers({ assign: true, reply: true })
-		const ctx = context(rowActions, { row: { id: 'm1', status: 'held', channelId: 'whatsapp' } })
+		const ctx = context(rowActions, {
+			row: { id: 'm1', status: 'held', channelId: 'whatsapp' },
+		})
 
 		await ctx.loadRights()
 
@@ -128,7 +140,9 @@ describe('IntakeMessageRowActions: who sees what', () => {
 
 	it('shows a reader without the rights neither action', async () => {
 		answers({ assign: false, reply: false })
-		const ctx = context(rowActions, { row: { id: 'm1', status: 'held', channelId: 'whatsapp' } })
+		const ctx = context(rowActions, {
+			row: { id: 'm1', status: 'held', channelId: 'whatsapp' },
+		})
 
 		await ctx.loadRights()
 
@@ -139,7 +153,9 @@ describe('IntakeMessageRowActions: who sees what', () => {
 
 	it('offers no Reply on a channel that cannot carry one', async () => {
 		answers({ assign: true, reply: true })
-		const ctx = context(rowActions, { row: { id: 'm1', status: 'routed', channelId: 'form' } })
+		const ctx = context(rowActions, {
+			row: { id: 'm1', status: 'routed', channelId: 'form' },
+		})
 
 		await ctx.loadRights()
 
@@ -150,34 +166,58 @@ describe('IntakeMessageRowActions: who sees what', () => {
 
 describe('IntakeMessageRowActions: sending', () => {
 	it('assigns the message to the case the handler names and reads the inbox again', async () => {
-		axios.post.mockResolvedValue({ data: { id: 'm1', status: 'assigned', targetRef: 'ZAAK-7' } })
-		const page = { $options: { name: 'CnLogsPage' }, refresh: vi.fn(), $parent: null }
+		axios.post.mockResolvedValue({
+			data: { id: 'm1', status: 'assigned', targetRef: 'ZAAK-7' },
+		})
+		const page = {
+			$options: { name: 'CnLogsPage' },
+			refresh: vi.fn(),
+			$parent: null,
+		}
 		const ctx = context(rowActions, { row: { id: 'm1', status: 'held' } })
 		ctx.$parent = page
 		ctx.openDialog('assign')
 
 		expect(await ctx.onSubmit(' ZAAK-7 ')).toBe(true)
 
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/integriq/api/intake/messages/m1/assign', { caseRef: 'ZAAK-7' })
+		expect(axios.post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/intake/messages/m1/assign',
+			{ caseRef: 'ZAAK-7' },
+		)
 		expect(dialogs.showSuccess).toHaveBeenCalledWith('Assigned to ZAAK-7')
 		expect(ctx.dialog).toBe('')
 		expect(page.refresh).toHaveBeenCalledTimes(1)
 	})
 
 	it('sends the reply on the channel and keeps the dialog open when it is not sent', async () => {
-		axios.post.mockResolvedValue({ data: { status: 'failed', channelId: 'whatsapp', detail: 'Window closed' } })
-		const ctx = context(rowActions, { row: { id: 'm1', status: 'routed', channelId: 'whatsapp' } })
+		axios.post.mockResolvedValue({
+			data: {
+				status: 'failed',
+				channelId: 'whatsapp',
+				detail: 'Window closed',
+			},
+		})
+		const ctx = context(rowActions, {
+			row: { id: 'm1', status: 'routed', channelId: 'whatsapp' },
+		})
 		ctx.openDialog('reply')
 
 		expect(await ctx.onSubmit('We bellen u morgen.')).toBe(false)
 
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/integriq/api/intake/messages/m1/reply', { text: 'We bellen u morgen.' })
+		expect(axios.post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/intake/messages/m1/reply',
+			{ text: 'We bellen u morgen.' },
+		)
 		expect(dialogs.showError).toHaveBeenCalledWith('Window closed')
 		expect(ctx.dialog).toBe('reply')
 	})
 
-	it('reports a refused assignment with the server\'s reason', async () => {
-		axios.post.mockRejectedValue(Object.assign(new Error('x'), { response: { data: { error: 'Not held or routed' } } }))
+	it("reports a refused assignment with the server's reason", async () => {
+		axios.post.mockRejectedValue(
+			Object.assign(new Error('x'), {
+				response: { data: { error: 'Not held or routed' } },
+			}),
+		)
 		const ctx = context(rowActions, { row: { id: 'm1', status: 'held' } })
 		ctx.openDialog('assign')
 

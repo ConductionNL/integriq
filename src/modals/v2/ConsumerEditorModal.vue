@@ -460,7 +460,6 @@ const AUTH_CONFIG_TEMPLATES = {
 	jwt: '{\n\t"keySource": "static",\n\t"publicKey": "",\n\t"algorithm": "RS256"\n}',
 }
 
-
 /**
  * Chip-input placeholders. Literal address/hostname examples, deliberately not
  * run through `t()` for the same reason as AUTH_CONFIG_TEMPLATES: they are
@@ -674,7 +673,10 @@ export default {
 				apiKey: t('integriq', 'API key'),
 				oauth2: t('integriq', 'OAuth 2.0'),
 				jwt: t('integriq', 'JWT'),
-				client_credentials: t('integriq', 'Client credentials (tokens from integriq)'),
+				client_credentials: t(
+					'integriq',
+					'Client credentials (tokens from integriq)',
+				),
 			}
 			return AUTHORIZATION_TYPES.map((id) => ({ id, label: labels[id] || id }))
 		},
@@ -815,9 +817,14 @@ export default {
 		 */
 		feedScopesHelper() {
 			if (this.feedScopesError !== '') {
-				return t('integriq', 'Line {line} is not "app: value, value".', { line: this.feedScopesError })
+				return t('integriq', 'Line {line} is not "app: value, value".', {
+					line: this.feedScopesError,
+				})
 			}
-			return t('integriq', 'One line per app that declares data feeds, with the values this consumer may read, e.g. its administration ids. Without a line for an app, every feed of that app refuses this consumer.')
+			return t(
+				'integriq',
+				'One line per app that declares data feeds, with the values this consumer may read, e.g. its administration ids. Without a line for an app, every feed of that app refuses this consumer.',
+			)
 		},
 	},
 

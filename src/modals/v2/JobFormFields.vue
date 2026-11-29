@@ -338,6 +338,14 @@ function jobClassLabel(fqn) {
 			'integriq',
 			'Run a data exchange',
 		),
+		'OCA\\Integriq\\Service\\Job\\WatchedFolderSweepAction': t(
+			'integriq',
+			'Sweep the watched folders',
+		),
+		'OCA\\Integriq\\Service\\Job\\ApiDocumentExportAction': t(
+			'integriq',
+			'Fetch the OpenAPI documents of discovered APIs',
+		),
 	}
 	return labels[fqn] || fqn
 }

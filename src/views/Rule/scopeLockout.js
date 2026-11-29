@@ -84,8 +84,11 @@ function identifiersOf(object) {
 export function endpointsUsingRule(endpoints, rule) {
 	const names = new Set(identifiersOf(rule))
 	if (names.size === 0 || !Array.isArray(endpoints)) return []
-	return endpoints.filter((endpoint) => Array.isArray(endpoint?.rules)
-		&& endpoint.rules.some((entry) => names.has(String(entry))))
+	return endpoints.filter(
+		(endpoint) =>
+			Array.isArray(endpoint?.rules)
+			&& endpoint.rules.some((entry) => names.has(String(entry))),
+	)
 }
 
 /**
@@ -100,7 +103,8 @@ export function callersOf(rows, endpoints) {
 	const wanted = new Set(endpoints.flatMap(identifiersOf))
 	const callers = new Set()
 	for (const row of Array.isArray(rows) ? rows : []) {
-		if (row?.consumer && wanted.has(String(row.endpoint))) callers.add(String(row.consumer))
+		if (row?.consumer && wanted.has(String(row.endpoint)))
+			callers.add(String(row.consumer))
 	}
 	return callers
 }

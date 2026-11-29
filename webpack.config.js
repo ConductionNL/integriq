@@ -1,4 +1,7 @@
-const { LibraryStylesheetCopy, withLeanBundles } = require('@conduction/nextcloud-vue/webpack')
+const {
+	LibraryStylesheetCopy,
+	withLeanBundles,
+} = require('@conduction/nextcloud-vue/webpack')
 const webpackConfig = require('@nextcloud/webpack-vue-config')
 /**
  * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>

@@ -145,7 +145,7 @@ export default {
 		 */
 		kindLabel() {
 			const label = KIND_LABELS[this.catalogItem.kind]
-			return label ? label() : (this.catalogItem.kind || '')
+			return label ? label() : this.catalogItem.kind || ''
 		},
 
 		/**

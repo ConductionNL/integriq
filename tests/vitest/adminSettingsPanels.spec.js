@@ -45,7 +45,8 @@ vi.mock('@nextcloud/dialogs', () => ({
 
 vi.mock('@nextcloud/router', () => ({
 	generateOcsUrl: (url) => `/ocs/v2.php/${url}`,
-	generateUrl: (url, params = {}) => url.replace(/\{(\w+)\}/g, (m, key) => params[key]),
+	generateUrl: (url, params = {}) =>
+		url.replace(/\{(\w+)\}/g, (m, key) => params[key]),
 }))
 
 vi.mock('@nextcloud/vue', () => ({
@@ -58,10 +59,15 @@ vi.mock('@nextcloud/vue', () => ({
 	NcTextField: {},
 }))
 
-const DigitalPostAccountSettings = (await import('@/views/admin/DigitalPostAccountSettings.vue')).default
-const WebhookConnectionsSettings = (await import('@/views/admin/WebhookConnectionsSettings.vue')).default
+const DigitalPostAccountSettings = (
+	await import('@/views/admin/DigitalPostAccountSettings.vue')
+).default
+const WebhookConnectionsSettings = (
+	await import('@/views/admin/WebhookConnectionsSettings.vue')
+).default
 const ActionAuthMatrix = (await import('@/views/admin/ActionAuthMatrix.vue')).default
-const BerichtenboxSettings = (await import('@/views/admin/BerichtenboxSettings.vue')).default
+const BerichtenboxSettings = (await import('@/views/admin/BerichtenboxSettings.vue'))
+	.default
 
 /**
  * A component's `this`: its data, bound methods and computed getters, with a
@@ -72,7 +78,10 @@ const BerichtenboxSettings = (await import('@/views/admin/BerichtenboxSettings.v
  */
 function context(component) {
 	const ctx = {
-		t: (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, key) => (key in vars ? String(vars[key]) : m)),
+		t: (app, text, vars = {}) =>
+			text.replace(/\{(\w+)\}/g, (m, key) =>
+				key in vars ? String(vars[key]) : m,
+			),
 	}
 	Object.assign(ctx, component.data ? component.data.call(ctx) : {})
 	for (const [name, fn] of Object.entries(component.methods || {})) {
@@ -92,7 +101,11 @@ function context(component) {
  * @return {{reject: Error}} the queued rejection
  */
 function refused(status, data) {
-	return { reject: Object.assign(new Error(`status ${status}`), { response: { status, data } }) }
+	return {
+		reject: Object.assign(new Error(`status ${status}`), {
+			response: { status, data },
+		}),
+	}
 }
 
 beforeEach(() => {
@@ -104,20 +117,49 @@ beforeEach(() => {
 describe('DigitalPostAccountSettings', () => {
 	it('loads the stored account and preselects it', async () => {
 		const vm = context(DigitalPostAccountSettings)
-		http.answers = [{ data: { account: { state: 'ok', userId: 'post-bot', displayName: 'Post bot' } } }]
+		http.answers = [
+			{
+				data: {
+					account: {
+						state: 'ok',
+						userId: 'post-bot',
+						displayName: 'Post bot',
+					},
+				},
+			},
+		]
 		await DigitalPostAccountSettings.mounted.call(vm)
-		expect(http.calls).toEqual([['get', '/apps/integriq/api/admin/digital-post-account']])
-		expect(vm.selected).toEqual({ id: 'post-bot', user: 'post-bot', displayName: 'Post bot' })
-		expect(vm.state).toEqual({ refused: false, text: 'Digital post is stored as Post bot' })
+		expect(http.calls).toEqual([
+			['get', '/apps/integriq/api/admin/digital-post-account'],
+		])
+		expect(vm.selected).toEqual({
+			id: 'post-bot',
+			user: 'post-bot',
+			displayName: 'Post bot',
+		})
+		expect(vm.state).toEqual({
+			refused: false,
+			text: 'Digital post is stored as Post bot',
+		})
 		expect(vm.loading).toBe(false)
 	})
 
 	it('says digital post is refused without an account or with an unusable one', () => {
 		const vm = context(DigitalPostAccountSettings)
-		expect(vm.state).toEqual({ refused: true, text: 'No account set: digital post is refused' })
+		expect(vm.state).toEqual({
+			refused: true,
+			text: 'No account set: digital post is refused',
+		})
 		vm.apply({ state: 'disabled', userId: 'gone' })
-		expect(vm.selected).toEqual({ id: 'gone', user: 'gone', displayName: 'gone' })
-		expect(vm.state).toEqual({ refused: true, text: 'Account gone is not usable: digital post is refused' })
+		expect(vm.selected).toEqual({
+			id: 'gone',
+			user: 'gone',
+			displayName: 'gone',
+		})
+		expect(vm.state).toEqual({
+			refused: true,
+			text: 'Account gone is not usable: digital post is refused',
+		})
 		vm.apply({ state: 'none', userId: '' })
 		expect(vm.selected).toBeNull()
 	})
@@ -135,11 +177,29 @@ describe('DigitalPostAccountSettings', () => {
 		await vm.search('a')
 		await vm.search('')
 		expect(http.calls).toEqual([])
-		http.answers = [{ data: { ocs: { data: [{ id: 'anna', label: 'Anna' }, { id: 'an2' }] } } }]
+		http.answers = [
+			{
+				data: {
+					ocs: { data: [{ id: 'anna', label: 'Anna' }, { id: 'an2' }] },
+				},
+			},
+		]
 		await vm.search('an')
-		expect(http.calls).toEqual([['get', '/ocs/v2.php/core/autocomplete/get', {
-			params: { search: 'an', itemType: '', itemId: '', shareTypes: [0], limit: 10 },
-		}]])
+		expect(http.calls).toEqual([
+			[
+				'get',
+				'/ocs/v2.php/core/autocomplete/get',
+				{
+					params: {
+						search: 'an',
+						itemType: '',
+						itemId: '',
+						shareTypes: [0],
+						limit: 10,
+					},
+				},
+			],
+		])
 		expect(vm.accountOptions).toEqual([
 			{ id: 'anna', user: 'anna', displayName: 'Anna' },
 			{ id: 'an2', user: 'an2', displayName: 'an2' },
@@ -158,10 +218,26 @@ describe('DigitalPostAccountSettings', () => {
 	it('saves the picked account, or none, and shows the warnings', async () => {
 		const vm = context(DigitalPostAccountSettings)
 		vm.selected = { id: 'anna' }
-		http.answers = [{ data: { account: { state: 'ok', userId: 'anna', displayName: 'Anna' }, warnings: ['Anna has no mail address.'] } }]
+		http.answers = [
+			{
+				data: {
+					account: { state: 'ok', userId: 'anna', displayName: 'Anna' },
+					warnings: ['Anna has no mail address.'],
+				},
+			},
+		]
 		await vm.save()
-		expect(http.calls).toEqual([['put', '/apps/integriq/api/admin/digital-post-account', { userId: 'anna' }]])
-		expect(toasts).toEqual([['success', 'Digital post account saved.'], ['warning', 'Anna has no mail address.']])
+		expect(http.calls).toEqual([
+			[
+				'put',
+				'/apps/integriq/api/admin/digital-post-account',
+				{ userId: 'anna' },
+			],
+		])
+		expect(toasts).toEqual([
+			['success', 'Digital post account saved.'],
+			['warning', 'Anna has no mail address.'],
+		])
 		expect(vm.saving).toBe(false)
 
 		vm.selected = null
@@ -169,9 +245,14 @@ describe('DigitalPostAccountSettings', () => {
 		expect(http.calls[1][2]).toEqual({ userId: '' })
 	})
 
-	it('a refused save shows the field error and the server\'s errors', async () => {
+	it("a refused save shows the field error and the server's errors", async () => {
 		const vm = context(DigitalPostAccountSettings)
-		http.answers = [refused(400, { fieldErrors: { userId: 'Unknown account' }, errors: ['Not saved.', 'Pick another.'] })]
+		http.answers = [
+			refused(400, {
+				fieldErrors: { userId: 'Unknown account' },
+				errors: ['Not saved.', 'Pick another.'],
+			}),
+		]
 		await vm.save()
 		expect(vm.accountError).toBe('Unknown account')
 		expect(toasts).toEqual([['error', 'Not saved. Pick another.']])
@@ -179,7 +260,10 @@ describe('DigitalPostAccountSettings', () => {
 		http.answers = [{ reject: new Error('Network Error') }]
 		await vm.save()
 		expect(vm.accountError).toBe('')
-		expect(toasts.at(-1)).toEqual(['error', 'Failed to save the digital post account.'])
+		expect(toasts.at(-1)).toEqual([
+			'error',
+			'Failed to save the digital post account.',
+		])
 		expect(vm.saving).toBe(false)
 	})
 })
@@ -187,10 +271,15 @@ describe('DigitalPostAccountSettings', () => {
 describe('WebhookConnectionsSettings', () => {
 	it('loads the connections', async () => {
 		const vm = context(WebhookConnectionsSettings)
-		const connections = [{ authorizationType: 'a', label: 'A' }, { authorizationType: 'b', label: 'B' }]
+		const connections = [
+			{ authorizationType: 'a', label: 'A' },
+			{ authorizationType: 'b', label: 'B' },
+		]
 		http.answers = [{ data: { connections } }]
 		await WebhookConnectionsSettings.mounted.call(vm)
-		expect(http.calls).toEqual([['get', '/apps/integriq/api/admin/webhook-connections']])
+		expect(http.calls).toEqual([
+			['get', '/apps/integriq/api/admin/webhook-connections'],
+		])
 		expect(vm.connections).toEqual(connections)
 		expect(vm.loading).toBe(false)
 	})
@@ -208,9 +297,15 @@ describe('WebhookConnectionsSettings', () => {
 
 	it('a saved connection replaces the one of its type only', () => {
 		const vm = context(WebhookConnectionsSettings)
-		vm.connections = [{ authorizationType: 'a', label: 'A' }, { authorizationType: 'b', label: 'B' }]
+		vm.connections = [
+			{ authorizationType: 'a', label: 'A' },
+			{ authorizationType: 'b', label: 'B' },
+		]
 		vm.replace({ authorizationType: 'b', label: 'B saved' })
-		expect(vm.connections).toEqual([{ authorizationType: 'a', label: 'A' }, { authorizationType: 'b', label: 'B saved' }])
+		expect(vm.connections).toEqual([
+			{ authorizationType: 'a', label: 'A' },
+			{ authorizationType: 'b', label: 'B saved' },
+		])
 	})
 })
 
@@ -218,7 +313,11 @@ describe('ActionAuthMatrix', () => {
 	it('shows admin first and always on', () => {
 		const vm = context(ActionAuthMatrix)
 		vm.groups = ['editors', 'admin', 'viewers']
-		expect(vm.columnsOf({ actions: [{ name: 'rule.edit' }] })).toEqual(['admin', 'editors', 'viewers'])
+		expect(vm.columnsOf({ actions: [{ name: 'rule.edit' }] })).toEqual([
+			'admin',
+			'editors',
+			'viewers',
+		])
 		expect(vm.isChecked('rule.edit', 'admin')).toBe(true)
 		expect(vm.isChecked('rule.edit', 'editors')).toBe(false)
 	})
@@ -226,9 +325,19 @@ describe('ActionAuthMatrix', () => {
 	it('loads the actions, groups and an editable copy of the matrix', async () => {
 		const vm = context(ActionAuthMatrix)
 		const matrix = { 'rule.edit': ['editors'] }
-		http.answers = [{ data: { actions: ['rule.edit', 'source.delete'], groups: ['editors'], matrix } }]
+		http.answers = [
+			{
+				data: {
+					actions: ['rule.edit', 'source.delete'],
+					groups: ['editors'],
+					matrix,
+				},
+			},
+		]
 		await ActionAuthMatrix.mounted.call(vm)
-		expect(http.calls).toEqual([['get', '/apps/integriq/api/admin/action-matrix']])
+		expect(http.calls).toEqual([
+			['get', '/apps/integriq/api/admin/action-matrix'],
+		])
 		expect(vm.matrix).toEqual({ 'rule.edit': ['editors'], 'source.delete': [] })
 		vm.matrix['rule.edit'].push('x')
 		expect(matrix['rule.edit']).toEqual(['editors'])
@@ -276,7 +385,11 @@ describe('ActionAuthMatrix', () => {
 		http.answers = [refused(403, {})]
 		await vm.save()
 		error.mockRestore()
-		expect(http.calls[0]).toEqual(['put', '/apps/integriq/api/admin/action-matrix', { matrix: { 'rule.edit': ['admin', 'editors'] } }])
+		expect(http.calls[0]).toEqual([
+			'put',
+			'/apps/integriq/api/admin/action-matrix',
+			{ matrix: { 'rule.edit': ['admin', 'editors'] } },
+		])
 		expect(toasts).toEqual([['error', 'Failed to save the action matrix.']])
 		expect(vm.matrix).toEqual({ 'rule.edit': ['editors'] })
 		expect(vm.saving).toBe(false)
@@ -291,14 +404,22 @@ describe('BerichtenboxSettings', () => {
 		toPartyId: 'logius',
 		berichtTypes: { besluit: 'B01' },
 		adapterToken: 'set',
-		certificate: { configured: true, usable: true, subject: 'CN=Gemeente', serialNumber: '0000000123', validTo: '2027-05-01T00:00:00Z' },
+		certificate: {
+			configured: true,
+			usable: true,
+			subject: 'CN=Gemeente',
+			serialNumber: '0000000123',
+			validTo: '2027-05-01T00:00:00Z',
+		},
 	}
 
 	it('loads the stored connection into the form', async () => {
 		const vm = context(BerichtenboxSettings)
 		http.answers = [{ data: { live: true, source: SOURCE } }]
 		await BerichtenboxSettings.mounted.call(vm)
-		expect(http.calls).toEqual([['get', '/apps/integriq/api/admin/berichtenbox/berichtenbox']])
+		expect(http.calls).toEqual([
+			['get', '/apps/integriq/api/admin/berichtenbox/berichtenbox'],
+		])
 		expect(vm.live).toBe(true)
 		expect(vm.form).toEqual({
 			senderOin: '00000001234567890000',
@@ -309,9 +430,16 @@ describe('BerichtenboxSettings', () => {
 			service: '',
 			wusEndpoint: '',
 		})
-		expect(vm.berichtTypes).toEqual({ besluit: 'B01', 'case-update': '', statutory: '', service: '' })
+		expect(vm.berichtTypes).toEqual({
+			besluit: 'B01',
+			'case-update': '',
+			statutory: '',
+			service: '',
+		})
 		expect(vm.adapterTokenConfigured).toBe(true)
-		expect(vm.certificateState).toBe('Stored: CN=Gemeente, OIN 0000000123, valid until 2027-05-01. Paste a new one to replace it.')
+		expect(vm.certificateState).toBe(
+			'Stored: CN=Gemeente, OIN 0000000123, valid until 2027-05-01. Paste a new one to replace it.',
+		)
 		expect(vm.loading).toBe(false)
 	})
 
@@ -321,15 +449,25 @@ describe('BerichtenboxSettings', () => {
 		await BerichtenboxSettings.mounted.call(vm)
 		expect(vm.form.senderOin).toBe('')
 		expect(vm.adapterTokenConfigured).toBe(false)
-		expect(vm.certificateState).toBe('No certificate stored: every letter is refused.')
+		expect(vm.certificateState).toBe(
+			'No certificate stored: every letter is refused.',
+		)
 	})
 
 	it('an unusable certificate says why, a missing OIN reads as a dash', () => {
 		const vm = context(BerichtenboxSettings)
-		vm.source = { certificate: { configured: true, usable: false, error: 'expired' } }
-		expect(vm.certificateState).toBe('The stored certificate cannot be used: expired')
-		vm.source = { certificate: { configured: true, usable: true, subject: 'CN=X' } }
-		expect(vm.certificateState).toBe('Stored: CN=X, OIN -, valid until . Paste a new one to replace it.')
+		vm.source = {
+			certificate: { configured: true, usable: false, error: 'expired' },
+		}
+		expect(vm.certificateState).toBe(
+			'The stored certificate cannot be used: expired',
+		)
+		vm.source = {
+			certificate: { configured: true, usable: true, subject: 'CN=X' },
+		}
+		expect(vm.certificateState).toBe(
+			'Stored: CN=X, OIN -, valid until . Paste a new one to replace it.',
+		)
 	})
 
 	it('a 404 only reads whether the connection is live; another failure says so', async () => {
@@ -343,14 +481,26 @@ describe('BerichtenboxSettings', () => {
 		http.answers = [refused(500, {})]
 		await BerichtenboxSettings.mounted.call(other)
 		expect(other.live).toBe(false)
-		expect(toasts).toEqual([['error', 'Failed to load the Berichtenbox settings.']])
+		expect(toasts).toEqual([
+			['error', 'Failed to load the Berichtenbox settings.'],
+		])
 		expect(other.loading).toBe(false)
 	})
 
 	it('offers its seven connection fields and four letter categories', () => {
 		const vm = context(BerichtenboxSettings)
-		expect(vm.fields.map((field) => field.key)).toEqual(['senderOin', 'adapterUrl', 'cpaId', 'fromPartyId', 'toPartyId', 'service', 'wusEndpoint'])
+		expect(vm.fields.map((field) => field.key)).toEqual([
+			'senderOin',
+			'adapterUrl',
+			'cpaId',
+			'fromPartyId',
+			'toPartyId',
+			'service',
+			'wusEndpoint',
+		])
 		expect(vm.fields.map((field) => field.key)).toEqual(Object.keys(vm.form))
-		expect(vm.categories.map((category) => category.key)).toEqual(Object.keys(vm.berichtTypes))
+		expect(vm.categories.map((category) => category.key)).toEqual(
+			Object.keys(vm.berichtTypes),
+		)
 	})
 })

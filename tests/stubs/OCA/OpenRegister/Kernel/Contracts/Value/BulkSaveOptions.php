@@ -17,8 +17,6 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://OpenRegister.app
- *
- * @spec openspec/specs/object-lifecycle/spec.md
  */
 
 namespace OCA\OpenRegister\Kernel\Contracts\Value;
@@ -27,8 +25,6 @@ namespace OCA\OpenRegister\Kernel\Contracts\Value;
  * How one SaveObjects::saveObjects() call saves its rows, apart from its RBAC and multitenancy flags.
  *
  * No strict_types: SaveObjects declares none, and these values arrive from it.
- *
- * @spec openspec/specs/object-lifecycle/spec.md
  */
 final class BulkSaveOptions {
 
@@ -39,8 +35,6 @@ final class BulkSaveOptions {
 	 * @param bool              $validation Whether to validate rows against their schema.
 	 * @param bool              $events     Whether to dispatch object lifecycle events.
 	 * @param bool              $audit      Whether to write audit trail rows for the persisted objects.
-	 *
-	 * @spec openspec/specs/object-lifecycle/spec.md
 	 */
 	public function __construct(
 		public readonly BulkBatchDefaults $defaults=new BulkBatchDefaults(),

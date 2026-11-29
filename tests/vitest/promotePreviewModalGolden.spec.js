@@ -417,13 +417,30 @@ describe('failing test cases (REQ-IRT-005)', () => {
 		const wrapper = await openModal()
 		wrapper.vm.onSelectConfig({ id: 'u-1', label: 'Title one' })
 		wrapper.vm.onSelectEnvironment({ id: 'acc', label: 'Acceptance' })
-		post.mockResolvedValue({ data: { creates: [], failingTestCases: [{ caseId: 'c-1', caseName: 'Vacature', subjectType: 'mapping', subjectId: 'm' }] } })
+		post.mockResolvedValue({
+			data: {
+				creates: [],
+				failingTestCases: [
+					{
+						caseId: 'c-1',
+						caseName: 'Vacature',
+						subjectType: 'mapping',
+						subjectId: 'm',
+					},
+				],
+			},
+		})
 		await wrapper.vm.runPreview()
 
 		expect(wrapper.vm.testsBlockConfirm).toBe(true)
-		expect(wrapper.vm.confirmedRequest()).not.toHaveProperty('overrideFailingTests')
+		expect(wrapper.vm.confirmedRequest()).not.toHaveProperty(
+			'overrideFailingTests',
+		)
 		wrapper.vm.overrideFailingTests = true
 		expect(wrapper.vm.testsBlockConfirm).toBe(false)
-		expect(wrapper.vm.confirmedRequest()).toMatchObject({ confirmed: true, overrideFailingTests: true })
+		expect(wrapper.vm.confirmedRequest()).toMatchObject({
+			confirmed: true,
+			overrideFailingTests: true,
+		})
 	})
 })

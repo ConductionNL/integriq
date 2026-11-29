@@ -40,7 +40,7 @@ const RULE = '/core/no-trailing-slash'
 const REASON = `partner requires this path until 2027 (${RUN})`
 
 const ids: Record<string, string> = {}
-const cleanup: Array<{ schema: string, id: string }> = []
+const cleanup: Array<{ schema: string; id: string }> = []
 
 /**
  * Create one object through OpenRegister's object API and remember it for cleanup.
@@ -50,9 +50,19 @@ const cleanup: Array<{ schema: string, id: string }> = []
  * @param data    The object.
  * @return The object's OpenRegister id.
  */
-async function seedObject(request: APIRequestContext, schema: string, data: Record<string, unknown>): Promise<string> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { failOnStatusCode: false, headers: HEADERS, data })
-	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(resp.status())
+async function seedObject(
+	request: APIRequestContext,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		failOnStatusCode: false,
+		headers: HEADERS,
+		data,
+	})
+	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(
+		resp.status(),
+	)
 	const body = await resp.json()
 	const id = body.id ?? body.uuid ?? body['@self']?.id
 	expect(typeof id, `the seeded ${schema} has an id`).toBe('string')
@@ -76,7 +86,7 @@ async function makeActive(request: APIRequestContext) {
 }
 
 /** A design finding, as the refusal returns it. */
-type Finding = { id: string, ruleId: string, severity: string, status: string }
+type Finding = { id: string; ruleId: string; severity: string; status: string }
 
 /**
  * The rule ids of the open errors a refusal lists.
@@ -85,7 +95,9 @@ type Finding = { id: string, ruleId: string, severity: string, status: string }
  * @return The rule ids.
  */
 function openErrorRuleIds(body: { errors?: { findings?: Finding[] } }): string[] {
-	return (body.errors?.findings ?? []).filter((f) => f.severity === 'error' && f.status === 'open').map((f) => f.ruleId)
+	return (body.errors?.findings ?? [])
+		.filter((f) => f.severity === 'error' && f.status === 'open')
+		.map((f) => f.ruleId)
 }
 
 /**
@@ -95,7 +107,9 @@ function openErrorRuleIds(body: { errors?: { findings?: Finding[] } }): string[]
  * @return The panel.
  */
 async function openPanel(page: Page) {
-	await page.goto(`${APP_BASE}/products/${ids.product}`, { waitUntil: 'domcontentloaded' })
+	await page.goto(`${APP_BASE}/products/${ids.product}`, {
+		waitUntil: 'domcontentloaded',
+	})
 	const panel = page.getByTestId('api-design-findings')
 	await expect(panel).toBeVisible({ timeout: 30_000 })
 
@@ -124,12 +138,17 @@ test.describe('gateway-api-design-rules-check: checking a product before it is p
 
 	test.afterAll(async ({ request }) => {
 		for (const { schema, id } of cleanup.splice(0).reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false, headers: HEADERS })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+				headers: HEADERS,
+			})
 		}
 	})
 
 	// @e2e api-design-rules::an-administrator-checks-a-product-before-publishing
-	test('Check design lists the findings by severity, each with its path and a link to the rule', async ({ page }) => {
+	test('Check design lists the findings by severity, each with its path and a link to the rule', async ({
+		page,
+	}) => {
 		const panel = await openPanel(page)
 		await panel.getByTestId('api-design-check').click()
 
@@ -138,23 +157,44 @@ test.describe('gateway-api-design-rules-check: checking a product before it is p
 		const finding = errors.getByRole('listitem').filter({ hasText: RULE })
 		await expect(finding).toBeVisible()
 		// The path is a JSON Pointer into the description, as the seeded finding stores it (`~1` is `/`).
-		await expect(finding.locator('code'), 'the path in the description').toHaveText(`/paths/~1${RUN}~1besluiten~1`)
-		await expect(finding.getByRole('link', { name: RULE }), 'a link to the rule').toHaveAttribute('href', /^https?:\/\//)
+		await expect(
+			finding.locator('code'),
+			'the path in the description',
+		).toHaveText(`/paths/~1${RUN}~1besluiten~1`)
+		await expect(
+			finding.getByRole('link', { name: RULE }),
+			'a link to the rule',
+		).toHaveAttribute('href', /^https?:\/\//)
 
 		const groups = panel.locator('[data-testid^="api-design-group-"]')
-		await expect(groups.first(), 'errors come first').toHaveAttribute('data-testid', 'api-design-group-error')
+		await expect(groups.first(), 'errors come first').toHaveAttribute(
+			'data-testid',
+			'api-design-group-error',
+		)
 	})
 
 	// @e2e api-design-rules::a-waiver-lets-a-known-exception-through
-	test('an open error refuses activation until it is waived, and the page shows the waiver', async ({ page, request }) => {
+	test('an open error refuses activation until it is waived, and the page shows the waiver', async ({
+		page,
+		request,
+	}) => {
 		// The gateway-scoped rules (contact, URI version, API-Version header, TLS) are listed
 		// but do not refuse, so the one error that blocks is this product's own.
 		const refused = await makeActive(request)
-		expect(refused.status(), 'activation with an open error is refused').toBeGreaterThanOrEqual(400)
-		expect(openErrorRuleIds(await refused.json()), 'the refusal lists the one open finding').toEqual([RULE])
+		expect(
+			refused.status(),
+			'activation with an open error is refused',
+		).toBeGreaterThanOrEqual(400)
+		expect(
+			openErrorRuleIds(await refused.json()),
+			'the refusal lists the one open finding',
+		).toEqual([RULE])
 
 		const panel = await openPanel(page)
-		const finding = panel.getByTestId('api-design-group-error').getByRole('listitem').filter({ hasText: RULE })
+		const finding = panel
+			.getByTestId('api-design-group-error')
+			.getByRole('listitem')
+			.filter({ hasText: RULE })
 		await expect(finding).toBeVisible({ timeout: 30_000 })
 		await finding.getByRole('button', { name: 'Waive' }).click()
 
@@ -166,9 +206,15 @@ test.describe('gateway-api-design-rules-check: checking a product before it is p
 		await expect(panel.getByText(REASON)).toBeVisible({ timeout: 15_000 })
 
 		const accepted = await makeActive(request)
-		expect(accepted.status(), `activation after the waiver: ${await accepted.text()}`).toBeLessThan(300)
+		expect(
+			accepted.status(),
+			`activation after the waiver: ${await accepted.text()}`,
+		).toBeLessThan(300)
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
-		await expect(page.getByTestId('api-design-findings').getByText(REASON), 'the product page shows the waiver').toBeVisible({ timeout: 30_000 })
+		await expect(
+			page.getByTestId('api-design-findings').getByText(REASON),
+			'the product page shows the waiver',
+		).toBeVisible({ timeout: 30_000 })
 	})
 })

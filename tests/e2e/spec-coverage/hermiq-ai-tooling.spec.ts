@@ -159,7 +159,10 @@ async function deadLetter(n: number): Promise<string> {
 		error: '429 Too Many Requests from the supplier API',
 		status: 'failed',
 		// The schema keeps one entry per attempt, not a count.
-		attempts: [1, 2, 3].map((i) => ({ at: `2026-11-25T0${i}:00:00+00:00`, error: '429 Too Many Requests from the supplier API' })),
+		attempts: [1, 2, 3].map((i) => ({
+			at: `2026-11-25T0${i}:00:00+00:00`,
+			error: '429 Too Many Requests from the supplier API',
+		})),
 	})
 	const id = String(row.id ?? row.uuid)
 	created.push({ schema: 'sync_item_dead_letter', id })
@@ -246,7 +249,9 @@ test.describe('hermiq-ai-tooling: the agent triages dead letters with a person a
 		}
 		// OpenRegister lists the hint on the descriptor; MCP clients read it from `annotations`.
 		const listing = ours.get('listDeadLetters')
-		expect(listing?.annotations?.readOnlyHint ?? listing?.readOnlyHint).toBe(true)
+		expect(listing?.annotations?.readOnlyHint ?? listing?.readOnlyHint).toBe(
+			true,
+		)
 	})
 
 	// @e2e openconnector-mcp-tool-surface::the-canonical-nightly-triage-chat-flow

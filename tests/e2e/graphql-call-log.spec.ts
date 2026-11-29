@@ -46,7 +46,7 @@ const seeded: string[] = []
  */
 async function seedCall(
 	request: APIRequestContext,
-	call: { graphqlOperationName: string, responseTime: number },
+	call: { graphqlOperationName: string; responseTime: number },
 ): Promise<string> {
 	const resp = await request.post(`${OR_BASE}/call_log`, {
 		failOnStatusCode: false,
@@ -76,18 +76,28 @@ test.describe('GraphQL operations in the endpoint call log', () => {
 
 	test.afterAll(async ({ request }) => {
 		for (const id of seeded) {
-			await request.delete(`${OR_BASE}/call_log/${id}`, { failOnStatusCode: false, headers: HEADERS })
+			await request.delete(`${OR_BASE}/call_log/${id}`, {
+				failOnStatusCode: false,
+				headers: HEADERS,
+			})
 		}
 	})
 
 	// @e2e endpoint-runtime::an-administrator-finds-the-slow-operation
-	test('filtering by operation lists only that operation\'s calls, with durations', async ({ page }) => {
-		await page.goto(`${APP_BASE}/endpoints/logs?graphqlOperationName=zakenLijst`, {
-			waitUntil: 'domcontentloaded',
-		})
+	test("filtering by operation lists only that operation's calls, with durations", async ({
+		page,
+	}) => {
+		await page.goto(
+			`${APP_BASE}/endpoints/logs?graphqlOperationName=zakenLijst`,
+			{
+				waitUntil: 'domcontentloaded',
+			},
+		)
 
 		const logs = page.getByTestId('cn-logs-page')
-		await expect(logs.getByText(`${RUN} zakenLijst`).first()).toBeVisible({ timeout: 30_000 })
+		await expect(logs.getByText(`${RUN} zakenLijst`).first()).toBeVisible({
+			timeout: 30_000,
+		})
 		await expect(logs.getByText(`${RUN} zakenLijst`)).toHaveCount(2)
 		await expect(logs.getByText(`${RUN} zaakDetails`)).toHaveCount(0)
 
@@ -97,18 +107,31 @@ test.describe('GraphQL operations in the endpoint call log', () => {
 		await expect(row).toContainText(/\d/)
 	})
 
-	test('the operation filter control offers the seeded operations and narrows the list', async ({ page }) => {
-		await page.goto(`${APP_BASE}/endpoints/logs`, { waitUntil: 'domcontentloaded' })
+	test('the operation filter control offers the seeded operations and narrows the list', async ({
+		page,
+	}) => {
+		await page.goto(`${APP_BASE}/endpoints/logs`, {
+			waitUntil: 'domcontentloaded',
+		})
 
 		const logs = page.getByTestId('cn-logs-page')
-		await expect(logs.getByText(`${RUN} zaakDetails`).first()).toBeVisible({ timeout: 30_000 })
+		await expect(logs.getByText(`${RUN} zaakDetails`).first()).toBeVisible({
+			timeout: 30_000,
+		})
 
 		const control = page.getByTestId('cn-logs-page-filter-graphqlOperationName')
-		await expect(control, 'the endpoint call log offers a GraphQL operation filter').toBeVisible()
+		await expect(
+			control,
+			'the endpoint call log offers a GraphQL operation filter',
+		).toBeVisible()
 		await control.locator('input').first().click()
 		// NcSelect splits a long option label over two spans (name-parts), so the
 		// accessible name is not the plain label; match the option by its text.
-		await page.getByRole('option').filter({ hasText: 'zakenLijst' }).first().click()
+		await page
+			.getByRole('option')
+			.filter({ hasText: 'zakenLijst' })
+			.first()
+			.click()
 
 		await expect(page).toHaveURL(/graphqlOperationName=zakenLijst/)
 		await expect(logs.getByText(`${RUN} zaakDetails`)).toHaveCount(0)

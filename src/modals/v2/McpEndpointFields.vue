@@ -29,7 +29,12 @@
 				{{ t('integriq', 'Tool limits') }}
 			</p>
 			<p v-if="limitRows.length === 0" class="cn-mcp-endpoint-fields__hint">
-				{{ t('integriq', 'No tool has its own limit. Every tool shares the consumer\'s limits.') }}
+				{{
+					t(
+						'integriq',
+						"No tool has its own limit. Every tool shares the consumer's limits.",
+					)
+				}}
 			</p>
 			<div
 				v-for="(row, index) in limitRows"
@@ -52,12 +57,19 @@
 					@update:modelValue="setRow(index, 'window', $event)" />
 				<NcButton
 					variant="tertiary"
-					:aria-label="t('integriq', 'Remove the limit of {tool}', { tool: row.tool })"
+					:aria-label="
+						t('integriq', 'Remove the limit of {tool}', {
+							tool: row.tool,
+						})
+					"
 					@click="removeRow(index)">
 					{{ t('integriq', 'Remove') }}
 				</NcButton>
 			</div>
-			<NcButton variant="secondary" data-testid="mcp-add-limit" @click="addRow">
+			<NcButton
+				variant="secondary"
+				data-testid="mcp-add-limit"
+				@click="addRow">
 				{{ t('integriq', 'Add a tool limit') }}
 			</NcButton>
 		</div>
@@ -67,9 +79,16 @@
 			type="number"
 			:modelValue="String(formData.mcpMaxStreamSeconds || 60)"
 			data-testid="mcp-max-seconds"
-			@update:modelValue="updateField('mcpMaxStreamSeconds', toPositive($event, 60))" />
+			@update:modelValue="
+				updateField('mcpMaxStreamSeconds', toPositive($event, 60))
+			" />
 		<CnFieldHelper
-			:text="t('integriq', 'Every open stream holds a web server worker until it ends, so keep this short.')" />
+			:text="
+				t(
+					'integriq',
+					'Every open stream holds a web server worker until it ends, so keep this short.',
+				)
+			" />
 
 		<NcCheckboxRadioSwitch
 			type="switch"
@@ -79,19 +98,36 @@
 			{{ t('integriq', 'Store tool arguments in the call log') }}
 		</NcCheckboxRadioSwitch>
 		<CnFieldHelper
-			:text="t('integriq', 'Off by default: tool arguments may carry personal data.')" />
+			:text="
+				t(
+					'integriq',
+					'Off by default: tool arguments may carry personal data.',
+				)
+			" />
 	</fieldset>
 </template>
 
 <script>
 import { CnFieldHelper } from '@conduction/nextcloud-vue'
-import { NcButton, NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcSelect,
+	NcTextField,
+} from '@nextcloud/vue'
 import endpointSourceFields from '../../mixins/endpointSourceFields.js'
 import { limitRowsOf, toolLimitsOf } from './mcpToolLimits.js'
 
 export default {
 	name: 'McpEndpointFields',
-	components: { CnFieldHelper, NcButton, NcCheckboxRadioSwitch, NcSelect, NcTextField },
+	components: {
+		CnFieldHelper,
+		NcButton,
+		NcCheckboxRadioSwitch,
+		NcSelect,
+		NcTextField,
+	},
+
 	mixins: [endpointSourceFields],
 
 	data() {
@@ -118,7 +154,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-gateway-mcp-proxy/tasks.md#task-4
 		 */
 		removeRow(index) {
-			this.limitRows = this.limitRows.filter((row, position) => position !== index)
+			this.limitRows = this.limitRows.filter(
+				(row, position) => position !== index,
+			)
 			this.write()
 		},
 
@@ -131,7 +169,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-gateway-mcp-proxy/tasks.md#task-4
 		 */
 		setRow(index, key, value) {
-			this.limitRows = this.limitRows.map((row, position) => (position === index ? { ...row, [key]: value } : row))
+			this.limitRows = this.limitRows.map((row, position) =>
+				position === index ? { ...row, [key]: value } : row,
+			)
 			this.write()
 		},
 

@@ -143,9 +143,12 @@ async function notify(
  * @return Nothing.
  */
 async function openEditor(page: Page, name: string): Promise<void> {
-	await page.goto(`${APP_BASE}/synchronizations?name=${encodeURIComponent(name)}`, {
-		waitUntil: 'domcontentloaded',
-	})
+	await page.goto(
+		`${APP_BASE}/synchronizations?name=${encodeURIComponent(name)}`,
+		{
+			waitUntil: 'domcontentloaded',
+		},
+	)
 	const row = page.getByRole('row', { name: new RegExp(name) })
 	await expect(row).toBeVisible({ timeout: 20_000 })
 	await row.getByRole('button', { name: /actions/i }).click()
@@ -359,7 +362,9 @@ test.describe('synchronisation-source-destruction-purge', () => {
 		await page.getByTestId('sync-editor-disappearance-policy').click()
 		// The open dropdown lists its choices as plain items (no `option` role).
 		await page
-			.getByText('Delete the record and its files permanently', { exact: true })
+			.getByText('Delete the record and its files permanently', {
+				exact: true,
+			})
 			.click()
 		await expect(page.getByTestId('sync-editor-purge-warning')).toBeVisible()
 		await page.keyboard.press('Escape')

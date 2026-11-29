@@ -22,7 +22,11 @@
 				:disabled="checking"
 				data-testid="api-design-check"
 				@click="runCheck">
-				{{ checking ? t('integriq', 'Checking…') : t('integriq', 'Check design') }}
+				{{
+					checking
+						? t('integriq', 'Checking…')
+						: t('integriq', 'Check design')
+				}}
 			</NcButton>
 		</div>
 
@@ -33,8 +37,15 @@
 		<NcLoadingIcon v-if="loading" :size="24" />
 
 		<template v-else>
-			<p v-if="findings.length === 0" class="apiDesignFindings__empty" data-testid="api-design-empty">
-				{{ checked ? t('integriq', 'No rule found a problem.') : t('integriq', 'This product has not been checked yet.') }}
+			<p
+				v-if="findings.length === 0"
+				class="apiDesignFindings__empty"
+				data-testid="api-design-empty">
+				{{
+					checked
+						? t('integriq', 'No rule found a problem.')
+						: t('integriq', 'This product has not been checked yet.')
+				}}
 			</p>
 
 			<div
@@ -42,22 +53,38 @@
 				:key="group.severity"
 				class="apiDesignFindings__group"
 				:data-testid="`api-design-group-${group.severity}`">
-				<h4>{{ severityLabel(group.severity) }} ({{ group.findings.length }})</h4>
+				<h4>
+					{{ severityLabel(group.severity) }} ({{ group.findings.length }})
+				</h4>
 				<ul class="apiDesignFindings__list">
 					<li
 						v-for="finding in group.findings"
 						:key="key(finding)"
-						:class="{ 'apiDesignFindings__item--waived': finding.status === 'waived' }">
+						:class="{
+							'apiDesignFindings__item--waived':
+								finding.status === 'waived',
+						}">
 						<a
 							v-if="finding.url"
 							:href="finding.url"
 							target="_blank"
-							rel="noopener noreferrer">{{ finding.ruleId }}</a>
+							rel="noopener noreferrer"
+							>{{ finding.ruleId }}</a
+						>
 						<strong v-else>{{ finding.ruleId }}</strong>
 						<span>{{ finding.message }}</span>
-						<code v-if="finding.path" class="apiDesignFindings__path">{{ finding.path }}</code>
-						<span v-if="finding.status === 'waived'" class="apiDesignFindings__waived">
-							{{ t('integriq', 'Waived by {user}: {reason}', { user: finding.waivedBy || '—', reason: finding.waiveReason || '—' }) }}
+						<code v-if="finding.path" class="apiDesignFindings__path">{{
+							finding.path
+						}}</code>
+						<span
+							v-if="finding.status === 'waived'"
+							class="apiDesignFindings__waived">
+							{{
+								t('integriq', 'Waived by {user}: {reason}', {
+									user: finding.waivedBy || '—',
+									reason: finding.waiveReason || '—',
+								})
+							}}
 						</span>
 						<NcButton
 							v-else-if="blocking(finding)"
@@ -70,15 +97,26 @@
 				</ul>
 			</div>
 
-			<div v-if="manual.length > 0" class="apiDesignFindings__group" data-testid="api-design-manual">
-				<h4>{{ t('integriq', 'To check by hand ({count})', { count: manual.length }) }}</h4>
+			<div
+				v-if="manual.length > 0"
+				class="apiDesignFindings__group"
+				data-testid="api-design-manual">
+				<h4>
+					{{
+						t('integriq', 'To check by hand ({count})', {
+							count: manual.length,
+						})
+					}}
+				</h4>
 				<ul class="apiDesignFindings__list">
 					<li v-for="rule in manual" :key="rule.id || rule.ruleId">
 						<a
 							v-if="rule.url"
 							:href="rule.url"
 							target="_blank"
-							rel="noopener noreferrer">{{ rule.id || rule.ruleId }}</a>
+							rel="noopener noreferrer"
+							>{{ rule.id || rule.ruleId }}</a
+						>
 						<strong v-else>{{ rule.id || rule.ruleId }}</strong>
 						<span>{{ rule.title }}</span>
 					</li>
@@ -100,7 +138,12 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import WaiveDesignFindingDialog from '../dialogs/WaiveDesignFindingDialog.vue'
-import { findingId, groupBySeverity, isBlocking, replaceFinding } from '../views/ApiProducts/apiDesignFindings.js'
+import {
+	findingId,
+	groupBySeverity,
+	isBlocking,
+	replaceFinding,
+} from '../views/ApiProducts/apiDesignFindings.js'
 
 export default {
 	name: 'ApiDesignFindingsPanel',
@@ -162,11 +205,16 @@ export default {
 			this.loading = true
 			try {
 				const res = await axios.get(
-					generateUrl('/apps/openregister/api/objects/integriq/api_design_finding'),
+					generateUrl(
+						'/apps/openregister/api/objects/integriq/api_design_finding',
+					),
 					{ params: { product: this.productId, _limit: 500 } },
 				)
-				const rows = res.data?.results ?? (Array.isArray(res.data) ? res.data : [])
-				this.findings = rows.filter((row) => String(row.product ?? '') === this.productId)
+				const rows =
+					res.data?.results ?? (Array.isArray(res.data) ? res.data : [])
+				this.findings = rows.filter(
+					(row) => String(row.product ?? '') === this.productId,
+				)
 				this.checked = this.findings.length > 0
 			} catch {
 				this.findings = []
@@ -186,13 +234,19 @@ export default {
 			this.error = ''
 			try {
 				const res = await axios.post(
-					generateUrl(`/apps/integriq/api/products/${encodeURIComponent(this.productId)}/design-check`),
+					generateUrl(
+						`/apps/integriq/api/products/${encodeURIComponent(this.productId)}/design-check`,
+					),
 				)
-				this.findings = Array.isArray(res.data?.findings) ? res.data.findings : []
+				this.findings = Array.isArray(res.data?.findings)
+					? res.data.findings
+					: []
 				this.manual = Array.isArray(res.data?.manual) ? res.data.manual : []
 				this.checked = true
 			} catch (err) {
-				this.error = err?.response?.data?.error || t('integriq', 'The API product could not be checked.')
+				this.error =
+					err?.response?.data?.error
+					|| t('integriq', 'The API product could not be checked.')
 			} finally {
 				this.checking = false
 			}

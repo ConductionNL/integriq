@@ -13,7 +13,12 @@
 	<section class="productChangeNotices" data-testid="api-product-change-notices">
 		<h3>{{ t('integriq', 'Change notices') }}</h3>
 		<p class="productChangeNotices__hint">
-			{{ t('integriq', 'Subscribers are told by notification and mail when this product is deprecated, gets a sunset date, a new version or is retired.') }}
+			{{
+				t(
+					'integriq',
+					'Subscribers are told by notification and mail when this product is deprecated, gets a sunset date, a new version or is retired.',
+				)
+			}}
 		</p>
 		<NcLoadingIcon v-if="loading" :size="24" />
 		<table v-else-if="notices.length" class="productChangeNotices__table">
@@ -105,7 +110,9 @@ export default {
 			this.loading = true
 			try {
 				const res = await axios.get(
-					generateUrl('/apps/openregister/api/objects/integriq/product_change_notice'),
+					generateUrl(
+						'/apps/openregister/api/objects/integriq/product_change_notice',
+					),
 					{ params: { product: this.productId, _limit: 100 } },
 				)
 				this.notices = noticesOf(res.data)

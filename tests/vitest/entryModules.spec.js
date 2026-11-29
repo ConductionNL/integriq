@@ -35,12 +35,21 @@ vi.mock('vue', async (importOriginal) => {
 		},
 	}
 })
-vi.mock('@/integration/SyncedFromTab.vue', () => ({ default: { name: 'SyncedFromTab' } }))
+vi.mock('@/integration/SyncedFromTab.vue', () => ({
+	default: { name: 'SyncedFromTab' },
+}))
 vi.mock('@/integration/loadApp.js', async () => {
 	const { createApp } = await import('vue')
-	return { loadSyncedFromApp: vi.fn(async () => ({ createApp, SyncedFromTab: { name: 'SyncedFromTab' } })) }
+	return {
+		loadSyncedFromApp: vi.fn(async () => ({
+			createApp,
+			SyncedFromTab: { name: 'SyncedFromTab' },
+		})),
+	}
 })
-vi.mock('@/views/admin/AdminSettings.vue', () => ({ default: { name: 'AdminSettings' } }))
+vi.mock('@/views/admin/AdminSettings.vue', () => ({
+	default: { name: 'AdminSettings' },
+}))
 
 beforeEach(() => {
 	apps.length = 0
@@ -48,11 +57,29 @@ beforeEach(() => {
 
 describe('formatters', () => {
 	it('labels each known connection status and passes others through', async () => {
-		const { connectionStatus, connectionSettingsLabel, default: formatters } = await import('@/formatters.js')
-		expect([
-			'configured', 'limited', 'unconfigured', 'simulated', 'disabled', 'unavailable', 'error',
-		].map(connectionStatus)).toEqual([
-			'Configured', 'Limited', 'Not configured', 'Simulated', 'Switched off', 'Not available', 'Error',
+		const {
+			connectionStatus,
+			connectionSettingsLabel,
+			default: formatters,
+		} = await import('@/formatters.js')
+		expect(
+			[
+				'configured',
+				'limited',
+				'unconfigured',
+				'simulated',
+				'disabled',
+				'unavailable',
+				'error',
+			].map(connectionStatus),
+		).toEqual([
+			'Configured',
+			'Limited',
+			'Not configured',
+			'Simulated',
+			'Switched off',
+			'Not available',
+			'Error',
 		])
 		expect(connectionStatus('custom')).toBe('custom')
 		expect(connectionStatus(undefined)).toBe('')
@@ -168,7 +195,9 @@ describe('settings', () => {
 		const { default: app } = await import('@/settings.js')
 		expect(app.component).toEqual({ name: 'AdminSettings' })
 		expect(app.mount).toHaveBeenCalledWith('#settings')
-		expect(app.config.globalProperties.t('integriq', 'Hello {who}', { who: 'you' })).toBe('Hello you')
+		expect(
+			app.config.globalProperties.t('integriq', 'Hello {who}', { who: 'you' }),
+		).toBe('Hello you')
 		expect(typeof app.config.globalProperties.n).toBe('function')
 	})
 })

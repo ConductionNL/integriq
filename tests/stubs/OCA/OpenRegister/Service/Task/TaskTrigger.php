@@ -23,8 +23,6 @@ namespace OCA\OpenRegister\Service\Task;
 /**
  * The identity a system path records as actor (a sequence, a timer) and the
  * reason it records on the audit, as {@see TaskService::enable()} takes them.
- *
- * @spec openspec/specs/flow-approval-consolidation/spec.md#requirement-an-approval-is-an-ordered-task-sequence-with-one-position-enabled-at-a-time
  */
 final class TaskTrigger {
 

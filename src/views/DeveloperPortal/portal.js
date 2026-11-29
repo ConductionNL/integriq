@@ -42,7 +42,10 @@ export function tierNamesOf(product) {
  */
 export function requestOutcome(status) {
 	if (status === 202) {
-		return t('integriq', 'Access requested. The product\'s approvers have been asked.')
+		return t(
+			'integriq',
+			"Access requested. The product's approvers have been asked.",
+		)
 	}
 	return t('integriq', 'Access granted.')
 }

@@ -63,8 +63,14 @@ const PARTNER_XSD = `<?xml version="1.0" encoding="UTF-8"?>
  * @param name The name.
  * @return The stored rows.
  */
-async function messageSchemasNamed(request: APIRequestContext, name: string): Promise<Record<string, unknown>[]> {
-	const resp = await request.get(`${OR_BASE}/message_schema`, { headers: HEADERS, params: { name } })
+async function messageSchemasNamed(
+	request: APIRequestContext,
+	name: string,
+): Promise<Record<string, unknown>[]> {
+	const resp = await request.get(`${OR_BASE}/message_schema`, {
+		headers: HEADERS,
+		params: { name },
+	})
 	expect(resp.status()).toBe(200)
 	const body = (await resp.json()) as { results?: Record<string, unknown>[] }
 
@@ -88,7 +94,9 @@ function idOf(row: Record<string, any>): string {
  * @param request The request fixture.
  * @return The headers.
  */
-async function adminHeaders(request: APIRequestContext): Promise<Record<string, string>> {
+async function adminHeaders(
+	request: APIRequestContext,
+): Promise<Record<string, string>> {
 	return { ...HEADERS, ...(await withRequestToken(request)) }
 }
 
@@ -101,7 +109,11 @@ async function adminHeaders(request: APIRequestContext): Promise<Record<string, 
 function tenPeople(): Array<Record<string, string>> {
 	const people: Array<Record<string, string>> = []
 	for (let i = 1; i <= 9; i++) {
-		people.push({ id: `${RUN}-p${i}`, bsn: `99999000${i}`, geslachtsnaam: `Persoon ${i}` })
+		people.push({
+			id: `${RUN}-p${i}`,
+			bsn: `99999000${i}`,
+			geslachtsnaam: `Persoon ${i}`,
+		})
 	}
 	people.push({ id: `${RUN}-bad`, geslachtsnaam: 'Zonder bsn' })
 
@@ -112,7 +124,9 @@ test.describe('message schema validation', () => {
 	test('the page lists both seeded message schemas', async ({ page }) => {
 		await navTo(page, 'Message schemas', '/message-schemas')
 
-		await expect(page.getByText('Example person (JSON Schema)').first()).toBeVisible({ timeout: 20_000 })
+		await expect(
+			page.getByText('Example person (JSON Schema)').first(),
+		).toBeVisible({ timeout: 20_000 })
 		await expect(page.getByText('Example person (XSD)').first()).toBeVisible()
 	})
 
@@ -139,11 +153,19 @@ test.describe('message schema validation', () => {
 		const resp = await request.post(`${OR_BASE}/message_schema`, {
 			failOnStatusCode: false,
 			headers: HEADERS,
-			data: { name, kind: 'xsd', document: '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="a">' },
+			data: {
+				name,
+				kind: 'xsd',
+				document:
+					'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="a">',
+			},
 		})
 
 		expect(resp.status()).toBe(400)
-		expect(await resp.text(), "the parser's message reaches the caller").not.toBe('')
+		expect(
+			await resp.text(),
+			"the parser's message reaches the caller",
+		).not.toBe('')
 		expect(await messageSchemasNamed(request, name)).toHaveLength(0)
 	})
 
@@ -159,38 +181,72 @@ test.describe('message schema validation', () => {
 		test.afterAll(async ({ request }) => {
 			const headers = await adminHeaders(request)
 			if (registerId !== '' && schemaId !== '') {
-				const written = await request.get(`${OR_API}/objects/${registerId}/${schemaId}`, {
-					headers,
-					params: { _limit: 50 },
-					failOnStatusCode: false,
-				})
+				const written = await request.get(
+					`${OR_API}/objects/${registerId}/${schemaId}`,
+					{
+						headers,
+						params: { _limit: 50 },
+						failOnStatusCode: false,
+					},
+				)
 				if (written.ok()) {
-					for (const row of ((await written.json()).results ?? []) as Array<Record<string, any>>) {
-						await request.delete(`${OR_API}/objects/${registerId}/${schemaId}/${idOf(row)}`, { headers, failOnStatusCode: false })
+					for (const row of ((await written.json()).results
+						?? []) as Array<Record<string, any>>) {
+						await request.delete(
+							`${OR_API}/objects/${registerId}/${schemaId}/${idOf(row)}`,
+							{ headers, failOnStatusCode: false },
+						)
 					}
 				}
 			}
-			const letters = await request.get(`${API_BASE}/sync-dead-letter`, { headers, failOnStatusCode: false })
+			const letters = await request.get(`${API_BASE}/sync-dead-letter`, {
+				headers,
+				failOnStatusCode: false,
+			})
 			if (letters.ok()) {
-				const mine = ((await letters.json()).results ?? []).filter((row: Record<string, any>) => String(row.originId ?? '').startsWith(RUN))
-				const uuids = mine.map((row: Record<string, any>) => String(row.uuid ?? row.id))
+				const mine = ((await letters.json()).results ?? []).filter(
+					(row: Record<string, any>) =>
+						String(row.originId ?? '').startsWith(RUN),
+				)
+				const uuids = mine.map((row: Record<string, any>) =>
+					String(row.uuid ?? row.id),
+				)
 				if (uuids.length > 0) {
-					await request.post(`${API_BASE}/sync-dead-letter/discard`, { headers, data: { uuids, ids: uuids }, failOnStatusCode: false })
+					await request.post(`${API_BASE}/sync-dead-letter/discard`, {
+						headers,
+						data: { uuids, ids: uuids },
+						failOnStatusCode: false,
+					})
 				}
 			}
 			for (const [schema, id] of cleanup.reverse()) {
-				await request.delete(`${OR_BASE}/${schema}/${id}`, { headers, failOnStatusCode: false })
+				await request.delete(`${OR_BASE}/${schema}/${id}`, {
+					headers,
+					failOnStatusCode: false,
+				})
 			}
 			if (registerId !== '') {
-				await request.delete(`${OR_API}/registers/${registerId}`, { headers, failOnStatusCode: false })
+				await request.delete(`${OR_API}/registers/${registerId}`, {
+					headers,
+					failOnStatusCode: false,
+				})
 			}
 			if (schemaId !== '') {
-				await request.delete(`${OR_API}/schemas/${schemaId}`, { headers, failOnStatusCode: false })
+				await request.delete(`${OR_API}/schemas/${schemaId}`, {
+					headers,
+					failOnStatusCode: false,
+				})
 			}
 			if (shareId !== '') {
-				await request.delete(`${SHARES_URL}/${shareId}?format=json`, { headers, failOnStatusCode: false })
+				await request.delete(`${SHARES_URL}/${shareId}?format=json`, {
+					headers,
+					failOnStatusCode: false,
+				})
 			}
-			await request.delete(`/remote.php/dav/files/${ADMIN_USER}/${fileName}`, { headers, failOnStatusCode: false })
+			await request.delete(`/remote.php/dav/files/${ADMIN_USER}/${fileName}`, {
+				headers,
+				failOnStatusCode: false,
+			})
 		})
 
 		test('one bad object does not stop the run', async ({ page, request }) => {
@@ -198,20 +254,30 @@ test.describe('message schema validation', () => {
 			const headers = await adminHeaders(request)
 
 			// The seeded JSON Schema example: bsn (nine digits) and geslachtsnaam required.
-			const schemas = await request.get(`${OR_BASE}/message_schema`, { headers, params: { _limit: 100 } })
+			const schemas = await request.get(`${OR_BASE}/message_schema`, {
+				headers,
+				params: { _limit: 100 },
+			})
 			expect(schemas.status()).toBe(200)
 			const seeded = ((await schemas.json()).results ?? []).find(
-				(row: Record<string, any>) => row['@self']?.slug === 'example-person-json' || row.slug === 'example-person-json',
+				(row: Record<string, any>) =>
+					row['@self']?.slug === 'example-person-json'
+					|| row.slug === 'example-person-json',
 			)
 			expect(seeded, 'the example person JSON Schema is seeded').toBeTruthy()
-			const messageSchema = String(seeded['@self']?.id ?? seeded.uuid ?? seeded.id)
+			const messageSchema = String(
+				seeded['@self']?.id ?? seeded.uuid ?? seeded.id,
+			)
 
 			// The page of ten, in the admin's Files, behind a public link.
-			const put = await request.put(`/remote.php/dav/files/${ADMIN_USER}/${fileName}`, {
-				headers: { ...headers, 'Content-Type': 'application/json' },
-				data: JSON.stringify(tenPeople()),
-				failOnStatusCode: false,
-			})
+			const put = await request.put(
+				`/remote.php/dav/files/${ADMIN_USER}/${fileName}`,
+				{
+					headers: { ...headers, 'Content-Type': 'application/json' },
+					data: JSON.stringify(tenPeople()),
+					failOnStatusCode: false,
+				},
+			)
 			expect(put.status(), await put.text()).toBeLessThan(300)
 			const shared = await request.post(`${SHARES_URL}?format=json`, {
 				headers,
@@ -229,8 +295,12 @@ test.describe('message schema validation', () => {
 				headers,
 				data: {
 					title: `${RUN} people`,
-					description: 'Seeded by tests/e2e/message-schema-validation.spec.ts',
-					properties: { bsn: { type: 'string' }, geslachtsnaam: { type: 'string' } },
+					description:
+						'Seeded by tests/e2e/message-schema-validation.spec.ts',
+					properties: {
+						bsn: { type: 'string' },
+						geslachtsnaam: { type: 'string' },
+					},
 				},
 				failOnStatusCode: false,
 			})
@@ -240,7 +310,8 @@ test.describe('message schema validation', () => {
 				headers,
 				data: {
 					title: `${RUN} people`,
-					description: 'Seeded by tests/e2e/message-schema-validation.spec.ts',
+					description:
+						'Seeded by tests/e2e/message-schema-validation.spec.ts',
 					schemas: [Number(schemaId)],
 				},
 				failOnStatusCode: false,
@@ -252,7 +323,8 @@ test.describe('message schema validation', () => {
 				headers,
 				data: {
 					name: `${RUN} people page`,
-					description: 'Seeded by tests/e2e/message-schema-validation.spec.ts',
+					description:
+						'Seeded by tests/e2e/message-schema-validation.spec.ts',
 					location: 'http://localhost',
 					type: 'api',
 					isEnabled: true,
@@ -267,7 +339,8 @@ test.describe('message schema validation', () => {
 				headers,
 				data: {
 					name: `${RUN} people refuse`,
-					description: 'Seeded by tests/e2e/message-schema-validation.spec.ts',
+					description:
+						'Seeded by tests/e2e/message-schema-validation.spec.ts',
 					sourceId,
 					sourceType: 'api',
 					sourceConfig: {
@@ -295,52 +368,87 @@ test.describe('message schema validation', () => {
 			// container (:80) and CI (:8080); keep the one that reads the page.
 			let objects: Record<string, number> = {}
 			for (const origin of ['http://localhost', 'http://localhost:8080']) {
-				const patched = await request.patch(`${OR_BASE}/source/${sourceId}`, {
-					headers,
-					data: { location: origin },
-					failOnStatusCode: false,
-				})
+				const patched = await request.patch(
+					`${OR_BASE}/source/${sourceId}`,
+					{
+						headers,
+						data: { location: origin },
+						failOnStatusCode: false,
+					},
+				)
 				expect(patched.status(), await patched.text()).toBeLessThan(300)
 
-				const run = await request.post(`${API_BASE}/synchronizations/${syncId}/run`, {
-					headers,
-					data: { force: true },
-					failOnStatusCode: false,
-				})
+				const run = await request.post(
+					`${API_BASE}/synchronizations/${syncId}/run`,
+					{
+						headers,
+						data: { force: true },
+						failOnStatusCode: false,
+					},
+				)
 				if (run.status() !== 200) {
 					continue
 				}
 				const body = await run.json()
-				objects = (body.result?.objects ?? body.objects ?? {}) as Record<string, number>
+				objects = (body.result?.objects ?? body.objects ?? {}) as Record<
+					string,
+					number
+				>
 				if (Number(objects.found ?? 0) > 0) {
 					break
 				}
 			}
 
-			expect(Number(objects.found ?? 0), 'the server read the page of ten').toBe(10)
+			expect(
+				Number(objects.found ?? 0),
+				'the server read the page of ten',
+			).toBe(10)
 			expect(Number(objects.created ?? 0), 'nine are written').toBe(9)
 
-			const written = await request.get(`${OR_API}/objects/${registerId}/${schemaId}`, { headers, params: { _limit: 50 } })
+			const written = await request.get(
+				`${OR_API}/objects/${registerId}/${schemaId}`,
+				{ headers, params: { _limit: 50 } },
+			)
 			expect(written.status()).toBe(200)
-			const rows = ((await written.json()).results ?? []) as Array<Record<string, any>>
+			const rows = ((await written.json()).results ?? []) as Array<
+				Record<string, any>
+			>
 			expect(rows, 'nine objects are in the target schema').toHaveLength(9)
-			expect(rows.map((row) => row.geslachtsnaam), 'the one without a bsn is not written').not.toContain('Zonder bsn')
+			expect(
+				rows.map((row) => row.geslachtsnaam),
+				'the one without a bsn is not written',
+			).not.toContain('Zonder bsn')
 
-			const letters = await request.get(`${API_BASE}/sync-dead-letter`, { headers, params: { synchronizationId: syncId } })
+			const letters = await request.get(`${API_BASE}/sync-dead-letter`, {
+				headers,
+				params: { synchronizationId: syncId },
+			})
 			expect(letters.status()).toBe(200)
-			const mine = ((await letters.json()).results ?? []).filter((row: Record<string, any>) => String(row.originId ?? '').startsWith(RUN))
-			expect(mine, 'exactly the one bad object is dead-lettered').toHaveLength(1)
+			const mine = ((await letters.json()).results ?? []).filter(
+				(row: Record<string, any>) =>
+					String(row.originId ?? '').startsWith(RUN),
+			)
+			expect(mine, 'exactly the one bad object is dead-lettered').toHaveLength(
+				1,
+			)
 			expect(String(mine[0].originId)).toBe(`${RUN}-bad`)
 
 			// The dead-letter list shows it, with the validation error.
 			await gotoAppRoute(page, '/dead-letters')
 			await page.getByTestId('dead-letters-queue-sync').click()
 			const table = page.getByTestId('dead-letters-table')
-			await expect(table, 'the sync dead-letter queue lists entries').toBeVisible({ timeout: 20_000 })
+			await expect(
+				table,
+				'the sync dead-letter queue lists entries',
+			).toBeVisible({ timeout: 20_000 })
 			const row = table.getByRole('row').filter({ hasText: `${RUN}-bad` })
 			await expect(row).toBeVisible()
-			await expect(row, 'the row carries the validation error').toContainText('bsn')
-			await expect(table.getByRole('row').filter({ hasText: `${RUN}-p1` })).toHaveCount(0)
+			await expect(row, 'the row carries the validation error').toContainText(
+				'bsn',
+			)
+			await expect(
+				table.getByRole('row').filter({ hasText: `${RUN}-p1` }),
+			).toHaveCount(0)
 		})
 	})
 })

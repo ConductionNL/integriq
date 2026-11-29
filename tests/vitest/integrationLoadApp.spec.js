@@ -9,7 +9,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('vue', () => ({ createApp: vi.fn(() => 'app') }))
-vi.mock('@/integration/SyncedFromTab.vue', () => ({ default: { name: 'SyncedFromTab' } }))
+vi.mock('@/integration/SyncedFromTab.vue', () => ({
+	default: { name: 'SyncedFromTab' },
+}))
 
 describe('loadSyncedFromApp', () => {
 	it('hands back createApp and the Synced-from component', async () => {

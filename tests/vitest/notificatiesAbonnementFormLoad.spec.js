@@ -17,16 +17,28 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import NotificatiesAbonnementForm from '@/modals/NotificatiesAbonnement/NotificatiesAbonnementForm.vue'
 
 const get = vi.hoisted(() => vi.fn())
-vi.mock('@nextcloud/axios', () => ({ default: { get, put: vi.fn(), post: vi.fn() } }))
+vi.mock('@nextcloud/axios', () => ({
+	default: { get, put: vi.fn(), post: vi.fn() },
+}))
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
 // The @nextcloud/vue barrel registers its own l10n on import, which the node
 // l10n stub cannot serve; the modal renders its slot, the fields are stubs.
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
-	const stub = (name) => defineComponent({ name, inheritAttrs: false, render: () => h('div', { class: name }) })
+	const stub = (name) =>
+		defineComponent({
+			name,
+			inheritAttrs: false,
+			render: () => h('div', { class: name }),
+		})
 	return {
-		NcModal: defineComponent({ name: 'NcModal', render() { return h('div', this.$slots.default?.()) } }),
+		NcModal: defineComponent({
+			name: 'NcModal',
+			render() {
+				return h('div', this.$slots.default?.())
+			},
+		}),
 		NcButton: stub('NcButton'),
 		NcSelect: stub('NcSelect'),
 		NcTextField: stub('NcTextField'),
@@ -39,7 +51,11 @@ const EDITED = {
 	sourceId: 's2',
 	authHeaderName: 'X-Api-Key',
 	authScheme: 'Token',
-	kanalen: [{ naam: 'zaken' }, { naam: '' }, { naam: 'besluiten', filters: { a: 1 } }],
+	kanalen: [
+		{ naam: 'zaken' },
+		{ naam: '' },
+		{ naam: 'besluiten', filters: { a: 1 } },
+	],
 }
 
 /**
@@ -54,23 +70,44 @@ function mountForm(props) {
 
 beforeEach(() => {
 	get.mockReset()
-	get.mockResolvedValue({ data: { results: [{ id: 's1', name: 'ZGW' }, { uuid: 's2', name: 'Open Zaak' }, { id: 's3' }] } })
+	get.mockResolvedValue({
+		data: {
+			results: [
+				{ id: 's1', name: 'ZGW' },
+				{ uuid: 's2', name: 'Open Zaak' },
+				{ id: 's3' },
+			],
+		},
+	})
 })
 
 describe('NotificatiesAbonnementForm opening', () => {
 	it('loads nothing while it is closed', () => {
 		const wrapper = mountForm({ open: false, abonnement: EDITED })
 		expect(get).not.toHaveBeenCalled()
-		expect(wrapper.vm.model).toEqual({ name: '', sourceId: '', authHeaderName: 'Authorization', authScheme: '' })
+		expect(wrapper.vm.model).toEqual({
+			name: '',
+			sourceId: '',
+			authHeaderName: 'Authorization',
+			authScheme: '',
+		})
 	})
 
 	it('fills the form from the abonnement it edits and loads the sources', async () => {
 		const wrapper = mountForm({ open: true, abonnement: EDITED })
 		await flushPromises()
 		expect(wrapper.vm.isEdit).toBe(true)
-		expect(wrapper.vm.model).toEqual({ name: 'Zaken', sourceId: 's2', authHeaderName: 'X-Api-Key', authScheme: 'Token' })
+		expect(wrapper.vm.model).toEqual({
+			name: 'Zaken',
+			sourceId: 's2',
+			authHeaderName: 'X-Api-Key',
+			authScheme: 'Token',
+		})
 		expect(wrapper.vm.kanaalNames).toEqual(['zaken', 'besluiten'])
-		expect(get).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/integriq/source', { params: { _limit: 500 } })
+		expect(get).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/integriq/source',
+			{ params: { _limit: 500 } },
+		)
 		expect(wrapper.vm.sourceOptions).toEqual([
 			{ id: 's1', label: 'ZGW' },
 			{ id: 's2', label: 'Open Zaak' },
@@ -81,10 +118,18 @@ describe('NotificatiesAbonnementForm opening', () => {
 	})
 
 	it('fills in the defaults an older abonnement lacks', async () => {
-		const wrapper = mountForm({ open: true, abonnement: { uuid: 'u-1', kanalen: 'none' } })
+		const wrapper = mountForm({
+			open: true,
+			abonnement: { uuid: 'u-1', kanalen: 'none' },
+		})
 		await flushPromises()
 		expect(wrapper.vm.isEdit).toBe(true)
-		expect(wrapper.vm.model).toEqual({ name: '', sourceId: '', authHeaderName: 'Authorization', authScheme: '' })
+		expect(wrapper.vm.model).toEqual({
+			name: '',
+			sourceId: '',
+			authHeaderName: 'Authorization',
+			authScheme: '',
+		})
 		expect(wrapper.vm.kanaalNames).toEqual([])
 	})
 
@@ -92,10 +137,17 @@ describe('NotificatiesAbonnementForm opening', () => {
 		const wrapper = mountForm({ open: true, abonnement: null })
 		await flushPromises()
 		expect(wrapper.vm.isEdit).toBe(false)
-		expect(wrapper.vm.model).toEqual({ name: '', sourceId: '', authHeaderName: 'Authorization', authScheme: '' })
+		expect(wrapper.vm.model).toEqual({
+			name: '',
+			sourceId: '',
+			authHeaderName: 'Authorization',
+			authScheme: '',
+		})
 		expect(wrapper.vm.kanaalNames).toEqual([])
 		expect(wrapper.vm.selectedSource).toBeNull()
-		expect(mountForm({ open: false, abonnement: { name: 'no id' } }).vm.isEdit).toBe(false)
+		expect(
+			mountForm({ open: false, abonnement: { name: 'no id' } }).vm.isEdit,
+		).toBe(false)
 	})
 
 	it('reopening resets the edits and errors but loads the sources only once', async () => {
@@ -153,7 +205,10 @@ describe('NotificatiesAbonnementForm pickers', () => {
 	it('a form without a name or kanaal is refused before anything is sent', async () => {
 		const wrapper = mountForm({ open: false })
 		await wrapper.vm.save()
-		expect(wrapper.vm.errors).toEqual({ name: 'Name is required', kanalen: 'At least one kanaal is required' })
+		expect(wrapper.vm.errors).toEqual({
+			name: 'Name is required',
+			kanalen: 'At least one kanaal is required',
+		})
 		expect(wrapper.emitted('saved')).toBeUndefined()
 	})
 })

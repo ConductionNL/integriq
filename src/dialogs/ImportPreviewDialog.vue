@@ -296,8 +296,19 @@ export default {
 		 */
 		deprecationText(entry) {
 			const text = entry.replacedBy
-				? t('integriq', 'The {type} "{slug}" is deprecated. Use "{replacedBy}" instead.', { type: entry.type, slug: entry.slug, replacedBy: entry.replacedBy })
-				: t('integriq', 'The {type} "{slug}" is deprecated.', { type: entry.type, slug: entry.slug })
+				? t(
+						'integriq',
+						'The {type} "{slug}" is deprecated. Use "{replacedBy}" instead.',
+						{
+							type: entry.type,
+							slug: entry.slug,
+							replacedBy: entry.replacedBy,
+						},
+					)
+				: t('integriq', 'The {type} "{slug}" is deprecated.', {
+						type: entry.type,
+						slug: entry.slug,
+					})
 			return entry.reason ? `${text} ${entry.reason}` : text
 		},
 

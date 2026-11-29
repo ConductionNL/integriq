@@ -34,7 +34,15 @@ vi.mock('@nextcloud/vue', async () => {
 			},
 		})
 	const named = {
-		NcSelect: stub('NcSelect', ['inputId', 'ariaLabelCombobox', 'modelValue', 'options', 'loading', 'clearable', 'placeholder']),
+		NcSelect: stub('NcSelect', [
+			'inputId',
+			'ariaLabelCombobox',
+			'modelValue',
+			'options',
+			'loading',
+			'clearable',
+			'placeholder',
+		]),
 	}
 	return new Proxy(named, {
 		get: (target, key) =>
@@ -61,7 +69,13 @@ function mountPicker(props = {}) {
 		props,
 		global: {
 			mocks,
-			stubs: { SyncMappingPreview: { name: 'SyncMappingPreview', props: ['mappingId'], template: '<div />' } },
+			stubs: {
+				SyncMappingPreview: {
+					name: 'SyncMappingPreview',
+					props: ['mappingId'],
+					template: '<div />',
+				},
+			},
 		},
 	})
 }
@@ -123,18 +137,32 @@ describe('SyncMappingPicker', () => {
 		const wrapper = mountPicker()
 		await flushPromises()
 
-		expect(selects(wrapper)[0].props('options')).toEqual([{ id: 'm-b', label: 'B' }])
+		expect(selects(wrapper)[0].props('options')).toEqual([
+			{ id: 'm-b', label: 'B' },
+		])
 	})
 
 	it('shows each stored slug, by its option label when known and by itself when not', async () => {
-		get.mockResolvedValue({ data: { results: [{ slug: 'm-a', name: 'Mapping A' }] } })
+		get.mockResolvedValue({
+			data: { results: [{ slug: 'm-a', name: 'Mapping A' }] },
+		})
 
-		const wrapper = mountPicker({ value: 'm-a', targetSourceValue: 'missing', hashValue: '' })
+		const wrapper = mountPicker({
+			value: 'm-a',
+			targetSourceValue: 'missing',
+			hashValue: '',
+		})
 		await flushPromises()
 
 		const [primary, reverse, hash] = selects(wrapper)
-		expect(primary.props('modelValue')).toEqual({ id: 'm-a', label: 'Mapping A' })
-		expect(reverse.props('modelValue')).toEqual({ id: 'missing', label: 'missing' })
+		expect(primary.props('modelValue')).toEqual({
+			id: 'm-a',
+			label: 'Mapping A',
+		})
+		expect(reverse.props('modelValue')).toEqual({
+			id: 'missing',
+			label: 'missing',
+		})
 		expect(hash.props('modelValue')).toBeNull()
 	})
 
@@ -148,7 +176,9 @@ describe('SyncMappingPicker', () => {
 		expect(primary.props('clearable')).toBeUndefined()
 		expect(reverse.props('clearable')).toBe(true)
 		expect(hash.props('clearable')).toBe(true)
-		expect(wrapper.findComponent({ name: 'SyncMappingPreview' }).props('mappingId')).toBe('m-a')
+		expect(
+			wrapper.findComponent({ name: 'SyncMappingPreview' }).props('mappingId'),
+		).toBe('m-a')
 	})
 
 	it('emits the picked slug per select, and an empty string when cleared', async () => {
@@ -178,13 +208,18 @@ describe('SyncMappingPicker', () => {
 		expect(primary.props('options')).toEqual([])
 		expect(primary.props('loading')).toBe(false)
 		expect(primary.props('modelValue')).toEqual({ id: 'm-a', label: 'm-a' })
-		expect(warn).toHaveBeenCalledWith('[SyncMappingPicker] mapping fetch failed', expect.any(Error))
+		expect(warn).toHaveBeenCalledWith(
+			'[SyncMappingPicker] mapping fetch failed',
+			expect.any(Error),
+		)
 	})
 
 	it('gives the three selects distinct ids, and each instance its own', () => {
 		get.mockResolvedValue({ data: { results: [] } })
 		const first = selects(mountPicker()).map((select) => select.props('inputId'))
-		const second = selects(mountPicker()).map((select) => select.props('inputId'))
+		const second = selects(mountPicker()).map((select) =>
+			select.props('inputId'),
+		)
 
 		expect(first[0]).toMatch(/^sync-mapping-\d+-primary$/)
 		expect(first[1]).toMatch(/^sync-mapping-\d+-reverse$/)

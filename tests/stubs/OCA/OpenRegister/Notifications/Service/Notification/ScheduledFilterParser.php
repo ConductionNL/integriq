@@ -28,8 +28,6 @@
  * @version GIT: <git-id>
  *
  * @link https://OpenRegister.app
- *
- * @spec openspec/specs/notificatie-engine/spec.md
  */
 
 declare(strict_types=1);
@@ -48,7 +46,6 @@ use Exception;
  * rejection, and it is exactly that separation — the validator deciding one
  * thing and the evaluator another — which let 24 unexecutable filters ship.
  *
- * @spec openspec/specs/notificatie-engine/spec.md
  *
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
  * @SuppressWarnings(PHPMD.StaticAccess)
@@ -63,8 +60,6 @@ final class ScheduledFilterParser {
 	 *
 	 * @return array{ast: ?array<string, mixed>, errors: array<int, array<string, mixed>>}
 	 *         `ast` is null when `errors` is non-empty.
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	public function parse(array $filter, string $ruleKey = ''): array {
 		$errors  = [];
@@ -101,8 +96,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry, keyed by its field or combinator.
 	 *
 	 * @return array{node: ?array<string, mixed>, errors: array<int, array<string, mixed>>}
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function parseTopLevelEntry($spec, ScheduledFilterPosition $position): array {
 		if (ScheduledFilterGrammar::isCombinator($position->key) === true) {
@@ -120,8 +113,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry, keyed by its field.
 	 *
 	 * @return array{node: ?array<string, mixed>, errors: array<int, array<string, mixed>>}
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function parseFieldEntry($spec, ScheduledFilterPosition $position): array {
 		// Scalar shortcut — strict equality, the historical default.
@@ -159,8 +150,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry, keyed by the field it tests.
 	 *
 	 * @return array{node: ?array<string, mixed>, errors: array<int, array<string, mixed>>}
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function parseOperatorObject(array $spec, ScheduledFilterPosition $position): array {
 		$errors = $this->operatorErrors(spec: $spec, position: $position);
@@ -191,8 +180,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry.
 	 *
 	 * @return array<int, array<string, mixed>> Errors, empty when the operator and its key are present.
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function operatorErrors(array $spec, ScheduledFilterPosition $position): array {
 		if (array_key_exists('operator', $spec) === false) {
@@ -219,8 +206,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry.
 	 *
 	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function unknownOperatorError(string $operator, ScheduledFilterPosition $position): array {
 		return $position->error(
@@ -247,8 +232,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry.
 	 *
 	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function missingOperandError(string $operator, ScheduledFilterPosition $position): array {
 		$operandKey = ScheduledFilterGrammar::operandKey($operator);
@@ -277,8 +260,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry.
 	 *
 	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function missingOperatorError(array $spec, ScheduledFilterPosition $position): array {
 		if (array_key_exists('op', $spec) === true) {
@@ -317,8 +298,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry.
 	 *
 	 * @return array<int, array<string, mixed>> Errors, empty when the operand suits.
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateOperand(array $spec, ScheduledFilterPosition $position): array {
 		$operator = (string) $spec['operator'];
@@ -346,8 +325,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry.
 	 *
 	 * @return array<int, array<string, mixed>> Errors, empty when the operand suits.
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateMembershipOperand(array $spec, ScheduledFilterPosition $position): array {
 		$operand = $spec['values'];
@@ -380,8 +357,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry.
 	 *
 	 * @return array<int, array<string, mixed>> Errors, empty when the operand suits.
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateDurationOperand(array $spec, ScheduledFilterPosition $position): array {
 		$operand = $spec['value'];
@@ -415,8 +390,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry.
 	 *
 	 * @return array<int, array<string, mixed>> Errors, empty when the operand suits.
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateInstantOperand(array $spec, ScheduledFilterPosition $position): array {
 		$operand = $spec['value'];
@@ -451,8 +424,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry.
 	 *
 	 * @return array<int, array<string, mixed>> Errors, empty when the operand suits.
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function validateScalarOperand(array $spec, ScheduledFilterPosition $position): array {
 		$operator   = (string) $spec['operator'];
@@ -484,8 +455,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry, keyed by its combinator (`all` or `any`).
 	 *
 	 * @return array{node: ?array<string, mixed>, errors: array<int, array<string, mixed>>}
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function parseCombinator($spec, ScheduledFilterPosition $position): array {
 		if ($position->depth > ScheduledFilterGrammar::MAX_DEPTH) {
@@ -515,8 +484,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The combinator entry.
 	 *
 	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function tooDeepError(ScheduledFilterPosition $position): array {
 		return $position->error(
@@ -539,8 +506,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The entry, keyed by its combinator (`all` or `any`).
 	 *
 	 * @return array{node: ?array<string, mixed>, errors: array<int, array<string, mixed>>}
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function parseClauseList(array $spec, ScheduledFilterPosition $position): array {
 		$errors  = [];
@@ -570,8 +535,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The clause, at the depth of its combinator.
 	 *
 	 * @return array{nodes: array<int, array<string, mixed>>, errors: array<int, array<string, mixed>>}
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function parseClause($clause, ScheduledFilterPosition $position): array {
 		if (is_array($clause) === false) {
@@ -604,8 +567,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The clause, at the depth of its combinator.
 	 *
 	 * @return array{nodes: array<int, array<string, mixed>>, errors: array<int, array<string, mixed>>}
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function parseFieldClause(array $clause, ScheduledFilterPosition $position): array {
 		if (array_key_exists('field', $clause) === false || is_string($clause['field']) === false) {
@@ -638,8 +599,6 @@ final class ScheduledFilterParser {
 	 * @param array<string, mixed> $error The clause's error.
 	 *
 	 * @return array{nodes: array<int, array<string, mixed>>, errors: array<int, array<string, mixed>>}
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function clauseFailure(array $error): array {
 		return [
@@ -656,8 +615,6 @@ final class ScheduledFilterParser {
 	 * @param ScheduledFilterPosition $position The clause.
 	 *
 	 * @return array{nodes: array<int, array<string, mixed>>, errors: array<int, array<string, mixed>>}
-	 *
-	 * @spec openspec/specs/notificatie-engine/spec.md
 	 */
 	private function parseNestedCombinators(array $clause, ScheduledFilterPosition $position): array {
 		$errors = [];

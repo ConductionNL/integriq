@@ -75,7 +75,10 @@ function idOf(row: Record<string, any>): string {
  * @param appId The app id.
  * @return True when the app is enabled.
  */
-async function appEnabled(request: APIRequestContext, appId: string): Promise<boolean> {
+async function appEnabled(
+	request: APIRequestContext,
+	appId: string,
+): Promise<boolean> {
 	const resp = await request.get('/ocs/v2.php/cloud/apps', {
 		params: { filter: 'enabled', format: 'json' },
 		headers: { 'OCS-APIRequest': 'true' },
@@ -124,10 +127,18 @@ async function trustSkeletonChannel(request: APIRequestContext): Promise<{
 		failOnStatusCode: false,
 	})
 	expect(found.status()).toBe(200)
-	const existing = ((await found.json()).results ?? []) as Array<Record<string, any>>
-	expect(existing.length, `more than one ${authorizationType} consumer refuses every delivery`).toBeLessThan(2)
+	const existing = ((await found.json()).results ?? []) as Array<
+		Record<string, any>
+	>
+	expect(
+		existing.length,
+		`more than one ${authorizationType} consumer refuses every delivery`,
+	).toBeLessThan(2)
 
-	const authorizationConfiguration = { scheme: 'openconnector', secret: CHANNEL_SECRET }
+	const authorizationConfiguration = {
+		scheme: 'openconnector',
+		secret: CHANNEL_SECRET,
+	}
 	if (existing.length === 1) {
 		const id = idOf(existing[0])
 		const patched = await request.patch(`${OR_BASE}/consumer/${id}`, {
@@ -136,7 +147,11 @@ async function trustSkeletonChannel(request: APIRequestContext): Promise<{
 		})
 		expect(patched.status(), await patched.text()).toBeLessThan(300)
 
-		return { id, created: false, previous: existing[0].authorizationConfiguration ?? null }
+		return {
+			id,
+			created: false,
+			previous: existing[0].authorizationConfiguration ?? null,
+		}
 	}
 
 	const resp = await request.post(`${OR_BASE}/consumer`, {
@@ -166,14 +181,17 @@ async function deliverToSkeleton(
 	payload: Record<string, unknown>,
 ): Promise<Record<string, any>> {
 	const body = JSON.stringify(payload)
-	const resp = await request.post(`${API_BASE}/intake/channels/${SKELETON_CHANNEL}/inbound`, {
-		headers: {
-			'Content-Type': 'application/json',
-			'X-OpenConnector-Signature': hmacHeader(body),
+	const resp = await request.post(
+		`${API_BASE}/intake/channels/${SKELETON_CHANNEL}/inbound`,
+		{
+			headers: {
+				'Content-Type': 'application/json',
+				'X-OpenConnector-Signature': hmacHeader(body),
+			},
+			data: body,
+			failOnStatusCode: false,
 		},
-		data: body,
-		failOnStatusCode: false,
-	})
+	)
 	expect(resp.status(), await resp.text()).toBe(202)
 
 	return await resp.json()
@@ -186,8 +204,14 @@ async function deliverToSkeleton(
  * @return The dialog.
  */
 async function openNewRoutingRule(page: Page) {
-	await page.goto(`${APP_BASE}/intake/routing-rules`, { waitUntil: 'domcontentloaded' })
-	await page.locator('main').getByRole('button', { name: /^Add\b/i }).first().click()
+	await page.goto(`${APP_BASE}/intake/routing-rules`, {
+		waitUntil: 'domcontentloaded',
+	})
+	await page
+		.locator('main')
+		.getByRole('button', { name: /^Add\b/i })
+		.first()
+		.click()
 	const dialog = appDialog(page)
 	await expect(dialog).toBeVisible({ timeout: 10_000 })
 	return dialog
@@ -198,7 +222,9 @@ test.describe('connector extension kit: the Marketplace names the app that provi
 
 	test.afterEach(async ({ request }) => {
 		for (const id of created.splice(0)) {
-			await request.delete(`${OR_BASE}/catalog_item/${id}`, { failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/catalog_item/${id}`, {
+				failOnStatusCode: false,
+			})
 		}
 	})
 
@@ -228,10 +254,15 @@ test.describe('connector extension kit: the Marketplace names the app that provi
 		await searchStore(page, name)
 		const card = page.getByTestId('catalog-item-card').filter({ hasText: name })
 		await expect(card).toHaveCount(1, { timeout: 15_000 })
-		await expect(card.getByTestId('catalog-provided-by')).toHaveText(`Provided by ${SKELETON_APP}`)
+		await expect(card.getByTestId('catalog-provided-by')).toHaveText(
+			`Provided by ${SKELETON_APP}`,
+		)
 
 		await searchStore(page, 'Salesforce')
-		const builtIn = page.getByTestId('catalog-item-card').filter({ hasText: 'Salesforce' }).first()
+		const builtIn = page
+			.getByTestId('catalog-item-card')
+			.filter({ hasText: 'Salesforce' })
+			.first()
 		await expect(builtIn).toBeVisible({ timeout: 15_000 })
 		await expect(builtIn.getByTestId('catalog-provided-by')).toHaveCount(0)
 	})
@@ -239,7 +270,7 @@ test.describe('connector extension kit: the Marketplace names the app that provi
 
 test.describe('connector extension kit: with the skeleton extension app enabled', () => {
 	let skeletonEnabled = false
-	let consumer: { id: string, created: boolean, previous: unknown } | null = null
+	let consumer: { id: string; created: boolean; previous: unknown } | null = null
 	const messages: string[] = []
 
 	test.beforeAll(async ({ request }) => {
@@ -247,18 +278,25 @@ test.describe('connector extension kit: with the skeleton extension app enabled'
 	})
 
 	test.beforeEach(() => {
-		test.skip(!skeletonEnabled, `the skeleton extension app ${SKELETON_APP} is not enabled on this instance`)
+		test.skip(
+			!skeletonEnabled,
+			`the skeleton extension app ${SKELETON_APP} is not enabled on this instance`,
+		)
 	})
 
 	test.afterAll(async ({ request }) => {
 		for (const id of messages.splice(0)) {
-			await request.delete(`${OR_BASE}/intake_message/${id}`, { failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/intake_message/${id}`, {
+				failOnStatusCode: false,
+			})
 		}
 		if (consumer === null) {
 			return
 		}
 		if (consumer.created) {
-			await request.delete(`${OR_BASE}/consumer/${consumer.id}`, { failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/consumer/${consumer.id}`, {
+				failOnStatusCode: false,
+			})
 		} else {
 			await request.patch(`${OR_BASE}/consumer/${consumer.id}`, {
 				data: { authorizationConfiguration: consumer.previous },
@@ -275,16 +313,23 @@ test.describe('connector extension kit: with the skeleton extension app enabled'
 	}) => {
 		const resp = await request.get(`${API_BASE}/intake/channels`)
 		expect(resp.status()).toBe(200)
-		const channels = ((await resp.json()).channels ?? []) as Array<Record<string, any>>
+		const channels = ((await resp.json()).channels ?? []) as Array<
+			Record<string, any>
+		>
 		const ids = channels.map((channel) => String(channel.channelId))
 		expect(ids, 'the built-in channels are still there').toContain('teams')
 		expect(ids, 'the extension adds its channel').toContain(SKELETON_CHANNEL)
-		expect(channels.find((channel) => channel.channelId === SKELETON_CHANNEL)?.label).toBe(SKELETON_CHANNEL_LABEL)
+		expect(
+			channels.find((channel) => channel.channelId === SKELETON_CHANNEL)
+				?.label,
+		).toBe(SKELETON_CHANNEL_LABEL)
 
 		const dialog = await openNewRoutingRule(page)
 		await dialog.getByTestId('intake-rule-channel').locator('input').click()
 		await expect(
-			page.getByRole('option', { name: `${SKELETON_CHANNEL_LABEL} (${SKELETON_CHANNEL})` }),
+			page.getByRole('option', {
+				name: `${SKELETON_CHANNEL_LABEL} (${SKELETON_CHANNEL})`,
+			}),
 			'a rule can be written for the contributed channel like for a built-in one',
 		).toBeVisible({ timeout: 10_000 })
 		await page.keyboard.press('Escape')
@@ -304,7 +349,10 @@ test.describe('connector extension kit: with the skeleton extension app enabled'
 			text,
 		})
 		messages.push(String(answer.id))
-		expect(['held', 'routed'], 'routed like a message from a built-in channel').toContain(answer.status)
+		expect(
+			['held', 'routed'],
+			'routed like a message from a built-in channel',
+		).toContain(answer.status)
 
 		const stored = await request.get(`${OR_BASE}/intake_message/${answer.id}`)
 		expect(stored.status()).toBe(200)
@@ -312,7 +360,9 @@ test.describe('connector extension kit: with the skeleton extension app enabled'
 		expect(message.channelId).toBe(SKELETON_CHANNEL)
 		expect(message.text).toBe(text)
 
-		await page.goto(`${APP_BASE}/messages/intake`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_BASE}/messages/intake`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await expect(
 			page.getByText(text).first(),
 			'the message is on the page somebody reads',

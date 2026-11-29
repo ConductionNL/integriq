@@ -14,8 +14,14 @@
 		<p>
 			{{
 				fromCallLog
-					? t('integriq', 'These consumers call an endpoint that uses this rule and do not hold a scope you are adding. After saving, their calls get 403.')
-					: t('integriq', 'No calls to the endpoints of this rule are recorded, so this lists every consumer that does not hold a scope you are adding. After saving, their calls get 403.')
+					? t(
+							'integriq',
+							'These consumers call an endpoint that uses this rule and do not hold a scope you are adding. After saving, their calls get 403.',
+						)
+					: t(
+							'integriq',
+							'No calls to the endpoints of this rule are recorded, so this lists every consumer that does not hold a scope you are adding. After saving, their calls get 403.',
+						)
 			}}
 		</p>
 		<ul class="scope-lockout__list">
@@ -24,14 +30,24 @@
 				:key="consumer.id"
 				data-testid="rule-scope-lockout-consumer">
 				<strong>{{ consumer.name }}</strong>
-				{{ t('integriq', 'lacks {scopes}', { scopes: consumer.missing.join(', ') }) }}
+				{{
+					t('integriq', 'lacks {scopes}', {
+						scopes: consumer.missing.join(', '),
+					})
+				}}
 			</li>
 		</ul>
 		<template #actions>
-			<NcButton variant="secondary" data-testid="rule-scope-lockout-cancel" @click="$emit('cancel')">
+			<NcButton
+				variant="secondary"
+				data-testid="rule-scope-lockout-cancel"
+				@click="$emit('cancel')">
 				{{ t('integriq', 'Cancel') }}
 			</NcButton>
-			<NcButton variant="primary" data-testid="rule-scope-lockout-confirm" @click="$emit('confirm')">
+			<NcButton
+				variant="primary"
+				data-testid="rule-scope-lockout-confirm"
+				@click="$emit('confirm')">
 				{{ t('integriq', 'Save anyway') }}
 			</NcButton>
 		</template>

@@ -18,7 +18,12 @@ vi.mock('@nextcloud/vue', async () => {
 		props: ['modelValue', 'label', 'placeholder'],
 		emits: ['update:modelValue'],
 		render() {
-			return h('div', { class: 'NcTextField', 'data-label': this.label, 'data-value': this.modelValue, 'data-placeholder': this.placeholder })
+			return h('div', {
+				class: 'NcTextField',
+				'data-label': this.label,
+				'data-value': this.modelValue,
+				'data-placeholder': this.placeholder,
+			})
 		},
 	})
 	const NcSelect = defineComponent({
@@ -26,7 +31,11 @@ vi.mock('@nextcloud/vue', async () => {
 		props: ['modelValue', 'options', 'inputLabel'],
 		emits: ['update:modelValue'],
 		render() {
-			return h('div', { class: 'NcSelect', 'data-selected': this.modelValue?.id }, (this.options ?? []).map((option) => this.$slots.option?.(option)))
+			return h(
+				'div',
+				{ class: 'NcSelect', 'data-selected': this.modelValue?.id },
+				(this.options ?? []).map((option) => this.$slots.option?.(option)),
+			)
 		},
 	})
 	const NcButton = defineComponent({
@@ -34,12 +43,22 @@ vi.mock('@nextcloud/vue', async () => {
 		props: ['ariaLabel'],
 		emits: ['click'],
 		render() {
-			return h('button', { class: 'NcButton', 'aria-label': this.ariaLabel, onClick: () => this.$emit('click') }, [this.$slots.icon?.()])
+			return h(
+				'button',
+				{
+					class: 'NcButton',
+					'aria-label': this.ariaLabel,
+					onClick: () => this.$emit('click'),
+				},
+				[this.$slots.icon?.()],
+			)
 		},
 	})
 	return { NcButton, NcSelect, NcTextField }
 })
-vi.mock('vue-material-design-icons/Close.vue', () => ({ default: { name: 'Close', render: () => null } }))
+vi.mock('vue-material-design-icons/Close.vue', () => ({
+	default: { name: 'Close', render: () => null },
+}))
 
 const Leaf = (await import('@/views/Rule/RuleConditionLeaf.vue')).default
 
@@ -50,7 +69,10 @@ const Leaf = (await import('@/views/Rule/RuleConditionLeaf.vue')).default
  * @return {object} The wrapper.
  */
 function mountLeaf(node) {
-	return mount(Leaf, { props: { node }, global: { mocks: { t: (app, text) => text } } })
+	return mount(Leaf, {
+		props: { node },
+		global: { mocks: { t: (app, text) => text } },
+	})
 }
 
 /**
@@ -60,7 +82,10 @@ function mountLeaf(node) {
  * @return {Array<{label: string, value: string}>}
  */
 function fields(wrapper) {
-	return wrapper.findAllComponents({ name: 'NcTextField' }).map((field) => ({ label: field.props('label'), value: field.props('modelValue') }))
+	return wrapper.findAllComponents({ name: 'NcTextField' }).map((field) => ({
+		label: field.props('label'),
+		value: field.props('modelValue'),
+	}))
 }
 
 /**
@@ -77,17 +102,26 @@ describe('a binary operator', () => {
 	it('draws the field and one value, and emits what is typed into each', async () => {
 		const wrapper = mountLeaf({ '>=': [{ var: 'age' }, 18] })
 
-		expect(fields(wrapper)).toEqual([{ label: 'Field', value: 'age' }, { label: 'Value', value: '18' }])
+		expect(fields(wrapper)).toEqual([
+			{ label: 'Field', value: 'age' },
+			{ label: 'Value', value: '18' },
+		])
 
-		await wrapper.findAllComponents({ name: 'NcTextField' })[1].vm.$emit('update:modelValue', '21')
+		await wrapper
+			.findAllComponents({ name: 'NcTextField' })[1]
+			.vm.$emit('update:modelValue', '21')
 		expect(lastUpdate(wrapper)).toEqual({ '>=': [{ var: 'age' }, 21] })
 
-		await wrapper.findAllComponents({ name: 'NcTextField' })[0].vm.$emit('update:modelValue', 'leeftijd')
+		await wrapper
+			.findAllComponents({ name: 'NcTextField' })[0]
+			.vm.$emit('update:modelValue', 'leeftijd')
 		expect(lastUpdate(wrapper)).toEqual({ '>=': [{ var: 'leeftijd' }, 18] })
 	})
 
-	it('names the value with the operator\'s own label and placeholder', () => {
-		const field = mountLeaf({ missing: [{ var: '' }, 'a,b'] }).findAllComponents({ name: 'NcTextField' })[1]
+	it("names the value with the operator's own label and placeholder", () => {
+		const field = mountLeaf({ missing: [{ var: '' }, 'a,b'] }).findAllComponents(
+			{ name: 'NcTextField' },
+		)[1]
 
 		expect(field.props('label')).toBe('Comma-separated paths')
 		expect(field.props('placeholder')).toBe('a,b,c')
@@ -98,9 +132,15 @@ describe('a ternary operator', () => {
 	it('draws a second value and emits into its slot', async () => {
 		const wrapper = mountLeaf({ substr: [{ var: 'name' }, 0, 5] })
 
-		expect(fields(wrapper)).toEqual([{ label: 'Field', value: 'name' }, { label: 'Start', value: '0' }, { label: 'Length', value: '5' }])
+		expect(fields(wrapper)).toEqual([
+			{ label: 'Field', value: 'name' },
+			{ label: 'Start', value: '0' },
+			{ label: 'Length', value: '5' },
+		])
 
-		await wrapper.findAllComponents({ name: 'NcTextField' })[2].vm.$emit('update:modelValue', '3')
+		await wrapper
+			.findAllComponents({ name: 'NcTextField' })[2]
+			.vm.$emit('update:modelValue', '3')
 		expect(lastUpdate(wrapper)).toEqual({ substr: [{ var: 'name' }, 0, 3] })
 	})
 })
@@ -115,14 +155,20 @@ describe('if, array and merge operators', () => {
 		expect(JSON.parse(areas[1].element.value)).toEqual({ var: 'b' })
 
 		await areas[1].setValue('{"var":"c"}')
-		expect(lastUpdate(wrapper)).toEqual({ if: [{ var: 'x' }, { var: 'a' }, { var: 'c' }] })
+		expect(lastUpdate(wrapper)).toEqual({
+			if: [{ var: 'x' }, { var: 'a' }, { var: 'c' }],
+		})
 
 		await areas[0].setValue('{"var":"d"}')
-		expect(lastUpdate(wrapper)).toEqual({ if: [{ var: 'x' }, { var: 'd' }, { var: 'b' }] })
+		expect(lastUpdate(wrapper)).toEqual({
+			if: [{ var: 'x' }, { var: 'd' }, { var: 'b' }],
+		})
 	})
 
 	it('draws a collection and a predicate for an array operator', async () => {
-		const wrapper = mountLeaf({ some: [{ var: 'items' }, { '==': [{ var: '' }, true] }] })
+		const wrapper = mountLeaf({
+			some: [{ var: 'items' }, { '==': [{ var: '' }, true] }],
+		})
 		const areas = wrapper.findAll('textarea')
 
 		expect(areas).toHaveLength(2)
@@ -130,10 +176,14 @@ describe('if, array and merge operators', () => {
 		expect(wrapper.text()).toContain('Predicate (JsonLogic)')
 
 		await areas[0].setValue('{"var":"lines"}')
-		expect(lastUpdate(wrapper)).toEqual({ some: [{ var: 'lines' }, { '==': [{ var: '' }, true] }] })
+		expect(lastUpdate(wrapper)).toEqual({
+			some: [{ var: 'lines' }, { '==': [{ var: '' }, true] }],
+		})
 
 		await areas[1].setValue('{"!!":[{"var":""}]}')
-		expect(lastUpdate(wrapper)).toEqual({ some: [{ var: 'items' }, { '!!': [{ var: '' }] }] })
+		expect(lastUpdate(wrapper)).toEqual({
+			some: [{ var: 'items' }, { '!!': [{ var: '' }] }],
+		})
 	})
 
 	it('draws the arrays to merge as one JSON list and emits it parsed', async () => {
@@ -167,27 +217,42 @@ describe('unary and var operators', () => {
 	it('draws a variable path for var and emits the new path', async () => {
 		const wrapper = mountLeaf({ var: 'user.email' })
 
-		expect(fields(wrapper)).toEqual([{ label: 'Variable path', value: 'user.email' }])
+		expect(fields(wrapper)).toEqual([
+			{ label: 'Variable path', value: 'user.email' },
+		])
 		expect(wrapper.text()).toContain('(no value needed)')
 
-		await wrapper.findComponent({ name: 'NcTextField' }).vm.$emit('update:modelValue', 'user.name')
+		await wrapper
+			.findComponent({ name: 'NcTextField' })
+			.vm.$emit('update:modelValue', 'user.name')
 		expect(lastUpdate(wrapper)).toEqual({ var: ['user.name'] })
 	})
 })
 
 describe('the operator picker and the remove button', () => {
 	it('selects the current operator and lists every option with its group', () => {
-		const select = mountLeaf({ cat: [{ var: 'a' }, 'b'] }).findComponent({ name: 'NcSelect' })
+		const select = mountLeaf({ cat: [{ var: 'a' }, 'b'] }).findComponent({
+			name: 'NcSelect',
+		})
 
-		expect(select.props('modelValue')).toMatchObject({ id: 'cat', group: 'string' })
-		expect(select.findAll('.rule-condition-leaf__op-option')).toHaveLength(select.props('options').length)
-		expect(select.find('.rule-condition-leaf__op-option-group').text()).toBe('comparison')
+		expect(select.props('modelValue')).toMatchObject({
+			id: 'cat',
+			group: 'string',
+		})
+		expect(select.findAll('.rule-condition-leaf__op-option')).toHaveLength(
+			select.props('options').length,
+		)
+		expect(select.find('.rule-condition-leaf__op-option-group').text()).toBe(
+			'comparison',
+		)
 	})
 
 	it('reshapes the node when another operator is picked', async () => {
 		const wrapper = mountLeaf({ '==': [{ var: 'status' }, 'open'] })
 
-		await wrapper.findComponent({ name: 'NcSelect' }).vm.$emit('update:modelValue', { id: '!!' })
+		await wrapper
+			.findComponent({ name: 'NcSelect' })
+			.vm.$emit('update:modelValue', { id: '!!' })
 
 		expect(lastUpdate(wrapper)).toEqual({ '!!': [{ var: 'status' }] })
 	})

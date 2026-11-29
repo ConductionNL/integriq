@@ -29,7 +29,9 @@
 			)
 		"
 		:loading="loading"
-		:emptyText="t('integriq', 'No schema is listed, so a mapping can look up in none.')"
+		:emptyText="
+			t('integriq', 'No schema is listed, so a mapping can look up in none.')
+		"
 		:error="error"
 		:column="t('integriq', 'Schema')"
 		:inputLabel="t('integriq', 'Schema (register/schema)')"

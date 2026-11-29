@@ -16,8 +16,6 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://OpenRegister.app
- *
- * @spec openspec/specs/rbac-zaaktype/spec.md
  */
 
 namespace OCA\OpenRegister\Kernel\Contracts\Value;
@@ -29,8 +27,6 @@ use OCA\OpenRegister\Db\Schema;
  * The default register and schema of one bulk batch, as the caller passed them.
  *
  * No strict_types: SaveObjects declares none, and these values arrive from it.
- *
- * @spec openspec/specs/rbac-zaaktype/spec.md
  */
 final class BulkBatchDefaults {
 

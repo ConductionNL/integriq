@@ -23,13 +23,15 @@ export const SEVERITIES = ['error', 'warning', 'info']
 export function groupBySeverity(findings) {
 	const groups = Object.fromEntries(SEVERITIES.map((severity) => [severity, []]))
 	for (const finding of Array.isArray(findings) ? findings : []) {
-		const severity = SEVERITIES.includes(finding?.severity) ? finding.severity : 'info'
+		const severity = SEVERITIES.includes(finding?.severity)
+			? finding.severity
+			: 'info'
 		groups[severity].push(finding)
 	}
 
-	return SEVERITIES
-		.filter((severity) => groups[severity].length > 0)
-		.map((severity) => ({ severity, findings: groups[severity] }))
+	return SEVERITIES.filter((severity) => groups[severity].length > 0).map(
+		(severity) => ({ severity, findings: groups[severity] }),
+	)
 }
 
 /**
@@ -65,5 +67,7 @@ export function findingId(finding) {
  */
 export function replaceFinding(findings, waived) {
 	const id = findingId(waived)
-	return findings.map((finding) => (id !== '' && findingId(finding) === id ? { ...finding, ...waived } : finding))
+	return findings.map((finding) =>
+		id !== '' && findingId(finding) === id ? { ...finding, ...waived } : finding,
+	)
 }

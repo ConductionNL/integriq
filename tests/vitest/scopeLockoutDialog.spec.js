@@ -22,7 +22,10 @@ vi.mock('@nextcloud/vue', async () => {
 			props: ['name'],
 			emits: ['closing'],
 			render() {
-				return h('div', { class: 'NcDialog', 'data-name': this.name }, [this.$slots.default?.(), this.$slots.actions?.()])
+				return h('div', { class: 'NcDialog', 'data-name': this.name }, [
+					this.$slots.default?.(),
+					this.$slots.actions?.(),
+				])
 			},
 		}),
 		NcButton: defineComponent({
@@ -30,7 +33,11 @@ vi.mock('@nextcloud/vue', async () => {
 			props: ['variant'],
 			emits: ['click'],
 			render() {
-				return h('button', { onClick: () => this.$emit('click') }, this.$slots.default?.())
+				return h(
+					'button',
+					{ onClick: () => this.$emit('click') },
+					this.$slots.default?.(),
+				)
 			},
 		}),
 	}
@@ -53,7 +60,9 @@ const consumers = [
 
 describe('ScopeLockoutDialog', () => {
 	it('lists each consumer with the scopes it lacks', () => {
-		const rows = mountDialog({ consumers, fromCallLog: true }).findAll('[data-testid="rule-scope-lockout-consumer"]')
+		const rows = mountDialog({ consumers, fromCallLog: true }).findAll(
+			'[data-testid="rule-scope-lockout-consumer"]',
+		)
 		expect(rows.map((row) => row.text())).toEqual([
 			'Zaaksysteem lacks zaken:write',
 			'Portaal lacks zaken:read, zaken:write',
@@ -61,14 +70,22 @@ describe('ScopeLockoutDialog', () => {
 	})
 
 	it('says whether the list comes from the call log', () => {
-		expect(mountDialog({ consumers, fromCallLog: true }).text()).toContain('call an endpoint that uses this rule')
-		expect(mountDialog({ consumers, fromCallLog: false }).text()).toContain('No calls to the endpoints of this rule are recorded')
+		expect(mountDialog({ consumers, fromCallLog: true }).text()).toContain(
+			'call an endpoint that uses this rule',
+		)
+		expect(mountDialog({ consumers, fromCallLog: false }).text()).toContain(
+			'No calls to the endpoints of this rule are recorded',
+		)
 	})
 
 	it('emits cancel and confirm from its buttons and cancel on close', async () => {
 		const wrapper = mountDialog({ consumers })
-		await wrapper.find('[data-testid="rule-scope-lockout-cancel"]').trigger('click')
-		await wrapper.find('[data-testid="rule-scope-lockout-confirm"]').trigger('click')
+		await wrapper
+			.find('[data-testid="rule-scope-lockout-cancel"]')
+			.trigger('click')
+		await wrapper
+			.find('[data-testid="rule-scope-lockout-confirm"]')
+			.trigger('click')
 		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('closing')
 		expect(wrapper.emitted('cancel')).toHaveLength(2)
 		expect(wrapper.emitted('confirm')).toHaveLength(1)

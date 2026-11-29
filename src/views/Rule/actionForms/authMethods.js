@@ -46,7 +46,9 @@ export function isAnyOf(value) {
  */
 export function methodsOf(value) {
 	if (isAnyOf(value)) {
-		return value.anyOf.map((method) => (method && typeof method === 'object' ? method : {}))
+		return value.anyOf.map((method) =>
+			method && typeof method === 'object' ? method : {},
+		)
 	}
 	return [methodPart(value)]
 }
@@ -99,7 +101,10 @@ export function withAnyOf(value, anyOf) {
 	}
 	if (anyOf) {
 		const first = methodPart(value)
-		return { ...rulePart(value), anyOf: [first.type ? first : { ...DEFAULT_METHOD, ...first }] }
+		return {
+			...rulePart(value),
+			anyOf: [first.type ? first : { ...DEFAULT_METHOD, ...first }],
+		}
 	}
 	return { ...methodPart(methodsOf(value)[0] || {}), ...rulePart(value) }
 }

@@ -15,10 +15,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const http = vi.hoisted(() => ({ get: null, post: null }))
 
 vi.mock('@nextcloud/axios', () => ({
-	default: { get: (...args) => http.get(...args), post: (...args) => http.post(...args) },
+	default: {
+		get: (...args) => http.get(...args),
+		post: (...args) => http.post(...args),
+	},
 }))
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params = {}) => path.replace(/\{(\w+)\}/g, (match, key) => String(params[key])),
+	generateUrl: (path, params = {}) =>
+		path.replace(/\{(\w+)\}/g, (match, key) => String(params[key])),
 }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
@@ -27,19 +31,33 @@ vi.mock('@nextcloud/vue', async () => {
 		props: ['ariaLabel'],
 		emits: ['click'],
 		render() {
-			return h('button', { 'aria-label': this.ariaLabel, onClick: () => this.$emit('click') }, [this.$slots.icon?.(), this.$slots.default?.()])
+			return h(
+				'button',
+				{ 'aria-label': this.ariaLabel, onClick: () => this.$emit('click') },
+				[this.$slots.icon?.(), this.$slots.default?.()],
+			)
 		},
 	})
-	const NcLoadingIcon = defineComponent({ name: 'NcLoadingIcon', render: () => h('span', { class: 'loading' }) })
+	const NcLoadingIcon = defineComponent({
+		name: 'NcLoadingIcon',
+		render: () => h('span', { class: 'loading' }),
+	})
 	return { NcButton, NcLoadingIcon }
 })
-vi.mock('vue-material-design-icons/ChevronDown.vue', () => ({ default: { name: 'ChevronDown', render: () => null } }))
-vi.mock('vue-material-design-icons/ChevronRight.vue', () => ({ default: { name: 'ChevronRight', render: () => null } }))
+vi.mock('vue-material-design-icons/ChevronDown.vue', () => ({
+	default: { name: 'ChevronDown', render: () => null },
+}))
+vi.mock('vue-material-design-icons/ChevronRight.vue', () => ({
+	default: { name: 'ChevronRight', render: () => null },
+}))
 
-const translate = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (match, key) => vars[key] ?? match)
+function translate(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (match, key) => vars[key] ?? match)
+}
 globalThis.t = translate
 
-const Preview = (await import('@/views/Synchronization/SyncMappingPreview.vue')).default
+const Preview = (await import('@/views/Synchronization/SyncMappingPreview.vue'))
+	.default
 
 /**
  * Mount the preview for a mapping.
@@ -48,7 +66,10 @@ const Preview = (await import('@/views/Synchronization/SyncMappingPreview.vue'))
  * @return {object} The wrapper.
  */
 function mountPreview(mappingId) {
-	return mount(Preview, { props: { mappingId }, global: { mocks: { t: translate } } })
+	return mount(Preview, {
+		props: { mappingId },
+		global: { mocks: { t: translate } },
+	})
 }
 
 /**
@@ -63,7 +84,9 @@ async function open(wrapper) {
 }
 
 beforeEach(() => {
-	http.get = vi.fn(async () => ({ data: { object: { id: 'm1', mapping: { name: 'name' } } } }))
+	http.get = vi.fn(async () => ({
+		data: { object: { id: 'm1', mapping: { name: 'name' } } },
+	}))
 	http.post = vi.fn(async () => ({ data: { resultObject: { name: 'Jan' } } }))
 })
 
@@ -75,16 +98,24 @@ describe('folded and opened', () => {
 	it('starts folded with a Show button, and opens to a Hide button', async () => {
 		const wrapper = mountPreview('m1')
 
-		expect(wrapper.find('button').attributes('aria-label')).toBe('Show mapping preview')
+		expect(wrapper.find('button').attributes('aria-label')).toBe(
+			'Show mapping preview',
+		)
 		expect(wrapper.findComponent({ name: 'ChevronRight' }).exists()).toBe(true)
 		expect(wrapper.find('.sync-mapping-preview__body').exists()).toBe(false)
-		expect(wrapper.find('.sync-mapping-preview__header--collapsed').exists()).toBe(true)
+		expect(
+			wrapper.find('.sync-mapping-preview__header--collapsed').exists(),
+		).toBe(true)
 
 		await open(wrapper)
 
-		expect(wrapper.find('button').attributes('aria-label')).toBe('Hide mapping preview')
+		expect(wrapper.find('button').attributes('aria-label')).toBe(
+			'Hide mapping preview',
+		)
 		expect(wrapper.findComponent({ name: 'ChevronDown' }).exists()).toBe(true)
-		expect(wrapper.find('.sync-mapping-preview__header--collapsed').exists()).toBe(false)
+		expect(
+			wrapper.find('.sync-mapping-preview__header--collapsed').exists(),
+		).toBe(false)
 	})
 
 	it('asks for a mapping first when none is picked, and loads nothing', async () => {
@@ -92,7 +123,9 @@ describe('folded and opened', () => {
 
 		await open(wrapper)
 
-		expect(wrapper.find('.sync-mapping-preview__empty').text()).toBe('Pick a Source → Target mapping above to enable the preview.')
+		expect(wrapper.find('.sync-mapping-preview__empty').text()).toBe(
+			'Pick a Source → Target mapping above to enable the preview.',
+		)
 		expect(wrapper.find('textarea').exists()).toBe(false)
 		expect(http.get).not.toHaveBeenCalled()
 	})
@@ -105,10 +138,15 @@ describe('the two panes', () => {
 		await open(wrapper)
 
 		const area = wrapper.find('textarea')
-		expect(wrapper.find(`label[for="${area.attributes('id')}"]`).text()).toBe('Sample input (JSON)')
+		expect(wrapper.find(`label[for="${area.attributes('id')}"]`).text()).toBe(
+			'Sample input (JSON)',
+		)
 		expect(JSON.parse(area.element.value)).toEqual({ example: 'value' })
 		expect(JSON.parse(wrapper.find('pre').text())).toEqual({ name: 'Jan' })
-		expect(http.post).toHaveBeenCalledWith('/apps/integriq/api/mappings/test', { inputObject: { example: 'value' }, mapping: { id: 'm1', mapping: { name: 'name' } } })
+		expect(http.post).toHaveBeenCalledWith('/apps/integriq/api/mappings/test', {
+			inputObject: { example: 'value' },
+			mapping: { id: 'm1', mapping: { name: 'name' } },
+		})
 	})
 
 	it('runs again 300 ms after typing and shows the new output', async () => {
@@ -122,7 +160,10 @@ describe('the two panes', () => {
 		await vi.advanceTimersByTimeAsync(300)
 		await flushPromises()
 
-		expect(http.post).toHaveBeenCalledWith('/apps/integriq/api/mappings/test', expect.objectContaining({ inputObject: { name: 'Piet' } }))
+		expect(http.post).toHaveBeenCalledWith(
+			'/apps/integriq/api/mappings/test',
+			expect.objectContaining({ inputObject: { name: 'Piet' } }),
+		)
 		expect(JSON.parse(wrapper.find('pre').text())).toEqual({ name: 'Piet' })
 	})
 
@@ -135,9 +176,15 @@ describe('the two panes', () => {
 		await vi.advanceTimersByTimeAsync(300)
 		await flushPromises()
 
-		expect(wrapper.find('.sync-mapping-preview__pane .sync-mapping-preview__error').text()).toContain('Input is not valid JSON')
+		expect(
+			wrapper
+				.find('.sync-mapping-preview__pane .sync-mapping-preview__error')
+				.text(),
+		).toContain('Input is not valid JSON')
 		expect(wrapper.find('pre').exists()).toBe(false)
-		expect(wrapper.find('.sync-mapping-preview__placeholder').text()).toBe('Type in the input pane to see the transformed output here.')
+		expect(wrapper.find('.sync-mapping-preview__placeholder').text()).toBe(
+			'Type in the input pane to see the transformed output here.',
+		)
 	})
 
 	it('shows why the mapping could not be loaded in the output pane', async () => {
@@ -153,19 +200,30 @@ describe('the two panes', () => {
 
 	it('shows why the run failed in the output pane', async () => {
 		http.post = vi.fn(async () => {
-			throw Object.assign(new Error('boom'), { response: { data: { message: 'The mapping has a cycle' } } })
+			throw Object.assign(new Error('boom'), {
+				response: { data: { message: 'The mapping has a cycle' } },
+			})
 		})
 		const wrapper = mountPreview('m1')
 
 		await open(wrapper)
 
-		expect(wrapper.findAll('.sync-mapping-preview__error').map((error) => error.text())).toEqual([expect.stringContaining('The mapping has a cycle')])
+		expect(
+			wrapper
+				.findAll('.sync-mapping-preview__error')
+				.map((error) => error.text()),
+		).toEqual([expect.stringContaining('The mapping has a cycle')])
 		expect(wrapper.find('pre').exists()).toBe(false)
 	})
 
 	it('shows the spinner while a run is in flight', async () => {
 		let answer
-		http.post = vi.fn(() => new Promise((resolve) => { answer = resolve }))
+		http.post = vi.fn(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve
+				}),
+		)
 		const wrapper = mountPreview('m1')
 
 		await open(wrapper)

@@ -115,7 +115,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-29-approvals-verification-pack/tasks.md
 		 */
 		statusFilterOption() {
-			return this.statusOptions.find((option) => option.id === this.statusFilter) ?? null
+			return (
+				this.statusOptions.find((option) => option.id === this.statusFilter)
+				?? null
+			)
 		},
 	},
 
@@ -133,7 +136,8 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-29-approvals-verification-pack/tasks.md
 		 */
 		onStatusFilter(value) {
-			this.statusFilter = typeof value === 'string' ? value : (value?.id ?? null)
+			this.statusFilter =
+				typeof value === 'string' ? value : (value?.id ?? null)
 			this.reload()
 		},
 
@@ -214,22 +218,22 @@ export default {
 }
 
 .approvals__badge--pending {
-	background: var(--color-warning, #FFEEC5);
+	background: var(--color-warning, #ffeec5);
 	/* The paired text colour: the primary text colour is white and unreadable on the light status backgrounds. */
 	color: var(--color-warning-text, #664700);
 }
 
 .approvals__badge--approved {
-	background: var(--color-success, #D8F3DA);
+	background: var(--color-success, #d8f3da);
 	/* The paired text colour: the primary text colour is white and unreadable on the light status backgrounds. */
 	color: var(--color-success-text, #005416);
 }
 
 .approvals__badge--rejected,
 .approvals__badge--dead_letter {
-	background: var(--color-error, #FFE7E7);
+	background: var(--color-error, #ffe7e7);
 	/* The paired text colour: the primary text colour is white and unreadable on the light status backgrounds. */
-	color: var(--color-error-text, #8A0000);
+	color: var(--color-error-text, #8a0000);
 }
 
 .approvals__badge--expired {

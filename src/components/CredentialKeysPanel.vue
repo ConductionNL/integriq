@@ -38,8 +38,12 @@
 					<strong>{{ key.label }}</strong>
 					<code>{{ key.keyPrefix }}…</code>
 					<span class="credentialKeys__muted">{{ usedText(key) }}</span>
-					<span v-if="key.expiresAt" class="credentialKeys__muted">{{ t('integriq', 'valid until {date}', { date: key.expiresAt }) }}</span>
-					<span v-if="key.expired" class="credentialKeys__muted">{{ t('integriq', 'expired') }}</span>
+					<span v-if="key.expiresAt" class="credentialKeys__muted">{{
+						t('integriq', 'valid until {date}', { date: key.expiresAt })
+					}}</span>
+					<span v-if="key.expired" class="credentialKeys__muted">{{
+						t('integriq', 'expired')
+					}}</span>
 				</span>
 				<NcButton
 					variant="tertiary"
@@ -56,7 +60,12 @@
 			class="credentialKeys__new"
 			data-testid="credential-new-key">
 			<p>
-				{{ t('integriq', 'This is the only time the key is shown. Copy it now and store it in your system.') }}
+				{{
+					t(
+						'integriq',
+						'This is the only time the key is shown. Copy it now and store it in your system.',
+					)
+				}}
 			</p>
 			<code class="credentialKeys__key">{{ newKey }}</code>
 			<NcButton data-testid="credential-copy-key" @click="copyKey">
@@ -87,7 +96,12 @@
 		<template v-if="administrator">
 			<h5>{{ t('integriq', 'Client certificates') }}</h5>
 			<p v-if="!loading && !certificates.length" class="credentialKeys__muted">
-				{{ t('integriq', 'No client certificate is pinned on this consumer.') }}
+				{{
+					t(
+						'integriq',
+						'No client certificate is pinned on this consumer.',
+					)
+				}}
 			</p>
 			<ul class="credentialKeys__list">
 				<li
@@ -97,9 +111,17 @@
 					data-testid="credential-certificate">
 					<span>
 						<strong>{{ certificate.label }}</strong>
-						<code v-if="certificate.fingerprint">{{ certificate.fingerprint }}</code>
-						<span v-if="certificate.subjectPattern" class="credentialKeys__muted">{{ certificate.subjectPattern }}</span>
-						<span v-if="certificate.oin" class="credentialKeys__muted">{{ t('integriq', 'OIN {oin}', { oin: certificate.oin }) }}</span>
+						<code v-if="certificate.fingerprint">{{
+							certificate.fingerprint
+						}}</code>
+						<span
+							v-if="certificate.subjectPattern"
+							class="credentialKeys__muted"
+							>{{ certificate.subjectPattern }}</span
+						>
+						<span v-if="certificate.oin" class="credentialKeys__muted">{{
+							t('integriq', 'OIN {oin}', { oin: certificate.oin })
+						}}</span>
 					</span>
 					<NcButton
 						variant="tertiary"
@@ -115,7 +137,12 @@
 				v-model="pem"
 				data-testid="credential-certificate-pem"
 				:label="t('integriq', 'Certificate (PEM)')"
-				:helperText="t('integriq', 'The partner\'s certificate, or the issuing CA\'s certificate together with a subject pattern.')" />
+				:helperText="
+					t(
+						'integriq',
+						'The partner\'s certificate, or the issuing CA\'s certificate together with a subject pattern.',
+					)
+				" />
 			<NcTextField
 				v-model="subjectPattern"
 				data-testid="credential-certificate-subject"
@@ -135,7 +162,13 @@
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcTextArea, NcTextField } from '@nextcloud/vue'
-import { API_KEY, CLIENT_CERTIFICATE, createCredential, listCredentials, revokeCredential } from './credentialKeys.js'
+import {
+	API_KEY,
+	CLIENT_CERTIFICATE,
+	createCredential,
+	listCredentials,
+	revokeCredential,
+} from './credentialKeys.js'
 
 export default {
 	name: 'CredentialKeysPanel',
@@ -172,7 +205,9 @@ export default {
 		 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
 		 */
 		apiKeys() {
-			return this.credentials.filter((credential) => credential?.type === API_KEY)
+			return this.credentials.filter(
+				(credential) => credential?.type === API_KEY,
+			)
 		},
 
 		/**
@@ -182,7 +217,9 @@ export default {
 		 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
 		 */
 		certificates() {
-			return this.credentials.filter((credential) => credential?.type === CLIENT_CERTIFICATE)
+			return this.credentials.filter(
+				(credential) => credential?.type === CLIENT_CERTIFICATE,
+			)
 		},
 	},
 
@@ -225,7 +262,9 @@ export default {
 				this.loadError = ''
 			} catch (e) {
 				this.credentials = []
-				this.loadError = e?.response?.data?.error || t('integriq', 'The keys could not be loaded.')
+				this.loadError =
+					e?.response?.data?.error
+					|| t('integriq', 'The keys could not be loaded.')
 			} finally {
 				this.loading = false
 			}
@@ -242,7 +281,10 @@ export default {
 			if (this.administrator && this.expiresAt.trim() !== '') {
 				body.expiresAt = this.expiresAt.trim()
 			}
-			const created = await this.create(body, t('integriq', 'The key could not be generated.'))
+			const created = await this.create(
+				body,
+				t('integriq', 'The key could not be generated.'),
+			)
 			if (created) {
 				this.newKey = created.key
 				this.copied = false
@@ -265,7 +307,10 @@ export default {
 				body.issuerCertificate = this.pem.trim()
 				body.subjectPattern = pattern
 			}
-			const created = await this.create(body, t('integriq', 'The certificate could not be pinned.'))
+			const created = await this.create(
+				body,
+				t('integriq', 'The certificate could not be pinned.'),
+			)
 			if (created) {
 				this.pem = ''
 				this.subjectPattern = ''
@@ -310,10 +355,19 @@ export default {
 			this.busy = true
 			try {
 				await revokeCredential(this.credentialsUrl, credential.id)
-				this.credentials = this.credentials.filter((entry) => entry.id !== credential.id)
-				showSuccess(t('integriq', 'Key {label} is revoked.', { label: credential.label }))
+				this.credentials = this.credentials.filter(
+					(entry) => entry.id !== credential.id,
+				)
+				showSuccess(
+					t('integriq', 'Key {label} is revoked.', {
+						label: credential.label,
+					}),
+				)
 			} catch (e) {
-				showError(e?.response?.data?.error || t('integriq', 'The key could not be revoked.'))
+				showError(
+					e?.response?.data?.error
+						|| t('integriq', 'The key could not be revoked.'),
+				)
 			} finally {
 				this.busy = false
 			}
@@ -330,7 +384,12 @@ export default {
 				await navigator.clipboard.writeText(this.newKey)
 				this.copied = true
 			} catch {
-				showError(t('integriq', 'The key could not be copied. Select it and copy it by hand.'))
+				showError(
+					t(
+						'integriq',
+						'The key could not be copied. Select it and copy it by hand.',
+					),
+				)
 			}
 		},
 

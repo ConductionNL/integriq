@@ -26,7 +26,7 @@ namespace OCA\Integriq\Service\DigitalPost;
 /**
  * Value object for one accepted certificate upload (ADR-011).
  *
- * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+ * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
  */
 final class CertificateUpload {
 

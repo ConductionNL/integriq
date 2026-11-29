@@ -39,8 +39,6 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://conduction.nl
- *
- * @spec openspec/changes/notification-kinds-an-administrator-forces/specs/notificatie-engine/spec.md
  */
 
 declare(strict_types=1);
@@ -49,8 +47,6 @@ namespace OCA\OpenRegister\Notifications\Service\Notification;
 
 /**
  * Applies an administrator's forced channels and internal-only rule.
- *
- * @spec openspec/changes/notification-kinds-an-administrator-forces/specs/notificatie-engine/spec.md
  */
 class ForcedChannelPolicy {
 
@@ -130,8 +126,6 @@ class ForcedChannelPolicy {
 	 *
 	 * @return array{enabled:bool,channels:array<int,string>,forced:bool,reason:string,layer:string,refusal:string}
 	 *         What will be sent, on what, who decided it, and why nothing is sent when nothing is.
-	 *
-	 * @spec openspec/changes/notification-kinds-an-administrator-forces/specs/notificatie-engine/spec.md
 	 */
 	public function decide(KindPreference $preference, RecipientAudience $audience): array {
 		$decision = $this->forcedOver(preference: $preference);
@@ -230,8 +224,6 @@ class ForcedChannelPolicy {
 	 * @param array<string,mixed> $declaration The notification's declaration.
 	 *
 	 * @return array<int,array{code:string,message:string}> The refusals.
-	 *
-	 * @spec openspec/changes/notification-kinds-an-administrator-forces/specs/notificatie-engine/spec.md
 	 */
 	public function validate(array $declaration): array {
 		$errors = [];

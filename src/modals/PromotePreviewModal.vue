@@ -151,14 +151,20 @@
 				</div>
 
 				<div
-					v-if="preview.failingTestCases && preview.failingTestCases.length"
+					v-if="
+						preview.failingTestCases && preview.failingTestCases.length
+					"
 					class="oc-promote-modal__tests"
 					data-testid="promote-preview-failing-tests">
 					<NcNoteCard type="warning">
 						{{
-							t('integriq', 'Failing test cases in this configuration: {count}', {
-								count: preview.failingTestCases.length,
-							})
+							t(
+								'integriq',
+								'Failing test cases in this configuration: {count}',
+								{
+									count: preview.failingTestCases.length,
+								},
+							)
 						}}
 					</NcNoteCard>
 					<ul>
@@ -167,13 +173,17 @@
 							:key="`tc-${entry.caseId}`"
 							:data-testid="`promote-failing-test-${entry.caseId}`">
 							{{ entry.caseName || entry.caseId }}
-							<code>{{ entry.subjectType }} {{ entry.subjectId }}</code>
+							<code
+								>{{ entry.subjectType }} {{ entry.subjectId }}</code
+							>
 						</li>
 					</ul>
 					<NcCheckboxRadioSwitch
 						v-model="overrideFailingTests"
 						data-testid="promote-override-failing-tests">
-						{{ t('integriq', 'Promote anyway, although test cases fail') }}
+						{{
+							t('integriq', 'Promote anyway, although test cases fail')
+						}}
 					</NcCheckboxRadioSwitch>
 				</div>
 
@@ -343,7 +353,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-automation-integration-regression-tests/specs/integration-regression-tests/spec.md#requirement-the-promotion-preview-shows-failing-cases-before-a-change-goes-live-req-irt-005
 		 */
 		testsBlockConfirm() {
-			return (this.preview?.failingTestCases?.length ?? 0) > 0 && !this.overrideFailingTests
+			return (
+				(this.preview?.failingTestCases?.length ?? 0) > 0
+				&& !this.overrideFailingTests
+			)
 		},
 	},
 

@@ -41,7 +41,10 @@ export function editableMatrix(actions, source) {
 export function savePayload(actions, matrix) {
 	const payload = {}
 	for (const action of actions) {
-		payload[action] = ['admin', ...(matrix[action] || []).filter((g) => g !== 'admin')]
+		payload[action] = [
+			'admin',
+			...(matrix[action] || []).filter((g) => g !== 'admin'),
+		]
 	}
 	return payload
 }
@@ -66,14 +69,19 @@ export function actionSections(actions, names) {
 	const sections = new Map()
 	for (const name of [...actions].sort()) {
 		const area = typeof areaOf[name] === 'string' ? areaOf[name] : ''
-		const label = typeof labelOf[name] === 'string' && labelOf[name] !== '' ? labelOf[name] : name
+		const label =
+			typeof labelOf[name] === 'string' && labelOf[name] !== ''
+				? labelOf[name]
+				: name
 		if (!sections.has(area)) {
 			sections.set(area, [])
 		}
 		sections.get(area).push({ name, label })
 	}
 	return [...sections.entries()]
-		.sort(([one], [two]) => (one === '') - (two === '') || one.localeCompare(two))
+		.sort(
+			([one], [two]) => (one === '') - (two === '') || one.localeCompare(two),
+		)
 		.map(([area, entries]) => ({ area, actions: entries }))
 }
 
@@ -92,7 +100,10 @@ export const EVERY_SIGNED_IN_USER = 'authenticated'
  * @spec openspec/changes/archive/2026-11-25-platform-action-rights-coverage/specs/action-authorization/spec.md#requirement-object-rights-per-configuration-schema-are-set-on-the-screen-req-arc-003
  */
 export function isObjectRight(name) {
-	return typeof name === 'string' && /^object\.[a-z_]+\.(create|read|update|delete)$/.test(name)
+	return (
+		typeof name === 'string'
+		&& /^object\.[a-z_]+\.(create|read|update|delete)$/.test(name)
+	)
 }
 
 /**
@@ -106,9 +117,15 @@ export function isObjectRight(name) {
  * @spec openspec/changes/archive/2026-11-25-platform-action-rights-coverage/specs/action-authorization/spec.md#requirement-object-rights-per-configuration-schema-are-set-on-the-screen-req-arc-003
  */
 export function sectionColumns(section, groups) {
-	const rest = (Array.isArray(groups) ? groups : []).filter((g) => g !== 'admin' && g !== EVERY_SIGNED_IN_USER)
-	const objectRights = Array.isArray(section && section.actions) && section.actions.some((action) => isObjectRight(action.name))
-	return objectRights ? ['admin', EVERY_SIGNED_IN_USER, ...rest] : ['admin', ...rest]
+	const rest = (Array.isArray(groups) ? groups : []).filter(
+		(g) => g !== 'admin' && g !== EVERY_SIGNED_IN_USER,
+	)
+	const objectRights =
+		Array.isArray(section && section.actions)
+		&& section.actions.some((action) => isObjectRight(action.name))
+	return objectRights
+		? ['admin', EVERY_SIGNED_IN_USER, ...rest]
+		: ['admin', ...rest]
 }
 
 /**

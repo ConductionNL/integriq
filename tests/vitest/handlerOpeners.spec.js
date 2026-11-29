@@ -84,15 +84,15 @@ describe('row-action openers', () => {
 	const row = { id: 's1', title: 'AD' }
 
 	it('opens the directory run in run mode', () => {
-		expect(emitted(() => runDirectorySyncHandler({ actionId: 'x', item: row }))).toEqual([
-			[bus.EVENT_OPEN_DIRECTORY_RUN, { source: row, mode: 'run' }],
-		])
+		expect(
+			emitted(() => runDirectorySyncHandler({ actionId: 'x', item: row })),
+		).toEqual([[bus.EVENT_OPEN_DIRECTORY_RUN, { source: row, mode: 'run' }]])
 	})
 
 	it('opens the directory run in preview mode', () => {
-		expect(emitted(() => previewDirectorySyncHandler({ actionId: 'x', item: row }))).toEqual([
-			[bus.EVENT_OPEN_DIRECTORY_RUN, { source: row, mode: 'preview' }],
-		])
+		expect(
+			emitted(() => previewDirectorySyncHandler({ actionId: 'x', item: row })),
+		).toEqual([[bus.EVENT_OPEN_DIRECTORY_RUN, { source: row, mode: 'preview' }]])
 	})
 
 	it('opens the signing manager on the subscription', () => {
@@ -104,15 +104,30 @@ describe('row-action openers', () => {
 
 describe('header-action openers', () => {
 	it.each([
-		['import', openConfigurationImportHandler, 'EVENT_OPEN_CONFIGURATION_IMPORT'],
-		['export', openConfigurationExportHandler, 'EVENT_OPEN_CONFIGURATION_EXPORT'],
+		[
+			'import',
+			openConfigurationImportHandler,
+			'EVENT_OPEN_CONFIGURATION_IMPORT',
+		],
+		[
+			'export',
+			openConfigurationExportHandler,
+			'EVENT_OPEN_CONFIGURATION_EXPORT',
+		],
 		['promotion', openPromotionHandler, 'EVENT_OPEN_PROMOTION'],
 		['registry lookup', openRegistryLookupHandler, 'EVENT_OPEN_REGISTRY_LOOKUP'],
-		['gateway catalogue', openGatewayCatalogueHandler, 'EVENT_OPEN_GATEWAY_CATALOGUE'],
-	])('%s emits its own event with an empty payload', (_label, handler, eventName) => {
-		expect(bus[eventName]).toEqual(expect.any(String))
-		expect(emitted(() => handler())).toEqual([[bus[eventName], {}]])
-	})
+		[
+			'gateway catalogue',
+			openGatewayCatalogueHandler,
+			'EVENT_OPEN_GATEWAY_CATALOGUE',
+		],
+	])(
+		'%s emits its own event with an empty payload',
+		(_label, handler, eventName) => {
+			expect(bus[eventName]).toEqual(expect.any(String))
+			expect(emitted(() => handler())).toEqual([[bus[eventName], {}]])
+		},
+	)
 
 	it('gives every opener a distinct event', () => {
 		const names = [
@@ -132,9 +147,11 @@ describe('header-action openers', () => {
 describe('testRegistrationTargetHandler', () => {
 	it('opens the registration dry run with the row as its target', () => {
 		const row = { slug: 'json-milieu', title: 'Milieu' }
-		expect(emitted(() => testRegistrationTargetHandler({ actionId: 'test', item: row }))).toEqual([
-			[bus.EVENT_OPEN_REGISTRATION_TEST, { target: row }],
-		])
+		expect(
+			emitted(() =>
+				testRegistrationTargetHandler({ actionId: 'test', item: row }),
+			),
+		).toEqual([[bus.EVENT_OPEN_REGISTRATION_TEST, { target: row }]])
 	})
 })
 
@@ -165,7 +182,10 @@ describe('rerunFailedRunHandler', () => {
 	it('posts the failed run again and resolves with the new run id', async () => {
 		post.mockResolvedValue({ data: { runId: 'r2' } })
 		await expect(
-			rerunFailedRunHandler({ actionId: 'rerun', item: { synchronizationId: 'sync 1' } }),
+			rerunFailedRunHandler({
+				actionId: 'rerun',
+				item: { synchronizationId: 'sync 1' },
+			}),
 		).resolves.toBe('r2')
 		expect(post).toHaveBeenCalledTimes(1)
 		expect(post.mock.calls[0][0]).toContain('/api/synchronizations/sync%201/run')
@@ -185,29 +205,47 @@ describe('viewLogsHandler navigation failures', () => {
 
 	it('swallows a duplicated navigation silently', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-		const failure = Object.assign(new Error('dup'), { name: 'NavigationDuplicated' })
+		const failure = Object.assign(new Error('dup'), {
+			name: 'NavigationDuplicated',
+		})
 		const push = vi.fn(() => Promise.reject(failure))
 		setRouter(routerWith({}, push))
 		viewLogsHandler(ctx)
 		await Promise.resolve()
 		await Promise.resolve()
-		expect(push).toHaveBeenCalledWith({ name: 'JobLogs', query: { jobId: 'j1' } })
+		expect(push).toHaveBeenCalledWith({
+			name: 'JobLogs',
+			query: { jobId: 'j1' },
+		})
 		expect(warn).not.toHaveBeenCalled()
 	})
 
 	it('warns about any other failed navigation', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 		const failure = new Error('aborted')
-		setRouter(routerWith({}, vi.fn(() => Promise.reject(failure))))
+		setRouter(
+			routerWith(
+				{},
+				vi.fn(() => Promise.reject(failure)),
+			),
+		)
 		viewLogsHandler(ctx)
 		await Promise.resolve()
 		await Promise.resolve()
-		expect(warn).toHaveBeenCalledWith('[integriq] viewLogsHandler navigation failed', failure)
+		expect(warn).toHaveBeenCalledWith(
+			'[integriq] viewLogsHandler navigation failed',
+			failure,
+		)
 	})
 
 	it('stays quiet on a rejection without an error', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-		setRouter(routerWith({}, vi.fn(() => Promise.reject(undefined))))
+		setRouter(
+			routerWith(
+				{},
+				vi.fn(() => Promise.reject(undefined)),
+			),
+		)
 		viewLogsHandler(ctx)
 		await Promise.resolve()
 		await Promise.resolve()

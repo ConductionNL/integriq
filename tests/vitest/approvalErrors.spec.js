@@ -11,7 +11,11 @@
 import { describe, expect, it } from 'vitest'
 import { failureSuffix, supersededBy } from '@/views/Approvals/approvalErrors.js'
 
-const conflict = (supersededBy) => ({ response: { status: 409, data: { _approval: { supersededBy } } } })
+function conflict(supersededBy) {
+	return {
+		response: { status: 409, data: { _approval: { supersededBy } } },
+	}
+}
 
 describe('supersededBy', () => {
 	it('names the replacing request of a 409', () => {
@@ -19,7 +23,14 @@ describe('supersededBy', () => {
 	})
 
 	it('names none for another status, a 409 without one, or no response', () => {
-		expect(supersededBy({ response: { status: 422, data: { _approval: { supersededBy: 'req-2' } } } })).toBeNull()
+		expect(
+			supersededBy({
+				response: {
+					status: 422,
+					data: { _approval: { supersededBy: 'req-2' } },
+				},
+			}),
+		).toBeNull()
 		expect(supersededBy(conflict(''))).toBeNull()
 		expect(supersededBy({ response: { status: 409, data: {} } })).toBeNull()
 		expect(supersededBy(new Error('network'))).toBeNull()
@@ -37,7 +48,9 @@ describe('failureSuffix', () => {
 	})
 
 	it('is empty without any detail', () => {
-		expect(failureSuffix({ response: { data: { error: '' } }, message: '' })).toBe('')
+		expect(
+			failureSuffix({ response: { data: { error: '' } }, message: '' }),
+		).toBe('')
 		expect(failureSuffix({})).toBe('')
 		expect(failureSuffix(null)).toBe('')
 	})

@@ -27,8 +27,6 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
  * @link https://conduction.nl
- *
- * @spec openspec/changes/pluggable-integration-registry/tasks.md#task-2
  */
 
 declare(strict_types=1);
@@ -119,7 +117,6 @@ abstract class AbstractIntegrationProvider implements IntegrationProvider {
 	 * @throws NotImplementedException For get, create, update, delete or list.
 	 * @throws BadMethodCallException  For any other undeclared method.
 	 *
-	 * @spec openspec/specs/integration-registry/spec.md
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The signature of __call is fixed by PHP.
 	 */
@@ -137,8 +134,6 @@ abstract class AbstractIntegrationProvider implements IntegrationProvider {
 	 * @param string $operation The operation, as the message names it: `list`, `get`, `create`, `update` or `delete`.
 	 *
 	 * @return NotImplementedException
-	 *
-	 * @spec openspec/specs/integration-registry/spec.md
 	 */
 	protected function unsupported(string $operation): NotImplementedException {
 		return new NotImplementedException(

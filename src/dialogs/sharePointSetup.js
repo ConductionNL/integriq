@@ -63,7 +63,9 @@ export function lookupParams(credentialId, kind, params = {}) {
 export function lookupOptions(data, foldersOnly = false) {
 	const items = Array.isArray(data?.items) ? data.items : []
 	return items
-		.filter((item) => item && item.id && (!foldersOnly || item.isFolder === true))
+		.filter(
+			(item) => item && item.id && (!foldersOnly || item.isFolder === true),
+		)
 		.map((item) => ({
 			id: String(item.id),
 			label: String(item.name || item.id),
@@ -81,11 +83,18 @@ export function lookupOptions(data, foldersOnly = false) {
 export function lookupFailureText(error) {
 	const data = error?.response?.data || {}
 	if (data.error === 'graph_refused') {
-		const text = t('integriq', 'Microsoft Graph refused this lookup. Grant the app registration the {permission} permission and try again.', { permission: data.permission || '' })
+		const text = t(
+			'integriq',
+			'Microsoft Graph refused this lookup. Grant the app registration the {permission} permission and try again.',
+			{ permission: data.permission || '' },
+		)
 		return data.graphMessage ? `${text} (${data.graphMessage})` : text
 	}
 	if (data.error === 'credential_unusable') {
-		return t('integriq', 'The credential could not be used. Check it in the credential broker.')
+		return t(
+			'integriq',
+			'The credential could not be used. Check it in the credential broker.',
+		)
 	}
 	return t('integriq', 'The lookup failed. Try again.')
 }
@@ -120,7 +129,14 @@ export function intakeBody(state) {
  */
 export function canSave(state) {
 	const body = intakeBody(state)
-	return ['credentialId', 'siteId', 'driveId', 'catalog', 'register', 'schema'].every((key) => body[key] !== '')
+	return [
+		'credentialId',
+		'siteId',
+		'driveId',
+		'catalog',
+		'register',
+		'schema',
+	].every((key) => body[key] !== '')
 }
 
 /**

@@ -18,7 +18,9 @@ export const CLIENT_CERTIFICATE = 'clientCertificate'
  * @spec openspec/specs/api-product-gateway/spec.md#requirement-a-developer-manages-the-keys-of-their-own-application-req-devp-003
  */
 export function portalKeysUrl(applicationId) {
-	return generateUrl('/apps/integriq/api/portal/applications/{id}/keys', { id: applicationId })
+	return generateUrl('/apps/integriq/api/portal/applications/{id}/keys', {
+		id: applicationId,
+	})
 }
 
 /**
@@ -29,7 +31,9 @@ export function portalKeysUrl(applicationId) {
  * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
  */
 export function consumerCredentialsUrl(consumerId) {
-	return generateUrl('/apps/integriq/api/consumers/{id}/credentials', { id: consumerId })
+	return generateUrl('/apps/integriq/api/consumers/{id}/credentials', {
+		id: consumerId,
+	})
 }
 
 /**
@@ -54,7 +58,10 @@ export async function listCredentials(url) {
  */
 export async function createCredential(url, body) {
 	const response = await axios.post(url, body)
-	return { key: String(response?.data?.key ?? ''), credential: response?.data?.credential ?? null }
+	return {
+		key: String(response?.data?.key ?? ''),
+		credential: response?.data?.credential ?? null,
+	}
 }
 
 /**

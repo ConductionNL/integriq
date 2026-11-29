@@ -10,7 +10,11 @@
   stops before the first write, and the mapped body or the refusal is shown.
 -->
 <template>
-	<NcModal v-if="open" labelId="registrationTargetTestModal" size="large" @close="onClose">
+	<NcModal
+		v-if="open"
+		labelId="registrationTargetTestModal"
+		size="large"
+		@close="onClose">
 		<div class="cn-registration-test">
 			<h2 id="registrationTargetTestModal">
 				{{ t('integriq', 'Test registration target') }}
@@ -19,7 +23,14 @@
 				{{ title }}
 			</p>
 			<NcNoteCard type="info">
-				<p>{{ t('integriq', 'The test maps the hand-over and stops before anything is sent or saved.') }}</p>
+				<p>
+					{{
+						t(
+							'integriq',
+							'The test maps the hand-over and stops before anything is sent or saved.',
+						)
+					}}
+				</p>
 			</NcNoteCard>
 
 			<label for="cn-registration-test-input">
@@ -179,7 +190,11 @@ export default {
 			}
 			try {
 				const value = JSON.parse(this.handoverJson)
-				if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+				if (
+					value !== null
+					&& typeof value === 'object'
+					&& !Array.isArray(value)
+				) {
 					return value
 				}
 			} catch {
@@ -200,7 +215,10 @@ export default {
 			}
 			const handover = this.parsedHandover()
 			if (handover === null) {
-				this.inputError = t('integriq', 'The hand-over must be a JSON object.')
+				this.inputError = t(
+					'integriq',
+					'The hand-over must be a JSON object.',
+				)
 				return
 			}
 
@@ -210,7 +228,9 @@ export default {
 			this.busy = true
 			try {
 				const response = await axios.post(
-					generateUrl(`/apps/integriq/api/registration-targets/${encodeURIComponent(this.slug)}/test`),
+					generateUrl(
+						`/apps/integriq/api/registration-targets/${encodeURIComponent(this.slug)}/test`,
+					),
 					{ handover },
 				)
 				this.answer = response.data

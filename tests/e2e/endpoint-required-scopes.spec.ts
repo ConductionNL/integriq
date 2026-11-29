@@ -32,7 +32,10 @@ async function create(
 	schema: string,
 	data: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { data, failOnStatusCode: false })
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		data,
+		failOnStatusCode: false,
+	})
 	expect(resp.status(), `create ${schema}`).toBeLessThan(300)
 	return resp.json()
 }
@@ -44,7 +47,11 @@ async function create(
  * @return Its id.
  */
 function idOf(object: Record<string, unknown>): string {
-	return String(object.id ?? object.uuid ?? (object['@self'] as Record<string, unknown> | undefined)?.id)
+	return String(
+		object.id
+			?? object.uuid
+			?? (object['@self'] as Record<string, unknown> | undefined)?.id,
+	)
 }
 
 /**
@@ -54,7 +61,10 @@ function idOf(object: Record<string, unknown>): string {
  * @param id The rule id.
  * @return The value.
  */
-async function requiredScopesOf(request: APIRequestContext, id: string): Promise<unknown> {
+async function requiredScopesOf(
+	request: APIRequestContext,
+	id: string,
+): Promise<unknown> {
 	const resp = await request.get(`${OR_BASE}/rule/${id}`)
 	const rule = await resp.json()
 	return rule?.configuration?.authentication?.requiredScopes ?? []
@@ -68,14 +78,20 @@ test.describe('access-oauth-and-token-validation: who a new scope requirement lo
 	test.beforeEach(async ({ request }) => {
 		const stamp = Date.now()
 		consumerName = `e2e-lockout-${stamp}`
-		const consumer = await create(request, 'consumer', { name: consumerName, scopes: ['zaken:read'] })
+		const consumer = await create(request, 'consumer', {
+			name: consumerName,
+			scopes: ['zaken:read'],
+		})
 		cleanup.push(['consumer', idOf(consumer)])
 		const rule = await create(request, 'rule', {
 			name: `e2e-lockout-rule-${stamp}`,
 			action: 'POST',
 			timing: 'before',
 			type: 'authentication',
-			configuration: { type: 'authentication', authentication: { type: 'jwt' } },
+			configuration: {
+				type: 'authentication',
+				authentication: { type: 'jwt' },
+			},
 		})
 		ruleId = idOf(rule)
 		cleanup.push(['rule', ruleId])
@@ -90,13 +106,20 @@ test.describe('access-oauth-and-token-validation: who a new scope requirement lo
 
 	test.afterEach(async ({ request }) => {
 		for (const [schema, id] of cleanup.splice(0).reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+			})
 		}
 	})
 
 	// @e2e consumer-management::an-administrator-sees-who-a-new-requirement-locks-out
-	test('the save dialog lists a consumer without the added scope, and Cancel keeps the rule', async ({ page, request }) => {
-		await page.goto(`${APP_BASE}/rules/${ruleId}`, { waitUntil: 'domcontentloaded' })
+	test('the save dialog lists a consumer without the added scope, and Cancel keeps the rule', async ({
+		page,
+		request,
+	}) => {
+		await page.goto(`${APP_BASE}/rules/${ruleId}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const write = page.getByTestId('rule-required-scopes-write').locator('input')
 		await expect(write).toBeVisible({ timeout: 15_000 })
 		await write.fill('zaken:write')
@@ -104,7 +127,9 @@ test.describe('access-oauth-and-token-validation: who a new scope requirement lo
 		await page.getByTestId('rule-save').click()
 		const dialog = page.getByTestId('rule-scope-lockout')
 		await expect(dialog).toBeVisible({ timeout: 15_000 })
-		const row = dialog.getByTestId('rule-scope-lockout-consumer').filter({ hasText: consumerName })
+		const row = dialog
+			.getByTestId('rule-scope-lockout-consumer')
+			.filter({ hasText: consumerName })
 		await expect(row).toContainText('zaken:write')
 
 		await dialog.getByTestId('rule-scope-lockout-cancel').click()
@@ -114,7 +139,9 @@ test.describe('access-oauth-and-token-validation: who a new scope requirement lo
 
 	// @e2e consumer-management::an-administrator-sees-who-a-new-requirement-locks-out
 	test('Save anyway stores the requirement', async ({ page, request }) => {
-		await page.goto(`${APP_BASE}/rules/${ruleId}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_BASE}/rules/${ruleId}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const write = page.getByTestId('rule-required-scopes-write').locator('input')
 		await expect(write).toBeVisible({ timeout: 15_000 })
 		await write.fill('zaken:write')
@@ -125,7 +152,13 @@ test.describe('access-oauth-and-token-validation: who a new scope requirement lo
 		await dialog.getByTestId('rule-scope-lockout-confirm').click()
 		await expect(dialog).toBeHidden()
 
-		await expect.poll(async () => requiredScopesOf(request, ruleId), { timeout: 10_000 })
-			.toEqual({ POST: ['zaken:write'], PUT: ['zaken:write'], PATCH: ['zaken:write'], DELETE: ['zaken:write'] })
+		await expect
+			.poll(async () => requiredScopesOf(request, ruleId), { timeout: 10_000 })
+			.toEqual({
+				POST: ['zaken:write'],
+				PUT: ['zaken:write'],
+				PATCH: ['zaken:write'],
+				DELETE: ['zaken:write'],
+			})
 	})
 })

@@ -25,7 +25,8 @@ const merged = buildManifest(
 
 const page = merged.pages.find((candidate) => candidate.id === 'RegistrationTargets')
 
-const schema = read('lib/Settings/register.d/registration-target.json').components.schemas.registrationTarget
+const schema = read('lib/Settings/register.d/registration-target.json').components
+	.schemas.registrationTarget
 
 describe('registration targets manifest fragment', () => {
 	it('lists the registration targets of the integriq register', () => {
@@ -36,20 +37,47 @@ describe('registration targets manifest fragment', () => {
 	})
 
 	it('never puts the sources or the kind settings in a column', () => {
-		for (const hidden of ['sources', 'mapping', 'zgw', 'objectsApi', 'stufZds', 'json']) {
+		for (const hidden of [
+			'sources',
+			'mapping',
+			'zgw',
+			'objectsApi',
+			'stufZds',
+			'json',
+		]) {
 			expect(page.config.columns).not.toContain(hidden)
 		}
-		expect(page.config.columns).toEqual(expect.arrayContaining(['title', 'slug', 'kind']))
+		expect(page.config.columns).toEqual(
+			expect.arrayContaining(['title', 'slug', 'kind']),
+		)
 	})
 
 	it('shows each kind its own settings, and only those', () => {
-		const settingsByKind = { zgw: 'zgw', 'objects-api': 'objectsApi', 'stuf-zds': 'stufZds', json: 'json' }
-
-		expect(Object.keys(settingsByKind).sort()).toEqual([...schema.properties.kind.enum].sort())
-		for (const [kind, field] of Object.entries(settingsByKind)) {
-			expect(page.config.fieldOverrides[field].visibleWhen).toEqual({ field: 'kind', equals: kind })
+		const settingsByKind = {
+			zgw: 'zgw',
+			'objects-api': 'objectsApi',
+			'stuf-zds': 'stufZds',
+			json: 'json',
 		}
-		for (const shared of ['title', 'slug', 'kind', 'sources', 'mapping', 'allowedApps', 'enabled']) {
+
+		expect(Object.keys(settingsByKind).sort()).toEqual(
+			[...schema.properties.kind.enum].sort(),
+		)
+		for (const [kind, field] of Object.entries(settingsByKind)) {
+			expect(page.config.fieldOverrides[field].visibleWhen).toEqual({
+				field: 'kind',
+				equals: kind,
+			})
+		}
+		for (const shared of [
+			'title',
+			'slug',
+			'kind',
+			'sources',
+			'mapping',
+			'allowedApps',
+			'enabled',
+		]) {
 			expect(page.config.fieldOverrides[shared].visibleWhen).toBeUndefined()
 		}
 	})
@@ -61,9 +89,14 @@ describe('registration targets manifest fragment', () => {
 	})
 
 	it('offers the dry run as a Test row action with a registered handler', () => {
-		const handlers = readFileSync(join(root, 'src/handlers/actionHandlers.js'), 'utf8')
+		const handlers = readFileSync(
+			join(root, 'src/handlers/actionHandlers.js'),
+			'utf8',
+		)
 		const registry = readFileSync(join(root, 'src/registry.js'), 'utf8')
-		const action = page.config.actions.find((candidate) => candidate.id === 'test')
+		const action = page.config.actions.find(
+			(candidate) => candidate.id === 'test',
+		)
 
 		expect(action.handler).toBe('testRegistrationTargetHandler')
 		expect(handlers).toContain(`export function ${action.handler}(`)
@@ -72,7 +105,9 @@ describe('registration targets manifest fragment', () => {
 
 	it('lands in Connections for administrators only', () => {
 		const group = merged.menu.find((entry) => entry.id === 'ConnectionsGroup')
-		const entry = group.children.find((child) => child.id === 'RegistrationTargets')
+		const entry = group.children.find(
+			(child) => child.id === 'RegistrationTargets',
+		)
 
 		expect(entry.permission).toBe('admin')
 		expect(entry.route).toBe('RegistrationTargets')

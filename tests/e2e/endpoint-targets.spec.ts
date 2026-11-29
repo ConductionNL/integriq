@@ -43,7 +43,7 @@ const PRIMARY_CALLS = 19
 const CANARY_CALLS = 1
 
 const ids: Record<string, string> = {}
-const cleanup: Array<{ schema: string, id: string }> = []
+const cleanup: Array<{ schema: string; id: string }> = []
 
 /**
  * Create one object through OpenRegister's object API and remember it for cleanup.
@@ -53,9 +53,19 @@ const cleanup: Array<{ schema: string, id: string }> = []
  * @param data    The object.
  * @return The object's OpenRegister id.
  */
-async function seedObject(request: APIRequestContext, schema: string, data: Record<string, unknown>): Promise<string> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { failOnStatusCode: false, headers: HEADERS, data })
-	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(resp.status())
+async function seedObject(
+	request: APIRequestContext,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		failOnStatusCode: false,
+		headers: HEADERS,
+		data,
+	})
+	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(
+		resp.status(),
+	)
 	const body = await resp.json()
 	const id = body.id ?? body.uuid ?? body['@self']?.id
 	expect(typeof id, `the seeded ${schema} has an id`).toBe('string')
@@ -77,13 +87,17 @@ async function endpointRow(page: Page): Promise<Locator> {
 			break
 		}
 		const next = page.getByRole('button', { name: 'Next', exact: true }).first()
-		if ((await next.isEnabled({ timeout: 2_000 }).catch(() => false)) === false) {
+		if (
+			(await next.isEnabled({ timeout: 2_000 }).catch(() => false)) === false
+		) {
 			break
 		}
 		await next.click()
 		await page.waitForTimeout(900)
 	}
-	await expect(row, 'the endpoint is listed on the Endpoints page').toBeVisible({ timeout: 20_000 })
+	await expect(row, 'the endpoint is listed on the Endpoints page').toBeVisible({
+		timeout: 20_000,
+	})
 
 	return row
 }
@@ -103,7 +117,9 @@ async function openEndpointEditor(page: Page): Promise<Locator> {
 
 	const dialog = appDialog(page)
 	await expect(dialog, 'the edit dialog opens').toBeVisible({ timeout: 15_000 })
-	await expect(dialog.getByTestId('endpoint-targets-fields')).toBeVisible({ timeout: 15_000 })
+	await expect(dialog.getByTestId('endpoint-targets-fields')).toBeVisible({
+		timeout: 15_000,
+	})
 
 	return dialog
 }
@@ -112,8 +128,16 @@ test.describe('gateway-upstream-routing: an endpoint with several targets', () =
 	test.describe.configure({ mode: 'serial' })
 
 	test.beforeAll(async ({ request }) => {
-		ids.primary = await seedObject(request, 'source', { name: PRIMARY, type: 'json', location: 'https://primary.invalid' })
-		ids.canary = await seedObject(request, 'source', { name: CANARY, type: 'json', location: 'https://canary.invalid' })
+		ids.primary = await seedObject(request, 'source', {
+			name: PRIMARY,
+			type: 'json',
+			location: 'https://primary.invalid',
+		})
+		ids.canary = await seedObject(request, 'source', {
+			name: CANARY,
+			type: 'json',
+			location: 'https://canary.invalid',
+		})
 		ids.endpoint = await seedObject(request, 'endpoint', {
 			name: ENDPOINT_NAME,
 			endpoint: `${RUN}/zaken`,
@@ -144,27 +168,42 @@ test.describe('gateway-upstream-routing: an endpoint with several targets', () =
 	test.afterAll(async ({ request }) => {
 		// Rows first, then the endpoint, then the sources.
 		for (const { schema, id } of cleanup.splice(0).reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false, headers: HEADERS })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+				headers: HEADERS,
+			})
 		}
 	})
 
-	test('the edit dialog shows both targets with their share and adds a third', async ({ page }) => {
+	test('the edit dialog shows both targets with their share and adds a third', async ({
+		page,
+	}) => {
 		const dialog = await openEndpointEditor(page)
 		const targets = dialog.getByTestId('endpoint-target')
 		await expect(targets).toHaveCount(2)
 		await expect(targets.nth(0)).toContainText(PRIMARY)
 		await expect(targets.nth(1)).toContainText(CANARY)
-		await expect(dialog.getByTestId('endpoint-target-share')).toHaveText(['95% of its group', '5% of its group'])
-		await expect(dialog.getByTestId('endpoint-sticky'), 'two targets offer the sticky switch').toBeVisible()
+		await expect(dialog.getByTestId('endpoint-target-share')).toHaveText([
+			'95% of its group',
+			'5% of its group',
+		])
+		await expect(
+			dialog.getByTestId('endpoint-sticky'),
+			'two targets offer the sticky switch',
+		).toBeVisible()
 
 		await dialog.getByTestId('endpoint-add-target').click()
 		await expect(targets).toHaveCount(3)
 	})
 
 	// @e2e endpoint-runtime::an-administrator-watches-a-canary
-	test('the endpoint page shows how many calls each target served', async ({ page }) => {
+	test('the endpoint page shows how many calls each target served', async ({
+		page,
+	}) => {
 		await gotoAppRoute(page, `/endpoints/${ids.endpoint}`)
-		const chart = page.getByTestId('cn-detail-widget-chart-card').filter({ hasText: 'Calls per target' })
+		const chart = page
+			.getByTestId('cn-detail-widget-chart-card')
+			.filter({ hasText: 'Calls per target' })
 		await expect(chart).toBeVisible({ timeout: 30_000 })
 		await expect(chart).toContainText(PRIMARY)
 		await expect(chart).toContainText(CANARY)

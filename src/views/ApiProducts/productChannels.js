@@ -34,7 +34,14 @@ export function channelsOf(product) {
  * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
  */
 export function parseTypes(text) {
-	return [...new Set(String(text || '').split(/[\n,]/).map((type) => type.trim()).filter(Boolean))]
+	return [
+		...new Set(
+			String(text || '')
+				.split(/[\n,]/)
+				.map((type) => type.trim())
+				.filter(Boolean),
+		),
+	]
 }
 
 /**
@@ -72,7 +79,9 @@ export function withChannel(channels, change) {
 	const slug = String(draft?.slug || '').trim()
 	const title = String(draft?.title || '').trim()
 	const types = parseTypes(draft?.types)
-	const others = (Array.isArray(channels) ? channels : []).filter((channel) => channel?.slug !== editing)
+	const others = (Array.isArray(channels) ? channels : []).filter(
+		(channel) => channel?.slug !== editing,
+	)
 	const error = channelError({ slug, title, types }, others)
 	if (error !== '') {
 		return { error }
@@ -85,7 +94,11 @@ export function withChannel(channels, change) {
 	if (editing === '') {
 		return { channels: [...others, channel] }
 	}
-	return { channels: (channels || []).map((existing) => (existing?.slug === editing ? channel : existing)) }
+	return {
+		channels: (channels || []).map((existing) =>
+			existing?.slug === editing ? channel : existing,
+		),
+	}
 }
 
 /**
@@ -97,7 +110,9 @@ export function withChannel(channels, change) {
  * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
  */
 export function withoutChannel(channels, slug) {
-	return (Array.isArray(channels) ? channels : []).filter((channel) => channel?.slug !== slug)
+	return (Array.isArray(channels) ? channels : []).filter(
+		(channel) => channel?.slug !== slug,
+	)
 }
 
 /**

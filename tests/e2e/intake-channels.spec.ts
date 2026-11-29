@@ -285,11 +285,15 @@ test.describe('intake channels', () => {
 
 test.describe('intake inbox: assign and reply', () => {
 	const READER = 'e2e-intake-reader'
-	const READER_PASSWORD = process.env.INTEGRIQ_E2E_INTAKE_READER_PASS ?? 'Intake-Reader-e2e-1!'
+	const READER_PASSWORD =
+		process.env.INTEGRIQ_E2E_INTAKE_READER_PASS ?? 'Intake-Reader-e2e-1!'
 	const OCS = { 'OCS-APIRequest': 'true' }
 
 	test.afterAll(async ({ request }) => {
-		await request.delete(`/index.php/ocs/v2.php/cloud/users/${READER}?format=json`, { failOnStatusCode: false, headers: OCS })
+		await request.delete(
+			`/index.php/ocs/v2.php/cloud/users/${READER}?format=json`,
+			{ failOnStatusCode: false, headers: OCS },
+		)
 	})
 
 	/**
@@ -300,7 +304,11 @@ test.describe('intake inbox: assign and reply', () => {
 	 * @param text The message text, unique per test.
 	 * @return The message id.
 	 */
-	async function openHeldRow(page: any, request: APIRequestContext, text: string): Promise<string> {
+	async function openHeldRow(
+		page: any,
+		request: APIRequestContext,
+		text: string,
+	): Promise<string> {
 		await seedChannelConsumer(request, 'messaging')
 		const result = await deliver(request, 'messaging', {
 			messageId: `WA-inbox-${Date.now()}`,
@@ -309,9 +317,13 @@ test.describe('intake inbox: assign and reply', () => {
 		})
 		expect(result.status, 'with no rule for it the message is held').toBe('held')
 
-		await page.goto(`${APP_BASE}/messages/intake`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_BASE}/messages/intake`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const row = page.getByRole('row').filter({ hasText: text })
-		await expect(row, 'the held message is in the inbox').toBeVisible({ timeout: 20_000 })
+		await expect(row, 'the held message is in the inbox').toBeVisible({
+			timeout: 20_000,
+		})
 		await row.getByRole('button', { name: 'Message actions' }).click()
 
 		return String(result.id)
@@ -327,12 +339,16 @@ test.describe('intake inbox: assign and reply', () => {
 		const dialog = page.getByRole('dialog', { name: 'Assign to case' })
 		await expect(dialog).toBeVisible()
 		await dialog.getByLabel('Case reference').fill(caseRef)
-		const assigned = page.waitForResponse((resp) => resp.url().includes(`/api/intake/messages/${id}/assign`))
+		const assigned = page.waitForResponse((resp) =>
+			resp.url().includes(`/api/intake/messages/${id}/assign`),
+		)
 		await dialog.getByTestId('intake-message-action-submit').click()
 		expect((await assigned).status(), 'the assign route accepts it').toBe(200)
 
 		const row = page.getByRole('row').filter({ hasText: text })
-		await expect(row, 'the row shows the case').toContainText(caseRef, { timeout: 20_000 })
+		await expect(row, 'the row shows the case').toContainText(caseRef, {
+			timeout: 20_000,
+		})
 		await expect(row, 'and who assigned it').toContainText('admin')
 
 		const stored = await request.get(`${OR_BASE}/intake_message/${id}`)
@@ -343,7 +359,10 @@ test.describe('intake inbox: assign and reply', () => {
 	})
 
 	// @e2e intake-channels::a-handler-answers-from-the-inbox
-	test('a handler answers from the inbox on the channel the message came in on', async ({ page, request }) => {
+	test('a handler answers from the inbox on the channel the message came in on', async ({
+		page,
+		request,
+	}) => {
 		const text = `Beantwoorden ${Date.now()}`
 		const id = await openHeldRow(page, request, text)
 
@@ -351,18 +370,25 @@ test.describe('intake inbox: assign and reply', () => {
 		const dialog = page.getByRole('dialog', { name: 'Reply' })
 		await expect(dialog).toBeVisible()
 		await dialog.getByLabel('Your reply').fill('We bellen u morgen terug.')
-		const replied = page.waitForResponse((resp) => resp.url().includes(`/api/intake/messages/${id}/reply`))
+		const replied = page.waitForResponse((resp) =>
+			resp.url().includes(`/api/intake/messages/${id}/reply`),
+		)
 		await dialog.getByTestId('intake-message-action-submit').click()
 		const answer = await replied
 		expect(answer.status(), 'the reply route answers for the message').toBe(200)
-		expect(answer.request().postDataJSON()).toEqual({ text: 'We bellen u morgen terug.' })
+		expect(answer.request().postDataJSON()).toEqual({
+			text: 'We bellen u morgen terug.',
+		})
 		// Whether WhatsApp takes it depends on the instance's outbound set-up;
 		// the reply went to the message's own channel either way.
 		expect((await answer.json()).channelId).toBe('messaging')
 	})
 
 	// @e2e intake-channels::a-reader-without-the-right-sees-no-actions
-	test('a reader without the rights is allowed neither action', async ({ request, playwright }) => {
+	test('a reader without the rights is allowed neither action', async ({
+		request,
+		playwright,
+	}) => {
 		await request.post('/index.php/ocs/v2.php/cloud/users?format=json', {
 			failOnStatusCode: false,
 			headers: OCS,
@@ -371,18 +397,30 @@ test.describe('intake inbox: assign and reply', () => {
 		const reader = await playwright.request.newContext({
 			baseURL: BASE_URL,
 			storageState: { cookies: [], origins: [] },
-			httpCredentials: { username: READER, password: READER_PASSWORD, send: 'always' },
+			httpCredentials: {
+				username: READER,
+				password: READER_PASSWORD,
+				send: 'always',
+			},
 			extraHTTPHeaders: OCS,
 		})
 		try {
-			const rights = await reader.get(`${API_BASE}/intake/messages/rights`, { failOnStatusCode: false })
-			expect(rights.status()).toBe(200)
-			expect(await rights.json(), 'the row actions stay hidden for this reader').toEqual({ assign: false, reply: false })
-
-			const assign = await reader.post(`${API_BASE}/intake/messages/does-not-matter/assign`, {
+			const rights = await reader.get(`${API_BASE}/intake/messages/rights`, {
 				failOnStatusCode: false,
-				data: { caseRef: 'ZAAK-1' },
 			})
+			expect(rights.status()).toBe(200)
+			expect(
+				await rights.json(),
+				'the row actions stay hidden for this reader',
+			).toEqual({ assign: false, reply: false })
+
+			const assign = await reader.post(
+				`${API_BASE}/intake/messages/does-not-matter/assign`,
+				{
+					failOnStatusCode: false,
+					data: { caseRef: 'ZAAK-1' },
+				},
+			)
 			expect(assign.status(), 'and the route refuses them too').toBe(403)
 		} finally {
 			await reader.dispose()

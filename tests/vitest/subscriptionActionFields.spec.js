@@ -27,7 +27,16 @@ vi.mock('@nextcloud/vue', async () => {
 	const stub = (name, props) =>
 		defineComponent({ name, props, render: () => h('div', { class: name }) })
 	return {
-		NcSelect: stub('NcSelect', ['inputId', 'inputLabel', 'ariaLabelCombobox', 'modelValue', 'options', 'loading', 'clearable', 'placeholder']),
+		NcSelect: stub('NcSelect', [
+			'inputId',
+			'inputLabel',
+			'ariaLabelCombobox',
+			'modelValue',
+			'options',
+			'loading',
+			'clearable',
+			'placeholder',
+		]),
 		NcTextField: stub('NcTextField', ['label', 'modelValue', 'type']),
 		NcCheckboxRadioSwitch: stub('NcCheckboxRadioSwitch', ['modelValue', 'type']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
@@ -42,7 +51,9 @@ vi.mock('@nextcloud/vue', async () => {
  */
 function mountFields(formData) {
 	const updateField = vi.fn()
-	const wrapper = mount(SubscriptionActionFields, { props: { formData, updateField } })
+	const wrapper = mount(SubscriptionActionFields, {
+		props: { formData, updateField },
+	})
 	return { wrapper, updateField }
 }
 
@@ -60,8 +71,12 @@ afterEach(() => {
 
 describe('SubscriptionActionFields event types', () => {
 	it('shows the stored types one per line', () => {
-		const { wrapper } = mountFields({ types: ['nl.overheid.zaak.created', 'nl.overheid.zaak.updated'] })
-		expect(wrapper.vm.typesText).toBe('nl.overheid.zaak.created\nnl.overheid.zaak.updated')
+		const { wrapper } = mountFields({
+			types: ['nl.overheid.zaak.created', 'nl.overheid.zaak.updated'],
+		})
+		expect(wrapper.vm.typesText).toBe(
+			'nl.overheid.zaak.created\nnl.overheid.zaak.updated',
+		)
 		expect(mountFields({ types: 'not-a-list' }).wrapper.vm.typesText).toBe('')
 	})
 
@@ -76,17 +91,25 @@ describe('SubscriptionActionFields action kind', () => {
 	it('is a webhook by default and loads nothing', () => {
 		const { wrapper } = mountFields({})
 		expect(wrapper.vm.actionKind).toBe('webhook')
-		expect(wrapper.vm.selectedKindOption).toEqual({ id: 'webhook', label: 'Webhook' })
+		expect(wrapper.vm.selectedKindOption).toEqual({
+			id: 'webhook',
+			label: 'Webhook',
+		})
 		expect(get).not.toHaveBeenCalled()
 	})
 
 	it('falls back to the webhook option for an unknown kind', () => {
 		const { wrapper } = mountFields({ action: { kind: 'carrier-pigeon' } })
-		expect(wrapper.vm.selectedKindOption).toEqual({ id: 'webhook', label: 'Webhook' })
+		expect(wrapper.vm.selectedKindOption).toEqual({
+			id: 'webhook',
+			label: 'Webhook',
+		})
 	})
 
 	it('picking webhook replaces the whole action', () => {
-		const { wrapper, updateField } = mountFields({ action: { kind: 'job', jobId: 'j1' } })
+		const { wrapper, updateField } = mountFields({
+			action: { kind: 'job', jobId: 'j1' },
+		})
 		wrapper.vm.onKindPick({ id: 'webhook' })
 		wrapper.vm.onKindPick(null)
 		expect(updateField.mock.calls).toEqual([
@@ -96,46 +119,77 @@ describe('SubscriptionActionFields action kind', () => {
 	})
 
 	it('picking another kind keeps the rest of the action', () => {
-		const { wrapper, updateField } = mountFields({ action: { kind: 'job', jobId: 'j1' } })
+		const { wrapper, updateField } = mountFields({
+			action: { kind: 'job', jobId: 'j1' },
+		})
 		wrapper.vm.onKindPick({ id: 'synchronization' })
-		expect(updateField).toHaveBeenCalledWith('action', { kind: 'synchronization', jobId: 'j1' })
+		expect(updateField).toHaveBeenCalledWith('action', {
+			kind: 'synchronization',
+			jobId: 'j1',
+		})
 		const fresh = mountFields({ action: 'broken' })
 		fresh.wrapper.vm.onKindPick({ id: 'job' })
 		expect(fresh.updateField).toHaveBeenCalledWith('action', { kind: 'job' })
 	})
 
-	it('loads a kind\'s choices once it becomes the chosen kind', async () => {
+	it("loads a kind's choices once it becomes the chosen kind", async () => {
 		const { wrapper } = mountFields({})
 		await wrapper.setProps({ formData: { action: { kind: 'job' } } })
 		await flushPromises()
 		expect(get).toHaveBeenCalledTimes(1)
-		expect(get.mock.calls[0][0]).toBe('/index.php/apps/openregister/api/objects/integriq/job')
+		expect(get.mock.calls[0][0]).toBe(
+			'/index.php/apps/openregister/api/objects/integriq/job',
+		)
 
 		await wrapper.setProps({ formData: { action: { kind: 'synchronization' } } })
 		await flushPromises()
-		expect(get.mock.calls[1][0]).toBe('/index.php/apps/openregister/api/objects/integriq/synchronization')
+		expect(get.mock.calls[1][0]).toBe(
+			'/index.php/apps/openregister/api/objects/integriq/synchronization',
+		)
 
 		await wrapper.setProps({ formData: { action: { kind: 'broker' } } })
 		await flushPromises()
 		// The broker block's own connection fields load their credentials too.
 		const urls = get.mock.calls.map((call) => call[0])
-		expect(urls.filter((url) => url === '/index.php/apps/integriq/api/events/brokers')).toHaveLength(1)
-		expect(urls.filter((url) => url.includes('/objects/integriq/'))).toHaveLength(2)
+		expect(
+			urls.filter(
+				(url) => url === '/index.php/apps/integriq/api/events/brokers',
+			),
+		).toHaveLength(1)
+		expect(
+			urls.filter((url) => url.includes('/objects/integriq/')),
+		).toHaveLength(2)
 	})
 })
 
 describe('SubscriptionActionFields synchronization and job pickers', () => {
 	it('loads the synchronizations by name, title or id', async () => {
-		get.mockResolvedValue({ data: { results: [{ id: 1, name: 'Zaken' }, { uuid: 'u-2', title: 'Klanten' }, { id: 'x3' }] } })
-		const { wrapper } = mountFields({ action: { kind: 'synchronization', synchronizationId: 'u-2' } })
+		get.mockResolvedValue({
+			data: {
+				results: [
+					{ id: 1, name: 'Zaken' },
+					{ uuid: 'u-2', title: 'Klanten' },
+					{ id: 'x3' },
+				],
+			},
+		})
+		const { wrapper } = mountFields({
+			action: { kind: 'synchronization', synchronizationId: 'u-2' },
+		})
 		await flushPromises()
-		expect(get).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/integriq/synchronization', { params: { _limit: 500 } })
+		expect(get).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/integriq/synchronization',
+			{ params: { _limit: 500 } },
+		)
 		expect(wrapper.vm.synchronizationOptions).toEqual([
 			{ id: '1', label: 'Zaken' },
 			{ id: 'u-2', label: 'Klanten' },
 			{ id: 'x3', label: 'x3' },
 		])
-		expect(wrapper.vm.selectedSynchronization).toEqual({ id: 'u-2', label: 'Klanten' })
+		expect(wrapper.vm.selectedSynchronization).toEqual({
+			id: 'u-2',
+			label: 'Klanten',
+		})
 		expect(wrapper.vm.synchronizationsLoading).toBe(false)
 	})
 
@@ -170,7 +224,9 @@ describe('SubscriptionActionFields synchronization and job pickers', () => {
 		expect(flow.wrapper.vm.flowsLoading).toBe(false)
 		expect(broker.wrapper.vm.brokerSelectOptions).toEqual([])
 		expect(broker.wrapper.vm.brokersLoading).toBe(false)
-		const own = warn.mock.calls.filter((call) => String(call[0]).startsWith('[SubscriptionActionFields]'))
+		const own = warn.mock.calls.filter((call) =>
+			String(call[0]).startsWith('[SubscriptionActionFields]'),
+		)
 		expect(own.map((call) => call[0])).toEqual([
 			'[SubscriptionActionFields] synchronization fetch failed',
 			'[SubscriptionActionFields] job fetch failed',
@@ -198,11 +254,21 @@ describe('SubscriptionActionFields synchronization and job pickers', () => {
 
 describe('SubscriptionActionFields broker', () => {
 	it('names the log broker as no broker configured, and offers its content modes', async () => {
-		get.mockResolvedValue({ data: { results: [
-			{ id: 'rabbitmq', label: 'RabbitMQ', contentModes: ['structured', 'binary'] },
-			{ id: 'log', label: 'Log' },
-		] } })
-		const { wrapper } = mountFields({ action: { kind: 'broker', brokerId: 'rabbitmq', contentMode: 'binary' } })
+		get.mockResolvedValue({
+			data: {
+				results: [
+					{
+						id: 'rabbitmq',
+						label: 'RabbitMQ',
+						contentModes: ['structured', 'binary'],
+					},
+					{ id: 'log', label: 'Log' },
+				],
+			},
+		})
+		const { wrapper } = mountFields({
+			action: { kind: 'broker', brokerId: 'rabbitmq', contentMode: 'binary' },
+		})
 		await flushPromises()
 		expect(wrapper.vm.brokerSelectOptions.map((o) => [o.id, o.label])).toEqual([
 			['rabbitmq', 'RabbitMQ'],
@@ -211,13 +277,18 @@ describe('SubscriptionActionFields broker', () => {
 		expect(wrapper.vm.showsBrokerRoutingKey).toBe(true)
 		expect(wrapper.vm.contentModeOptions).toEqual([
 			{ id: 'structured', label: 'Structured: the whole event in the body' },
-			{ id: 'binary', label: 'Binary: the data in the body, the attributes in headers' },
+			{
+				id: 'binary',
+				label: 'Binary: the data in the body, the attributes in headers',
+			},
 		])
 		expect(wrapper.vm.selectedContentMode.id).toBe('binary')
 	})
 
 	it('an unknown stored broker still shows, with structured mode only', () => {
-		const { wrapper } = mountFields({ action: { kind: 'webhook', brokerId: 'kafka-old' } })
+		const { wrapper } = mountFields({
+			action: { kind: 'webhook', brokerId: 'kafka-old' },
+		})
 		expect(wrapper.vm.selectedBroker).toEqual({
 			id: 'kafka-old',
 			label: 'kafka-old',
@@ -226,7 +297,10 @@ describe('SubscriptionActionFields broker', () => {
 			refuses: false,
 		})
 		expect(wrapper.vm.showsBrokerRoutingKey).toBe(false)
-		expect(wrapper.vm.selectedContentMode).toEqual({ id: 'structured', label: 'Structured: the whole event in the body' })
+		expect(wrapper.vm.selectedContentMode).toEqual({
+			id: 'structured',
+			label: 'Structured: the whole event in the body',
+		})
 	})
 
 	it('a mode the broker does not offer falls back to its first mode', () => {
@@ -238,9 +312,15 @@ describe('SubscriptionActionFields broker', () => {
 
 describe('SubscriptionActionFields retry policy', () => {
 	it('is on only when the policy is an object', () => {
-		expect(mountFields({ retryPolicy: {} }).wrapper.vm.retryPolicyEnabled).toBe(true)
-		expect(mountFields({ retryPolicy: null }).wrapper.vm.retryPolicyEnabled).toBe(false)
-		expect(mountFields({ retryPolicy: 3 }).wrapper.vm.retryPolicyEnabled).toBe(false)
+		expect(mountFields({ retryPolicy: {} }).wrapper.vm.retryPolicyEnabled).toBe(
+			true,
+		)
+		expect(
+			mountFields({ retryPolicy: null }).wrapper.vm.retryPolicyEnabled,
+		).toBe(false)
+		expect(mountFields({ retryPolicy: 3 }).wrapper.vm.retryPolicyEnabled).toBe(
+			false,
+		)
 		expect(mountFields({}).wrapper.vm.retryPolicyEnabled).toBe(false)
 	})
 
@@ -248,25 +328,35 @@ describe('SubscriptionActionFields retry policy', () => {
 		const { wrapper, updateField } = mountFields({})
 		wrapper.vm.onToggleRetryPolicy(true)
 		wrapper.vm.onToggleRetryPolicy(false)
-		expect(updateField.mock.calls).toEqual([['retryPolicy', {}], ['retryPolicy', null]])
+		expect(updateField.mock.calls).toEqual([
+			['retryPolicy', {}],
+			['retryPolicy', null],
+		])
 	})
 
 	it('shows each stored value as text, a missing one as empty', () => {
-		const { wrapper } = mountFields({ retryPolicy: { maxAttempts: 5, backoffSeconds: 0 } })
+		const { wrapper } = mountFields({
+			retryPolicy: { maxAttempts: 5, backoffSeconds: 0 },
+		})
 		expect(wrapper.vm.retryPolicyValue('maxAttempts')).toBe('5')
 		expect(wrapper.vm.retryPolicyValue('backoffSeconds')).toBe('0')
 		expect(wrapper.vm.retryPolicyValue('ceiling')).toBe('')
 	})
 
 	it('a typed number is stored as a number, a cleared one is removed', () => {
-		const { wrapper, updateField } = mountFields({ retryPolicy: { maxAttempts: 5, backoffSeconds: 10 } })
+		const { wrapper, updateField } = mountFields({
+			retryPolicy: { maxAttempts: 5, backoffSeconds: 10 },
+		})
 		wrapper.vm.onRetryPolicyField('maxAttempts', '8')
 		wrapper.vm.onRetryPolicyField('backoffSeconds', '')
 		wrapper.vm.onRetryPolicyField('ceiling', 'abc')
 		expect(updateField.mock.calls).toEqual([
 			['retryPolicy', { maxAttempts: 8, backoffSeconds: 10 }],
 			['retryPolicy', { maxAttempts: 5 }],
-			['retryPolicy', { maxAttempts: 5, backoffSeconds: 10, ceiling: undefined }],
+			[
+				'retryPolicy',
+				{ maxAttempts: 5, backoffSeconds: 10, ceiling: undefined },
+			],
 		])
 	})
 
@@ -274,6 +364,9 @@ describe('SubscriptionActionFields retry policy', () => {
 		const { wrapper, updateField } = mountFields({})
 		wrapper.vm.onRetryPolicyField('maxAttempts', 3)
 		wrapper.vm.onRetryPolicyField('maxAttempts', null)
-		expect(updateField.mock.calls).toEqual([['retryPolicy', { maxAttempts: 3 }], ['retryPolicy', {}]])
+		expect(updateField.mock.calls).toEqual([
+			['retryPolicy', { maxAttempts: 3 }],
+			['retryPolicy', {}],
+		])
 	})
 })

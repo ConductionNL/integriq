@@ -62,13 +62,26 @@ afterEach(() => {
 
 describe('endpoint identity', () => {
 	it('names and identifies the endpoint by name or title, id or uuid', () => {
-		expect(vm({ endpoint: { id: 3, name: 'Zaken', title: 'x' } })).toMatchObject({ endpointName: 'Zaken', endpointId: 3 })
-		expect(vm({ endpoint: { uuid: 'e-1', title: 'Besluiten' } })).toMatchObject({ endpointName: 'Besluiten', endpointId: 'e-1' })
-		expect(vm({ endpoint: null })).toMatchObject({ endpointName: '', endpointId: undefined })
+		expect(vm({ endpoint: { id: 3, name: 'Zaken', title: 'x' } })).toMatchObject(
+			{ endpointName: 'Zaken', endpointId: 3 },
+		)
+		expect(vm({ endpoint: { uuid: 'e-1', title: 'Besluiten' } })).toMatchObject({
+			endpointName: 'Besluiten',
+			endpointId: 'e-1',
+		})
+		expect(vm({ endpoint: null })).toMatchObject({
+			endpointName: '',
+			endpointId: undefined,
+		})
 	})
 
-	it('reads the endpoint\'s current rules as string ids, from objects or bare ids', () => {
-		const form = vm({ endpoint: { id: 1, rules: [{ id: 7 }, { uuid: 'r-8' }, 9, null, {}, 'r-10'] } })
+	it("reads the endpoint's current rules as string ids, from objects or bare ids", () => {
+		const form = vm({
+			endpoint: {
+				id: 1,
+				rules: [{ id: 7 }, { uuid: 'r-8' }, 9, null, {}, 'r-10'],
+			},
+		})
 		expect(form.existingRuleIds).toEqual(['7', 'r-8', '9', 'r-10'])
 		expect(vm({ endpoint: { id: 1, rules: 'x' } }).existingRuleIds).toEqual([])
 	})
@@ -90,9 +103,19 @@ describe('opening', () => {
 
 	it('clears a previous selection, success and error', () => {
 		const form = vm({})
-		Object.assign(form, { selectedRules: [{ id: '1' }], saving: true, success: true, error: 'old' })
+		Object.assign(form, {
+			selectedRules: [{ id: '1' }],
+			saving: true,
+			success: true,
+			error: 'old',
+		})
 		form.resetState()
-		expect(form).toMatchObject({ selectedRules: [], saving: false, success: false, error: '' })
+		expect(form).toMatchObject({
+			selectedRules: [],
+			saving: false,
+			success: false,
+			error: '',
+		})
 	})
 
 	it('closes on request', () => {
@@ -189,8 +212,12 @@ describe('onSave', () => {
 			return form.error
 		}
 
-		expect(await failWith({ response: { data: { message: 'Not allowed' } } })).toBe('Failed to add rule to endpoint: Not allowed')
-		expect(await failWith(new Error('Network down'))).toBe('Failed to add rule to endpoint: Network down')
+		expect(
+			await failWith({ response: { data: { message: 'Not allowed' } } }),
+		).toBe('Failed to add rule to endpoint: Not allowed')
+		expect(await failWith(new Error('Network down'))).toBe(
+			'Failed to add rule to endpoint: Network down',
+		)
 		expect(await failWith({})).toBe('Failed to add rule to endpoint')
 		expect(showError).toHaveBeenLastCalledWith('Failed to add rule to endpoint')
 	})

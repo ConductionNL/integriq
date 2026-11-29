@@ -44,19 +44,29 @@ const OCS = { 'OCS-APIRequest': 'true' }
  * @param inGroup Whether the account joins the developer group.
  * @return Resolves when the account is in the wanted state.
  */
-async function ensureAccount(request: APIRequestContext, userId: string, inGroup: boolean): Promise<void> {
+async function ensureAccount(
+	request: APIRequestContext,
+	userId: string,
+	inGroup: boolean,
+): Promise<void> {
 	await request.post('/ocs/v2.php/cloud/users?format=json', {
 		failOnStatusCode: false,
 		headers: OCS,
 		form: { userid: userId, password: PASSWORD },
 	})
 	if (inGroup === true) {
-		const added = await request.post(`/ocs/v2.php/cloud/users/${userId}/groups?format=json`, {
-			failOnStatusCode: false,
-			headers: OCS,
-			form: { groupid: DEV_GROUP },
-		})
-		expect(added.ok(), `adding ${userId} to ${DEV_GROUP} must succeed`).toBeTruthy()
+		const added = await request.post(
+			`/ocs/v2.php/cloud/users/${userId}/groups?format=json`,
+			{
+				failOnStatusCode: false,
+				headers: OCS,
+				form: { groupid: DEV_GROUP },
+			},
+		)
+		expect(
+			added.ok(),
+			`adding ${userId} to ${DEV_GROUP} must succeed`,
+		).toBeTruthy()
 	}
 }
 
@@ -67,7 +77,10 @@ async function ensureAccount(request: APIRequestContext, userId: string, inGroup
  * @param userId     The account id.
  * @return A context the caller disposes.
  */
-async function asAccount(playwright: any, userId: string): Promise<APIRequestContext> {
+async function asAccount(
+	playwright: any,
+	userId: string,
+): Promise<APIRequestContext> {
 	return playwright.request.newContext({
 		baseURL: BASE_URL,
 		storageState: { cookies: [], origins: [] },
@@ -84,7 +97,10 @@ async function asAccount(playwright: any, userId: string): Promise<APIRequestCon
  * @return The logged-in context; the caller closes it.
  */
 async function browserAs(browser: Browser, userId: string): Promise<BrowserContext> {
-	const context = await browser.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } })
+	const context = await browser.newContext({
+		baseURL: BASE_URL,
+		storageState: { cookies: [], origins: [] },
+	})
 	// A fresh account meets the first-visit support dialog, which covers the
 	// portal; global-setup seeds the "seen" flag for the admin only.
 	await seedFirstVisitOverlaysSeen(context, 'integriq')
@@ -93,7 +109,9 @@ async function browserAs(browser: Browser, userId: string): Promise<BrowserConte
 	await page.locator('input[name="user"]').fill(userId)
 	await page.locator('input[name="password"]').fill(PASSWORD)
 	await page.locator('button[type="submit"], input[type="submit"]').first().click()
-	await page.waitForURL((url) => !/\/login/.test(url.pathname), { timeout: 30_000 })
+	await page.waitForURL((url) => !/\/login/.test(url.pathname), {
+		timeout: 30_000,
+	})
 	await page.close()
 	return context
 }
@@ -108,11 +126,15 @@ async function browserAs(browser: Browser, userId: string): Promise<BrowserConte
 async function applicationOf(dev: APIRequestContext, name: string): Promise<string> {
 	const list = await dev.get(`${PORTAL_API}/applications`)
 	expect(list.ok(), 'a developer can list their applications').toBeTruthy()
-	const found = ((await list.json()).results ?? []).find((app: any) => app.name === name)
+	const found = ((await list.json()).results ?? []).find(
+		(app: any) => app.name === name,
+	)
 	if (found) {
 		return String(found.id)
 	}
-	const created = await dev.post(`${PORTAL_API}/applications`, { data: { name, description: 'E2E application' } })
+	const created = await dev.post(`${PORTAL_API}/applications`, {
+		data: { name, description: 'E2E application' },
+	})
 	expect(created.status(), 'creating an application answers 201').toBe(201)
 	return String((await created.json()).id)
 }
@@ -127,7 +149,9 @@ async function applicationOf(dev: APIRequestContext, name: string): Promise<stri
 async function productId(dev: APIRequestContext, name: string): Promise<string> {
 	const resp = await dev.get(`${PORTAL_API}/products`)
 	expect(resp.ok()).toBeTruthy()
-	const product = ((await resp.json()).results ?? []).find((p: any) => p.name === name)
+	const product = ((await resp.json()).results ?? []).find(
+		(p: any) => p.name === name,
+	)
 	expect(product, `the portal lists "${name}"`).toBeTruthy()
 	return String(product.id)
 }
@@ -147,17 +171,27 @@ test.describe('developer portal', () => {
 	})
 
 	// @e2e access-developer-portal-and-subscriptions::a-developer-browses-the-portal
-	test('a developer sees the public products with their tiers, and no private product', async ({ browser, playwright }) => {
+	test('a developer sees the public products with their tiers, and no private product', async ({
+		browser,
+		playwright,
+	}) => {
 		const dev = await asAccount(playwright, DEV_A)
 		try {
 			const resp = await dev.get(`${PORTAL_API}/products`)
 			expect(resp.status()).toBe(200)
 			const products = (await resp.json()).results ?? []
 			const names = products.map((p: any) => p.name)
-			expect(names, 'the seeded public products are listed').toEqual(expect.arrayContaining(['Zaken API', 'Besluiten API']))
-			expect(products.every((p: any) => p.visibility === 'public'), 'no private product is listed').toBe(true)
+			expect(names, 'the seeded public products are listed').toEqual(
+				expect.arrayContaining(['Zaken API', 'Besluiten API']),
+			)
+			expect(
+				products.every((p: any) => p.visibility === 'public'),
+				'no private product is listed',
+			).toBe(true)
 			const zaken = products.find((p: any) => p.name === 'Zaken API')
-			expect(zaken.tiers.map((tier: any) => tier.name)).toEqual(expect.arrayContaining(['basic', 'premium']))
+			expect(zaken.tiers.map((tier: any) => tier.name)).toEqual(
+				expect.arrayContaining(['basic', 'premium']),
+			)
 		} finally {
 			await dev.dispose()
 		}
@@ -165,22 +199,37 @@ test.describe('developer portal', () => {
 		const context = await browserAs(browser, DEV_A)
 		try {
 			const page = await context.newPage()
-			await page.goto(`${APP_BASE}/developer-portal`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${APP_BASE}/developer-portal`, {
+				waitUntil: 'domcontentloaded',
+			})
 			const list = page.getByTestId('developer-portal-products')
 			await expect(list).toBeVisible({ timeout: 30_000 })
-			await expect(list.getByTestId('developer-portal-product').filter({ hasText: 'Zaken API' })).toBeVisible()
-			await expect(list.getByTestId('developer-portal-product').filter({ hasText: 'Besluiten API' })).toContainText(/2027-01-01/)
+			await expect(
+				list
+					.getByTestId('developer-portal-product')
+					.filter({ hasText: 'Zaken API' }),
+			).toBeVisible()
+			await expect(
+				list
+					.getByTestId('developer-portal-product')
+					.filter({ hasText: 'Besluiten API' }),
+			).toContainText(/2027-01-01/)
 			await expect(page.getByTestId('developer-portal-refused')).toHaveCount(0)
 		} finally {
 			await context.close()
 		}
 	})
 
-	test('an account outside the developer group is refused', async ({ browser, playwright }) => {
+	test('an account outside the developer group is refused', async ({
+		browser,
+		playwright,
+	}) => {
 		const outsider = await asAccount(playwright, OUTSIDER)
 		try {
 			expect((await outsider.get(`${PORTAL_API}/products`)).status()).toBe(403)
-			expect((await outsider.get(`${PORTAL_API}/applications`)).status()).toBe(403)
+			expect((await outsider.get(`${PORTAL_API}/applications`)).status()).toBe(
+				403,
+			)
 		} finally {
 			await outsider.dispose()
 		}
@@ -188,8 +237,12 @@ test.describe('developer portal', () => {
 		const context = await browserAs(browser, OUTSIDER)
 		try {
 			const page = await context.newPage()
-			await page.goto(`${APP_BASE}/developer-portal`, { waitUntil: 'domcontentloaded' })
-			await expect(page.getByTestId('developer-portal-refused')).toBeVisible({ timeout: 30_000 })
+			await page.goto(`${APP_BASE}/developer-portal`, {
+				waitUntil: 'domcontentloaded',
+			})
+			await expect(page.getByTestId('developer-portal-refused')).toBeVisible({
+				timeout: 30_000,
+			})
 			await expect(page.getByTestId('developer-portal-product')).toHaveCount(0)
 		} finally {
 			await context.close()
@@ -197,16 +250,28 @@ test.describe('developer portal', () => {
 	})
 
 	// @e2e access-developer-portal-and-subscriptions::a-request-waits-for-the-approver
-	test('a developer creates an application and a request on an approval tier waits for the approver', async ({ browser, playwright, request }) => {
+	test('a developer creates an application and a request on an approval tier waits for the approver', async ({
+		browser,
+		playwright,
+		request,
+	}) => {
 		const name = `E2E portal app ${Date.now()}`
 		const context = await browserAs(browser, DEV_A)
 		try {
 			const page = await context.newPage()
-			await page.goto(`${APP_BASE}/developer-portal`, { waitUntil: 'domcontentloaded' })
-			await expect(page.getByTestId('developer-portal-applications')).toBeVisible({ timeout: 30_000 })
+			await page.goto(`${APP_BASE}/developer-portal`, {
+				waitUntil: 'domcontentloaded',
+			})
+			await expect(
+				page.getByTestId('developer-portal-applications'),
+			).toBeVisible({ timeout: 30_000 })
 			await page.getByLabel('Application name').fill(name)
 			await page.getByTestId('developer-portal-create-application').click()
-			await expect(page.getByTestId('developer-portal-application').filter({ hasText: name })).toBeVisible({ timeout: 20_000 })
+			await expect(
+				page
+					.getByTestId('developer-portal-application')
+					.filter({ hasText: name }),
+			).toBeVisible({ timeout: 20_000 })
 		} finally {
 			await context.close()
 		}
@@ -215,16 +280,25 @@ test.describe('developer portal', () => {
 		try {
 			const appId = await applicationOf(dev, name)
 			const zaken = await productId(dev, 'Zaken API')
-			const asked = await dev.post(`${PORTAL_API}/applications/${appId}/subscriptions`, {
-				data: { productId: zaken, tier: 'premium' },
-			})
-			expect(asked.status(), 'a tier that needs approval answers 202').toBe(202)
+			const asked = await dev.post(
+				`${PORTAL_API}/applications/${appId}/subscriptions`,
+				{
+					data: { productId: zaken, tier: 'premium' },
+				},
+			)
+			expect(asked.status(), 'a tier that needs approval answers 202').toBe(
+				202,
+			)
 			const subscription = await asked.json()
 			expect(subscription.status).toBe('pending_approval')
 
-			const mine = ((await (await dev.get(`${PORTAL_API}/applications`)).json()).results ?? [])
-				.find((app: any) => app.id === appId)
-			expect(mine.subscriptions.map((s: any) => s.id)).toContain(subscription.id)
+			const mine = (
+				(await (await dev.get(`${PORTAL_API}/applications`)).json()).results
+				?? []
+			).find((app: any) => app.id === appId)
+			expect(mine.subscriptions.map((s: any) => s.id)).toContain(
+				subscription.id,
+			)
 		} finally {
 			await dev.dispose()
 		}
@@ -239,24 +313,42 @@ test.describe('developer portal', () => {
 	})
 
 	// @e2e access-developer-portal-and-subscriptions::another-developers-application-is-out-of-reach
-	test("another developer's application is out of reach", async ({ playwright }) => {
+	test("another developer's application is out of reach", async ({
+		playwright,
+	}) => {
 		const devB = await asAccount(playwright, DEV_B)
 		const devA = await asAccount(playwright, DEV_A)
 		try {
-			const appOfB = await applicationOf(devB, 'E2E application of developer B')
+			const appOfB = await applicationOf(
+				devB,
+				'E2E application of developer B',
+			)
 			const zaken = await productId(devA, 'Zaken API')
-			const before = ((await (await devB.get(`${PORTAL_API}/applications`)).json()).results ?? [])
-				.find((app: any) => app.id === appOfB).subscriptions.length
+			const before = (
+				(await (await devB.get(`${PORTAL_API}/applications`)).json()).results
+				?? []
+			).find((app: any) => app.id === appOfB).subscriptions.length
 
-			const refused = await devA.post(`${PORTAL_API}/applications/${appOfB}/subscriptions`, {
-				data: { productId: zaken, tier: 'basic' },
-			})
-			expect(refused.status(), "a developer asking with another developer's application gets 404").toBe(404)
+			const refused = await devA.post(
+				`${PORTAL_API}/applications/${appOfB}/subscriptions`,
+				{
+					data: { productId: zaken, tier: 'basic' },
+				},
+			)
+			expect(
+				refused.status(),
+				"a developer asking with another developer's application gets 404",
+			).toBe(404)
 
-			const after = ((await (await devB.get(`${PORTAL_API}/applications`)).json()).results ?? [])
-				.find((app: any) => app.id === appOfB).subscriptions.length
+			const after = (
+				(await (await devB.get(`${PORTAL_API}/applications`)).json()).results
+				?? []
+			).find((app: any) => app.id === appOfB).subscriptions.length
 			expect(after, 'nothing is written').toBe(before)
-			const listedForA = ((await (await devA.get(`${PORTAL_API}/applications`)).json()).results ?? []).map((app: any) => app.id)
+			const listedForA = (
+				(await (await devA.get(`${PORTAL_API}/applications`)).json()).results
+				?? []
+			).map((app: any) => app.id)
 			expect(listedForA).not.toContain(appOfB)
 		} finally {
 			await devA.dispose()
@@ -265,7 +357,10 @@ test.describe('developer portal', () => {
 	})
 
 	// @e2e access-developer-portal-and-subscriptions::a-developer-replaces-a-leaked-key
-	test('a developer replaces a key of their own application, and another developer cannot reach it', async ({ browser, playwright }) => {
+	test('a developer replaces a key of their own application, and another developer cannot reach it', async ({
+		browser,
+		playwright,
+	}) => {
 		const name = `E2E keys app ${Date.now()}`
 		const devA = await asAccount(playwright, DEV_A)
 		const devB = await asAccount(playwright, DEV_B)
@@ -286,14 +381,26 @@ test.describe('developer portal', () => {
 			expect(revoked.status(), 'revoking the leaked key answers 200').toBe(200)
 
 			const listed = await (await devA.get(keys)).json()
-			const ids = (listed.results ?? []).map((credential: any) => credential.id)
+			const ids = (listed.results ?? []).map(
+				(credential: any) => credential.id,
+			)
 			expect(ids).toContain(freshBody.credential.id)
 			expect(ids).not.toContain(leakedBody.credential.id)
-			expect(JSON.stringify(listed), 'a key is never listed again').not.toContain(freshBody.key)
+			expect(
+				JSON.stringify(listed),
+				'a key is never listed again',
+			).not.toContain(freshBody.key)
 
-			expect((await devB.get(keys)).status(), "another developer's application answers 404").toBe(404)
-			expect((await devB.post(keys, { data: { label: 'mine' } })).status()).toBe(404)
-			expect((await devB.delete(`${keys}/${freshBody.credential.id}`)).status()).toBe(404)
+			expect(
+				(await devB.get(keys)).status(),
+				"another developer's application answers 404",
+			).toBe(404)
+			expect(
+				(await devB.post(keys, { data: { label: 'mine' } })).status(),
+			).toBe(404)
+			expect(
+				(await devB.delete(`${keys}/${freshBody.credential.id}`)).status(),
+			).toBe(404)
 		} finally {
 			await devA.dispose()
 			await devB.dispose()
@@ -302,12 +409,20 @@ test.describe('developer portal', () => {
 		const context = await browserAs(browser, DEV_A)
 		try {
 			const page = await context.newPage()
-			await page.goto(`${APP_BASE}/developer-portal`, { waitUntil: 'domcontentloaded' })
-			const card = page.getByTestId('developer-portal-application').filter({ hasText: name })
-			await expect(card.getByTestId('credential-key').filter({ hasText: 'fresh' })).toBeVisible({ timeout: 30_000 })
+			await page.goto(`${APP_BASE}/developer-portal`, {
+				waitUntil: 'domcontentloaded',
+			})
+			const card = page
+				.getByTestId('developer-portal-application')
+				.filter({ hasText: name })
+			await expect(
+				card.getByTestId('credential-key').filter({ hasText: 'fresh' }),
+			).toBeVisible({ timeout: 30_000 })
 			await card.getByLabel('Key label').fill('from the page')
 			await card.getByTestId('credential-generate-key').click()
-			await expect(card.getByTestId('credential-new-key')).toContainText('only time the key is shown')
+			await expect(card.getByTestId('credential-new-key')).toContainText(
+				'only time the key is shown',
+			)
 		} finally {
 			await context.close()
 		}

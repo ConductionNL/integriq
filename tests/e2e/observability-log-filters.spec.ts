@@ -106,7 +106,9 @@ async function seedPickable(
 			headers: HEADERS,
 			data: { ...data, uuid: id },
 		})
-		expect(resp.status(), `the ${schema}'s uuid must match its id`).toBeLessThan(300)
+		expect(resp.status(), `the ${schema}'s uuid must match its id`).toBeLessThan(
+			300,
+		)
 	}
 
 	return id
@@ -139,7 +141,9 @@ async function choose(
 	search = '',
 ): Promise<void> {
 	const input = control(page, key).locator('input').first()
-	await expect(control(page, key), `the ${key} control must be drawn`).toBeVisible({ timeout: 30_000 })
+	await expect(control(page, key), `the ${key} control must be drawn`).toBeVisible(
+		{ timeout: 30_000 },
+	)
 	await input.click()
 	if (search !== '') {
 		await input.fill(search)
@@ -175,7 +179,10 @@ function listedIds(body: { results?: Array<Record<string, unknown>> }): string[]
 test.describe('log filters', () => {
 	test.afterAll(async ({ request }) => {
 		for (const [schema, id] of seeded.splice(0).reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false, headers: HEADERS })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+				headers: HEADERS,
+			})
 		}
 	})
 
@@ -201,64 +208,117 @@ test.describe('log filters', () => {
 			windowFrom = new Date(midnight.getTime() - 6 * hour).toISOString()
 			windowTo = new Date(midnight.getTime() + 8 * hour).toISOString()
 			const lastNight = new Date(midnight.getTime() - hour).toISOString()
-			const twoNightsAgo = new Date(midnight.getTime() - 25 * hour).toISOString()
+			const twoNightsAgo = new Date(
+				midnight.getTime() - 25 * hour,
+			).toISOString()
 
 			const calls = [
-				{ statusCode: 503, statusMessage: `${RUN} failed last night`, source: sourceId, created: lastNight },
-				{ statusCode: 200, statusMessage: `${RUN} succeeded last night`, source: sourceId, created: lastNight },
-				{ statusCode: 503, statusMessage: `${RUN} other source failed`, source: randomUUID(), created: lastNight },
-				{ statusCode: 503, statusMessage: `${RUN} failed two nights ago`, source: sourceId, created: twoNightsAgo },
+				{
+					statusCode: 503,
+					statusMessage: `${RUN} failed last night`,
+					source: sourceId,
+					created: lastNight,
+				},
+				{
+					statusCode: 200,
+					statusMessage: `${RUN} succeeded last night`,
+					source: sourceId,
+					created: lastNight,
+				},
+				{
+					statusCode: 503,
+					statusMessage: `${RUN} other source failed`,
+					source: randomUUID(),
+					created: lastNight,
+				},
+				{
+					statusCode: 503,
+					statusMessage: `${RUN} failed two nights ago`,
+					source: sourceId,
+					created: twoNightsAgo,
+				},
 			]
 			for (const call of calls) {
 				await seed(request, 'call_log', {
 					direction: 'outbound',
-					request: { method: 'GET', url: 'https://brp.e2e.invalid/ingeschrevenpersonen' },
+					request: {
+						method: 'GET',
+						url: 'https://brp.e2e.invalid/ingeschrevenpersonen',
+					},
 					...call,
 				})
 			}
 		})
 
 		// @e2e app-shell-and-logs-ui::an-administrator-finds-last-nights-failed-source-calls
-		test('status, source and a time window narrow the list to last night\'s failed calls to that source', async ({ page }) => {
-			const range = new URLSearchParams({ 'created[gte]': windowFrom, 'created[lte]': windowTo })
+		test("status, source and a time window narrow the list to last night's failed calls to that source", async ({
+			page,
+		}) => {
+			const range = new URLSearchParams({
+				'created[gte]': windowFrom,
+				'created[lte]': windowTo,
+			})
 			const logs = await openLogs(page, `/sources/logs?${range.toString()}`)
 
-			await expect(logs.getByText(`${RUN} failed last night`)).toBeVisible({ timeout: 30_000 })
-			await expect(logs.getByText(`${RUN} failed two nights ago`), 'a call outside the window is not listed').toHaveCount(0)
+			await expect(logs.getByText(`${RUN} failed last night`)).toBeVisible({
+				timeout: 30_000,
+			})
+			await expect(
+				logs.getByText(`${RUN} failed two nights ago`),
+				'a call outside the window is not listed',
+			).toHaveCount(0)
 
 			await choose(page, 'statusCode', 'Server error')
 			await expect(page).toHaveURL(/_f_statusCode=2/)
-			await expect(logs.getByText(`${RUN} succeeded last night`)).toHaveCount(0)
+			await expect(logs.getByText(`${RUN} succeeded last night`)).toHaveCount(
+				0,
+			)
 
 			await choose(page, 'source', sourceName, RUN)
 			await expect(page).toHaveURL(new RegExp(`source=${sourceId}`))
 			await expect(logs.getByText(`${RUN} other source failed`)).toHaveCount(0)
 
 			await expect(logs.getByText(`${RUN} failed last night`)).toHaveCount(1)
-			await expect(logs.getByText(`${RUN} failed two nights ago`)).toHaveCount(0)
+			await expect(logs.getByText(`${RUN} failed two nights ago`)).toHaveCount(
+				0,
+			)
 		})
 
 		// @e2e app-shell-and-logs-ui::a-row-action-and-a-picker-agree
-		test('"View logs" on a source opens the source logs with the source picker set', async ({ page }) => {
+		test('"View logs" on a source opens the source logs with the source picker set', async ({
+			page,
+		}) => {
 			await page.goto(`${APP_BASE}/sources`, { waitUntil: 'domcontentloaded' })
 
 			// The index search lives in the "Search and columns" sidebar.
 			const search = page.getByPlaceholder('Type to search…')
 			if (!(await search.isVisible({ timeout: 10_000 }).catch(() => false))) {
-				await page.getByRole('button', { name: 'Search and columns' }).click()
+				await page
+					.getByRole('button', { name: 'Search and columns' })
+					.click()
 			}
 			await search.fill(sourceName)
 
 			const row = page.locator('tr', { hasText: sourceName }).first()
 			await expect(row).toBeVisible({ timeout: 30_000 })
-			await row.getByRole('button', { name: /Actions/i }).first().click()
+			await row
+				.getByRole('button', { name: /Actions/i })
+				.first()
+				.click()
 			await page.getByRole('menuitem', { name: 'View logs' }).click()
 
-			await expect(page).toHaveURL(new RegExp(`/sources/logs\\?.*source=${sourceId}`), { timeout: 15_000 })
-			await expect(control(page, 'source')).toContainText(sourceName, { timeout: 30_000 })
+			await expect(page).toHaveURL(
+				new RegExp(`/sources/logs\\?.*source=${sourceId}`),
+				{ timeout: 15_000 },
+			)
+			await expect(control(page, 'source')).toContainText(sourceName, {
+				timeout: 30_000,
+			})
 
 			const logs = page.getByTestId('cn-logs-page')
-			await expect(logs.getByText(`${RUN} failed last night`)).toBeVisible({ timeout: 30_000 })
+			await expect(logs.getByText(`${RUN} failed last night`)).toBeVisible({
+				timeout: 30_000,
+			})
 			await expect(logs.getByText(`${RUN} other source failed`)).toHaveCount(0)
 		})
 	})
@@ -290,25 +350,36 @@ test.describe('log filters', () => {
 		})
 
 		// @e2e app-shell-and-logs-ui::traces-filter-by-entry-point-and-status
-		test('entry point and status narrow the traces to failed synchronizations', async ({ page }) => {
+		test('entry point and status narrow the traces to failed synchronizations', async ({
+			page,
+		}) => {
 			await openLogs(page, '/traces')
 
 			await choose(page, 'entryPoint', 'Synchronization')
 			await expect(page).toHaveURL(/_f_entryPoint=3/)
 
 			// The list the page asks for once both controls are set.
-			const narrowed = page.waitForResponse((resp) => {
-				const url = decodeURIComponent(resp.url())
-				return url.includes('/execution_trace')
-					&& url.includes('entryPoint=sync')
-					&& url.includes('status=failed')
-			}, { timeout: 30_000 })
+			const narrowed = page.waitForResponse(
+				(resp) => {
+					const url = decodeURIComponent(resp.url())
+					return (
+						url.includes('/execution_trace')
+						&& url.includes('entryPoint=sync')
+						&& url.includes('status=failed')
+					)
+				},
+				{ timeout: 30_000 },
+			)
 			await choose(page, 'status', 'Failed')
 			await expect(page).toHaveURL(/_f_status=2/)
 
 			const ids = listedIds(await (await narrowed).json())
-			expect(ids, 'the failed synchronization trace is listed').toContain(traces.failedSync)
-			expect(ids, 'a successful synchronization trace is not').not.toContain(traces.succeededSync)
+			expect(ids, 'the failed synchronization trace is listed').toContain(
+				traces.failedSync,
+			)
+			expect(ids, 'a successful synchronization trace is not').not.toContain(
+				traces.succeededSync,
+			)
 			expect(ids, 'a failed job trace is not').not.toContain(traces.failedJob)
 		})
 	})
@@ -327,7 +398,11 @@ test.describe('log filters', () => {
 			const rows = [
 				{ level: 'ERROR', message: `${RUN} job failed`, jobId },
 				{ level: 'INFO', message: `${RUN} job ran`, jobId },
-				{ level: 'ERROR', message: `${RUN} other job failed`, jobId: randomUUID() },
+				{
+					level: 'ERROR',
+					message: `${RUN} other job failed`,
+					jobId: randomUUID(),
+				},
 			]
 			for (const row of rows) {
 				await seed(request, 'job_log', { ...row, created: now })
@@ -335,7 +410,9 @@ test.describe('log filters', () => {
 		})
 
 		// @e2e app-shell-and-logs-ui::a-colleague-opens-the-same-view
-		test('a filtered job log reopened from its address shows the same controls and rows', async ({ page }) => {
+		test('a filtered job log reopened from its address shows the same controls and rows', async ({
+			page,
+		}) => {
 			const logs = await openLogs(page, '/jobs/logs')
 
 			await choose(page, 'level', 'Error')
@@ -343,7 +420,9 @@ test.describe('log filters', () => {
 			await expect(page).toHaveURL(/_f_level=3/)
 			await expect(page).toHaveURL(/jobId=/)
 
-			await expect(logs.getByText(`${RUN} job failed`)).toBeVisible({ timeout: 30_000 })
+			await expect(logs.getByText(`${RUN} job failed`)).toBeVisible({
+				timeout: 30_000,
+			})
 			await expect(logs.getByText(`${RUN} job ran`)).toHaveCount(0)
 			await expect(logs.getByText(`${RUN} other job failed`)).toHaveCount(0)
 
@@ -354,13 +433,21 @@ test.describe('log filters', () => {
 				await colleague.goto(address, { waitUntil: 'domcontentloaded' })
 				const theirLogs = colleague.getByTestId('cn-logs-page')
 
-				await expect(control(colleague, 'level')).toContainText('Error', { timeout: 30_000 })
-				await expect(control(colleague, 'jobId')).toContainText(jobName, { timeout: 30_000 })
+				await expect(control(colleague, 'level')).toContainText('Error', {
+					timeout: 30_000,
+				})
+				await expect(control(colleague, 'jobId')).toContainText(jobName, {
+					timeout: 30_000,
+				})
 				await expect(colleague).toHaveURL(address)
 
-				await expect(theirLogs.getByText(`${RUN} job failed`)).toBeVisible({ timeout: 30_000 })
+				await expect(theirLogs.getByText(`${RUN} job failed`)).toBeVisible({
+					timeout: 30_000,
+				})
 				await expect(theirLogs.getByText(`${RUN} job ran`)).toHaveCount(0)
-				await expect(theirLogs.getByText(`${RUN} other job failed`)).toHaveCount(0)
+				await expect(
+					theirLogs.getByText(`${RUN} other job failed`),
+				).toHaveCount(0)
 			} finally {
 				await colleague.close()
 			}
@@ -386,20 +473,32 @@ test.describe('log filters', () => {
 		})
 
 		// @e2e app-shell-and-logs-ui::an-inbound-call-is-not-a-source-log
-		test('the source logs list only outbound calls, the endpoint logs only inbound ones', async ({ page }) => {
+		test('the source logs list only outbound calls, the endpoint logs only inbound ones', async ({
+			page,
+		}) => {
 			const sourceLogs = await openLogs(page, '/sources/logs')
-			await expect(sourceLogs.getByText(`${RUN} outbound call`)).toBeVisible({ timeout: 30_000 })
+			await expect(sourceLogs.getByText(`${RUN} outbound call`)).toBeVisible({
+				timeout: 30_000,
+			})
 			await expect(sourceLogs.getByText(`${RUN} inbound call`)).toHaveCount(0)
 
 			const endpointLogs = await openLogs(page, '/endpoints/logs')
-			await expect(endpointLogs.getByText(`${RUN} inbound call`)).toBeVisible({ timeout: 30_000 })
-			await expect(endpointLogs.getByText(`${RUN} outbound call`)).toHaveCount(0)
+			await expect(endpointLogs.getByText(`${RUN} inbound call`)).toBeVisible({
+				timeout: 30_000,
+			})
+			await expect(endpointLogs.getByText(`${RUN} outbound call`)).toHaveCount(
+				0,
+			)
 		})
 
 		// @e2e app-shell-and-logs-ui::an-inbound-call-is-not-a-source-log
-		test('an address asking for inbound calls does not widen the source logs', async ({ page }) => {
+		test('an address asking for inbound calls does not widen the source logs', async ({
+			page,
+		}) => {
 			const logs = await openLogs(page, '/sources/logs?direction=inbound')
-			await expect(logs.getByText(`${RUN} outbound call`)).toBeVisible({ timeout: 30_000 })
+			await expect(logs.getByText(`${RUN} outbound call`)).toBeVisible({
+				timeout: 30_000,
+			})
 			await expect(logs.getByText(`${RUN} inbound call`)).toHaveCount(0)
 		})
 	})

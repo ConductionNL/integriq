@@ -64,7 +64,10 @@ const RUN = `e2e-irt-${Date.now().toString(36)}`
 const REDACTED = '***REDACTED***'
 
 /** The two cases the register seeds for the seeded `lowercase-keys` mapping. */
-const SEEDED_CASES = ['Lowercase keys gives no output without rules', 'Lowercase keys ignores dateModified']
+const SEEDED_CASES = [
+	'Lowercase keys gives no output without rules',
+	'Lowercase keys ignores dateModified',
+]
 
 /**
  * The id of a stored OpenRegister object, whichever key carries it.
@@ -84,8 +87,16 @@ function idOf(row: Record<string, any>): string {
  * @param data The object.
  * @return The stored object's id.
  */
-async function createObject(request: APIRequestContext, schema: string, data: Record<string, unknown>): Promise<string> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { headers: HEADERS, data, failOnStatusCode: false })
+async function createObject(
+	request: APIRequestContext,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		headers: HEADERS,
+		data,
+		failOnStatusCode: false,
+	})
 	expect(resp.status(), await resp.text()).toBeLessThan(300)
 	const id = idOf(await resp.json())
 	expect(id, `the stored ${schema} has an id`).not.toBe('')
@@ -101,8 +112,14 @@ async function createObject(request: APIRequestContext, schema: string, data: Re
  * @param id The object's id.
  * @return The object.
  */
-async function readObject(request: APIRequestContext, schema: string, id: string): Promise<Record<string, any>> {
-	const resp = await request.get(`${OR_BASE}/${schema}/${id}`, { headers: HEADERS })
+async function readObject(
+	request: APIRequestContext,
+	schema: string,
+	id: string,
+): Promise<Record<string, any>> {
+	const resp = await request.get(`${OR_BASE}/${schema}/${id}`, {
+		headers: HEADERS,
+	})
 	expect(resp.status(), await resp.text()).toBe(200)
 
 	return resp.json()
@@ -116,7 +133,11 @@ async function readObject(request: APIRequestContext, schema: string, id: string
  * @param extra Any further field, such as its configuration group.
  * @return The mapping.
  */
-function mapping(slug: string, rules: Record<string, string>, extra: Record<string, unknown> = {}): Record<string, unknown> {
+function mapping(
+	slug: string,
+	rules: Record<string, string>,
+	extra: Record<string, unknown> = {},
+): Record<string, unknown> {
 	return {
 		name: `${slug} mapping`,
 		slug,
@@ -138,7 +159,12 @@ function mapping(slug: string, rules: Record<string, string>, extra: Record<stri
  * @param expectedOutput Its expected output.
  * @return The case.
  */
-function mappingCase(name: string, subjectId: string, input: Record<string, unknown>, expectedOutput: Record<string, unknown>): Record<string, unknown> {
+function mappingCase(
+	name: string,
+	subjectId: string,
+	input: Record<string, unknown>,
+	expectedOutput: Record<string, unknown>,
+): Record<string, unknown> {
 	return {
 		name,
 		description: 'Seeded by tests/e2e/integration-regression-tests.spec.ts',
@@ -176,8 +202,27 @@ async function seedTrace(
 		finishedAt: now,
 		durationMs: 42,
 		steps: [
-			{ order: 1, type: 'call', name: 'Fetch zaak', status: 'success', durationMs: 30, startedAt: now, input: {}, output: {} },
-			{ order: 2, type: 'mapping', name: 'Map zaak', mappingId: mappingSlug, status: 'success', durationMs: 2, startedAt: now, input, output },
+			{
+				order: 1,
+				type: 'call',
+				name: 'Fetch zaak',
+				status: 'success',
+				durationMs: 30,
+				startedAt: now,
+				input: {},
+				output: {},
+			},
+			{
+				order: 2,
+				type: 'mapping',
+				name: 'Map zaak',
+				mappingId: mappingSlug,
+				status: 'success',
+				durationMs: 2,
+				startedAt: now,
+				input,
+				output,
+			},
 		],
 		created: now,
 	})
@@ -191,14 +236,20 @@ async function seedTrace(
  * @return The dialog.
  */
 async function openSaveDialog(page: Page, traceId: string): Promise<Locator> {
-	await page.goto(`${APP_BASE}/traces/${traceId}`, { waitUntil: 'domcontentloaded' })
-	await expect(page.getByRole('heading', { name: 'Execution trace' })).toBeVisible({ timeout: 20_000 })
+	await page.goto(`${APP_BASE}/traces/${traceId}`, {
+		waitUntil: 'domcontentloaded',
+	})
+	await expect(page.getByRole('heading', { name: 'Execution trace' })).toBeVisible(
+		{ timeout: 20_000 },
+	)
 	await page.getByTestId('save-as-test-case').click()
 
 	// NcModal is not known to pass its data-testid through, so the dialog is
 	// found by its heading inside the app's own dialog.
 	const dialog = appDialog(page)
-	await expect(dialog.getByRole('heading', { name: 'Save as test case' })).toBeVisible({ timeout: 15_000 })
+	await expect(
+		dialog.getByRole('heading', { name: 'Save as test case' }),
+	).toBeVisible({ timeout: 15_000 })
 
 	return dialog
 }
@@ -211,8 +262,14 @@ async function openSaveDialog(page: Page, traceId: string): Promise<Locator> {
  * @param traceId The trace's id.
  * @return The case as stored, with its id and the paths still redacted.
  */
-async function saveCase(page: Page, dialog: Locator, traceId: string): Promise<Record<string, any>> {
-	const saved = page.waitForResponse((resp) => resp.url().includes(`/api/execution-traces/${traceId}/test-case`))
+async function saveCase(
+	page: Page,
+	dialog: Locator,
+	traceId: string,
+): Promise<Record<string, any>> {
+	const saved = page.waitForResponse((resp) =>
+		resp.url().includes(`/api/execution-traces/${traceId}/test-case`),
+	)
 	await dialog.getByTestId('save-test-case-confirm').click()
 	const resp = await saved
 	expect(resp.status(), await resp.text()).toBe(200)
@@ -227,18 +284,30 @@ test.describe('integration-regression-tests', () => {
 
 	test.afterAll(async ({ request }) => {
 		for (const [schema, id] of cleanup.reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { headers: HEADERS, failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				headers: HEADERS,
+				failOnStatusCode: false,
+			})
 		}
 	})
 
 	test.describe('REQ-IRT-001: the Test cases page', () => {
-		test('Test cases is in the Automation menu and lists the two seeded cases of lowercase-keys', async ({ page }) => {
+		test('Test cases is in the Automation menu and lists the two seeded cases of lowercase-keys', async ({
+			page,
+		}) => {
 			await navTo(page, 'Test cases', '/test-cases')
-			await expect(page.getByRole('heading', { name: 'Test cases' }).first()).toBeVisible({ timeout: 15_000 })
+			await expect(
+				page.getByRole('heading', { name: 'Test cases' }).first(),
+			).toBeVisible({ timeout: 15_000 })
 
 			for (const name of SEEDED_CASES) {
-				const row = page.getByTestId('cn-object-row').filter({ hasText: name }).first()
-				await expect(row, `the seeded case "${name}" is listed`).toBeVisible({ timeout: 20_000 })
+				const row = page
+					.getByTestId('cn-object-row')
+					.filter({ hasText: name })
+					.first()
+				await expect(row, `the seeded case "${name}" is listed`).toBeVisible(
+					{ timeout: 20_000 },
+				)
 				await expect(row).toContainText('mapping')
 				await expect(row).toContainText('lowercase-keys')
 			}
@@ -257,42 +326,81 @@ test.describe('integration-regression-tests', () => {
 		const slug = `${RUN}-trace`
 
 		test.beforeAll(async ({ request }) => {
-			cleanup.push(['mapping', await createObject(request, 'mapping', mapping(slug, { name: '{{ Name }}' }))])
+			cleanup.push([
+				'mapping',
+				await createObject(
+					request,
+					'mapping',
+					mapping(slug, { name: '{{ Name }}' }),
+				),
+			])
 		})
 
 		// @e2e integration-regression-tests::a-real-run-becomes-a-case
-		test('saving the mapping step stores a case whose input and expected output are the step snapshot', async ({ page, request }) => {
+		test('saving the mapping step stores a case whose input and expected output are the step snapshot', async ({
+			page,
+			request,
+		}) => {
 			const input = { Name: 'Zaak 1', Status: 'open' }
 			const output = { name: 'Zaak 1' }
 			const traceId = await seedTrace(request, slug, input, output)
 			cleanup.push(['execution_trace', traceId])
 
 			const dialog = await openSaveDialog(page, traceId)
-			await expect(dialog, 'the mapping step is chosen').toContainText('2. Map zaak (mapping)')
-			await expect(dialog.getByTestId('save-test-case-redacted')).toHaveCount(0)
+			await expect(dialog, 'the mapping step is chosen').toContainText(
+				'2. Map zaak (mapping)',
+			)
+			await expect(dialog.getByTestId('save-test-case-redacted')).toHaveCount(
+				0,
+			)
 			// NcTextField puts data-testid on the input itself.
 			await dialog.getByTestId('save-test-case-name').fill(`${RUN} real run`)
 
 			const stored = await saveCase(page, dialog, traceId)
 			cleanup.push(['integration_test_case', String(stored.id)])
-			expect(stored).toMatchObject({ name: `${RUN} real run`, subjectType: 'mapping', subjectId: slug, input, expectedOutput: output })
+			expect(stored).toMatchObject({
+				name: `${RUN} real run`,
+				subjectType: 'mapping',
+				subjectId: slug,
+				input,
+				expectedOutput: output,
+			})
 			expect(stored.redactedPaths).toEqual([])
-			await expect(appDialog(page).getByRole('heading', { name: 'Save as test case' }), 'the dialog closes on save').toHaveCount(0)
+			await expect(
+				appDialog(page).getByRole('heading', { name: 'Save as test case' }),
+				'the dialog closes on save',
+			).toHaveCount(0)
 
-			const readBack = await readObject(request, 'integration_test_case', String(stored.id))
+			const readBack = await readObject(
+				request,
+				'integration_test_case',
+				String(stored.id),
+			)
 			expect(readBack.input).toEqual(input)
 			expect(readBack.expectedOutput).toEqual(output)
 		})
 
 		// @e2e integration-regression-tests::redacted-fields-are-shown-before-save
-		test('a redacted authorization field is named and replaced before saving', async ({ page, request }) => {
-			const traceId = await seedTrace(request, slug, { Name: 'Zaak 2', authorization: REDACTED }, { name: 'Zaak 2' })
+		test('a redacted authorization field is named and replaced before saving', async ({
+			page,
+			request,
+		}) => {
+			const traceId = await seedTrace(
+				request,
+				slug,
+				{ Name: 'Zaak 2', authorization: REDACTED },
+				{ name: 'Zaak 2' },
+			)
 			cleanup.push(['execution_trace', traceId])
 
 			const dialog = await openSaveDialog(page, traceId)
-			await expect(dialog.getByTestId('save-test-case-redacted')).toContainText('These fields were redacted when the trace was stored.')
+			await expect(
+				dialog.getByTestId('save-test-case-redacted'),
+			).toContainText('These fields were redacted when the trace was stored.')
 			// The field is labelled by its path; NcTextField puts data-testid on the input.
-			const field = dialog.getByTestId('save-test-case-redacted-input.authorization')
+			const field = dialog.getByTestId(
+				'save-test-case-redacted-input.authorization',
+			)
 			await expect(field).toBeVisible()
 			await expect(dialog.getByLabel('input.authorization')).toBeVisible()
 			await field.fill('Bearer e2e-test-token')
@@ -300,7 +408,10 @@ test.describe('integration-regression-tests', () => {
 
 			const stored = await saveCase(page, dialog, traceId)
 			cleanup.push(['integration_test_case', String(stored.id)])
-			expect(stored.input).toEqual({ Name: 'Zaak 2', authorization: 'Bearer e2e-test-token' })
+			expect(stored.input).toEqual({
+				Name: 'Zaak 2',
+				authorization: 'Bearer e2e-test-token',
+			})
 			expect(stored.redactedPaths, 'no field is left redacted').toEqual([])
 		})
 	})
@@ -310,23 +421,44 @@ test.describe('integration-regression-tests', () => {
 		let mappingId = ''
 
 		test.beforeAll(async ({ request }) => {
-			mappingId = await createObject(request, 'mapping', mapping(slug, { name: '{{ Name }}', status: '{{ Status }}' }))
+			mappingId = await createObject(
+				request,
+				'mapping',
+				mapping(slug, { name: '{{ Name }}', status: '{{ Status }}' }),
+			)
 			cleanup.push(['mapping', mappingId])
-			cleanup.push(['integration_test_case', await createObject(request, 'integration_test_case', mappingCase(
-				`${RUN} open zaak`,
-				slug,
-				{ Name: 'Zaak 1', Status: 'open' },
-				{ name: 'Zaak 1', status: 'open' },
-			))])
-			cleanup.push(['integration_test_case', await createObject(request, 'integration_test_case', mappingCase(
-				`${RUN} closed zaak`,
-				slug,
-				{ Name: 'Zaak 2', Status: 'closed' },
-				{ name: 'Zaak 2', status: 'closed' },
-			))])
+			cleanup.push([
+				'integration_test_case',
+				await createObject(
+					request,
+					'integration_test_case',
+					mappingCase(
+						`${RUN} open zaak`,
+						slug,
+						{ Name: 'Zaak 1', Status: 'open' },
+						{ name: 'Zaak 1', status: 'open' },
+					),
+				),
+			])
+			cleanup.push([
+				'integration_test_case',
+				await createObject(
+					request,
+					'integration_test_case',
+					mappingCase(
+						`${RUN} closed zaak`,
+						slug,
+						{ Name: 'Zaak 2', Status: 'closed' },
+						{ name: 'Zaak 2', status: 'closed' },
+					),
+				),
+			])
 
 			// Yesterday's run: both cases pass against the rules as they were.
-			const before = await request.post(`${API}/regression-suites/mapping/${slug}/run`, { headers: HEADERS, failOnStatusCode: false })
+			const before = await request.post(
+				`${API}/regression-suites/mapping/${slug}/run`,
+				{ headers: HEADERS, failOnStatusCode: false },
+			)
 			expect(before.status(), await before.text()).toBe(200)
 			const run = await before.json()
 			cleanup.push(['integration_test_run', String(run.id)])
@@ -334,7 +466,10 @@ test.describe('integration-regression-tests', () => {
 		})
 
 		// @e2e integration-regression-tests::an-edited-mapping-breaks-a-case
-		test('after a rule is edited, the run shows one pass, one fail and the path whose value changed', async ({ page, request }) => {
+		test('after a rule is edited, the run shows one pass, one fail and the path whose value changed', async ({
+			page,
+			request,
+		}) => {
 			const edited = await request.patch(`${OR_BASE}/mapping/${mappingId}`, {
 				headers: HEADERS,
 				data: { mapping: { name: '{{ Name }}', status: 'closed' } },
@@ -342,14 +477,21 @@ test.describe('integration-regression-tests', () => {
 			})
 			expect(edited.status(), await edited.text()).toBeLessThan(300)
 
-			await page.goto(`${APP_BASE}/mappings/${mappingId}`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${APP_BASE}/mappings/${mappingId}`, {
+				waitUntil: 'domcontentloaded',
+			})
 			const panel = page.getByTestId('regression-suite-panel')
 			await expect(panel).toBeVisible({ timeout: 20_000 })
 
-			const ran = page.waitForResponse((resp) => resp.url().includes(`/api/regression-suites/mapping/${slug}/run`))
+			const ran = page.waitForResponse((resp) =>
+				resp.url().includes(`/api/regression-suites/mapping/${slug}/run`),
+			)
 			await panel.getByTestId('regression-suite-run').click()
 			const resp = await ran
-			expect(resp.status(), 'the panel runs the cases by the mapping slug').toBe(200)
+			expect(
+				resp.status(),
+				'the panel runs the cases by the mapping slug',
+			).toBe(200)
 			cleanup.push(['integration_test_run', String((await resp.json()).id)])
 
 			const result = panel.getByTestId('regression-suite-result')
@@ -384,10 +526,16 @@ test.describe('integration-regression-tests', () => {
 		 * @param request The request fixture.
 		 * @return The status and the answer.
 		 */
-		async function preview(request: APIRequestContext): Promise<{ status: number, body: Record<string, any> }> {
+		async function preview(
+			request: APIRequestContext,
+		): Promise<{ status: number; body: Record<string, any> }> {
 			const resp = await request.post(`${API}/promotions/preview`, {
 				headers: HEADERS,
-				data: { configurationId, targetEnvironmentSlug: environmentSlug, credentialBindings: [] },
+				data: {
+					configurationId,
+					targetEnvironmentSlug: environmentSlug,
+					credentialBindings: [],
+				},
 				failOnStatusCode: false,
 			})
 			const text = await resp.text()
@@ -407,7 +555,8 @@ test.describe('integration-regression-tests', () => {
 				headers: { ...HEADERS, Accept: 'application/json' },
 				data: {
 					title: configurationTitle,
-					description: 'Seeded by tests/e2e/integration-regression-tests.spec.ts',
+					description:
+						'Seeded by tests/e2e/integration-regression-tests.spec.ts',
 					type: 'configuration',
 					app: 'integriq',
 					version: '1.0.0',
@@ -421,13 +570,29 @@ test.describe('integration-regression-tests', () => {
 			configurationRowId = String(created.id ?? created.uuid ?? '')
 			expect(configurationId).not.toBe('')
 
-			cleanup.push(['mapping', await createObject(request, 'mapping', mapping(slug, { name: '{{ Name }}' }, { configurations: [configurationId] }))])
-			caseId = await createObject(request, 'integration_test_case', mappingCase(caseName, slug, { Name: 'Zaak 9' }, { name: 'Zaak 10' }))
+			cleanup.push([
+				'mapping',
+				await createObject(
+					request,
+					'mapping',
+					mapping(
+						slug,
+						{ name: '{{ Name }}' },
+						{ configurations: [configurationId] },
+					),
+				),
+			])
+			caseId = await createObject(
+				request,
+				'integration_test_case',
+				mappingCase(caseName, slug, { Name: 'Zaak 9' }, { name: 'Zaak 10' }),
+			)
 			cleanup.push(['integration_test_case', caseId])
 
 			sourceId = await createObject(request, 'source', {
 				name: `${RUN} acceptance instance`,
-				description: 'Seeded by tests/e2e/integration-regression-tests.spec.ts: this instance, as the promotion target',
+				description:
+					'Seeded by tests/e2e/integration-regression-tests.spec.ts: this instance, as the promotion target',
 				location: 'http://localhost',
 				type: 'api',
 				isEnabled: true,
@@ -439,7 +604,12 @@ test.describe('integration-regression-tests', () => {
 
 			const environment = await request.post(`${API}/environments`, {
 				headers: HEADERS,
-				data: { name: environmentName, slug: environmentSlug, role: 'acceptance', sourceRef: sourceId },
+				data: {
+					name: environmentName,
+					slug: environmentSlug,
+					role: 'acceptance',
+					sourceRef: sourceId,
+				},
 				failOnStatusCode: false,
 			})
 			expect(environment.status(), await environment.text()).toBe(201)
@@ -448,58 +618,100 @@ test.describe('integration-regression-tests', () => {
 			// Keep whichever origin the server reaches itself on.
 			let last = { status: 0, body: {} as Record<string, any> }
 			for (const origin of ['http://localhost', 'http://localhost:8080']) {
-				const patched = await request.patch(`${OR_BASE}/source/${sourceId}`, {
-					headers: HEADERS,
-					data: { location: origin },
-					failOnStatusCode: false,
-				})
+				const patched = await request.patch(
+					`${OR_BASE}/source/${sourceId}`,
+					{
+						headers: HEADERS,
+						data: { location: origin },
+						failOnStatusCode: false,
+					},
+				)
 				expect(patched.status(), await patched.text()).toBeLessThan(300)
 				last = await preview(request)
 				if (last.status === 200) {
 					break
 				}
 			}
-			expect(last.status, `the preview reaches this instance as its own target: ${JSON.stringify(last.body)}`).toBe(200)
+			expect(
+				last.status,
+				`the preview reaches this instance as its own target: ${JSON.stringify(last.body)}`,
+			).toBe(200)
 		})
 
 		test.afterAll(async ({ request }) => {
 			if (configurationRowId !== '') {
-				await request.delete(`${CONFIGURATIONS_API}/${configurationRowId}`, { headers: HEADERS, failOnStatusCode: false })
+				await request.delete(`${CONFIGURATIONS_API}/${configurationRowId}`, {
+					headers: HEADERS,
+					failOnStatusCode: false,
+				})
 			}
 		})
 
 		// @e2e integration-regression-tests::a-failing-case-is-visible-on-the-preview
-		test('the preview lists the failing case next to the create and update counts, and Confirm waits for the override', async ({ page, request }) => {
+		test('the preview lists the failing case next to the create and update counts, and Confirm waits for the override', async ({
+			page,
+			request,
+		}) => {
 			const answered = await preview(request)
 			expect(answered.body.failingTestCases).toEqual(
-				expect.arrayContaining([expect.objectContaining({ caseId, caseName, subjectType: 'mapping' })]),
+				expect.arrayContaining([
+					expect.objectContaining({
+						caseId,
+						caseName,
+						subjectType: 'mapping',
+					}),
+				]),
 			)
 
 			await page.goto(`${APP_BASE}/sources`, { waitUntil: 'domcontentloaded' })
 			const actions = page.getByTestId('cn-actions')
-			await expect(actions, 'the Sources page renders its actions bar').toBeVisible({ timeout: 20_000 })
+			await expect(
+				actions,
+				'the Sources page renders its actions bar',
+			).toBeVisible({ timeout: 20_000 })
 			await actions.getByRole('button').first().click()
-			await page.getByRole('menuitem', { name: 'Promote configuration' }).click()
+			await page
+				.getByRole('menuitem', { name: 'Promote configuration' })
+				.click()
 
 			const modal = appDialog(page)
-			await expect(modal.getByRole('heading', { name: 'Promote configuration' })).toBeVisible({ timeout: 15_000 })
+			await expect(
+				modal.getByRole('heading', { name: 'Promote configuration' }),
+			).toBeVisible({ timeout: 15_000 })
 
 			// NcSelect carries its data-testid on its wrapper.
-			await modal.getByTestId('promote-configuration-select').locator('input').first().click()
-			await page.getByRole('option', { name: configurationTitle }).first().click()
-			await modal.getByTestId('promote-target-environment-select').locator('input').first().click()
+			await modal
+				.getByTestId('promote-configuration-select')
+				.locator('input')
+				.first()
+				.click()
+			await page
+				.getByRole('option', { name: configurationTitle })
+				.first()
+				.click()
+			await modal
+				.getByTestId('promote-target-environment-select')
+				.locator('input')
+				.first()
+				.click()
 			await page.getByRole('option', { name: environmentName }).first().click()
 
-			const previewed = page.waitForResponse((resp) => resp.url().includes('/api/promotions/preview'))
+			const previewed = page.waitForResponse((resp) =>
+				resp.url().includes('/api/promotions/preview'),
+			)
 			await modal.getByTestId('promote-run-preview').click()
 			expect((await previewed).status()).toBe(200)
 
-			await expect(modal.getByTestId('promote-preview-creates')).toBeVisible({ timeout: 20_000 })
+			await expect(modal.getByTestId('promote-preview-creates')).toBeVisible({
+				timeout: 20_000,
+			})
 			await expect(modal.getByTestId('promote-preview-updates')).toBeVisible()
 
 			const failing = modal.getByTestId('promote-preview-failing-tests')
 			await expect(failing).toBeVisible()
-			await expect(failing).toContainText('Failing test cases in this configuration:')
+			await expect(failing).toContainText(
+				'Failing test cases in this configuration:',
+			)
 			const entry = modal.getByTestId(`promote-failing-test-${caseId}`)
 			await expect(entry).toContainText(caseName)
 			await expect(entry).toContainText(`mapping ${slug}`)
@@ -507,7 +719,9 @@ test.describe('integration-regression-tests', () => {
 			const confirm = modal.getByTestId('promote-confirm')
 			await expect(confirm, 'Confirm waits for the override').toBeDisabled()
 			// NcCheckboxRadioSwitch puts data-testid on the input itself.
-			await modal.getByTestId('promote-override-failing-tests').check({ force: true })
+			await modal
+				.getByTestId('promote-override-failing-tests')
+				.check({ force: true })
 			await expect(confirm, 'the override releases Confirm').toBeEnabled()
 			// Confirm is not pressed: the target is this instance itself.
 		})

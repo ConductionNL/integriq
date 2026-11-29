@@ -29,7 +29,14 @@ export const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE']
  */
 function clean(list) {
 	if (!Array.isArray(list)) return []
-	return [...new Set(list.filter((s) => typeof s === 'string').map((s) => s.trim()).filter(Boolean))]
+	return [
+		...new Set(
+			list
+				.filter((s) => typeof s === 'string')
+				.map((s) => s.trim())
+				.filter(Boolean),
+		),
+	]
 }
 
 /**
@@ -44,8 +51,13 @@ export function scopesFor(required, kind) {
 	if (Array.isArray(required)) return clean(required)
 	if (!required || typeof required !== 'object') return []
 	const methods = kind === 'read' ? READ_METHODS : WRITE_METHODS
-	const upper = Object.fromEntries(Object.entries(required).map(([key, value]) => [key.toUpperCase(), value]))
-	return clean([...(upper['*'] || []), ...methods.flatMap((method) => upper[method] || [])])
+	const upper = Object.fromEntries(
+		Object.entries(required).map(([key, value]) => [key.toUpperCase(), value]),
+	)
+	return clean([
+		...(upper['*'] || []),
+		...methods.flatMap((method) => upper[method] || []),
+	])
 }
 
 /**

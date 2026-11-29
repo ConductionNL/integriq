@@ -38,12 +38,26 @@ export function describeOutcome(outcome) {
 		if (outcome.targetRef) {
 			return {
 				routed: true,
-				text: t('integriq', 'Routed by "{rule}" to {target}', { rule: outcome.ruleName || '', target: outcome.targetRef }),
+				text: t('integriq', 'Routed by "{rule}" to {target}', {
+					rule: outcome.ruleName || '',
+					target: outcome.targetRef,
+				}),
 			}
 		}
-		return { routed: true, text: t('integriq', 'Routed by "{rule}"', { rule: outcome.ruleName || '' }) }
+		return {
+			routed: true,
+			text: t('integriq', 'Routed by "{rule}"', {
+				rule: outcome.ruleName || '',
+			}),
+		}
 	}
 
 	const reason = outcome?.reason || t('integriq', 'No reason given')
-	return { routed: false, text: t('integriq', 'Still {status}: {reason}', { status: outcome?.status || 'held', reason }) }
+	return {
+		routed: false,
+		text: t('integriq', 'Still {status}: {reason}', {
+			status: outcome?.status || 'held',
+			reason,
+		}),
+	}
 }

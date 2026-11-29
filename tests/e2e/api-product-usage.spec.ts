@@ -57,19 +57,59 @@ interface StagedCall {
  * per endpoint are 4, 3 and 1, so the order of the list is unambiguous.
  */
 const CALLS: StagedCall[] = [
-	{ consumer: PARTNER_FAILING, endpoint: ENDPOINT_BUSY, statusCode: 200, responseTime: 40 },
-	{ consumer: PARTNER_FAILING, endpoint: ENDPOINT_BUSY, statusCode: 200, responseTime: 60 },
-	{ consumer: PARTNER_FAILING, endpoint: ENDPOINT_QUIET, statusCode: 200, responseTime: 80 },
-	{ consumer: PARTNER_FAILING, endpoint: ENDPOINT_SLOW, statusCode: 500, responseTime: 2000 },
-	{ consumer: PARTNER_FAILING, endpoint: ENDPOINT_SLOW, statusCode: 200, responseTime: 2100 },
-	{ consumer: PARTNER_STEADY, endpoint: ENDPOINT_BUSY, statusCode: 200, responseTime: 50 },
-	{ consumer: PARTNER_STEADY, endpoint: ENDPOINT_BUSY, statusCode: 200, responseTime: 55 },
-	{ consumer: PARTNER_STEADY, endpoint: ENDPOINT_SLOW, statusCode: 200, responseTime: 1900 },
+	{
+		consumer: PARTNER_FAILING,
+		endpoint: ENDPOINT_BUSY,
+		statusCode: 200,
+		responseTime: 40,
+	},
+	{
+		consumer: PARTNER_FAILING,
+		endpoint: ENDPOINT_BUSY,
+		statusCode: 200,
+		responseTime: 60,
+	},
+	{
+		consumer: PARTNER_FAILING,
+		endpoint: ENDPOINT_QUIET,
+		statusCode: 200,
+		responseTime: 80,
+	},
+	{
+		consumer: PARTNER_FAILING,
+		endpoint: ENDPOINT_SLOW,
+		statusCode: 500,
+		responseTime: 2000,
+	},
+	{
+		consumer: PARTNER_FAILING,
+		endpoint: ENDPOINT_SLOW,
+		statusCode: 200,
+		responseTime: 2100,
+	},
+	{
+		consumer: PARTNER_STEADY,
+		endpoint: ENDPOINT_BUSY,
+		statusCode: 200,
+		responseTime: 50,
+	},
+	{
+		consumer: PARTNER_STEADY,
+		endpoint: ENDPOINT_BUSY,
+		statusCode: 200,
+		responseTime: 55,
+	},
+	{
+		consumer: PARTNER_STEADY,
+		endpoint: ENDPOINT_SLOW,
+		statusCode: 200,
+		responseTime: 1900,
+	},
 ]
 
 /** What each seeded object is, keyed by name, and every id to delete afterwards. */
 const ids: Record<string, string> = {}
-const cleanup: Array<{ schema: string, id: string }> = []
+const cleanup: Array<{ schema: string; id: string }> = []
 
 /**
  * Create one object through OpenRegister's object API and remember it for cleanup.
@@ -89,7 +129,9 @@ async function seedObject(
 		headers: HEADERS,
 		data,
 	})
-	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(resp.status())
+	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(
+		resp.status(),
+	)
 	const body = await resp.json()
 	const id = body.id ?? body.uuid ?? body['@self']?.id
 	expect(typeof id, `the seeded ${schema} has an id`).toBe('string')
@@ -122,7 +164,11 @@ async function asAccount(userId: string): Promise<APIRequestContext> {
 	return playwrightRequest.newContext({
 		baseURL: BASE_URL,
 		storageState: { cookies: [], origins: [] },
-		httpCredentials: { username: userId, password: OUTSIDER_PASSWORD, send: 'always' },
+		httpCredentials: {
+			username: userId,
+			password: OUTSIDER_PASSWORD,
+			send: 'always',
+		},
 		extraHTTPHeaders: HEADERS,
 	})
 }
@@ -165,12 +211,18 @@ test.describe('gateway-usage-per-consumer-and-endpoint: usage of one API product
 	test.afterAll(async ({ request }) => {
 		// Rows first, then what they point at, then the product.
 		for (const { schema, id } of cleanup.splice(0).reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false, headers: HEADERS })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+				headers: HEADERS,
+			})
 		}
-		await request.delete(`/index.php/ocs/v2.php/cloud/users/${OUTSIDER}?format=json`, {
-			failOnStatusCode: false,
-			headers: HEADERS,
-		})
+		await request.delete(
+			`/index.php/ocs/v2.php/cloud/users/${OUTSIDER}?format=json`,
+			{
+				failOnStatusCode: false,
+				headers: HEADERS,
+			},
+		)
 	})
 
 	// @e2e api-product-gateway::an-administrator-sees-which-partner-causes-the-errors
@@ -181,55 +233,86 @@ test.describe('gateway-usage-per-consumer-and-endpoint: usage of one API product
 		const resp = await readAnalytics(request, ids.product)
 		expect(resp.status()).toBe(200)
 		const analytics = await resp.json()
-		const consumerSum = (analytics.byConsumer as Array<{ requestCount: number }>)
-			.reduce((sum, entry) => sum + entry.requestCount, 0)
+		const consumerSum = (
+			analytics.byConsumer as Array<{ requestCount: number }>
+		).reduce((sum, entry) => sum + entry.requestCount, 0)
 		expect(analytics.requestCount, 'the product total').toBe(CALLS.length)
-		expect(consumerSum, 'the consumer entries add up to the product total').toBe(analytics.requestCount)
+		expect(consumerSum, 'the consumer entries add up to the product total').toBe(
+			analytics.requestCount,
+		)
 
-		await page.goto(`${APP_BASE}/products/${ids.product}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_BASE}/products/${ids.product}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const summary = page.getByTestId('analytics-summary')
 		await expect(summary).toBeVisible({ timeout: 30_000 })
 		await expect(summary).toContainText(String(CALLS.length))
 		await expect(summary).toContainText('12.50%')
 
 		const consumers = page.getByTestId('analytics-consumer')
-		await expect(consumers.getByRole('heading', { name: 'Per consumer' })).toBeVisible()
+		await expect(
+			consumers.getByRole('heading', { name: 'Per consumer' }),
+		).toBeVisible()
 		await expect(
 			consumers.getByRole('rowheader'),
 			'highest request count first',
 		).toHaveText([PARTNER_FAILING, PARTNER_STEADY])
 
 		// Cells after the row header: requests, error rate, p50, p95, p99.
-		const failing = consumers.getByRole('row').filter({ hasText: PARTNER_FAILING }).getByRole('cell')
+		const failing = consumers
+			.getByRole('row')
+			.filter({ hasText: PARTNER_FAILING })
+			.getByRole('cell')
 		await expect(failing.nth(0)).toHaveText('5')
 		await expect(failing.nth(1), 'one call in five fails').toHaveText('20.00%')
 
-		const steady = consumers.getByRole('row').filter({ hasText: PARTNER_STEADY }).getByRole('cell')
+		const steady = consumers
+			.getByRole('row')
+			.filter({ hasText: PARTNER_STEADY })
+			.getByRole('cell')
 		await expect(steady.nth(0)).toHaveText('3')
 		await expect(steady.nth(1), 'none of its calls fail').toHaveText('0.00%')
 	})
 
 	// @e2e api-product-gateway::an-administrator-sees-which-endpoint-is-slow
-	test('the endpoint list shows the slow endpoint with its own p95 response time', async ({ page }) => {
-		await page.goto(`${APP_BASE}/products/${ids.product}`, { waitUntil: 'domcontentloaded' })
+	test('the endpoint list shows the slow endpoint with its own p95 response time', async ({
+		page,
+	}) => {
+		await page.goto(`${APP_BASE}/products/${ids.product}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const endpoints = page.getByTestId('analytics-endpoint')
 		await expect(endpoints).toBeVisible({ timeout: 30_000 })
-		await expect(endpoints.getByRole('heading', { name: 'Per endpoint' })).toBeVisible()
+		await expect(
+			endpoints.getByRole('heading', { name: 'Per endpoint' }),
+		).toBeVisible()
 		await expect(
 			endpoints.getByRole('rowheader'),
 			'highest request count first',
 		).toHaveText([ENDPOINT_BUSY, ENDPOINT_SLOW, ENDPOINT_QUIET])
 
-		const slow = endpoints.getByRole('row').filter({ hasText: ENDPOINT_SLOW }).getByRole('cell')
+		const slow = endpoints
+			.getByRole('row')
+			.filter({ hasText: ENDPOINT_SLOW })
+			.getByRole('cell')
 		await expect(slow.nth(0)).toHaveText('3')
-		await expect(slow.nth(3), 'the slow endpoint\'s own p95').toHaveText('2100 ms')
+		await expect(slow.nth(3), "the slow endpoint's own p95").toHaveText(
+			'2100 ms',
+		)
 
-		const busy = endpoints.getByRole('row').filter({ hasText: ENDPOINT_BUSY }).getByRole('cell')
-		await expect(busy.nth(3), 'a fast endpoint keeps its own p95').toHaveText('60 ms')
+		const busy = endpoints
+			.getByRole('row')
+			.filter({ hasText: ENDPOINT_BUSY })
+			.getByRole('cell')
+		await expect(busy.nth(3), 'a fast endpoint keeps its own p95').toHaveText(
+			'60 ms',
+		)
 	})
 
 	// @e2e api-product-gateway::a-subscriber-cannot-read-another-subscribers-figures
-	test('an account that is not an administrator is refused and gets no consumer entry', async ({ request }) => {
+	test('an account that is not an administrator is refused and gets no consumer entry', async ({
+		request,
+	}) => {
 		await request.post('/index.php/ocs/v2.php/cloud/users?format=json', {
 			failOnStatusCode: false,
 			headers: HEADERS,

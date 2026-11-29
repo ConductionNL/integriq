@@ -15,7 +15,13 @@ import { translate as t } from '@nextcloud/l10n'
 /**
  * The approval_request status values, in the order the filter offers them.
  */
-export const APPROVAL_STATUSES = ['pending', 'approved', 'rejected', 'expired', 'dead_letter']
+export const APPROVAL_STATUSES = [
+	'pending',
+	'approved',
+	'rejected',
+	'expired',
+	'dead_letter',
+]
 
 /**
  * Build the label table. A function, so every label is translated when it is

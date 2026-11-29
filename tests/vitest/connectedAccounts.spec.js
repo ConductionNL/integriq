@@ -33,22 +33,64 @@ import {
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), delete: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 vi.mock('@nextcloud/l10n', () => ({
-	translate: (_app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (_m, key) => String(vars[key] ?? '')),
+	translate: (_app, text, vars = {}) =>
+		text.replace(/\{(\w+)\}/g, (_m, key) => String(vars[key] ?? '')),
 }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	return {
-		NcAppSettingsSection: defineComponent({ name: 'NcAppSettingsSection', props: ['id', 'name'], render() { return h('section', this.$slots.default?.()) } }),
-		NcButton: defineComponent({ name: 'NcButton', props: ['disabled', 'variant'], emits: ['click'], render() { return h('button', { onClick: () => this.$emit('click') }, this.$slots.default?.()) } }),
+		NcAppSettingsSection: defineComponent({
+			name: 'NcAppSettingsSection',
+			props: ['id', 'name'],
+			render() {
+				return h('section', this.$slots.default?.())
+			},
+		}),
+		NcButton: defineComponent({
+			name: 'NcButton',
+			props: ['disabled', 'variant'],
+			emits: ['click'],
+			render() {
+				return h(
+					'button',
+					{ onClick: () => this.$emit('click') },
+					this.$slots.default?.(),
+				)
+			},
+		}),
 	}
 })
 
 const ROWS = [
-	{ id: 'c-2', kind: 'oauth2-token-set', provider: 'microsoft-entra', account: { id: 'x', handle: 'k.smit@example.org', displayName: '' }, '@self': { created: '2026-10-02T09:00:00+00:00' } },
-	{ id: 'c-1', kind: 'oauth2-token-set', provider: 'google', account: { displayName: 'Karin Smit' }, '@self': { created: '2026-09-01T09:00:00+00:00' } },
-	{ id: 'c-3', kind: 'oauth2-token-set', provider: 'github', status: 'disabled', account: {} },
+	{
+		id: 'c-2',
+		kind: 'oauth2-token-set',
+		provider: 'microsoft-entra',
+		account: { id: 'x', handle: 'k.smit@example.org', displayName: '' },
+		'@self': { created: '2026-10-02T09:00:00+00:00' },
+	},
+	{
+		id: 'c-1',
+		kind: 'oauth2-token-set',
+		provider: 'google',
+		account: { displayName: 'Karin Smit' },
+		'@self': { created: '2026-09-01T09:00:00+00:00' },
+	},
+	{
+		id: 'c-3',
+		kind: 'oauth2-token-set',
+		provider: 'github',
+		status: 'disabled',
+		account: {},
+	},
 	{ id: 'c-4', kind: 'secret', provider: 'gitlab' },
-	{ id: 'c-5', kind: 'oauth2-token-set', provider: 'google', scope: 'organisation', account: {} },
+	{
+		id: 'c-5',
+		kind: 'oauth2-token-set',
+		provider: 'google',
+		scope: 'organisation',
+		account: {},
+	},
 	{ kind: 'oauth2-token-set', provider: 'google' },
 ]
 
@@ -77,35 +119,56 @@ function client(fail = {}) {
 }
 
 describe('connected accounts', () => {
-	it('lists only the caller\'s personal, live OAuth 2.0 accounts, oldest first', () => {
+	it("lists only the caller's personal, live OAuth 2.0 accounts, oldest first", () => {
 		expect(connectedAccounts(ROWS)).toEqual([
-			{ id: 'c-1', provider: 'google', identity: 'Karin Smit', connectedOn: '2026-09-01T09:00:00+00:00' },
-			{ id: 'c-2', provider: 'microsoft-entra', identity: 'k.smit@example.org', connectedOn: '2026-10-02T09:00:00+00:00' },
+			{
+				id: 'c-1',
+				provider: 'google',
+				identity: 'Karin Smit',
+				connectedOn: '2026-09-01T09:00:00+00:00',
+			},
+			{
+				id: 'c-2',
+				provider: 'microsoft-entra',
+				identity: 'k.smit@example.org',
+				connectedOn: '2026-10-02T09:00:00+00:00',
+			},
 		])
 		expect(connectedAccounts(null)).toEqual([])
 	})
 
 	it('names an account by display name, then handle, then id', () => {
-		expect(accountIdentity({ displayName: ' Karin ', handle: 'k' })).toBe('Karin')
+		expect(accountIdentity({ displayName: ' Karin ', handle: 'k' })).toBe(
+			'Karin',
+		)
 		expect(accountIdentity({ handle: 'k', id: '7' })).toBe('k')
 		expect(accountIdentity({ id: '7' })).toBe('7')
 		expect(accountIdentity(null)).toBe('')
 	})
 
-	it('loads through urlOf and disconnects at the broker\'s OAuth 2.0 endpoint', async () => {
+	it("loads through urlOf and disconnects at the broker's OAuth 2.0 endpoint", async () => {
 		const { http, deleted } = client()
-		const accounts = await loadConnectedAccounts(http, (url) => `/index.php${url}`)
+		const accounts = await loadConnectedAccounts(
+			http,
+			(url) => `/index.php${url}`,
+		)
 		expect(accounts.map((a) => a.id)).toEqual(['c-1', 'c-2'])
 
 		await disconnectAccount(http, 'c 2', (url) => `/index.php${url}`)
-		expect(deleted).toEqual(['/index.php/apps/openregister/api/credentials/oauth2/c%202'])
-		expect(disconnectUrl('a/b')).toBe('/apps/openregister/api/credentials/oauth2/a%2Fb')
+		expect(deleted).toEqual([
+			'/index.php/apps/openregister/api/credentials/oauth2/c%202',
+		])
+		expect(disconnectUrl('a/b')).toBe(
+			'/apps/openregister/api/credentials/oauth2/a%2Fb',
+		)
 		await expect(disconnectAccount(http, '')).rejects.toThrow('needs its id')
 	})
 
 	it('the section lists the accounts and drops one once disconnected', async () => {
 		const { http, deleted } = client()
-		const wrapper = mount(ConnectedAccountsSection, { props: { http, urlOf: (url) => url } })
+		const wrapper = mount(ConnectedAccountsSection, {
+			props: { http, urlOf: (url) => url },
+		})
 		await flushPromises()
 
 		expect(wrapper.findAll('li')).toHaveLength(2)
@@ -119,36 +182,71 @@ describe('connected accounts', () => {
 	})
 
 	it('the section says so when loading or disconnecting fails, and keeps the row', async () => {
-		const broken = mount(ConnectedAccountsSection, { props: { http: client({ get: true }).http, urlOf: (url) => url } })
+		const broken = mount(ConnectedAccountsSection, {
+			props: { http: client({ get: true }).http, urlOf: (url) => url },
+		})
 		await flushPromises()
 		expect(broken.find('[role="alert"]').text()).toContain('could not be loaded')
 
-		const refusing = mount(ConnectedAccountsSection, { props: { http: client({ delete: true }).http, urlOf: (url) => url } })
+		const refusing = mount(ConnectedAccountsSection, {
+			props: { http: client({ delete: true }).http, urlOf: (url) => url },
+		})
 		await flushPromises()
 		await refusing.findAll('button')[0].trigger('click')
 		await flushPromises()
-		expect(refusing.find('[role="alert"]').text()).toContain('could not be disconnected')
+		expect(refusing.find('[role="alert"]').text()).toContain(
+			'could not be disconnected',
+		)
 	})
 })
 
 describe('the per-user source reference', () => {
 	it('writes exactly { provider, perUser: true } and keeps the rest of the configuration', () => {
-		const next = writePerUserRef({ baseUrl: 'https://graph.microsoft.com', authentication: { credentialRef: { credentialId: 'c-9' }, apikey: 'x' } }, 'microsoft-entra')
-		expect(next).toEqual({ baseUrl: 'https://graph.microsoft.com', authentication: { credentialRef: { provider: 'microsoft-entra', perUser: true } } })
+		const next = writePerUserRef(
+			{
+				baseUrl: 'https://graph.microsoft.com',
+				authentication: {
+					credentialRef: { credentialId: 'c-9' },
+					apikey: 'x',
+				},
+			},
+			'microsoft-entra',
+		)
+		expect(next).toEqual({
+			baseUrl: 'https://graph.microsoft.com',
+			authentication: {
+				credentialRef: { provider: 'microsoft-entra', perUser: true },
+			},
+		})
 		const source = { configuration: next }
 		expect(isPerUser(source)).toBe(true)
 		expect(readPerUserProvider(source)).toBe('microsoft-entra')
-		expect(isPerUser({ configuration: { authentication: { credentialRef: { credentialId: 'c-9' } } } })).toBe(false)
+		expect(
+			isPerUser({
+				configuration: {
+					authentication: { credentialRef: { credentialId: 'c-9' } },
+				},
+			}),
+		).toBe(false)
 		expect(readPerUserProvider({})).toBeNull()
 	})
 
-	it('offers only the catalogue\'s OAuth 2.0 providers', () => {
-		expect(perUserProviderOptions([
-			{ identifier: 'microsoft-entra', title: 'Microsoft Entra ID', kind: 'oauth2-token-set' },
-			{ identifier: 'gitlab', title: 'GitLab', kind: 'secret' },
-			{ identifier: 'google', kind: 'oauth2-token-set' },
-			{ identifier: '', kind: 'oauth2-token-set' },
-		])).toEqual([{ id: 'microsoft-entra', label: 'Microsoft Entra ID' }, { id: 'google', label: 'google' }])
+	it("offers only the catalogue's OAuth 2.0 providers", () => {
+		expect(
+			perUserProviderOptions([
+				{
+					identifier: 'microsoft-entra',
+					title: 'Microsoft Entra ID',
+					kind: 'oauth2-token-set',
+				},
+				{ identifier: 'gitlab', title: 'GitLab', kind: 'secret' },
+				{ identifier: 'google', kind: 'oauth2-token-set' },
+				{ identifier: '', kind: 'oauth2-token-set' },
+			]),
+		).toEqual([
+			{ id: 'microsoft-entra', label: 'Microsoft Entra ID' },
+			{ id: 'google', label: 'google' },
+		])
 		expect(perUserProviderOptions(undefined)).toEqual([])
 	})
 })

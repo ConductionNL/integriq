@@ -125,7 +125,6 @@
         "conditions": [],
         "targetId": "shillinq/WebshopOrder",
         "targetType": "register/schema",
-        "isEnabled": false,
         "version": "1.0.0"
       }
     ]

@@ -216,12 +216,22 @@ describe('applyMappingTestResult', () => {
 
 	it('keeps the XML or CSV text of a mapping that writes one, and none otherwise', () => {
 		const { ctx } = context()
-		const rendered = { format: 'xml', contentType: 'application/xml', body: '<persoon />' }
-		ctx.applyMappingTestResult({ resultObject: { naam: 'Jan' }, renderedOutput: rendered })
+		const rendered = {
+			format: 'xml',
+			contentType: 'application/xml',
+			body: '<persoon />',
+		}
+		ctx.applyMappingTestResult({
+			resultObject: { naam: 'Jan' },
+			renderedOutput: rendered,
+		})
 		expect(ctx.renderedOutput).toEqual(rendered)
 		ctx.applyMappingTestResult({ resultObject: { naam: 'Jan' } })
 		expect(ctx.renderedOutput).toBeNull()
-		ctx.applyMappingTestResult({ resultObject: {}, renderedOutput: { format: 'csv', body: null } })
+		ctx.applyMappingTestResult({
+			resultObject: {},
+			renderedOutput: { format: 'csv', body: null },
+		})
 		expect(ctx.renderedOutput).toBeNull()
 	})
 

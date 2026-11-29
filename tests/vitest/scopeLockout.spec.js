@@ -36,12 +36,20 @@ function rule(requiredScopes) {
 describe('scopeLockout', () => {
 	it('reads requiredScopes only from an authentication rule', () => {
 		expect(requiredScopesOf(rule(['zaken:read']))).toEqual(['zaken:read'])
-		expect(requiredScopesOf({ type: 'mapping', configuration: { authentication: { requiredScopes: ['x'] } } })).toBeUndefined()
+		expect(
+			requiredScopesOf({
+				type: 'mapping',
+				configuration: { authentication: { requiredScopes: ['x'] } },
+			}),
+		).toBeUndefined()
 		expect(requiredScopesOf(null)).toBeUndefined()
 	})
 
 	it('counts only the scopes the edit adds, per kind', () => {
-		const added = addedScopes({ GET: ['zaken:read'] }, { GET: ['zaken:read'], POST: ['zaken:write'] })
+		const added = addedScopes(
+			{ GET: ['zaken:read'] },
+			{ GET: ['zaken:read'], POST: ['zaken:write'] },
+		)
 		expect(added).toEqual({ read: [], write: ['zaken:write'] })
 		expect(addsScopes(added)).toBe(true)
 		expect(addsScopes(addedScopes({ POST: ['zaken:write'] }, []))).toBe(false)
@@ -55,7 +63,10 @@ describe('scopeLockout', () => {
 			{ uuid: 'e-3', rules: ['other'] },
 			{ uuid: 'e-4' },
 		]
-		expect(endpointsUsingRule(endpoints, rule([])).map((e) => e.uuid)).toEqual(['e-1', 'e-2'])
+		expect(endpointsUsingRule(endpoints, rule([])).map((e) => e.uuid)).toEqual([
+			'e-1',
+			'e-2',
+		])
 		expect(endpointsUsingRule(undefined, rule([]))).toEqual([])
 	})
 
@@ -77,9 +88,13 @@ describe('scopeLockout', () => {
 			{ uuid: 'c-4', name: 'Burgerzaken' },
 		]
 		const added = { read: [], write: ['zaken:write'] }
-		expect(lockedOutConsumers({ added, consumers, callers: new Set(['c-1', 'c-3']) })).toEqual([
-			{ id: 'c-1', name: 'Zaaksysteem', missing: ['zaken:write'] },
-		])
+		expect(
+			lockedOutConsumers({
+				added,
+				consumers,
+				callers: new Set(['c-1', 'c-3']),
+			}),
+		).toEqual([{ id: 'c-1', name: 'Zaaksysteem', missing: ['zaken:write'] }])
 	})
 
 	it('lists every consumer that lacks the scope when no call is recorded', () => {
@@ -89,14 +104,30 @@ describe('scopeLockout', () => {
 			{ uuid: 'c-4', name: 'Burgerzaken' },
 		]
 		const added = { read: ['zaken:read'], write: ['zaken:write'] }
-		expect(lockedOutConsumers({ added, consumers, callers: new Set() })).toEqual([
-			{ id: 'c-4', name: 'Burgerzaken', missing: ['zaken:read', 'zaken:write'] },
-			{ id: 'c-1', name: 'Archief', missing: ['zaken:read'] },
-			{ id: 'c-2', name: 'Portaal', missing: ['zaken:read', 'zaken:write'] },
-		].sort((a, b) => a.name.localeCompare(b.name)))
+		expect(lockedOutConsumers({ added, consumers, callers: new Set() })).toEqual(
+			[
+				{
+					id: 'c-4',
+					name: 'Burgerzaken',
+					missing: ['zaken:read', 'zaken:write'],
+				},
+				{ id: 'c-1', name: 'Archief', missing: ['zaken:read'] },
+				{
+					id: 'c-2',
+					name: 'Portaal',
+					missing: ['zaken:read', 'zaken:write'],
+				},
+			].sort((a, b) => a.name.localeCompare(b.name)),
+		)
 	})
 
 	it('locks nobody out when no scope is added', () => {
-		expect(lockedOutConsumers({ added: { read: [], write: [] }, consumers: [{ uuid: 'c', scopes: [] }], callers: new Set() })).toEqual([])
+		expect(
+			lockedOutConsumers({
+				added: { read: [], write: [] },
+				consumers: [{ uuid: 'c', scopes: [] }],
+				callers: new Set(),
+			}),
+		).toEqual([])
 	})
 })

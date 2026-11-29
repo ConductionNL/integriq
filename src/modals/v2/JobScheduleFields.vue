@@ -19,7 +19,10 @@
 			{{ t('integriq', 'Schedule') }}
 		</legend>
 
-		<div class="cn-job-schedule__types" role="radiogroup" :aria-label="t('integriq', 'Schedule')">
+		<div
+			class="cn-job-schedule__types"
+			role="radiogroup"
+			:aria-label="t('integriq', 'Schedule')">
 			<NcCheckboxRadioSwitch
 				:modelValue="type"
 				value="interval"
@@ -39,14 +42,21 @@
 		</div>
 
 		<template v-if="type === 'calendar'">
-			<div class="cn-job-schedule__stack" role="group" :aria-label="t('integriq', 'Weekdays')">
-				<span class="cn-job-schedule__label">{{ t('integriq', 'Weekdays') }}</span>
+			<div
+				class="cn-job-schedule__stack"
+				role="group"
+				:aria-label="t('integriq', 'Weekdays')">
+				<span class="cn-job-schedule__label">{{
+					t('integriq', 'Weekdays')
+				}}</span>
 				<div class="cn-job-schedule__weekdays">
 					<NcCheckboxRadioSwitch
 						v-for="day in weekdayNumbers"
 						:key="day"
 						:modelValue="(schedule.weekdays || []).includes(day)"
-						@update:modelValue="(on) => emit(withWeekday(schedule, day, on))">
+						@update:modelValue="
+							(on) => emit(withWeekday(schedule, day, on))
+						">
 						{{ weekdayLabel(day) }}
 					</NcCheckboxRadioSwitch>
 				</div>
@@ -64,39 +74,68 @@
 					:options="dayRuleOptions"
 					:clearable="true"
 					:placeholder="t('integriq', 'Any day')"
-					@update:modelValue="(option) => emit(withDayOfMonth(schedule, option ? option.id : null))" />
+					@update:modelValue="
+						(option) =>
+							emit(withDayOfMonth(schedule, option ? option.id : null))
+					" />
 			</div>
 
 			<NcTextField
 				:label="t('integriq', 'Times of day')"
 				:modelValue="joinList(schedule.times)"
-				:helperText="t('integriq', 'HH:MM, separated by commas. Jobs are picked up every five minutes, so a 07:00 run starts between 07:00 and 07:05.')"
-				@update:modelValue="(text) => emit({ ...schedule, times: splitList(text) })" />
+				:helperText="
+					t(
+						'integriq',
+						'HH:MM, separated by commas. Jobs are picked up every five minutes, so a 07:00 run starts between 07:00 and 07:05.',
+					)
+				"
+				@update:modelValue="
+					(text) => emit({ ...schedule, times: splitList(text) })
+				" />
 
 			<NcTextField
 				:label="t('integriq', 'Time zone')"
 				:modelValue="schedule.timeZone || ''"
-				:helperText="t('integriq', 'An IANA time zone such as Europe/Amsterdam.')"
-				@update:modelValue="(text) => emit({ ...schedule, timeZone: String(text).trim() })" />
+				:helperText="
+					t('integriq', 'An IANA time zone such as Europe/Amsterdam.')
+				"
+				@update:modelValue="
+					(text) => emit({ ...schedule, timeZone: String(text).trim() })
+				" />
 
 			<NcTextField
 				:label="t('integriq', 'Dates to skip')"
 				:modelValue="joinList(schedule.skipDates)"
-				:helperText="t('integriq', 'YYYY-MM-DD, separated by commas. Skipped dates are not working days either.')"
-				@update:modelValue="(text) => emit({ ...schedule, skipDates: splitList(text) })" />
+				:helperText="
+					t(
+						'integriq',
+						'YYYY-MM-DD, separated by commas. Skipped dates are not working days either.',
+					)
+				"
+				@update:modelValue="
+					(text) => emit({ ...schedule, skipDates: splitList(text) })
+				" />
 
 			<div class="cn-job-schedule__stack" aria-live="polite">
-				<span class="cn-job-schedule__label">{{ t('integriq', 'Next five runs') }}</span>
+				<span class="cn-job-schedule__label">{{
+					t('integriq', 'Next five runs')
+				}}</span>
 				<p v-if="previewError" class="cn-job-schedule__error">
 					{{ previewError }}
 				</p>
-				<ul v-else-if="previewRuns.length > 0" class="cn-job-schedule__preview">
+				<ul
+					v-else-if="previewRuns.length > 0"
+					class="cn-job-schedule__preview">
 					<li v-for="run in previewRuns" :key="run">
 						{{ formatRun(run) }}
 					</li>
 				</ul>
 				<p v-else class="cn-job-schedule__hint">
-					{{ previewLoading ? t('integriq', 'Computing run times…') : t('integriq', 'This calendar has no run time.') }}
+					{{
+						previewLoading
+							? t('integriq', 'Computing run times…')
+							: t('integriq', 'This calendar has no run time.')
+					}}
 				</p>
 			</div>
 		</template>
@@ -171,7 +210,10 @@ export default {
 				firstWorkingDay: t('integriq', 'First working day of the month'),
 				lastWorkingDay: t('integriq', 'Last working day of the month'),
 			}
-			const named = DAY_RULES.map((rule) => ({ id: rule, label: labels[rule] }))
+			const named = DAY_RULES.map((rule) => ({
+				id: rule,
+				label: labels[rule],
+			}))
 			const numbered = Array.from({ length: 31 }, (unused, index) => ({
 				id: index + 1,
 				label: t('integriq', 'Day {day}', { day: index + 1 }),
@@ -217,7 +259,10 @@ export default {
 
 		weekdayLabel(day) {
 			// 5 January 2026 is a Monday, so day N falls on the Nth of the week.
-			return new Date(Date.UTC(2026, 0, 4 + day)).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' })
+			return new Date(Date.UTC(2026, 0, 4 + day)).toLocaleDateString(
+				undefined,
+				{ weekday: 'short', timeZone: 'UTC' },
+			)
 		},
 
 		formatRun(run) {
@@ -253,7 +298,9 @@ export default {
 				this.previewError = ''
 			} catch (error) {
 				this.previewRuns = []
-				this.previewError = error?.response?.data?.error || t('integriq', 'The run times could not be computed.')
+				this.previewError =
+					error?.response?.data?.error
+					|| t('integriq', 'The run times could not be computed.')
 			} finally {
 				this.previewLoading = false
 			}

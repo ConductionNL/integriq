@@ -136,19 +136,25 @@ test.describe('API product channels', () => {
 		await expect(row).toContainText(CHANNEL)
 		await expect(row).toContainText(CHANNEL_TYPE)
 		await expect(
-			section.getByRole('link', { name: 'AsyncAPI document of these channels' }),
+			section.getByRole('link', {
+				name: 'AsyncAPI document of these channels',
+			}),
 		).toBeVisible()
 
 		// The channel is stored on the product, not only shown.
 		await expect
-			.poll(async () => (await storedChannels(request, productId)).map((c) => c.slug))
+			.poll(async () =>
+				(await storedChannels(request, productId)).map((c) => c.slug),
+			)
 			.toEqual([CHANNEL])
 		const [stored] = await storedChannels(request, productId)
 		expect(stored.types).toEqual([CHANNEL_TYPE])
 
 		// And it is still listed after a reload.
 		const reloaded = await openChannels(page, productId)
-		await expect(reloaded.getByRole('row').filter({ hasText: CHANNEL_TITLE })).toBeVisible()
+		await expect(
+			reloaded.getByRole('row').filter({ hasText: CHANNEL_TITLE }),
+		).toBeVisible()
 	})
 
 	// @e2e openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
@@ -158,7 +164,9 @@ test.describe('API product channels', () => {
 	}) => {
 		const section = await openChannels(page, productId)
 		await addChannel(section)
-		await expect(section.getByRole('row').filter({ hasText: CHANNEL_TITLE })).toBeVisible({
+		await expect(
+			section.getByRole('row').filter({ hasText: CHANNEL_TITLE }),
+		).toBeVisible({
 			timeout: 15_000,
 		})
 
@@ -167,7 +175,9 @@ test.describe('API product channels', () => {
 		await expect(section.getByRole('alert')).toHaveText(
 			'This product version already has a channel with this slug.',
 		)
-		await expect(section.getByRole('row').filter({ hasText: CHANNEL_TITLE })).toHaveCount(1)
+		await expect(
+			section.getByRole('row').filter({ hasText: CHANNEL_TITLE }),
+		).toHaveCount(1)
 		expect((await storedChannels(request, productId)).length).toBe(1)
 	})
 })

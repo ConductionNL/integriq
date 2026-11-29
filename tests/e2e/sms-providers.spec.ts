@@ -52,7 +52,9 @@ const createdMessages: string[] = []
  * @return The id.
  */
 function idOf(body: Record<string, unknown>): string {
-	return String(body.id ?? (body['@self'] as Record<string, string> | undefined)?.id ?? '')
+	return String(
+		body.id ?? (body['@self'] as Record<string, string> | undefined)?.id ?? '',
+	)
 }
 
 /**
@@ -79,14 +81,22 @@ async function seedSmsSource(
 			type: 'sms',
 			isEnabled: true,
 			location: 'https://example.invalid/sms',
-			configuration: authentication === null ? configuration : { ...configuration, authentication },
+			configuration:
+				authentication === null
+					? configuration
+					: { ...configuration, authentication },
 		},
 	})
-	expect(resp.status(), `seeding SMS source ${slug}: ${await resp.text()}`).toBeLessThan(300)
+	expect(
+		resp.status(),
+		`seeding SMS source ${slug}: ${await resp.text()}`,
+	).toBeLessThan(300)
 	const id = idOf((await resp.json()) as Record<string, unknown>)
 	createdSources.push(id)
 
-	const read = await request.get(`${OR_BASE}/source/${id}`, { failOnStatusCode: false })
+	const read = await request.get(`${OR_BASE}/source/${id}`, {
+		failOnStatusCode: false,
+	})
 	expect(read.status()).toBe(200)
 
 	return (await read.json()) as Record<string, unknown>
@@ -134,7 +144,7 @@ async function openSmsPage(page: Page): Promise<void> {
 async function sendSms(
 	request: APIRequestContext,
 	data: Record<string, unknown>,
-): Promise<{ status: number, body: Record<string, unknown> }> {
+): Promise<{ status: number; body: Record<string, unknown> }> {
 	const resp = await request.post(`${APP_API}/notifynl/messages`, {
 		failOnStatusCode: false,
 		headers: await withRequestToken(request),
@@ -154,10 +164,14 @@ async function sendSms(
 test.describe('SMS providers', () => {
 	test.afterAll(async ({ request }) => {
 		for (const id of createdMessages) {
-			await request.delete(`${OR_BASE}/sms_message/${id}`, { failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/sms_message/${id}`, {
+				failOnStatusCode: false,
+			})
 		}
 		for (const id of createdSources) {
-			await request.delete(`${OR_BASE}/source/${id}`, { failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/source/${id}`, {
+				failOnStatusCode: false,
+			})
 		}
 	})
 
@@ -174,32 +188,62 @@ test.describe('SMS providers', () => {
 			headers: await withRequestToken(page.request),
 		})
 		expect(listed.status()).toBe(200)
-		const providers = ((await listed.json()).providers ?? []) as Record<string, unknown>[]
+		const providers = ((await listed.json()).providers ?? []) as Record<
+			string,
+			unknown
+		>[]
 		const ids = providers.map((p) => String(p.providerId))
-		expect(ids).toEqual(expect.arrayContaining(['log', 'notifynl', 'cmcom', 'messagebird', 'twilio']))
+		expect(ids).toEqual(
+			expect.arrayContaining([
+				'log',
+				'notifynl',
+				'cmcom',
+				'messagebird',
+				'twilio',
+			]),
+		)
 
 		await gotoAppRoute(page, '/sources')
 		await expectRouteMatched(page, '/sources')
-		await page.getByRole('button', { name: /add source/i }).first().click()
+		await page
+			.getByRole('button', { name: /add source/i })
+			.first()
+			.click()
 		const dialog = appDialog(page)
-		await expect(dialog, 'the create modal must open').toBeVisible({ timeout: 10_000 })
+		await expect(dialog, 'the create modal must open').toBeVisible({
+			timeout: 10_000,
+		})
 
 		await dialog.locator('#cn-source-form-type').click()
 		await dialog.locator('#cn-source-form-type').fill('SMS')
 		await page.getByRole('option', { name: /^SMS$/ }).first().click()
 
 		const picker = dialog.locator('#cn-source-form-sms-provider')
-		await expect(picker, 'a source of type sms shows the provider picker').toBeVisible({
+		await expect(
+			picker,
+			'a source of type sms shows the provider picker',
+		).toBeVisible({
 			timeout: 10_000,
 		})
 		await picker.click()
-		for (const name of [/Sandbox \/ log/, /^NotifyNL$/, /^CM\.com$/, /^MessageBird$/, /^Twilio$/]) {
+		for (const name of [
+			/Sandbox \/ log/,
+			/^NotifyNL$/,
+			/^CM\.com$/,
+			/^MessageBird$/,
+			/^Twilio$/,
+		]) {
 			await expect(page.getByRole('option', { name }).first()).toBeVisible()
 		}
 
 		// Picking CM.com shows the settings CM.com's binding declares.
-		await page.getByRole('option', { name: /^CM\.com$/ }).first().click()
-		await expect(dialog.getByText(/^Sender/).first()).toBeVisible({ timeout: 10_000 })
+		await page
+			.getByRole('option', { name: /^CM\.com$/ })
+			.first()
+			.click()
+		await expect(dialog.getByText(/^Sender/).first()).toBeVisible({
+			timeout: 10_000,
+		})
 	})
 
 	// @e2e notifynl-sms-channel::a-mistyped-provider-shows-as-a-failure-not-a-success
@@ -216,7 +260,10 @@ test.describe('SMS providers', () => {
 			sourceSlug: slug,
 			sourceApp: 'integriq-e2e',
 		})
-		expect(sent.status, 'a mistyped provider must never report a successful send').not.toBe(200)
+		expect(
+			sent.status,
+			'a mistyped provider must never report a successful send',
+		).not.toBe(200)
 		expect(JSON.stringify(sent.body)).not.toContain('"status":"sent"')
 
 		const stored = await messagesOf(request, slug)
@@ -229,7 +276,10 @@ test.describe('SMS providers', () => {
 
 		await openSmsPage(page)
 		const row = page.locator('tr', { hasText: slug }).first()
-		await expect(row, 'the SMS page lists the failed message with its source').toBeVisible({
+		await expect(
+			row,
+			'the SMS page lists the failed message with its source',
+		).toBeVisible({
 			timeout: 20_000,
 		})
 		await expect(row).toContainText(/failed/i)
@@ -249,7 +299,9 @@ test.describe('SMS providers', () => {
 		})
 		const configuration = (source.configuration ?? {}) as Record<string, unknown>
 		const token = String(configuration.statusCallbackToken ?? '')
-		expect(token, 'saving an SMS source must give it a callback token').not.toBe('')
+		expect(token, 'saving an SMS source must give it a callback token').not.toBe(
+			'',
+		)
 		expect(
 			JSON.stringify(configuration),
 			'the typed signing key is stored encrypted, never as itself',
@@ -282,7 +334,9 @@ test.describe('SMS providers', () => {
 		const signed = Object.keys(fields)
 			.sort()
 			.reduce((acc, name) => acc + name + fields[name], absoluteUrl(path))
-		const signature = createHmac('sha1', signingKey).update(signed).digest('base64')
+		const signature = createHmac('sha1', signingKey)
+			.update(signed)
+			.digest('base64')
 
 		// The vendor carries no session.
 		const vendor = await anonymousRequest()
@@ -300,7 +354,9 @@ test.describe('SMS providers', () => {
 			await vendor.dispose()
 		}
 
-		const read = await request.get(`${OR_BASE}/sms_message/${messageId}`, { failOnStatusCode: false })
+		const read = await request.get(`${OR_BASE}/sms_message/${messageId}`, {
+			failOnStatusCode: false,
+		})
 		expect(read.status()).toBe(200)
 		expect((await read.json()).status).toBe('delivered')
 
@@ -323,7 +379,12 @@ test.describe('SMS providers', () => {
 		)
 
 		const slug = `${RUN}-messagebird`
-		await seedSmsSource(request, slug, { provider: 'messagebird' }, { credentialRef })
+		await seedSmsSource(
+			request,
+			slug,
+			{ provider: 'messagebird' },
+			{ credentialRef },
+		)
 
 		const sent = await sendSms(request, {
 			to: recipient,
@@ -344,7 +405,7 @@ test.describe('SMS providers', () => {
 	})
 
 	// @e2e notifynl-sms-channel::a-case-workers-app-sends-a-notifynl-mail
-	test('a NotifyNL mail is handed over and logged with NotifyNL\'s reference', async ({
+	test("a NotifyNL mail is handed over and logged with NotifyNL's reference", async ({
 		page,
 		request,
 	}) => {
@@ -370,19 +431,22 @@ test.describe('SMS providers', () => {
 		expect(resp.status(), await resp.text()).toBe(200)
 		const body = (await resp.json()) as Record<string, unknown>
 		const reference = String(body.reference ?? '')
-		expect(reference, 'NotifyNL\'s id is returned as the reference').not.toBe('')
+		expect(reference, "NotifyNL's id is returned as the reference").not.toBe('')
 
 		// The send's id is the outbound message log row it was recorded in.
-		const log = await request.get(`${OR_BASE}/outbound_message/${String(body.id ?? '')}`, {
-			failOnStatusCode: false,
-		})
+		const log = await request.get(
+			`${OR_BASE}/outbound_message/${String(body.id ?? '')}`,
+			{
+				failOnStatusCode: false,
+			},
+		)
 		expect(log.status()).toBe(200)
 		const record = (await log.json()) as Record<string, unknown>
 		expect(record.channel).toBe('notifynl')
 		const recipients = (record.recipients ?? []) as Record<string, unknown>[]
 		expect(
 			recipients.some((r) => String(r.reference ?? '') === reference),
-			'the recipient is handed over with NotifyNL\'s reference',
+			"the recipient is handed over with NotifyNL's reference",
 		).toBe(true)
 
 		await gotoAppRoute(page, '/messages/outbound')

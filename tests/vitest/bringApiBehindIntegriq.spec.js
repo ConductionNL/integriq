@@ -14,29 +14,46 @@ vi.mock('@nextcloud/axios', () => ({ default: { post: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
-const { bringApiBehindIntegriqHandler } = await import('../../src/handlers/actionHandlers.js')
-const { EVENT_OPEN_OPENAPI_IMPORT, modalBus } = await import('../../src/handlers/modalBus.js')
-const { documentText, prefixFor } = await import('../../src/dialogs/openApiImport.js')
+const { bringApiBehindIntegriqHandler } =
+	await import('../../src/handlers/actionHandlers.js')
+const { EVENT_OPEN_OPENAPI_IMPORT, modalBus } =
+	await import('../../src/handlers/modalBus.js')
+const { documentText, prefixFor } =
+	await import('../../src/dialogs/openApiImport.js')
 
-const DOCUMENT = { openapi: '3.0.1', info: { title: 'Orders', version: '2' }, paths: { '/orders': { get: {} } } }
+const DOCUMENT = {
+	openapi: '3.0.1',
+	info: { title: 'Orders', version: '2' },
+	paths: { '/orders': { get: {} } },
+}
 
 describe('bringApiBehindIntegriqHandler', () => {
 	it('opens the OpenAPI import with the stored description and a prefix from the name', () => {
 		const spy = vi.fn()
 		modalBus.on(EVENT_OPEN_OPENAPI_IMPORT, spy)
-		bringApiBehindIntegriqHandler({ actionId: 'bring-behind-integriq', item: { name: 'Orders API (Azure)', openApiDocument: DOCUMENT } })
+		bringApiBehindIntegriqHandler({
+			actionId: 'bring-behind-integriq',
+			item: { name: 'Orders API (Azure)', openApiDocument: DOCUMENT },
+		})
 		modalBus.off(EVENT_OPEN_OPENAPI_IMPORT, spy)
 
 		expect(spy).toHaveBeenCalledTimes(1)
-		expect(spy).toHaveBeenCalledWith({ initialDocument: JSON.stringify(DOCUMENT, null, 2), initialPrefix: 'orders-api-azure' })
+		expect(spy).toHaveBeenCalledWith({
+			initialDocument: JSON.stringify(DOCUMENT, null, 2),
+			initialPrefix: 'orders-api-azure',
+		})
 	})
 })
 
 describe('prefixFor', () => {
 	it('slugs the name, falls back to the gateway id and then to a fixed prefix', () => {
 		expect(prefixFor({ name: '  Zaken-API v1 ' })).toBe('zaken-api-v1')
-		expect(prefixFor({ name: 'Bezoekersregistratie é' })).toBe('bezoekersregistratie-e')
-		expect(prefixFor({ name: '', gatewayApiId: 'kong-svc-42' })).toBe('kong-svc-42')
+		expect(prefixFor({ name: 'Bezoekersregistratie é' })).toBe(
+			'bezoekersregistratie-e',
+		)
+		expect(prefixFor({ name: '', gatewayApiId: 'kong-svc-42' })).toBe(
+			'kong-svc-42',
+		)
 		expect(prefixFor({ name: '***' })).toBe('imported-api')
 		expect(prefixFor(null)).toBe('imported-api')
 	})

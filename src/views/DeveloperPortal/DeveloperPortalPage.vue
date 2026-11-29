@@ -34,7 +34,9 @@
 		</NcEmptyContent>
 
 		<template v-else>
-			<section class="developerPortal__section" data-testid="developer-portal-products">
+			<section
+				class="developerPortal__section"
+				data-testid="developer-portal-products">
 				<h3>{{ t('integriq', 'API products') }}</h3>
 				<p v-if="!products.length" class="developerPortal__hint">
 					{{ t('integriq', 'No API products are published yet.') }}
@@ -45,8 +47,15 @@
 						:key="product.id"
 						class="developerPortal__card"
 						data-testid="developer-portal-product">
-						<h4>{{ product.name }} <span class="developerPortal__muted">{{ product.version }}</span></h4>
-						<p v-if="product.status === 'deprecated'" class="developerPortal__warning">
+						<h4>
+							{{ product.name }}
+							<span class="developerPortal__muted">{{
+								product.version
+							}}</span>
+						</h4>
+						<p
+							v-if="product.status === 'deprecated'"
+							class="developerPortal__warning">
 							{{ deprecationText(product) }}
 						</p>
 						<p>{{ product.description }}</p>
@@ -58,13 +67,19 @@
 							:href="product.openApiUrl"
 							target="_blank"
 							rel="noopener noreferrer">
-							{{ t('integriq', 'Read the API description of {name}', { name: product.name }) }}
+							{{
+								t('integriq', 'Read the API description of {name}', {
+									name: product.name,
+								})
+							}}
 						</a>
 					</li>
 				</ul>
 			</section>
 
-			<section class="developerPortal__section" data-testid="developer-portal-applications">
+			<section
+				class="developerPortal__section"
+				data-testid="developer-portal-applications">
 				<h3>{{ t('integriq', 'Your applications') }}</h3>
 				<div class="developerPortal__row">
 					<NcTextField
@@ -82,7 +97,12 @@
 				</div>
 
 				<p v-if="!applications.length" class="developerPortal__hint">
-					{{ t('integriq', 'You have no applications yet. Create one to request access to an API product.') }}
+					{{
+						t(
+							'integriq',
+							'You have no applications yet. Create one to request access to an API product.',
+						)
+					}}
 				</p>
 
 				<div
@@ -92,11 +112,20 @@
 					data-testid="developer-portal-application">
 					<h4>{{ application.name }}</h4>
 					<ul class="developerPortal__subscriptions">
-						<li v-for="subscription in application.subscriptions" :key="subscription.id">
-							{{ productName(subscription.product) }} — {{ subscription.tier }} —
+						<li
+							v-for="subscription in application.subscriptions"
+							:key="subscription.id">
+							{{ productName(subscription.product) }} —
+							{{ subscription.tier }} —
 							{{ statusLabel(subscription.status) }}
-							<span v-if="subscription.expiresAt" class="developerPortal__muted">
-								({{ t('integriq', 'ends {date}', { date: subscription.expiresAt }) }})
+							<span
+								v-if="subscription.expiresAt"
+								class="developerPortal__muted">
+								({{
+									t('integriq', 'ends {date}', {
+										date: subscription.expiresAt,
+									})
+								}})
 							</span>
 						</li>
 					</ul>
@@ -109,7 +138,9 @@
 						<NcSelect
 							v-model="requests[application.id].tier"
 							:inputLabel="t('integriq', 'Tier')"
-							:options="tierOptions(requests[application.id].product)" />
+							:options="
+								tierOptions(requests[application.id].product)
+							" />
 						<NcButton
 							data-testid="developer-portal-request-access"
 							:disabled="busy || !requests[application.id].product"
@@ -117,7 +148,8 @@
 							{{ t('integriq', 'Request access') }}
 						</NcButton>
 					</div>
-					<CredentialKeysPanel :credentialsUrl="portalKeysUrl(application.id)" />
+					<CredentialKeysPanel
+						:credentialsUrl="portalKeysUrl(application.id)" />
 				</div>
 			</section>
 		</template>
@@ -129,18 +161,37 @@ import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcEmptyContent, NcLoadingIcon, NcSelect, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcEmptyContent,
+	NcLoadingIcon,
+	NcSelect,
+	NcTextField,
+} from '@nextcloud/vue'
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import CredentialKeysPanel from '../../components/CredentialKeysPanel.vue'
 import { portalKeysUrl } from '../../components/credentialKeys.js'
-import { productOptionsOf, requestOutcome, subscriptionStatusLabel, tierNamesOf } from './portal.js'
+import {
+	productOptionsOf,
+	requestOutcome,
+	subscriptionStatusLabel,
+	tierNamesOf,
+} from './portal.js'
 
 const BASE = '/apps/integriq/api/portal'
 
 export default {
 	name: 'DeveloperPortalPage',
 
-	components: { NcButton, NcEmptyContent, NcLoadingIcon, NcSelect, NcTextField, LockOutline, CredentialKeysPanel },
+	components: {
+		NcButton,
+		NcEmptyContent,
+		NcLoadingIcon,
+		NcSelect,
+		NcTextField,
+		LockOutline,
+		CredentialKeysPanel,
+	},
 
 	data() {
 		return {
@@ -178,7 +229,9 @@ export default {
 		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-a-developer-requests-access-for-their-own-application-req-devp-002
 		 */
 		tierOptions(option) {
-			return tierNamesOf(this.products.find((product) => product.id === option?.id))
+			return tierNamesOf(
+				this.products.find((product) => product.id === option?.id),
+			)
 		},
 
 		/**
@@ -188,7 +241,13 @@ export default {
 		 */
 		tierText(product) {
 			return (product.tiers || [])
-				.map((tier) => (tier.requiresApproval ? t('integriq', '{tier} (needs approval)', { tier: tier.name }) : tier.name))
+				.map((tier) =>
+					tier.requiresApproval
+						? t('integriq', '{tier} (needs approval)', {
+								tier: tier.name,
+							})
+						: tier.name,
+				)
 				.join(', ')
 		},
 
@@ -199,7 +258,9 @@ export default {
 		 */
 		deprecationText(product) {
 			if (product.sunsetDate) {
-				return t('integriq', 'Deprecated: retired on {date}.', { date: String(product.sunsetDate).slice(0, 10) })
+				return t('integriq', 'Deprecated: retired on {date}.', {
+					date: String(product.sunsetDate).slice(0, 10),
+				})
 			}
 			return t('integriq', 'Deprecated.')
 		},
@@ -239,7 +300,9 @@ export default {
 				this.setApplications(applications.data?.results || [])
 				this.refusal = ''
 			} catch (e) {
-				this.refusal = e?.response?.data?.error || t('integriq', 'The developer portal could not be loaded.')
+				this.refusal =
+					e?.response?.data?.error
+					|| t('integriq', 'The developer portal could not be loaded.')
 			} finally {
 				this.loading = false
 			}
@@ -253,7 +316,10 @@ export default {
 		setApplications(applications) {
 			const requests = {}
 			for (const application of applications) {
-				requests[application.id] = this.requests[application.id] || { product: null, tier: '' }
+				requests[application.id] = this.requests[application.id] || {
+					product: null,
+					tier: '',
+				}
 			}
 			this.requests = requests
 			this.applications = applications
@@ -272,12 +338,18 @@ export default {
 			}
 			this.busy = true
 			try {
-				const { data } = await axios.post(generateUrl(`${BASE}/applications`), { name })
+				const { data } = await axios.post(
+					generateUrl(`${BASE}/applications`),
+					{ name },
+				)
 				this.setApplications([...this.applications, data])
 				this.newName = ''
 				showSuccess(t('integriq', 'Application created.'))
 			} catch (e) {
-				showError(e?.response?.data?.error || t('integriq', 'The application could not be created.'))
+				showError(
+					e?.response?.data?.error
+						|| t('integriq', 'The application could not be created.'),
+				)
 			} finally {
 				this.busy = false
 			}
@@ -295,13 +367,18 @@ export default {
 			this.busy = true
 			try {
 				const response = await axios.post(
-					generateUrl(`${BASE}/applications/${encodeURIComponent(application.id)}/subscriptions`),
+					generateUrl(
+						`${BASE}/applications/${encodeURIComponent(application.id)}/subscriptions`,
+					),
 					{ productId: request.product?.id, tier: request.tier || '' },
 				)
 				showSuccess(requestOutcome(response.status))
 				await this.load()
 			} catch (e) {
-				showError(e?.response?.data?.error || t('integriq', 'The access request could not be saved.'))
+				showError(
+					e?.response?.data?.error
+						|| t('integriq', 'The access request could not be saved.'),
+				)
 			} finally {
 				this.busy = false
 			}
