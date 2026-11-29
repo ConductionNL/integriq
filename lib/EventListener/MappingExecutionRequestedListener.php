@@ -75,9 +75,16 @@ class MappingExecutionRequestedListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/specs/woo-index-mapping/spec.md#requirement-a-sibling-app-runs-a-mapping-by-slug-through-a-typed-event-req-woom-001
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#requirement-an-object-type-is-bound-to-a-publication-category-req-woom-004
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof MappingExecutionRequestedEvent) === false) {
+			return;
+		}
+
+		// Already answered or refused by an earlier listener, such as the
+		// binding requests of PublicationBindingRequestListener.
+		if ($event->isHandled() === true || $event->getRefusal() !== null) {
 			return;
 		}
 

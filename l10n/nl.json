@@ -3546,7 +3546,26 @@
         "When on, every consumer gets the same cached answer; when off, each consumer has its own.": "Als dit aan staat, krijgt elke afnemer hetzelfde bewaarde antwoord; anders heeft elke afnemer een eigen antwoord.",
         "When on, the fetch is not called without this input.": "Als dit aan staat, wordt de fetch niet aangeroepen zonder deze invoer.",
         "When the credential last authenticated a request.": "Wanneer de referentie voor het laatst een verzoek authenticeerde.",
-        "When the credential was created.": "Wanneer de referentie is aangemaakt."
+        "When the credential was created.": "Wanneer de referentie is aangemaakt.",
+        "Body %1$s already has an active identifier binding (%2$s). Edit that binding, or deactivate it first.": "Orgaan %1$s heeft al een actieve koppeling met een organisatie-identificatie (%2$s). Pas die koppeling aan, of zet hem eerst uit.",
+        "A field of the object's payload that tells its type apart, such as documentType.": "Een veld in de gegevens van het object waaraan je het type herkent, zoals documentType.",
+        "App ids allowed to ask for this binding, such as decidiq. Leave it empty and no app can.": "App-id's die deze koppeling mogen opvragen, zoals decidiq. Laat je dit leeg, dan kan geen enkele app het.",
+        "Apps that may ask": "Apps die mogen opvragen",
+        "Discriminator field": "Onderscheidend veld",
+        "Discriminator value": "Onderscheidende waarde",
+        "Governance body": "Bestuursorgaan",
+        "Inactive rows are never answered.": "Inactieve rijen worden nooit beantwoord.",
+        "Object schema": "Objectschema",
+        "Organisation identifier": "Organisatie-identificatie",
+        "Organisation identifier binding": "Koppeling organisatie-identificatie",
+        "Publication category binding": "Koppeling publicatiecategorie",
+        "The body's identifier in the national organisation thesaurus, such as gm0000.": "De identificatie van het orgaan in de landelijke organisatiethesaurus, zoals gm0000.",
+        "The body's readable name.": "De leesbare naam van het orgaan.",
+        "The category's readable label.": "Het leesbare label van de categorie.",
+        "The publication category, as the national standard names it.": "De publicatiecategorie, zoals de landelijke standaard die noemt.",
+        "The reference of the governance body, as the asking app knows it.": "De verwijzing naar het bestuursorgaan, zoals de vragende app die kent.",
+        "The schema slug of the object type, such as decision. Leave it empty to match on the discriminator alone.": "De schema-slug van het objecttype, zoals decision. Laat je dit leeg, dan wordt alleen op het onderscheidende veld gezocht.",
+        "The value the discriminator field has for this type.": "De waarde die het onderscheidende veld heeft voor dit type."
     },
     "plurals": {}
 }

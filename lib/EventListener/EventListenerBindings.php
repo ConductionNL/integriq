@@ -183,6 +183,15 @@ final class EventListenerBindings {
 		);
 		// A sibling runs a mapping by slug (mapping-woo-index-field-mapping
 		// REQ-WOOM-001): only an app the mapping lists in callableBy.
+		// A sibling asks for a publication category or an organisation
+		// identifier (publication-regime-mappings-from-decidiq REQ-WOOM-004/005):
+		// answered from administrator-filled bindings, ahead of the mapping
+		// lookup so a binding slug never reaches it.
+		$context->registerEventListener(
+			MappingExecutionRequestedEvent::class,
+			PublicationBindingRequestListener::class,
+			10
+		);
 		$context->registerEventListener(
 			MappingExecutionRequestedEvent::class,
 			MappingExecutionRequestedListener::class
@@ -320,6 +329,10 @@ final class EventListenerBindings {
 		// imowId; refused on OpenRegister's own save path.
 		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: DsoActivityMappingGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: DsoActivityMappingGuardListener::class);
+		// REQ-WOOM-005 (publication-regime-mappings-from-decidiq): one active
+		// organisation identifier binding per governance body.
+		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: IdentifierBindingGuardListener::class);
+		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: IdentifierBindingGuardListener::class);
 		// The idp-broker-yivi-route change: a provider only reached over OIDC (Yivi) may not be
 		// saved as a SAML registration; refused on OpenRegister's own save path,
 		// which is the path the Authentication settings screen writes through.

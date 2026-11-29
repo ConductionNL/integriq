@@ -5006,7 +5006,26 @@
         "When on, every consumer gets the same cached answer; when off, each consumer has its own.": "When on, every consumer gets the same cached answer; when off, each consumer has its own.",
         "When on, the fetch is not called without this input.": "When on, the fetch is not called without this input.",
         "When the credential last authenticated a request.": "When the credential last authenticated a request.",
-        "When the credential was created.": "When the credential was created."
+        "When the credential was created.": "When the credential was created.",
+        "Body %1$s already has an active identifier binding (%2$s). Edit that binding, or deactivate it first.": "Body %1$s already has an active identifier binding (%2$s). Edit that binding, or deactivate it first.",
+        "A field of the object's payload that tells its type apart, such as documentType.": "A field of the object's payload that tells its type apart, such as documentType.",
+        "App ids allowed to ask for this binding, such as decidiq. Leave it empty and no app can.": "App ids allowed to ask for this binding, such as decidiq. Leave it empty and no app can.",
+        "Apps that may ask": "Apps that may ask",
+        "Discriminator field": "Discriminator field",
+        "Discriminator value": "Discriminator value",
+        "Governance body": "Governance body",
+        "Inactive rows are never answered.": "Inactive rows are never answered.",
+        "Object schema": "Object schema",
+        "Organisation identifier": "Organisation identifier",
+        "Organisation identifier binding": "Organisation identifier binding",
+        "Publication category binding": "Publication category binding",
+        "The body's identifier in the national organisation thesaurus, such as gm0000.": "The body's identifier in the national organisation thesaurus, such as gm0000.",
+        "The body's readable name.": "The body's readable name.",
+        "The category's readable label.": "The category's readable label.",
+        "The publication category, as the national standard names it.": "The publication category, as the national standard names it.",
+        "The reference of the governance body, as the asking app knows it.": "The reference of the governance body, as the asking app knows it.",
+        "The schema slug of the object type, such as decision. Leave it empty to match on the discriminator alone.": "The schema slug of the object type, such as decision. Leave it empty to match on the discriminator alone.",
+        "The value the discriminator field has for this type.": "The value the discriminator field has for this type."
     },
     "plurals": {}
 }
