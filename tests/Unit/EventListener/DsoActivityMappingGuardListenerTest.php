@@ -159,6 +159,51 @@ class DsoActivityMappingGuardListenerTest extends TestCase {
 	}//end testASecondActiveRowWithTheSameImowIdIsRefused()
 
 	/**
+	 * The DSO mapping check at save time (open-formulieren-submits-into-its-case
+	 * 1.5): both refusals hold on create and on update, so no path that saves a
+	 * mapping row can store one that could never match or would never be used.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/open-formulieren-submits-into-its-case/tasks.md#task-1.5
+	 */
+	public function testTheSaveTimeCheckRefusesOnCreateAndUpdate(): void {
+		$bouwen = 'nl.imow-gm0000.activiteit.DemoBouwen';
+		$kappen = 'nl.imow-gm0000.activiteit.DemoKappen';
+		$this->stored = [
+			$this->entity(uuid: 'first', data: ['imowId' => $bouwen]),
+			$this->entity(uuid: 'other', data: ['imowId' => $kappen]),
+		];
+		$old = $this->entity(uuid: 'other', data: ['imowId' => $kappen]);
+		$missing = 'dso_activity_identifier_missing';
+		$taken = 'dso_activity_imow_id_taken';
+		$cases = [
+			'create without identifier' => [
+				new ObjectCreatingEvent(object: $this->entity(uuid: 'new', data: [])),
+				$missing,
+			],
+			'update without identifier' => [
+				new ObjectUpdatingEvent(newObject: $this->entity(uuid: 'other', data: ['imowId' => ' ', 'activityId' => '']), oldObject: $old),
+				$missing,
+			],
+			'create with a taken imowId' => [
+				new ObjectCreatingEvent(object: $this->entity(uuid: 'new', data: ['imowId' => $bouwen])),
+				$taken,
+			],
+			'update to a taken imowId' => [
+				new ObjectUpdatingEvent(newObject: $this->entity(uuid: 'other', data: ['imowId' => $bouwen]), oldObject: $old),
+				$taken,
+			],
+		];
+
+		foreach ($cases as $name => [$event, $code]) {
+			$this->listener()->handle(event: $event);
+			$this->assertTrue(condition: $event->isPropagationStopped(), message: $name);
+			$this->assertSame(expected: $code, actual: $event->getErrors()['code'], message: $name);
+		}
+	}//end testTheSaveTimeCheckRefusesOnCreateAndUpdate()
+
+	/**
 	 * Saving a row again, an inactive duplicate, a duplicate of an inactive
 	 * row, an activityId-only row, and another schema's object all pass.
 	 *
