@@ -285,7 +285,10 @@ export default {
 		 */
 		show: {
 			immediate: true,
-			/** @spec openspec/specs/migration-sources/spec.md#scenario-an-administrator-maps-a-delivered-file-once-and-runs-it-twice */
+			/**
+			 * @param {boolean} open Whether the dialog is open.
+			 * @spec openspec/specs/migration-sources/spec.md#scenario-an-administrator-maps-a-delivered-file-once-and-runs-it-twice
+			 */
 			handler(open) {
 				if (open) {
 					this.seed()

@@ -47,7 +47,9 @@
 					{{ t('integriq', 'Save') }}
 				</NcButton>
 			</div>
-			<p class="integriq-admin__hint" data-testid="admin-developer-portal-members">
+			<p
+				class="integriq-admin__hint"
+				data-testid="admin-developer-portal-members">
 				{{ membersText }}
 			</p>
 		</template>
@@ -91,9 +93,19 @@ export default {
 		 */
 		membersText() {
 			if (this.members === null) {
-				return t('integriq', 'The group {group} does not exist yet, so nobody can use the developer portal.', { group: this.saved })
+				return t(
+					'integriq',
+					'The group {group} does not exist yet, so nobody can use the developer portal.',
+					{ group: this.saved },
+				)
 			}
-			return n('integriq', '{count} account is in this group.', '{count} accounts are in this group.', this.members, { count: this.members })
+			return n(
+				'integriq',
+				'{count} account is in this group.',
+				'{count} accounts are in this group.',
+				this.members,
+				{ count: this.members },
+			)
 		},
 	},
 
@@ -110,7 +122,7 @@ export default {
 		applyStored(data) {
 			this.saved = data?.group || ''
 			this.group = this.saved
-			this.members = (typeof data?.members === 'number') ? data.members : null
+			this.members = typeof data?.members === 'number' ? data.members : null
 		},
 
 		/**

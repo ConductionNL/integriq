@@ -37,18 +37,37 @@ const DOCUMENT = {
 	openapi: '3.1.0',
 	info: { title: 'E2E Petstore', version: '1.0.0' },
 	servers: [{ url: 'https://petstore.example.test/v1' }],
-	components: { securitySchemes: { api_key: { type: 'apiKey', in: 'header', name: 'X-API-Key' } } },
+	components: {
+		securitySchemes: {
+			api_key: { type: 'apiKey', in: 'header', name: 'X-API-Key' },
+		},
+	},
 	security: [{ api_key: [] }],
 	paths: {
 		'/pets': {
-			get: { operationId: 'listPets', summary: 'List all pets', responses: { 200: { description: 'A list of pets' } } },
-			post: { operationId: 'createPet', summary: 'Create a pet', responses: { 201: { description: 'Created' } } },
+			get: {
+				operationId: 'listPets',
+				summary: 'List all pets',
+				responses: { 200: { description: 'A list of pets' } },
+			},
+			post: {
+				operationId: 'createPet',
+				summary: 'Create a pet',
+				responses: { 201: { description: 'Created' } },
+			},
 		},
 		'/pets/{petId}': {
 			get: {
 				operationId: 'showPetById',
 				summary: 'Info for one pet',
-				parameters: [{ name: 'petId', in: 'path', required: true, schema: { type: 'string' } }],
+				parameters: [
+					{
+						name: 'petId',
+						in: 'path',
+						required: true,
+						schema: { type: 'string' },
+					},
+				],
 				responses: { 200: { description: 'One pet' } },
 			},
 		},
@@ -56,7 +75,7 @@ const DOCUMENT = {
 }
 
 /** What the import answered, for the assertions and the clean-up. */
-let created: { source: string, endpoints: string[] } = { source: '', endpoints: [] }
+let created: { source: string; endpoints: string[] } = { source: '', endpoints: [] }
 
 /**
  * The editable element of a field: the element itself when it is one, else
@@ -82,11 +101,18 @@ async function editable(field: Locator): Promise<Locator> {
 async function openImportDialog(page: Page): Promise<Locator> {
 	await gotoAppRoute(page, '/sources')
 	const actions = page.getByTestId('cn-actions')
-	await expect(actions, 'the sources page must render its actions bar').toBeVisible({ timeout: 15_000 })
+	await expect(
+		actions,
+		'the sources page must render its actions bar',
+	).toBeVisible({ timeout: 15_000 })
 	await actions.getByRole('button').first().click()
-	await page.getByRole('menuitem', { name: 'Import an OpenAPI description' }).click()
+	await page
+		.getByRole('menuitem', { name: 'Import an OpenAPI description' })
+		.click()
 
-	const dialog = appDialog(page).filter({ has: page.getByTestId('openapi-import-url') })
+	const dialog = appDialog(page).filter({
+		has: page.getByTestId('openapi-import-url'),
+	})
 	await expect(dialog).toBeVisible()
 	return dialog
 }
@@ -95,34 +121,56 @@ test.describe('gateway-openapi-import-and-publish: the import dialog', () => {
 	test.afterAll(async ({ request }) => {
 		const headers = await withRequestToken(request)
 		for (const uuid of created.endpoints) {
-			await request.delete(`${OR_BASE}/endpoint/${uuid}`, { headers, failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/endpoint/${uuid}`, {
+				headers,
+				failOnStatusCode: false,
+			})
 		}
 		if (created.source !== '') {
-			await request.delete(`${OR_BASE}/source/${created.source}`, { headers, failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/source/${created.source}`, {
+				headers,
+				failOnStatusCode: false,
+			})
 		}
 	})
 
-	test('an administrator imports two operations and finds the source and its endpoints', async ({ page }) => {
+	test('an administrator imports two operations and finds the source and its endpoints', async ({
+		page,
+	}) => {
 		const dialog = await openImportDialog(page)
 
-		await (await editable(dialog.getByTestId('openapi-import-document'))).fill(JSON.stringify(DOCUMENT, null, 2))
-		await (await editable(dialog.getByTestId('openapi-import-prefix'))).fill(PREFIX)
+		await (
+			await editable(dialog.getByTestId('openapi-import-document'))
+		).fill(JSON.stringify(DOCUMENT, null, 2))
+		await (
+			await editable(dialog.getByTestId('openapi-import-prefix'))
+		).fill(PREFIX)
 		await dialog.getByTestId('openapi-import-preview').click()
 
 		// The preview lists every operation under the gateway prefix and writes nothing.
 		const operations = dialog.getByTestId('openapi-import-operations')
 		await expect(operations).toBeVisible()
 		for (const key of ['listPets', 'createPet', 'showPetById']) {
-			await expect(operations.locator(`tr[data-operation="${key}"]`)).toBeVisible()
+			await expect(
+				operations.locator(`tr[data-operation="${key}"]`),
+			).toBeVisible()
 		}
-		await expect(operations.locator('tr[data-operation="showPetById"]')).toContainText(`/${PREFIX}/pets/`)
-		await expect(dialog.getByTestId('openapi-import-location')).toContainText('https://petstore.example.test/v1')
+		await expect(
+			operations.locator('tr[data-operation="showPetById"]'),
+		).toContainText(`/${PREFIX}/pets/`)
+		await expect(dialog.getByTestId('openapi-import-location')).toContainText(
+			'https://petstore.example.test/v1',
+		)
 
-		await (await editable(dialog.getByTestId('openapi-import-name'))).fill(SOURCE_NAME)
+		await (
+			await editable(dialog.getByTestId('openapi-import-name'))
+		).fill(SOURCE_NAME)
 
 		// Pick two of the three.
 		const pick = async (key: string, on: boolean) => {
-			const box = operations.locator(`tr[data-operation="${key}"] input[type="checkbox"]`)
+			const box = operations.locator(
+				`tr[data-operation="${key}"] input[type="checkbox"]`,
+			)
 			await box.setChecked(on)
 			await expect(box).toBeChecked({ checked: on })
 		}
@@ -131,7 +179,9 @@ test.describe('gateway-openapi-import-and-publish: the import dialog', () => {
 		await pick('createPet', false)
 
 		const answered = page.waitForResponse(
-			(res) => res.url().endsWith('/api/openapi/import') && res.request().method() === 'POST',
+			(res) =>
+				res.url().endsWith('/api/openapi/import')
+				&& res.request().method() === 'POST',
 		)
 		const confirm = dialog.getByTestId('openapi-import-confirm')
 		await expect(confirm).toHaveText(/Import 2 operations/)
@@ -142,7 +192,9 @@ test.describe('gateway-openapi-import-and-publish: the import dialog', () => {
 		const body = await response.json()
 		created = {
 			source: String(body.source?.uuid ?? ''),
-			endpoints: (body.endpoints ?? []).map((e: { uuid?: string }) => String(e.uuid ?? '')).filter((u: string) => u !== ''),
+			endpoints: (body.endpoints ?? [])
+				.map((e: { uuid?: string }) => String(e.uuid ?? ''))
+				.filter((u: string) => u !== ''),
 		}
 		expect(body.created).toBe(2)
 		expect(created.source).not.toBe('')
@@ -155,13 +207,19 @@ test.describe('gateway-openapi-import-and-publish: the import dialog', () => {
 
 		// The new source is listed, and opens.
 		await gotoAppRoute(page, `/sources/${created.source}`)
-		await expect(page.getByText(SOURCE_NAME).first()).toBeVisible({ timeout: 20_000 })
+		await expect(page.getByText(SOURCE_NAME).first()).toBeVisible({
+			timeout: 20_000,
+		})
 
 		// Its two endpoints are listed under the prefix, pointing at the source.
 		for (const uuid of created.endpoints) {
 			await gotoAppRoute(page, `/endpoints/${uuid}`)
-			await expect(page.getByText(new RegExp(`${PREFIX}/pets`)).first()).toBeVisible({ timeout: 20_000 })
-			const endpoint = await page.request.get(`${OR_BASE}/endpoint/${uuid}`, { headers: { Accept: 'application/json' } })
+			await expect(
+				page.getByText(new RegExp(`${PREFIX}/pets`)).first(),
+			).toBeVisible({ timeout: 20_000 })
+			const endpoint = await page.request.get(`${OR_BASE}/endpoint/${uuid}`, {
+				headers: { Accept: 'application/json' },
+			})
 			expect(endpoint.status()).toBe(200)
 			const data = await endpoint.json()
 			expect(data.targetType).toBe('api')

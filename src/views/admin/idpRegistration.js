@@ -124,8 +124,14 @@ export function kindOptions() {
  */
 export function clientAuthOptions() {
 	return [
-		{ id: 'private_key_jwt', label: t('integriq', 'Signed client assertion (private_key_jwt)') },
-		{ id: 'client_secret_basic', label: t('integriq', 'Client secret (client_secret_basic)') },
+		{
+			id: 'private_key_jwt',
+			label: t('integriq', 'Signed client assertion (private_key_jwt)'),
+		},
+		{
+			id: 'client_secret_basic',
+			label: t('integriq', 'Client secret (client_secret_basic)'),
+		},
 	]
 }
 
@@ -137,7 +143,10 @@ export function clientAuthOptions() {
 export function pseudonymisationOptions() {
 	return [
 		{ id: 'hmac', label: t('integriq', 'Salted HMAC of the BSN') },
-		{ id: 'polymorphic', label: t('integriq', 'Polymorphic pseudonym from the broker') },
+		{
+			id: 'polymorphic',
+			label: t('integriq', 'Polymorphic pseudonym from the broker'),
+		},
 	]
 }
 
@@ -188,7 +197,9 @@ export function emptyDraft() {
 		clientId: '',
 		clientAuth: 'private_key_jwt',
 		pseudonymisation: 'hmac',
-		subjectMapping: Object.fromEntries(SUBJECT_FIELDS.map((field) => [field, ''])),
+		subjectMapping: Object.fromEntries(
+			SUBJECT_FIELDS.map((field) => [field, '']),
+		),
 		assuranceMapping: [],
 		attributes: [],
 		yiviTrust: '',
@@ -224,7 +235,14 @@ export function draftFromObject(object) {
 	const row = record(object)
 	const draft = emptyDraft()
 	draft.id = objectId(row)
-	for (const key of ['organisation', 'label', 'idpMetadataUrl', 'spEntityId', 'issuer', 'clientId']) {
+	for (const key of [
+		'organisation',
+		'label',
+		'idpMetadataUrl',
+		'spEntityId',
+		'issuer',
+		'clientId',
+	]) {
 		draft[key] = text(row[key])
 	}
 	draft.provider = text(row.provider) || draft.provider
@@ -245,7 +263,12 @@ export function draftFromObject(object) {
 	}
 	draft.attributes = (Array.isArray(row.yiviAttributes) ? row.yiviAttributes : [])
 		.filter((entry) => Object.keys(record(entry)).length > 0)
-		.map((entry) => ({ id: text(entry.id), claim: text(entry.claim), label: text(entry.label), carriesBsn: entry.carriesBsn === true }))
+		.map((entry) => ({
+			id: text(entry.id),
+			claim: text(entry.claim),
+			label: text(entry.label),
+			carriesBsn: entry.carriesBsn === true,
+		}))
 	// Not edited on this screen, but carried so a save does not reset them.
 	draft.yiviTrust = text(row.yiviTrust)
 	draft.yiviBsnToConsumer = row.yiviBsnToConsumer === true
@@ -280,7 +303,11 @@ export function attributeEntries(attributes) {
 	return (Array.isArray(attributes) ? attributes : [])
 		.filter((line) => text(line.id) && text(line.claim))
 		.map((line) => {
-			const entry = { id: text(line.id), claim: text(line.claim), carriesBsn: line.carriesBsn === true }
+			const entry = {
+				id: text(line.id),
+				claim: text(line.claim),
+				carriesBsn: line.carriesBsn === true,
+			}
 			if (text(line.label)) {
 				entry.label = text(line.label)
 			}
@@ -336,8 +363,16 @@ export function draftProblems(draft) {
 	if (!text(draft.organisation)) {
 		problems.push(t('integriq', 'Choose the organisation the logins are for.'))
 	}
-	if (draft.kind === 'saml-sp' && !/^https:\/\//.test(text(draft.idpMetadataUrl))) {
-		problems.push(t('integriq', 'Enter the identity provider metadata URL, starting with https://.'))
+	if (
+		draft.kind === 'saml-sp'
+		&& !/^https:\/\//.test(text(draft.idpMetadataUrl))
+	) {
+		problems.push(
+			t(
+				'integriq',
+				'Enter the identity provider metadata URL, starting with https://.',
+			),
+		)
 	}
 	problems.push(...attributeProblems(draft))
 	if (draft.kind === 'oidc-rp') {
@@ -345,12 +380,18 @@ export function draftProblems(draft) {
 			problems.push(t('integriq', 'Enter the issuer, starting with https://.'))
 		}
 		if (!text(draft.clientId)) {
-			problems.push(t('integriq', 'Enter the client id the broker registered.'))
+			problems.push(
+				t('integriq', 'Enter the client id the broker registered.'),
+			)
 		}
 	}
 	for (const role of requiredRoles(draft)) {
 		if (!text(draft.credentials[role])) {
-			problems.push(t('integriq', 'Choose the {role}.', { role: roleLabel(role).toLowerCase() }))
+			problems.push(
+				t('integriq', 'Choose the {role}.', {
+					role: roleLabel(role).toLowerCase(),
+				}),
+			)
 		}
 	}
 	return problems
@@ -370,7 +411,9 @@ function attributeProblems(draft) {
 	const lines = Array.isArray(draft.attributes) ? draft.attributes : []
 	const problems = []
 	if (attributeEntries(lines).length === 0) {
-		problems.push(t('integriq', 'Add at least one attribute a service may ask for.'))
+		problems.push(
+			t('integriq', 'Add at least one attribute a service may ask for.'),
+		)
 	}
 	if (lines.some((line) => !text(line.id) || !text(line.claim))) {
 		problems.push(t('integriq', 'Give every attribute an id and a claim name.'))
@@ -397,9 +440,10 @@ export function payloadFromDraft(draft) {
 		enabled: draft.enabled === true,
 		pseudonymisation: draft.pseudonymisation,
 	}
-	const keys = draft.kind === 'saml-sp'
-		? ['label', 'idpMetadataUrl', 'spEntityId']
-		: ['label', 'issuer', 'clientId']
+	const keys =
+		draft.kind === 'saml-sp'
+			? ['label', 'idpMetadataUrl', 'spEntityId']
+			: ['label', 'issuer', 'clientId']
 	for (const key of keys) {
 		if (text(draft[key])) {
 			payload[key] = text(draft[key])
@@ -494,16 +538,28 @@ export function organisationOptions(data) {
  * @return {Array<{id: string, label: string}>} The options.
  */
 export function credentialOptions(data) {
-	const rows = Array.isArray(data) ? data : (Array.isArray(record(data).results) ? data.results : [])
+	const rows = Array.isArray(data)
+		? data
+		: Array.isArray(record(data).results)
+			? data.results
+			: []
 	return rows
 		.map((row) => {
 			const id = String(objectId(row) || '')
 			const allowed = record(row).allowedApps
-			if (!id || (Array.isArray(allowed) && allowed.length > 0 && !allowed.includes(APP_ID))) {
+			if (
+				!id
+				|| (Array.isArray(allowed)
+					&& allowed.length > 0
+					&& !allowed.includes(APP_ID))
+			) {
 				return null
 			}
 			const name = text(row.name) || id
-			return { id, label: text(row.provider) ? `${name} (${text(row.provider)})` : name }
+			return {
+				id,
+				label: text(row.provider) ? `${name} (${text(row.provider)})` : name,
+			}
 		})
 		.filter((option) => option !== null)
 }
@@ -525,7 +581,9 @@ export function statusText(status, reasons) {
 		'keepiq-missing': t('integriq', 'Keepiq missing'),
 	}
 	const label = labels[status] || status || ''
-	const list = Array.isArray(reasons) ? reasons.filter((reason) => text(reason)) : []
+	const list = Array.isArray(reasons)
+		? reasons.filter((reason) => text(reason))
+		: []
 	return list.length > 0 ? `${label}: ${list.join(', ')}` : label
 }
 

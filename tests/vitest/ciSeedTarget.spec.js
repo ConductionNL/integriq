@@ -15,7 +15,8 @@ const code = script.split('\n').filter((line) => !line.trimStart().startsWith('#
 
 describe('ci-seed.sh target', () => {
 	it('builds every Nextcloud URL on the resolved BASE', () => {
-		const urls = code.join('\n').match(/"\$\{?[A-Za-z_]+\}?\/index\.php[^"]*"/g) ?? []
+		const urls =
+			code.join('\n').match(/"\$\{?[A-Za-z_]+\}?\/index\.php[^"]*"/g) ?? []
 		expect(urls.length).toBeGreaterThan(0)
 		for (const url of urls) {
 			expect(url).toMatch(/^"\$\{BASE\}\//)
@@ -23,7 +24,10 @@ describe('ci-seed.sh target', () => {
 	})
 
 	it('names localhost:8080 only as the CI fallback', () => {
-		const assignments = code.filter((line) => line.includes('http://localhost:8080') && !line.includes('echo'))
+		const assignments = code.filter(
+			(line) =>
+				line.includes('http://localhost:8080') && !line.includes('echo'),
+		)
 		expect(assignments).toEqual(['\t\tBASE="http://localhost:8080"'])
 	})
 })

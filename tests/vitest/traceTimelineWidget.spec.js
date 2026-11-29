@@ -12,8 +12,24 @@ import { describe, expect, it } from 'vitest'
 import TraceTimelineWidget from '@/views/ExecutionTrace/TraceTimelineWidget.vue'
 
 const steps = [
-	{ order: 1, type: 'source', name: 'Read case', status: 'success', durationMs: 12, input: { id: 7 }, output: { title: 'Permit' } },
-	{ order: 2, type: 'action', name: 'Notify', status: 'failed', durationMs: 340, input: null, output: undefined },
+	{
+		order: 1,
+		type: 'source',
+		name: 'Read case',
+		status: 'success',
+		durationMs: 12,
+		input: { id: 7 },
+		output: { title: 'Permit' },
+	},
+	{
+		order: 2,
+		type: 'action',
+		name: 'Notify',
+		status: 'failed',
+		durationMs: 340,
+		input: null,
+		output: undefined,
+	},
 ]
 
 describe('TraceTimelineWidget', () => {
@@ -23,8 +39,15 @@ describe('TraceTimelineWidget', () => {
 
 		expect(rows).toHaveLength(2)
 		expect(rows[0].classes()).toContain('traceTimeline__step--success')
-		expect(rows[1].find('.traceTimeline__badge').classes()).toContain('traceTimeline__badge--failed')
-		expect(rows[0].find('.traceTimeline__row').findAll('span').map((span) => span.text())).toEqual(['1', 'source', 'Read case', 'success', '12 ms'])
+		expect(rows[1].find('.traceTimeline__badge').classes()).toContain(
+			'traceTimeline__badge--failed',
+		)
+		expect(
+			rows[0]
+				.find('.traceTimeline__row')
+				.findAll('span')
+				.map((span) => span.text()),
+		).toEqual(['1', 'source', 'Read case', 'success', '12 ms'])
 		expect(wrapper.find('.traceTimeline__empty').exists()).toBe(false)
 		expect(wrapper.find('[data-testid="step-detail"]').exists()).toBe(false)
 	})
@@ -64,7 +87,12 @@ describe('TraceTimelineWidget', () => {
 
 		await wrapper.findAll('.traceTimeline__row')[1].trigger('click')
 
-		expect(wrapper.find('[data-testid="step-detail"]').findAll('pre').map((p) => p.text())).toEqual(['{}', '{}'])
+		expect(
+			wrapper
+				.find('[data-testid="step-detail"]')
+				.findAll('pre')
+				.map((p) => p.text()),
+		).toEqual(['{}', '{}'])
 	})
 
 	it('shows a value JSON cannot encode as text', () => {
@@ -80,6 +108,8 @@ describe('TraceTimelineWidget', () => {
 		const wrapper = mount(TraceTimelineWidget)
 
 		expect(wrapper.findAll('.traceTimeline__step')).toHaveLength(0)
-		expect(wrapper.find('.traceTimeline__empty').text()).toBe('No steps recorded for this trace.')
+		expect(wrapper.find('.traceTimeline__empty').text()).toBe(
+			'No steps recorded for this trace.',
+		)
 	})
 })

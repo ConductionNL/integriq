@@ -60,7 +60,9 @@ export async function toggleIntakeRuleHandler({ item }) {
 	}
 
 	rulesChanged()
-	showSuccess(enable ? t('integriq', 'Rule enabled') : t('integriq', 'Rule disabled'))
+	showSuccess(
+		enable ? t('integriq', 'Rule enabled') : t('integriq', 'Rule disabled'),
+	)
 	return true
 }
 
@@ -76,21 +78,31 @@ async function moveIntakeRule(item, direction) {
 	try {
 		rules = await fetchChannelRules(item?.channelId || '')
 	} catch (error) {
-		showError(refusalOf(error, t('integriq', 'The rules of this channel could not be read.')))
+		showError(
+			refusalOf(
+				error,
+				t('integriq', 'The rules of this channel could not be read.'),
+			),
+		)
 		return false
 	}
 
 	const writes = moveWrites(rules, { rule: item, direction })
 	if (writes.length === 0) {
-		showError(direction === 'up'
-			? t('integriq', 'This rule is already first on its channel.')
-			: t('integriq', 'This rule is already last on its channel.'))
+		showError(
+			direction === 'up'
+				? t('integriq', 'This rule is already first on its channel.')
+				: t('integriq', 'This rule is already last on its channel.'),
+		)
 		return false
 	}
 
 	try {
 		for (const write of writes) {
-			await saveRule(ruleId(write.row), { ...ruleFromRow(write.row), order: write.order })
+			await saveRule(ruleId(write.row), {
+				...ruleFromRow(write.row),
+				order: write.order,
+			})
 		}
 	} catch (error) {
 		showError(refusalOf(error, t('integriq', 'The rule could not be saved.')))

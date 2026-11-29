@@ -13,12 +13,29 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@conduction/nextcloud-vue', () => ({
 	CnAppRoot: {
 		name: 'CnAppRoot',
-		props: ['aiCompanion', 'manifest', 'customComponents', 'registry', 'formatters', 'pageTypes', 'appId', 'translate', 'permissions'],
+		props: [
+			'aiCompanion',
+			'manifest',
+			'customComponents',
+			'registry',
+			'formatters',
+			'pageTypes',
+			'appId',
+			'translate',
+			'permissions',
+		],
 		template: '<div class="root" />',
 	},
 }))
-vi.mock('@/modals/v2/ModalHost.vue', () => ({ default: { name: 'ModalHost', template: '<div class="host" />' } }))
-vi.mock('@/components/settings/ConnectedAccountsSection.vue', () => ({ default: { name: 'ConnectedAccountsSection', template: '<div class="accounts" />' } }))
+vi.mock('@/modals/v2/ModalHost.vue', () => ({
+	default: { name: 'ModalHost', template: '<div class="host" />' },
+}))
+vi.mock('@/components/settings/ConnectedAccountsSection.vue', () => ({
+	default: {
+		name: 'ConnectedAccountsSection',
+		template: '<div class="accounts" />',
+	},
+}))
 
 const App = (await import('@/App.vue')).default
 
@@ -33,13 +50,17 @@ afterEach(() => {
  * @return {object} The root component wrapper.
  */
 function root(props = {}) {
-	return mount(App, { props: { manifest: { pages: [] }, ...props } }).findComponent({ name: 'CnAppRoot' })
+	return mount(App, {
+		props: { manifest: { pages: [] }, ...props },
+	}).findComponent({ name: 'CnAppRoot' })
 }
 
 describe('App', () => {
 	it('passes its props through and mounts the modal host beside the root', () => {
 		const formatters = { f: () => '' }
-		const wrapper = mount(App, { props: { manifest: { pages: [1] }, formatters } })
+		const wrapper = mount(App, {
+			props: { manifest: { pages: [1] }, formatters },
+		})
 		const cn = wrapper.findComponent({ name: 'CnAppRoot' })
 
 		expect(cn.props('manifest')).toEqual({ pages: [1] })
@@ -55,10 +76,16 @@ describe('App', () => {
 	it('has no permissions without a user, and adds admin only for an admin', () => {
 		expect(root().props('permissions')).toEqual([])
 
-		window.OC = { currentUser: { permissions: ['read'] }, isUserAdmin: () => false }
+		window.OC = {
+			currentUser: { permissions: ['read'] },
+			isUserAdmin: () => false,
+		}
 		expect(root().props('permissions')).toEqual(['read'])
 
-		window.OC = { currentUser: { permissions: ['read'] }, isUserAdmin: () => true }
+		window.OC = {
+			currentUser: { permissions: ['read'] },
+			isUserAdmin: () => true,
+		}
 		expect(root().props('permissions')).toEqual(['read', 'admin'])
 
 		window.OC = { isUserAdmin: () => true }

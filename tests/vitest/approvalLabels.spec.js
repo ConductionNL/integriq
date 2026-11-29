@@ -8,11 +8,21 @@
  * @spec openspec/changes/archive/2026-11-29-approvals-verification-pack/tasks.md
  */
 import { describe, expect, it } from 'vitest'
-import { APPROVAL_STATUSES, approvalLabel, approvalStatusOptions } from '@/views/Approvals/approvalLabels.js'
+import {
+	APPROVAL_STATUSES,
+	approvalLabel,
+	approvalStatusOptions,
+} from '@/views/Approvals/approvalLabels.js'
 
 describe('approvalLabels', () => {
 	it('labels every value of the approval_request enums', () => {
-		const values = [...APPROVAL_STATUSES, 'error', 'skip', 'success', 'superseded']
+		const values = [
+			...APPROVAL_STATUSES,
+			'error',
+			'skip',
+			'success',
+			'superseded',
+		]
 		for (const value of values) {
 			expect(approvalLabel(value)).not.toBe(value)
 			expect(approvalLabel(value)).not.toBe('')
@@ -29,6 +39,12 @@ describe('approvalLabels', () => {
 	})
 
 	it('offers the five statuses as {id, label} options in filter order', () => {
-		expect(approvalStatusOptions().map((option) => option.id)).toEqual(['pending', 'approved', 'rejected', 'expired', 'dead_letter'])
+		expect(approvalStatusOptions().map((option) => option.id)).toEqual([
+			'pending',
+			'approved',
+			'rejected',
+			'expired',
+			'dead_letter',
+		])
 	})
 })

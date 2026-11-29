@@ -39,7 +39,12 @@ import { refreshLogPage } from '../callLog/refreshLogPage.js'
 export default {
 	name: 'IntakeMessageActions',
 
-	components: { IntakeRouteAgainModal, MailImportAction, NcButton, SignDirectionIcon },
+	components: {
+		IntakeRouteAgainModal,
+		MailImportAction,
+		NcButton,
+		SignDirectionIcon,
+	},
 
 	data() {
 		return {

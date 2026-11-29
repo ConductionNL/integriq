@@ -55,8 +55,14 @@ vi.mock('@nextcloud/vue', async () => {
 			props,
 			emits: ['click', 'update:modelValue', 'update:open', 'close'],
 			render() {
-				const slots = Object.values(this.$slots).flatMap((slot) => slot?.() || [])
-				return h('div', { class: name, onClick: () => this.$emit('click') }, slots)
+				const slots = Object.values(this.$slots).flatMap(
+					(slot) => slot?.() || [],
+				)
+				return h(
+					'div',
+					{ class: name, onClick: () => this.$emit('click') },
+					slots,
+				)
 			},
 		})
 	const field = defineComponent({
@@ -67,18 +73,31 @@ vi.mock('@nextcloud/vue', async () => {
 			return h('input', {
 				class: 'NcTextField',
 				value: this.modelValue,
-				onInput: (event) => this.$emit('update:modelValue', event.target.value),
+				onInput: (event) =>
+					this.$emit('update:modelValue', event.target.value),
 			})
 		},
 	})
 	return {
-		NcButton: stub('NcButton', ['variant', 'disabled', 'href', 'target', 'type']),
+		NcButton: stub('NcButton', [
+			'variant',
+			'disabled',
+			'href',
+			'target',
+			'type',
+		]),
 		NcCheckboxRadioSwitch: stub('NcCheckboxRadioSwitch', ['modelValue', 'type']),
 		NcDialog: stub('NcDialog', ['open', 'name', 'size']),
 		NcEmptyContent: stub('NcEmptyContent', ['name', 'description']),
 		NcModal: stub('NcModal', ['labelId', 'size']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
-		NcSelect: stub('NcSelect', ['modelValue', 'options', 'inputLabel', 'clearable', 'loading']),
+		NcSelect: stub('NcSelect', [
+			'modelValue',
+			'options',
+			'inputLabel',
+			'clearable',
+			'loading',
+		]),
 		NcTextField: field,
 	}
 })
@@ -98,21 +117,44 @@ const ROW = {
 	metadataUrl: 'https://cloud.example/apps/integriq/api/idp/metadata/x/digid',
 }
 
-function answer({ registrations = [ROW], brokerEnabled = true, keepiqAvailable = true } = {}) {
+function answer({
+	registrations = [ROW],
+	brokerEnabled = true,
+	keepiqAvailable = true,
+} = {}) {
 	get.mockImplementation((url) => {
 		if (url === OVERVIEW_URL) {
-			return Promise.resolve({ data: { brokerEnabled, keepiqAvailable, registrations } })
+			return Promise.resolve({
+				data: { brokerEnabled, keepiqAvailable, registrations },
+			})
 		}
 		if (url === '/apps/openregister/api/organisations') {
-			return Promise.resolve({ data: { results: [{ uuid: ORG, name: 'Gemeente X' }] } })
+			return Promise.resolve({
+				data: { results: [{ uuid: ORG, name: 'Gemeente X' }] },
+			})
 		}
 		if (url === '/apps/openregister/api/credentials') {
 			return Promise.resolve({
 				data: {
 					results: [
-						{ id: 7, name: 'sp-signing', provider: 'keepiq', allowedApps: ['integriq'] },
-						{ id: 8, name: 'hmac-salt', provider: 'keepiq', allowedApps: [] },
-						{ id: 9, name: 'other-app', provider: 'keepiq', allowedApps: ['pipelinq'] },
+						{
+							id: 7,
+							name: 'sp-signing',
+							provider: 'keepiq',
+							allowedApps: ['integriq'],
+						},
+						{
+							id: 8,
+							name: 'hmac-salt',
+							provider: 'keepiq',
+							allowedApps: [],
+						},
+						{
+							id: 9,
+							name: 'other-app',
+							provider: 'keepiq',
+							allowedApps: ['pipelinq'],
+						},
 					],
 				},
 			})
@@ -129,13 +171,21 @@ describe('the registration helpers', () => {
 	})
 
 	it('requires the client secret for client_secret_basic and the pseudonym keys for polymorphic', () => {
-		const draft = { ...emptyDraft(), kind: 'oidc-rp', clientAuth: 'client_secret_basic', pseudonymisation: 'polymorphic' }
+		const draft = {
+			...emptyDraft(),
+			kind: 'oidc-rp',
+			clientAuth: 'client_secret_basic',
+			pseudonymisation: 'polymorphic',
+		}
 		expect(requiredRoles(draft)).toEqual(['clientSecret', 'pseudonymKeys'])
 		expect(offeredRoles(draft)).toEqual(['clientSecret', 'pseudonymKeys'])
 	})
 
 	it('names every missing piece of a draft', () => {
-		const problems = draftProblems({ ...emptyDraft(), idpMetadataUrl: 'http://idp.example/metadata' })
+		const problems = draftProblems({
+			...emptyDraft(),
+			idpMetadataUrl: 'http://idp.example/metadata',
+		})
 		expect(problems).toHaveLength(4)
 		expect(problems[0]).toContain('organisation')
 		expect(problems[1]).toContain('https://')
@@ -151,10 +201,19 @@ describe('the registration helpers', () => {
 			idpMetadataUrl: 'https://left-over.example/metadata',
 			issuer: 'https://broker.example',
 			clientId: 'client-1',
-			credentials: { signing: '7', decryption: '3', clientSecret: '5', pseudonymKeys: '', salt: '8' },
+			credentials: {
+				signing: '7',
+				decryption: '3',
+				clientSecret: '5',
+				pseudonymKeys: '',
+				salt: '8',
+			},
 		}
 		draft.subjectMapping.bsn = 'urn:bsn'
-		draft.assuranceMapping = [{ sent: 'urn:level:3', level: 'substantieel' }, { sent: '', level: 'hoog' }]
+		draft.assuranceMapping = [
+			{ sent: 'urn:level:3', level: 'substantieel' },
+			{ sent: '', level: 'hoog' },
+		]
 		expect(payloadFromDraft(draft)).toEqual({
 			organisation: ORG,
 			provider: 'digid',
@@ -185,14 +244,25 @@ describe('the registration helpers', () => {
 		expect(draft.provider).toBe('eherkenning')
 		expect(draft.enabled).toBe(true)
 		expect(draft.assuranceMapping).toEqual([{ sent: 'EH3', level: 'eh3' }])
-		expect(draft.credentials).toEqual({ signing: '7', decryption: '', clientSecret: '', pseudonymKeys: '', salt: '8' })
+		expect(draft.credentials).toEqual({
+			signing: '7',
+			decryption: '',
+			clientSecret: '',
+			pseudonymKeys: '',
+			salt: '8',
+		})
 	})
 
 	it('offers only credentials that allow integriq', () => {
 		expect(
 			credentialOptions({
 				results: [
-					{ id: 7, name: 'a', provider: 'keepiq', allowedApps: ['integriq'] },
+					{
+						id: 7,
+						name: 'a',
+						provider: 'keepiq',
+						allowedApps: ['integriq'],
+					},
 					{ id: 8, name: 'b' },
 					{ id: 9, name: 'c', allowedApps: ['pipelinq'] },
 					{ name: 'no id' },
@@ -202,13 +272,17 @@ describe('the registration helpers', () => {
 			{ id: '7', label: 'a (keepiq)' },
 			{ id: '8', label: 'b' },
 		])
-		expect(organisationOptions({ results: [{ uuid: ORG, name: 'Gemeente X' }, {}] })).toEqual([
-			{ id: ORG, label: 'Gemeente X' },
-		])
+		expect(
+			organisationOptions({
+				results: [{ uuid: ORG, name: 'Gemeente X' }, {}],
+			}),
+		).toEqual([{ id: ORG, label: 'Gemeente X' }])
 	})
 
 	it('words the status and the checks', () => {
-		expect(statusText('secret-missing', ['salt'])).toBe('Credential missing: salt')
+		expect(statusText('secret-missing', ['salt'])).toBe(
+			'Credential missing: salt',
+		)
 		expect(statusText('ready', [])).toBe('Ready')
 		expect(checkLabel('credential:salt')).toBe('Salt credential')
 		expect(checkLabel('metadata')).toBe('Identity provider metadata')
@@ -234,7 +308,11 @@ describe('the Authenticatie section', () => {
 		expect(row).toContain('SAML Service Provider')
 		expect(row).toContain('Credential missing: salt')
 		expect(row).toContain(ROW.metadataUrl)
-		expect(wrapper.find('[data-testid="idp-registrations-keepiq-missing"]').exists()).toBe(false)
+		expect(
+			wrapper
+				.find('[data-testid="idp-registrations-keepiq-missing"]')
+				.exists(),
+		).toBe(false)
 	})
 
 	it('shows the empty state and the Keepiq and flag notes', async () => {
@@ -242,9 +320,15 @@ describe('the Authenticatie section', () => {
 		const wrapper = mount(IdpRegistrationSettings)
 		await flushPromises()
 
-		expect(wrapper.find('[data-testid="idp-registrations-empty"]').exists()).toBe(true)
-		expect(wrapper.find('[data-testid="idp-registrations-keepiq-missing"]').text()).toContain('Keepiq')
-		expect(wrapper.find('[data-testid="idp-registrations-flag-off"]').exists()).toBe(true)
+		expect(
+			wrapper.find('[data-testid="idp-registrations-empty"]').exists(),
+		).toBe(true)
+		expect(
+			wrapper.find('[data-testid="idp-registrations-keepiq-missing"]').text(),
+		).toContain('Keepiq')
+		expect(
+			wrapper.find('[data-testid="idp-registrations-flag-off"]').exists(),
+		).toBe(true)
 	})
 
 	it('adds a SAML registration with credential references only', async () => {
@@ -253,9 +337,14 @@ describe('the Authenticatie section', () => {
 		const wrapper = mount(IdpRegistrationSettings)
 		await flushPromises()
 
-		await wrapper.find('[data-testid="idp-registrations-add-empty"]').trigger('click')
+		await wrapper
+			.find('[data-testid="idp-registrations-add-empty"]')
+			.trigger('click')
 		const modal = wrapper.findComponent(IdpRegistrationModal)
-		expect(modal.props('credentials').map((option) => option.id)).toEqual(['7', '8'])
+		expect(modal.props('credentials').map((option) => option.id)).toEqual([
+			'7',
+			'8',
+		])
 		modal.vm.draft.organisation = ORG
 		modal.vm.draft.idpMetadataUrl = 'https://idp.example/metadata'
 		modal.vm.draft.credentials.signing = '7'
@@ -282,28 +371,49 @@ describe('the Authenticatie section', () => {
 		const wrapper = mount(IdpRegistrationSettings)
 		await flushPromises()
 
-		await wrapper.find('[data-testid="idp-registrations-add-empty"]').trigger('click')
-		await wrapper.findComponent(IdpRegistrationModal).find('form').trigger('submit')
+		await wrapper
+			.find('[data-testid="idp-registrations-add-empty"]')
+			.trigger('click')
+		await wrapper
+			.findComponent(IdpRegistrationModal)
+			.find('form')
+			.trigger('submit')
 		await flushPromises()
 
 		expect(post).not.toHaveBeenCalled()
-		expect(wrapper.find('[data-testid="idp-registration-problems"]').text()).toContain('organisation')
+		expect(
+			wrapper.find('[data-testid="idp-registration-problems"]').text(),
+		).toContain('organisation')
 	})
 
 	it('shows only the fields of the chosen kind', async () => {
 		answer({ registrations: [] })
 		const wrapper = mount(IdpRegistrationSettings)
 		await flushPromises()
-		await wrapper.find('[data-testid="idp-registrations-add-empty"]').trigger('click')
+		await wrapper
+			.find('[data-testid="idp-registrations-add-empty"]')
+			.trigger('click')
 		const modal = wrapper.findComponent(IdpRegistrationModal)
 
-		expect(modal.find('[data-testid="idp-registration-metadata-url"]').exists()).toBe(true)
-		expect(modal.find('[data-testid="idp-registration-issuer"]').exists()).toBe(false)
+		expect(
+			modal.find('[data-testid="idp-registration-metadata-url"]').exists(),
+		).toBe(true)
+		expect(modal.find('[data-testid="idp-registration-issuer"]').exists()).toBe(
+			false,
+		)
 		modal.vm.draft.kind = 'oidc-rp'
 		await flushPromises()
-		expect(modal.find('[data-testid="idp-registration-metadata-url"]').exists()).toBe(false)
-		expect(modal.find('[data-testid="idp-registration-issuer"]').exists()).toBe(true)
-		expect(modal.find('[data-testid="idp-registration-credential-decryption"]').exists()).toBe(false)
+		expect(
+			modal.find('[data-testid="idp-registration-metadata-url"]').exists(),
+		).toBe(false)
+		expect(modal.find('[data-testid="idp-registration-issuer"]').exists()).toBe(
+			true,
+		)
+		expect(
+			modal
+				.find('[data-testid="idp-registration-credential-decryption"]')
+				.exists(),
+		).toBe(false)
 	})
 
 	it('reports each Test check as passed or failed', async () => {
@@ -312,7 +422,11 @@ describe('the Authenticatie section', () => {
 				id: 'reg-1',
 				checks: [
 					{ check: 'metadata', passed: true, reason: '' },
-					{ check: 'credential:salt', passed: false, reason: 'The salt credential cannot be read (unknown).' },
+					{
+						check: 'credential:salt',
+						passed: false,
+						reason: 'The salt credential cannot be read (unknown).',
+					},
 				],
 			},
 		})
@@ -330,25 +444,48 @@ describe('the Authenticatie section', () => {
 
 	it('disables a registration keeping the rest as stored', async () => {
 		put.mockResolvedValue({ data: {} })
-		get.mockImplementationOnce(() => Promise.resolve({ data: { brokerEnabled: true, keepiqAvailable: true, registrations: [ROW] } }))
+		get.mockImplementationOnce(() =>
+			Promise.resolve({
+				data: {
+					brokerEnabled: true,
+					keepiqAvailable: true,
+					registrations: [ROW],
+				},
+			}),
+		)
 		const wrapper = mount(IdpRegistrationSettings)
 		await flushPromises()
 		answer()
 		const inner = get.getMockImplementation()
 		get.mockImplementation((url) =>
 			url === `${OBJECTS_URL}/reg-1`
-				? Promise.resolve({ data: { id: 'reg-1', organisation: ORG, provider: 'digid', kind: 'saml-sp', enabled: true, idpMetadataUrl: 'https://idp.example/metadata', credentials: { signing: '7', salt: '8' } } })
+				? Promise.resolve({
+						data: {
+							id: 'reg-1',
+							organisation: ORG,
+							provider: 'digid',
+							kind: 'saml-sp',
+							enabled: true,
+							idpMetadataUrl: 'https://idp.example/metadata',
+							credentials: { signing: '7', salt: '8' },
+						},
+					})
 				: inner(url),
 		)
 
-		await wrapper.find('[data-testid="idp-registration-toggle"]').trigger('click')
+		await wrapper
+			.find('[data-testid="idp-registration-toggle"]')
+			.trigger('click')
 		await flushPromises()
 
-		expect(put).toHaveBeenCalledWith(`${OBJECTS_URL}/reg-1`, expect.objectContaining({
-			enabled: false,
-			idpMetadataUrl: 'https://idp.example/metadata',
-			credentials: { signing: '7', salt: '8' },
-		}))
+		expect(put).toHaveBeenCalledWith(
+			`${OBJECTS_URL}/reg-1`,
+			expect.objectContaining({
+				enabled: false,
+				idpMetadataUrl: 'https://idp.example/metadata',
+				credentials: { signing: '7', salt: '8' },
+			}),
+		)
 	})
 
 	it('deletes only after a dialog that names the organisation', async () => {
@@ -356,11 +493,17 @@ describe('the Authenticatie section', () => {
 		const wrapper = mount(IdpRegistrationSettings)
 		await flushPromises()
 
-		await wrapper.find('[data-testid="idp-registration-delete"]').trigger('click')
+		await wrapper
+			.find('[data-testid="idp-registration-delete"]')
+			.trigger('click')
 		expect(del).not.toHaveBeenCalled()
-		expect(wrapper.find('[data-testid="idp-registration-delete-text"]').text()).toContain('Gemeente X')
+		expect(
+			wrapper.find('[data-testid="idp-registration-delete-text"]').text(),
+		).toContain('Gemeente X')
 
-		await wrapper.find('[data-testid="idp-registration-delete-confirm"]').trigger('click')
+		await wrapper
+			.find('[data-testid="idp-registration-delete-confirm"]')
+			.trigger('click')
 		await flushPromises()
 		expect(del).toHaveBeenCalledWith(`${OBJECTS_URL}/reg-1`)
 	})
@@ -382,7 +525,11 @@ describe('a Yivi registration', () => {
 		yiviTrust: 'low',
 		yiviBsnToConsumer: true,
 		yiviAttributes: [
-			{ id: 'pbdf.gemeente.personalData.fullname', claim: 'fullname', label: 'Naam' },
+			{
+				id: 'pbdf.gemeente.personalData.fullname',
+				claim: 'fullname',
+				label: 'Naam',
+			},
 			{ id: 'pbdf.gemeente.bsn.bsn', claim: 'bsn', carriesBsn: true },
 			'not-an-entry',
 		],
@@ -401,8 +548,18 @@ describe('a Yivi registration', () => {
 		expect(draft.kind).toBe('oidc-rp')
 		expect(draft.pseudonymisation).toBe('hmac')
 		expect(draft.attributes).toEqual([
-			{ id: 'pbdf.gemeente.personalData.fullname', claim: 'fullname', label: 'Naam', carriesBsn: false },
-			{ id: 'pbdf.gemeente.bsn.bsn', claim: 'bsn', label: '', carriesBsn: true },
+			{
+				id: 'pbdf.gemeente.personalData.fullname',
+				claim: 'fullname',
+				label: 'Naam',
+				carriesBsn: false,
+			},
+			{
+				id: 'pbdf.gemeente.bsn.bsn',
+				claim: 'bsn',
+				label: '',
+				carriesBsn: true,
+			},
 		])
 		expect(draftFromObject({ provider: 'digid' }).attributes).toEqual([])
 	})
@@ -420,7 +577,12 @@ describe('a Yivi registration', () => {
 			issuer: 'https://yivi-bridge.example',
 			clientId: 'client-y',
 			yiviAttributes: [
-				{ id: 'pbdf.gemeente.personalData.fullname', claim: 'fullname', label: 'Naam', carriesBsn: false },
+				{
+					id: 'pbdf.gemeente.personalData.fullname',
+					claim: 'fullname',
+					label: 'Naam',
+					carriesBsn: false,
+				},
 				{ id: 'pbdf.gemeente.bsn.bsn', claim: 'bsn', carriesBsn: true },
 			],
 			yiviBsnToConsumer: true,
@@ -430,63 +592,119 @@ describe('a Yivi registration', () => {
 	})
 
 	it('names an empty attribute list and a line without id or claim', () => {
-		const draft = fixedForProvider({ ...emptyDraft(), provider: 'yivi', organisation: ORG, issuer: 'https://b.example', clientId: 'c' })
+		const draft = fixedForProvider({
+			...emptyDraft(),
+			provider: 'yivi',
+			organisation: ORG,
+			issuer: 'https://b.example',
+			clientId: 'c',
+		})
 		draft.credentials.signing = '9'
 		draft.credentials.salt = '8'
-		expect(draftProblems(draft)).toEqual(['Add at least one attribute a service may ask for.'])
+		expect(draftProblems(draft)).toEqual([
+			'Add at least one attribute a service may ask for.',
+		])
 
-		draft.attributes = [{ id: 'pbdf.x', claim: '', label: '', carriesBsn: false }]
+		draft.attributes = [
+			{ id: 'pbdf.x', claim: '', label: '', carriesBsn: false },
+		]
 		expect(draftProblems(draft)).toEqual([
 			'Add at least one attribute a service may ask for.',
 			'Give every attribute an id and a claim name.',
 		])
 
-		draft.attributes.push({ id: 'pbdf.y', claim: 'y', label: '', carriesBsn: false })
-		expect(draftProblems(draft)).toEqual(['Give every attribute an id and a claim name.'])
-		expect(payloadFromDraft(draft).yiviAttributes).toEqual([{ id: 'pbdf.y', claim: 'y', carriesBsn: false }])
+		draft.attributes.push({
+			id: 'pbdf.y',
+			claim: 'y',
+			label: '',
+			carriesBsn: false,
+		})
+		expect(draftProblems(draft)).toEqual([
+			'Give every attribute an id and a claim name.',
+		])
+		expect(payloadFromDraft(draft).yiviAttributes).toEqual([
+			{ id: 'pbdf.y', claim: 'y', carriesBsn: false },
+		])
 		expect(payloadFromDraft(draft)).not.toHaveProperty('yiviTrust')
 	})
 
 	it('shows only the OIDC fields and the attribute list, with the protocol fixed', async () => {
 		const wrapper = mount(IdpRegistrationSettings)
 		await flushPromises()
-		await wrapper.find('[data-testid="idp-registrations-add-empty"]').trigger('click')
+		await wrapper
+			.find('[data-testid="idp-registrations-add-empty"]')
+			.trigger('click')
 		const modal = wrapper.findComponent(IdpRegistrationModal)
-		expect(modal.find('[data-testid="idp-registration-add-attribute"]').exists()).toBe(false)
+		expect(
+			modal.find('[data-testid="idp-registration-add-attribute"]').exists(),
+		).toBe(false)
 
 		modal.vm.set('provider', { id: 'yivi' })
 		await flushPromises()
 
 		expect(modal.vm.draft.kind).toBe('oidc-rp')
-		expect(modal.find('[data-testid="idp-registration-kind"]').attributes('disabled')).toBe('true')
-		expect(modal.find('[data-testid="idp-registration-kind-fixed"]').exists()).toBe(true)
-		expect(modal.find('[data-testid="idp-registration-metadata-url"]').exists()).toBe(false)
-		expect(modal.find('[data-testid="idp-registration-issuer"]').exists()).toBe(true)
-		expect(modal.find('[data-testid="idp-registration-client-id"]').exists()).toBe(true)
-		expect(modal.find('[data-testid="idp-registration-pseudonymisation"]').exists()).toBe(false)
-		expect(modal.find('[data-testid="idp-registration-subject-bsn"]').exists()).toBe(false)
-		expect(modal.find('[data-testid="idp-registration-add-level"]').exists()).toBe(false)
+		expect(
+			modal
+				.find('[data-testid="idp-registration-kind"]')
+				.attributes('disabled'),
+		).toBe('true')
+		expect(
+			modal.find('[data-testid="idp-registration-kind-fixed"]').exists(),
+		).toBe(true)
+		expect(
+			modal.find('[data-testid="idp-registration-metadata-url"]').exists(),
+		).toBe(false)
+		expect(modal.find('[data-testid="idp-registration-issuer"]').exists()).toBe(
+			true,
+		)
+		expect(
+			modal.find('[data-testid="idp-registration-client-id"]').exists(),
+		).toBe(true)
+		expect(
+			modal.find('[data-testid="idp-registration-pseudonymisation"]').exists(),
+		).toBe(false)
+		expect(
+			modal.find('[data-testid="idp-registration-subject-bsn"]').exists(),
+		).toBe(false)
+		expect(
+			modal.find('[data-testid="idp-registration-add-level"]').exists(),
+		).toBe(false)
 
 		modal.vm.set('kind', { id: 'saml-sp' })
 		await flushPromises()
 		expect(modal.vm.draft.kind).toBe('oidc-rp')
 
-		await modal.find('[data-testid="idp-registration-add-attribute"]').trigger('click')
+		await modal
+			.find('[data-testid="idp-registration-add-attribute"]')
+			.trigger('click')
 		await flushPromises()
-		expect(modal.find('[data-testid="idp-registration-attribute-0"]').exists()).toBe(true)
+		expect(
+			modal.find('[data-testid="idp-registration-attribute-0"]').exists(),
+		).toBe(true)
 	})
 
 	it('saves a Yivi registration with its attributes', async () => {
 		post.mockResolvedValue({ data: {} })
 		const wrapper = mount(IdpRegistrationSettings)
 		await flushPromises()
-		await wrapper.find('[data-testid="idp-registrations-add-empty"]').trigger('click')
+		await wrapper
+			.find('[data-testid="idp-registrations-add-empty"]')
+			.trigger('click')
 		const modal = wrapper.findComponent(IdpRegistrationModal)
 		modal.vm.set('provider', { id: 'yivi' })
-		Object.assign(modal.vm.draft, { organisation: ORG, issuer: 'https://yivi-bridge.example', clientId: 'client-y' })
+		Object.assign(modal.vm.draft, {
+			organisation: ORG,
+			issuer: 'https://yivi-bridge.example',
+			clientId: 'client-y',
+		})
 		modal.vm.draft.credentials.signing = '7'
 		modal.vm.draft.credentials.salt = '8'
-		modal.vm.draft.attributes.push({ id: 'pbdf.sidn-pbdf.email.email', claim: 'email', label: 'E-mail', carriesBsn: false })
+		modal.vm.draft.attributes.push({
+			id: 'pbdf.sidn-pbdf.email.email',
+			claim: 'email',
+			label: 'E-mail',
+			carriesBsn: false,
+		})
 		await modal.find('form').trigger('submit')
 		await flushPromises()
 
@@ -499,7 +717,14 @@ describe('a Yivi registration', () => {
 			clientAuth: 'private_key_jwt',
 			issuer: 'https://yivi-bridge.example',
 			clientId: 'client-y',
-			yiviAttributes: [{ id: 'pbdf.sidn-pbdf.email.email', claim: 'email', label: 'E-mail', carriesBsn: false }],
+			yiviAttributes: [
+				{
+					id: 'pbdf.sidn-pbdf.email.email',
+					claim: 'email',
+					label: 'E-mail',
+					carriesBsn: false,
+				},
+			],
 			yiviBsnToConsumer: false,
 			credentials: { signing: '7', salt: '8' },
 		})

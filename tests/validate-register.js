@@ -124,9 +124,7 @@ function checkSlug(c) {
 		errors.push(`${at}: missing string "slug"`)
 	else {
 		if (slugSeen.has(s.slug))
-			errors.push(
-				`${at}: slug "${s.slug}" duplicates ${slugSeen.get(s.slug)}`,
-			)
+			errors.push(`${at}: slug "${s.slug}" duplicates ${slugSeen.get(s.slug)}`)
 		slugSeen.set(s.slug, name)
 	}
 }

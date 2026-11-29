@@ -46,7 +46,11 @@ function idOf(object: Record<string, any>): string {
  * @param slug Its slug.
  * @return The source's id.
  */
-async function seedPaymentSource(request: APIRequestContext, name: string, slug: string): Promise<string> {
+async function seedPaymentSource(
+	request: APIRequestContext,
+	name: string,
+	slug: string,
+): Promise<string> {
 	const resp = await request.post(`${OR_BASE}/source`, {
 		failOnStatusCode: false,
 		data: {
@@ -72,7 +76,11 @@ async function seedPaymentSource(request: APIRequestContext, name: string, slug:
  * @param description Its description.
  * @return The create envelope.
  */
-async function createPayment(request: APIRequestContext, sourceSlug: string, description: string): Promise<Record<string, any>> {
+async function createPayment(
+	request: APIRequestContext,
+	sourceSlug: string,
+	description: string,
+): Promise<Record<string, any>> {
 	const resp = await request.post(`${API}/payments`, {
 		failOnStatusCode: false,
 		data: {
@@ -97,7 +105,12 @@ async function createPayment(request: APIRequestContext, sourceSlug: string, des
  * @param paymentStatus Its provider status.
  * @return Its id.
  */
-async function seedIntent(request: APIRequestContext, sourceSlug: string, description: string, paymentStatus: string): Promise<string> {
+async function seedIntent(
+	request: APIRequestContext,
+	sourceSlug: string,
+	description: string,
+	paymentStatus: string,
+): Promise<string> {
 	const now = new Date().toISOString()
 	const resp = await request.post(`${OR_BASE}/payment_intent`, {
 		failOnStatusCode: false,
@@ -130,18 +143,29 @@ async function seedIntent(request: APIRequestContext, sourceSlug: string, descri
  */
 async function showRow(page: Page, route: string, text: string): Promise<void> {
 	await page.goto(`${APP_BASE}${route}`, { waitUntil: 'domcontentloaded' })
-	await expect(page.getByTestId('cn-object-row').first()).toBeVisible({ timeout: 20_000 })
+	await expect(page.getByTestId('cn-object-row').first()).toBeVisible({
+		timeout: 20_000,
+	})
 	const row = page.getByTestId('cn-object-row').filter({ hasText: text }).first()
 	for (let hop = 0; hop < 40; hop++) {
-		if (await row.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true).catch(() => false)) {
+		if (
+			await row
+				.waitFor({ state: 'visible', timeout: 5_000 })
+				.then(() => true)
+				.catch(() => false)
+		) {
 			return
 		}
 		const next = page.getByRole('button', { name: 'Next', exact: true }).first()
-		if ((await next.isEnabled({ timeout: 2_000 }).catch(() => false)) === false) {
+		if (
+			(await next.isEnabled({ timeout: 2_000 }).catch(() => false)) === false
+		) {
 			break
 		}
 		await next.click()
-		await expect(page.getByText(`Page ${hop + 2} of`).first()).toBeVisible({ timeout: 20_000 })
+		await expect(page.getByText(`Page ${hop + 2} of`).first()).toBeVisible({
+			timeout: 20_000,
+		})
 	}
 	await expect(row, `a row carrying "${text}" on ${route}`).toBeVisible()
 }
@@ -159,7 +183,9 @@ test.describe('payments review', () => {
 
 	test.afterAll(async ({ request }) => {
 		for (const [schema, id] of cleanup.reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+			})
 		}
 	})
 
@@ -177,47 +203,76 @@ test.describe('payments review', () => {
 		// The provider marks it paid; its webhook never reaches the instance.
 		const patched = await request.patch(`${OR_BASE}/source/${sourceId}`, {
 			failOnStatusCode: false,
-			data: { configuration: { provider: 'log', mockStatuses: { [created.providerPaymentId]: 'paid' } } },
+			data: {
+				configuration: {
+					provider: 'log',
+					mockStatuses: { [created.providerPaymentId]: 'paid' },
+				},
+			},
 		})
 		expect(patched.status()).toBeLessThan(300)
 
 		await showRow(page, '/payments', description)
-		const row = page.getByTestId('cn-object-row').filter({ hasText: description }).first()
+		const row = page
+			.getByTestId('cn-object-row')
+			.filter({ hasText: description })
+			.first()
 		await expect(row).toContainText('open')
 		await expect(row).toContainText(slug)
 
-		const refreshed = page.waitForResponse((resp) => resp.url().includes(`/api/payments/${created.paymentIntentId}/refresh`))
+		const refreshed = page.waitForResponse((resp) =>
+			resp.url().includes(`/api/payments/${created.paymentIntentId}/refresh`),
+		)
 		await row.getByRole('button').last().click()
 		await page.getByRole('menuitem', { name: 'Refresh status' }).click()
 		expect((await refreshed).status()).toBe(200)
-		await expect(page.getByText('The provider reports this payment as paid.')).toBeVisible({ timeout: 10_000 })
+		await expect(
+			page.getByText('The provider reports this payment as paid.'),
+		).toBeVisible({ timeout: 10_000 })
 
-		const stored = await request.get(`${OR_BASE}/payment_intent/${created.paymentIntentId}`)
+		const stored = await request.get(
+			`${OR_BASE}/payment_intent/${created.paymentIntentId}`,
+		)
 		expect(stored.status()).toBe(200)
 		const intent = await stored.json()
 		expect(intent.paymentStatus).toBe('paid')
 		expect(intent.lastOutcome).toBe('captured')
 
 		await showRow(page, '/payments', description)
-		const after = page.getByTestId('cn-object-row').filter({ hasText: description }).first()
+		const after = page
+			.getByTestId('cn-object-row')
+			.filter({ hasText: description })
+			.first()
 		await expect(after).toContainText('paid')
 		await expect(after).toContainText('captured')
 	})
 
 	// @e2e live-payment-providers::an-administrator-narrows-the-list-to-open-payments
-	test('the open filter leaves only the open payment', async ({ page, request }) => {
+	test('the open filter leaves only the open payment', async ({
+		page,
+		request,
+	}) => {
 		for (const status of ['open', 'paid', 'expired']) {
-			cleanup.push(['payment_intent', await seedIntent(request, slug, `${marker} ${status} row`, status)])
+			cleanup.push([
+				'payment_intent',
+				await seedIntent(request, slug, `${marker} ${status} row`, status),
+			])
 		}
 
 		await showRow(page, '/payments', `${marker} open row`)
 		await page.getByRole('tab', { name: 'open', exact: true }).click()
 
 		const ours = page.getByTestId('cn-object-row').filter({ hasText: marker })
-		await expect(ours.filter({ hasText: `${marker} open row` })).toHaveCount(1, { timeout: 10_000 })
+		await expect(ours.filter({ hasText: `${marker} open row` })).toHaveCount(1, {
+			timeout: 10_000,
+		})
 		await expect(ours.filter({ hasText: `${marker} paid row` })).toHaveCount(0)
-		await expect(ours.filter({ hasText: `${marker} expired row` })).toHaveCount(0)
-		for (const status of await page.getByTestId('cn-object-row').allInnerTexts()) {
+		await expect(ours.filter({ hasText: `${marker} expired row` })).toHaveCount(
+			0,
+		)
+		for (const status of await page
+			.getByTestId('cn-object-row')
+			.allInnerTexts()) {
 			expect(status).toContain('open')
 		}
 	})
@@ -234,15 +289,27 @@ test.describe('payments review', () => {
 		expect(listed).toContain('mollie')
 
 		await showRow(page, '/sources', marker)
-		await page.getByTestId('cn-object-row').filter({ hasText: marker }).first().getByRole('button').last().click()
+		await page
+			.getByTestId('cn-object-row')
+			.filter({ hasText: marker })
+			.first()
+			.getByRole('button')
+			.last()
+			.click()
 		await page.getByRole('menuitem', { name: 'Edit' }).click()
 
 		const dialog = appDialog(page)
 		await expect(dialog).toBeVisible({ timeout: 20_000 })
-		await expect(dialog.getByRole('heading', { name: 'Payment provider' })).toBeVisible()
-		const checked = page.waitForResponse((resp) => resp.url().includes('/api/payments/providers/check'))
+		await expect(
+			dialog.getByRole('heading', { name: 'Payment provider' }),
+		).toBeVisible()
+		const checked = page.waitForResponse((resp) =>
+			resp.url().includes('/api/payments/providers/check'),
+		)
 		await dialog.getByRole('button', { name: 'Check provider' }).click()
 		expect((await checked).status()).toBe(200)
-		await expect(dialog.getByRole('status')).toHaveText('The log provider is ready. It charges nobody.')
+		await expect(dialog.getByRole('status')).toHaveText(
+			'The log provider is ready. It charges nobody.',
+		)
 	})
 })

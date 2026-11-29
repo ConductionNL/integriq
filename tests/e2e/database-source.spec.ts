@@ -94,27 +94,46 @@ test.describe('sources-database-adapter: the database panel on the source page',
 	test.afterAll(async ({ request }) => {
 		const headers = await withRequestToken(request)
 		for (const id of created) {
-			await request.delete(`${OR_BASE}/source/${id}`, { headers, failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/source/${id}`, {
+				headers,
+				failOnStatusCode: false,
+			})
 		}
 	})
 
-	test('the panel shows the connection and a source that cannot be reached says so', async ({ page }) => {
+	test('the panel shows the connection and a source that cannot be reached says so', async ({
+		page,
+	}) => {
 		// Port 1 on the loopback answers nothing, so the connection is refused at once.
-		const id = await seedDatabaseSource(page.request, `e2e-db-unreachable-${Date.now()}`, {
-			driver: 'pdo_pgsql',
-			host: '127.0.0.1',
-			port: 1,
-			dbname: 'zaken',
-			user: 'integriq_read',
-			timeout: 5,
-		})
+		const id = await seedDatabaseSource(
+			page.request,
+			`e2e-db-unreachable-${Date.now()}`,
+			{
+				driver: 'pdo_pgsql',
+				host: '127.0.0.1',
+				port: 1,
+				dbname: 'zaken',
+				user: 'integriq_read',
+				timeout: 5,
+			},
+		)
 		const panel = await openPanel(page, id)
 
-		await expect(panel.getByTestId('database-source-connection')).toHaveText('Database zaken on 127.0.0.1:1 as integriq_read')
-		await expect(panel.getByTestId('database-source-account-advice')).toHaveText('This source only reads. Connect with a read-only account.')
-		await expect(panel.locator('[data-statement="zaken-sinds"] code')).toHaveText(ZAKEN_SINDS.sql)
+		await expect(panel.getByTestId('database-source-connection')).toHaveText(
+			'Database zaken on 127.0.0.1:1 as integriq_read',
+		)
+		await expect(panel.getByTestId('database-source-account-advice')).toHaveText(
+			'This source only reads. Connect with a read-only account.',
+		)
+		await expect(
+			panel.locator('[data-statement="zaken-sinds"] code'),
+		).toHaveText(ZAKEN_SINDS.sql)
 
-		const answered = page.waitForResponse((res) => res.url().includes(`/api/sources/${id}/database/statements/zaken-sinds/test`))
+		const answered = page.waitForResponse((res) =>
+			res
+				.url()
+				.includes(`/api/sources/${id}/database/statements/zaken-sinds/test`),
+		)
 		await panel.getByTestId('database-source-test-zaken-sinds').click()
 		expect((await answered).status(), 'a refusal, not a crash').toBe(400)
 
@@ -126,23 +145,39 @@ test.describe('sources-database-adapter: the database panel on the source page',
 
 	test('an administrator connects a back-office database', async ({ page }) => {
 		const host = process.env.E2E_DB_HOST ?? ''
-		test.skip(host === '', 'needs a reachable database with a zaken table: set E2E_DB_HOST, E2E_DB_NAME and E2E_DB_USER')
+		test.skip(
+			host === '',
+			'needs a reachable database with a zaken table: set E2E_DB_HOST, E2E_DB_NAME and E2E_DB_USER',
+		)
 
-		const id = await seedDatabaseSource(page.request, `e2e-db-zaken-${Date.now()}`, {
-			driver: process.env.E2E_DB_DRIVER ?? 'pdo_pgsql',
-			host,
-			port: Number(process.env.E2E_DB_PORT ?? 5432),
-			dbname: process.env.E2E_DB_NAME ?? 'zaken',
-			user: process.env.E2E_DB_USER ?? 'integriq_read',
-		})
+		const id = await seedDatabaseSource(
+			page.request,
+			`e2e-db-zaken-${Date.now()}`,
+			{
+				driver: process.env.E2E_DB_DRIVER ?? 'pdo_pgsql',
+				host,
+				port: Number(process.env.E2E_DB_PORT ?? 5432),
+				dbname: process.env.E2E_DB_NAME ?? 'zaken',
+				user: process.env.E2E_DB_USER ?? 'integriq_read',
+			},
+		)
 		const panel = await openPanel(page, id)
 
 		await panel.getByTestId('database-source-test-zaken-sinds').click()
 
-		await expect(panel.getByTestId('database-source-test-summary')).toHaveText(/^Rows on the first page: \d+, in \d+ ms\./, { timeout: 30_000 })
-		await expect(panel.locator('[data-testid="database-source-test-rows"] th').first()).toHaveText('id')
+		await expect(panel.getByTestId('database-source-test-summary')).toHaveText(
+			/^Rows on the first page: \d+, in \d+ ms\./,
+			{ timeout: 30_000 },
+		)
+		await expect(
+			panel.locator('[data-testid="database-source-test-rows"] th').first(),
+		).toHaveText('id')
 
 		await panel.getByTestId('database-source-discover').click()
-		await expect(panel.locator('[data-testid="database-source-tables"] li[data-table="zaken"]')).toBeVisible()
+		await expect(
+			panel.locator(
+				'[data-testid="database-source-tables"] li[data-table="zaken"]',
+			),
+		).toBeVisible()
 	})
 })

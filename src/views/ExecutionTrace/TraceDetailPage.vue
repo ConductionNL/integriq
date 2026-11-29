@@ -184,7 +184,9 @@ export default {
 		AlertCircleOutline,
 		TraceTimelineWidget,
 		// Loaded when "Save as test case" is chosen, not with the page.
-		SaveTestCaseModal: defineAsyncComponent(() => import('../../modals/SaveTestCaseModal.vue')),
+		SaveTestCaseModal: defineAsyncComponent(
+			() => import('../../modals/SaveTestCaseModal.vue'),
+		),
 	},
 
 	data() {

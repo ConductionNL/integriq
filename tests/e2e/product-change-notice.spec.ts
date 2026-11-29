@@ -51,7 +51,8 @@ import { BASE_URL } from './support/baseUrl.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const OCS = { 'OCS-APIRequest': 'true' }
-const NOTIFICATIONS_URL = '/ocs/v2.php/apps/notifications/api/v2/notifications?format=json'
+const NOTIFICATIONS_URL =
+	'/ocs/v2.php/apps/notifications/api/v2/notifications?format=json'
 const DEV_GROUP = process.env.INTEGRIQ_DEVELOPER_GROUP ?? 'integriq-developers'
 const PASSWORD = process.env.INTEGRIQ_E2E_DEV_PASS ?? 'Notice-Dev-e2e-1!'
 
@@ -69,7 +70,7 @@ const SUNSET = '2027-01-01T00:00:00+00:00'
 const SUNSET_DAY = '2027-01-01'
 
 const ids: Record<string, string> = {}
-const cleanup: Array<{ schema: string, id: string }> = []
+const cleanup: Array<{ schema: string; id: string }> = []
 
 /**
  * The id of a stored OpenRegister object, whichever key carries it.
@@ -99,7 +100,9 @@ async function seedObject(
 		headers: OCS,
 		data,
 	})
-	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(resp.status())
+	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(
+		resp.status(),
+	)
 	const id = idOf(await resp.json())
 	expect(id, `the seeded ${schema} has an id`).not.toBe('')
 	cleanup.push({ schema, id })
@@ -114,7 +117,10 @@ async function seedObject(
  * @param productId The api_product's id.
  * @return The notices.
  */
-async function noticesOf(request: APIRequestContext, productId: string): Promise<Array<Record<string, any>>> {
+async function noticesOf(
+	request: APIRequestContext,
+	productId: string,
+): Promise<Array<Record<string, any>>> {
 	const resp = await request.get(`${OR_BASE}/product_change_notice`, {
 		failOnStatusCode: false,
 		headers: OCS,
@@ -123,7 +129,9 @@ async function noticesOf(request: APIRequestContext, productId: string): Promise
 	expect(resp.status(), await resp.text()).toBe(200)
 	const body = await resp.json()
 
-	return (Array.isArray(body.results) ? body.results : []) as Array<Record<string, any>>
+	return (Array.isArray(body.results) ? body.results : []) as Array<
+		Record<string, any>
+	>
 }
 
 /**
@@ -157,12 +165,18 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 			headers: OCS,
 			form: { userid: DEVELOPER, password: PASSWORD },
 		})
-		expect(created.ok(), `creating ${DEVELOPER}: ${await created.text()}`).toBeTruthy()
-		const joined = await request.post(`/ocs/v2.php/cloud/users/${DEVELOPER}/groups?format=json`, {
-			failOnStatusCode: false,
-			headers: OCS,
-			form: { groupid: DEV_GROUP },
-		})
+		expect(
+			created.ok(),
+			`creating ${DEVELOPER}: ${await created.text()}`,
+		).toBeTruthy()
+		const joined = await request.post(
+			`/ocs/v2.php/cloud/users/${DEVELOPER}/groups?format=json`,
+			{
+				failOnStatusCode: false,
+				headers: OCS,
+				form: { groupid: DEV_GROUP },
+			},
+		)
 		expect(joined.ok(), `adding ${DEVELOPER} to ${DEV_GROUP}`).toBeTruthy()
 
 		ids.product = await seedObject(request, 'api_product', {
@@ -173,7 +187,9 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 			visibility: 'public',
 			status: 'active',
 			endpoints: [],
-			tiers: { basic: { rateLimit: { requestsPerWindow: 60, windowSeconds: 60 } } },
+			tiers: {
+				basic: { rateLimit: { requestsPerWindow: 60, windowSeconds: 60 } },
+			},
 			defaultTier: 'basic',
 		})
 		// The developer's application: a consumer the developer owns. The
@@ -194,21 +210,32 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 			activatedAt: new Date().toISOString(),
 		})
 
-		expect(await noticesOf(request, ids.product), 'no notice exists before the change').toHaveLength(0)
+		expect(
+			await noticesOf(request, ids.product),
+			'no notice exists before the change',
+		).toHaveLength(0)
 	})
 
 	test.afterAll(async ({ request }) => {
 		if (ids.product) {
-			for (const notice of await noticesOf(request, ids.product).catch(() => [])) {
-				await request.delete(`${OR_BASE}/product_change_notice/${idOf(notice)}`, {
-					failOnStatusCode: false,
-					headers: OCS,
-				})
+			for (const notice of await noticesOf(request, ids.product).catch(
+				() => [],
+			)) {
+				await request.delete(
+					`${OR_BASE}/product_change_notice/${idOf(notice)}`,
+					{
+						failOnStatusCode: false,
+						headers: OCS,
+					},
+				)
 			}
 		}
 		// The subscription first, then what it points at.
 		for (const { schema, id } of cleanup.splice(0).reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false, headers: OCS })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+				headers: OCS,
+			})
 		}
 		await request.delete(`/ocs/v2.php/cloud/users/${DEVELOPER}?format=json`, {
 			failOnStatusCode: false,
@@ -221,11 +248,14 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 		page,
 		request,
 	}) => {
-		const deprecated = await request.patch(`${OR_BASE}/api_product/${ids.product}`, {
-			failOnStatusCode: false,
-			headers: OCS,
-			data: { status: 'deprecated', sunsetDate: SUNSET },
-		})
+		const deprecated = await request.patch(
+			`${OR_BASE}/api_product/${ids.product}`,
+			{
+				failOnStatusCode: false,
+				headers: OCS,
+				data: { status: 'deprecated', sunsetDate: SUNSET },
+			},
+		)
 		expect(deprecated.status(), await deprecated.text()).toBeLessThan(300)
 
 		// One notice for the one active subscription, addressed to its owner.
@@ -236,9 +266,14 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 			})
 			.toBe(1)
 		const [notice] = await noticesOf(request, ids.product)
-		expect(notice.recipientUserId, 'the notice goes to the subscription owner').toBe(DEVELOPER)
+		expect(
+			notice.recipientUserId,
+			'the notice goes to the subscription owner',
+		).toBe(DEVELOPER)
 		expect(notice.kind).toBe('deprecated')
-		expect(notice.message, 'the notice names the product').toContain(PRODUCT_NAME)
+		expect(notice.message, 'the notice names the product').toContain(
+			PRODUCT_NAME,
+		)
 		expect(notice.message, 'and the sunset date').toContain(SUNSET_DAY)
 		expect(notice.sentAt, 'and records when it was sent').toBeTruthy()
 
@@ -248,16 +283,28 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 			await expect
 				.poll(
 					async () => {
-						const resp = await developer.get(NOTIFICATIONS_URL, { failOnStatusCode: false })
+						const resp = await developer.get(NOTIFICATIONS_URL, {
+							failOnStatusCode: false,
+						})
 						if (resp.status() !== 200) {
 							return `notifications answered ${resp.status()}`
 						}
-						const rows = ((await resp.json()).ocs?.data ?? []) as Array<Record<string, unknown>>
-						const ours = rows.find((row) => JSON.stringify(row).includes(PRODUCT_NAME))
+						const rows = ((await resp.json()).ocs?.data ?? []) as Array<
+							Record<string, unknown>
+						>
+						const ours = rows.find((row) =>
+							JSON.stringify(row).includes(PRODUCT_NAME),
+						)
 
-						return ours ? JSON.stringify(ours) : 'no notification names the product'
+						return ours
+							? JSON.stringify(ours)
+							: 'no notification names the product'
 					},
-					{ message: 'the developer has a notification naming the product', timeout: 30_000 },
+					{
+						message:
+							'the developer has a notification naming the product',
+						timeout: 30_000,
+					},
 				)
 				.toContain(SUNSET_DAY)
 		} finally {
@@ -267,7 +314,9 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 		// The product page lists the notice as sent.
 		await gotoAppRoute(page, `/products/${ids.product}`)
 		await expectRouteMatched(page, `/products/${ids.product}`)
-		await expect(page.getByRole('heading', { name: PRODUCT_NAME })).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByRole('heading', { name: PRODUCT_NAME })).toBeVisible({
+			timeout: 30_000,
+		})
 		// The date is shown as stored; OpenRegister may normalise the time part.
 		await expect(
 			page.getByText(new RegExp(`Deprecated — sunset ${SUNSET_DAY}`)),
@@ -275,14 +324,21 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 		).toBeVisible()
 
 		const notices = page.getByTestId('api-product-change-notices')
-		await expect(notices.getByRole('heading', { name: 'Change notices' })).toBeVisible()
+		await expect(
+			notices.getByRole('heading', { name: 'Change notices' }),
+		).toBeVisible()
 		await expect(notices.getByText('No notices sent yet.')).toHaveCount(0)
 
 		// Cells: Sent, Recipient, Kind, Message.
 		const row = notices.getByRole('row').filter({ hasText: DEVELOPER })
-		await expect(row, 'one row for the one subscriber').toHaveCount(1, { timeout: 15_000 })
+		await expect(row, 'one row for the one subscriber').toHaveCount(1, {
+			timeout: 15_000,
+		})
 		const cells = row.getByRole('cell')
-		await expect(cells.nth(0), 'the notice is marked sent with its time').toHaveText(/\d{4}-\d{2}-\d{2}/)
+		await expect(
+			cells.nth(0),
+			'the notice is marked sent with its time',
+		).toHaveText(/\d{4}-\d{2}-\d{2}/)
 		await expect(cells.nth(1)).toHaveText(DEVELOPER)
 		await expect(cells.nth(2)).toHaveText('Deprecated')
 		await expect(cells.nth(3)).toContainText(PRODUCT_NAME)

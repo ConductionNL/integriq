@@ -595,17 +595,35 @@ describe('Consumer form configuration consistency', () => {
 	})
 
 	it('carries scopes from the stored consumer to the payload, and an emptied list as []', () => {
-		const item = { id: 'c-1', name: 'Partner', scopes: ['zaken:read', ' zaken:write ', ''] }
+		const item = {
+			id: 'c-1',
+			name: 'Partner',
+			scopes: ['zaken:read', ' zaken:write ', ''],
+		}
 		const draft = consumerDraftFromItem(item)
 		expect(draft.scopes).toEqual(['zaken:read', 'zaken:write'])
-		expect(buildConsumerPayload(item, draft, undefined).scopes).toEqual(['zaken:read', 'zaken:write'])
-		expect(buildConsumerPayload(item, { ...draft, scopes: [] }, undefined).scopes).toEqual([])
+		expect(buildConsumerPayload(item, draft, undefined).scopes).toEqual([
+			'zaken:read',
+			'zaken:write',
+		])
+		expect(
+			buildConsumerPayload(item, { ...draft, scopes: [] }, undefined).scopes,
+		).toEqual([])
 		expect(emptyConsumerDraft().scopes).toEqual([])
 	})
 
 	it('keeps the client secret hash of a client credentials consumer and sends no configuration', () => {
-		const item = { id: 'c-2', name: 'Partner', authorizationType: 'client_credentials', clientSecretHash: '$2y$10$abc' }
-		const payload = buildConsumerPayload(item, consumerDraftFromItem(item), undefined)
+		const item = {
+			id: 'c-2',
+			name: 'Partner',
+			authorizationType: 'client_credentials',
+			clientSecretHash: '$2y$10$abc',
+		}
+		const payload = buildConsumerPayload(
+			item,
+			consumerDraftFromItem(item),
+			undefined,
+		)
 		expect(payload.clientSecretHash).toBe('$2y$10$abc')
 		expect(payload.authorizationConfiguration).toBeNull()
 	})

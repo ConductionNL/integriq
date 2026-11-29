@@ -625,10 +625,16 @@ test.describe('manifest schema validation', () => {
 		const path = require('path')
 		const pages = [...(readManifest().pages as Array<Record<string, any>>)]
 		const dir = path.resolve(__dirname, '../../../src/manifest.d')
-		const files = (fs.readdirSync(dir) as string[]).filter((f) => f.endsWith('.json')).sort()
+		const files = (fs.readdirSync(dir) as string[])
+			.filter((f) => f.endsWith('.json'))
+			.sort()
 		for (const file of files) {
-			const fragment = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf-8'))
-			for (const page of (fragment.pages ?? []) as Array<Record<string, any>>) {
+			const fragment = JSON.parse(
+				fs.readFileSync(path.join(dir, file), 'utf-8'),
+			)
+			for (const page of (fragment.pages ?? []) as Array<
+				Record<string, any>
+			>) {
 				const at = pages.findIndex((p) => p.id === page.id)
 				if (at === -1) {
 					pages.push(page)

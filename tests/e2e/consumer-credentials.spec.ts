@@ -67,7 +67,9 @@ async function generateKey(page: Page, label: string): Promise<string> {
 
 	const shown = page.getByTestId('credential-new-key')
 	await expect(shown).toBeVisible({ timeout: 15_000 })
-	await expect(shown, 'the key says it is shown only once').toContainText(/only time the key is shown/i)
+	await expect(shown, 'the key says it is shown only once').toContainText(
+		/only time the key is shown/i,
+	)
 
 	const key = (await shown.locator('code').textContent())?.trim() ?? ''
 	expect(key.length, 'the generated key is shown').toBeGreaterThan(8)
@@ -84,37 +86,67 @@ test.describe('consumer credentials', () => {
 
 	test.afterEach(async ({ request }) => {
 		if (consumerId !== '') {
-			await request.delete(`${OR_BASE}/consumer/${consumerId}`, { headers: OCS, failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/consumer/${consumerId}`, {
+				headers: OCS,
+				failOnStatusCode: false,
+			})
 		}
 	})
 
-	test('an administrator hands a new key to a partner', async ({ page, context }) => {
+	test('an administrator hands a new key to a partner', async ({
+		page,
+		context,
+	}) => {
 		await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-		await page.goto(`${APP_BASE}/consumers/${consumerId}`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByTestId('credential-keys')).toBeVisible({ timeout: 20_000 })
+		await page.goto(`${APP_BASE}/consumers/${consumerId}`, {
+			waitUntil: 'domcontentloaded',
+		})
+		await expect(page.getByTestId('credential-keys')).toBeVisible({
+			timeout: 20_000,
+		})
 
 		const label = `partner ${RUN}`
 		const key = await generateKey(page, label)
 
 		await page.getByTestId('credential-copy-key').click()
-		await expect(page.getByTestId('credential-copy-key')).toContainText(/Copied/i)
+		await expect(page.getByTestId('credential-copy-key')).toContainText(
+			/Copied/i,
+		)
 
 		// No route answers the key again: the list carries the prefix, never the key.
-		const list = await page.request.get(`${APP_BASE}/api/consumers/${consumerId}/credentials`, { headers: OCS })
+		const list = await page.request.get(
+			`${APP_BASE}/api/consumers/${consumerId}/credentials`,
+			{ headers: OCS },
+		)
 		expect(list.status()).toBe(200)
-		expect(await list.text(), 'the credentials list never contains the key').not.toContain(key)
+		expect(
+			await list.text(),
+			'the credentials list never contains the key',
+		).not.toContain(key)
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		const row = page.getByTestId('credential-key').filter({ hasText: label })
 		await expect(row).toBeVisible({ timeout: 20_000 })
-		await expect(page.getByTestId('credential-new-key'), 'the key is not shown after a reload').toHaveCount(0)
-		await expect(page.getByText(key), 'the full key is gone from the page').toHaveCount(0)
-		await expect(row.locator('code'), 'the row shows the key prefix').toHaveText(/\S+…/)
+		await expect(
+			page.getByTestId('credential-new-key'),
+			'the key is not shown after a reload',
+		).toHaveCount(0)
+		await expect(
+			page.getByText(key),
+			'the full key is gone from the page',
+		).toHaveCount(0)
+		await expect(row.locator('code'), 'the row shows the key prefix').toHaveText(
+			/\S+…/,
+		)
 	})
 
 	test('a partner moves to a new key', async ({ page }) => {
-		await page.goto(`${APP_BASE}/consumers/${consumerId}`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByTestId('credential-keys')).toBeVisible({ timeout: 20_000 })
+		await page.goto(`${APP_BASE}/consumers/${consumerId}`, {
+			waitUntil: 'domcontentloaded',
+		})
+		await expect(page.getByTestId('credential-keys')).toBeVisible({
+			timeout: 20_000,
+		})
 
 		const oldLabel = `old ${RUN}`
 		const newLabel = `new ${RUN}`
@@ -123,10 +155,22 @@ test.describe('consumer credentials', () => {
 
 		const keys = page.getByTestId('credential-key')
 		await expect(keys.filter({ hasText: oldLabel })).toBeVisible()
-		await expect(keys.filter({ hasText: newLabel }), 'two keys stand side by side').toBeVisible()
+		await expect(
+			keys.filter({ hasText: newLabel }),
+			'two keys stand side by side',
+		).toBeVisible()
 
-		await keys.filter({ hasText: oldLabel }).getByTestId('credential-revoke').click()
-		await expect(keys.filter({ hasText: oldLabel }), 'the old key is revoked').toHaveCount(0, { timeout: 15_000 })
-		await expect(keys.filter({ hasText: newLabel }), 'the new key stays').toBeVisible()
+		await keys
+			.filter({ hasText: oldLabel })
+			.getByTestId('credential-revoke')
+			.click()
+		await expect(
+			keys.filter({ hasText: oldLabel }),
+			'the old key is revoked',
+		).toHaveCount(0, { timeout: 15_000 })
+		await expect(
+			keys.filter({ hasText: newLabel }),
+			'the new key stays',
+		).toBeVisible()
 	})
 })

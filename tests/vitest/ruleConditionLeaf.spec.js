@@ -26,7 +26,8 @@ function vm(node) {
 	const ctx = {
 		node,
 		updates: [],
-		t: (app, text, vars) => text.replace(/\{(\w+)\}/g, (match, key) => vars?.[key] ?? match),
+		t: (app, text, vars) =>
+			text.replace(/\{(\w+)\}/g, (match, key) => vars?.[key] ?? match),
 	}
 	ctx.$emit = (event, payload) => ctx.updates.push([event, payload])
 	Object.assign(ctx, leaf.data.call(ctx))
@@ -44,7 +45,11 @@ describe('reading a node', () => {
 		const form = vm({ '>=': [{ var: 'age' }, 18] })
 		expect(form.currentOperator).toBe('>=')
 		expect(form.schema.kind).toBe('binary')
-		expect(form.selectedOperator).toMatchObject({ id: '>=', label: 'greater than or equal', group: 'comparison' })
+		expect(form.selectedOperator).toMatchObject({
+			id: '>=',
+			label: 'greater than or equal',
+			group: 'comparison',
+		})
 		expect(form.args).toEqual([{ var: 'age' }, 18])
 		expect(form.varPath).toBe('age')
 	})
@@ -71,7 +76,9 @@ describe('reading a node', () => {
 	})
 
 	it('shows merge arguments as indented JSON', () => {
-		expect(vm({ merge: [[1], { var: 'a' }] }).mergeJson).toBe('[\n  [\n    1\n  ],\n  {\n    "var": "a"\n  }\n]')
+		expect(vm({ merge: [[1], { var: 'a' }] }).mergeJson).toBe(
+			'[\n  [\n    1\n  ],\n  {\n    "var": "a"\n  }\n]',
+		)
 	})
 
 	it('lists every operator with its group', () => {
@@ -91,11 +98,14 @@ describe('changing the operator', () => {
 		['filter', { filter: [{ var: 'age' }, { '==': [{ var: '' }, true] }] }],
 		['merge', { merge: [{ var: 'age' }] }],
 		['var', { var: ['age'] }],
-	])('to %s carries the path and value into its argument shape', (operator, expected) => {
-		const form = vm({ '==': [{ var: 'age' }, 18] })
-		form.onOperatorPick({ id: operator })
-		expect(form.updates).toEqual([['update', expected]])
-	})
+	])(
+		'to %s carries the path and value into its argument shape',
+		(operator, expected) => {
+			const form = vm({ '==': [{ var: 'age' }, 18] })
+			form.onOperatorPick({ id: operator })
+			expect(form.updates).toEqual([['update', expected]])
+		},
+	)
 
 	it('ignores a cleared operator selection', () => {
 		const form = vm({ '==': [{ var: 'a' }, 1] })
@@ -156,7 +166,9 @@ describe('JSON slots', () => {
 		form.parseError = 'old'
 		form.onJsonSlotInput(1, ' {"==": [{"var": "x"}, 1]} ')
 		expect(form.parseError).toBe('')
-		expect(form.updates).toEqual([['update', { filter: [{ var: 'items' }, { '==': [{ var: 'x' }, 1] }] }]])
+		expect(form.updates).toEqual([
+			['update', { filter: [{ var: 'items' }, { '==': [{ var: 'x' }, 1] }] }],
+		])
 	})
 
 	it('empties the slot for blank input', () => {
@@ -234,7 +246,14 @@ describe('values JSON cannot serialise', () => {
 describe('fresh arguments for an unknown kind', () => {
 	it('builds a binary shape carrying the path and value', () => {
 		const form = vm(null)
-		expect(form.argsForKind({ kind: 'unknown' }, { carryVar: 'x', carryValue: 3 })).toEqual([{ var: 'x' }, 3])
-		expect(form.argsForKind({ kind: 'unknown' }, { carryVar: 'x', carryValue: null })).toEqual([{ var: 'x' }, ''])
+		expect(
+			form.argsForKind({ kind: 'unknown' }, { carryVar: 'x', carryValue: 3 }),
+		).toEqual([{ var: 'x' }, 3])
+		expect(
+			form.argsForKind(
+				{ kind: 'unknown' },
+				{ carryVar: 'x', carryValue: null },
+			),
+		).toEqual([{ var: 'x' }, ''])
 	})
 })

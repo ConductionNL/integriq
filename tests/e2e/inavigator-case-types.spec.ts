@@ -24,7 +24,11 @@
 import type { APIRequestContext } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { APP_BASE, assertNoAppErrors, trackErrors } from './spec-coverage/_helpers.ts'
+import {
+	APP_BASE,
+	assertNoAppErrors,
+	trackErrors,
+} from './spec-coverage/_helpers.ts'
 
 /** The header that lets a cookie-session API call past Nextcloud's CSRF check. */
 const OCS = { 'OCS-APIRequest': 'true' }
@@ -44,7 +48,9 @@ interface ApprovalDetail {
  * @param request The request fixture.
  * @return The approval request detail.
  */
-async function pendingRequestWithChangeSet(request: APIRequestContext): Promise<ApprovalDetail | null> {
+async function pendingRequestWithChangeSet(
+	request: APIRequestContext,
+): Promise<ApprovalDetail | null> {
 	const list = await request.get(`${APP_BASE}/api/approvals`, {
 		params: { status: 'pending' },
 		// The session cookie alone fails Nextcloud's CSRF check (412); the OCS
@@ -56,7 +62,10 @@ async function pendingRequestWithChangeSet(request: APIRequestContext): Promise<
 	const { results } = await list.json()
 
 	for (const row of results as Array<{ id: string }>) {
-		const detail = await request.get(`${APP_BASE}/api/approvals/${row.id}`, { headers: OCS, failOnStatusCode: false })
+		const detail = await request.get(`${APP_BASE}/api/approvals/${row.id}`, {
+			headers: OCS,
+			failOnStatusCode: false,
+		})
 		if (detail.status() !== 200) {
 			continue
 		}
@@ -71,28 +80,44 @@ async function pendingRequestWithChangeSet(request: APIRequestContext): Promise<
 }
 
 test.describe('i-Navigator case types: the change set at the approval gate', () => {
-	test('an administrator sees what a case type re-import would change', async ({ page }) => {
+	test('an administrator sees what a case type re-import would change', async ({
+		page,
+	}) => {
 		const approval = await pendingRequestWithChangeSet(page.request)
-		test.skip(approval === null, 'no pending approval request with a change set: import the mock register demo data')
+		test.skip(
+			approval === null,
+			'no pending approval request with a change set: import the mock register demo data',
+		)
 
 		const sink = trackErrors(page)
-		await page.goto(`${APP_BASE}/approvals/${approval!.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_BASE}/approvals/${approval!.id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 
 		const changeSet = page.getByTestId('change-set')
 		await expect(changeSet).toBeVisible({ timeout: 15_000 })
 
 		const counts = approval!.changeSet!.counts ?? {}
-		await expect(page.getByTestId('change-set-counts')).toContainText(`${counts.changed ?? 0}`)
-		await expect(page.getByTestId('change-set-counts')).toContainText(`${counts.unchanged ?? 0}`)
+		await expect(page.getByTestId('change-set-counts')).toContainText(
+			`${counts.changed ?? 0}`,
+		)
+		await expect(page.getByTestId('change-set-counts')).toContainText(
+			`${counts.unchanged ?? 0}`,
+		)
 
 		// The three kinds are tabs, each labelled with its exact count.
 		for (const kind of ['created', 'changed', 'removed']) {
-			await expect(page.getByTestId(`change-set-tab-${kind}`)).toContainText(`(${counts[kind] ?? 0})`)
+			await expect(page.getByTestId(`change-set-tab-${kind}`)).toContainText(
+				`(${counts[kind] ?? 0})`,
+			)
 		}
 
 		// A changed case type shows the field that differs, before and after.
 		await page.getByTestId('change-set-tab-changed').click()
-		await expect(page.getByTestId('change-set-tab-changed')).toHaveAttribute('aria-selected', 'true')
+		await expect(page.getByTestId('change-set-tab-changed')).toHaveAttribute(
+			'aria-selected',
+			'true',
+		)
 		const panel = page.getByTestId('change-set-panel')
 		if ((counts.changed ?? 0) > 0) {
 			await expect(panel.locator('table')).toBeVisible()
@@ -105,7 +130,10 @@ test.describe('i-Navigator case types: the change set at the approval gate', () 
 		}
 
 		// Opening the preview writes nothing: the request is still pending.
-		const after = await page.request.get(`${APP_BASE}/api/approvals/${approval!.id}`, { headers: OCS })
+		const after = await page.request.get(
+			`${APP_BASE}/api/approvals/${approval!.id}`,
+			{ headers: OCS },
+		)
 		expect((await after.json()).status).toBe('pending')
 
 		assertNoAppErrors(sink)

@@ -61,9 +61,13 @@ export function accountIdentity(account) {
  */
 export function connectedAccounts(rows) {
 	return (Array.isArray(rows) ? rows : [])
-		.filter((row) => row && row.kind === OAUTH2_KIND
-			&& (row.scope ?? 'personal') === 'personal'
-			&& row.status !== 'disabled')
+		.filter(
+			(row) =>
+				row
+				&& row.kind === OAUTH2_KIND
+				&& (row.scope ?? 'personal') === 'personal'
+				&& row.status !== 'disabled',
+		)
 		.map((row) => ({
 			id: String(row.id ?? row.uuid ?? row['@self']?.id ?? ''),
 			provider: String(row.provider ?? ''),

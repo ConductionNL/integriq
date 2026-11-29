@@ -21,7 +21,12 @@
 		@update:open="onOpenChanged">
 		<div class="sp-setup">
 			<p class="sp-setup__intro">
-				{{ t('integriq', 'Each subfolder of the folder you pick becomes a draft publication with its files attached. Nothing is published until an editor sets a publication date.') }}
+				{{
+					t(
+						'integriq',
+						'Each subfolder of the folder you pick becomes a draft publication with its files attached. Nothing is published until an editor sets a publication date.',
+					)
+				}}
 			</p>
 
 			<NcSelect
@@ -34,7 +39,12 @@
 				data-testid="sp-setup-credential"
 				@update:modelValue="onCredentialPicked" />
 			<p class="sp-setup__helper">
-				{{ t('integriq', 'Background runs call SharePoint as the owner of this credential.') }}
+				{{
+					t(
+						'integriq',
+						'Background runs call SharePoint as the owner of this credential.',
+					)
+				}}
 			</p>
 
 			<div class="sp-setup__row">
@@ -74,7 +84,9 @@
 				<NcSelect
 					v-model="folder"
 					inputId="sp-setup-folder"
-					:inputLabel="t('integriq', 'Folder whose subfolders become publications')"
+					:inputLabel="
+						t('integriq', 'Folder whose subfolders become publications')
+					"
 					:options="folderOptions"
 					:placeholder="t('integriq', 'The library root')"
 					:clearable="true"
@@ -121,10 +133,16 @@
 				{{ t('integriq', 'Review before import') }}
 			</NcCheckboxRadioSwitch>
 
-			<NcNoteCard v-if="errorMessage" type="error" data-testid="sp-setup-error">
+			<NcNoteCard
+				v-if="errorMessage"
+				type="error"
+				data-testid="sp-setup-error">
 				{{ errorMessage }}
 			</NcNoteCard>
-			<NcNoteCard v-if="successMessage" type="success" data-testid="sp-setup-success">
+			<NcNoteCard
+				v-if="successMessage"
+				type="success"
+				data-testid="sp-setup-success">
 				{{ successMessage }}
 			</NcNoteCard>
 
@@ -165,7 +183,10 @@ import {
 	NcTextField,
 } from '@nextcloud/vue'
 import closableDialog from '../mixins/closableDialog.js'
-import { extractCredentialResults, mapCredentialOptions } from '../modals/v2/sourceCredentialRef.js'
+import {
+	extractCredentialResults,
+	mapCredentialOptions,
+} from '../modals/v2/sourceCredentialRef.js'
 import {
 	canSave,
 	createdSynchronizationId,
@@ -268,11 +289,18 @@ export default {
 		async loadCredentials() {
 			this.credentialsLoading = true
 			try {
-				const response = await axios.get(generateUrl('/apps/openregister/api/credentials'))
-				this.credentialOptions = mapCredentialOptions(extractCredentialResults(response.data))
+				const response = await axios.get(
+					generateUrl('/apps/openregister/api/credentials'),
+				)
+				this.credentialOptions = mapCredentialOptions(
+					extractCredentialResults(response.data),
+				)
 			} catch {
 				this.credentialOptions = []
-				this.errorMessage = t('integriq', 'The credential broker is not available.')
+				this.errorMessage = t(
+					'integriq',
+					'The credential broker is not available.',
+				)
 			} finally {
 				this.credentialsLoading = false
 			}
@@ -290,10 +318,19 @@ export default {
 				return
 			}
 			try {
-				const response = await axios.get(generateUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/catalog`))
-				const rows = Array.isArray(response.data?.results) ? response.data.results : []
+				const response = await axios.get(
+					generateUrl(
+						`/apps/openregister/api/objects/${encodeURIComponent(register)}/catalog`,
+					),
+				)
+				const rows = Array.isArray(response.data?.results)
+					? response.data.results
+					: []
 				this.catalogOptions = rows
-					.map((row) => ({ id: String(row.id || row.uuid || row['@self']?.id || ''), label: String(row.title || row.name || row.id || '') }))
+					.map((row) => ({
+						id: String(row.id || row.uuid || row['@self']?.id || ''),
+						label: String(row.title || row.name || row.id || ''),
+					}))
 					.filter((option) => option.id !== '')
 			} catch {
 				this.catalogOptions = []
@@ -397,7 +434,10 @@ export default {
 				return
 			}
 			const parent = this.folder
-			const data = await this.lookup('children', { driveId: this.drive.id, itemId: parent.id })
+			const data = await this.lookup('children', {
+				driveId: this.drive.id,
+				itemId: parent.id,
+			})
 			if (data) {
 				this.folderOptions = [parent, ...lookupOptions(data, true)]
 			}
@@ -412,12 +452,20 @@ export default {
 			this.busy = true
 			this.errorMessage = ''
 			try {
-				const response = await axios.post(generateUrl(INTAKE_URL), intakeBody(this.$data))
+				const response = await axios.post(
+					generateUrl(INTAKE_URL),
+					intakeBody(this.$data),
+				)
 				this.synchronizationId = createdSynchronizationId(response.data)
-				this.successMessage = t('integriq', 'Saved. A source, a mapping, a rule and a synchronization were created.')
+				this.successMessage = t(
+					'integriq',
+					'Saved. A source, a mapping, a rule and a synchronization were created.',
+				)
 			} catch (error) {
-				const message = error?.response?.data?.message || error?.message || ''
-				this.errorMessage = t('integriq', 'Saving failed') + (message ? `: ${message}` : '')
+				const message =
+					error?.response?.data?.message || error?.message || ''
+				this.errorMessage =
+					t('integriq', 'Saving failed') + (message ? `: ${message}` : '')
 			} finally {
 				this.busy = false
 			}
@@ -432,10 +480,20 @@ export default {
 			this.busy = true
 			this.errorMessage = ''
 			try {
-				await axios.post(generateUrl(`/apps/integriq/api/synchronizations/${encodeURIComponent(this.synchronizationId)}/run`))
+				await axios.post(
+					generateUrl(
+						`/apps/integriq/api/synchronizations/${encodeURIComponent(this.synchronizationId)}/run`,
+					),
+				)
 				this.successMessage = this.requiresApproval
-					? t('integriq', 'The run started and waits for approval before it writes.')
-					: t('integriq', 'The run started. Draft publications appear in the catalogue as it goes.')
+					? t(
+							'integriq',
+							'The run started and waits for approval before it writes.',
+						)
+					: t(
+							'integriq',
+							'The run started. Draft publications appear in the catalogue as it goes.',
+						)
 			} catch {
 				this.errorMessage = t('integriq', 'The run could not be started.')
 			} finally {

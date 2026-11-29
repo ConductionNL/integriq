@@ -15,7 +15,9 @@ vi.mock('@/views/Rule/actionForms/ApprovalForm.vue', () => ({ default: {} }))
 vi.mock('@/views/Rule/actionForms/AuthenticationForm.vue', () => ({ default: {} }))
 vi.mock('@/views/Rule/actionForms/DownloadForm.vue', () => ({ default: {} }))
 vi.mock('@/views/Rule/actionForms/ErrorForm.vue', () => ({ default: {} }))
-vi.mock('@/views/Rule/actionForms/ExtendExternalInputForm.vue', () => ({ default: {} }))
+vi.mock('@/views/Rule/actionForms/ExtendExternalInputForm.vue', () => ({
+	default: {},
+}))
 vi.mock('@/views/Rule/actionForms/ExtendInputForm.vue', () => ({ default: {} }))
 vi.mock('@/views/Rule/actionForms/FetchFileForm.vue', () => ({ default: {} }))
 vi.mock('@/views/Rule/actionForms/FilepartsCreateForm.vue', () => ({ default: {} }))
@@ -44,7 +46,8 @@ function vm(configuration, type = '') {
 		configuration,
 		type,
 		events: [],
-		t: (app, text, vars) => text.replace(/\{(\w+)\}/g, (match, key) => vars?.[key] ?? match),
+		t: (app, text, vars) =>
+			text.replace(/\{(\w+)\}/g, (match, key) => vars?.[key] ?? match),
 	}
 	ctx.$emit = (event, payload) => ctx.events.push([event, payload])
 	Object.assign(ctx, config.data.call(ctx))
@@ -61,7 +64,10 @@ describe('reading the action type', () => {
 	it('prefers configuration.type over the top-level type', () => {
 		const form = vm({ type: 'download' }, 'upload')
 		expect(form.actionType).toBe('download')
-		expect(form.selectedTypeOption).toEqual({ id: 'download', label: 'Download' })
+		expect(form.selectedTypeOption).toEqual({
+			id: 'download',
+			label: 'Download',
+		})
 		expect(form.formComponent).toBe('DownloadForm')
 	})
 
@@ -96,7 +102,9 @@ describe('reading the action type', () => {
 
 describe('the slot of the active type', () => {
 	it('is the object under the type key', () => {
-		expect(vm({ type: 'locking', locking: { action: 'lock' } }).slotValue).toEqual({ action: 'lock' })
+		expect(
+			vm({ type: 'locking', locking: { action: 'lock' } }).slotValue,
+		).toEqual({ action: 'lock' })
 	})
 
 	it('is an empty object when the slot is missing or not an object', () => {
@@ -112,8 +120,12 @@ describe('the raw draft', () => {
 	})
 
 	it('shows a string slot verbatim and an object slot as indented JSON', () => {
-		expect(vm({ type: 'javascript', javascript: 'return 1' }).rawDraft).toBe('return 1')
-		expect(vm({ type: 'javascript', javascript: { a: 1 } }).rawDraft).toBe('{\n  "a": 1\n}')
+		expect(vm({ type: 'javascript', javascript: 'return 1' }).rawDraft).toBe(
+			'return 1',
+		)
+		expect(vm({ type: 'javascript', javascript: { a: 1 } }).rawDraft).toBe(
+			'{\n  "a": 1\n}',
+		)
 	})
 
 	it('falls back to String() for a slot JSON cannot serialise', () => {
@@ -154,7 +166,9 @@ describe('writing a form slot', () => {
 	it('replaces the slot of the active type and keeps the others', () => {
 		const form = vm({ type: 'locking', locking: { a: 1 }, error: { code: 500 } })
 		form.onSlotUpdate({ b: 2 })
-		expect(form.events).toEqual([['update', { type: 'locking', locking: { b: 2 }, error: { code: 500 } }]])
+		expect(form.events).toEqual([
+			['update', { type: 'locking', locking: { b: 2 }, error: { code: 500 } }],
+		])
 	})
 })
 
@@ -191,7 +205,9 @@ describe('raw JSON input', () => {
 		form.onRawInput(' {"a": [1, 2]} ')
 		expect(form.rawError).toBe('')
 		expect(form.rawDrafts.javascript).toBe(' {"a": [1, 2]} ')
-		expect(form.events).toEqual([['update', { type: 'javascript', javascript: { a: [1, 2] } }]])
+		expect(form.events).toEqual([
+			['update', { type: 'javascript', javascript: { a: [1, 2] } }],
+		])
 	})
 
 	it('removes the slot on empty input', () => {

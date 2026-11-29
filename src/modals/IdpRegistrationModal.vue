@@ -27,7 +27,11 @@
 		@close="$emit('close')">
 		<form class="idp-registration" @submit.prevent="save">
 			<h2 id="idp-registration-modal-title">
-				{{ draft.id ? t('integriq', 'Edit registration') : t('integriq', 'Add registration') }}
+				{{
+					draft.id
+						? t('integriq', 'Edit registration')
+						: t('integriq', 'Add registration')
+				}}
 			</h2>
 
 			<NcSelect
@@ -54,8 +58,16 @@
 				:clearable="false"
 				:disabled="attributeLogin"
 				@update:modelValue="(option) => set('kind', option)" />
-			<p v-if="attributeLogin" class="idp-registration__hint" data-testid="idp-registration-kind-fixed">
-				{{ t('integriq', 'Yivi is reached through an OIDC bridge, so the protocol is always OIDC Relying Party.') }}
+			<p
+				v-if="attributeLogin"
+				class="idp-registration__hint"
+				data-testid="idp-registration-kind-fixed">
+				{{
+					t(
+						'integriq',
+						'Yivi is reached through an OIDC bridge, so the protocol is always OIDC Relying Party.',
+					)
+				}}
 			</p>
 
 			<NcTextField
@@ -72,7 +84,12 @@
 					v-model="draft.spEntityId"
 					data-testid="idp-registration-entity-id"
 					:label="t('integriq', 'Our EntityID')"
-					:helperText="t('integriq', 'Leave empty to use our metadata URL for this organisation and provider.')" />
+					:helperText="
+						t(
+							'integriq',
+							'Leave empty to use our metadata URL for this organisation and provider.',
+						)
+					" />
 			</template>
 
 			<template v-else>
@@ -105,7 +122,12 @@
 			<template v-if="attributeLogin">
 				<h3>{{ t('integriq', 'Attributes') }}</h3>
 				<p class="idp-registration__hint">
-					{{ t('integriq', 'The Yivi attributes a service of this organisation may ask for, and the claim name the bridge returns for each.') }}
+					{{
+						t(
+							'integriq',
+							'The Yivi attributes a service of this organisation may ask for, and the claim name the bridge returns for each.',
+						)
+					}}
 				</p>
 				<div
 					v-for="(line, index) in draft.attributes"
@@ -133,14 +155,26 @@
 				</div>
 				<NcButton
 					data-testid="idp-registration-add-attribute"
-					@click="draft.attributes.push({ id: '', claim: '', label: '', carriesBsn: false })">
+					@click="
+						draft.attributes.push({
+							id: '',
+							claim: '',
+							label: '',
+							carriesBsn: false,
+						})
+					">
 					{{ t('integriq', 'Add attribute') }}
 				</NcButton>
 			</template>
 
 			<h3>{{ t('integriq', 'Credentials') }}</h3>
 			<p class="idp-registration__hint">
-				{{ t('integriq', 'Pick the OpenRegister credential for each role. The keys stay in Keepiq; this form never shows or accepts a secret.') }}
+				{{
+					t(
+						'integriq',
+						'Pick the OpenRegister credential for each role. The keys stay in Keepiq; this form never shows or accepts a secret.',
+					)
+				}}
 			</p>
 			<NcSelect
 				v-for="role in roles"
@@ -151,14 +185,26 @@
 				:options="credentials"
 				:loading="credentialsLoading"
 				@update:modelValue="(option) => setCredential(role, option)" />
-			<p v-if="!credentialsLoading && credentials.length === 0" class="idp-registration__hint">
-				{{ t('integriq', 'No credential allows integriq yet. Create one in OpenRegister first.') }}
+			<p
+				v-if="!credentialsLoading && credentials.length === 0"
+				class="idp-registration__hint">
+				{{
+					t(
+						'integriq',
+						'No credential allows integriq yet. Create one in OpenRegister first.',
+					)
+				}}
 			</p>
 
 			<template v-if="!attributeLogin">
 				<h3>{{ t('integriq', 'Subject mapping') }}</h3>
 				<p class="idp-registration__hint">
-					{{ t('integriq', 'The attribute or claim name the identity provider uses for each field. Leave a field empty when it does not send it.') }}
+					{{
+						t(
+							'integriq',
+							'The attribute or claim name the identity provider uses for each field. Leave a field empty when it does not send it.',
+						)
+					}}
 				</p>
 				<NcTextField
 					v-for="field in subjectFields"
@@ -169,7 +215,12 @@
 
 				<h3>{{ t('integriq', 'Assurance mapping') }}</h3>
 				<p class="idp-registration__hint">
-					{{ t('integriq', 'The level spelling the identity provider sends, and the level it means.') }}
+					{{
+						t(
+							'integriq',
+							'The level spelling the identity provider sends, and the level it means.',
+						)
+					}}
 				</p>
 				<div
 					v-for="(line, index) in draft.assuranceMapping"
@@ -364,7 +415,9 @@ export default {
 			 */
 			handler(open) {
 				if (open) {
-					this.draft = JSON.parse(JSON.stringify(this.initial || emptyDraft()))
+					this.draft = JSON.parse(
+						JSON.stringify(this.initial || emptyDraft()),
+					)
 					this.problems = []
 				}
 			},
@@ -440,7 +493,10 @@ export default {
 			if (this.problems.length > 0) {
 				return
 			}
-			this.$emit('save', { id: this.draft.id, payload: payloadFromDraft(this.draft) })
+			this.$emit('save', {
+				id: this.draft.id,
+				payload: payloadFromDraft(this.draft),
+			})
 		},
 	},
 }

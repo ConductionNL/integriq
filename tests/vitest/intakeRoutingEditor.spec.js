@@ -44,11 +44,23 @@ const handlers = await import('@/handlers/intakeRuleHandlers.js')
 function context(component, props = {}) {
 	const ctx = { ...props }
 	Object.assign(ctx, component.data?.call(ctx) ?? {})
-	const methods = { ...(component.mixins || []).reduce((all, mixin) => ({ ...all, ...mixin.methods }), {}), ...component.methods }
+	const methods = {
+		...(component.mixins || []).reduce(
+			(all, mixin) => ({ ...all, ...mixin.methods }),
+			{},
+		),
+		...component.methods,
+	}
 	for (const [name, fn] of Object.entries(methods)) {
 		ctx[name] = fn.bind(ctx)
 	}
-	const computed = { ...(component.mixins || []).reduce((all, mixin) => ({ ...all, ...mixin.computed }), {}), ...component.computed }
+	const computed = {
+		...(component.mixins || []).reduce(
+			(all, mixin) => ({ ...all, ...mixin.computed }),
+			{},
+		),
+		...component.computed,
+	}
 	for (const [name, getter] of Object.entries(computed)) {
 		Object.defineProperty(ctx, name, { get: () => getter.call(ctx) })
 	}
@@ -67,8 +79,18 @@ function httpError(status, data) {
 }
 
 const CHANNELS = [
-	{ channelId: 'teams', label: 'Microsoft Teams', supportsLocation: false, fields: [] },
-	{ channelId: 'public-space-report', label: 'Public space report', supportsLocation: true, fields: ['category'] },
+	{
+		channelId: 'teams',
+		label: 'Microsoft Teams',
+		supportsLocation: false,
+		fields: [],
+	},
+	{
+		channelId: 'public-space-report',
+		label: 'Public space report',
+		supportsLocation: true,
+		fields: ['category'],
+	},
 ]
 
 beforeEach(() => {
@@ -83,10 +105,28 @@ describe('IntakeRuleEditorModal', () => {
 	 * @return {object} The context.
 	 */
 	function openEditor(props = {}) {
-		const ctx = context(editor, { show: true, item: null, refresh: vi.fn(), close: vi.fn(), ...props })
+		const ctx = context(editor, {
+			show: true,
+			item: null,
+			refresh: vi.fn(),
+			close: vi.fn(),
+			...props,
+		})
 		ctx.channels = CHANNELS
-		ctx.caseTypes = [{ id: 'case', label: 'Zaken – Zaak', register: 'Zaken', properties: ['title', 'description'] }]
-		ctx.draft = { ...ctx.draft, name: 'Teams naar zaak', channelId: 'teams', targetSchema: 'case' }
+		ctx.caseTypes = [
+			{
+				id: 'case',
+				label: 'Zaken – Zaak',
+				register: 'Zaken',
+				properties: ['title', 'description'],
+			},
+		]
+		ctx.draft = {
+			...ctx.draft,
+			name: 'Teams naar zaak',
+			channelId: 'teams',
+			targetSchema: 'case',
+		}
 		return ctx
 	}
 
@@ -94,7 +134,10 @@ describe('IntakeRuleEditorModal', () => {
 		const ctx = openEditor()
 		expect(ctx.channelOptions).toEqual([
 			{ id: 'teams', label: 'Microsoft Teams (teams)' },
-			{ id: 'public-space-report', label: 'Public space report (public-space-report)' },
+			{
+				id: 'public-space-report',
+				label: 'Public space report (public-space-report)',
+			},
 		])
 	})
 
@@ -104,15 +147,18 @@ describe('IntakeRuleEditorModal', () => {
 
 		expect(await ctx.onSave()).toBe(true)
 
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/integriq/api/intake/routing-rules', {
-			name: 'Teams naar zaak',
-			channelId: 'teams',
-			condition: {},
-			targetSchema: 'case',
-			fieldMapping: {},
-			order: 10,
-			isEnabled: true,
-		})
+		expect(axios.post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/intake/routing-rules',
+			{
+				name: 'Teams naar zaak',
+				channelId: 'teams',
+				condition: {},
+				targetSchema: 'case',
+				fieldMapping: {},
+				order: 10,
+				isEnabled: true,
+			},
+		)
 		expect(axios.put).not.toHaveBeenCalled()
 		expect(ctx.refresh).toHaveBeenCalledTimes(1)
 		expect(ctx.close).toHaveBeenCalledTimes(1)
@@ -124,14 +170,20 @@ describe('IntakeRuleEditorModal', () => {
 
 		await ctx.onSave()
 
-		expect(axios.put).toHaveBeenCalledWith('/index.php/apps/integriq/api/intake/routing-rules/r1', expect.objectContaining({ name: 'Teams naar zaak' }))
+		expect(axios.put).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/intake/routing-rules/r1',
+			expect.objectContaining({ name: 'Teams naar zaak' }),
+		)
 	})
 
 	it('keeps the dialog open and shows a missing case field on its mapping row', async () => {
 		const refusal = 'Case type "case" has no field "straatnaam".'
 		axios.post.mockRejectedValue(httpError(400, { error: refusal }))
 		const ctx = openEditor()
-		ctx.draft = { ...ctx.draft, mappings: [{ target: 'straatnaam', source: 'fields.street' }] }
+		ctx.draft = {
+			...ctx.draft,
+			mappings: [{ target: 'straatnaam', source: 'fields.street' }],
+		}
 
 		expect(await ctx.onSave()).toBe(false)
 
@@ -163,34 +215,54 @@ describe('IntakeRuleEditorModal', () => {
 
 	it('tests the draft against typed text and reports the match, payload and winner', async () => {
 		axios.post.mockResolvedValue({
-			data: { matches: true, payload: { title: 'lantaarnpaal kapot' }, winningRule: { name: 'Oud', order: 5 } },
+			data: {
+				matches: true,
+				payload: { title: 'lantaarnpaal kapot' },
+				winningRule: { name: 'Oud', order: 5 },
+			},
 		})
 		const ctx = openEditor()
 		ctx.sampleText = 'lantaarnpaal kapot'
 
 		await ctx.runTest()
 
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/integriq/api/intake/routing-rules/test', {
-			rule: expect.objectContaining({ channelId: 'teams', targetSchema: 'case' }),
-			sample: { text: 'lantaarnpaal kapot' },
-		})
-		expect(ctx.payloadRows).toEqual([{ field: 'title', value: 'lantaarnpaal kapot' }])
-		expect(ctx.winningRuleText).toBe('Today the saved rule "Oud" (order 5) wins for this message.')
+		expect(axios.post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/intake/routing-rules/test',
+			{
+				rule: expect.objectContaining({
+					channelId: 'teams',
+					targetSchema: 'case',
+				}),
+				sample: { text: 'lantaarnpaal kapot' },
+			},
+		)
+		expect(ctx.payloadRows).toEqual([
+			{ field: 'title', value: 'lantaarnpaal kapot' },
+		])
+		expect(ctx.winningRuleText).toBe(
+			'Today the saved rule "Oud" (order 5) wins for this message.',
+		)
 		expect(ctx.testing).toBe(false)
 	})
 
 	it('says a message would be held when no saved rule wins', async () => {
-		axios.post.mockResolvedValue({ data: { matches: false, payload: [], winningRule: null } })
+		axios.post.mockResolvedValue({
+			data: { matches: false, payload: [], winningRule: null },
+		})
 		const ctx = openEditor()
 
 		await ctx.runTest()
 
 		expect(ctx.payloadRows).toEqual([])
-		expect(ctx.winningRuleText).toBe('No saved rule matches this message today, so it would be held.')
+		expect(ctx.winningRuleText).toBe(
+			'No saved rule matches this message today, so it would be held.',
+		)
 	})
 
 	it('shows a test refusal instead of a result', async () => {
-		axios.post.mockRejectedValue(httpError(400, { error: 'No intake channel adapter answers to "x".' }))
+		axios.post.mockRejectedValue(
+			httpError(400, { error: 'No intake channel adapter answers to "x".' }),
+		)
 		const ctx = openEditor()
 
 		await ctx.runTest()
@@ -209,8 +281,22 @@ describe('IntakeRuleEditorModal', () => {
 })
 
 describe('intake rule row handlers', () => {
-	const first = { '@self': { id: 'r1' }, name: 'Eerste', channelId: 'teams', targetSchema: 'case', order: 10, isEnabled: true }
-	const second = { '@self': { id: 'r2' }, name: 'Tweede', channelId: 'teams', targetSchema: 'case', order: 20, isEnabled: true }
+	const first = {
+		'@self': { id: 'r1' },
+		name: 'Eerste',
+		channelId: 'teams',
+		targetSchema: 'case',
+		order: 10,
+		isEnabled: true,
+	}
+	const second = {
+		'@self': { id: 'r2' },
+		name: 'Tweede',
+		channelId: 'teams',
+		targetSchema: 'case',
+		order: 20,
+		isEnabled: true,
+	}
 
 	it('moves a rule up by writing both orders through saveRule and signals the list', async () => {
 		axios.get.mockResolvedValue({ data: { results: [first, second] } })
@@ -218,14 +304,38 @@ describe('intake rule row handlers', () => {
 
 		expect(await handlers.moveIntakeRuleUpHandler({ item: second })).toBe(true)
 
-		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/integriq/intake_routing_rule', {
-			params: { channelId: 'teams', _limit: 500 },
-		})
+		expect(axios.get).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/integriq/intake_routing_rule',
+			{
+				params: { channelId: 'teams', _limit: 500 },
+			},
+		)
 		expect(axios.put.mock.calls).toEqual([
-			['/index.php/apps/integriq/api/intake/routing-rules/r2', { name: 'Tweede', channelId: 'teams', targetSchema: 'case', order: 10, isEnabled: true }],
-			['/index.php/apps/integriq/api/intake/routing-rules/r1', { name: 'Eerste', channelId: 'teams', targetSchema: 'case', order: 20, isEnabled: true }],
+			[
+				'/index.php/apps/integriq/api/intake/routing-rules/r2',
+				{
+					name: 'Tweede',
+					channelId: 'teams',
+					targetSchema: 'case',
+					order: 10,
+					isEnabled: true,
+				},
+			],
+			[
+				'/index.php/apps/integriq/api/intake/routing-rules/r1',
+				{
+					name: 'Eerste',
+					channelId: 'teams',
+					targetSchema: 'case',
+					order: 20,
+					isEnabled: true,
+				},
+			],
 		])
-		expect(library.dispatchObjectsChanged).toHaveBeenCalledWith({ register: 'integriq', schema: 'intake_routing_rule' })
+		expect(library.dispatchObjectsChanged).toHaveBeenCalledWith({
+			register: 'integriq',
+			schema: 'intake_routing_rule',
+		})
 	})
 
 	it('writes nothing when the first rule moves up', async () => {
@@ -234,7 +344,9 @@ describe('intake rule row handlers', () => {
 		expect(await handlers.moveIntakeRuleUpHandler({ item: first })).toBe(false)
 
 		expect(axios.put).not.toHaveBeenCalled()
-		expect(dialogs.showError).toHaveBeenCalledWith('This rule is already first on its channel.')
+		expect(dialogs.showError).toHaveBeenCalledWith(
+			'This rule is already first on its channel.',
+		)
 	})
 
 	it('disables an enabled rule through saveRule with the rest of the rule unchanged', async () => {
@@ -242,18 +354,33 @@ describe('intake rule row handlers', () => {
 
 		expect(await handlers.toggleIntakeRuleHandler({ item: first })).toBe(true)
 
-		expect(axios.put).toHaveBeenCalledWith('/index.php/apps/integriq/api/intake/routing-rules/r1', {
-			name: 'Eerste', channelId: 'teams', targetSchema: 'case', order: 10, isEnabled: false,
-		})
+		expect(axios.put).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/intake/routing-rules/r1',
+			{
+				name: 'Eerste',
+				channelId: 'teams',
+				targetSchema: 'case',
+				order: 10,
+				isEnabled: false,
+			},
+		)
 		expect(dialogs.showSuccess).toHaveBeenCalledWith('Rule disabled')
 	})
 
 	it('shows the refusal and signals nothing when enabling is refused', async () => {
-		axios.put.mockRejectedValue(httpError(400, { error: 'Case type "case" has no field "x".' }))
+		axios.put.mockRejectedValue(
+			httpError(400, { error: 'Case type "case" has no field "x".' }),
+		)
 
-		expect(await handlers.toggleIntakeRuleHandler({ item: { ...second, isEnabled: false } })).toBe(false)
+		expect(
+			await handlers.toggleIntakeRuleHandler({
+				item: { ...second, isEnabled: false },
+			}),
+		).toBe(false)
 
-		expect(dialogs.showError).toHaveBeenCalledWith('Case type "case" has no field "x".')
+		expect(dialogs.showError).toHaveBeenCalledWith(
+			'Case type "case" has no field "x".',
+		)
 		expect(library.dispatchObjectsChanged).not.toHaveBeenCalled()
 	})
 })

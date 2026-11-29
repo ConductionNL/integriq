@@ -117,7 +117,10 @@ export default {
 		 */
 		async remove(key) {
 			await this.changeList(
-				() => axios.delete(generateUrl(`${API}/env/${encodeURIComponent(key)}`)),
+				() =>
+					axios.delete(
+						generateUrl(`${API}/env/${encodeURIComponent(key)}`),
+					),
 				t('integriq', '{key} removed from the allowlist.', { key }),
 				t('integriq', 'The variable was not removed.'),
 			)

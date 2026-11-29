@@ -30,7 +30,9 @@ export async function releaseHeldMessage(message) {
  * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
  */
 export async function withdrawHeldMessage(message) {
-	return act(message, 'withdraw', () => t('integriq', 'The message was withdrawn and recorded as not sent.'))
+	return act(message, 'withdraw', () =>
+		t('integriq', 'The message was withdrawn and recorded as not sent.'),
+	)
 }
 
 /**
@@ -50,7 +52,9 @@ async function act(message, verb, successText) {
 
 	try {
 		const { data } = await axios.post(
-			generateUrl(`/apps/integriq/api/outbound/messages/${encodeURIComponent(id)}/${verb}`),
+			generateUrl(
+				`/apps/integriq/api/outbound/messages/${encodeURIComponent(id)}/${verb}`,
+			),
 		)
 		showSuccess(successText(data || {}))
 		return data || {}
@@ -70,7 +74,13 @@ async function act(message, verb, successText) {
 function releasedText(data) {
 	const retried = data?.retry?.retried?.length || 0
 	if (retried === 0) {
-		return t('integriq', 'The message was released, but every recipient is still opted out, so nothing was sent.')
+		return t(
+			'integriq',
+			'The message was released, but every recipient is still opted out, so nothing was sent.',
+		)
 	}
-	return t('integriq', 'The message was released and handed to the delivery pipeline.')
+	return t(
+		'integriq',
+		'The message was released and handed to the delivery pipeline.',
+	)
 }

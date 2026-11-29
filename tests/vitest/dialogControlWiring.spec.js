@@ -34,16 +34,30 @@ vi.mock('@nextcloud/vue', async () => {
 	const stub = (name) =>
 		defineComponent({
 			name,
-			props: ['open', 'name', 'type', 'variant', 'disabled', 'modelValue', 'options', 'label', 'value'],
+			props: [
+				'open',
+				'name',
+				'type',
+				'variant',
+				'disabled',
+				'modelValue',
+				'options',
+				'label',
+				'value',
+			],
 			emits: ['update:open', 'update:modelValue', 'click'],
 			render() {
-				return h('div', { class: name }, [this.$slots.default?.(), this.$slots.actions?.()])
+				return h('div', { class: name }, [
+					this.$slots.default?.(),
+					this.$slots.actions?.(),
+				])
 			},
 		})
 	return new Proxy(
 		{},
 		{
-			get: (_t, key) => (typeof key === 'string' && /^Nc/.test(key) ? stub(key) : undefined),
+			get: (_t, key) =>
+				typeof key === 'string' && /^Nc/.test(key) ? stub(key) : undefined,
 			has: (_t, key) => typeof key === 'string' && /^Nc/.test(key),
 		},
 	)
@@ -96,11 +110,16 @@ describe('GatewayCatalogueDialog controls', () => {
 		const wrapper = await openDialog(GatewayCatalogueDialog)
 		get.mockClear()
 
-		control(wrapper, 'gateway-catalogue-standard').emit('update:modelValue', 'CORV')
+		control(wrapper, 'gateway-catalogue-standard').emit(
+			'update:modelValue',
+			'CORV',
+		)
 		await flushPromises()
 
 		expect(wrapper.vm.standard).toBe('CORV')
-		expect(get).toHaveBeenCalledWith('/apps/integriq/api/gateways', { params: { standard: 'CORV' } })
+		expect(get).toHaveBeenCalledWith('/apps/integriq/api/gateways', {
+			params: { standard: 'CORV' },
+		})
 	})
 
 	it('shows no endpoint overview when it cannot be read', async () => {
@@ -128,25 +147,33 @@ describe('RegistryLookupDialog controls', () => {
 		get.mockClear()
 		get.mockResolvedValue({ data: { results: [] } })
 
-		control(wrapper, 'registry-lookup-query').emit('update:modelValue', '  Dam 1  ')
+		control(wrapper, 'registry-lookup-query').emit(
+			'update:modelValue',
+			'  Dam 1  ',
+		)
 		await flushPromises()
 		expect(wrapper.vm.query).toBe('  Dam 1  ')
 
 		await wrapper.vm.runSuggest()
 
-		expect(get).toHaveBeenCalledWith('/apps/integriq/api/property-sources/bag/suggest', { params: { q: 'Dam 1' } })
+		expect(get).toHaveBeenCalledWith(
+			'/apps/integriq/api/property-sources/bag/suggest',
+			{ params: { q: 'Dam 1' } },
+		)
 		expect(wrapper.vm.searched).toBe(true)
 	})
 })
 
 describe('ImportPreviewDialog controls', () => {
-	it('shows a refused document\'s message on the pick step', async () => {
+	it("shows a refused document's message on the pick step", async () => {
 		const wrapper = await openDialog(ImportPreviewDialog)
 
 		wrapper.vm.errorMessage = 'The file is not valid JSON.'
 		await flushPromises()
 
-		expect(wrapper.find('.NcNoteCard').text()).toBe('The file is not valid JSON.')
+		expect(wrapper.find('.NcNoteCard').text()).toBe(
+			'The file is not valid JSON.',
+		)
 	})
 
 	it('unblocks the import once the dangling references are acknowledged', async () => {
@@ -154,7 +181,9 @@ describe('ImportPreviewDialog controls', () => {
 		wrapper.vm.step = 'preview'
 		wrapper.vm.preview = {
 			...wrapper.vm.preview,
-			unresolvedReferences: [{ type: 'schema', slug: 'case', field: 'register', value: 'zaken' }],
+			unresolvedReferences: [
+				{ type: 'schema', slug: 'case', field: 'register', value: 'zaken' },
+			],
 		}
 		await flushPromises()
 		expect(wrapper.vm.confirmBlocked).toBe(true)
@@ -168,21 +197,34 @@ describe('ImportPreviewDialog controls', () => {
 })
 
 describe('LinkSourceDialog controls', () => {
-	it('offers the connection\'s source template next to an existing source, and switches between them', async () => {
+	it("offers the connection's source template next to an existing source, and switches between them", async () => {
 		const wrapper = await openDialog(LinkSourceDialog)
-		wrapper.vm.onConnectionChanged({ id: 'c-1', app: 'zaakafhandeling', sourceTemplate: 'zgw-zaken' })
+		wrapper.vm.onConnectionChanged({
+			id: 'c-1',
+			app: 'zaakafhandeling',
+			sourceTemplate: 'zgw-zaken',
+		})
 		await flushPromises()
 		expect(wrapper.vm.mode).toBe('template')
 
-		expect(wrapper.find('[data-testid="link-source-mode-template"]').text())
-			.toBe('Create a source from the template zgw-zaken')
-		expect(wrapper.find('[data-testid="link-source-mode-existing"]').text()).toBe('Use an existing source')
+		expect(
+			wrapper.find('[data-testid="link-source-mode-template"]').text(),
+		).toBe('Create a source from the template zgw-zaken')
+		expect(
+			wrapper.find('[data-testid="link-source-mode-existing"]').text(),
+		).toBe('Use an existing source')
 
-		control(wrapper, 'link-source-mode-existing').emit('update:modelValue', 'existing')
+		control(wrapper, 'link-source-mode-existing').emit(
+			'update:modelValue',
+			'existing',
+		)
 		await flushPromises()
 		expect(wrapper.vm.mode).toBe('existing')
 
-		control(wrapper, 'link-source-mode-template').emit('update:modelValue', 'template')
+		control(wrapper, 'link-source-mode-template').emit(
+			'update:modelValue',
+			'template',
+		)
 		await flushPromises()
 		expect(wrapper.vm.mode).toBe('template')
 	})
@@ -206,7 +248,9 @@ describe('CatalogItemDetailDialog actions', () => {
 	it('falls back to the stored status when the live status cannot be read', async () => {
 		store.fetchStatus = vi.fn().mockRejectedValue(new Error('down'))
 
-		const wrapper = await openDialog(CatalogItemDetailDialog, { item: { id: 'item-1', title: 'ZGW' } })
+		const wrapper = await openDialog(CatalogItemDetailDialog, {
+			item: { id: 'item-1', title: 'ZGW' },
+		})
 
 		expect(store.fetchStatus).toHaveBeenCalledWith('item-1')
 		expect(wrapper.vm.liveStatus).toBe(null)

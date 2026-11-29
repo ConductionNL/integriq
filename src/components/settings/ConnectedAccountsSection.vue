@@ -11,9 +11,16 @@
   - @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
   -->
 <template>
-	<NcAppSettingsSection id="integriq-connected-accounts" :name="t('integriq', 'Connected accounts')">
+	<NcAppSettingsSection
+		id="integriq-connected-accounts"
+		:name="t('integriq', 'Connected accounts')">
 		<p class="integriq-connected-accounts__intro">
-			{{ t('integriq', 'Sources that call with your own account use these. Disconnect one and your next call asks you to connect it again.') }}
+			{{
+				t(
+					'integriq',
+					'Sources that call with your own account use these. Disconnect one and your next call asks you to connect it again.',
+				)
+			}}
 		</p>
 		<p v-if="loading" class="integriq-connected-accounts__muted">
 			{{ t('integriq', 'Loading your connected accounts …') }}
@@ -21,22 +28,42 @@
 		<p v-else-if="error" class="integriq-connected-accounts__error" role="alert">
 			{{ error }}
 		</p>
-		<p v-else-if="accounts.length === 0" class="integriq-connected-accounts__muted">
+		<p
+			v-else-if="accounts.length === 0"
+			class="integriq-connected-accounts__muted">
 			{{ t('integriq', 'You have not connected an account yet.') }}
 		</p>
 		<ul v-else class="integriq-connected-accounts__list">
-			<li v-for="account in accounts" :key="account.id" class="integriq-connected-accounts__row">
+			<li
+				v-for="account in accounts"
+				:key="account.id"
+				class="integriq-connected-accounts__row">
 				<span class="integriq-connected-accounts__body">
-					<span class="integriq-connected-accounts__provider">{{ account.provider }}</span>
-					<span class="integriq-connected-accounts__identity">{{ account.identity || t('integriq', 'Account name not given by the provider') }}</span>
-					<span v-if="account.connectedOn" class="integriq-connected-accounts__muted">
-						{{ t('integriq', 'Connected on {date}', { date: formatDate(account.connectedOn) }) }}
+					<span class="integriq-connected-accounts__provider">{{
+						account.provider
+					}}</span>
+					<span class="integriq-connected-accounts__identity">{{
+						account.identity
+						|| t('integriq', 'Account name not given by the provider')
+					}}</span>
+					<span
+						v-if="account.connectedOn"
+						class="integriq-connected-accounts__muted">
+						{{
+							t('integriq', 'Connected on {date}', {
+								date: formatDate(account.connectedOn),
+							})
+						}}
 					</span>
 				</span>
 				<NcButton
 					variant="secondary"
 					:disabled="busy === account.id"
-					:aria-label="t('integriq', 'Disconnect {account}', { account: account.identity || account.provider })"
+					:aria-label="
+						t('integriq', 'Disconnect {account}', {
+							account: account.identity || account.provider,
+						})
+					"
 					@click="disconnect(account)">
 					{{ t('integriq', 'Disconnect') }}
 				</NcButton>
@@ -50,7 +77,10 @@ import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcAppSettingsSection, NcButton } from '@nextcloud/vue'
-import { disconnectAccount, loadConnectedAccounts } from '../../services/connectedAccounts.js'
+import {
+	disconnectAccount,
+	loadConnectedAccounts,
+} from '../../services/connectedAccounts.js'
 
 export default {
 	name: 'ConnectedAccountsSection',
@@ -94,7 +124,10 @@ export default {
 				this.accounts = await loadConnectedAccounts(this.http, this.urlOf)
 			} catch {
 				this.accounts = []
-				this.error = t('integriq', 'Your connected accounts could not be loaded.')
+				this.error = t(
+					'integriq',
+					'Your connected accounts could not be loaded.',
+				)
 			} finally {
 				this.loading = false
 			}
@@ -114,7 +147,10 @@ export default {
 				await disconnectAccount(this.http, account.id, this.urlOf)
 				this.accounts = this.accounts.filter((a) => a.id !== account.id)
 			} catch {
-				this.error = t('integriq', 'The account could not be disconnected. Try again.')
+				this.error = t(
+					'integriq',
+					'The account could not be disconnected. Try again.',
+				)
 			} finally {
 				this.busy = ''
 			}

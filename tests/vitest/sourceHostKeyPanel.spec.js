@@ -85,23 +85,33 @@ describe('the host key panel on the source page', () => {
 
 	it('renders nothing for a source that is not SFTP', () => {
 		const wrapper = mountFor({ type: 'ftps' })
-		expect(wrapper.find('[data-testid="source-host-key-panel"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="source-host-key-panel"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('shows the presented key of a new source and pins it only after the confirmation', async () => {
-		get.mockResolvedValue({ data: { pinned: null, presented: PRESENTED, matches: false } })
+		get.mockResolvedValue({
+			data: { pinned: null, presented: PRESENTED, matches: false },
+		})
 		post.mockResolvedValue({ data: { pinned: PRESENTED } })
 		const wrapper = mountFor({ type: 'sftp', configuration: {} })
-		expect(wrapper.find('[data-testid="source-host-key-unpinned"]').exists()).toBe(true)
+		expect(
+			wrapper.find('[data-testid="source-host-key-unpinned"]').exists(),
+		).toBe(true)
 
 		await button(wrapper, 'check').trigger('click')
 		await flushPromises()
 
 		expect(get).toHaveBeenCalledWith(URL)
-		expect(wrapper.find('[data-testid="source-host-key-presented"]').text()).toContain(PRESENTED)
+		expect(
+			wrapper.find('[data-testid="source-host-key-presented"]').text(),
+		).toContain(PRESENTED)
 		expect(button(wrapper, 'pin').attributes('disabled')).toBeDefined()
 
-		wrapper.findComponent({ name: 'NcCheckboxRadioSwitch' }).vm.$emit('update:modelValue', true)
+		wrapper
+			.findComponent({ name: 'NcCheckboxRadioSwitch' })
+			.vm.$emit('update:modelValue', true)
 		await flushPromises()
 		expect(button(wrapper, 'pin').attributes('disabled')).toBeUndefined()
 
@@ -109,66 +119,119 @@ describe('the host key panel on the source page', () => {
 		await flushPromises()
 
 		expect(post).toHaveBeenCalledWith(URL, { fingerprint: PRESENTED })
-		expect(wrapper.find('[data-testid="source-host-key-pinned"]').text()).toContain(PRESENTED)
-		expect(wrapper.find('[data-testid="source-host-key-matches"]').exists()).toBe(true)
+		expect(
+			wrapper.find('[data-testid="source-host-key-pinned"]').text(),
+		).toContain(PRESENTED)
+		expect(
+			wrapper.find('[data-testid="source-host-key-matches"]').exists(),
+		).toBe(true)
 	})
 
 	it('says when the server presents the pinned key, and offers no pin', async () => {
-		get.mockResolvedValue({ data: { pinned: PRESENTED, presented: PRESENTED, matches: true } })
-		const wrapper = mountFor({ type: 'sftp', configuration: { hostKeyFingerprint: PRESENTED } })
+		get.mockResolvedValue({
+			data: { pinned: PRESENTED, presented: PRESENTED, matches: true },
+		})
+		const wrapper = mountFor({
+			type: 'sftp',
+			configuration: { hostKeyFingerprint: PRESENTED },
+		})
 
 		await button(wrapper, 'check').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('[data-testid="source-host-key-matches"]').exists()).toBe(true)
+		expect(
+			wrapper.find('[data-testid="source-host-key-matches"]').exists(),
+		).toBe(true)
 		expect(button(wrapper, 'pin').exists()).toBe(false)
 	})
 
 	it('warns when the server presents another key than the pinned one', async () => {
-		get.mockResolvedValue({ data: { pinned: 'SHA256:old', presented: PRESENTED, matches: false } })
-		const wrapper = mountFor({ type: 'sftp', configuration: { hostKeyFingerprint: 'SHA256:old' } })
+		get.mockResolvedValue({
+			data: { pinned: 'SHA256:old', presented: PRESENTED, matches: false },
+		})
+		const wrapper = mountFor({
+			type: 'sftp',
+			configuration: { hostKeyFingerprint: 'SHA256:old' },
+		})
 
 		await button(wrapper, 'check').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('[role="alert"]').text()).toContain('This is not the pinned key')
-		expect(wrapper.find('[data-testid="source-host-key-pinned"]').text()).toContain('SHA256:old')
+		expect(wrapper.find('[role="alert"]').text()).toContain(
+			'This is not the pinned key',
+		)
+		expect(
+			wrapper.find('[data-testid="source-host-key-pinned"]').text(),
+		).toContain('SHA256:old')
 	})
 
-	it('shows the server\'s refusal when pinning fails', async () => {
-		get.mockResolvedValue({ data: { pinned: null, presented: PRESENTED, matches: false } })
-		post.mockRejectedValue({ response: { data: { error: 'The server now presents SHA256:other, not the fingerprint you confirmed.' } } })
+	it("shows the server's refusal when pinning fails", async () => {
+		get.mockResolvedValue({
+			data: { pinned: null, presented: PRESENTED, matches: false },
+		})
+		post.mockRejectedValue({
+			response: {
+				data: {
+					error: 'The server now presents SHA256:other, not the fingerprint you confirmed.',
+				},
+			},
+		})
 		const wrapper = mountFor({ type: 'sftp' })
 
 		await button(wrapper, 'check').trigger('click')
 		await flushPromises()
-		wrapper.findComponent({ name: 'NcCheckboxRadioSwitch' }).vm.$emit('update:modelValue', true)
+		wrapper
+			.findComponent({ name: 'NcCheckboxRadioSwitch' })
+			.vm.$emit('update:modelValue', true)
 		await flushPromises()
 		await button(wrapper, 'pin').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('[role="alert"]').text()).toBe('The server now presents SHA256:other, not the fingerprint you confirmed.')
-		expect(wrapper.find('[data-testid="source-host-key-unpinned"]').exists()).toBe(true)
+		expect(wrapper.find('[role="alert"]').text()).toBe(
+			'The server now presents SHA256:other, not the fingerprint you confirmed.',
+		)
+		expect(
+			wrapper.find('[data-testid="source-host-key-unpinned"]').exists(),
+		).toBe(true)
 	})
 
 	it('shows why the key could not be read', async () => {
-		get.mockRejectedValue({ response: { data: { error: 'The host sftp.example.nl is not allowed.' } } })
+		get.mockRejectedValue({
+			response: {
+				data: { error: 'The host sftp.example.nl is not allowed.' },
+			},
+		})
 		const wrapper = mountFor({ type: 'sftp' })
 
 		await button(wrapper, 'check').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('[role="alert"]').text()).toBe('The host sftp.example.nl is not allowed.')
-		expect(wrapper.find('[data-testid="source-host-key-presented"]').exists()).toBe(false)
+		expect(wrapper.find('[role="alert"]').text()).toBe(
+			'The host sftp.example.nl is not allowed.',
+		)
+		expect(
+			wrapper.find('[data-testid="source-host-key-presented"]').exists(),
+		).toBe(false)
 	})
 
 	it('is mounted on SourceDetail and registered under that name', () => {
 		const root = join(__dirname, '..', '..')
-		const read = (relative) => JSON.parse(readFileSync(join(root, relative), 'utf8'))
-		const merged = buildManifest(read('src/manifest.json'), [], read('src/menu-layout.json'))
-		const page = merged.pages.find((candidate) => candidate.id === 'SourceDetail')
+		const read = (relative) =>
+			JSON.parse(readFileSync(join(root, relative), 'utf8'))
+		const merged = buildManifest(
+			read('src/manifest.json'),
+			[],
+			read('src/menu-layout.json'),
+		)
+		const page = merged.pages.find(
+			(candidate) => candidate.id === 'SourceDetail',
+		)
 
-		expect(page.config.bodyWidgets.find((entry) => entry.component === 'SourceHostKeyPanel')).toBeTruthy()
+		expect(
+			page.config.bodyWidgets.find(
+				(entry) => entry.component === 'SourceHostKeyPanel',
+			),
+		).toBeTruthy()
 		const registry = readFileSync(join(root, 'src/registry.js'), 'utf8')
 		expect(registry).toMatch(
 			/const SourceHostKeyPanel = lazyComponent\(\s*\(\) => import\('\.\/components\/SourceHostKeyPanel\.vue'\),\s*'SourceHostKeyPanel',?\s*\)/,

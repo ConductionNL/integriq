@@ -34,7 +34,15 @@ vi.mock('@nextcloud/vue', async () => {
 	const field = (name) =>
 		defineComponent({
 			name,
-			props: ['modelValue', 'label', 'inputLabel', 'options', 'id', 'inputId', 'type'],
+			props: [
+				'modelValue',
+				'label',
+				'inputLabel',
+				'options',
+				'id',
+				'inputId',
+				'type',
+			],
 			emits: ['update:modelValue'],
 			render() {
 				return h('div', {
@@ -80,8 +88,18 @@ function php(path) {
 const SOURCES = {
 	data: {
 		results: [
-			{ id: 'kiss-rest', name: 'KISS', type: 'kiss', configuration: { provider: 'rest' } },
-			{ id: 'kiss-log', name: 'KISS sandbox', type: 'kiss', configuration: { provider: 'log' } },
+			{
+				id: 'kiss-rest',
+				name: 'KISS',
+				type: 'kiss',
+				configuration: { provider: 'rest' },
+			},
+			{
+				id: 'kiss-log',
+				name: 'KISS sandbox',
+				type: 'kiss',
+				configuration: { provider: 'log' },
+			},
 			{ id: 'zaken', name: 'Zaken API', type: 'api' },
 		],
 	},
@@ -142,40 +160,67 @@ describe('CtiSourceFields', () => {
 	})
 
 	it('offers exactly the bindings CtiSourceResolver resolves', () => {
-		const ids = [...php('lib/Service/Kiss/LogCtiProvider.php').matchAll(/function getProviderId\(\): string \{\s*return '([a-z]+)';/g)]
-			.concat([...php('lib/Service/Kiss/WebhookCtiProvider.php').matchAll(/function getProviderId\(\): string \{\s*return '([a-z]+)';/g)])
+		const ids = [
+			...php('lib/Service/Kiss/LogCtiProvider.php').matchAll(
+				/function getProviderId\(\): string \{\s*return '([a-z]+)';/g,
+			),
+		]
+			.concat([
+				...php('lib/Service/Kiss/WebhookCtiProvider.php').matchAll(
+					/function getProviderId\(\): string \{\s*return '([a-z]+)';/g,
+				),
+			])
 			.map((match) => match[1])
 		expect(ids).toHaveLength(2)
-		expect(CTI_PROVIDERS.map((provider) => provider.id).sort()).toEqual(ids.sort())
+		expect(CTI_PROVIDERS.map((provider) => provider.id).sort()).toEqual(
+			ids.sort(),
+		)
 	})
 
 	it('maps exactly the fields the normaliser reads, and the kinds CallEvent carries', () => {
-		const fields = [...php('lib/Service/Kiss/CallEventNormaliser.php').matchAll(/name: '([A-Za-z]+)'/g)].map((m) => m[1])
-		expect(CTI_CALL_FIELDS.map((field) => field.key).sort()).toEqual([...new Set(fields)].sort())
+		const fields = [
+			...php('lib/Service/Kiss/CallEventNormaliser.php').matchAll(
+				/name: '([A-Za-z]+)'/g,
+			),
+		].map((m) => m[1])
+		expect(CTI_CALL_FIELDS.map((field) => field.key).sort()).toEqual(
+			[...new Set(fields)].sort(),
+		)
 
-		const kinds = [...php('lib/Event/CallEvent.php').matchAll(/const KIND_[A-Z]+ = '([a-z]+)'/g)].map((m) => m[1])
+		const kinds = [
+			...php('lib/Event/CallEvent.php').matchAll(
+				/const KIND_[A-Z]+ = '([a-z]+)'/g,
+			),
+		].map((m) => m[1])
 		expect(CTI_CALL_KINDS.map((kind) => kind.id).sort()).toEqual(kinds.sort())
 	})
 
 	it('offers only KISS sources on the REST provider for the caller lookup', async () => {
 		const wrapper = mountFields()
 		await flushPromises()
-		expect(get.mock.calls[0][0]).toContain('/apps/openregister/api/objects/integriq/source')
-		expect(select(wrapper, 'cn-cti-caller-lookup-source').props('options')).toEqual([
-			{ id: 'kiss-rest', label: 'KISS' },
-		])
+		expect(get.mock.calls[0][0]).toContain(
+			'/apps/openregister/api/objects/integriq/source',
+		)
+		expect(
+			select(wrapper, 'cn-cti-caller-lookup-source').props('options'),
+		).toEqual([{ id: 'kiss-rest', label: 'KISS' }])
 	})
 
 	it('writes the provider, secrets, path and lookup source under the names the backend reads, keeping the rest', async () => {
 		const wrapper = mountFields({ unrelated: 'kept' })
 		await flushPromises()
 
-		select(wrapper, 'cn-cti-provider').vm.$emit('update:modelValue', { id: 'webhook' })
+		select(wrapper, 'cn-cti-provider').vm.$emit('update:modelValue', {
+			id: 'webhook',
+		})
 		await wrapper.vm.$nextTick()
 		text(wrapper, 'Signature secret').vm.$emit('update:modelValue', 'sig')
 		text(wrapper, 'Shared secret').vm.$emit('update:modelValue', 'key')
 		text(wrapper, 'Events path').vm.$emit('update:modelValue', 'data.events')
-		select(wrapper, 'cn-cti-caller-lookup-source').vm.$emit('update:modelValue', { id: 'kiss-rest' })
+		select(wrapper, 'cn-cti-caller-lookup-source').vm.$emit(
+			'update:modelValue',
+			{ id: 'kiss-rest' },
+		)
 
 		expect(lastEmitted(wrapper)).toEqual({
 			unrelated: 'kept',
@@ -188,18 +233,27 @@ describe('CtiSourceFields', () => {
 	})
 
 	it('writes the field mapping as our key to the vendor path, dropping an emptied field', async () => {
-		const wrapper = mountFields({ provider: 'webhook', fieldMapping: { at: 'timestamp' } })
+		const wrapper = mountFields({
+			provider: 'webhook',
+			fieldMapping: { at: 'timestamp' },
+		})
 		await flushPromises()
 
 		text(wrapper, 'Call id').vm.$emit('update:modelValue', ' call.uuid ')
 		text(wrapper, 'Caller number').vm.$emit('update:modelValue', 'from')
 		text(wrapper, 'Time').vm.$emit('update:modelValue', '')
 
-		expect(lastEmitted(wrapper).fieldMapping).toEqual({ callId: 'call.uuid', callerNumber: 'from' })
+		expect(lastEmitted(wrapper).fieldMapping).toEqual({
+			callId: 'call.uuid',
+			callerNumber: 'from',
+		})
 	})
 
 	it('writes the kind mapping vendor word to ours, as the normaliser reads it', async () => {
-		const wrapper = mountFields({ provider: 'webhook', kindMapping: { hangup: 'ended' } })
+		const wrapper = mountFields({
+			provider: 'webhook',
+			kindMapping: { hangup: 'ended' },
+		})
 		await flushPromises()
 
 		expect(text(wrapper, 'Ended').props('modelValue')).toBe('hangup')
@@ -223,13 +277,18 @@ describe('CtiSourceFields', () => {
 
 		const configured = mountFields({ provider: 'log', sharedSecret: 'key' })
 		await flushPromises()
-		expect(configured.text()).not.toContain('every call to this source is refused')
+		expect(configured.text()).not.toContain(
+			'every call to this source is refused',
+		)
 	})
 
 	it('shows a stored provider this instance has no binding for as itself, with a warning', async () => {
 		const wrapper = mountFields({ provider: 'asterisk' })
 		await flushPromises()
-		expect(select(wrapper, 'cn-cti-provider').props('modelValue')).toEqual({ id: 'asterisk', label: 'asterisk' })
+		expect(select(wrapper, 'cn-cti-provider').props('modelValue')).toEqual({
+			id: 'asterisk',
+			label: 'asterisk',
+		})
 		expect(wrapper.text()).toContain('not installed on this instance')
 	})
 
@@ -240,14 +299,18 @@ describe('CtiSourceFields', () => {
 
 		const saved = mountFields({ provider: 'webhook' }, 'abc-123')
 		await flushPromises()
-		expect(saved.find('code').text()).toContain('/apps/integriq/api/cti/abc-123/events')
+		expect(saved.find('code').text()).toContain(
+			'/apps/integriq/api/cti/abc-123/events',
+		)
 	})
 
 	it('still renders when the source fetch fails, with an empty lookup list', async () => {
 		get.mockRejectedValue(new Error('down'))
 		const wrapper = mountFields()
 		await flushPromises()
-		expect(select(wrapper, 'cn-cti-caller-lookup-source').props('options')).toEqual([])
+		expect(
+			select(wrapper, 'cn-cti-caller-lookup-source').props('options'),
+		).toEqual([])
 	})
 })
 
@@ -267,7 +330,10 @@ describe('SourceFormFields and the cti type', () => {
 		const updateField = vi.fn()
 		const wrapper = mount(SourceFormFields, {
 			props: {
-				fields: [{ key: 'type', label: 'Type' }, { key: 'configuration', label: 'Configuration' }],
+				fields: [
+					{ key: 'type', label: 'Type' },
+					{ key: 'configuration', label: 'Configuration' },
+				],
 				formData,
 				updateField,
 			},
@@ -282,7 +348,11 @@ describe('SourceFormFields and the cti type', () => {
 	})
 
 	it('shows the CTI fields only on a cti source, and hands them the saved id', async () => {
-		expect(mountEditor({ type: 'api' }).wrapper.findComponent(CtiSourceFields).exists()).toBe(false)
+		expect(
+			mountEditor({ type: 'api' })
+				.wrapper.findComponent(CtiSourceFields)
+				.exists(),
+		).toBe(false)
 
 		const { wrapper, updateField } = mountEditor({
 			'@self': { id: 'cti-uuid' },
@@ -296,6 +366,8 @@ describe('SourceFormFields and the cti type', () => {
 		expect(fields.props('sourceId')).toBe('cti-uuid')
 
 		fields.vm.$emit('update:configuration', { provider: 'webhook' })
-		expect(updateField).toHaveBeenCalledWith('configuration', { provider: 'webhook' })
+		expect(updateField).toHaveBeenCalledWith('configuration', {
+			provider: 'webhook',
+		})
 	})
 })

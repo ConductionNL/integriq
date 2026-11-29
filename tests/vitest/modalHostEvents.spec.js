@@ -31,31 +31,76 @@ function stubModal(path, name, props) {
 				props: ['open', ...props],
 				emits: ['close', 'linked', 'saved'],
 				render() {
-					return h('div', { 'data-modal': name, 'data-open': String(this.open) })
+					return h('div', {
+						'data-modal': name,
+						'data-open': String(this.open),
+					})
 				},
 			}),
 		}
 	})
 }
 
-stubModal('../../src/modals/v2/TestMappingModal.vue', 'TestMappingModal', ['mapping'])
-stubModal('../../src/modals/v2/TestServiceFetchModal.vue', 'TestServiceFetchModal', ['fetch'])
+stubModal('../../src/modals/v2/TestMappingModal.vue', 'TestMappingModal', [
+	'mapping',
+])
+stubModal('../../src/modals/v2/TestServiceFetchModal.vue', 'TestServiceFetchModal', [
+	'fetch',
+])
 stubModal('../../src/modals/v2/TestSourceModal.vue', 'TestSourceModal', ['source'])
-stubModal('../../src/modals/v2/AddEndpointRuleModal.vue', 'AddEndpointRuleModal', ['endpoint'])
-stubModal('../../src/modals/v2/RunActionModal.vue', 'RunActionModal', ['target', 'mode', 'item'])
-stubModal('../../src/modals/Directory/DirectoryRunModal.vue', 'DirectoryRunModal', ['source', 'mode'])
-stubModal('../../src/modals/Subscription/SubscriptionSigningModal.vue', 'SubscriptionSigningModal', ['subscription'])
-stubModal('../../src/dialogs/CatalogItemDetailDialog.vue', 'CatalogItemDetailDialog', ['item'])
+stubModal('../../src/modals/v2/AddEndpointRuleModal.vue', 'AddEndpointRuleModal', [
+	'endpoint',
+])
+stubModal('../../src/modals/v2/RunActionModal.vue', 'RunActionModal', [
+	'target',
+	'mode',
+	'item',
+])
+stubModal('../../src/modals/Directory/DirectoryRunModal.vue', 'DirectoryRunModal', [
+	'source',
+	'mode',
+])
+stubModal(
+	'../../src/modals/Subscription/SubscriptionSigningModal.vue',
+	'SubscriptionSigningModal',
+	['subscription'],
+)
+stubModal(
+	'../../src/dialogs/CatalogItemDetailDialog.vue',
+	'CatalogItemDetailDialog',
+	['item'],
+)
 stubModal('../../src/dialogs/ImportPreviewDialog.vue', 'ImportPreviewDialog', [])
-stubModal('../../src/dialogs/ExportConfigurationDialog.vue', 'ExportConfigurationDialog', [])
+stubModal(
+	'../../src/dialogs/ExportConfigurationDialog.vue',
+	'ExportConfigurationDialog',
+	[],
+)
 stubModal('../../src/modals/PromotePreviewModal.vue', 'PromotePreviewModal', [])
-stubModal('../../src/dialogs/SharePointPublicationSetupDialog.vue', 'SharePointPublicationSetupDialog', [])
+stubModal(
+	'../../src/dialogs/SharePointPublicationSetupDialog.vue',
+	'SharePointPublicationSetupDialog',
+	[],
+)
 stubModal('../../src/dialogs/RegistryLookupDialog.vue', 'RegistryLookupDialog', [])
-stubModal('../../src/dialogs/GatewayCatalogueDialog.vue', 'GatewayCatalogueDialog', [])
-stubModal('../../src/dialogs/OpenApiImportDialog.vue', 'OpenApiImportDialog', ['initialDocument', 'initialPrefix'])
+stubModal(
+	'../../src/dialogs/GatewayCatalogueDialog.vue',
+	'GatewayCatalogueDialog',
+	[],
+)
+stubModal('../../src/dialogs/OpenApiImportDialog.vue', 'OpenApiImportDialog', [
+	'initialDocument',
+	'initialPrefix',
+])
 stubModal('../../src/dialogs/LinkSourceDialog.vue', 'LinkSourceDialog', ['app'])
-stubModal('../../src/modals/Registration/RegistrationTargetTestModal.vue', 'RegistrationTargetTestModal', ['target'])
-stubModal('../../src/dialogs/SourceResidencyDialog.vue', 'SourceResidencyDialog', ['source'])
+stubModal(
+	'../../src/modals/Registration/RegistrationTargetTestModal.vue',
+	'RegistrationTargetTestModal',
+	['target'],
+)
+stubModal('../../src/dialogs/SourceResidencyDialog.vue', 'SourceResidencyDialog', [
+	'source',
+])
 
 const bus = await import('../../src/handlers/modalBus.js')
 const { default: ModalHost } = await import('../../src/modals/v2/ModalHost.vue')
@@ -70,7 +115,9 @@ let wrapper
  */
 function mountHost(route = { name: 'Dashboard', query: {} }) {
 	const router = { replace: vi.fn() }
-	wrapper = mount(ModalHost, { global: { mocks: { $route: route, $router: router } } })
+	wrapper = mount(ModalHost, {
+		global: { mocks: { $route: route, $router: router } },
+	})
 	return { wrapper, router }
 }
 
@@ -88,45 +135,108 @@ afterEach(() => {
 })
 
 const cases = [
-	[bus.EVENT_OPEN_TEST_MAPPING, 'TestMappingModal', { mapping: { id: 'm1' } }, { mapping: null }],
-	[bus.EVENT_OPEN_TEST_SERVICE_FETCH, 'TestServiceFetchModal', { fetch: { slug: 'kadaster-eigenaar' } }, { fetch: null }],
-	[bus.EVENT_OPEN_TEST_SOURCE, 'TestSourceModal', { source: { id: 's1' } }, { source: null }],
-	[bus.EVENT_OPEN_ADD_ENDPOINT_RULE, 'AddEndpointRuleModal', { endpoint: { id: 'e1' } }, { endpoint: null }],
-	[bus.EVENT_OPEN_RUN_ACTION, 'RunActionModal', { target: 'synchronization', mode: 'test', item: { id: 'y1' } }, { target: '', mode: '', item: null }],
-	[bus.EVENT_OPEN_DIRECTORY_RUN, 'DirectoryRunModal', { source: { id: 'd1' }, mode: 'preview' }, { source: null, mode: 'run' }],
-	[bus.EVENT_OPEN_SUBSCRIPTION_SIGNING, 'SubscriptionSigningModal', { subscription: { id: 'sub1' } }, { subscription: null }],
-	[bus.EVENT_OPEN_CATALOG_ITEM_DETAIL, 'CatalogItemDetailDialog', { item: { id: 'c1' } }, { item: null }],
+	[
+		bus.EVENT_OPEN_TEST_MAPPING,
+		'TestMappingModal',
+		{ mapping: { id: 'm1' } },
+		{ mapping: null },
+	],
+	[
+		bus.EVENT_OPEN_TEST_SERVICE_FETCH,
+		'TestServiceFetchModal',
+		{ fetch: { slug: 'kadaster-eigenaar' } },
+		{ fetch: null },
+	],
+	[
+		bus.EVENT_OPEN_TEST_SOURCE,
+		'TestSourceModal',
+		{ source: { id: 's1' } },
+		{ source: null },
+	],
+	[
+		bus.EVENT_OPEN_ADD_ENDPOINT_RULE,
+		'AddEndpointRuleModal',
+		{ endpoint: { id: 'e1' } },
+		{ endpoint: null },
+	],
+	[
+		bus.EVENT_OPEN_RUN_ACTION,
+		'RunActionModal',
+		{ target: 'synchronization', mode: 'test', item: { id: 'y1' } },
+		{ target: '', mode: '', item: null },
+	],
+	[
+		bus.EVENT_OPEN_DIRECTORY_RUN,
+		'DirectoryRunModal',
+		{ source: { id: 'd1' }, mode: 'preview' },
+		{ source: null, mode: 'run' },
+	],
+	[
+		bus.EVENT_OPEN_SUBSCRIPTION_SIGNING,
+		'SubscriptionSigningModal',
+		{ subscription: { id: 'sub1' } },
+		{ subscription: null },
+	],
+	[
+		bus.EVENT_OPEN_CATALOG_ITEM_DETAIL,
+		'CatalogItemDetailDialog',
+		{ item: { id: 'c1' } },
+		{ item: null },
+	],
 	[bus.EVENT_OPEN_CONFIGURATION_IMPORT, 'ImportPreviewDialog', {}, {}],
 	[bus.EVENT_OPEN_CONFIGURATION_EXPORT, 'ExportConfigurationDialog', {}, {}],
 	[bus.EVENT_OPEN_PROMOTION, 'PromotePreviewModal', {}, {}],
-	[bus.EVENT_OPEN_SHAREPOINT_PUBLICATION_SETUP, 'SharePointPublicationSetupDialog', {}, {}],
+	[
+		bus.EVENT_OPEN_SHAREPOINT_PUBLICATION_SETUP,
+		'SharePointPublicationSetupDialog',
+		{},
+		{},
+	],
 	[bus.EVENT_OPEN_REGISTRY_LOOKUP, 'RegistryLookupDialog', {}, {}],
 	[bus.EVENT_OPEN_GATEWAY_CATALOGUE, 'GatewayCatalogueDialog', {}, {}],
-	[bus.EVENT_OPEN_OPENAPI_IMPORT, 'OpenApiImportDialog', { initialDocument: '{"openapi":"3.0.1"}', initialPrefix: 'orders' }, { initialDocument: '', initialPrefix: '' }],
+	[
+		bus.EVENT_OPEN_OPENAPI_IMPORT,
+		'OpenApiImportDialog',
+		{ initialDocument: '{"openapi":"3.0.1"}', initialPrefix: 'orders' },
+		{ initialDocument: '', initialPrefix: '' },
+	],
 	[bus.EVENT_OPEN_LINK_SOURCE, 'LinkSourceDialog', { app: 'dossiq' }, { app: '' }],
-	[bus.EVENT_OPEN_REGISTRATION_TEST, 'RegistrationTargetTestModal', { target: { slug: 'json-milieu' } }, { target: null }],
-	[bus.EVENT_OPEN_SOURCE_RESIDENCY, 'SourceResidencyDialog', { source: { id: 's1' } }, { source: null }],
+	[
+		bus.EVENT_OPEN_REGISTRATION_TEST,
+		'RegistrationTargetTestModal',
+		{ target: { slug: 'json-milieu' } },
+		{ target: null },
+	],
+	[
+		bus.EVENT_OPEN_SOURCE_RESIDENCY,
+		'SourceResidencyDialog',
+		{ source: { id: 's1' } },
+		{ source: null },
+	],
 ]
 
 describe('ModalHost', () => {
-	it.each(cases)('%s opens %s with its payload, and its close empties it again', async (event, name, payload, empty) => {
-		mountHost()
-		expect(modal(name).props('open')).toBe(false)
+	it.each(cases)(
+		'%s opens %s with its payload, and its close empties it again',
+		async (event, name, payload, empty) => {
+			mountHost()
+			expect(modal(name).props('open')).toBe(false)
 
-		bus.modalBus.emit(event, payload)
-		await wrapper.vm.$nextTick()
-		expect(modal(name).props('open')).toBe(true)
-		for (const [key, value] of Object.entries(payload)) {
-			expect(modal(name).props(key)).toEqual(value)
-		}
+			bus.modalBus.emit(event, payload)
+			await wrapper.vm.$nextTick()
+			expect(modal(name).props('open')).toBe(true)
+			for (const [key, value] of Object.entries(payload)) {
+				expect(modal(name).props(key)).toEqual(value)
+			}
 
-		modal(name).vm.$emit('close')
-		await wrapper.vm.$nextTick()
-		expect(modal(name).props('open')).toBe(false)
-		for (const [key, value] of Object.entries(empty)) {
-			expect(modal(name).props(key)).toEqual(value)
-		}
-	})
+			modal(name).vm.$emit('close')
+			await wrapper.vm.$nextTick()
+			expect(modal(name).props('open')).toBe(false)
+			for (const [key, value] of Object.entries(empty)) {
+				expect(modal(name).props(key)).toEqual(value)
+			}
+		},
+	)
 
 	it('falls back to empty values when an event carries no payload', async () => {
 		mountHost()
@@ -135,18 +245,36 @@ describe('ModalHost', () => {
 		bus.modalBus.emit(bus.EVENT_OPEN_LINK_SOURCE)
 		await wrapper.vm.$nextTick()
 
-		expect(modal('RunActionModal').props()).toMatchObject({ open: true, target: '', mode: '', item: null })
-		expect(modal('DirectoryRunModal').props()).toMatchObject({ open: true, source: null, mode: 'run' })
-		expect(modal('LinkSourceDialog').props()).toMatchObject({ open: true, app: '' })
+		expect(modal('RunActionModal').props()).toMatchObject({
+			open: true,
+			target: '',
+			mode: '',
+			item: null,
+		})
+		expect(modal('DirectoryRunModal').props()).toMatchObject({
+			open: true,
+			source: null,
+			mode: 'run',
+		})
+		expect(modal('LinkSourceDialog').props()).toMatchObject({
+			open: true,
+			app: '',
+		})
 	})
 
 	it('relays a saved residency on the bus, so the page that listed the source reloads', () => {
 		mountHost()
 		const saved = vi.fn()
 		bus.modalBus.on(bus.EVENT_SOURCE_RESIDENCY_SAVED, saved)
-		modal('SourceResidencyDialog').vm.$emit('saved', { source: { id: 's1' }, residency: { country: 'NL' } })
+		modal('SourceResidencyDialog').vm.$emit('saved', {
+			source: { id: 's1' },
+			residency: { country: 'NL' },
+		})
 		bus.modalBus.off(bus.EVENT_SOURCE_RESIDENCY_SAVED, saved)
-		expect(saved).toHaveBeenCalledWith({ source: { id: 's1' }, residency: { country: 'NL' } })
+		expect(saved).toHaveBeenCalledWith({
+			source: { id: 's1' },
+			residency: { country: 'NL' },
+		})
 	})
 
 	it('stops listening once unmounted', async () => {
@@ -164,10 +292,18 @@ describe('ModalHost', () => {
 	})
 
 	it('opens the link dialog for ?link=1 on App connections and drops link from the URL', () => {
-		const { router } = mountHost({ name: 'AppConnections', query: { link: '1', app: 'pipelinq', status: 'down' } })
+		const { router } = mountHost({
+			name: 'AppConnections',
+			query: { link: '1', app: 'pipelinq', status: 'down' },
+		})
 
-		expect(modal('LinkSourceDialog').props()).toMatchObject({ open: true, app: 'pipelinq' })
-		expect(router.replace).toHaveBeenCalledWith({ query: { app: 'pipelinq', status: 'down' } })
+		expect(modal('LinkSourceDialog').props()).toMatchObject({
+			open: true,
+			app: 'pipelinq',
+		})
+		expect(router.replace).toHaveBeenCalledWith({
+			query: { app: 'pipelinq', status: 'down' },
+		})
 	})
 
 	it('ignores ?link=1 on other pages, and link values other than 1', () => {
@@ -176,7 +312,10 @@ describe('ModalHost', () => {
 		expect(other.router.replace).not.toHaveBeenCalled()
 		wrapper.unmount()
 
-		const zero = mountHost({ name: 'AppConnections', query: { link: '0', app: ['a', 'b'] } })
+		const zero = mountHost({
+			name: 'AppConnections',
+			query: { link: '0', app: ['a', 'b'] },
+		})
 		expect(modal('LinkSourceDialog').props('open')).toBe(false)
 		expect(zero.router.replace).not.toHaveBeenCalled()
 	})
@@ -189,9 +328,14 @@ describe('ModalHost', () => {
 
 	it('reloads the App connections list after a link, and does nothing elsewhere', () => {
 		vi.spyOn(Date, 'now').mockReturnValue(1700000000000)
-		const onPage = mountHost({ name: 'AppConnections', query: { app: 'pipelinq' } })
+		const onPage = mountHost({
+			name: 'AppConnections',
+			query: { app: 'pipelinq' },
+		})
 		modal('LinkSourceDialog').vm.$emit('linked')
-		expect(onPage.router.replace).toHaveBeenCalledWith({ query: { app: 'pipelinq', _linked: '1700000000000' } })
+		expect(onPage.router.replace).toHaveBeenCalledWith({
+			query: { app: 'pipelinq', _linked: '1700000000000' },
+		})
 		wrapper.unmount()
 
 		const elsewhere = mountHost({ name: 'Sources', query: {} })

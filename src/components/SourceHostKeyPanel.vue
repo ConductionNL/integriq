@@ -15,10 +15,7 @@
   @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 -->
 <template>
-	<section
-		v-if="isSftp"
-		class="hostKey"
-		data-testid="source-host-key-panel">
+	<section v-if="isSftp" class="hostKey" data-testid="source-host-key-panel">
 		<h3>{{ t('integriq', 'Host key') }}</h3>
 
 		<p v-if="pinned" data-testid="source-host-key-pinned">
@@ -44,7 +41,8 @@
 
 		<template v-if="presented">
 			<p data-testid="source-host-key-presented">
-				{{ t('integriq', 'The server presents') }}: <code>{{ presented }}</code>
+				{{ t('integriq', 'The server presents') }}:
+				<code>{{ presented }}</code>
 			</p>
 			<p v-if="matches" data-testid="source-host-key-matches">
 				{{ t('integriq', 'This is the pinned key.') }}
@@ -62,7 +60,9 @@
 					:modelValue="confirmed"
 					data-testid="source-host-key-confirm"
 					@update:modelValue="(value) => (confirmed = value === true)">
-					{{ t('integriq', 'I checked this fingerprint with the partner') }}
+					{{
+						t('integriq', 'I checked this fingerprint with the partner')
+					}}
 				</NcCheckboxRadioSwitch>
 				<div>
 					<NcButton
@@ -159,7 +159,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-a-partners-sftp-or-ftps-server-is-a-source-req-sftp-001
 		 */
 		pinned() {
-			return this.pinnedNow || String(this.source.configuration?.hostKeyFingerprint ?? '')
+			return (
+				this.pinnedNow
+				|| String(this.source.configuration?.hostKeyFingerprint ?? '')
+			)
 		},
 
 		/**
@@ -189,10 +192,15 @@ export default {
 			try {
 				const { data } = await axios.get(this.url())
 				this.presented = String(data?.presented ?? '')
-				this.pinnedNow = data?.matches === true ? this.presented : String(data?.pinned ?? '')
+				this.pinnedNow =
+					data?.matches === true
+						? this.presented
+						: String(data?.pinned ?? '')
 			} catch (e) {
 				this.presented = ''
-				this.error = e?.response?.data?.error || t('integriq', 'The host key could not be read.')
+				this.error =
+					e?.response?.data?.error
+					|| t('integriq', 'The host key could not be read.')
 			} finally {
 				this.checking = false
 			}
@@ -208,11 +216,15 @@ export default {
 			this.pinning = true
 			this.error = ''
 			try {
-				const { data } = await axios.post(this.url(), { fingerprint: this.presented })
+				const { data } = await axios.post(this.url(), {
+					fingerprint: this.presented,
+				})
 				this.pinnedNow = String(data?.pinned ?? this.presented)
 				this.confirmed = false
 			} catch (e) {
-				this.error = e?.response?.data?.error || t('integriq', 'The host key was not pinned.')
+				this.error =
+					e?.response?.data?.error
+					|| t('integriq', 'The host key was not pinned.')
 			} finally {
 				this.pinning = false
 			}
@@ -225,7 +237,9 @@ export default {
 		 * @spec exclude trivial URL builder
 		 */
 		url() {
-			return generateUrl(`/apps/integriq/api/sources/${encodeURIComponent(this.objectId)}/host-key`)
+			return generateUrl(
+				`/apps/integriq/api/sources/${encodeURIComponent(this.objectId)}/host-key`,
+			)
 		},
 	},
 }

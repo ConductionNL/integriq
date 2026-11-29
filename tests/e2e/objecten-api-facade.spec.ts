@@ -79,7 +79,8 @@ async function create(
 	)
 	expect(id, `created ${path} must carry an id`).not.toEqual('')
 	// OpenRegister deletes a register or schema by numeric id only.
-	const byNumber = /\/(registers|schemas)$/.test(path) && Number.isInteger(Number(body.id))
+	const byNumber =
+		/\/(registers|schemas)$/.test(path) && Number.isInteger(Number(body.id))
 	cleanup.unshift(`${path}/${byNumber ? body.id : id}`)
 	return id
 }

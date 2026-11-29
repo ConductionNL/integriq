@@ -51,7 +51,11 @@ vi.mock('@nextcloud/vue', async () => {
 			props: ['modelValue', 'disabled'],
 			emits: ['update:modelValue'],
 			render() {
-				return h('label', { class: 'NcCheckboxRadioSwitch' }, this.$slots.default?.())
+				return h(
+					'label',
+					{ class: 'NcCheckboxRadioSwitch' },
+					this.$slots.default?.(),
+				)
 			},
 		}),
 	}
@@ -181,10 +185,15 @@ describe('MappingDetailPage mount', () => {
 	it('registers the type, fetches the mapping and subscribes to it', async () => {
 		mountPage({ id: 7, register: 'reg', schema: 'sch' })
 		await flushPromises()
-		expect(store.current.registerObjectType).toHaveBeenCalledWith('mapping', 'sch', 'reg', {
-			registerSlug: 'reg',
-			schemaSlug: 'sch',
-		})
+		expect(store.current.registerObjectType).toHaveBeenCalledWith(
+			'mapping',
+			'sch',
+			'reg',
+			{
+				registerSlug: 'reg',
+				schemaSlug: 'sch',
+			},
+		)
 		expect(store.current.fetchObject).toHaveBeenCalledWith('mapping', '7')
 		expect(store.current.subscribe).toHaveBeenCalledWith('mapping', '7')
 	})
@@ -231,7 +240,13 @@ describe('MappingDetailPage rendering', () => {
 			objectType: 'mapping',
 			objectId: '7',
 			subscribe: true,
-			sidebar: { enabled: true, show: true, register: 'reg', schema: 'sch', showMetadata: true },
+			sidebar: {
+				enabled: true,
+				show: true,
+				register: 'reg',
+				schema: 'sch',
+				showMetadata: true,
+			},
 		})
 	})
 
@@ -256,11 +271,18 @@ describe('MappingDetailPage rendering', () => {
 	it('shows the general card with dashes for missing fields', () => {
 		store.current.objects[7] = { id: '7', passThrough: 1 }
 		const wrapper = mountPage()
-		expect(wrapper.findAll('dd').map((d) => d.text()).slice(0, 2)).toEqual(['-', '-'])
+		expect(
+			wrapper
+				.findAll('dd')
+				.map((d) => d.text())
+				.slice(0, 2),
+		).toEqual(['-', '-'])
 		const toggle = wrapper.findComponent({ name: 'NcCheckboxRadioSwitch' })
 		expect(toggle.props('modelValue')).toBe(true)
 		expect(toggle.text()).toBe('Pass through enabled')
-		expect(wrapper.findComponent({ name: 'MappingCallableByField' }).props('value')).toEqual([])
+		expect(
+			wrapper.findComponent({ name: 'MappingCallableByField' }).props('value'),
+		).toEqual([])
 		expect(header(wrapper).title).toBe('Mapping')
 	})
 
@@ -278,7 +300,10 @@ describe('MappingDetailPage rendering', () => {
 
 	it('reports a load error with its message or a fallback', () => {
 		store.current.errors = { mapping: { message: 'Gone' } }
-		expect(header(mountPage())).toMatchObject({ error: true, errorMessage: 'Gone' })
+		expect(header(mountPage())).toMatchObject({
+			error: true,
+			errorMessage: 'Gone',
+		})
 		store.current.errors = { mapping: {} }
 		expect(header(mountPage())).toMatchObject({
 			error: true,
@@ -289,22 +314,37 @@ describe('MappingDetailPage rendering', () => {
 
 describe('MappingDetailPage persistence', () => {
 	it.each([
-		['MappingRulesEditor', 'update-mapping', { a: 'b' }, { mapping: { a: 'b' } }],
-		['MappingRulesEditor', 'update-cast', { a: 'float' }, { cast: { a: 'float' } }],
+		[
+			'MappingRulesEditor',
+			'update-mapping',
+			{ a: 'b' },
+			{ mapping: { a: 'b' } },
+		],
+		[
+			'MappingRulesEditor',
+			'update-cast',
+			{ a: 'float' },
+			{ cast: { a: 'float' } },
+		],
 		['MappingRulesEditor', 'update-unset', ['x'], { unset: ['x'] }],
 		['MappingCallableByField', 'update', ['app'], { callableBy: ['app'] }],
 	])('%s %s saves the merged mapping', async (child, event, payload, patch) => {
 		const wrapper = mountPage()
 		wrapper.findComponent({ name: child }).vm.$emit(event, payload)
 		await flushPromises()
-		expect(store.current.saveObject).toHaveBeenCalledWith('mapping', { ...MAPPING, ...patch })
+		expect(store.current.saveObject).toHaveBeenCalledWith('mapping', {
+			...MAPPING,
+			...patch,
+		})
 		expect(showSuccess).toHaveBeenCalledWith('Mapping saved')
 		expect(showError).not.toHaveBeenCalled()
 	})
 
 	it('coerces the pass-through switch to a boolean', async () => {
 		const wrapper = mountPage()
-		wrapper.findComponent({ name: 'NcCheckboxRadioSwitch' }).vm.$emit('update:modelValue', 1)
+		wrapper
+			.findComponent({ name: 'NcCheckboxRadioSwitch' })
+			.vm.$emit('update:modelValue', 1)
 		await flushPromises()
 		expect(store.current.saveObject.mock.calls[0][1].passThrough).toBe(true)
 	})
@@ -315,13 +355,23 @@ describe('MappingDetailPage persistence', () => {
 			() => new Promise((resolve) => (finish = resolve)),
 		)
 		const wrapper = mountPage()
-		wrapper.findComponent({ name: 'MappingRulesEditor' }).vm.$emit('update-unset', [])
+		wrapper
+			.findComponent({ name: 'MappingRulesEditor' })
+			.vm.$emit('update-unset', [])
 		await wrapper.vm.$nextTick()
-		expect(wrapper.findComponent({ name: 'MappingRulesEditor' }).props('saving')).toBe(true)
-		expect(wrapper.findComponent({ name: 'NcCheckboxRadioSwitch' }).props('disabled')).toBe(true)
+		expect(
+			wrapper.findComponent({ name: 'MappingRulesEditor' }).props('saving'),
+		).toBe(true)
+		expect(
+			wrapper
+				.findComponent({ name: 'NcCheckboxRadioSwitch' })
+				.props('disabled'),
+		).toBe(true)
 		finish({ ...MAPPING })
 		await flushPromises()
-		expect(wrapper.findComponent({ name: 'MappingRulesEditor' }).props('saving')).toBe(false)
+		expect(
+			wrapper.findComponent({ name: 'MappingRulesEditor' }).props('saving'),
+		).toBe(false)
 	})
 
 	it('shows the store error when the save returns nothing', async () => {
@@ -362,7 +412,9 @@ describe('MappingDetailPage actions', () => {
 		modalBus.on(EVENT_OPEN_TEST_MAPPING, seen)
 		try {
 			const wrapper = mountPage()
-			const button = wrapper.findAll('button.NcButton').find((b) => b.text() === 'Test mapping')
+			const button = wrapper
+				.findAll('button.NcButton')
+				.find((b) => b.text() === 'Test mapping')
 			expect(button.attributes('disabled')).toBeUndefined()
 			await button.trigger('click')
 			expect(seen).toHaveBeenCalledWith({ mapping: MAPPING })
@@ -377,7 +429,9 @@ describe('MappingDetailPage actions', () => {
 		modalBus.on(EVENT_OPEN_TEST_MAPPING, seen)
 		try {
 			const wrapper = mountPage()
-			const button = wrapper.findAll('button.NcButton').find((b) => b.text() === 'Test mapping')
+			const button = wrapper
+				.findAll('button.NcButton')
+				.find((b) => b.text() === 'Test mapping')
 			expect(button.attributes('disabled')).toBeDefined()
 			wrapper.vm.openTestModal()
 			expect(seen).not.toHaveBeenCalled()
@@ -394,15 +448,21 @@ describe('MappingDetailPage actions', () => {
 		expect(panel.props('inputObject')).toBe('{"name": 1')
 		panel.vm.$emit('inputError', 'Unexpected end of JSON')
 		await wrapper.vm.$nextTick()
-		expect(wrapper.find('.cn-mapping-detail__error').text()).toBe('Unexpected end of JSON')
+		expect(wrapper.find('.cn-mapping-detail__error').text()).toBe(
+			'Unexpected end of JSON',
+		)
 	})
 
 	it('resets the sample, the error and the result panel', async () => {
 		const wrapper = mountPage()
 		await wrapper.find('textarea').setValue('{"a":1}')
-		wrapper.findComponent({ name: 'MappingResultPanel' }).vm.$emit('inputError', 'bad')
+		wrapper
+			.findComponent({ name: 'MappingResultPanel' })
+			.vm.$emit('inputError', 'bad')
 		await wrapper.vm.$nextTick()
-		const reset = wrapper.findAll('button.NcButton').find((b) => b.text() === 'Reset preview')
+		const reset = wrapper
+			.findAll('button.NcButton')
+			.find((b) => b.text() === 'Reset preview')
 		await reset.trigger('click')
 		expect(wrapper.find('textarea').element.value).toBe('{}')
 		expect(wrapper.find('.cn-mapping-detail__error').exists()).toBe(false)

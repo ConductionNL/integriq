@@ -132,7 +132,11 @@ export default {
 		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		assignable() {
-			return this.rights.assign && isAssignable(this.row) && ruleId(this.row) !== ''
+			return (
+				this.rights.assign
+				&& isAssignable(this.row)
+				&& ruleId(this.row) !== ''
+			)
 		},
 
 		/**
@@ -142,9 +146,12 @@ export default {
 		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		answerable() {
-			return this.rights.reply && isAnswerable(this.row, this.replyChannels) && ruleId(this.row) !== ''
+			return (
+				this.rights.reply
+				&& isAnswerable(this.row, this.replyChannels)
+				&& ruleId(this.row) !== ''
+			)
 		},
-
 	},
 
 	created() {
@@ -201,7 +208,13 @@ export default {
 			try {
 				outcome = describeOutcome(await routeAgain(ruleId(this.row)))
 			} catch (error) {
-				outcome = { routed: false, text: refusalOf(error, t('integriq', 'The message could not be routed again.')) }
+				outcome = {
+					routed: false,
+					text: refusalOf(
+						error,
+						t('integriq', 'The message could not be routed again.'),
+					),
+				}
 			} finally {
 				this.routing = false
 			}
@@ -227,7 +240,10 @@ export default {
 				return false
 			}
 			this.sending = true
-			const done = this.dialog === 'assign' ? await this.sendAssign(text.trim()) : await this.sendReply(text)
+			const done =
+				this.dialog === 'assign'
+					? await this.sendAssign(text.trim())
+					: await this.sendReply(text)
 			this.sending = false
 			if (done) {
 				this.dialog = ''
@@ -246,10 +262,19 @@ export default {
 		async sendAssign(caseRef) {
 			try {
 				const result = await assignMessage(ruleId(this.row), caseRef)
-				showSuccess(t('integriq', 'Assigned to {case}', { case: result?.targetRef || caseRef }))
+				showSuccess(
+					t('integriq', 'Assigned to {case}', {
+						case: result?.targetRef || caseRef,
+					}),
+				)
 				return true
 			} catch (error) {
-				showError(refusalOf(error, t('integriq', 'The message could not be assigned.')))
+				showError(
+					refusalOf(
+						error,
+						t('integriq', 'The message could not be assigned.'),
+					),
+				)
 				return false
 			}
 		},

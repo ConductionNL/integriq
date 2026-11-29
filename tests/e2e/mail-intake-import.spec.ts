@@ -31,7 +31,10 @@ test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
  * @param name The mailbox name.
  * @return The source id.
  */
-async function seedMailbox(request: APIRequestContext, name: string): Promise<string> {
+async function seedMailbox(
+	request: APIRequestContext,
+	name: string,
+): Promise<string> {
 	const resp = await request.post(`${OR_BASE}/source`, {
 		failOnStatusCode: false,
 		data: {
@@ -39,7 +42,12 @@ async function seedMailbox(request: APIRequestContext, name: string): Promise<st
 			description: 'Seeded by tests/e2e/mail-intake-import.spec.ts',
 			type: 'mailbox',
 			isEnabled: true,
-			configuration: { mock: true, protocol: 'imap', folder: 'INBOX', fixture: { messages: [] } },
+			configuration: {
+				mock: true,
+				protocol: 'imap',
+				folder: 'INBOX',
+				fixture: { messages: [] },
+			},
 		},
 	})
 	expect(resp.status(), 'seeding a mailbox source must succeed').toBeLessThan(300)
@@ -54,18 +62,21 @@ async function seedMailbox(request: APIRequestContext, name: string): Promise<st
  * @return The .eml bytes.
  */
 function eml(subject: string): Buffer {
-	return Buffer.from([
-		'From: Ans de Vries <ans@example.nl>',
-		'To: info@gemeente.example.nl',
-		`Subject: ${subject}`,
-		'Date: Tue, 17 Nov 2026 10:00:00 +0100',
-		`Message-ID: <${Date.now()}.${Math.random()}@example.nl>`,
-		'MIME-Version: 1.0',
-		'Content-Type: text/plain; charset=utf-8',
-		'',
-		'Graag een reactie op mijn vraag over de vergunning.',
-		'',
-	].join('\r\n'), 'utf8')
+	return Buffer.from(
+		[
+			'From: Ans de Vries <ans@example.nl>',
+			'To: info@gemeente.example.nl',
+			`Subject: ${subject}`,
+			'Date: Tue, 17 Nov 2026 10:00:00 +0100',
+			`Message-ID: <${Date.now()}.${Math.random()}@example.nl>`,
+			'MIME-Version: 1.0',
+			'Content-Type: text/plain; charset=utf-8',
+			'',
+			'Graag een reactie op mijn vraag over de vergunning.',
+			'',
+		].join('\r\n'),
+		'utf8',
+	)
 }
 
 /**
@@ -92,12 +103,20 @@ test.describe('mail-intake-import', () => {
 
 	test.afterAll(async ({ request }) => {
 		for (const id of sources) {
-			await request.delete(`${OR_BASE}/source/${id}`, { failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/source/${id}`, {
+				failOnStatusCode: false,
+			})
 		}
-		await request.delete(`${OCS_USERS}/${PLAIN_USER}`, { headers: { 'OCS-APIRequest': 'true' }, failOnStatusCode: false })
+		await request.delete(`${OCS_USERS}/${PLAIN_USER}`, {
+			headers: { 'OCS-APIRequest': 'true' },
+			failOnStatusCode: false,
+		})
 	})
 
-	test('a handler imports a saved message from the inbox dialog and it is listed', async ({ page, request }) => {
+	test('a handler imports a saved message from the inbox dialog and it is listed', async ({
+		page,
+		request,
+	}) => {
 		const mailbox = `E2E import mailbox ${Date.now()}`
 		sources.push(await seedMailbox(request, mailbox))
 		const subject = `E2E import ${Date.now()}`
@@ -110,14 +129,24 @@ test.describe('mail-intake-import', () => {
 		})
 		await dialog.getByTestId('import-mail-file-send').click()
 
-		await expect(dialog.getByTestId('import-mail-file-result')).toContainText(`Imported "${subject}".`, { timeout: 20_000 })
+		await expect(dialog.getByTestId('import-mail-file-result')).toContainText(
+			`Imported "${subject}".`,
+			{ timeout: 20_000 },
+		)
 		await expect(dialog.getByTestId('import-mail-file-error')).toHaveCount(0)
 
-		await page.goto(`${APP_BASE}/messages/mail`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByText(subject).first()).toBeVisible({ timeout: 20_000 })
+		await page.goto(`${APP_BASE}/messages/mail`, {
+			waitUntil: 'domcontentloaded',
+		})
+		await expect(page.getByText(subject).first()).toBeVisible({
+			timeout: 20_000,
+		})
 	})
 
-	test('an empty file is refused in the dialog with the reason', async ({ page, request }) => {
+	test('an empty file is refused in the dialog with the reason', async ({
+		page,
+		request,
+	}) => {
 		const mailbox = `E2E import refusal ${Date.now()}`
 		sources.push(await seedMailbox(request, mailbox))
 
@@ -129,30 +158,46 @@ test.describe('mail-intake-import', () => {
 		})
 		await dialog.getByTestId('import-mail-file-send').click()
 
-		await expect(dialog.getByTestId('import-mail-file-error')).toBeVisible({ timeout: 20_000 })
+		await expect(dialog.getByTestId('import-mail-file-error')).toBeVisible({
+			timeout: 20_000,
+		})
 		await expect(dialog.getByTestId('import-mail-file-result')).toHaveCount(0)
 		await expect(dialog, 'the dialog stays open on a refusal').toBeVisible()
 	})
 
-	test('a user without the mail import right is not offered the import', async ({ browser, request, baseURL }) => {
+	test('a user without the mail import right is not offered the import', async ({
+		browser,
+		request,
+		baseURL,
+	}) => {
 		const created = await request.post(OCS_USERS, {
 			headers: { 'OCS-APIRequest': 'true' },
 			form: { userid: PLAIN_USER, password: PLAIN_PASSWORD },
 			failOnStatusCode: false,
 		})
-		expect(created.ok(), 'creating a plain user over OCS must succeed').toBeTruthy()
+		expect(
+			created.ok(),
+			'creating a plain user over OCS must succeed',
+		).toBeTruthy()
 
 		const context = await browser.newContext({
 			baseURL,
 			storageState: { cookies: [], origins: [] },
 			// Nextcloud answers 401 without a WWW-Authenticate challenge, so the
 			// credentials must be sent up front.
-			httpCredentials: { username: PLAIN_USER, password: PLAIN_PASSWORD, send: 'always' },
+			httpCredentials: {
+				username: PLAIN_USER,
+				password: PLAIN_PASSWORD,
+				send: 'always',
+			},
 		})
 		try {
-			const options = await context.request.get(`${API_BASE}/mail-intake/import/options`, {
-				headers: { 'OCS-APIRequest': 'true' },
-			})
+			const options = await context.request.get(
+				`${API_BASE}/mail-intake/import/options`,
+				{
+					headers: { 'OCS-APIRequest': 'true' },
+				},
+			)
 			expect(options.status()).toBe(200)
 			expect(await options.json()).toEqual({ allowed: false, mailboxes: [] })
 
@@ -161,10 +206,19 @@ test.describe('mail-intake-import', () => {
 			await page.goto('/index.php/login')
 			await page.locator('input[name="user"]').fill(PLAIN_USER)
 			await page.locator('input[name="password"]').fill(PLAIN_PASSWORD)
-			await page.locator('button[type="submit"], input[type="submit"]').first().click()
-			await page.waitForURL((url) => !/\/login/.test(url.pathname), { timeout: 30_000 })
-			await page.goto(`${APP_BASE}/messages/mail`, { waitUntil: 'domcontentloaded' })
-			await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
+			await page
+				.locator('button[type="submit"], input[type="submit"]')
+				.first()
+				.click()
+			await page.waitForURL((url) => !/\/login/.test(url.pathname), {
+				timeout: 30_000,
+			})
+			await page.goto(`${APP_BASE}/messages/mail`, {
+				waitUntil: 'domcontentloaded',
+			})
+			await expect(page.locator('main').first()).toBeVisible({
+				timeout: 15_000,
+			})
 			await expect(page.getByTestId('mail-import-file')).toHaveCount(0)
 		} finally {
 			await context.close()

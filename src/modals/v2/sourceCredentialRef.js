@@ -251,7 +251,9 @@ export function isPerUser(formData) {
 export function readPerUserProvider(formData) {
 	const ref = readCredentialRef(formData)
 	if (ref?.perUser !== true) return null
-	return typeof ref.provider === 'string' && ref.provider.length > 0 ? ref.provider : null
+	return typeof ref.provider === 'string' && ref.provider.length > 0
+		? ref.provider
+		: null
 }
 
 /**
@@ -280,6 +282,12 @@ export function writePerUserRef(configuration, provider) {
  */
 export function perUserProviderOptions(providers) {
 	return (Array.isArray(providers) ? providers : [])
-		.filter((p) => p && p.kind === 'oauth2-token-set' && typeof p.identifier === 'string' && p.identifier !== '')
+		.filter(
+			(p) =>
+				p
+				&& p.kind === 'oauth2-token-set'
+				&& typeof p.identifier === 'string'
+				&& p.identifier !== '',
+		)
 		.map((p) => ({ id: p.identifier, label: String(p.title || p.identifier) }))
 }

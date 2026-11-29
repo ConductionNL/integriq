@@ -47,25 +47,47 @@ describe('draftFromRule and buildRulePayload', () => {
 	})
 
 	it('sends an empty condition when no field is chosen, so the rule matches every message', () => {
-		const draft = { ...emptyDraft(), name: 'Teams', channelId: 'teams', targetSchema: 'case', conditionValue: 'ignored' }
+		const draft = {
+			...emptyDraft(),
+			name: 'Teams',
+			channelId: 'teams',
+			targetSchema: 'case',
+			conditionValue: 'ignored',
+		}
 		expect(buildRulePayload(draft).condition).toEqual({})
 	})
 
 	it('sends no value for an exists condition', () => {
-		const draft = { ...emptyDraft(), conditionField: 'location', conditionOperator: 'exists', conditionValue: 'x' }
-		expect(buildRulePayload(draft).condition).toEqual({ field: 'location', operator: 'exists' })
+		const draft = {
+			...emptyDraft(),
+			conditionField: 'location',
+			conditionOperator: 'exists',
+			conditionValue: 'x',
+		}
+		expect(buildRulePayload(draft).condition).toEqual({
+			field: 'location',
+			operator: 'exists',
+		})
 	})
 
 	it('drops mapping rows without a target and trims both sides', () => {
 		const draft = {
 			...emptyDraft(),
-			mappings: [{ target: ' title ', source: ' text ' }, { target: '', source: 'fields.street' }],
+			mappings: [
+				{ target: ' title ', source: ' text ' },
+				{ target: '', source: 'fields.street' },
+			],
 		}
 		expect(buildRulePayload(draft).fieldMapping).toEqual({ title: 'text' })
 	})
 
 	it('leaves out an empty description and location field, and keeps a disabled flag', () => {
-		const payload = buildRulePayload({ ...emptyDraft(), description: '  ', isEnabled: false, order: '20' })
+		const payload = buildRulePayload({
+			...emptyDraft(),
+			description: '  ',
+			isEnabled: false,
+			order: '20',
+		})
 		expect(payload).not.toHaveProperty('description')
 		expect(payload).not.toHaveProperty('locationField')
 		expect(payload.isEnabled).toBe(false)
@@ -73,13 +95,22 @@ describe('draftFromRule and buildRulePayload', () => {
 	})
 
 	it('falls back to equals for an operator the schema does not know', () => {
-		expect(draftFromRule({ condition: { field: 'text', operator: 'like' } }).conditionOperator).toBe('equals')
+		expect(
+			draftFromRule({ condition: { field: 'text', operator: 'like' } })
+				.conditionOperator,
+		).toBe('equals')
 	})
 })
 
 describe('ruleFromRow and ruleId', () => {
 	it('keeps only the rule schema fields of a listed row', () => {
-		const row = { ...STORED, '@self': { id: 'uuid-1', register: 'integriq' }, id: 'uuid-1', uuid: 'uuid-1', extra: 1 }
+		const row = {
+			...STORED,
+			'@self': { id: 'uuid-1', register: 'integriq' },
+			id: 'uuid-1',
+			uuid: 'uuid-1',
+			extra: 1,
+		}
 		expect(ruleFromRow(row)).toEqual(STORED)
 	})
 
@@ -95,32 +126,54 @@ describe('refusalField', () => {
 	const draft = { ...emptyDraft(), locationField: 'locatie' }
 
 	it('puts a missing mapped field on that mapping row', () => {
-		expect(refusalField('Case type "case" has no field "straatnaam".', draft))
-			.toEqual({ field: 'fieldMapping', target: 'straatnaam' })
+		expect(
+			refusalField('Case type "case" has no field "straatnaam".', draft),
+		).toEqual({ field: 'fieldMapping', target: 'straatnaam' })
 	})
 
 	it('puts a missing location field on the location field', () => {
-		expect(refusalField('Case type "case" has no field "locatie".', draft))
-			.toEqual({ field: 'locationField', target: null })
+		expect(
+			refusalField('Case type "case" has no field "locatie".', draft),
+		).toEqual({ field: 'locationField', target: null })
 	})
 
 	it('puts an unknown channel on the channel and a missing case type on the case type', () => {
-		expect(refusalField('No intake channel adapter answers to "x".', draft).field).toBe('channelId')
-		expect(refusalField('A routing rule must name the case type it opens.', draft).field).toBe('targetSchema')
-		expect(refusalField('The field mapping must be an object of target field to source.', draft).field).toBe('fieldMapping')
+		expect(
+			refusalField('No intake channel adapter answers to "x".', draft).field,
+		).toBe('channelId')
+		expect(
+			refusalField('A routing rule must name the case type it opens.', draft)
+				.field,
+		).toBe('targetSchema')
+		expect(
+			refusalField(
+				'The field mapping must be an object of target field to source.',
+				draft,
+			).field,
+		).toBe('fieldMapping')
 	})
 
 	it('names no field for another refusal', () => {
-		expect(refusalField('Schema not found', draft)).toEqual({ field: null, target: null })
+		expect(refusalField('Schema not found', draft)).toEqual({
+			field: null,
+			target: null,
+		})
 	})
 })
 
 describe('options', () => {
 	it('offers the message fields, the correspondent and the channel fields', () => {
 		expect(sourceExpressions({ fields: ['category', 'street'] })).toEqual([
-			'text', 'channelId', 'externalId', 'location', 'receivedAt',
-			'correspondent.name', 'correspondent.email', 'correspondent.phone',
-			'fields.category', 'fields.street',
+			'text',
+			'channelId',
+			'externalId',
+			'location',
+			'receivedAt',
+			'correspondent.name',
+			'correspondent.email',
+			'correspondent.phone',
+			'fields.category',
+			'fields.street',
 		])
 		expect(sourceExpressions(null)).toHaveLength(8)
 	})
@@ -129,37 +182,71 @@ describe('options', () => {
 		const options = caseTypeOptions(
 			[{ title: 'Zaken', schemas: [2, 1] }],
 			[
-				{ id: 1, slug: 'case', title: 'Zaak', properties: { title: {}, description: {} } },
+				{
+					id: 1,
+					slug: 'case',
+					title: 'Zaak',
+					properties: { title: {}, description: {} },
+				},
 				{ id: 2, slug: 'bezwaar', title: 'Bezwaar' },
 				{ id: 3, title: 'Losse' },
 			],
 		)
 		expect(options).toEqual([
 			{ id: '3', label: 'Losse', register: '', properties: [] },
-			{ id: 'bezwaar', label: 'Zaken – Bezwaar', register: 'Zaken', properties: [] },
-			{ id: 'case', label: 'Zaken – Zaak', register: 'Zaken', properties: ['title', 'description'] },
+			{
+				id: 'bezwaar',
+				label: 'Zaken – Bezwaar',
+				register: 'Zaken',
+				properties: [],
+			},
+			{
+				id: 'case',
+				label: 'Zaken – Zaak',
+				register: 'Zaken',
+				properties: ['title', 'description'],
+			},
 		])
 	})
 })
 
 describe('sampleMessage', () => {
 	it('sends typed text as the message text', () => {
-		expect(sampleMessage('De lantaarnpaal is kapot')).toEqual({ text: 'De lantaarnpaal is kapot' })
+		expect(sampleMessage('De lantaarnpaal is kapot')).toEqual({
+			text: 'De lantaarnpaal is kapot',
+		})
 	})
 
 	it('sends a held message without its status, uuid or channel', () => {
-		const held = { id: 'm1', status: 'held', channelId: 'teams', text: 'hoi', fields: { a: 1 }, reason: 'none' }
-		expect(sampleMessage('ignored', held)).toEqual({ text: 'hoi', fields: { a: 1 } })
+		const held = {
+			id: 'm1',
+			status: 'held',
+			channelId: 'teams',
+			text: 'hoi',
+			fields: { a: 1 },
+			reason: 'none',
+		}
+		expect(sampleMessage('ignored', held)).toEqual({
+			text: 'hoi',
+			fields: { a: 1 },
+		})
 	})
 })
 
 describe('moveWrites', () => {
 	const first = { id: 'r1', name: 'Eerste', channelId: 'teams', order: 10 }
 	const second = { id: 'r2', name: 'Tweede', channelId: 'teams', order: 20 }
-	const other = { id: 'r3', name: 'Ander', channelId: 'form-submission', order: 15 }
+	const other = {
+		id: 'r3',
+		name: 'Ander',
+		channelId: 'form-submission',
+		order: 15,
+	}
 
 	it('swaps the orders of a rule and the one above it on the same channel', () => {
-		expect(moveWrites([second, other, first], { rule: second, direction: 'up' })).toEqual([
+		expect(
+			moveWrites([second, other, first], { rule: second, direction: 'up' }),
+		).toEqual([
 			{ row: second, order: 10 },
 			{ row: first, order: 20 },
 		])
@@ -168,13 +255,23 @@ describe('moveWrites', () => {
 	it('gives two rules of the same order distinct values when one moves', () => {
 		const a = { id: 'a', name: 'A', channelId: 'teams', order: 10 }
 		const b = { id: 'b', name: 'B', channelId: 'teams', order: 10 }
-		expect(moveWrites([a, b], { rule: b, direction: 'up' })).toEqual([{ row: b, order: 9 }, { row: a, order: 10 }])
-		expect(moveWrites([a, b], { rule: a, direction: 'down' })).toEqual([{ row: a, order: 11 }, { row: b, order: 10 }])
+		expect(moveWrites([a, b], { rule: b, direction: 'up' })).toEqual([
+			{ row: b, order: 9 },
+			{ row: a, order: 10 },
+		])
+		expect(moveWrites([a, b], { rule: a, direction: 'down' })).toEqual([
+			{ row: a, order: 11 },
+			{ row: b, order: 10 },
+		])
 	})
 
 	it('writes nothing for the first rule moving up or the last moving down', () => {
-		expect(moveWrites([first, second], { rule: first, direction: 'up' })).toEqual([])
-		expect(moveWrites([first, second], { rule: second, direction: 'down' })).toEqual([])
+		expect(
+			moveWrites([first, second], { rule: first, direction: 'up' }),
+		).toEqual([])
+		expect(
+			moveWrites([first, second], { rule: second, direction: 'down' }),
+		).toEqual([])
 		expect(moveWrites([first], { rule: other, direction: 'up' })).toEqual([])
 	})
 })

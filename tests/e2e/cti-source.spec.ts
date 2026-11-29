@@ -40,7 +40,12 @@ const createdSources: string[] = []
  * @return The id.
  */
 function idOf(body: Record<string, unknown>): string {
-	return String(body.id ?? (body['@self'] as Record<string, string> | undefined)?.id ?? body.uuid ?? '')
+	return String(
+		body.id
+			?? (body['@self'] as Record<string, string> | undefined)?.id
+			?? body.uuid
+			?? '',
+	)
 }
 
 /**
@@ -50,7 +55,10 @@ function idOf(body: Record<string, unknown>): string {
  * @param slug A slug unique to the calling test.
  * @return The created source's id.
  */
-async function seedCtiSource(request: APIRequestContext, slug: string): Promise<string> {
+async function seedCtiSource(
+	request: APIRequestContext,
+	slug: string,
+): Promise<string> {
 	const resp = await request.post(`${OR_BASE}/source`, {
 		failOnStatusCode: false,
 		headers: await withRequestToken(request),
@@ -64,7 +72,10 @@ async function seedCtiSource(request: APIRequestContext, slug: string): Promise<
 			configuration: { provider: 'log', sharedSecret: SHARED_SECRET },
 		},
 	})
-	expect(resp.status(), `seeding CTI source ${slug}: ${await resp.text()}`).toBeLessThan(300)
+	expect(
+		resp.status(),
+		`seeding CTI source ${slug}: ${await resp.text()}`,
+	).toBeLessThan(300)
 	const id = idOf((await resp.json()) as Record<string, unknown>)
 	expect(id).not.toBe('')
 	createdSources.push(id)
@@ -75,41 +86,80 @@ test.describe('kcc-cti-adapter: the CTI source form', () => {
 	test.afterAll(async ({ request }) => {
 		const headers = await withRequestToken(request)
 		for (const id of createdSources) {
-			await request.delete(`${OR_BASE}/source/${id}`, { headers, failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/source/${id}`, {
+				headers,
+				failOnStatusCode: false,
+			})
 		}
 	})
 
-	test('a new Telephony (CTI) source shows the provider picker and the webhook mapping', async ({ page }) => {
+	test('a new Telephony (CTI) source shows the provider picker and the webhook mapping', async ({
+		page,
+	}) => {
 		test.setTimeout(90_000)
 
 		await gotoAppRoute(page, '/sources')
 		await expectRouteMatched(page, '/sources')
-		await page.getByRole('button', { name: /add source/i }).first().click()
+		await page
+			.getByRole('button', { name: /add source/i })
+			.first()
+			.click()
 		const dialog = appDialog(page)
-		await expect(dialog, 'the create modal must open').toBeVisible({ timeout: 10_000 })
+		await expect(dialog, 'the create modal must open').toBeVisible({
+			timeout: 10_000,
+		})
 
 		await dialog.locator('#cn-source-form-type').click()
 		await dialog.locator('#cn-source-form-type').fill('Telephony')
-		await page.getByRole('option', { name: /^Telephony \(CTI\)$/ }).first().click()
+		await page
+			.getByRole('option', { name: /^Telephony \(CTI\)$/ })
+			.first()
+			.click()
 
-		await expect(dialog.getByRole('heading', { name: 'Telephony settings' })).toBeVisible({ timeout: 10_000 })
+		await expect(
+			dialog.getByRole('heading', { name: 'Telephony settings' }),
+		).toBeVisible({ timeout: 10_000 })
 
 		const picker = dialog.locator('#cn-cti-provider')
 		await expect(picker).toBeVisible()
 		await picker.click()
-		await expect(page.getByRole('option', { name: /^Phone system webhook$/ }).first()).toBeVisible()
-		await expect(page.getByRole('option', { name: /^Sandbox \(log only\)$/ }).first()).toBeVisible()
-		await page.getByRole('option', { name: /^Phone system webhook$/ }).first().click()
+		await expect(
+			page.getByRole('option', { name: /^Phone system webhook$/ }).first(),
+		).toBeVisible()
+		await expect(
+			page.getByRole('option', { name: /^Sandbox \(log only\)$/ }).first(),
+		).toBeVisible()
+		await page
+			.getByRole('option', { name: /^Phone system webhook$/ })
+			.first()
+			.click()
 
 		// The webhook binding reads a signature or shared secret, the events path and both mappings.
-		for (const label of ['Signature secret', 'Shared secret', 'Events path', 'Call id', 'Caller number', 'Ringing', 'Ended']) {
-			await expect(dialog.getByLabel(label, { exact: true }).first(), `the webhook shows ${label}`).toBeVisible()
+		for (const label of [
+			'Signature secret',
+			'Shared secret',
+			'Events path',
+			'Call id',
+			'Caller number',
+			'Ringing',
+			'Ended',
+		]) {
+			await expect(
+				dialog.getByLabel(label, { exact: true }).first(),
+				`the webhook shows ${label}`,
+			).toBeVisible()
 		}
-		await expect(dialog.getByText('No secret is set yet, so every call to this source is refused.')).toBeVisible()
+		await expect(
+			dialog.getByText(
+				'No secret is set yet, so every call to this source is refused.',
+			),
+		).toBeVisible()
 		await expect(dialog.locator('#cn-cti-caller-lookup-source')).toBeVisible()
 	})
 
-	test('the events URL refuses a call without the shared secret and takes one with it', async ({ request }) => {
+	test('the events URL refuses a call without the shared secret and takes one with it', async ({
+		request,
+	}) => {
 		const id = await seedCtiSource(request, `${RUN}-log`)
 		const url = `${APP_API}/cti/${id}/events`
 		const event = {
@@ -122,15 +172,24 @@ test.describe('kcc-cti-adapter: the CTI source form', () => {
 
 		const outside = await anonymousRequest()
 		try {
-			const refused = await outside.post(url, { data: event, failOnStatusCode: false })
-			expect(refused.status(), 'no X-Api-Key: refused, nothing processed').toBe(401)
+			const refused = await outside.post(url, {
+				data: event,
+				failOnStatusCode: false,
+			})
+			expect(
+				refused.status(),
+				'no X-Api-Key: refused, nothing processed',
+			).toBe(401)
 
 			const accepted = await outside.post(url, {
 				data: event,
 				headers: { 'X-Api-Key': SHARED_SECRET },
 				failOnStatusCode: false,
 			})
-			expect(accepted.status(), `with the shared secret: ${await accepted.text()}`).toBe(200)
+			expect(
+				accepted.status(),
+				`with the shared secret: ${await accepted.text()}`,
+			).toBe(200)
 			expect(await accepted.json()).toHaveProperty('received')
 		} finally {
 			await outside.dispose()

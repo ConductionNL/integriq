@@ -44,12 +44,16 @@ beforeEach(() => {
 
 describe('MailImportAction', () => {
 	it('is offered with the mailboxes when the user may import', async () => {
-		axios.get.mockResolvedValue({ data: { allowed: true, mailboxes: [{ id: 'src-1', name: 'Postbus' }] } })
+		axios.get.mockResolvedValue({
+			data: { allowed: true, mailboxes: [{ id: 'src-1', name: 'Postbus' }] },
+		})
 		const ctx = context(action)
 
 		await ctx.loadOptions()
 
-		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/integriq/api/mail-intake/import/options')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/mail-intake/import/options',
+		)
 		expect(ctx.allowed).toBe(true)
 		expect(ctx.mailboxes).toEqual([{ id: 'src-1', name: 'Postbus' }])
 	})
@@ -68,10 +72,15 @@ describe('MailImportAction', () => {
 })
 
 describe('ImportMailFileModal', () => {
-	const file = new File(['From: a@example.org\r\n\r\nhoi'], 'melding.eml', { type: 'message/rfc822' })
+	const file = new File(['From: a@example.org\r\n\r\nhoi'], 'melding.eml', {
+		type: 'message/rfc822',
+	})
 
 	it('picks the only mailbox and needs a file before it imports', () => {
-		const ctx = context(modal, { open: true, mailboxes: [{ id: 'src-1', name: 'Postbus' }] })
+		const ctx = context(modal, {
+			open: true,
+			mailboxes: [{ id: 'src-1', name: 'Postbus' }],
+		})
 		ctx.reset()
 		expect(ctx.sourceId).toBe('src-1')
 		expect(ctx.canImport).toBe(false)
@@ -80,8 +89,13 @@ describe('ImportMailFileModal', () => {
 	})
 
 	it('posts the file under the chosen mailbox and reports the import', async () => {
-		axios.post.mockResolvedValue({ data: { id: 'm1', message: { subject: 'Lantaarnpaal' }, warning: null } })
-		const ctx = context(modal, { open: true, mailboxes: [{ id: 'src-1' }, { id: 'src-2' }] })
+		axios.post.mockResolvedValue({
+			data: { id: 'm1', message: { subject: 'Lantaarnpaal' }, warning: null },
+		})
+		const ctx = context(modal, {
+			open: true,
+			mailboxes: [{ id: 'src-1' }, { id: 'src-2' }],
+		})
 		ctx.reset()
 		ctx.sourceId = 'src-2'
 		ctx.file = file
@@ -93,11 +107,18 @@ describe('ImportMailFileModal', () => {
 		expect(form.get('sourceId')).toBe('src-2')
 		expect(form.get('file').name).toBe('melding.eml')
 		expect(ctx.result).toBe('Imported "Lantaarnpaal".')
-		expect(ctx.$emit).toHaveBeenCalledWith('imported', expect.objectContaining({ id: 'm1' }))
+		expect(ctx.$emit).toHaveBeenCalledWith(
+			'imported',
+			expect.objectContaining({ id: 'm1' }),
+		)
 	})
 
 	it('names the reason a file does not import and keeps the dialog open', async () => {
-		axios.post.mockRejectedValue(Object.assign(new Error('x'), { response: { data: { error: 'The uploaded file was empty.' } } }))
+		axios.post.mockRejectedValue(
+			Object.assign(new Error('x'), {
+				response: { data: { error: 'The uploaded file was empty.' } },
+			}),
+		)
 		const ctx = context(modal, { open: true, mailboxes: [{ id: 'src-1' }] })
 		ctx.reset()
 		ctx.file = file

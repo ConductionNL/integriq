@@ -54,7 +54,8 @@ const RUN = `e2e-sreg-${Date.now().toString(36)}`
 /** The ZGW target of the scenario, as an administrator stores it. */
 const ZGW_SLUG = `${RUN}-zaaksysteem-milieu`
 const ZGW_TITLE = `Zaaksysteem milieu ${RUN}`
-const ZAAKTYPE_URL = 'https://zaken.example.nl/catalogi/api/v1/zaaktypen/0f1e2d3c-milieu'
+const ZAAKTYPE_URL =
+	'https://zaken.example.nl/catalogi/api/v1/zaaktypen/0f1e2d3c-milieu'
 const RSIN = '002220647'
 
 /** A JSON target whose mapping maps the sample hand-over cleanly. */
@@ -69,7 +70,10 @@ const DISABLED_SLUG = `${RUN}-disabled`
 const OTHER_APP_SLUG = `${RUN}-other-app`
 
 /** A user outside the admin group. */
-const PLAIN = { username: `sreg-plain-${Date.now().toString(36)}`, password: `Sreg-plain-${Date.now().toString(36)}-pw!` }
+const PLAIN = {
+	username: `sreg-plain-${Date.now().toString(36)}`,
+	password: `Sreg-plain-${Date.now().toString(36)}-pw!`,
+}
 
 /**
  * The id of a stored OpenRegister object, whichever key carries it.
@@ -89,8 +93,16 @@ function idOf(row: Record<string, any>): string {
  * @param data The object.
  * @return The stored object's id.
  */
-async function createObject(request: APIRequestContext, schema: string, data: Record<string, unknown>): Promise<string> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { headers: HEADERS, data, failOnStatusCode: false })
+async function createObject(
+	request: APIRequestContext,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		headers: HEADERS,
+		data,
+		failOnStatusCode: false,
+	})
 	expect(resp.status(), await resp.text()).toBeLessThan(300)
 	const id = idOf(await resp.json())
 	expect(id, `the stored ${schema} has an id`).not.toBe('')
@@ -107,7 +119,12 @@ async function createObject(request: APIRequestContext, schema: string, data: Re
  * @param extra The kind's sources and settings, and any override.
  * @return The target object.
  */
-function target(slug: string, title: string, kind: string, extra: Record<string, unknown>): Record<string, unknown> {
+function target(
+	slug: string,
+	title: string,
+	kind: string,
+	extra: Record<string, unknown>,
+): Record<string, unknown> {
 	return { slug, title, kind, allowedApps: ['portaliq'], enabled: true, ...extra }
 }
 
@@ -119,9 +136,13 @@ function target(slug: string, title: string, kind: string, extra: Record<string,
  * @return The row.
  */
 async function targetRow(page: Page, slug: string): Promise<Locator> {
-	await page.goto(`${APP_BASE}/registration-targets`, { waitUntil: 'domcontentloaded' })
+	await page.goto(`${APP_BASE}/registration-targets`, {
+		waitUntil: 'domcontentloaded',
+	})
 	const row = page.getByTestId('cn-object-row').filter({ hasText: slug }).first()
-	await expect(row, `${slug} is listed on Registration targets`).toBeVisible({ timeout: 20_000 })
+	await expect(row, `${slug} is listed on Registration targets`).toBeVisible({
+		timeout: 20_000,
+	})
 
 	return row
 }
@@ -141,7 +162,9 @@ async function openTestModal(page: Page, slug: string): Promise<Locator> {
 	// NcModal is not known to pass a data-testid through, so the modal is found
 	// by its heading inside the app's own dialog.
 	const modal = appDialog(page)
-	await expect(modal.getByRole('heading', { name: 'Test registration target' })).toBeVisible({ timeout: 10_000 })
+	await expect(
+		modal.getByRole('heading', { name: 'Test registration target' }),
+	).toBeVisible({ timeout: 10_000 })
 
 	return modal
 }
@@ -154,7 +177,9 @@ async function openTestModal(page: Page, slug: string): Promise<Locator> {
  * @param slug The target's slug.
  */
 async function runTest(page: Page, modal: Locator, slug: string): Promise<void> {
-	const tested = page.waitForResponse((resp) => resp.url().includes(`/api/registration-targets/${slug}/test`))
+	const tested = page.waitForResponse((resp) =>
+		resp.url().includes(`/api/registration-targets/${slug}/test`),
+	)
 	await modal.getByRole('button', { name: 'Run test' }).click()
 	expect((await tested).status()).toBe(200)
 }
@@ -170,7 +195,10 @@ test.describe('submission-registration: the Registration targets admin page', ()
 			name: `${RUN} sample hand-over`,
 			description: 'Seeded by tests/e2e/registration-targets.spec.ts',
 			passThrough: false,
-			mapping: { subject: '{{ answers.subject }}', reference: '{{ reference }}' },
+			mapping: {
+				subject: '{{ answers.subject }}',
+				reference: '{{ reference }}',
+			},
 			unset: [],
 			cast: {},
 		})
@@ -197,21 +225,41 @@ test.describe('submission-registration: the Registration targets admin page', ()
 			target(ZGW_SLUG, ZGW_TITLE, 'zgw', {
 				sources: { zaken, documenten },
 				mapping: mappingId,
-				zgw: { zaaktype: ZAAKTYPE_URL, bronorganisatie: RSIN, verantwoordelijkeOrganisatie: RSIN },
+				zgw: {
+					zaaktype: ZAAKTYPE_URL,
+					bronorganisatie: RSIN,
+					verantwoordelijkeOrganisatie: RSIN,
+				},
 			}),
-			target(JSON_SLUG, JSON_TITLE, 'json', { mapping: mappingId, json: { path: '/intake' } }),
+			target(JSON_SLUG, JSON_TITLE, 'json', {
+				mapping: mappingId,
+				json: { path: '/intake' },
+			}),
 			target(STRICT_SLUG, `JSON strict ${RUN}`, 'json', {
 				mapping: mappingId,
 				json: {
 					path: '/intake',
-					schema: { type: 'object', required: ['caseNumber'], properties: { caseNumber: { type: 'string' } } },
+					schema: {
+						type: 'object',
+						required: ['caseNumber'],
+						properties: { caseNumber: { type: 'string' } },
+					},
 				},
 			}),
-			target(DISABLED_SLUG, `Disabled ${RUN}`, 'json', { mapping: mappingId, enabled: false }),
-			target(OTHER_APP_SLUG, `Other app ${RUN}`, 'json', { mapping: mappingId, allowedApps: ['dossiq'] }),
+			target(DISABLED_SLUG, `Disabled ${RUN}`, 'json', {
+				mapping: mappingId,
+				enabled: false,
+			}),
+			target(OTHER_APP_SLUG, `Other app ${RUN}`, 'json', {
+				mapping: mappingId,
+				allowedApps: ['dossiq'],
+			}),
 		]
 		for (const data of targets) {
-			cleanup.push(['registrationTarget', await createObject(request, 'registrationTarget', data)])
+			cleanup.push([
+				'registrationTarget',
+				await createObject(request, 'registrationTarget', data),
+			])
 		}
 
 		const created = await request.post('/ocs/v2.php/cloud/users', {
@@ -232,79 +280,154 @@ test.describe('submission-registration: the Registration targets admin page', ()
 
 	test.afterAll(async ({ request }) => {
 		await plain?.dispose()
-		await request.delete(`/ocs/v2.php/cloud/users/${PLAIN.username}`, { headers: HEADERS, failOnStatusCode: false })
+		await request.delete(`/ocs/v2.php/cloud/users/${PLAIN.username}`, {
+			headers: HEADERS,
+			failOnStatusCode: false,
+		})
 		for (const [schema, id] of cleanup.reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { headers: HEADERS, failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				headers: HEADERS,
+				failOnStatusCode: false,
+			})
 		}
 	})
 
 	// @e2e submission-registration::an-administrator-adds-the-municipalitys-case-system
-	test('Registration targets is in the Connections menu and lists the target by title, slug and kind only', async ({ page }) => {
+	test('Registration targets is in the Connections menu and lists the target by title, slug and kind only', async ({
+		page,
+	}) => {
 		await navTo(page, 'Registration targets', '/registration-targets')
-		await expect(page.getByRole('heading', { name: 'Registration targets' }).first()).toBeVisible({ timeout: 15_000 })
+		await expect(
+			page.getByRole('heading', { name: 'Registration targets' }).first(),
+		).toBeVisible({ timeout: 15_000 })
 
-		const row = page.getByTestId('cn-object-row').filter({ hasText: ZGW_SLUG }).first()
+		const row = page
+			.getByTestId('cn-object-row')
+			.filter({ hasText: ZGW_SLUG })
+			.first()
 		await expect(row).toBeVisible({ timeout: 20_000 })
 		await expect(row).toContainText(ZGW_TITLE)
 		await expect(row).toContainText('zgw')
-		await expect(row, 'the case type url is not a column').not.toContainText(ZAAKTYPE_URL)
+		await expect(row, 'the case type url is not a column').not.toContainText(
+			ZAAKTYPE_URL,
+		)
 		await expect(row, 'the RSIN is not a column').not.toContainText(RSIN)
 	})
 
 	// @e2e submission-registration::an-administrator-adds-the-municipalitys-case-system
-	test('the dialog shows only the settings of the chosen kind', async ({ page }) => {
+	test('the dialog shows only the settings of the chosen kind', async ({
+		page,
+	}) => {
 		await targetRow(page, ZGW_SLUG)
-		await page.getByRole('button', { name: 'Add registration target' }).first().click()
+		await page
+			.getByRole('button', { name: 'Add registration target' })
+			.first()
+			.click()
 		const dialog = appDialog(page)
-		await expect(dialog.locator('[data-cn-field="kind"]')).toBeVisible({ timeout: 20_000 })
+		await expect(dialog.locator('[data-cn-field="kind"]')).toBeVisible({
+			timeout: 20_000,
+		})
 
-		const settings = { zgw: 'zgw', 'objects-api': 'objectsApi', 'stuf-zds': 'stufZds', json: 'json' }
+		const settings = {
+			zgw: 'zgw',
+			'objects-api': 'objectsApi',
+			'stuf-zds': 'stufZds',
+			json: 'json',
+		}
 		for (const field of Object.values(settings)) {
-			await expect(dialog.locator(`[data-cn-field="${field}"]`), `${field} waits for a kind`).toHaveCount(0)
+			await expect(
+				dialog.locator(`[data-cn-field="${field}"]`),
+				`${field} waits for a kind`,
+			).toHaveCount(0)
 		}
 
 		for (const [kind, shown] of Object.entries(settings)) {
-			await dialog.locator('[data-cn-field="kind"]').locator('input').first().click()
+			await dialog
+				.locator('[data-cn-field="kind"]')
+				.locator('input')
+				.first()
+				.click()
 			// Unconfirmed: the enum option is assumed to be labelled by its value.
-			await page.getByRole('option', { name: kind, exact: true }).first().click()
-			await expect(dialog.locator(`[data-cn-field="${shown}"]`), `${kind} shows its own settings`).toBeVisible()
-			for (const hidden of Object.values(settings).filter((field) => field !== shown)) {
-				await expect(dialog.locator(`[data-cn-field="${hidden}"]`), `${kind} hides ${hidden}`).toHaveCount(0)
+			await page
+				.getByRole('option', { name: kind, exact: true })
+				.first()
+				.click()
+			await expect(
+				dialog.locator(`[data-cn-field="${shown}"]`),
+				`${kind} shows its own settings`,
+			).toBeVisible()
+			for (const hidden of Object.values(settings).filter(
+				(field) => field !== shown,
+			)) {
+				await expect(
+					dialog.locator(`[data-cn-field="${hidden}"]`),
+					`${kind} hides ${hidden}`,
+				).toHaveCount(0)
 			}
 		}
 	})
 
 	// @e2e submission-registration::the-list-hides-how-a-target-is-reached
 	test('a signed-in non-admin gets slug, title and kind only, for the enabled targets the app may use', async () => {
-		const resp = await plain.get(`${API}/registration-targets`, { params: { app: 'portaliq' }, failOnStatusCode: false })
+		const resp = await plain.get(`${API}/registration-targets`, {
+			params: { app: 'portaliq' },
+			failOnStatusCode: false,
+		})
 		expect(resp.status(), await resp.text()).toBe(200)
 		const results: Array<Record<string, unknown>> = (await resp.json()).results
 		const ours = results.filter((row) => String(row.slug).startsWith(RUN))
 
-		expect(ours.map((row) => row.slug).sort()).toEqual([JSON_SLUG, STRICT_SLUG, ZGW_SLUG].sort())
+		expect(ours.map((row) => row.slug).sort()).toEqual(
+			[JSON_SLUG, STRICT_SLUG, ZGW_SLUG].sort(),
+		)
 		for (const row of ours) {
-			expect(Object.keys(row).sort(), `${row.slug} carries nothing but slug, title and kind`).toEqual(['kind', 'slug', 'title'])
+			expect(
+				Object.keys(row).sort(),
+				`${row.slug} carries nothing but slug, title and kind`,
+			).toEqual(['kind', 'slug', 'title'])
 		}
-		expect(ours.find((row) => row.slug === ZGW_SLUG)).toEqual({ slug: ZGW_SLUG, title: ZGW_TITLE, kind: 'zgw' })
-		expect(JSON.stringify(ours), 'no source or setting leaks').not.toContain(RSIN)
+		expect(ours.find((row) => row.slug === ZGW_SLUG)).toEqual({
+			slug: ZGW_SLUG,
+			title: ZGW_TITLE,
+			kind: 'zgw',
+		})
+		expect(JSON.stringify(ours), 'no source or setting leaks').not.toContain(
+			RSIN,
+		)
 
-		const otherApp = await (await plain.get(`${API}/registration-targets`, { params: { app: 'dossiq' } })).json()
-		expect(otherApp.results.map((row: Record<string, unknown>) => row.slug)).toContain(OTHER_APP_SLUG)
-		expect(otherApp.results.map((row: Record<string, unknown>) => row.slug)).not.toContain(ZGW_SLUG)
+		const otherApp = await (
+			await plain.get(`${API}/registration-targets`, {
+				params: { app: 'dossiq' },
+			})
+		).json()
+		expect(
+			otherApp.results.map((row: Record<string, unknown>) => row.slug),
+		).toContain(OTHER_APP_SLUG)
+		expect(
+			otherApp.results.map((row: Record<string, unknown>) => row.slug),
+		).not.toContain(ZGW_SLUG)
 
 		const noApp = await (await plain.get(`${API}/registration-targets`)).json()
 		expect(noApp.results, 'no app, no targets').toEqual([])
 	})
 
-	test('the dry run is for administrators only and writes no registration record', async ({ request }) => {
-		const refused = await plain.post(`${API}/registration-targets/${JSON_SLUG}/test`, { data: { handover: {} }, failOnStatusCode: false })
+	test('the dry run is for administrators only and writes no registration record', async ({
+		request,
+	}) => {
+		const refused = await plain.post(
+			`${API}/registration-targets/${JSON_SLUG}/test`,
+			{ data: { handover: {} }, failOnStatusCode: false },
+		)
 		expect(refused.status(), 'a non-admin may not run the dry run').toBe(403)
 
-		const resp = await request.post(`${API}/registration-targets/${JSON_SLUG}/test`, {
-			headers: HEADERS,
-			data: { handover: {} },
-			failOnStatusCode: false,
-		})
+		const resp = await request.post(
+			`${API}/registration-targets/${JSON_SLUG}/test`,
+			{
+				headers: HEADERS,
+				data: { handover: {} },
+				failOnStatusCode: false,
+			},
+		)
 		expect(resp.status(), await resp.text()).toBe(200)
 		expect(await resp.json()).toMatchObject({
 			ok: true,
@@ -313,25 +436,45 @@ test.describe('submission-registration: the Registration targets admin page', ()
 			mapped: { subject: 'Sample answer', reference: 'OF-TEST-0000' },
 		})
 
-		const strict = await request.post(`${API}/registration-targets/${STRICT_SLUG}/test`, {
-			headers: HEADERS,
-			data: { handover: {} },
-			failOnStatusCode: false,
+		const strict = await request.post(
+			`${API}/registration-targets/${STRICT_SLUG}/test`,
+			{
+				headers: HEADERS,
+				data: { handover: {} },
+				failOnStatusCode: false,
+			},
+		)
+		expect(strict.status(), 'a refusal is answered with 200 and its code').toBe(
+			200,
+		)
+		expect(await strict.json()).toMatchObject({
+			ok: false,
+			dry: true,
+			code: 'mapping-failed',
+			retryable: false,
 		})
-		expect(strict.status(), 'a refusal is answered with 200 and its code').toBe(200)
-		expect(await strict.json()).toMatchObject({ ok: false, dry: true, code: 'mapping-failed', retryable: false })
 
 		for (const slug of [JSON_SLUG, STRICT_SLUG]) {
-			const records = await request.get(`${OR_BASE}/registrationRecord`, { headers: HEADERS, params: { target: slug } })
+			const records = await request.get(`${OR_BASE}/registrationRecord`, {
+				headers: HEADERS,
+				params: { target: slug },
+			})
 			expect(records.status()).toBe(200)
-			expect((await records.json()).results ?? [], `the dry run of ${slug} stored no record`).toEqual([])
+			expect(
+				(await records.json()).results ?? [],
+				`the dry run of ${slug} stored no record`,
+			).toEqual([])
 		}
 	})
 
-	test('Test on a row shows the mapped body of the sample hand-over', async ({ page }) => {
+	test('Test on a row shows the mapped body of the sample hand-over', async ({
+		page,
+	}) => {
 		const modal = await openTestModal(page, JSON_SLUG)
 		await expect(modal).toContainText(JSON_TITLE)
-		await expect(modal).toContainText('The test maps the hand-over and stops before anything is sent or saved.')
+		await expect(modal).toContainText(
+			'The test maps the hand-over and stops before anything is sent or saved.',
+		)
 
 		await runTest(page, modal, JSON_SLUG)
 		const body = modal.locator('pre')
@@ -341,28 +484,45 @@ test.describe('submission-registration: the Registration targets admin page', ()
 		await expect(modal).not.toContainText('Refused')
 	})
 
-	test('Test with a pasted hand-over maps that hand-over, and a body the schema refuses shows the refusal', async ({ page }) => {
+	test('Test with a pasted hand-over maps that hand-over, and a body the schema refuses shows the refusal', async ({
+		page,
+	}) => {
 		const modal = await openTestModal(page, JSON_SLUG)
-		await modal.getByLabel('Hand-over (JSON, leave empty for the sample)').fill(JSON.stringify({
-			reference: `OF-${RUN}`,
-			form: { slug: 'woo-verzoek', title: 'Woo-verzoek' },
-			submittedAt: '2026-11-01T09:00:00+01:00',
-			language: 'nl',
-			applicant: { kind: 'bsn', value: '999990627', filledBy: null },
-			answers: { subject: 'Geluidsoverlast' },
-			fields: { subject: { label: 'Onderwerp', type: 'string', computed: false } },
-			attachments: [],
-			cosign: null,
-		}))
+		await modal.getByLabel('Hand-over (JSON, leave empty for the sample)').fill(
+			JSON.stringify({
+				reference: `OF-${RUN}`,
+				form: { slug: 'woo-verzoek', title: 'Woo-verzoek' },
+				submittedAt: '2026-11-01T09:00:00+01:00',
+				language: 'nl',
+				applicant: { kind: 'bsn', value: '999990627', filledBy: null },
+				answers: { subject: 'Geluidsoverlast' },
+				fields: {
+					subject: { label: 'Onderwerp', type: 'string', computed: false },
+				},
+				attachments: [],
+				cosign: null,
+			}),
+		)
 		await runTest(page, modal, JSON_SLUG)
-		await expect(modal.locator('pre')).toContainText('"subject": "Geluidsoverlast"', { timeout: 15_000 })
+		await expect(modal.locator('pre')).toContainText(
+			'"subject": "Geluidsoverlast"',
+			{ timeout: 15_000 },
+		)
 		await expect(modal.locator('pre')).toContainText(`"reference": "OF-${RUN}"`)
 
 		// NcModal's own close icon may also be named "Close"; the modal's footer button comes last.
-		await modal.getByRole('button', { name: 'Close', exact: true }).last().click()
+		await modal
+			.getByRole('button', { name: 'Close', exact: true })
+			.last()
+			.click()
 		const strict = await openTestModal(page, STRICT_SLUG)
 		await runTest(page, strict, STRICT_SLUG)
-		await expect(strict).toContainText('Refused (mapping-failed)', { timeout: 15_000 })
-		await expect(strict.locator('pre'), 'a refused run shows no body').toHaveCount(0)
+		await expect(strict).toContainText('Refused (mapping-failed)', {
+			timeout: 15_000,
+		})
+		await expect(
+			strict.locator('pre'),
+			'a refused run shows no body',
+		).toHaveCount(0)
 	})
 })

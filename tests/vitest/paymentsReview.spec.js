@@ -51,7 +51,11 @@ vi.mock('@nextcloud/vue', async () => {
 			name: 'NcButton',
 			emits: ['click'],
 			render() {
-				return h('button', { onClick: () => this.$emit('click') }, this.$slots.default?.())
+				return h(
+					'button',
+					{ onClick: () => this.$emit('click') },
+					this.$slots.default?.(),
+				)
 			},
 		}),
 	}
@@ -60,7 +64,10 @@ vi.mock('@nextcloud/vue', async () => {
 vi.mock('@conduction/nextcloud-vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	return {
-		CnFieldHelper: defineComponent({ name: 'CnFieldHelper', render: () => h('span') }),
+		CnFieldHelper: defineComponent({
+			name: 'CnFieldHelper',
+			render: () => h('span'),
+		}),
 	}
 })
 
@@ -125,9 +132,14 @@ describe('payments page', () => {
 	})
 
 	it('colours every status the schema can hold, and only paid is green', () => {
-		const allowed = register.components.schemas.payment_intent.properties.paymentStatus.enum
-		const status = page.config.columns.find((column) => column.key === 'paymentStatus')
-		expect(Object.keys(status.widgetProps.colorMap).sort()).toEqual([...allowed].sort())
+		const allowed =
+			register.components.schemas.payment_intent.properties.paymentStatus.enum
+		const status = page.config.columns.find(
+			(column) => column.key === 'paymentStatus',
+		)
+		expect(Object.keys(status.widgetProps.colorMap).sort()).toEqual(
+			[...allowed].sort(),
+		)
 		const green = Object.keys(status.widgetProps.colorMap).filter(
 			(key) => status.widgetProps.colorMap[key] === 'success',
 		)
@@ -135,27 +147,39 @@ describe('payments page', () => {
 	})
 
 	it('wires "Refresh status" to a handler the registry exports', () => {
-		const action = page.config.actions.find((candidate) => candidate.id === 'refresh-payment-status')
+		const action = page.config.actions.find(
+			(candidate) => candidate.id === 'refresh-payment-status',
+		)
 		expect(action.handler).toBe('refreshPaymentHandler')
 		const registrySource = readFileSync(join(root, 'src/registry.js'), 'utf8')
-		const exported = registrySource.slice(registrySource.indexOf('export default'))
+		const exported = registrySource.slice(
+			registrySource.indexOf('export default'),
+		)
 		expect(exported).toMatch(/^\s*refreshPaymentHandler,$/m)
 	})
 })
 
 describe('refresh status', () => {
 	it('posts to the refresh endpoint of the row and reports the status', async () => {
-		post.mockResolvedValue({ data: { result: 'applied', outcome: 'captured', paymentStatus: 'paid' } })
+		post.mockResolvedValue({
+			data: { result: 'applied', outcome: 'captured', paymentStatus: 'paid' },
+		})
 
 		const result = await refreshPaymentHandler({ item: { id: 'pi 1' } })
 
-		expect(post).toHaveBeenCalledWith('/index.php/apps/integriq/api/payments/pi%201/refresh')
+		expect(post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/payments/pi%201/refresh',
+		)
 		expect(result.paymentStatus).toBe('paid')
-		expect(showSuccess).toHaveBeenCalledWith('The provider reports this payment as paid.')
+		expect(showSuccess).toHaveBeenCalledWith(
+			'The provider reports this payment as paid.',
+		)
 	})
 
 	it('shows the server reason when the refresh is refused', async () => {
-		post.mockRejectedValue({ response: { data: { message: 'Unknown payment provider: "Mollie".' } } })
+		post.mockRejectedValue({
+			response: { data: { message: 'Unknown payment provider: "Mollie".' } },
+		})
 
 		expect(await refreshPaymentHandler({ item: { id: 'pi-1' } })).toBeNull()
 		expect(showError).toHaveBeenCalledWith(
@@ -173,20 +197,34 @@ describe('payment provider step', () => {
 	it('shows only on a payment source', async () => {
 		const mountWith = (type) =>
 			mount(SourceFormFields, {
-				props: { formData: { type, configuration: {} }, updateField: vi.fn() },
+				props: {
+					formData: { type, configuration: {} },
+					updateField: vi.fn(),
+				},
 			})
-		expect(mountWith('payment').findComponent(PaymentProviderFields).exists()).toBe(true)
-		expect(mountWith('api').findComponent(PaymentProviderFields).exists()).toBe(false)
+		expect(
+			mountWith('payment').findComponent(PaymentProviderFields).exists(),
+		).toBe(true)
+		expect(mountWith('api').findComponent(PaymentProviderFields).exists()).toBe(
+			false,
+		)
 		await flushPromises()
 	})
 
 	it('builds the picker from the server list and writes the pick, keeping other keys', async () => {
-		const wrapper = mount(PaymentProviderFields, { props: { configuration: { mockStatuses: { a: 'paid' } } } })
+		const wrapper = mount(PaymentProviderFields, {
+			props: { configuration: { mockStatuses: { a: 'paid' } } },
+		})
 		await flushPromises()
 
-		expect(get).toHaveBeenCalledWith('/index.php/apps/integriq/api/payments/providers')
+		expect(get).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/payments/providers',
+		)
 		const select = wrapper.findComponent({ name: 'NcSelect' })
-		expect(select.props('options').map((option) => option.id)).toEqual(['log', 'mollie'])
+		expect(select.props('options').map((option) => option.id)).toEqual([
+			'log',
+			'mollie',
+		])
 		expect(select.props('modelValue').id).toBe('log')
 
 		select.vm.$emit('update:modelValue', { id: 'mollie' })
@@ -197,34 +235,64 @@ describe('payment provider step', () => {
 	})
 
 	it('names a provider value this instance does not have', async () => {
-		const wrapper = mount(PaymentProviderFields, { props: { configuration: { provider: 'Mollie' } } })
+		const wrapper = mount(PaymentProviderFields, {
+			props: { configuration: { provider: 'Mollie' } },
+		})
 		await flushPromises()
 
-		expect(wrapper.text()).toContain('"Mollie" is not a payment provider this instance has.')
+		expect(wrapper.text()).toContain(
+			'"Mollie" is not a payment provider this instance has.',
+		)
 	})
 
 	it('checks the draft configuration and reports an accepted test key', async () => {
-		post.mockResolvedValue({ data: { provider: 'mollie', ok: true, mode: 'test', profile: 'School', message: null } })
-		const wrapper = mount(PaymentProviderFields, { props: { configuration: MOLLIE } })
+		post.mockResolvedValue({
+			data: {
+				provider: 'mollie',
+				ok: true,
+				mode: 'test',
+				profile: 'School',
+				message: null,
+			},
+		})
+		const wrapper = mount(PaymentProviderFields, {
+			props: { configuration: MOLLIE },
+		})
 		await flushPromises()
 
 		await wrapper.find('button').trigger('click')
 		await flushPromises()
 
-		expect(post).toHaveBeenCalledWith('/index.php/apps/integriq/api/payments/providers/check', { configuration: MOLLIE })
+		expect(post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/payments/providers/check',
+			{ configuration: MOLLIE },
+		)
 		const result = wrapper.find('[role="status"]')
-		expect(result.text()).toBe('The key is accepted. It is a test key: payments are not real.')
+		expect(result.text()).toBe(
+			'The key is accepted. It is a test key: payments are not real.',
+		)
 		expect(result.text()).not.toContain('cred-1')
 	})
 
 	it('reports a refused key with the reason', async () => {
-		post.mockResolvedValue({ data: { provider: 'mollie', ok: false, mode: null, message: 'Mollie responded with HTTP 401.' } })
-		const wrapper = mount(PaymentProviderFields, { props: { configuration: MOLLIE } })
+		post.mockResolvedValue({
+			data: {
+				provider: 'mollie',
+				ok: false,
+				mode: null,
+				message: 'Mollie responded with HTTP 401.',
+			},
+		})
+		const wrapper = mount(PaymentProviderFields, {
+			props: { configuration: MOLLIE },
+		})
 		await flushPromises()
 
 		await wrapper.find('button').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('[role="status"]').text()).toBe('The provider refused: Mollie responded with HTTP 401.')
+		expect(wrapper.find('[role="status"]').text()).toBe(
+			'The provider refused: Mollie responded with HTTP 401.',
+		)
 	})
 })

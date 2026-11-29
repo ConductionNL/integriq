@@ -21,7 +21,7 @@
 				hasSource
 					? t(
 							'integriq',
-							'An outside system sends CloudEvents for this source to this URL, signed with the source\'s webhook connection.',
+							"An outside system sends CloudEvents for this source to this URL, signed with the source's webhook connection.",
 						)
 					: t(
 							'integriq',
@@ -30,7 +30,11 @@
 			}}
 		</p>
 		<div class="cloudEventReceiverUrl__row">
-			<code class="cloudEventReceiverUrl__value" data-testid="cloudevent-receiver-url-value">{{ url }}</code>
+			<code
+				class="cloudEventReceiverUrl__value"
+				data-testid="cloudevent-receiver-url-value"
+				>{{ url }}</code
+			>
 			<NcButton
 				v-if="hasSource"
 				variant="tertiary"
@@ -90,7 +94,10 @@ export default {
 		 */
 		url() {
 			const path = this.hasSource
-				? generateUrl(RECEIVER_BASE + encodeURIComponent(this.sourceId.toLowerCase()))
+				? generateUrl(
+						RECEIVER_BASE
+							+ encodeURIComponent(this.sourceId.toLowerCase()),
+					)
 				: generateUrl(RECEIVER_BASE) + '{' + t('integriq', 'source id') + '}'
 			return window.location.origin + path
 		},

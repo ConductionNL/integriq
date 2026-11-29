@@ -15,28 +15,42 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const http = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: http }))
-vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn(), showWarning: vi.fn() }))
+vi.mock('@nextcloud/dialogs', () => ({
+	showError: vi.fn(),
+	showSuccess: vi.fn(),
+	showWarning: vi.fn(),
+}))
 vi.mock('@nextcloud/router', () => ({
 	generateOcsUrl: (url) => `/ocs/v2.php/${url}`,
 	generateUrl: (url) => url,
 }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
-	const field = (name) => defineComponent({
-		name,
-		props: { modelValue: { default: null }, label: { type: String, default: '' }, inputLabel: { type: String, default: '' } },
-		emits: ['update:modelValue', 'search'],
-		setup(props, { slots }) {
-			return () => h('div', { class: 'field-stub' }, slots.default?.())
-		},
-	})
+	const field = (name) =>
+		defineComponent({
+			name,
+			props: {
+				modelValue: { default: null },
+				label: { type: String, default: '' },
+				inputLabel: { type: String, default: '' },
+			},
+			emits: ['update:modelValue', 'search'],
+			setup(props, { slots }) {
+				return () => h('div', { class: 'field-stub' }, slots.default?.())
+			},
+		})
 	return {
 		NcButton: defineComponent({
 			name: 'NcButton',
 			props: { disabled: { type: Boolean, default: false } },
 			emits: ['click'],
 			setup(props, { slots, emit }) {
-				return () => h('button', { disabled: props.disabled, onClick: () => emit('click') }, slots.default?.())
+				return () =>
+					h(
+						'button',
+						{ disabled: props.disabled, onClick: () => emit('click') },
+						slots.default?.(),
+					)
 			},
 		}),
 		NcNoteCard: field('NcNoteCard'),
@@ -48,7 +62,11 @@ vi.mock('@nextcloud/vue', async () => {
 	}
 })
 
-const t = (app, text, vars = {}) => String(text).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return String(text).replace(/\{(\w+)\}/g, (m, k) =>
+		k in vars ? String(vars[k]) : m,
+	)
+}
 
 /**
  * Mount a component and let its load settle.
@@ -72,7 +90,9 @@ async function mountForm(component) {
  * @return {void}
  */
 function type(wrapper, name, testId, value) {
-	const found = wrapper.findAllComponents({ name }).find((c) => c.attributes('data-testid') === testId)
+	const found = wrapper
+		.findAllComponents({ name })
+		.find((c) => c.attributes('data-testid') === testId)
 	expect(found, testId).toBeDefined()
 	found.vm.$emit('update:modelValue', value)
 }
@@ -86,13 +106,17 @@ beforeEach(() => {
 describe('OtelSettings fields', () => {
 	it('stores every typed field, with the sampling percentage as a ratio', async () => {
 		http.get.mockResolvedValue({ data: {} })
-		const { default: OtelSettings } = await import('@/views/admin/OtelSettings.vue')
+		const { default: OtelSettings } =
+			await import('@/views/admin/OtelSettings.vue')
 		const wrapper = await mountForm(OtelSettings)
 
-		const [enabled, allowLocal] = wrapper.findAllComponents({ name: 'NcCheckboxRadioSwitch' })
+		const [enabled, allowLocal] = wrapper.findAllComponents({
+			name: 'NcCheckboxRadioSwitch',
+		})
 		enabled.vm.$emit('update:modelValue', true)
 		allowLocal.vm.$emit('update:modelValue', true)
-		const [endpoint, serviceName, sampling, credentialName, headerName] = wrapper.findAllComponents({ name: 'NcTextField' })
+		const [endpoint, serviceName, sampling, credentialName, headerName] =
+			wrapper.findAllComponents({ name: 'NcTextField' })
 		endpoint.vm.$emit('update:modelValue', 'https://otel.example/v1/traces')
 		serviceName.vm.$emit('update:modelValue', 'integriq-acc')
 		sampling.vm.$emit('update:modelValue', '25')
@@ -115,41 +139,63 @@ describe('OtelSettings fields', () => {
 
 	it('treats a non-numeric sampling percentage as zero', async () => {
 		http.get.mockResolvedValue({ data: {} })
-		const { default: OtelSettings } = await import('@/views/admin/OtelSettings.vue')
+		const { default: OtelSettings } =
+			await import('@/views/admin/OtelSettings.vue')
 		const wrapper = await mountForm(OtelSettings)
 
-		wrapper.findAllComponents({ name: 'NcTextField' })[2].vm.$emit('update:modelValue', 'veel')
+		wrapper
+			.findAllComponents({ name: 'NcTextField' })[2]
+			.vm.$emit('update:modelValue', 'veel')
 		expect(wrapper.vm.form.samplingRatio).toBe(0)
 	})
 })
 
 describe('DsoPkiSettings fields', () => {
 	it('saves the account, mode and HMAC secret, then the PKIoverheid chain', async () => {
-		http.get.mockResolvedValue({ data: { mode: 'hmac', handlerGroup: { id: 'dso', empty: false }, account: { state: 'none', displayName: '' } } })
-		const { default: DsoPkiSettings } = await import('@/views/admin/DsoPkiSettings.vue')
+		http.get.mockResolvedValue({
+			data: {
+				mode: 'hmac',
+				handlerGroup: { id: 'dso', empty: false },
+				account: { state: 'none', displayName: '' },
+			},
+		})
+		const { default: DsoPkiSettings } =
+			await import('@/views/admin/DsoPkiSettings.vue')
 		const wrapper = await mountForm(DsoPkiSettings)
 
-		type(wrapper, 'NcSelectUsers', 'admin-dso-account', { id: 'intake', displayName: 'Intake' })
-		const mode = wrapper.findAllComponents({ name: 'NcSelect' }).find((c) => c.attributes('data-testid') === 'admin-dso-pki-mode')
+		type(wrapper, 'NcSelectUsers', 'admin-dso-account', {
+			id: 'intake',
+			displayName: 'Intake',
+		})
+		const mode = wrapper
+			.findAllComponents({ name: 'NcSelect' })
+			.find((c) => c.attributes('data-testid') === 'admin-dso-pki-mode')
 		expect(mode.vm.$attrs.reduce({ value: 'pkioverheid' })).toBe('pkioverheid')
 		type(wrapper, 'NcPasswordField', 'admin-dso-pki-hmac-secret', 's3cret')
 		await flushPromises()
 		await wrapper.find('[data-testid="admin-dso-pki-save"]').trigger('click')
 		await flushPromises()
-		expect(http.put).toHaveBeenLastCalledWith('/apps/integriq/api/admin/dso-pki-config', {
-			userId: 'intake',
-			mode: 'hmac',
-			hmacSecret: 's3cret',
-			signingCertificate: '',
-			intermediateChain: '',
-			rootCa: '',
-		})
+		expect(http.put).toHaveBeenLastCalledWith(
+			'/apps/integriq/api/admin/dso-pki-config',
+			{
+				userId: 'intake',
+				mode: 'hmac',
+				hmacSecret: 's3cret',
+				signingCertificate: '',
+				intermediateChain: '',
+				rootCa: '',
+			},
+		)
 
 		type(wrapper, 'NcSelect', 'admin-dso-pki-mode', 'pkioverheid')
 		await flushPromises()
 		expect(wrapper.vm.mode).toBe('pkioverheid')
-		await wrapper.find('[data-testid="admin-dso-pki-signing-cert"]').setValue('CERT')
-		await wrapper.find('[data-testid="admin-dso-pki-intermediate-chain"]').setValue('CHAIN')
+		await wrapper
+			.find('[data-testid="admin-dso-pki-signing-cert"]')
+			.setValue('CERT')
+		await wrapper
+			.find('[data-testid="admin-dso-pki-intermediate-chain"]')
+			.setValue('CHAIN')
 		await wrapper.find('[data-testid="admin-dso-pki-root-ca"]').setValue('ROOT')
 		expect(wrapper.vm.settingsBody()).toEqual({
 			mode: 'pkioverheid',
@@ -163,11 +209,19 @@ describe('DsoPkiSettings fields', () => {
 
 describe('OpenFormulierenConnectionSettings fields', () => {
 	it('saves the scheme, secret, header and tolerance', async () => {
-		http.get.mockResolvedValue({ data: { account: { state: 'none', displayName: '' } } })
-		const { default: OpenFormulieren } = await import('@/views/admin/OpenFormulierenConnectionSettings.vue')
+		http.get.mockResolvedValue({
+			data: { account: { state: 'none', displayName: '' } },
+		})
+		const { default: OpenFormulieren } =
+			await import('@/views/admin/OpenFormulierenConnectionSettings.vue')
 		const wrapper = await mountForm(OpenFormulieren)
 
-		const scheme = wrapper.findAllComponents({ name: 'NcSelect' }).find((c) => c.attributes('data-testid') === 'admin-openformulieren-scheme')
+		const scheme = wrapper
+			.findAllComponents({ name: 'NcSelect' })
+			.find(
+				(c) =>
+					c.attributes('data-testid') === 'admin-openformulieren-scheme',
+			)
 		expect(scheme.vm.$attrs.reduce({ value: 'hmac' })).toBe('hmac')
 		scheme.vm.$emit('update:modelValue', 'hmac')
 		type(wrapper, 'NcPasswordField', 'admin-openformulieren-secret', 'geheim')
@@ -176,14 +230,19 @@ describe('OpenFormulierenConnectionSettings fields', () => {
 		type(wrapper, 'NcSelectUsers', 'admin-openformulieren-account', null)
 		await flushPromises()
 
-		await wrapper.find('[data-testid="admin-openformulieren-save"]').trigger('click')
+		await wrapper
+			.find('[data-testid="admin-openformulieren-save"]')
+			.trigger('click')
 		await flushPromises()
-		expect(http.put).toHaveBeenLastCalledWith('/apps/integriq/api/admin/open-formulieren-connection', {
-			userId: '',
-			scheme: 'hmac',
-			secret: 'geheim',
-			header: 'X-Signature',
-			toleranceSeconds: 60,
-		})
+		expect(http.put).toHaveBeenLastCalledWith(
+			'/apps/integriq/api/admin/open-formulieren-connection',
+			{
+				userId: '',
+				scheme: 'hmac',
+				secret: 'geheim',
+				header: 'X-Signature',
+				toleranceSeconds: 60,
+			},
+		)
 	})
 })

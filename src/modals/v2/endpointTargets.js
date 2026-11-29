@@ -16,7 +16,12 @@
  * @return {boolean}
  */
 function isRule(value) {
-	return value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length > 0
+	return (
+		value !== null
+		&& typeof value === 'object'
+		&& !Array.isArray(value)
+		&& Object.keys(value).length > 0
+	)
 }
 
 /**

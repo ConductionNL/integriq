@@ -20,7 +20,12 @@
  * @return {object} The request body.
  * @spec openspec/changes/archive/2026-11-25-gateway-openapi-import-and-publish/specs/openapi-import-and-publish/spec.md#requirement-an-openapi-document-is-imported-as-a-source-and-endpoints-req-oapi-001
  */
-export function importRequest({ url = '', text = '', prefix = '', serverIndex = null } = {}) {
+export function importRequest({
+	url = '',
+	text = '',
+	prefix = '',
+	serverIndex = null,
+} = {}) {
 	const body = { prefix: String(prefix).trim() }
 	if (String(text).trim() !== '') {
 		body.document = String(text)
@@ -47,17 +52,48 @@ export function importSummary(result, t, n) {
 		return ''
 	}
 	if (!result.source) {
-		return t('integriq', 'Nothing was created: every chosen operation is already served or unknown.')
+		return t(
+			'integriq',
+			'Nothing was created: every chosen operation is already served or unknown.',
+		)
 	}
 	const parts = [
-		t('integriq', 'Source {name} created.', { name: result.source.name }, undefined, { escape: false }),
-		n('integriq', '{count} endpoint created.', '{count} endpoints created.', result.created ?? 0, { count: result.created ?? 0 }),
+		t(
+			'integriq',
+			'Source {name} created.',
+			{ name: result.source.name },
+			undefined,
+			{ escape: false },
+		),
+		n(
+			'integriq',
+			'{count} endpoint created.',
+			'{count} endpoints created.',
+			result.created ?? 0,
+			{ count: result.created ?? 0 },
+		),
 	]
 	if ((result.skipped ?? 0) > 0) {
-		parts.push(n('integriq', '{count} operation skipped because its route is already served.', '{count} operations skipped because their routes are already served.', result.skipped, { count: result.skipped }))
+		parts.push(
+			n(
+				'integriq',
+				'{count} operation skipped because its route is already served.',
+				'{count} operations skipped because their routes are already served.',
+				result.skipped,
+				{ count: result.skipped },
+			),
+		)
 	}
 	if ((result.failed ?? 0) > 0) {
-		parts.push(n('integriq', '{count} endpoint could not be created.', '{count} endpoints could not be created.', result.failed, { count: result.failed }))
+		parts.push(
+			n(
+				'integriq',
+				'{count} endpoint could not be created.',
+				'{count} endpoints could not be created.',
+				result.failed,
+				{ count: result.failed },
+			),
+		)
 	}
 	return parts.join(' ')
 }
@@ -75,8 +111,17 @@ export function credentialSummary(result, t) {
 	if (credentials.length === 0) {
 		return ''
 	}
-	const schemes = credentials.map((credential) => credential.scheme).filter(Boolean).join(', ')
-	return t('integriq', 'The source calls nothing until you add its credential ({schemes}) on the source.', { schemes }, undefined, { escape: false })
+	const schemes = credentials
+		.map((credential) => credential.scheme)
+		.filter(Boolean)
+		.join(', ')
+	return t(
+		'integriq',
+		'The source calls nothing until you add its credential ({schemes}) on the source.',
+		{ schemes },
+		undefined,
+		{ escape: false },
+	)
 }
 
 /**
@@ -110,7 +155,11 @@ export function documentText(document) {
 	if (typeof document === 'string') {
 		return document
 	}
-	if (document && typeof document === 'object' && Object.keys(document).length > 0) {
+	if (
+		document
+		&& typeof document === 'object'
+		&& Object.keys(document).length > 0
+	) {
 		return JSON.stringify(document, null, 2)
 	}
 	return ''

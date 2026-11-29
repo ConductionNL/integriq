@@ -42,7 +42,10 @@ vi.mock('@nextcloud/vue', async () => {
 vi.mock('@conduction/nextcloud-vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	return {
-		CnFieldHelper: defineComponent({ name: 'CnFieldHelper', render: () => h('span') }),
+		CnFieldHelper: defineComponent({
+			name: 'CnFieldHelper',
+			render: () => h('span'),
+		}),
 	}
 })
 
@@ -64,7 +67,11 @@ const FIELDS = [
 function mountFields(formData = {}, fields = FIELDS) {
 	const writes = []
 	const wrapper = mount(SourceFormFields, {
-		props: { fields, formData, updateField: (key, value) => writes.push([key, value]) },
+		props: {
+			fields,
+			formData,
+			updateField: (key, value) => writes.push([key, value]),
+		},
 	})
 	return { wrapper, writes }
 }
@@ -81,10 +88,19 @@ describe('SourceFormFields behaviour', () => {
 	it('maps widgets to input types and passes an unknown source type through', () => {
 		const { wrapper } = mountFields({ type: 'graphql' })
 
-		expect(['email', 'url', 'date', 'datetime', 'text', undefined].map((widget) => wrapper.vm.textFieldType({ widget })))
-			.toEqual(['email', 'url', 'date', 'datetime-local', 'text', 'text'])
-		expect(wrapper.vm.selectedTypeOption).toEqual({ id: 'graphql', label: 'graphql' })
-		expect(mountFields({ type: 'soap' }).wrapper.vm.selectedTypeOption).toEqual({ id: 'soap', label: 'SOAP' })
+		expect(
+			['email', 'url', 'date', 'datetime', 'text', undefined].map((widget) =>
+				wrapper.vm.textFieldType({ widget }),
+			),
+		).toEqual(['email', 'url', 'date', 'datetime-local', 'text', 'text'])
+		expect(wrapper.vm.selectedTypeOption).toEqual({
+			id: 'graphql',
+			label: 'graphql',
+		})
+		expect(mountFields({ type: 'soap' }).wrapper.vm.selectedTypeOption).toEqual({
+			id: 'soap',
+			label: 'SOAP',
+		})
 		expect(mountFields({}).wrapper.vm.selectedTypeOption).toBeNull()
 	})
 
@@ -94,31 +110,54 @@ describe('SourceFormFields behaviour', () => {
 		wrapper.vm.onTypePick({ id: 'dso' })
 		wrapper.vm.onTypePick(null)
 
-		expect(writes).toEqual([['type', 'dso'], ['type', null]])
+		expect(writes).toEqual([
+			['type', 'dso'],
+			['type', null],
+		])
 	})
 
 	it('hides the raw configuration on a case-system source and gives an empty object for a non-object configuration', async () => {
 		get.mockResolvedValue({ data: { results: [] } })
-		const { wrapper } = mountFields({ type: 'case-system', configuration: ['not', 'an', 'object'] })
+		const { wrapper } = mountFields({
+			type: 'case-system',
+			configuration: ['not', 'an', 'object'],
+		})
 		await flushPromises()
 
 		expect(wrapper.vm.isCaseSystem).toBe(true)
-		expect(wrapper.vm.visibleFields.map((field) => field.key)).toEqual(['name', 'type', 'auth', 'apikey'])
+		expect(wrapper.vm.visibleFields.map((field) => field.key)).toEqual([
+			'name',
+			'type',
+			'auth',
+			'apikey',
+		])
 		expect(wrapper.vm.caseSystemConfiguration).toEqual({})
 		expect(mountFields({ type: 'api' }).wrapper.vm.visibleFields).toHaveLength(5)
 		expect(mountFields({}, 'not an array').wrapper.vm.visibleFields).toEqual([])
 	})
 
 	it('turning brokered on loads the credentials once; turning it off clears the reference', async () => {
-		get.mockResolvedValue({ data: { results: [{ id: 'cred-1', name: 'Mollie test', provider: 'mollie' }] } })
-		const configuration = { authentication: { credentialRef: { credentialId: 'cred-1' } }, base: 'https://api.example' }
-		const { wrapper, writes } = mountFields({ type: 'api', configuration: { base: 'https://api.example' } })
+		get.mockResolvedValue({
+			data: {
+				results: [{ id: 'cred-1', name: 'Mollie test', provider: 'mollie' }],
+			},
+		})
+		const configuration = {
+			authentication: { credentialRef: { credentialId: 'cred-1' } },
+			base: 'https://api.example',
+		}
+		const { wrapper, writes } = mountFields({
+			type: 'api',
+			configuration: { base: 'https://api.example' },
+		})
 
 		wrapper.vm.onToggleBrokered(true)
 		await flushPromises()
 		expect(get).toHaveBeenCalledTimes(1)
 		expect(get.mock.calls[0][0]).toContain('/apps/openregister/api/credentials')
-		expect(wrapper.vm.credentialOptions.map((option) => option.id)).toEqual(['cred-1'])
+		expect(wrapper.vm.credentialOptions.map((option) => option.id)).toEqual([
+			'cred-1',
+		])
 		expect(wrapper.vm.credentialsLoading).toBe(false)
 
 		wrapper.vm.onToggleBrokered(true)
@@ -134,32 +173,58 @@ describe('SourceFormFields behaviour', () => {
 	})
 
 	it('hides the embedded-secret fields while brokered and resolves the picked credential', async () => {
-		get.mockResolvedValue({ data: { results: [{ id: 'cred-1', name: 'Mollie test', provider: 'mollie' }] } })
-		const { wrapper } = mountFields({ type: 'api', configuration: { authentication: { credentialRef: { credentialId: 'cred-1' } } } })
+		get.mockResolvedValue({
+			data: {
+				results: [{ id: 'cred-1', name: 'Mollie test', provider: 'mollie' }],
+			},
+		})
+		const { wrapper } = mountFields({
+			type: 'api',
+			configuration: {
+				authentication: { credentialRef: { credentialId: 'cred-1' } },
+			},
+		})
 		await flushPromises()
 
 		expect(wrapper.vm.brokeredEnabled).toBe(true)
-		expect(wrapper.vm.visibleFields.map((field) => field.key)).not.toContain('apikey')
+		expect(wrapper.vm.visibleFields.map((field) => field.key)).not.toContain(
+			'apikey',
+		)
 		expect(wrapper.vm.selectedCredential.id).toBe('cred-1')
 		expect(wrapper.vm.selectedCredential.label).not.toBe('')
 	})
 
 	it('a credential the broker does not list is shown as its id', async () => {
 		get.mockResolvedValue({ data: { results: [] } })
-		const { wrapper } = mountFields({ type: 'api', configuration: { authentication: { credentialRef: { credentialId: 'gone' } } } })
+		const { wrapper } = mountFields({
+			type: 'api',
+			configuration: {
+				authentication: { credentialRef: { credentialId: 'gone' } },
+			},
+		})
 		await flushPromises()
 
-		expect(wrapper.vm.selectedCredential).toEqual({ id: 'gone', label: 'gone', name: 'gone', provider: '' })
+		expect(wrapper.vm.selectedCredential).toEqual({
+			id: 'gone',
+			label: 'gone',
+			name: 'gone',
+			provider: '',
+		})
 		expect(mountFields({ type: 'api' }).wrapper.vm.selectedCredential).toBeNull()
 	})
 
 	it('picking a credential writes the reference; clearing the picker removes it', () => {
-		const { wrapper, writes } = mountFields({ type: 'api', configuration: { base: 'x' } })
+		const { wrapper, writes } = mountFields({
+			type: 'api',
+			configuration: { base: 'x' },
+		})
 
 		wrapper.vm.onCredentialPick({ id: 42 })
 		wrapper.vm.onCredentialPick(null)
 
-		expect(writes[0][1].authentication.credentialRef).toEqual({ credentialId: '42' })
+		expect(writes[0][1].authentication.credentialRef).toEqual({
+			credentialId: '42',
+		})
 		expect(writes[1][1].authentication?.credentialRef).toBeUndefined()
 		expect(writes[1][1].base).toBe('x')
 	})
@@ -180,27 +245,52 @@ describe('SourceFormFields behaviour', () => {
 	})
 
 	it('a digital post source loads the bindings and keeps a stored binding this instance lacks', async () => {
-		get.mockResolvedValue({ data: { providers: [{ providerId: 'berichtenbox' }, { providerId: 'postex' }] } })
-		const { wrapper } = mountFields({ type: 'digitalPost', configuration: { provider: 'retired-binding' } })
+		get.mockResolvedValue({
+			data: {
+				providers: [
+					{ providerId: 'berichtenbox' },
+					{ providerId: 'postex' },
+				],
+			},
+		})
+		const { wrapper } = mountFields({
+			type: 'digitalPost',
+			configuration: { provider: 'retired-binding' },
+		})
 		await flushPromises()
 
-		expect(get.mock.calls[0][0]).toContain('/apps/integriq/api/digital-post/providers')
+		expect(get.mock.calls[0][0]).toContain(
+			'/apps/integriq/api/digital-post/providers',
+		)
 		expect(wrapper.vm.digitalPostProviderOptions).toEqual([
 			{ id: 'berichtenbox', label: 'berichtenbox' },
 			{ id: 'postex', label: 'postex' },
 		])
-		expect(wrapper.vm.selectedDigitalPostProvider).toEqual({ id: 'retired-binding', label: 'retired-binding' })
+		expect(wrapper.vm.selectedDigitalPostProvider).toEqual({
+			id: 'retired-binding',
+			label: 'retired-binding',
+		})
 		expect(wrapper.vm.digitalPostLoading).toBe(false)
 
-		await wrapper.setProps({ formData: { type: 'digitalPost', configuration: { provider: 'postex' } } })
-		expect(wrapper.vm.selectedDigitalPostProvider).toEqual({ id: 'postex', label: 'postex' })
+		await wrapper.setProps({
+			formData: { type: 'digitalPost', configuration: { provider: 'postex' } },
+		})
+		expect(wrapper.vm.selectedDigitalPostProvider).toEqual({
+			id: 'postex',
+			label: 'postex',
+		})
 		expect(get).toHaveBeenCalledTimes(1)
-		await wrapper.setProps({ formData: { type: 'digitalPost', configuration: {} } })
+		await wrapper.setProps({
+			formData: { type: 'digitalPost', configuration: {} },
+		})
 		expect(wrapper.vm.selectedDigitalPostProvider).toBeNull()
 	})
 
 	it('picking a binding writes it onto the configuration, keeping the rest', () => {
-		const { wrapper, writes } = mountFields({ type: 'api', configuration: { timeout: 30 } })
+		const { wrapper, writes } = mountFields({
+			type: 'api',
+			configuration: { timeout: 30 },
+		})
 
 		wrapper.vm.onDigitalPostProviderPick({ id: 'postex' })
 		wrapper.vm.onDigitalPostProviderPick(null)
@@ -216,7 +306,9 @@ describe('SourceFormFields behaviour', () => {
 		const { wrapper } = mountFields({ type: 'api' })
 		expect(get).not.toHaveBeenCalled()
 
-		await wrapper.setProps({ formData: { type: 'digitalPost', configuration: {} } })
+		await wrapper.setProps({
+			formData: { type: 'digitalPost', configuration: {} },
+		})
 		await flushPromises()
 		expect(get).toHaveBeenCalledTimes(1)
 		expect(wrapper.vm.digitalPostProviders).toEqual([])
@@ -231,7 +323,13 @@ describe('SourceFormFields behaviour', () => {
 		get.mockResolvedValue({
 			data: {
 				providers: [
-					{ providerId: 'log', name: 'Log', configSchema: { properties: { provider: { type: 'string' } } } },
+					{
+						providerId: 'log',
+						name: 'Log',
+						configSchema: {
+							properties: { provider: { type: 'string' } },
+						},
+					},
 					{ providerId: 'notifynl', name: 'NotifyNL', configSchema: {} },
 					{
 						providerId: 'cmcom',
@@ -240,38 +338,80 @@ describe('SourceFormFields behaviour', () => {
 							required: ['senderId', 'authentication'],
 							properties: {
 								provider: { type: 'string' },
-								baseUrl: { type: 'string', default: 'https://gw.cmtelecom.com/v1.0' },
-								senderId: { type: 'string', description: 'The sender name.' },
+								baseUrl: {
+									type: 'string',
+									default: 'https://gw.cmtelecom.com/v1.0',
+								},
+								senderId: {
+									type: 'string',
+									description: 'The sender name.',
+								},
 								authentication: { type: 'object' },
 							},
 						},
 					},
-					{ providerId: 'messagebird', name: 'MessageBird', configSchema: {} },
+					{
+						providerId: 'messagebird',
+						name: 'MessageBird',
+						configSchema: {},
+					},
 					{ providerId: 'twilio', name: 'Twilio', configSchema: {} },
 					{ name: 'no id' },
 				],
 			},
 		})
-		const { wrapper } = mountFields({ type: 'sms', configuration: { provider: 'cmcom' } })
+		const { wrapper } = mountFields({
+			type: 'sms',
+			configuration: { provider: 'cmcom' },
+		})
 		await flushPromises()
 
 		expect(get.mock.calls[0][0]).toContain('/apps/integriq/api/sms/providers')
-		expect(wrapper.vm.smsProviderOptions.map((option) => option.label)).toEqual(['Log', 'NotifyNL', 'CM.com', 'MessageBird', 'Twilio'])
-		expect(wrapper.vm.selectedSmsProvider).toEqual({ id: 'cmcom', label: 'CM.com' })
+		expect(wrapper.vm.smsProviderOptions.map((option) => option.label)).toEqual([
+			'Log',
+			'NotifyNL',
+			'CM.com',
+			'MessageBird',
+			'Twilio',
+		])
+		expect(wrapper.vm.selectedSmsProvider).toEqual({
+			id: 'cmcom',
+			label: 'CM.com',
+		})
 		expect(wrapper.vm.smsProviderFields).toEqual([
-			{ key: 'baseUrl', label: 'Base URL', description: '', required: false, placeholder: 'https://gw.cmtelecom.com/v1.0' },
-			{ key: 'senderId', label: 'Sender', description: 'The sender name.', required: true, placeholder: '' },
+			{
+				key: 'baseUrl',
+				label: 'Base URL',
+				description: '',
+				required: false,
+				placeholder: 'https://gw.cmtelecom.com/v1.0',
+			},
+			{
+				key: 'senderId',
+				label: 'Sender',
+				description: 'The sender name.',
+				required: true,
+				placeholder: '',
+			},
 		])
 		expect(wrapper.vm.typeOptions.map((option) => option.id)).toContain('sms')
 
-		await wrapper.setProps({ formData: { type: 'sms', configuration: { provider: 'retired' } } })
-		expect(wrapper.vm.selectedSmsProvider).toEqual({ id: 'retired', label: 'retired' })
+		await wrapper.setProps({
+			formData: { type: 'sms', configuration: { provider: 'retired' } },
+		})
+		expect(wrapper.vm.selectedSmsProvider).toEqual({
+			id: 'retired',
+			label: 'retired',
+		})
 		expect(wrapper.vm.smsProviderFields).toEqual([])
 		expect(get).toHaveBeenCalledTimes(1)
 	})
 
 	it('picking an SMS provider and typing its settings writes them onto the configuration', () => {
-		const { wrapper, writes } = mountFields({ type: 'sms', configuration: { senderId: 'Gemeente' } })
+		const { wrapper, writes } = mountFields({
+			type: 'sms',
+			configuration: { senderId: 'Gemeente' },
+		})
 		get.mockResolvedValue({ data: { providers: [] } })
 
 		wrapper.vm.onSmsProviderPick({ id: 'twilio' })
@@ -307,24 +447,55 @@ describe('SourceFormFields behaviour', () => {
 		get.mockResolvedValue({
 			data: {
 				providers: [
-					{ providerId: 'log', name: 'Log', configSchema: {}, statusCallback: null },
-					{ providerId: 'cmcom', name: 'CM.com', configSchema: {}, statusCallback: { signed: false } },
-					{ providerId: 'twilio', name: 'Twilio', configSchema: {}, statusCallback: { signed: true } },
+					{
+						providerId: 'log',
+						name: 'Log',
+						configSchema: {},
+						statusCallback: null,
+					},
+					{
+						providerId: 'cmcom',
+						name: 'CM.com',
+						configSchema: {},
+						statusCallback: { signed: false },
+					},
+					{
+						providerId: 'twilio',
+						name: 'Twilio',
+						configSchema: {},
+						statusCallback: { signed: true },
+					},
 				],
 			},
 		})
-		const { wrapper } = mountFields({ type: 'sms', configuration: { provider: 'twilio', statusCallbackToken: 'abc123' } })
+		const { wrapper } = mountFields({
+			type: 'sms',
+			configuration: { provider: 'twilio', statusCallbackToken: 'abc123' },
+		})
 		await flushPromises()
 
 		expect(wrapper.vm.smsStatusCallback).toEqual({ signed: true })
-		expect(wrapper.vm.smsCallbackUrl).toBe(window.location.origin + '/index.php/apps/integriq/api/sms/twilio/status/abc123')
+		expect(wrapper.vm.smsCallbackUrl).toBe(
+			window.location.origin
+				+ '/index.php/apps/integriq/api/sms/twilio/status/abc123',
+		)
 		expect(wrapper.vm.smsSigningKeyField.key).toBe('webhookSigningKey')
 
-		await wrapper.setProps({ formData: { type: 'sms', configuration: { provider: 'cmcom' } } })
+		await wrapper.setProps({
+			formData: { type: 'sms', configuration: { provider: 'cmcom' } },
+		})
 		expect(wrapper.vm.smsStatusCallback).toEqual({ signed: false })
 		expect(wrapper.vm.smsCallbackUrl).toBe('')
 
-		await wrapper.setProps({ formData: { type: 'sms', configuration: { provider: 'log', statusCallbackToken: 'bad token!' } } })
+		await wrapper.setProps({
+			formData: {
+				type: 'sms',
+				configuration: {
+					provider: 'log',
+					statusCallbackToken: 'bad token!',
+				},
+			},
+		})
 		expect(wrapper.vm.smsStatusCallback).toBeNull()
 		expect(wrapper.vm.smsCallbackUrl).toBe('')
 	})

@@ -95,10 +95,15 @@ test.describe('portal-idp-broker-config: the assurance floor', () => {
 		})
 
 		expect(resp.status(), 'integriq answers itself').toBe(400)
-		expect(resp.headers().location, 'the browser is sent nowhere').toBeUndefined()
+		expect(
+			resp.headers().location,
+			'the browser is sent nowhere',
+		).toBeUndefined()
 		const body = await resp.text()
 		expect(body).toContain(ERROR_TITLE)
-		expect(body, 'no identity provider is named as a destination').not.toContain('SAMLRequest')
+		expect(body, 'no identity provider is named as a destination').not.toContain(
+			'SAMLRequest',
+		)
 		expect(body).not.toContain(FLOOR_TITLE)
 		expect(body).not.toContain('assurance_below_floor')
 	})
@@ -108,7 +113,10 @@ test.describe('portal-idp-broker-config: the assurance floor', () => {
 	// carries `@e2e exclude`; this pins the browser side only.
 	test('a response that answers no stored state gets the error page and no code', async () => {
 		const resp = await anonymous.post(`${IDP_BASE}/digid/callback`, {
-			form: { SAMLResponse: 'e2e-not-a-saml-response', RelayState: RELAY_STATE },
+			form: {
+				SAMLResponse: 'e2e-not-a-saml-response',
+				RelayState: RELAY_STATE,
+			},
 			maxRedirects: 0,
 			failOnStatusCode: false,
 		})
@@ -117,7 +125,10 @@ test.describe('portal-idp-broker-config: the assurance floor', () => {
 		expect(resp.headers().location, 'nothing is redirected').toBeUndefined()
 		const body = await resp.text()
 		expect(body).toContain(ERROR_TITLE)
-		expect(body, 'the below-floor page is not shown for an unanswered response').not.toContain(FLOOR_TITLE)
+		expect(
+			body,
+			'the below-floor page is not shown for an unanswered response',
+		).not.toContain(FLOOR_TITLE)
 		expect(body).not.toContain(RETURN_URL)
 	})
 })

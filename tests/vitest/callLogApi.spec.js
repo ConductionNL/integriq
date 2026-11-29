@@ -24,7 +24,9 @@ describe('requests', () => {
 		get.mockResolvedValue({ data: { versions: [] } })
 
 		expect(await api.previewCall('a/b c')).toEqual({ versions: [] })
-		expect(get).toHaveBeenCalledWith('/index.php/apps/integriq/api/calls/a%2Fb%20c/preview')
+		expect(get).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/calls/a%2Fb%20c/preview',
+		)
 	})
 
 	it('replays a single call on its own endpoint, a real run unless dryRun is exactly true', async () => {
@@ -44,11 +46,14 @@ describe('requests', () => {
 
 		await api.replayCalls(['c-1', 'c-2'], { dryRun: true, mappingVersion: '3' })
 
-		expect(post).toHaveBeenCalledWith('/index.php/apps/integriq/api/calls/replay', {
-			dryRun: true,
-			mappingVersion: '3',
-			calls: ['c-1', 'c-2'],
-		})
+		expect(post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/calls/replay',
+			{
+				dryRun: true,
+				mappingVersion: '3',
+				calls: ['c-1', 'c-2'],
+			},
+		)
 	})
 
 	it('fires a call by hand with its target, request and a strict dry-run flag', async () => {
@@ -56,11 +61,14 @@ describe('requests', () => {
 
 		await api.fireCall('src-1', { method: 'GET', path: '/x' }, 1)
 
-		expect(post).toHaveBeenCalledWith('/index.php/apps/integriq/api/calls/fire', {
-			target: 'src-1',
-			request: { method: 'GET', path: '/x' },
-			dryRun: false,
-		})
+		expect(post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/calls/fire',
+			{
+				target: 'src-1',
+				request: { method: 'GET', path: '/x' },
+				dryRun: false,
+			},
+		)
 	})
 
 	it('lists the newest outbound calls that failed', async () => {
@@ -78,9 +86,12 @@ describe('requests', () => {
 		const failed = await api.recentFailedCalls(25)
 
 		expect(failed.map((c) => c.id)).toEqual([1, 4])
-		expect(get).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/integriq/call_log', {
-			params: { _limit: 25, '_order[created]': 'desc' },
-		})
+		expect(get).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/integriq/call_log',
+			{
+				params: { _limit: 25, '_order[created]': 'desc' },
+			},
+		)
 	})
 
 	it('reads a failed-call list that is not an array as empty, and asks for 100 by default', async () => {
@@ -106,14 +117,20 @@ describe('requests', () => {
 			{ id: '2', label: 'BRP' },
 			{ id: '3', label: '3' },
 		])
-		expect(get).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/integriq/source', { params: { _limit: 500 } })
+		expect(get).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/integriq/source',
+			{ params: { _limit: 500 } },
+		)
 	})
 })
 
 describe('readers', () => {
 	it('counts a call as failed unless its status is 2xx', () => {
-		expect([199, 200, 299, 300, 404, 0].map((statusCode) => api.callFailed({ statusCode })))
-			.toEqual([true, false, false, true, true, true])
+		expect(
+			[199, 200, 299, 300, 404, 0].map((statusCode) =>
+				api.callFailed({ statusCode }),
+			),
+		).toEqual([true, false, false, true, true, true])
 		expect(api.callFailed({ statusCode: '201' })).toBe(false)
 		expect(api.callFailed({})).toBe(true)
 		expect(api.callFailed(null)).toBe(true)
@@ -142,6 +159,8 @@ describe('readers', () => {
 		expect(api.replayError(refused)).toBe('Source is disabled')
 		expect(api.replayError({})).toBe('The replay could not be started.')
 		expect(api.fireError({})).toBe('The call could not be fired.')
-		expect(api.dryRunText()).toBe('Dry run: this is what would be sent. Nothing was sent.')
+		expect(api.dryRunText()).toBe(
+			'Dry run: this is what would be sent. Nothing was sent.',
+		)
 	})
 })

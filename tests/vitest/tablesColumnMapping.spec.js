@@ -12,13 +12,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const http = { get: vi.fn() }
 
-vi.mock('@nextcloud/axios', () => ({ default: { get: (...args) => http.get(...args) } }))
+vi.mock('@nextcloud/axios', () => ({
+	default: { get: (...args) => http.get(...args) },
+}))
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params = {}) => path.replace(/\{(\w+)\}/g, (match, key) => String(params[key])),
+	generateUrl: (path, params = {}) =>
+		path.replace(/\{(\w+)\}/g, (match, key) => String(params[key])),
 }))
 vi.mock('@nextcloud/vue', () => ({ NcLoadingIcon: {}, NcTextField: {} }))
 
-const panel = (await import('@/views/Synchronization/TablesColumnMapping.vue')).default
+const panel = (await import('@/views/Synchronization/TablesColumnMapping.vue'))
+	.default
 
 /**
  * A component context for the given props, with methods bound and emitted
@@ -58,7 +62,13 @@ describe('fetching columns', () => {
 	})
 
 	it('asks the tables bridge for the columns of the table on the source', async () => {
-		http.get.mockResolvedValue({ data: { results: [{ id: '5', title: 'Amount', type: 'number', mandatory: 1 }] } })
+		http.get.mockResolvedValue({
+			data: {
+				results: [
+					{ id: '5', title: 'Amount', type: 'number', mandatory: 1 },
+				],
+			},
+		})
 		const form = vm({ sourceId: 3, tableId: 9 })
 		form.columnsError = 'old'
 		await form.fetchColumns()
@@ -67,14 +77,23 @@ describe('fetching columns', () => {
 			{ params: { sourceId: 3 } },
 		)
 		expect(form.columns).toEqual([
-			{ id: 5, title: 'Amount', type: 'number', subtype: null, mandatory: true, constraints: {} },
+			{
+				id: 5,
+				title: 'Amount',
+				type: 'number',
+				subtype: null,
+				mandatory: true,
+				constraints: {},
+			},
 		])
 		expect(form.columnsError).toBe('')
 		expect(form.loading).toBe(false)
 	})
 
 	it('shows the server error and empties the list when the fetch fails', async () => {
-		http.get.mockRejectedValue({ response: { data: { error: 'No access to table' } } })
+		http.get.mockRejectedValue({
+			response: { data: { error: 'No access to table' } },
+		})
 		const form = vm({ sourceId: 3, tableId: 9 })
 		form.columns = [{ id: 1 }]
 		await form.fetchColumns()
@@ -101,12 +120,19 @@ describe('fetching columns', () => {
 })
 
 describe('column mapping', () => {
-	const config = { mode: 'append', columnMapping: [{ column: 'Amount', value: '{{ total }}' }] }
+	const config = {
+		mode: 'append',
+		columnMapping: [{ column: 'Amount', value: '{{ total }}' }],
+	}
 
 	it('describes a column by its type', () => {
 		const form = vm({})
-		expect(form.typeHint({ type: 'number', constraints: { numberDecimals: 2 } })).toBe('number (2 decimals)')
-		expect(form.typeHint({ type: 'usergroup' })).toBe('usergroup (read-only — not writable)')
+		expect(
+			form.typeHint({ type: 'number', constraints: { numberDecimals: 2 } }),
+		).toBe('number (2 decimals)')
+		expect(form.typeHint({ type: 'usergroup' })).toBe(
+			'usergroup (read-only — not writable)',
+		)
 	})
 
 	it('reads the mapped value of a column, empty when unmapped', () => {
@@ -118,10 +144,18 @@ describe('column mapping', () => {
 	it('emits the config with the typed value trimmed and the other keys kept', () => {
 		const form = vm({ config })
 		form.onMappingUpdate('Date', '  {{ date }} ')
-		expect(form.events).toEqual([['update:config', {
-			mode: 'append',
-			columnMapping: [{ column: 'Amount', value: '{{ total }}' }, { column: 'Date', value: '{{ date }}' }],
-		}]])
+		expect(form.events).toEqual([
+			[
+				'update:config',
+				{
+					mode: 'append',
+					columnMapping: [
+						{ column: 'Amount', value: '{{ total }}' },
+						{ column: 'Date', value: '{{ date }}' },
+					],
+				},
+			],
+		])
 		expect(config.columnMapping).toHaveLength(1)
 	})
 

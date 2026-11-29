@@ -87,7 +87,10 @@
 
 <script>
 import { NcButton, NcDialog, NcNoteCard } from '@nextcloud/vue'
-import { EVENT_OPEN_SHAREPOINT_PUBLICATION_SETUP, modalBus } from '../handlers/modalBus.js'
+import {
+	EVENT_OPEN_SHAREPOINT_PUBLICATION_SETUP,
+	modalBus,
+} from '../handlers/modalBus.js'
 import closableDialog from '../mixins/closableDialog.js'
 import { useCatalogStore } from '../store/catalog.js'
 import { offersPublicationRoute } from './sharePointSetup.js'

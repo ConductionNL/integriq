@@ -12,9 +12,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const http = { get: vi.fn() }
 
-vi.mock('@nextcloud/axios', () => ({ default: { get: (...args) => http.get(...args) } }))
+vi.mock('@nextcloud/axios', () => ({
+	default: { get: (...args) => http.get(...args) },
+}))
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params = {}) => path.replace(/\{(\w+)\}/g, (match, key) => String(params[key])),
+	generateUrl: (path, params = {}) =>
+		path.replace(/\{(\w+)\}/g, (match, key) => String(params[key])),
 }))
 vi.mock('@nextcloud/vue', () => ({ NcLoadingIcon: {} }))
 
@@ -64,7 +67,11 @@ describe('fetching questions', () => {
 	})
 
 	it('asks the forms bridge for the questions of the form on the source', async () => {
-		http.get.mockResolvedValue({ data: { results: [{ id: '7', text: 'Name', name: 'name', type: 'short' }] } })
+		http.get.mockResolvedValue({
+			data: {
+				results: [{ id: '7', text: 'Name', name: 'name', type: 'short' }],
+			},
+		})
 		const form = vm({ sourceId: 3, formId: 12 })
 		form.questionsError = 'old'
 		await form.fetchQuestions()
@@ -72,7 +79,9 @@ describe('fetching questions', () => {
 			'/apps/integriq/api/synchronizations/forms-bridge/forms/12/questions',
 			{ params: { sourceId: 3 } },
 		)
-		expect(form.questions).toEqual([{ id: 7, text: 'Name', name: 'name', type: 'short' }])
+		expect(form.questions).toEqual([
+			{ id: 7, text: 'Name', name: 'name', type: 'short' },
+		])
 		expect(form.questionsError).toBe('')
 		expect(form.loading).toBe(false)
 	})
@@ -85,7 +94,9 @@ describe('fetching questions', () => {
 	})
 
 	it('shows the server error and empties the list when the fetch fails', async () => {
-		http.get.mockRejectedValue({ response: { data: { error: 'Source unreachable' } } })
+		http.get.mockRejectedValue({
+			response: { data: { error: 'Source unreachable' } },
+		})
 		const form = vm({ sourceId: 3, formId: 12 })
 		form.questions = [{ id: 1 }]
 		await form.fetchQuestions()
@@ -123,7 +134,11 @@ describe('marking questions', () => {
 
 	it('marks a question whose text another question shares as ambiguous', () => {
 		const form = vm({})
-		form.questions = [{ id: 1, text: 'Name' }, { id: 2, text: 'Name' }, { id: 3, text: 'Email' }]
+		form.questions = [
+			{ id: 1, text: 'Name' },
+			{ id: 2, text: 'Name' },
+			{ id: 3, text: 'Email' },
+		]
 		expect(form.isAmbiguous({ text: 'Name' })).toBe(true)
 		expect(form.isAmbiguous({ text: 'Email' })).toBe(false)
 	})

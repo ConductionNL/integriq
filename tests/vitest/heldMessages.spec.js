@@ -31,7 +31,8 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showSuccess: (text) => trace.push(['success', text]),
 }))
 
-const { releaseHeldMessage, withdrawHeldMessage } = await import('@/handlers/heldMessage.js')
+const { releaseHeldMessage, withdrawHeldMessage } =
+	await import('@/handlers/heldMessage.js')
 const handlers = await import('@/handlers/actionHandlers.js')
 
 const root = join(__dirname, '..', '..')
@@ -61,7 +62,10 @@ describe('held messages page', () => {
 
 	it('offers release and withdraw through registered handlers', () => {
 		const names = page.config.actions.map((action) => action.handler)
-		expect(names).toEqual(['releaseHeldMessageHandler', 'withdrawHeldMessageHandler'])
+		expect(names).toEqual([
+			'releaseHeldMessageHandler',
+			'withdrawHeldMessageHandler',
+		])
 		const registry = readFileSync(join(root, 'src/registry.js'), 'utf8')
 		for (const name of names) {
 			expect(typeof handlers[name]).toBe('function')
@@ -72,36 +76,64 @@ describe('held messages page', () => {
 
 describe('held message actions', () => {
 	it('releases one message by its id and says it was handed over', async () => {
-		server.answer = () => Promise.resolve({ data: { status: 'released', retry: { retried: ['a'], skipped: [] } } })
+		server.answer = () =>
+			Promise.resolve({
+				data: { status: 'released', retry: { retried: ['a'], skipped: [] } },
+			})
 
 		const answer = await releaseHeldMessage({ id: 'msg 1' })
 
 		expect(answer.status).toBe('released')
 		expect(trace).toEqual([
-			['post', '/index.php/apps/integriq/api/outbound/messages/msg%201/release', undefined],
-			['success', 'The message was released and handed to the delivery pipeline.'],
+			[
+				'post',
+				'/index.php/apps/integriq/api/outbound/messages/msg%201/release',
+				undefined,
+			],
+			[
+				'success',
+				'The message was released and handed to the delivery pipeline.',
+			],
 		])
 	})
 
 	it('says nothing was sent when every recipient is still opted out', async () => {
-		server.answer = () => Promise.resolve({ data: { retry: { retried: [], skipped: ['a'] } } })
+		server.answer = () =>
+			Promise.resolve({ data: { retry: { retried: [], skipped: ['a'] } } })
 
 		await releaseHeldMessage({ uuid: 'msg-2' })
 
-		expect(trace[1]).toEqual(['success', 'The message was released, but every recipient is still opted out, so nothing was sent.'])
+		expect(trace[1]).toEqual([
+			'success',
+			'The message was released, but every recipient is still opted out, so nothing was sent.',
+		])
 	})
 
 	it('withdraws one message and passes the server refusal on', async () => {
 		await withdrawHeldMessage({ id: 'msg-3' })
 		expect(trace).toEqual([
-			['post', '/index.php/apps/integriq/api/outbound/messages/msg-3/withdraw', undefined],
+			[
+				'post',
+				'/index.php/apps/integriq/api/outbound/messages/msg-3/withdraw',
+				undefined,
+			],
 			['success', 'The message was withdrawn and recorded as not sent.'],
 		])
 
 		trace.length = 0
-		server.answer = () => Promise.reject({ response: { data: { error: 'Only a message held for review can be released.' } } })
+		server.answer = () =>
+			Promise.reject({
+				response: {
+					data: {
+						error: 'Only a message held for review can be released.',
+					},
+				},
+			})
 		expect(await releaseHeldMessage({ id: 'msg-4' })).toBeNull()
-		expect(trace[1]).toEqual(['error', 'That did not work: Only a message held for review can be released.'])
+		expect(trace[1]).toEqual([
+			'error',
+			'That did not work: Only a message held for review can be released.',
+		])
 	})
 
 	it('posts nothing for a row without an id', async () => {

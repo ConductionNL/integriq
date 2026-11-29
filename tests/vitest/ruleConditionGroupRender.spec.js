@@ -29,7 +29,14 @@ vi.mock('@nextcloud/vue', async () => {
 			props: ['ariaLabel', 'variant'],
 			emits: ['click'],
 			render() {
-				return render('button', { 'aria-label': this.ariaLabel, onClick: () => this.$emit('click') }, [this.$slots.icon?.(), this.$slots.default?.()])
+				return render(
+					'button',
+					{
+						'aria-label': this.ariaLabel,
+						onClick: () => this.$emit('click'),
+					},
+					[this.$slots.icon?.(), this.$slots.default?.()],
+				)
 			},
 		}),
 		NcTextField: define({ name: 'NcTextField', render: () => null }),
@@ -37,13 +44,18 @@ vi.mock('@nextcloud/vue', async () => {
 			name: 'NcEmptyContent',
 			props: ['name', 'description'],
 			render() {
-				return render('div', { class: 'NcEmptyContent' }, [this.name, this.$slots.icon?.()])
+				return render('div', { class: 'NcEmptyContent' }, [
+					this.name,
+					this.$slots.icon?.(),
+				])
 			},
 		}),
 	}
 })
 for (const icon of ['Close', 'FilterVariant', 'FormatListGroup', 'Plus']) {
-	vi.doMock(`vue-material-design-icons/${icon}.vue`, () => ({ default: { name: icon, render: () => null } }))
+	vi.doMock(`vue-material-design-icons/${icon}.vue`, () => ({
+		default: { name: icon, render: () => null },
+	}))
 }
 
 const Group = (await import('@/views/Rule/RuleConditionGroup.vue')).default
@@ -65,7 +77,13 @@ const LeafStub = defineComponent({
  * @return {object} The wrapper.
  */
 function mountGroup(node, props = {}) {
-	return mount(Group, { props: { node, ...props }, global: { mocks: { t: (app, text) => text }, stubs: { RuleConditionLeaf: LeafStub } } })
+	return mount(Group, {
+		props: { node, ...props },
+		global: {
+			mocks: { t: (app, text) => text },
+			stubs: { RuleConditionLeaf: LeafStub },
+		},
+	})
 }
 
 /**
@@ -86,7 +104,9 @@ function lastUpdate(wrapper) {
  * @return {object}
  */
 function button(wrapper, text) {
-	return wrapper.findAll('.rule-condition-group__actions button').find((candidate) => candidate.text() === text)
+	return wrapper
+		.findAll('.rule-condition-group__actions button')
+		.find((candidate) => candidate.text() === text)
 }
 
 describe('the header', () => {
@@ -94,21 +114,34 @@ describe('the header', () => {
 		const and = mountGroup({ and: [] })
 		const or = mountGroup({ or: [] })
 
-		expect(and.findComponent({ name: 'NcSelect' }).props('modelValue')).toEqual({ id: 'and', label: 'ALL of (AND)' })
-		expect(and.find('.rule-condition-group__hint').text()).toBe('Every child below must match.')
-		expect(or.find('.rule-condition-group__hint').text()).toBe('At least one child below must match.')
+		expect(and.findComponent({ name: 'NcSelect' }).props('modelValue')).toEqual({
+			id: 'and',
+			label: 'ALL of (AND)',
+		})
+		expect(and.find('.rule-condition-group__hint').text()).toBe(
+			'Every child below must match.',
+		)
+		expect(or.find('.rule-condition-group__hint').text()).toBe(
+			'At least one child below must match.',
+		)
 	})
 
 	it('rewrites the node under the picked operator, keeping the children', async () => {
 		const wrapper = mountGroup({ and: [{ '==': [{ var: 'a' }, 1] }] })
 
-		await wrapper.findComponent({ name: 'NcSelect' }).vm.$emit('update:modelValue', { id: 'or' })
+		await wrapper
+			.findComponent({ name: 'NcSelect' })
+			.vm.$emit('update:modelValue', { id: 'or' })
 
 		expect(lastUpdate(wrapper)).toEqual({ or: [{ '==': [{ var: 'a' }, 1] }] })
 	})
 
 	it('offers Remove group only when the group is removable', async () => {
-		expect(mountGroup({ and: [] }).find('button[aria-label="Remove group"]').exists()).toBe(false)
+		expect(
+			mountGroup({ and: [] })
+				.find('button[aria-label="Remove group"]')
+				.exists(),
+		).toBe(false)
 
 		const removable = mountGroup({ and: [] }, { removable: true })
 		await removable.find('button[aria-label="Remove group"]').trigger('click')
@@ -121,37 +154,51 @@ describe('the children', () => {
 	it('shows the empty state without children', () => {
 		const wrapper = mountGroup({ and: [] })
 
-		expect(wrapper.findComponent({ name: 'NcEmptyContent' }).props('name')).toBe('No conditions yet')
+		expect(wrapper.findComponent({ name: 'NcEmptyContent' }).props('name')).toBe(
+			'No conditions yet',
+		)
 	})
 
 	it('draws a leaf per condition and a nested group per sub-group', () => {
-		const wrapper = mountGroup({ and: [{ '==': [{ var: 'a' }, 1] }, { or: [{ '!!': [{ var: 'b' }] }] }] })
+		const wrapper = mountGroup({
+			and: [{ '==': [{ var: 'a' }, 1] }, { or: [{ '!!': [{ var: 'b' }] }] }],
+		})
 
-		expect(wrapper.findComponent({ name: 'NcEmptyContent' }).exists()).toBe(false)
-		expect(wrapper.findAll('.leaf-stub').map((leaf) => JSON.parse(leaf.text()))).toEqual([{ '==': [{ var: 'a' }, 1] }, { '!!': [{ var: 'b' }] }])
+		expect(wrapper.findComponent({ name: 'NcEmptyContent' }).exists()).toBe(
+			false,
+		)
+		expect(
+			wrapper.findAll('.leaf-stub').map((leaf) => JSON.parse(leaf.text())),
+		).toEqual([{ '==': [{ var: 'a' }, 1] }, { '!!': [{ var: 'b' }] }])
 		const nested = wrapper.findAllComponents({ name: 'RuleConditionGroup' })
 		expect(nested).toHaveLength(1)
 		expect(nested[0].props('removable')).toBe(true)
 		expect(nested[0].props('node')).toEqual({ or: [{ '!!': [{ var: 'b' }] }] })
 	})
 
-	it('writes a child\'s update and removal back into the node', async () => {
-		const wrapper = mountGroup({ and: [{ '==': [{ var: 'a' }, 1] }, { '==': [{ var: 'b' }, 2] }] })
+	it("writes a child's update and removal back into the node", async () => {
+		const wrapper = mountGroup({
+			and: [{ '==': [{ var: 'a' }, 1] }, { '==': [{ var: 'b' }, 2] }],
+		})
 		const leaves = wrapper.findAllComponents({ name: 'RuleConditionLeaf' })
 
 		await leaves[1].vm.$emit('update', { '!=': [{ var: 'b' }, 3] })
-		expect(lastUpdate(wrapper)).toEqual({ and: [{ '==': [{ var: 'a' }, 1] }, { '!=': [{ var: 'b' }, 3] }] })
+		expect(lastUpdate(wrapper)).toEqual({
+			and: [{ '==': [{ var: 'a' }, 1] }, { '!=': [{ var: 'b' }, 3] }],
+		})
 
 		await leaves[0].vm.$emit('remove')
 		expect(lastUpdate(wrapper)).toEqual({ and: [{ '==': [{ var: 'b' }, 2] }] })
 	})
 
-	it('writes a nested group\'s update and removal back into the node', async () => {
+	it("writes a nested group's update and removal back into the node", async () => {
 		const wrapper = mountGroup({ or: [{ and: [] }] })
 		const nested = wrapper.findAllComponents({ name: 'RuleConditionGroup' })[0]
 
 		await nested.vm.$emit('update', { or: [{ '!!': [{ var: 'x' }] }] })
-		expect(lastUpdate(wrapper)).toEqual({ or: [{ or: [{ '!!': [{ var: 'x' }] }] }] })
+		expect(lastUpdate(wrapper)).toEqual({
+			or: [{ or: [{ '!!': [{ var: 'x' }] }] }],
+		})
 
 		await nested.vm.$emit('remove')
 		expect(lastUpdate(wrapper)).toEqual({ or: [] })
@@ -163,9 +210,13 @@ describe('adding children', () => {
 		const wrapper = mountGroup({ and: [{ '==': [{ var: 'a' }, 1] }] })
 
 		await button(wrapper, 'Add condition').trigger('click')
-		expect(lastUpdate(wrapper)).toEqual({ and: [{ '==': [{ var: 'a' }, 1] }, { '==': [{ var: '' }, ''] }] })
+		expect(lastUpdate(wrapper)).toEqual({
+			and: [{ '==': [{ var: 'a' }, 1] }, { '==': [{ var: '' }, ''] }],
+		})
 
 		await button(wrapper, 'Add group').trigger('click')
-		expect(lastUpdate(wrapper)).toEqual({ and: [{ '==': [{ var: 'a' }, 1] }, { and: [] }] })
+		expect(lastUpdate(wrapper)).toEqual({
+			and: [{ '==': [{ var: 'a' }, 1] }, { and: [] }],
+		})
 	})
 })

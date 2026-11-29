@@ -74,7 +74,9 @@ function idOf(row: Record<string, any>): string {
  * @param request The request fixture.
  * @return The headers.
  */
-async function adminHeaders(request: APIRequestContext): Promise<Record<string, string>> {
+async function adminHeaders(
+	request: APIRequestContext,
+): Promise<Record<string, string>> {
 	return { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) }
 }
 
@@ -132,7 +134,9 @@ async function patchObject(
  * @param query A query value; the cache keys on it, so each value is its own question.
  * @return The status and the X-Cache header ('' when absent).
  */
-async function callEndpoint(query: string): Promise<{ status: number, cache: string }> {
+async function callEndpoint(
+	query: string,
+): Promise<{ status: number; cache: string }> {
 	const client = await anonymousRequest()
 	try {
 		const resp = await client.get(`${API_BASE}/endpoint/${ENDPOINT_PATH}`, {
@@ -175,13 +179,17 @@ async function endpointRow(page: Page): Promise<Locator> {
 		}
 		// The pager's Next button, as tests/e2e/workflows/source-mapping-crud.spec.ts walks it.
 		const next = page.getByRole('button', { name: 'Next', exact: true }).first()
-		if ((await next.isEnabled({ timeout: 2_000 }).catch(() => false)) === false) {
+		if (
+			(await next.isEnabled({ timeout: 2_000 }).catch(() => false)) === false
+		) {
 			break
 		}
 		await next.click()
 		await page.waitForTimeout(900)
 	}
-	await expect(row, 'the endpoint is listed on the Endpoints page').toBeVisible({ timeout: 20_000 })
+	await expect(row, 'the endpoint is listed on the Endpoints page').toBeVisible({
+		timeout: 20_000,
+	})
 
 	return row
 }
@@ -201,7 +209,9 @@ async function openEndpointEditor(page: Page): Promise<Locator> {
 
 	const dialog = appDialog(page)
 	await expect(dialog, 'the edit dialog opens').toBeVisible({ timeout: 15_000 })
-	await expect(dialog.getByText('Response cache', { exact: true })).toBeVisible({ timeout: 15_000 })
+	await expect(dialog.getByText('Response cache', { exact: true })).toBeVisible({
+		timeout: 15_000,
+	})
 
 	return dialog
 }
@@ -244,29 +254,45 @@ test.describe('gateway-response-cache-and-problem-errors: the endpoint response 
 				break
 			}
 		}
-		expect(kept, 'the server reaches itself on one of the candidate origins and the cache keeps its answer').not.toBe('')
+		expect(
+			kept,
+			'the server reaches itself on one of the candidate origins and the cache keeps its answer',
+		).not.toBe('')
 
 		// The first test switches the cache on itself.
-		await patchObject(request, 'endpoint', endpointId, { cache: { enabled: false } })
+		await patchObject(request, 'endpoint', endpointId, {
+			cache: { enabled: false },
+		})
 	})
 
 	test.afterAll(async ({ request }) => {
 		const headers = await adminHeaders(request)
 		if (endpointId !== '') {
-			await request.delete(`${OR_BASE}/endpoint/${endpointId}`, { headers, failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/endpoint/${endpointId}`, {
+				headers,
+				failOnStatusCode: false,
+			})
 		}
 		if (sourceId !== '') {
-			await request.delete(`${OR_BASE}/source/${sourceId}`, { headers, failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/source/${sourceId}`, {
+				headers,
+				failOnStatusCode: false,
+			})
 		}
 	})
 
 	// REQ-RCPE-001's settings: no scenario of their own, so no @e2e tag. The
 	// spec's "a busy lookup" scenario is excluded; the HIT read here is only
 	// the observable effect of the settings saved.
-	test('an administrator switches the response cache on in the endpoint dialog', async ({ page, request }) => {
+	test('an administrator switches the response cache on in the endpoint dialog', async ({
+		page,
+		request,
+	}) => {
 		const off = await callEndpoint('before-switch')
 		expect(off.status, 'the endpoint answers').toBe(200)
-		expect(off.cache, 'an endpoint without a cache says nothing about one').toBe('')
+		expect(off.cache, 'an endpoint without a cache says nothing about one').toBe(
+			'',
+		)
 
 		const dialog = await openEndpointEditor(page)
 
@@ -274,36 +300,53 @@ test.describe('gateway-response-cache-and-problem-errors: the endpoint response 
 		// accessible role (checkbox or switch) is unconfirmed, the label is not.
 		await dialog.getByLabel('Cache answers').check({ force: true })
 		const lifetime = dialog.getByLabel('Lifetime in seconds')
-		await expect(lifetime, 'the cache options appear once it is on').toBeVisible()
+		await expect(
+			lifetime,
+			'the cache options appear once it is on',
+		).toBeVisible()
 		await lifetime.fill('300')
-		await dialog.getByLabel('Ignore the source\'s max-age').check({ force: true })
+		await dialog.getByLabel("Ignore the source's max-age").check({ force: true })
 
 		// The dialog's save button; its exact name is unconfirmed.
-		await dialog.getByRole('button', { name: /save|update/i }).first().click()
+		await dialog
+			.getByRole('button', { name: /save|update/i })
+			.first()
+			.click()
 
 		await expect
 			.poll(
 				async () => {
-					const stored = await request.get(`${OR_BASE}/endpoint/${endpointId}`, {
-						headers: await adminHeaders(request),
-					})
+					const stored = await request.get(
+						`${OR_BASE}/endpoint/${endpointId}`,
+						{
+							headers: await adminHeaders(request),
+						},
+					)
 					return (await stored.json()).cache ?? null
 				},
 				{ timeout: 15_000 },
 			)
-			.toMatchObject({ enabled: true, ttlSeconds: 300, ignoreUpstreamMaxAge: true })
+			.toMatchObject({
+				enabled: true,
+				ttlSeconds: 300,
+				ignoreUpstreamMaxAge: true,
+			})
 
 		let attempt = 0
 		await expect
 			.poll(async () => secondCallOf(`after-switch-${attempt++}`), {
-				message: 'the same question asked twice is answered from the cache the second time',
+				message:
+					'the same question asked twice is answered from the cache the second time',
 				timeout: 20_000,
 			})
 			.toBe('HIT')
 	})
 
 	// @e2e endpoint-runtime::an-administrator-clears-a-stale-answer
-	test('Clear cache on the endpoint makes the next call reach the source', async ({ page, request }) => {
+	test('Clear cache on the endpoint makes the next call reach the source', async ({
+		page,
+		request,
+	}) => {
 		await patchObject(request, 'endpoint', endpointId, { cache: CACHE_ON })
 
 		// A cached answer to one question.
@@ -322,15 +365,27 @@ test.describe('gateway-response-cache-and-problem-errors: the endpoint response 
 
 		const dialog = await openEndpointEditor(page)
 		const cleared = page.waitForResponse(
-			(resp) => resp.url().includes(`/api/endpoints/${endpointId}/cache/clear`) && resp.request().method() === 'POST',
+			(resp) =>
+				resp.url().includes(`/api/endpoints/${endpointId}/cache/clear`)
+				&& resp.request().method() === 'POST',
 		)
 		await dialog.getByRole('button', { name: 'Clear cache' }).click()
-		expect((await cleared).status(), 'the administrator may clear the cache').toBe(200)
-		await expect(dialog.getByRole('status').filter({ hasText: 'The cache of this endpoint is cleared.' })).toBeVisible()
+		expect(
+			(await cleared).status(),
+			'the administrator may clear the cache',
+		).toBe(200)
+		await expect(
+			dialog
+				.getByRole('status')
+				.filter({ hasText: 'The cache of this endpoint is cleared.' }),
+		).toBeVisible()
 
 		const next = await callEndpoint(question)
 		expect(next.status).toBe(200)
 		expect(next.cache, 'the next call reaches the source').toBe('MISS')
-		expect((await callEndpoint(question)).cache, 'and its fresh answer is kept again').toBe('HIT')
+		expect(
+			(await callEndpoint(question)).cache,
+			'and its fresh answer is kept again',
+		).toBe('HIT')
 	})
 })

@@ -71,7 +71,10 @@ async function createObject(
 	schema: string,
 	data: Record<string, unknown>,
 ): Promise<string> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { data, failOnStatusCode: false })
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		data,
+		failOnStatusCode: false,
+	})
 	expect(resp.status(), await resp.text()).toBeLessThan(300)
 	const id = idOf(await resp.json())
 	expect(id, `the stored ${schema} has an id`).not.toBe('')
@@ -90,11 +93,14 @@ async function runTestRoute(
 	request: APIRequestContext,
 	inputs: Record<string, string>,
 ): Promise<Record<string, any>> {
-	const resp = await request.post(`${API_BASE}/service-fetches/${FETCH_SLUG}/test`, {
-		headers: await withRequestToken(request),
-		data: { inputs },
-		failOnStatusCode: false,
-	})
+	const resp = await request.post(
+		`${API_BASE}/service-fetches/${FETCH_SLUG}/test`,
+		{
+			headers: await withRequestToken(request),
+			data: { inputs },
+			failOnStatusCode: false,
+		},
+	)
 	expect(resp.status(), await resp.text()).toBe(200)
 
 	return await resp.json()
@@ -107,7 +113,10 @@ async function runTestRoute(
  * @param sourceId The source's id.
  * @return The origin that answered.
  */
-async function pointSourceAtReachableOrigin(request: APIRequestContext, sourceId: string): Promise<string> {
+async function pointSourceAtReachableOrigin(
+	request: APIRequestContext,
+	sourceId: string,
+): Promise<string> {
 	for (const origin of ['http://localhost', 'http://localhost:8080']) {
 		const patched = await request.patch(`${OR_BASE}/source/${sourceId}`, {
 			data: { location: origin },
@@ -115,7 +124,10 @@ async function pointSourceAtReachableOrigin(request: APIRequestContext, sourceId
 		})
 		expect(patched.status(), await patched.text()).toBeLessThan(300)
 		const answer = await runTestRoute(request, { [INPUT_NAME]: '1234AB' })
-		if (answer.raw?.status === 200 && JSON.stringify(answer.raw?.body ?? '').includes('installed')) {
+		if (
+			answer.raw?.status === 200
+			&& JSON.stringify(answer.raw?.body ?? '').includes('installed')
+		) {
 			return origin
 		}
 	}
@@ -130,8 +142,13 @@ async function pointSourceAtReachableOrigin(request: APIRequestContext, sourceId
  */
 async function openTestModal(page: Page): Promise<Locator> {
 	await page.goto(`${APP_BASE}/service-fetches`, { waitUntil: 'domcontentloaded' })
-	const row = page.getByTestId('cn-object-row').filter({ hasText: FETCH_SLUG }).first()
-	await expect(row, 'the fetch is listed on Service fetches').toBeVisible({ timeout: 20_000 })
+	const row = page
+		.getByTestId('cn-object-row')
+		.filter({ hasText: FETCH_SLUG })
+		.first()
+	await expect(row, 'the fetch is listed on Service fetches').toBeVisible({
+		timeout: 20_000,
+	})
 	await row.getByRole('button').last().click()
 	await page.getByRole('menuitem', { name: 'Test' }).click()
 
@@ -162,53 +179,74 @@ test.describe('forms-service-fetch-for-apps: the Service fetches admin page', ()
 			name: `${RUN} status outputs`,
 			description: 'Seeded by tests/e2e/service-fetches.spec.ts',
 			passThrough: false,
-			mapping: { httpStatus: '{{ status }}', productName: '{{ body.productname }}' },
+			mapping: {
+				httpStatus: '{{ status }}',
+				productName: '{{ body.productname }}',
+			},
 			unset: [],
 			cast: {},
 		})
 		cleanup.push(['mapping', mappingId])
 
-		cleanup.push(['serviceFetch', await createObject(request, 'serviceFetch', {
-			slug: FETCH_SLUG,
-			title: FETCH_TITLE,
-			description: 'Seeded by tests/e2e/service-fetches.spec.ts',
-			source: sourceId,
-			method: 'GET',
-			path: '/status.php',
-			query: { probe: `{${INPUT_NAME}}` },
-			inputs: [{ name: INPUT_NAME, type: 'string', required: true }],
-			outputMapping: mappingId,
-			outputs: [{ name: 'httpStatus', type: 'string', label: 'HTTP status' }],
-			allowedApps: ['portaliq'],
-			timeoutMs: 5000,
-			cacheSeconds: 0,
-			enabled: true,
-		})])
+		cleanup.push([
+			'serviceFetch',
+			await createObject(request, 'serviceFetch', {
+				slug: FETCH_SLUG,
+				title: FETCH_TITLE,
+				description: 'Seeded by tests/e2e/service-fetches.spec.ts',
+				source: sourceId,
+				method: 'GET',
+				path: '/status.php',
+				query: { probe: `{${INPUT_NAME}}` },
+				inputs: [{ name: INPUT_NAME, type: 'string', required: true }],
+				outputMapping: mappingId,
+				outputs: [
+					{ name: 'httpStatus', type: 'string', label: 'HTTP status' },
+				],
+				allowedApps: ['portaliq'],
+				timeoutMs: 5000,
+				cacheSeconds: 0,
+				enabled: true,
+			}),
+		])
 
 		await pointSourceAtReachableOrigin(request, sourceId)
 	})
 
 	test.afterAll(async ({ request }) => {
 		for (const [schema, id] of cleanup.reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+			})
 		}
 	})
 
 	// @e2e service-fetch::an-administrator-sets-up-the-kadaster-ownership-check
-	test('Service fetches is in the Connections menu and lists the fetch', async ({ page }) => {
+	test('Service fetches is in the Connections menu and lists the fetch', async ({
+		page,
+	}) => {
 		await navTo(page, 'Service fetches', '/service-fetches')
-		await expect(page.getByRole('heading', { name: 'Service fetches' }).first()).toBeVisible({ timeout: 15_000 })
-		const row = page.getByTestId('cn-object-row').filter({ hasText: FETCH_SLUG }).first()
+		await expect(
+			page.getByRole('heading', { name: 'Service fetches' }).first(),
+		).toBeVisible({ timeout: 15_000 })
+		const row = page
+			.getByTestId('cn-object-row')
+			.filter({ hasText: FETCH_SLUG })
+			.first()
 		await expect(row).toBeVisible({ timeout: 20_000 })
 		await expect(row).toContainText(FETCH_TITLE)
 	})
 
 	// @e2e service-fetch::an-administrator-sets-up-the-kadaster-ownership-check
-	test('Test shows the raw answer and the mapped outputs side by side', async ({ page }) => {
+	test('Test shows the raw answer and the mapped outputs side by side', async ({
+		page,
+	}) => {
 		const modal = await openTestModal(page)
 		await modal.getByLabel(`${INPUT_NAME} (required)`).fill('1234AB')
 
-		const tested = page.waitForResponse((resp) => resp.url().includes(`/api/service-fetches/${FETCH_SLUG}/test`))
+		const tested = page.waitForResponse((resp) =>
+			resp.url().includes(`/api/service-fetches/${FETCH_SLUG}/test`),
+		)
 		await modal.getByTestId('test-service-fetch-run').click()
 		expect((await tested).status()).toBe(200)
 
@@ -218,29 +256,51 @@ test.describe('forms-service-fetch-for-apps: the Service fetches admin page', ()
 		await expect(outputs).toBeVisible()
 		await expect(modal.getByTestId('test-service-fetch-refusal')).toHaveCount(0)
 
-		await expect(raw, 'the administrator sees what the source answered').toContainText('"installed"')
+		await expect(
+			raw,
+			'the administrator sees what the source answered',
+		).toContainText('"installed"')
 		await expect(outputs).toContainText('"httpStatus"')
 		await expect(outputs).toContainText('200')
-		await expect(outputs, 'only declared outputs are kept').not.toContainText('productName')
-		await expect(outputs, 'the raw body is not among the outputs').not.toContainText('installed')
+		await expect(outputs, 'only declared outputs are kept').not.toContainText(
+			'productName',
+		)
+		await expect(
+			outputs,
+			'the raw body is not among the outputs',
+		).not.toContainText('installed')
 
 		const rawBox = await raw.boundingBox()
 		const outputsBox = await outputs.boundingBox()
 		expect(rawBox && outputsBox, 'both panes are laid out').toBeTruthy()
-		expect(outputsBox!.x, 'the outputs stand to the right of the raw answer').toBeGreaterThan(rawBox!.x + rawBox!.width / 2)
-		expect(Math.abs(outputsBox!.y - rawBox!.y), 'on the same row').toBeLessThan(40)
+		expect(
+			outputsBox!.x,
+			'the outputs stand to the right of the raw answer',
+		).toBeGreaterThan(rawBox!.x + rawBox!.width / 2)
+		expect(Math.abs(outputsBox!.y - rawBox!.y), 'on the same row').toBeLessThan(
+			40,
+		)
 	})
 
 	// @e2e service-fetch::an-administrator-sets-up-the-kadaster-ownership-check
-	test('Test with the required input empty is refused without calling the source', async ({ page }) => {
+	test('Test with the required input empty is refused without calling the source', async ({
+		page,
+	}) => {
 		const modal = await openTestModal(page)
 
-		const tested = page.waitForResponse((resp) => resp.url().includes(`/api/service-fetches/${FETCH_SLUG}/test`))
+		const tested = page.waitForResponse((resp) =>
+			resp.url().includes(`/api/service-fetches/${FETCH_SLUG}/test`),
+		)
 		await modal.getByTestId('test-service-fetch-run').click()
 		expect((await tested).status()).toBe(200)
 
-		await expect(modal.getByTestId('test-service-fetch-refusal')).toContainText('invalid-input', { timeout: 15_000 })
-		await expect(modal.getByTestId('test-service-fetch-refusal')).toContainText(INPUT_NAME)
+		await expect(modal.getByTestId('test-service-fetch-refusal')).toContainText(
+			'invalid-input',
+			{ timeout: 15_000 },
+		)
+		await expect(modal.getByTestId('test-service-fetch-refusal')).toContainText(
+			INPUT_NAME,
+		)
 		await expect(modal.getByTestId('test-service-fetch-raw')).toHaveCount(0)
 		await expect(modal).toContainText('The source was not called.')
 	})

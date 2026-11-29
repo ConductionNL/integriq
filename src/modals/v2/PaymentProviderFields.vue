@@ -131,7 +131,9 @@ export default {
 			return (
 				!this.providersLoading
 				&& this.providerOptions.length > 0
-				&& !this.providerOptions.some((option) => option.id === this.providerId)
+				&& !this.providerOptions.some(
+					(option) => option.id === this.providerId,
+				)
 			)
 		},
 
@@ -143,7 +145,9 @@ export default {
 		 */
 		selectedProvider() {
 			return (
-				this.providerOptions.find((option) => option.id === this.providerId) ?? {
+				this.providerOptions.find(
+					(option) => option.id === this.providerId,
+				) ?? {
 					id: this.providerId,
 					label: this.providerId,
 					needsKey: false,
@@ -189,10 +193,16 @@ export default {
 				})
 			}
 			if (this.result.mode === 'live') {
-				return t('integriq', 'The key is accepted. It is a live key: payments are real.')
+				return t(
+					'integriq',
+					'The key is accepted. It is a live key: payments are real.',
+				)
 			}
 			if (this.result.mode === 'test') {
-				return t('integriq', 'The key is accepted. It is a test key: payments are not real.')
+				return t(
+					'integriq',
+					'The key is accepted. It is a test key: payments are not real.',
+				)
 			}
 			return t('integriq', 'The log provider is ready. It charges nobody.')
 		},
@@ -274,7 +284,12 @@ export default {
 			try {
 				const response = await axios.post(
 					generateUrl('/apps/integriq/api/payments/providers/check'),
-					{ configuration: { ...(this.configuration ?? {}), provider: this.providerId } },
+					{
+						configuration: {
+							...(this.configuration ?? {}),
+							provider: this.providerId,
+						},
+					},
 				)
 				this.result = response?.data ?? null
 			} catch (error) {

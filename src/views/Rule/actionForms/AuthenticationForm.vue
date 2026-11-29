@@ -45,7 +45,10 @@
 					{{ t('integriq', 'Remove method') }}
 				</NcButton>
 			</div>
-			<NcButton variant="secondary" data-testid="rule-auth-method-add" @click="onMethodAdd">
+			<NcButton
+				variant="secondary"
+				data-testid="rule-auth-method-add"
+				@click="onMethodAdd">
 				{{ t('integriq', 'Add method') }}
 			</NcButton>
 		</template>
@@ -135,8 +138,20 @@
 </template>
 
 <script>
-import { NcButton, NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
-import { isAnyOf, methodsOf, withAddedMethod, withAnyOf, withMethod, withoutMethod } from './authMethods.js'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcSelect,
+	NcTextField,
+} from '@nextcloud/vue'
+import {
+	isAnyOf,
+	methodsOf,
+	withAddedMethod,
+	withAnyOf,
+	withMethod,
+	withoutMethod,
+} from './authMethods.js'
 import { scopesFor, withScopes } from './requiredScopes.js'
 import { patchMethod, valueProp } from './shared.js'
 
@@ -273,7 +288,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
 		 */
 		setScopes(kind, text) {
-			this.patch('requiredScopes', withScopes(this.value.requiredScopes, kind, this.toArray(text)))
+			this.patch(
+				'requiredScopes',
+				withScopes(this.value.requiredScopes, kind, this.toArray(text)),
+			)
 		},
 
 		/**

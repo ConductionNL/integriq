@@ -15,27 +15,55 @@ const translate = (_app, text) => `[${text}]`
 describe('usageSplits', () => {
 	it('lists consumers first, then endpoints, with the entries the response carries', () => {
 		const byConsumer = [{ consumer: 'c-1', name: 'Partner', requestCount: 3 }]
-		const byEndpoint = [{ endpoint: 'e-1', requestCount: 2 }, { endpoint: 'e-2', requestCount: 1 }]
+		const byEndpoint = [
+			{ endpoint: 'e-1', requestCount: 2 },
+			{ endpoint: 'e-2', requestCount: 1 },
+		]
 
-		const splits = usageSplits({ requestCount: 3, byConsumer, byEndpoint }, translate)
+		const splits = usageSplits(
+			{ requestCount: 3, byConsumer, byEndpoint },
+			translate,
+		)
 
 		expect(splits).toEqual([
-			{ key: 'consumer', title: '[Per consumer]', column: '[Consumer]', entries: byConsumer },
-			{ key: 'endpoint', title: '[Per endpoint]', column: '[Endpoint]', entries: byEndpoint },
+			{
+				key: 'consumer',
+				title: '[Per consumer]',
+				column: '[Consumer]',
+				entries: byConsumer,
+			},
+			{
+				key: 'endpoint',
+				title: '[Per endpoint]',
+				column: '[Endpoint]',
+				entries: byEndpoint,
+			},
 		])
 	})
 
 	it('gives empty lists when the response has no split or no response at all', () => {
-		expect(usageSplits({ requestCount: 0, byConsumer: 'x' }, translate).map((s) => s.entries)).toEqual([[], []])
+		expect(
+			usageSplits({ requestCount: 0, byConsumer: 'x' }, translate).map(
+				(s) => s.entries,
+			),
+		).toEqual([[], []])
 		expect(usageSplits(null, translate).map((s) => s.entries)).toEqual([[], []])
 	})
 })
 
 describe('usageLabel', () => {
 	it('prefers the name, then the id, then says the traffic is anonymous', () => {
-		expect(usageLabel({ consumer: 'c-1', name: 'Partner' }, 'consumer', translate)).toBe('Partner')
-		expect(usageLabel({ consumer: 'c-1', name: null }, 'consumer', translate)).toBe('c-1')
-		expect(usageLabel({ endpoint: 'e-1', name: '' }, 'endpoint', translate)).toBe('e-1')
-		expect(usageLabel({ consumer: null, name: null }, 'consumer', translate)).toBe('[Anonymous]')
+		expect(
+			usageLabel({ consumer: 'c-1', name: 'Partner' }, 'consumer', translate),
+		).toBe('Partner')
+		expect(
+			usageLabel({ consumer: 'c-1', name: null }, 'consumer', translate),
+		).toBe('c-1')
+		expect(
+			usageLabel({ endpoint: 'e-1', name: '' }, 'endpoint', translate),
+		).toBe('e-1')
+		expect(
+			usageLabel({ consumer: null, name: null }, 'consumer', translate),
+		).toBe('[Anonymous]')
 	})
 })

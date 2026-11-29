@@ -24,7 +24,12 @@
 		@update:open="onOpenChanged">
 		<div class="openapi-import">
 			<p class="openapi-import__muted">
-				{{ t('integriq', 'Give the vendor\'s OpenAPI or Swagger document by its address or paste it. The preview changes nothing.') }}
+				{{
+					t(
+						'integriq',
+						"Give the vendor's OpenAPI or Swagger document by its address or paste it. The preview changes nothing.",
+					)
+				}}
 			</p>
 
 			<NcTextField
@@ -46,7 +51,12 @@
 				v-model="prefix"
 				data-testid="openapi-import-prefix"
 				:label="t('integriq', 'Gateway prefix')"
-				:helperText="t('integriq', 'Every imported endpoint is served under this path.')"
+				:helperText="
+					t(
+						'integriq',
+						'Every imported endpoint is served under this path.',
+					)
+				"
 				:disabled="busy" />
 			<NcButton
 				data-testid="openapi-import-preview"
@@ -55,10 +65,7 @@
 				{{ t('integriq', 'Preview') }}
 			</NcButton>
 
-			<NcNoteCard
-				v-if="error"
-				type="error"
-				data-testid="openapi-import-error">
+			<NcNoteCard v-if="error" type="error" data-testid="openapi-import-error">
 				{{ error }}
 			</NcNoteCard>
 
@@ -75,15 +82,34 @@
 					:inputLabel="t('integriq', 'Server')"
 					:options="serverOptions"
 					:clearable="false" />
-				<p v-else class="openapi-import__muted" data-testid="openapi-import-location">
-					{{ t('integriq', 'Source address: {location}', { location: preview.source.location || t('integriq', 'none given') }, undefined, { escape: false }) }}
+				<p
+					v-else
+					class="openapi-import__muted"
+					data-testid="openapi-import-location">
+					{{
+						t(
+							'integriq',
+							'Source address: {location}',
+							{
+								location:
+									preview.source.location
+									|| t('integriq', 'none given'),
+							},
+							undefined,
+							{ escape: false },
+						)
+					}}
 				</p>
 
-				<table class="openapi-import__table" data-testid="openapi-import-operations">
+				<table
+					class="openapi-import__table"
+					data-testid="openapi-import-operations">
 					<thead>
 						<tr>
 							<th scope="col">
-								<span class="hidden-visually">{{ t('integriq', 'Import') }}</span>
+								<span class="hidden-visually">{{
+									t('integriq', 'Import')
+								}}</span>
 							</th>
 							<th scope="col">
 								{{ t('integriq', 'Operation') }}
@@ -98,7 +124,9 @@
 							v-for="operation in preview.operations"
 							:key="operation.key"
 							:data-operation="operation.key"
-							:class="{ 'openapi-import__row--collides': operation.collides }">
+							:class="{
+								'openapi-import__row--collides': operation.collides,
+							}">
 							<td>
 								<input
 									:id="'openapi-op-' + operation.key"
@@ -106,16 +134,47 @@
 									type="checkbox"
 									:value="operation.key"
 									:disabled="operation.collides || busy"
-									:aria-label="t('integriq', 'Import {operation}', { operation: operation.key }, undefined, { escape: false })">
+									:aria-label="
+										t(
+											'integriq',
+											'Import {operation}',
+											{ operation: operation.key },
+											undefined,
+											{ escape: false },
+										)
+									" />
 							</td>
 							<td>
-								<label :for="'openapi-op-' + operation.key">{{ operation.key }}</label>
-								<span v-if="operation.summary" class="openapi-import__muted">{{ operation.summary }}</span>
+								<label :for="'openapi-op-' + operation.key">{{
+									operation.key
+								}}</label>
+								<span
+									v-if="operation.summary"
+									class="openapi-import__muted"
+									>{{ operation.summary }}</span
+								>
 							</td>
 							<td>
 								{{ operation.method }} /{{ operation.gatewayPath }}
-								<span v-if="operation.collides" class="openapi-import__collides">
-									{{ t('integriq', 'Already served by {endpoint}', { endpoint: operation.collidesWith || t('integriq', 'another endpoint') }, undefined, { escape: false }) }}
+								<span
+									v-if="operation.collides"
+									class="openapi-import__collides">
+									{{
+										t(
+											'integriq',
+											'Already served by {endpoint}',
+											{
+												endpoint:
+													operation.collidesWith
+													|| t(
+														'integriq',
+														'another endpoint',
+													),
+											},
+											undefined,
+											{ escape: false },
+										)
+									}}
 								</span>
 							</td>
 						</tr>
@@ -127,7 +186,15 @@
 					data-testid="openapi-import-confirm"
 					:disabled="chosen.length === 0 || busy"
 					@click="runImport">
-					{{ n('integriq', 'Import {count} operation', 'Import {count} operations', chosen.length, { count: chosen.length }) }}
+					{{
+						n(
+							'integriq',
+							'Import {count} operation',
+							'Import {count} operations',
+							chosen.length,
+							{ count: chosen.length },
+						)
+					}}
 				</NcButton>
 			</template>
 
@@ -149,7 +216,13 @@ import { dispatchObjectsChanged } from '@conduction/nextcloud-vue/src/utils/obje
 import axios from '@nextcloud/axios'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcDialog,
+	NcNoteCard,
+	NcSelect,
+	NcTextField,
+} from '@nextcloud/vue'
 import closableDialog from '../mixins/closableDialog.js'
 import { credentialSummary, importRequest, importSummary } from './openApiImport.js'
 
@@ -204,7 +277,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-gateway-openapi-import-and-publish/specs/openapi-import-and-publish/spec.md#requirement-an-openapi-document-is-imported-as-a-source-and-endpoints-req-oapi-001
 		 */
 		canPreview() {
-			return (this.url.trim() !== '' || this.text.trim() !== '') && this.prefix.trim() !== ''
+			return (
+				(this.url.trim() !== '' || this.text.trim() !== '')
+				&& this.prefix.trim() !== ''
+			)
 		},
 
 		/**
@@ -216,7 +292,9 @@ export default {
 		serverOptions() {
 			return (this.preview?.servers ?? []).map((server) => ({
 				id: server.index,
-				label: server.description ? `${server.url} (${server.description})` : server.url,
+				label: server.description
+					? `${server.url} (${server.description})`
+					: server.url,
 			}))
 		},
 
@@ -303,16 +381,27 @@ export default {
 			this.error = ''
 			this.result = null
 			try {
-				const res = await axios.post(generateUrl('/apps/integriq/api/openapi/import/preview'), this.body())
+				const res = await axios.post(
+					generateUrl('/apps/integriq/api/openapi/import/preview'),
+					this.body(),
+				)
 				this.preview = res.data
 				this.name = res.data?.source?.name ?? ''
 				const servers = this.serverOptions
-				this.server = servers.find((option) => option.id === res.data?.serverIndex) ?? servers[0] ?? null
-				this.chosen = (res.data?.operations ?? []).filter((operation) => !operation.collides).map((operation) => operation.key)
+				this.server =
+					servers.find((option) => option.id === res.data?.serverIndex)
+					?? servers[0]
+					?? null
+				this.chosen = (res.data?.operations ?? [])
+					.filter((operation) => !operation.collides)
+					.map((operation) => operation.key)
 			} catch (error) {
 				this.preview = null
 				this.chosen = []
-				this.error = this.messageOf(error, t('integriq', 'The document could not be read.'))
+				this.error = this.messageOf(
+					error,
+					t('integriq', 'The document could not be read.'),
+				)
 			} finally {
 				this.busy = false
 			}
@@ -327,16 +416,22 @@ export default {
 			this.busy = true
 			this.error = ''
 			try {
-				const res = await axios.post(generateUrl('/apps/integriq/api/openapi/import'), {
-					...this.body(),
-					operations: this.chosen,
-					name: this.name,
-				})
+				const res = await axios.post(
+					generateUrl('/apps/integriq/api/openapi/import'),
+					{
+						...this.body(),
+						operations: this.chosen,
+						name: this.name,
+					},
+				)
 				this.result = res.data
 				dispatchObjectsChanged({ register: 'integriq', schema: 'source' })
 				dispatchObjectsChanged({ register: 'integriq', schema: 'endpoint' })
 			} catch (error) {
-				this.error = this.messageOf(error, t('integriq', 'The import failed. Nothing was created.'))
+				this.error = this.messageOf(
+					error,
+					t('integriq', 'The import failed. Nothing was created.'),
+				)
 			} finally {
 				this.busy = false
 			}

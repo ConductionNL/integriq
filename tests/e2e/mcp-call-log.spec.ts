@@ -46,8 +46,16 @@ const seeded: Array<[string, string]> = []
  * @param data The object's properties.
  * @return The object's id.
  */
-async function seed(request: APIRequestContext, schema: string, data: Record<string, unknown>): Promise<string> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { failOnStatusCode: false, headers: HEADERS, data })
+async function seed(
+	request: APIRequestContext,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		failOnStatusCode: false,
+		headers: HEADERS,
+		data,
+	})
 	expect(resp.status(), `seeding a ${schema} must succeed`).toBeLessThan(300)
 	const body = await resp.json()
 	const id = String(body.id ?? body['@self']?.id ?? body.uuid ?? '')
@@ -66,7 +74,9 @@ async function seed(request: APIRequestContext, schema: string, data: Record<str
  */
 async function choose(page: Page, key: string, option: string): Promise<void> {
 	const control = page.getByTestId(`cn-logs-page-filter-${key}`)
-	await expect(control, `the ${key} control must be drawn`).toBeVisible({ timeout: 30_000 })
+	await expect(control, `the ${key} control must be drawn`).toBeVisible({
+		timeout: 30_000,
+	})
 	const input = control.locator('input').first()
 	await input.click()
 	await input.fill(RUN)
@@ -76,9 +86,21 @@ async function choose(page: Page, key: string, option: string): Promise<void> {
 test.describe('gateway-mcp-proxy: the call log names the MCP tool', () => {
 	test.beforeAll(async ({ request }) => {
 		const calls = [
-			{ mcpMethod: 'tools/call', mcpTool: SEARCH, statusMessage: `${RUN} search one` },
-			{ mcpMethod: 'tools/call', mcpTool: SEARCH, statusMessage: `${RUN} search two` },
-			{ mcpMethod: 'tools/call', mcpTool: FETCH, statusMessage: `${RUN} fetch one` },
+			{
+				mcpMethod: 'tools/call',
+				mcpTool: SEARCH,
+				statusMessage: `${RUN} search one`,
+			},
+			{
+				mcpMethod: 'tools/call',
+				mcpTool: SEARCH,
+				statusMessage: `${RUN} search two`,
+			},
+			{
+				mcpMethod: 'tools/call',
+				mcpTool: FETCH,
+				statusMessage: `${RUN} fetch one`,
+			},
 			{ mcpMethod: 'tools/list', statusMessage: `${RUN} tool list` },
 		]
 		for (const call of calls) {
@@ -95,24 +117,44 @@ test.describe('gateway-mcp-proxy: the call log names the MCP tool', () => {
 
 	test.afterAll(async ({ request }) => {
 		for (const [schema, id] of seeded.splice(0).reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false, headers: HEADERS })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+				headers: HEADERS,
+			})
 		}
 	})
 
 	// @e2e endpoint-runtime::an-administrator-finds-every-call-to-one-tool
-	test('filtering on tool search lists only the search calls, without their arguments', async ({ page }) => {
-		await page.goto(`${APP_BASE}/sources/logs`, { waitUntil: 'domcontentloaded' })
+	test('filtering on tool search lists only the search calls, without their arguments', async ({
+		page,
+	}) => {
+		await page.goto(`${APP_BASE}/sources/logs`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const logs = page.getByTestId('cn-logs-page')
 		await expect(logs).toBeVisible({ timeout: 30_000 })
-		await expect(logs.getByText(`${RUN} fetch one`)).toBeVisible({ timeout: 30_000 })
+		await expect(logs.getByText(`${RUN} fetch one`)).toBeVisible({
+			timeout: 30_000,
+		})
 
 		await choose(page, 'mcpTool', SEARCH)
 		await expect(page).toHaveURL(new RegExp(`mcpTool=${SEARCH}`))
 
-		await expect(logs.getByText(`${RUN} search one`)).toBeVisible({ timeout: 15_000 })
+		await expect(logs.getByText(`${RUN} search one`)).toBeVisible({
+			timeout: 15_000,
+		})
 		await expect(logs.getByText(`${RUN} search two`)).toBeVisible()
-		await expect(logs.getByText(`${RUN} fetch one`), 'another tool is not listed').toHaveCount(0)
-		await expect(logs.getByText(`${RUN} tool list`), 'a call that names no tool is not listed').toHaveCount(0)
-		await expect(logs.getByText('"arguments"'), 'no listed call shows its arguments').toHaveCount(0)
+		await expect(
+			logs.getByText(`${RUN} fetch one`),
+			'another tool is not listed',
+		).toHaveCount(0)
+		await expect(
+			logs.getByText(`${RUN} tool list`),
+			'a call that names no tool is not listed',
+		).toHaveCount(0)
+		await expect(
+			logs.getByText('"arguments"'),
+			'no listed call shows its arguments',
+		).toHaveCount(0)
 	})
 })

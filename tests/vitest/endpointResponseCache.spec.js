@@ -93,7 +93,9 @@ describe('EndpointFormFields response cache', () => {
 	})
 
 	it('writes a whole lifetime within bounds and ignores a bad one', async () => {
-		const { wrapper, updateField } = await mountWith({ cache: { enabled: true } })
+		const { wrapper, updateField } = await mountWith({
+			cache: { enabled: true },
+		})
 		wrapper.vm.setCacheTtl('45.4')
 		expect(updateField).toHaveBeenLastCalledWith('cache', {
 			enabled: true,
@@ -111,7 +113,9 @@ describe('EndpointFormFields response cache', () => {
 	})
 
 	it('splits the vary headers on commas', async () => {
-		const { wrapper, updateField } = await mountWith({ cache: { enabled: true } })
+		const { wrapper, updateField } = await mountWith({
+			cache: { enabled: true },
+		})
 		wrapper.vm.setCacheVary(' Accept-Language , ,X-Tenant ')
 		expect(updateField).toHaveBeenCalledWith('cache', {
 			enabled: true,

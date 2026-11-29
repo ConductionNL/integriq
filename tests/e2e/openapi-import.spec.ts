@@ -66,18 +66,37 @@ function vendorDocument(server: string): Record<string, unknown> {
 		openapi: '3.1.0',
 		info: { title: 'E2E Zaken vendor', version: '1.0.0' },
 		servers: [{ url: server }],
-		components: { securitySchemes: { api_key: { type: 'apiKey', in: 'header', name: 'X-API-Key' } } },
+		components: {
+			securitySchemes: {
+				api_key: { type: 'apiKey', in: 'header', name: 'X-API-Key' },
+			},
+		},
 		security: [{ api_key: [] }],
 		paths: {
 			'/vendor/zaken': {
-				get: { operationId: 'listZaken', summary: 'List cases', responses: { 200: { description: 'Cases' } } },
-				post: { operationId: 'createZaak', summary: 'Create a case', responses: { 201: { description: 'Created' } } },
+				get: {
+					operationId: 'listZaken',
+					summary: 'List cases',
+					responses: { 200: { description: 'Cases' } },
+				},
+				post: {
+					operationId: 'createZaak',
+					summary: 'Create a case',
+					responses: { 201: { description: 'Created' } },
+				},
 			},
 			'/vendor/zaken/{uuid}': {
 				get: {
 					operationId: 'getZaak',
 					summary: 'One case',
-					parameters: [{ name: 'uuid', in: 'path', required: true, schema: { type: 'string' } }],
+					parameters: [
+						{
+							name: 'uuid',
+							in: 'path',
+							required: true,
+							schema: { type: 'string' },
+						},
+					],
 					responses: { 200: { description: 'One case' } },
 				},
 			},
@@ -88,7 +107,7 @@ function vendorDocument(server: string): Record<string, unknown> {
 const IMPORT_SERVER = `https://${RUN}-import.example.test/api`
 const COLLIDE_SERVER = `https://${RUN}-preview.example.test/api`
 
-const cleanup: Array<{ schema: string, id: string }> = []
+const cleanup: Array<{ schema: string; id: string }> = []
 
 /**
  * Create one object through OpenRegister's object API and remember it for cleanup.
@@ -98,9 +117,19 @@ const cleanup: Array<{ schema: string, id: string }> = []
  * @param data    The object.
  * @return The object's OpenRegister id.
  */
-async function seedObject(request: APIRequestContext, schema: string, data: Record<string, unknown>): Promise<string> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { failOnStatusCode: false, headers: HEADERS, data })
-	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(resp.status())
+async function seedObject(
+	request: APIRequestContext,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		failOnStatusCode: false,
+		headers: HEADERS,
+		data,
+	})
+	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(
+		resp.status(),
+	)
 	const body = await resp.json()
 	const id = body.id ?? body.uuid ?? body['@self']?.id
 	expect(typeof id, `the seeded ${schema} has an id`).toBe('string')
@@ -116,8 +145,13 @@ async function seedObject(request: APIRequestContext, schema: string, data: Reco
  * @param schema  The schema slug.
  * @return The objects.
  */
-async function listObjects(request: APIRequestContext, schema: string): Promise<Array<Record<string, unknown>>> {
-	const resp = await request.get(`${OR_BASE}/${schema}?_limit=500`, { headers: HEADERS })
+async function listObjects(
+	request: APIRequestContext,
+	schema: string,
+): Promise<Array<Record<string, unknown>>> {
+	const resp = await request.get(`${OR_BASE}/${schema}?_limit=500`, {
+		headers: HEADERS,
+	})
 	expect(resp.status(), `listing ${schema}`).toBe(200)
 	const body = await resp.json()
 
@@ -149,11 +183,17 @@ async function openImportDialog(page: Page): Promise<Locator> {
 	await gotoAppRoute(page, '/sources')
 	await expectRouteMatched(page, '/sources')
 	const actions = page.getByTestId('cn-actions')
-	await expect(actions, 'the Sources page renders its actions bar').toBeVisible({ timeout: 15_000 })
+	await expect(actions, 'the Sources page renders its actions bar').toBeVisible({
+		timeout: 15_000,
+	})
 	await actions.getByRole('button').first().click()
-	await page.getByRole('menuitem', { name: 'Import an OpenAPI description' }).click()
+	await page
+		.getByRole('menuitem', { name: 'Import an OpenAPI description' })
+		.click()
 
-	const dialog = appDialog(page).filter({ has: page.getByTestId('openapi-import-url') })
+	const dialog = appDialog(page).filter({
+		has: page.getByTestId('openapi-import-url'),
+	})
 	await expect(dialog, 'the import dialog opens').toBeVisible({ timeout: 10_000 })
 
 	return dialog
@@ -167,13 +207,21 @@ async function openImportDialog(page: Page): Promise<Locator> {
  * @param prefix   The gateway prefix.
  * @return The operations table of the preview.
  */
-async function previewDocument(dialog: Locator, document: Record<string, unknown>, prefix: string): Promise<Locator> {
-	await (await editable(dialog.getByTestId('openapi-import-document'))).fill(JSON.stringify(document, null, 2))
+async function previewDocument(
+	dialog: Locator,
+	document: Record<string, unknown>,
+	prefix: string,
+): Promise<Locator> {
+	await (
+		await editable(dialog.getByTestId('openapi-import-document'))
+	).fill(JSON.stringify(document, null, 2))
 	await (await editable(dialog.getByTestId('openapi-import-prefix'))).fill(prefix)
 	await dialog.getByTestId('openapi-import-preview').click()
 
 	const operations = dialog.getByTestId('openapi-import-operations')
-	await expect(operations, 'the preview lists the operations').toBeVisible({ timeout: 15_000 })
+	await expect(operations, 'the preview lists the operations').toBeVisible({
+		timeout: 15_000,
+	})
 	for (const key of ['listZaken', 'createZaak', 'getZaak']) {
 		await expect(operations.locator(`tr[data-operation="${key}"]`)).toBeVisible()
 	}
@@ -187,25 +235,44 @@ test.describe('gateway-openapi-import-and-publish: importing a vendor document',
 	test.afterAll(async ({ request }) => {
 		// Endpoints first, then sources.
 		const order = (schema: string) => (schema === 'endpoint' ? 0 : 1)
-		const rows = cleanup.splice(0).sort((a, b) => order(a.schema) - order(b.schema))
+		const rows = cleanup
+			.splice(0)
+			.sort((a, b) => order(a.schema) - order(b.schema))
 		for (const { schema, id } of rows) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false, headers: HEADERS })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+				headers: HEADERS,
+			})
 		}
 	})
 
 	// @e2e openapi-import-and-publish::an-administrator-connects-a-vendor-api-from-its-document
-	test('an administrator imports two operations and finds the source and its endpoints', async ({ page }) => {
+	test('an administrator imports two operations and finds the source and its endpoints', async ({
+		page,
+	}) => {
 		const dialog = await openImportDialog(page)
-		const operations = await previewDocument(dialog, vendorDocument(IMPORT_SERVER), IMPORT_PREFIX)
+		const operations = await previewDocument(
+			dialog,
+			vendorDocument(IMPORT_SERVER),
+			IMPORT_PREFIX,
+		)
 
 		// The preview serves every operation under the prefix and names the server.
-		await expect(operations.locator('tr[data-operation="listZaken"]')).toContainText(`/${IMPORT_PREFIX}/vendor/zaken`)
-		await expect(dialog.getByTestId('openapi-import-location')).toContainText(IMPORT_SERVER)
+		await expect(
+			operations.locator('tr[data-operation="listZaken"]'),
+		).toContainText(`/${IMPORT_PREFIX}/vendor/zaken`)
+		await expect(dialog.getByTestId('openapi-import-location')).toContainText(
+			IMPORT_SERVER,
+		)
 
-		await (await editable(dialog.getByTestId('openapi-import-name'))).fill(SOURCE_NAME)
+		await (
+			await editable(dialog.getByTestId('openapi-import-name'))
+		).fill(SOURCE_NAME)
 
 		const pick = async (key: string, on: boolean) => {
-			const box = operations.locator(`tr[data-operation="${key}"] input[type="checkbox"]`)
+			const box = operations.locator(
+				`tr[data-operation="${key}"] input[type="checkbox"]`,
+			)
 			await box.setChecked(on)
 			await expect(box).toBeChecked({ checked: on })
 		}
@@ -216,7 +283,9 @@ test.describe('gateway-openapi-import-and-publish: importing a vendor document',
 		const confirm = dialog.getByTestId('openapi-import-confirm')
 		await expect(confirm).toHaveText(/Import 2 operations/)
 		const answered = page.waitForResponse(
-			(res) => res.url().endsWith('/api/openapi/import') && res.request().method() === 'POST',
+			(res) =>
+				res.url().endsWith('/api/openapi/import')
+				&& res.request().method() === 'POST',
 		)
 		await confirm.click()
 
@@ -243,29 +312,42 @@ test.describe('gateway-openapi-import-and-publish: importing a vendor document',
 		await expect(result).toBeVisible()
 		await expect(result).toContainText(`Source ${SOURCE_NAME} created.`)
 		await expect(result).toContainText('2 endpoints created.')
-		await expect(result).toContainText('The source calls nothing until you add its credential (api_key) on the source.')
+		await expect(result).toContainText(
+			'The source calls nothing until you add its credential (api_key) on the source.',
+		)
 
 		// The new source opens on its page.
 		await gotoAppRoute(page, `/sources/${sourceId}`)
 		await expectRouteMatched(page, `/sources/${sourceId}`)
-		await expect(page.getByText(SOURCE_NAME).first()).toBeVisible({ timeout: 20_000 })
+		await expect(page.getByText(SOURCE_NAME).first()).toBeVisible({
+			timeout: 20_000,
+		})
 
 		// Its two endpoints open on their pages, under the prefix and pointing at the source.
 		for (const uuid of endpointIds) {
 			await gotoAppRoute(page, `/endpoints/${uuid}`)
 			await expectRouteMatched(page, `/endpoints/${uuid}`)
-			await expect(page.getByText(new RegExp(`${IMPORT_PREFIX}/vendor/zaken`)).first()).toBeVisible({ timeout: 20_000 })
-			const stored = await page.request.get(`${OR_BASE}/endpoint/${uuid}`, { headers: HEADERS })
+			await expect(
+				page.getByText(new RegExp(`${IMPORT_PREFIX}/vendor/zaken`)).first(),
+			).toBeVisible({ timeout: 20_000 })
+			const stored = await page.request.get(`${OR_BASE}/endpoint/${uuid}`, {
+				headers: HEADERS,
+			})
 			expect(stored.status()).toBe(200)
 			const data = await stored.json()
 			expect(data.targetType).toBe('api')
 			expect(data.targetId).toBe(sourceId)
-			expect(String(data.endpoint)).toMatch(new RegExp(`^${IMPORT_PREFIX}/vendor/zaken`))
+			expect(String(data.endpoint)).toMatch(
+				new RegExp(`^${IMPORT_PREFIX}/vendor/zaken`),
+			)
 		}
 	})
 
 	// @e2e openapi-import-and-publish::a-colliding-path-is-flagged-before-anything-is-written
-	test('the preview marks an operation whose route is already served and writes nothing', async ({ page, request }) => {
+	test('the preview marks an operation whose route is already served and writes nothing', async ({
+		page,
+		request,
+	}) => {
 		await seedObject(request, 'endpoint', {
 			name: EXISTING_ENDPOINT,
 			endpoint: `${COLLIDE_PREFIX}/vendor/zaken`,
@@ -276,18 +358,27 @@ test.describe('gateway-openapi-import-and-publish: importing a vendor document',
 		// Any import call during this test would be a write.
 		const imports: string[] = []
 		page.on('request', (req) => {
-			if (req.method() === 'POST' && req.url().endsWith('/api/openapi/import')) {
+			if (
+				req.method() === 'POST'
+				&& req.url().endsWith('/api/openapi/import')
+			) {
 				imports.push(req.url())
 			}
 		})
 
 		const dialog = await openImportDialog(page)
-		const operations = await previewDocument(dialog, vendorDocument(COLLIDE_SERVER), COLLIDE_PREFIX)
+		const operations = await previewDocument(
+			dialog,
+			vendorDocument(COLLIDE_SERVER),
+			COLLIDE_PREFIX,
+		)
 
 		// listZaken is GET on the served route: marked, named, and cannot be picked.
 		const colliding = operations.locator('tr[data-operation="listZaken"]')
 		await expect(colliding).toHaveClass(/openapi-import__row--collides/)
-		await expect(colliding).toContainText(`Already served by ${EXISTING_ENDPOINT}`)
+		await expect(colliding).toContainText(
+			`Already served by ${EXISTING_ENDPOINT}`,
+		)
 		await expect(colliding.locator('input[type="checkbox"]')).toBeDisabled()
 
 		// The POST on the same path and the GET on the item path are free.
@@ -300,10 +391,17 @@ test.describe('gateway-openapi-import-and-publish: importing a vendor document',
 		// Nothing was written: no import call, no endpoint under the prefix but
 		// the staged one, and no source on the document's server.
 		expect(imports, 'the preview made no import call').toEqual([])
-		const underPrefix = (await listObjects(request, 'endpoint'))
-			.filter((endpoint) => String(endpoint.endpoint ?? '').startsWith(COLLIDE_PREFIX))
-		expect(underPrefix.map((endpoint) => endpoint.name)).toEqual([EXISTING_ENDPOINT])
+		const underPrefix = (await listObjects(request, 'endpoint')).filter(
+			(endpoint) => String(endpoint.endpoint ?? '').startsWith(COLLIDE_PREFIX),
+		)
+		expect(underPrefix.map((endpoint) => endpoint.name)).toEqual([
+			EXISTING_ENDPOINT,
+		])
 		const sources = await listObjects(request, 'source')
-		expect(sources.some((source) => String(source.location ?? '') === COLLIDE_SERVER)).toBe(false)
+		expect(
+			sources.some(
+				(source) => String(source.location ?? '') === COLLIDE_SERVER,
+			),
+		).toBe(false)
 	})
 })

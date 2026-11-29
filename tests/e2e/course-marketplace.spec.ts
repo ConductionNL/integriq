@@ -45,8 +45,13 @@ const PROVIDERS = ['go1', 'linkedin-learning', 'udemy-business']
  * @param schema  The schema.
  * @return The objects keyed by their slug.
  */
-async function bySlug(request: APIRequestContext, schema: string): Promise<Record<string, any>> {
-	const res = await request.get(`${OBJECTS}/${schema}?_limit=500`, { headers: { Accept: 'application/json' } })
+async function bySlug(
+	request: APIRequestContext,
+	schema: string,
+): Promise<Record<string, any>> {
+	const res = await request.get(`${OBJECTS}/${schema}?_limit=500`, {
+		headers: { Accept: 'application/json' },
+	})
 	expect(res.ok(), `list ${schema} -> ${res.status()}`).toBe(true)
 	const body = await res.json()
 	const rows: any[] = Array.isArray(body) ? body : (body.results ?? [])
@@ -71,7 +76,9 @@ function idOf(row: any): string {
 }
 
 test.describe('Course marketplace connectors', () => {
-	test('each provider ships a source, three mappings and three synchronizations', async ({ request }) => {
+	test('each provider ships a source, three mappings and three synchronizations', async ({
+		request,
+	}) => {
 		const sources = await bySlug(request, 'source')
 		const mappings = await bySlug(request, 'mapping')
 		const synchronizations = await bySlug(request, 'synchronization')
@@ -80,13 +87,21 @@ test.describe('Course marketplace connectors', () => {
 			const base = `course-marketplace-${provider}`
 			expect(sources[base], `the ${provider} source is imported`).toBeTruthy()
 			for (const part of ['course', 'lesson', 'placement']) {
-				expect(mappings[`${base}-${part}`], `the ${provider} ${part} mapping is imported`).toBeTruthy()
-				expect(synchronizations[`${base}-${part}`], `the ${provider} ${part} synchronization is imported`).toBeTruthy()
+				expect(
+					mappings[`${base}-${part}`],
+					`the ${provider} ${part} mapping is imported`,
+				).toBeTruthy()
+				expect(
+					synchronizations[`${base}-${part}`],
+					`the ${provider} ${part} synchronization is imported`,
+				).toBeTruthy()
 			}
 		}
 	})
 
-	test('the demo data carries one deployment per provider, each on its own tool', async ({ request }) => {
+	test('the demo data carries one deployment per provider, each on its own tool', async ({
+		request,
+	}) => {
 		const deployments = await bySlug(request, 'lti_deployment')
 		test.skip(
 			deployments['lti-deployment-course-marketplace-go1'] === undefined,
@@ -95,7 +110,10 @@ test.describe('Course marketplace connectors', () => {
 		const tools = await bySlug(request, 'lti_tool')
 		const toolIds = new Set<string>()
 		for (const provider of PROVIDERS) {
-			expect(deployments[`lti-deployment-course-marketplace-${provider}`], `a ${provider} deployment`).toBeTruthy()
+			expect(
+				deployments[`lti-deployment-course-marketplace-${provider}`],
+				`a ${provider} deployment`,
+			).toBeTruthy()
 			const tool = tools[`lti-tool-course-marketplace-${provider}`]
 			expect(tool, `a ${provider} tool`).toBeTruthy()
 			toolIds.add(idOf(tool))
@@ -103,22 +121,40 @@ test.describe('Course marketplace connectors', () => {
 		expect(toolIds.size, 'three different tools').toBe(3)
 	})
 
-	test('a run without its deployment stops before fetching and says what to set', async ({ request }) => {
-		const mapping = (await bySlug(request, 'mapping'))['course-marketplace-udemy-business-placement']
-		expect(mapping, 'the Udemy Business placement mapping is imported').toBeTruthy()
+	test('a run without its deployment stops before fetching and says what to set', async ({
+		request,
+	}) => {
+		const mapping = (await bySlug(request, 'mapping'))[
+			'course-marketplace-udemy-business-placement'
+		]
+		expect(
+			mapping,
+			'the Udemy Business placement mapping is imported',
+		).toBeTruthy()
 		test.skip(
 			String(mapping?.mapping?.openconnectorDeploymentId ?? '').trim() !== '',
 			'this instance has the Udemy Business deployment set, so the run would call the provider',
 		)
 
-		const synchronization = (await bySlug(request, 'synchronization'))['course-marketplace-udemy-business-course']
-		const run = await request.post(`/index.php/apps/integriq/api/synchronizations/${idOf(synchronization)}/run`, {
-			headers: { ...(await withRequestToken(request)), 'Content-Type': 'application/json', 'OCS-APIRequest': 'true' },
-			data: {},
-		})
+		const synchronization = (await bySlug(request, 'synchronization'))[
+			'course-marketplace-udemy-business-course'
+		]
+		const run = await request.post(
+			`/index.php/apps/integriq/api/synchronizations/${idOf(synchronization)}/run`,
+			{
+				headers: {
+					...(await withRequestToken(request)),
+					'Content-Type': 'application/json',
+					'OCS-APIRequest': 'true',
+				},
+				data: {},
+			},
+		)
 		const text = await run.text()
 		expect(run.status(), text).toBeLessThan(500)
-		expect(text, 'the answer names what to set').toContain('openconnectorDeploymentId')
+		expect(text, 'the answer names what to set').toContain(
+			'openconnectorDeploymentId',
+		)
 		expect(text).toContain('course-marketplace-udemy-business-placement')
 		expect(text).toContain('Nothing was fetched or written')
 	})

@@ -85,9 +85,19 @@ describe('serializeConditions', () => {
 
 describe('option vocabularies', () => {
 	it('offers the three base kinds, and the bridge kinds as separate options', () => {
-		expect(TYPE_OPTIONS.map((o) => o.id)).toEqual(['api', 'register/schema', 'file'])
-		expect(NEXTCLOUD_TABLE_OPTION).toEqual({ id: 'nextcloud-table', label: 'Nextcloud Table' })
-		expect(NEXTCLOUD_FORM_OPTION).toEqual({ id: 'nextcloud-form', label: 'Nextcloud Form' })
+		expect(TYPE_OPTIONS.map((o) => o.id)).toEqual([
+			'api',
+			'register/schema',
+			'file',
+		])
+		expect(NEXTCLOUD_TABLE_OPTION).toEqual({
+			id: 'nextcloud-table',
+			label: 'Nextcloud Table',
+		})
+		expect(NEXTCLOUD_FORM_OPTION).toEqual({
+			id: 'nextcloud-form',
+			label: 'Nextcloud Form',
+		})
 	})
 
 	it('matches the schema enums for sync mode and cursor comparator', () => {
@@ -105,7 +115,9 @@ describe('fetchBridgeStatus', () => {
 		get.mockResolvedValueOnce({ data: { enabled: true } })
 
 		await expect(fetchBridgeStatus('tables')).resolves.toBe(true)
-		expect(get).toHaveBeenCalledWith('/index.php/apps/integriq/api/synchronizations/tables-bridge/status')
+		expect(get).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/synchronizations/tables-bridge/status',
+		)
 	})
 
 	it('reads a missing or falsy flag as disabled', async () => {
@@ -116,7 +128,9 @@ describe('fetchBridgeStatus', () => {
 		await expect(fetchBridgeStatus('forms')).resolves.toBe(false)
 		await expect(fetchBridgeStatus('forms')).resolves.toBe(false)
 		await expect(fetchBridgeStatus('forms')).resolves.toBe(false)
-		expect(get).toHaveBeenCalledWith('/index.php/apps/integriq/api/synchronizations/forms-bridge/status')
+		expect(get).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/synchronizations/forms-bridge/status',
+		)
 	})
 
 	it('soft-fails to disabled when the endpoint errors', async () => {

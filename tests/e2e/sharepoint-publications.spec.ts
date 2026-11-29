@@ -44,11 +44,21 @@ const CREDENTIAL = {
 const GRAPH = {
 	sites: {
 		items: [
-			{ id: 'example.sharepoint.com,site-woo,web-woo', name: 'Woo verzoeken', webUrl: 'https://example.sharepoint.com/sites/woo-verzoeken' },
+			{
+				id: 'example.sharepoint.com,site-woo,web-woo',
+				name: 'Woo verzoeken',
+				webUrl: 'https://example.sharepoint.com/sites/woo-verzoeken',
+			},
 		],
 	},
 	drives: {
-		items: [{ id: 'b!woo-dossiers', name: 'Dossiers', webUrl: 'https://example.sharepoint.com/sites/woo-verzoeken/Dossiers' }],
+		items: [
+			{
+				id: 'b!woo-dossiers',
+				name: 'Dossiers',
+				webUrl: 'https://example.sharepoint.com/sites/woo-verzoeken/Dossiers',
+			},
+		],
 	},
 	children: {
 		items: [
@@ -65,7 +75,10 @@ const GRAPH = {
  * @param schema The schema slug.
  * @return The objects.
  */
-async function listObjects(request: APIRequestContext, schema: string): Promise<Array<Record<string, any>>> {
+async function listObjects(
+	request: APIRequestContext,
+	schema: string,
+): Promise<Array<Record<string, any>>> {
 	const resp = await request.get(`${OR_BASE}/${schema}?_limit=500`)
 	expect(resp.status()).toBe(200)
 	const body = await resp.json()
@@ -89,7 +102,9 @@ function idOf(object: Record<string, any>): string {
  * @param page The Playwright page.
  */
 async function mockBroker(page: Page): Promise<void> {
-	await page.route(CREDENTIALS, (route) => route.fulfill({ json: { results: [CREDENTIAL] } }))
+	await page.route(CREDENTIALS, (route) =>
+		route.fulfill({ json: { results: [CREDENTIAL] } }),
+	)
 }
 
 /**
@@ -99,9 +114,13 @@ async function mockBroker(page: Page): Promise<void> {
  */
 async function openSetup(page: Page): Promise<void> {
 	await searchStore(page, 'SharePoint')
-	await page.getByRole('button', { name: 'Open catalog item SharePoint Online' }).click()
+	await page
+		.getByRole('button', { name: 'Open catalog item SharePoint Online' })
+		.click()
 	await page.getByTestId('catalog-detail-route-to-publications').click()
-	await expect(page.getByTestId('sharepoint-publication-setup-dialog')).toBeVisible({ timeout: 10_000 })
+	await expect(
+		page.getByTestId('sharepoint-publication-setup-dialog'),
+	).toBeVisible({ timeout: 10_000 })
 }
 
 /**
@@ -137,9 +156,12 @@ test.describe('REQ-SPPI-001: SharePoint to publication intake from the Store', (
 		await mockBroker(page)
 		const kinds: string[] = []
 		await page.route(LOOKUP, (route) => {
-			const kind = new URL(route.request().url()).searchParams.get('kind') ?? ''
+			const kind =
+				new URL(route.request().url()).searchParams.get('kind') ?? ''
 			kinds.push(kind)
-			return route.fulfill({ json: GRAPH[kind as keyof typeof GRAPH] ?? { items: [] } })
+			return route.fulfill({
+				json: GRAPH[kind as keyof typeof GRAPH] ?? { items: [] },
+			})
 		})
 
 		await openSetup(page)
@@ -155,40 +177,72 @@ test.describe('REQ-SPPI-001: SharePoint to publication intake from the Store', (
 			await catalogSelect.locator('input').click()
 			await page.getByRole('option').first().click()
 		} else {
-			await page.getByTestId('sp-setup-catalog-id').locator('input').fill(marker)
+			await page
+				.getByTestId('sp-setup-catalog-id')
+				.locator('input')
+				.fill(marker)
 		}
 		await page.getByTestId('sp-setup-approval').click()
 
-		const saved = page.waitForResponse((resp) => resp.url().includes('/api/sharepoint/publication-intake'))
+		const saved = page.waitForResponse((resp) =>
+			resp.url().includes('/api/sharepoint/publication-intake'),
+		)
 		await page.getByTestId('sp-setup-save').click()
 		const intake = await saved
 		expect(intake.status()).toBe(201)
-		const created = (await intake.json()).created as Record<string, Array<{ slug: string, id: string | null }>>
+		const created = (await intake.json()).created as Record<
+			string,
+			Array<{ slug: string; id: string | null }>
+		>
 		await expect(page.getByTestId('sp-setup-success')).toBeVisible()
-		expect(kinds).toEqual(expect.arrayContaining(['sites', 'drives', 'children']))
+		expect(kinds).toEqual(
+			expect.arrayContaining(['sites', 'drives', 'children']),
+		)
 
 		expect(created.sources ?? []).toHaveLength(1)
 		expect(created.mappings ?? []).toHaveLength(1)
 		expect(created.synchronizations ?? []).toHaveLength(1)
 
-		const ids = (bucket: string) => (created[bucket] ?? []).map((entry) => String(entry.id))
+		const ids = (bucket: string) =>
+			(created[bucket] ?? []).map((entry) => String(entry.id))
 		try {
-			const source = (await listObjects(request, 'source')).find((row) => ids('sources').includes(idOf(row)))
+			const source = (await listObjects(request, 'source')).find((row) =>
+				ids('sources').includes(idOf(row)),
+			)
 			expect(source, 'the imported source is readable').toBeTruthy()
-			expect(source?.configuration?.authentication?.credentialRef?.credentialId).toBe(CREDENTIAL.id)
+			expect(
+				source?.configuration?.authentication?.credentialRef?.credentialId,
+			).toBe(CREDENTIAL.id)
 			const stored = JSON.stringify(source)
-			for (const secret of ['client_secret', 'clientSecret', 'password', 'access_token']) {
+			for (const secret of [
+				'client_secret',
+				'clientSecret',
+				'password',
+				'access_token',
+			]) {
 				expect(stored).not.toContain(secret)
 			}
 
-			const synchronization = (await listObjects(request, 'synchronization')).find((row) => ids('synchronizations').includes(idOf(row)))
-			expect(synchronization, 'the imported synchronization is readable').toBeTruthy()
+			const synchronization = (
+				await listObjects(request, 'synchronization')
+			).find((row) => ids('synchronizations').includes(idOf(row)))
+			expect(
+				synchronization,
+				'the imported synchronization is readable',
+			).toBeTruthy()
 			// "Review before import" on: the first run pauses for approval.
 			expect(synchronization?.sourceConfig?.requiresApproval).toBe(true)
 		} finally {
-			for (const [bucket, schema] of [['synchronizations', 'synchronization'], ['rules', 'rule'], ['mappings', 'mapping'], ['sources', 'source']]) {
+			for (const [bucket, schema] of [
+				['synchronizations', 'synchronization'],
+				['rules', 'rule'],
+				['mappings', 'mapping'],
+				['sources', 'source'],
+			]) {
 				for (const id of ids(bucket)) {
-					await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false })
+					await request.delete(`${OR_BASE}/${schema}/${id}`, {
+						failOnStatusCode: false,
+					})
 				}
 			}
 		}
@@ -200,16 +254,24 @@ test.describe('REQ-SPPI-001: SharePoint to publication intake from the Store', (
 		request,
 	}) => {
 		await mockBroker(page)
-		await page.route(LOOKUP, (route) => route.fulfill({
-			status: 403,
-			json: { error: 'graph_refused', permission: 'Sites.Read.All', graphMessage: 'Access denied' },
-		}))
+		await page.route(LOOKUP, (route) =>
+			route.fulfill({
+				status: 403,
+				json: {
+					error: 'graph_refused',
+					permission: 'Sites.Read.All',
+					graphMessage: 'Access denied',
+				},
+			}),
+		)
 		const before = (await listObjects(request, 'source')).length
 
 		await openSetup(page)
 		await searchWoo(page)
 
-		await expect(page.getByTestId('sp-setup-error')).toContainText('Sites.Read.All')
+		await expect(page.getByTestId('sp-setup-error')).toContainText(
+			'Sites.Read.All',
+		)
 		await expect(page.getByTestId('sp-setup-site')).toHaveCount(0)
 		await expect(page.getByTestId('sp-setup-save')).toBeDisabled()
 		expect((await listObjects(request, 'source')).length).toBe(before)
@@ -221,12 +283,23 @@ test.describe('REQ-SPPI-002: each dossier folder becomes a draft publication', (
 	test('the dossier maps to one draft publication with both documents and no publication date', async ({
 		request,
 	}) => {
-		const seed = JSON.parse(fs.readFileSync(path.join(REPO, 'lib/Settings/integriq_mock_register.json'), 'utf8'))
+		const seed = JSON.parse(
+			fs.readFileSync(
+				path.join(REPO, 'lib/Settings/integriq_mock_register.json'),
+				'utf8',
+			),
+		)
 		const objects = findObjects(seed)
-		const mapping = objects.find((row) => row.slug === 'demo-sharepoint-folder-to-publication')
-		const source = objects.find((row) => row.slug === 'demo-sharepoint-publications-source')
+		const mapping = objects.find(
+			(row) => row.slug === 'demo-sharepoint-folder-to-publication',
+		)
+		const source = objects.find(
+			(row) => row.slug === 'demo-sharepoint-publications-source',
+		)
 		expect(mapping, 'the shipped demo mapping').toBeTruthy()
-		const dossier = source?.configuration?.mockResponse?.value?.find((item: Record<string, any>) => item.name === 'Woo-2026-014')
+		const dossier = source?.configuration?.mockResponse?.value?.find(
+			(item: Record<string, any>) => item.name === 'Woo-2026-014',
+		)
 		expect(dossier, 'the canned Graph folder Woo-2026-014').toBeTruthy()
 
 		// What the synchronization's extra-data call adds under `documents`:
@@ -235,8 +308,21 @@ test.describe('REQ-SPPI-002: each dossier folder becomes a draft publication', (
 			...dossier,
 			documents: {
 				value: [
-					{ id: '01BESLUIT', name: 'Besluit Woo-2026-014.pdf', file: { mimeType: 'application/pdf' }, parentReference: { driveId: 'b!woo-dossiers' } },
-					{ id: '01INVENTARIS', name: 'Inventarislijst Woo-2026-014.xlsx', file: { mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }, parentReference: { driveId: 'b!woo-dossiers' } },
+					{
+						id: '01BESLUIT',
+						name: 'Besluit Woo-2026-014.pdf',
+						file: { mimeType: 'application/pdf' },
+						parentReference: { driveId: 'b!woo-dossiers' },
+					},
+					{
+						id: '01INVENTARIS',
+						name: 'Inventarislijst Woo-2026-014.xlsx',
+						file: {
+							mimeType:
+								'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+						},
+						parentReference: { driveId: 'b!woo-dossiers' },
+					},
 				],
 			},
 		}
@@ -248,34 +334,70 @@ test.describe('REQ-SPPI-002: each dossier folder becomes a draft publication', (
 		expect(run.status()).toBe(200)
 		const publication = (await run.json()).resultObject
 
-		expect(publication.title).toBe('Besluit op het Woo-verzoek over de herinrichting van het Stationsplein')
+		expect(publication.title).toBe(
+			'Besluit op het Woo-verzoek over de herinrichting van het Stationsplein',
+		)
 		expect(publication.catalog).toBe('demo-woo-catalogus')
 		expect(publication.source).toBe(dossier.webUrl)
 		// The folder's "publicatiedatum" column is filled, and still nothing goes live.
 		expect(publication).not.toHaveProperty('publicationDate')
 		expect(publication.attachments).toEqual([
-			{ filename: 'Besluit Woo-2026-014.pdf', endpoint: '/drives/b!woo-dossiers/items/01BESLUIT/content' },
-			{ filename: 'Inventarislijst Woo-2026-014.xlsx', endpoint: '/drives/b!woo-dossiers/items/01INVENTARIS/content' },
+			{
+				filename: 'Besluit Woo-2026-014.pdf',
+				endpoint: '/drives/b!woo-dossiers/items/01BESLUIT/content',
+			},
+			{
+				filename: 'Inventarislijst Woo-2026-014.xlsx',
+				endpoint: '/drives/b!woo-dossiers/items/01INVENTARIS/content',
+			},
 		])
 	})
 })
 
 test.describe('REQ-SPPI-003: the legacy SharePoint Woo template is deprecated', () => {
 	// @e2e document-cms-connectors::an-administrator-is-steered-to-the-new-set
-	test('importing the SharePoint Woo template warns and names the new set', async ({ page }) => {
-		const legacy = JSON.parse(fs.readFileSync(path.join(REPO, 'configurations/sharepoint-woo/sources/sharepoint.json'), 'utf8'))
+	test('importing the SharePoint Woo template warns and names the new set', async ({
+		page,
+	}) => {
+		const legacy = JSON.parse(
+			fs.readFileSync(
+				path.join(
+					REPO,
+					'configurations/sharepoint-woo/sources/sharepoint.json',
+				),
+				'utf8',
+			),
+		)
 
-		await page.goto('/index.php/apps/integriq/store', { waitUntil: 'domcontentloaded' })
+		await page.goto('/index.php/apps/integriq/store', {
+			waitUntil: 'domcontentloaded',
+		})
 		const actions = page.getByTestId('cn-actions')
 		await expect(actions).toBeVisible({ timeout: 15_000 })
 		await actions.getByRole('button').first().click()
-		await page.getByRole('menuitem', { name: /Import configuration/i }).first().click()
-		await expect(page.getByTestId('import-preview-dialog')).toBeVisible({ timeout: 10_000 })
+		await page
+			.getByRole('menuitem', { name: /Import configuration/i })
+			.first()
+			.click()
+		await expect(page.getByTestId('import-preview-dialog')).toBeVisible({
+			timeout: 10_000,
+		})
 
 		await page.getByTestId('import-file-input').setInputFiles({
 			name: 'sharepoint-woo.json',
 			mimeType: 'application/json',
-			buffer: Buffer.from(JSON.stringify({ components: { sources: { 'sharepoint-woo-e2e': { ...legacy, slug: 'sharepoint-woo-e2e' } } } })),
+			buffer: Buffer.from(
+				JSON.stringify({
+					components: {
+						sources: {
+							'sharepoint-woo-e2e': {
+								...legacy,
+								slug: 'sharepoint-woo-e2e',
+							},
+						},
+					},
+				}),
+			),
 		})
 
 		const warning = page.getByTestId('preview-deprecated')
@@ -288,12 +410,26 @@ test.describe('REQ-SPPI-003: the legacy SharePoint Woo template is deprecated', 
 		page,
 		request,
 	}) => {
-		const demo = (await listObjects(request, 'synchronization')).find((row) => (row.slug ?? row['@self']?.slug) === 'demo-sharepoint-publications-pull')
-		test.skip(demo === undefined, 'demo data is not installed on this instance (demo-data-setup-step.spec.ts installs it)')
+		const demo = (await listObjects(request, 'synchronization')).find(
+			(row) =>
+				(row.slug ?? row['@self']?.slug)
+				=== 'demo-sharepoint-publications-pull',
+		)
+		test.skip(
+			demo === undefined,
+			'demo data is not installed on this instance (demo-data-setup-step.spec.ts installs it)',
+		)
 
-		await page.goto('/index.php/apps/integriq/synchronizations', { waitUntil: 'domcontentloaded' })
-		await page.getByPlaceholder('Type to search…').fill('SharePoint to publications').catch(() => undefined)
-		await expect(page.getByText('SharePoint to publications (Gereed (demo))').first()).toBeVisible({ timeout: 15_000 })
+		await page.goto('/index.php/apps/integriq/synchronizations', {
+			waitUntil: 'domcontentloaded',
+		})
+		await page
+			.getByPlaceholder('Type to search…')
+			.fill('SharePoint to publications')
+			.catch(() => undefined)
+		await expect(
+			page.getByText('SharePoint to publications (Gereed (demo))').first(),
+		).toBeVisible({ timeout: 15_000 })
 	})
 })
 

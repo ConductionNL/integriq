@@ -211,7 +211,9 @@
 					:inputLabel="t('integriq', 'File format')"
 					:modelValue="formatOption"
 					:options="formatOptions"
-					@update:modelValue="onConfigUpdate('format', $event?.id || '')" />
+					@update:modelValue="
+						onConfigUpdate('format', $event?.id || '')
+					" />
 			</div>
 
 			<template v-if="configValue('format') === 'csv'">
@@ -221,21 +223,27 @@
 						:modelValue="configValue('csvDelimiter')"
 						placeholder=","
 						maxlength="1"
-						@update:modelValue="onConfigUpdate('csvDelimiter', $event)" />
+						@update:modelValue="
+							onConfigUpdate('csvDelimiter', $event)
+						" />
 				</div>
 				<div class="sync-config__field">
 					<NcTextField
 						:label="t('integriq', 'CSV enclosure')"
 						:modelValue="configValue('csvEnclosure')"
-						placeholder="&quot;"
+						placeholder='"'
 						maxlength="1"
-						@update:modelValue="onConfigUpdate('csvEnclosure', $event)" />
+						@update:modelValue="
+							onConfigUpdate('csvEnclosure', $event)
+						" />
 				</div>
 				<div class="sync-config__field">
 					<NcCheckboxRadioSwitch
 						:modelValue="config?.csvHeader !== false"
 						type="switch"
-						@update:modelValue="onConfigUpdate('csvHeader', $event ? null : false)">
+						@update:modelValue="
+							onConfigUpdate('csvHeader', $event ? null : false)
+						">
 						{{ t('integriq', 'The first row names the columns') }}
 					</NcCheckboxRadioSwitch>
 				</div>
@@ -382,10 +390,18 @@
 
 		<!-- File pickup mode (source only, sources-sftp-adapter Task 3), and a
 		     watched Nextcloud folder (sources-sftp-adapter-watched-folder D6). -->
-		<template v-else-if="type === 'sftp' || type === 'ftps' || type === 'nextcloud-folder'">
+		<template
+			v-else-if="
+				type === 'sftp' || type === 'ftps' || type === 'nextcloud-folder'
+			">
 			<div class="sync-config__field">
 				<label :for="pickupSourceId" class="sync-config__label">
-					{{ kindLabel }} {{ type === 'nextcloud-folder' ? t('integriq', 'source (Nextcloud folder)') : t('integriq', 'source (file server)') }}
+					{{ kindLabel }}
+					{{
+						type === 'nextcloud-folder'
+							? t('integriq', 'source (Nextcloud folder)')
+							: t('integriq', 'source (file server)')
+					}}
 				</label>
 				<NcSelect
 					:inputId="pickupSourceId"
@@ -398,8 +414,14 @@
 				<span class="sync-config__helper">
 					{{
 						type === 'nextcloud-folder'
-							? t('integriq', 'A Nextcloud folder source: it holds the owner and the folder that is watched.')
-							: t('integriq', 'An SFTP or FTPS source: it holds the server, its root path, its host key and its credential.')
+							? t(
+									'integriq',
+									'A Nextcloud folder source: it holds the owner and the folder that is watched.',
+								)
+							: t(
+									'integriq',
+									'An SFTP or FTPS source: it holds the server, its root path, its host key and its credential.',
+								)
 					}}
 				</span>
 			</div>
@@ -424,7 +446,13 @@
 <script>
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcSelect, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcLoadingIcon,
+	NcSelect,
+	NcTextField,
+} from '@nextcloud/vue'
 import FolderOpenOutline from 'vue-material-design-icons/FolderOpenOutline.vue'
 import FilePickupConfigFields from './FilePickupConfigFields.vue'
 import FormsFieldMapping from './FormsFieldMapping.vue'
@@ -562,7 +590,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-synchronization-reads-a-csv-source-response-req-mfl-001
 		 */
 		formatOption() {
-			return this.formatOptions.find((option) => option.id === this.configValue('format')) || null
+			return (
+				this.formatOptions.find(
+					(option) => option.id === this.configValue('format'),
+				) || null
+			)
 		},
 
 		/**

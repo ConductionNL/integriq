@@ -15,7 +15,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const manifest = JSON.parse(readFileSync(join(__dirname, '..', '..', 'src', 'manifest.json'), 'utf8'))
+const manifest = JSON.parse(
+	readFileSync(join(__dirname, '..', '..', 'src', 'manifest.json'), 'utf8'),
+)
 const widget = manifest.pages
 	.filter((page) => page.type === 'detail')
 	.flatMap((page) => page.config?.widgets ?? [])
@@ -27,7 +29,10 @@ describe('the endpoint page chart of calls per target', () => {
 		expect(widget.content.chartKind).toBe('donut')
 		expect(widget.content.dataSource.filter).toEqual({ endpoint: '@objectId' })
 		expect(widget.content.dataSource.aggregate.groupBy).toBe('routedTarget')
-		expect(widget.content.dataSource.aggregate.labelResolve).toMatchObject({ schema: 'source', labelField: 'name' })
+		expect(widget.content.dataSource.aggregate.labelResolve).toMatchObject({
+			schema: 'source',
+			labelField: 'name',
+		})
 	})
 
 	it('has nothing left in the dashboard shape that the detail host would drop', () => {

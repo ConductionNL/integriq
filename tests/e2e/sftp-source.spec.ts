@@ -56,7 +56,7 @@ const HOST_KEY_ROUTE = /\/apps\/integriq\/api\/sources\/[^/]+\/host-key$/
 const PRESENTED = 'SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8'
 
 const ids: Record<string, string> = {}
-const cleanup: Array<{ schema: string, id: string }> = []
+const cleanup: Array<{ schema: string; id: string }> = []
 
 /**
  * Create one object through OpenRegister's object API and remember it for cleanup.
@@ -66,9 +66,19 @@ const cleanup: Array<{ schema: string, id: string }> = []
  * @param data    The object.
  * @return The object's OpenRegister id.
  */
-async function seedObject(request: APIRequestContext, schema: string, data: Record<string, unknown>): Promise<string> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { failOnStatusCode: false, headers: HEADERS, data })
-	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(resp.status())
+async function seedObject(
+	request: APIRequestContext,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		failOnStatusCode: false,
+		headers: HEADERS,
+		data,
+	})
+	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(
+		resp.status(),
+	)
 	const body = await resp.json()
 	const id = body.id ?? body.uuid ?? body['@self']?.id
 	expect(typeof id, `the seeded ${schema} has an id`).toBe('string')
@@ -85,8 +95,16 @@ async function seedObject(request: APIRequestContext, schema: string, data: Reco
  * @param pin      The pinned fingerprint, or '' for none.
  * @return The source object.
  */
-function sftpSource(name: string, location: string, pin: string): Record<string, unknown> {
-	const configuration: Record<string, unknown> = { port: 22, username: 'partner', rootPath: '/outgoing' }
+function sftpSource(
+	name: string,
+	location: string,
+	pin: string,
+): Record<string, unknown> {
+	const configuration: Record<string, unknown> = {
+		port: 22,
+		username: 'partner',
+		rootPath: '/outgoing',
+	}
 	if (pin !== '') {
 		configuration.hostKeyFingerprint = pin
 	}
@@ -105,34 +123,61 @@ async function openHostKeyPanel(page: Page, id: string): Promise<Locator> {
 	await gotoAppRoute(page, `/sources/${id}`)
 	await expectRouteMatched(page, `/sources/${id}`)
 	const panel = page.getByTestId(PANEL)
-	await expect(panel, 'an SFTP source shows its host key panel').toBeVisible({ timeout: 30_000 })
+	await expect(panel, 'an SFTP source shows its host key panel').toBeVisible({
+		timeout: 30_000,
+	})
 
 	return panel
 }
 
-test.describe('sources-sftp-adapter: pinning a partner server\'s host key', () => {
+test.describe("sources-sftp-adapter: pinning a partner server's host key", () => {
 	test.beforeAll(async ({ request }) => {
-		ids.unpinned = await seedObject(request, 'source', sftpSource(`E2E partner ${RUN}`, 'sftp.example.nl', ''))
-		ids.pinned = await seedObject(request, 'source', sftpSource(`E2E pinned partner ${RUN}`, 'sftp.example.nl', PRESENTED))
-		ids.unreachable = await seedObject(request, 'source', sftpSource(`E2E unreachable ${RUN}`, `sftp.${RUN}.invalid`, ''))
-		ids.api = await seedObject(request, 'source', { name: `E2E api ${RUN}`, type: 'api', location: 'https://api.invalid' })
+		ids.unpinned = await seedObject(
+			request,
+			'source',
+			sftpSource(`E2E partner ${RUN}`, 'sftp.example.nl', ''),
+		)
+		ids.pinned = await seedObject(
+			request,
+			'source',
+			sftpSource(`E2E pinned partner ${RUN}`, 'sftp.example.nl', PRESENTED),
+		)
+		ids.unreachable = await seedObject(
+			request,
+			'source',
+			sftpSource(`E2E unreachable ${RUN}`, `sftp.${RUN}.invalid`, ''),
+		)
+		ids.api = await seedObject(request, 'source', {
+			name: `E2E api ${RUN}`,
+			type: 'api',
+			location: 'https://api.invalid',
+		})
 	})
 
 	test.afterAll(async ({ request }) => {
 		for (const { schema, id } of cleanup.splice(0).reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false, headers: HEADERS })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+				headers: HEADERS,
+			})
 		}
 	})
 
 	// @e2e data-infra-connectors::an-administrator-pins-a-partner-s-server
-	test('the presented fingerprint is shown and pinned once the administrator confirms it', async ({ page }) => {
+	test('the presented fingerprint is shown and pinned once the administrator confirms it', async ({
+		page,
+	}) => {
 		const pinRequests: Array<Record<string, unknown>> = []
 		await page.route(HOST_KEY_ROUTE, async (route) => {
 			if (route.request().method() === 'POST') {
-				pinRequests.push(route.request().postDataJSON() as Record<string, unknown>)
+				pinRequests.push(
+					route.request().postDataJSON() as Record<string, unknown>,
+				)
 				return route.fulfill({ json: { pinned: PRESENTED } })
 			}
-			return route.fulfill({ json: { pinned: null, presented: PRESENTED, matches: false } })
+			return route.fulfill({
+				json: { pinned: null, presented: PRESENTED, matches: false },
+			})
 		})
 
 		const panel = await openHostKeyPanel(page, ids.unpinned)
@@ -140,7 +185,9 @@ test.describe('sources-sftp-adapter: pinning a partner server\'s host key', () =
 		await expect(panel.getByTestId('source-host-key-pinned')).toHaveCount(0)
 
 		await panel.getByTestId('source-host-key-check').click()
-		await expect(panel.getByTestId('source-host-key-presented')).toContainText(PRESENTED)
+		await expect(panel.getByTestId('source-host-key-presented')).toContainText(
+			PRESENTED,
+		)
 
 		// The key cannot be pinned before the administrator says they checked it.
 		const pin = panel.getByTestId('source-host-key-pin')
@@ -150,30 +197,48 @@ test.describe('sources-sftp-adapter: pinning a partner server\'s host key', () =
 		await pin.click()
 
 		// The panel sent the fingerprint it showed, and now shows it pinned.
-		await expect(panel.getByTestId('source-host-key-pinned')).toContainText(PRESENTED)
+		await expect(panel.getByTestId('source-host-key-pinned')).toContainText(
+			PRESENTED,
+		)
 		expect(pinRequests).toEqual([{ fingerprint: PRESENTED }])
 		await expect(panel.getByTestId('source-host-key-matches')).toBeVisible()
 		await expect(panel.getByTestId('source-host-key-pin')).toHaveCount(0)
 	})
 
-	test('a source saved with a pin shows its fingerprint when opened', async ({ page }) => {
+	test('a source saved with a pin shows its fingerprint when opened', async ({
+		page,
+	}) => {
 		const panel = await openHostKeyPanel(page, ids.pinned)
-		await expect(panel.getByTestId('source-host-key-pinned')).toContainText(PRESENTED)
+		await expect(panel.getByTestId('source-host-key-pinned')).toContainText(
+			PRESENTED,
+		)
 		await expect(panel.getByTestId('source-host-key-unpinned')).toHaveCount(0)
 	})
 
-	test('a server that cannot be reached shows why and pins nothing', async ({ page, request }) => {
+	test('a server that cannot be reached shows why and pins nothing', async ({
+		page,
+		request,
+	}) => {
 		const panel = await openHostKeyPanel(page, ids.unreachable)
-		const answered = page.waitForResponse((res) => HOST_KEY_ROUTE.test(new URL(res.url()).pathname) && res.request().method() === 'GET')
+		const answered = page.waitForResponse(
+			(res) =>
+				HOST_KEY_ROUTE.test(new URL(res.url()).pathname)
+				&& res.request().method() === 'GET',
+		)
 		await panel.getByTestId('source-host-key-check').click()
 		const response = await answered
-		expect(response.status(), 'the controller says the key could not be read').toBe(502)
+		expect(
+			response.status(),
+			'the controller says the key could not be read',
+		).toBe(502)
 
 		await expect(panel.getByRole('alert')).toBeVisible({ timeout: 30_000 })
 		await expect(panel.getByTestId('source-host-key-presented')).toHaveCount(0)
 		await expect(panel.getByTestId('source-host-key-unpinned')).toBeVisible()
 
-		const stored = await request.get(`${OR_BASE}/source/${ids.unreachable}`, { headers: HEADERS })
+		const stored = await request.get(`${OR_BASE}/source/${ids.unreachable}`, {
+			headers: HEADERS,
+		})
 		expect(stored.status()).toBe(200)
 		const data = await stored.json()
 		expect(data.configuration?.hostKeyFingerprint ?? '').toBe('')
@@ -182,7 +247,9 @@ test.describe('sources-sftp-adapter: pinning a partner server\'s host key', () =
 	test('a source of another type has no host key panel', async ({ page }) => {
 		await gotoAppRoute(page, `/sources/${ids.api}`)
 		await expectRouteMatched(page, `/sources/${ids.api}`)
-		await expect(page.getByText(`E2E api ${RUN}`).first()).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByText(`E2E api ${RUN}`).first()).toBeVisible({
+			timeout: 30_000,
+		})
 		await expect(page.getByTestId(PANEL)).toHaveCount(0)
 	})
 })

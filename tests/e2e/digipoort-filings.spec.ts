@@ -21,7 +21,11 @@
 import type { APIRequestContext } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { APP_BASE, assertNoAppErrors, trackErrors } from './spec-coverage/_helpers.ts'
+import {
+	APP_BASE,
+	assertNoAppErrors,
+	trackErrors,
+} from './spec-coverage/_helpers.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 
@@ -32,7 +36,10 @@ const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
  * @param deliveryReference The delivery reference this record carries.
  * @return The record's OpenRegister id.
  */
-async function seedFiling(request: APIRequestContext, deliveryReference: string): Promise<string> {
+async function seedFiling(
+	request: APIRequestContext,
+	deliveryReference: string,
+): Promise<string> {
 	const resp = await request.post(`${OR_BASE}/sbr_filing`, {
 		failOnStatusCode: false,
 		data: {
@@ -41,14 +48,27 @@ async function seedFiling(request: APIRequestContext, deliveryReference: string)
 			sourceApp: 'shillinq',
 			filingType: 'ob-aangifte',
 			recipient: 'belastingdienst',
-			payloadFileUri: '/admin/files/Belastingaangiften/Adviesbureau Kade BV OB 2026-Q3.xbrl',
+			payloadFileUri:
+				'/admin/files/Belastingaangiften/Adviesbureau Kade BV OB 2026-Q3.xbrl',
 			identityNumber: '001234567B01',
 			identityType: 'Fi',
 			deliveryReference,
 			status: 'accepted',
 			statusHistory: [
-				{ status: 'delivered', code: '', description: '', at: '2026-10-28T10:14:02+01:00', errors: [] },
-				{ status: 'accepted', code: '500', description: 'Verwerking gelukt', at: '2026-10-28T10:24:37+01:00', errors: [] },
+				{
+					status: 'delivered',
+					code: '',
+					description: '',
+					at: '2026-10-28T10:14:02+01:00',
+					errors: [],
+				},
+				{
+					status: 'accepted',
+					code: '500',
+					description: 'Verwerking gelukt',
+					at: '2026-10-28T10:24:37+01:00',
+					errors: [],
+				},
 			],
 			errors: [],
 			attempts: [{ at: '2026-10-28T10:14:02+01:00', error: '' }],
@@ -68,25 +88,42 @@ test.describe('Digipoort filings', () => {
 
 		try {
 			const sink = trackErrors(page)
-			await page.goto(`${APP_BASE}/messages/digipoort`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${APP_BASE}/messages/digipoort`, {
+				waitUntil: 'domcontentloaded',
+			})
 
 			const row = page.getByRole('row').filter({ hasText: reference }).first()
 			await expect(row).toBeVisible({ timeout: 20_000 })
-			await expect(row, 'the row names the recipient').toContainText(/belastingdienst/i)
-			await expect(row, 'the row carries the current status').toContainText(/accepted/i)
+			await expect(row, 'the row names the recipient').toContainText(
+				/belastingdienst/i,
+			)
+			await expect(row, 'the row carries the current status').toContainText(
+				/accepted/i,
+			)
 
 			await row.click()
 			await expect(
 				page.getByText('Verwerking gelukt').first(),
 				'the detail shows what the recipient answered',
 			).toBeVisible({ timeout: 20_000 })
-			await expect(page.getByText(/delivered/i).first(), 'the detail lists the delivered status').toBeVisible()
-			await expect(page.getByText(/10:14/).first(), 'the delivered status carries its time').toBeVisible()
-			await expect(page.getByText(/10:24/).first(), 'the accepted status carries its time').toBeVisible()
+			await expect(
+				page.getByText(/delivered/i).first(),
+				'the detail lists the delivered status',
+			).toBeVisible()
+			await expect(
+				page.getByText(/10:14/).first(),
+				'the delivered status carries its time',
+			).toBeVisible()
+			await expect(
+				page.getByText(/10:24/).first(),
+				'the accepted status carries its time',
+			).toBeVisible()
 
 			assertNoAppErrors(sink)
 		} finally {
-			await request.delete(`${OR_BASE}/sbr_filing/${id}`, { failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/sbr_filing/${id}`, {
+				failOnStatusCode: false,
+			})
 		}
 	})
 })

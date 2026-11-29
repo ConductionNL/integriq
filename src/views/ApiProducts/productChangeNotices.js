@@ -29,6 +29,12 @@ export function noticeKindLabel(kind) {
  * @spec openspec/specs/api-product-gateway/spec.md#requirement-subscribers-are-told-when-a-product-they-use-changes-req-devp-004
  */
 export function noticesOf(data) {
-	const rows = Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : []
-	return [...rows].sort((a, b) => String(b.sentAt || '').localeCompare(String(a.sentAt || '')))
+	const rows = Array.isArray(data?.results)
+		? data.results
+		: Array.isArray(data)
+			? data
+			: []
+	return [...rows].sort((a, b) =>
+		String(b.sentAt || '').localeCompare(String(a.sentAt || '')),
+	)
 }

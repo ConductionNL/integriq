@@ -213,7 +213,7 @@
 						:modelValue="perUserEnabled"
 						type="switch"
 						@update:modelValue="onTogglePerUser">
-						{{ t('integriq', 'Each user\'s own account') }}
+						{{ t('integriq', "Each user's own account") }}
 					</NcCheckboxRadioSwitch>
 					<template v-if="perUserEnabled">
 						<label
@@ -229,10 +229,20 @@
 							:options="perUserProviders"
 							:loading="perUserProvidersLoading"
 							:clearable="false"
-							:placeholder="t('integriq', 'Select the provider each user connects')"
+							:placeholder="
+								t(
+									'integriq',
+									'Select the provider each user connects',
+								)
+							"
 							@update:modelValue="onPerUserProviderPick" />
 						<span class="cn-source-form-fields__helper">
-							{{ t('integriq', 'Every call is made with the signed-in user\'s own account at this provider. A user who has not connected one is asked to connect it; background jobs cannot call this source.') }}
+							{{
+								t(
+									'integriq',
+									"Every call is made with the signed-in user's own account at this provider. A user who has not connected one is asked to connect it; background jobs cannot call this source.",
+								)
+							}}
 						</span>
 					</template>
 				</template>
@@ -372,12 +382,20 @@
 					</span>
 					<code
 						v-if="smsCallbackUrl"
-						class="cn-source-form-fields__callback-url">{{ smsCallbackUrl }}</code>
+						class="cn-source-form-fields__callback-url"
+						>{{ smsCallbackUrl }}</code
+					>
 					<span class="cn-source-form-fields__helper">
 						{{
 							smsCallbackUrl
-								? t('integriq', 'Enter this URL at the provider as the delivery report address, so delivery status reaches the SMS page.')
-								: t('integriq', 'Save the source to get its status callback URL.')
+								? t(
+										'integriq',
+										'Enter this URL at the provider as the delivery report address, so delivery status reaches the SMS page.',
+									)
+								: t(
+										'integriq',
+										'Save the source to get its status callback URL.',
+									)
 						}}
 					</span>
 					<SchemaTextField
@@ -508,9 +526,10 @@ export default {
 			if (!Array.isArray(this.fields)) return []
 			// On a case-system or CTI source its own fields component owns the
 			// configuration; a raw JSON editor beside it would hold a stale draft.
-			const fields = this.isCaseSystem || this.isCti
-				? this.fields.filter((field) => field.key !== 'configuration')
-				: this.fields
+			const fields =
+				this.isCaseSystem || this.isCti
+					? this.fields.filter((field) => field.key !== 'configuration')
+					: this.fields
 			if (!this.brokeredEnabled) return fields
 			return fields.filter(
 				(field) => !EMBEDDED_SECRET_FIELDS.includes(field.key),
@@ -662,7 +681,12 @@ export default {
 		selectedPerUserProvider() {
 			const id = readPerUserProvider(this.formData)
 			if (!id) return null
-			return this.perUserProviders.find((option) => option.id === id) ?? { id, label: id }
+			return (
+				this.perUserProviders.find((option) => option.id === id) ?? {
+					id,
+					label: id,
+				}
+			)
 		},
 
 		/**
@@ -683,7 +707,11 @@ export default {
 		 */
 		smsProviderOptions() {
 			return this.smsProviders
-				.filter((provider) => typeof provider?.providerId === 'string' && provider.providerId !== '')
+				.filter(
+					(provider) =>
+						typeof provider?.providerId === 'string'
+						&& provider.providerId !== '',
+				)
 				.map((provider) => ({
 					id: provider.providerId,
 					label: String(provider.name || provider.providerId),
@@ -700,7 +728,12 @@ export default {
 		selectedSmsProvider() {
 			const id = String(this.formData?.configuration?.provider ?? '')
 			if (!id) return null
-			return this.smsProviderOptions.find((option) => option.id === id) ?? { id, label: id }
+			return (
+				this.smsProviderOptions.find((option) => option.id === id) ?? {
+					id,
+					label: id,
+				}
+			)
 		},
 
 		/**
@@ -711,19 +744,29 @@ export default {
 		 */
 		smsProviderFields() {
 			const id = String(this.formData?.configuration?.provider ?? '')
-			const provider = this.smsProviders.find((candidate) => candidate?.providerId === id)
+			const provider = this.smsProviders.find(
+				(candidate) => candidate?.providerId === id,
+			)
 			const schema = provider?.configSchema
 			const properties = schema?.properties
 			if (!properties || typeof properties !== 'object') return []
 			const required = Array.isArray(schema.required) ? schema.required : []
 			return Object.entries(properties)
-				.filter(([key, property]) => !SMS_FIELDS_NOT_TYPED.includes(key) && property?.type === 'string')
+				.filter(
+					([key, property]) =>
+						!SMS_FIELDS_NOT_TYPED.includes(key)
+						&& property?.type === 'string',
+				)
 				.map(([key, property]) => ({
 					key,
 					label: SMS_FIELD_LABELS[key] ? SMS_FIELD_LABELS[key]() : key,
-					description: typeof property.description === 'string' ? property.description : '',
+					description:
+						typeof property.description === 'string'
+							? property.description
+							: '',
 					required: required.includes(key),
-					placeholder: typeof property.default === 'string' ? property.default : '',
+					placeholder:
+						typeof property.default === 'string' ? property.default : '',
 				}))
 		},
 
@@ -735,7 +778,9 @@ export default {
 		 */
 		smsStatusCallback() {
 			const id = String(this.formData?.configuration?.provider ?? '')
-			const provider = this.smsProviders.find((candidate) => candidate?.providerId === id)
+			const provider = this.smsProviders.find(
+				(candidate) => candidate?.providerId === id,
+			)
 			const callback = provider?.statusCallback
 			if (!callback || typeof callback !== 'object') return null
 			return { signed: callback.signed === true }
@@ -749,9 +794,16 @@ export default {
 		 */
 		smsCallbackUrl() {
 			const provider = String(this.formData?.configuration?.provider ?? '')
-			const token = String(this.formData?.configuration?.statusCallbackToken ?? '')
+			const token = String(
+				this.formData?.configuration?.statusCallbackToken ?? '',
+			)
 			if (!provider || !/^[A-Za-z0-9]+$/.test(token)) return ''
-			const path = generateUrl('/apps/integriq/api/sms/' + encodeURIComponent(provider) + '/status/' + token)
+			const path = generateUrl(
+				'/apps/integriq/api/sms/'
+					+ encodeURIComponent(provider)
+					+ '/status/'
+					+ token,
+			)
 			return window.location.origin + path
 		},
 
@@ -765,7 +817,11 @@ export default {
 			return {
 				key: 'webhookSigningKey',
 				label: t('integriq', 'Callback signing key'),
-				description: t('integriq', 'The key the provider signs its delivery reports with (for Twilio, the auth token). It is stored encrypted; leave it empty to keep the stored key.'),
+				description: t(
+					'integriq',
+					'The key the provider signs its delivery reports with (for Twilio, the auth token). It is stored encrypted; leave it empty to keep the stored key.',
+				),
+
 				required: false,
 			}
 		},
@@ -806,7 +862,11 @@ export default {
 				this.fetchDigitalPostProviders()
 			}
 
-			if (this.showsSmsPicker && this.smsProviders.length === 0 && !this.smsLoading) {
+			if (
+				this.showsSmsPicker
+				&& this.smsProviders.length === 0
+				&& !this.smsLoading
+			) {
 				this.fetchSmsProviders()
 			}
 		},
@@ -974,7 +1034,10 @@ export default {
 		 */
 		onTogglePerUser(value) {
 			this.perUserEnabled = value
-			this.updateField('configuration', clearCredentialRef(this.formData?.configuration))
+			this.updateField(
+				'configuration',
+				clearCredentialRef(this.formData?.configuration),
+			)
 			if (value && this.perUserProviders.length === 0) {
 				this.fetchPerUserProviders()
 			}
@@ -989,7 +1052,10 @@ export default {
 		 */
 		onPerUserProviderPick(option) {
 			if (!option?.id) return
-			this.updateField('configuration', writePerUserRef(this.formData?.configuration, String(option.id)))
+			this.updateField(
+				'configuration',
+				writePerUserRef(this.formData?.configuration, String(option.id)),
+			)
 		},
 
 		/**
@@ -1001,12 +1067,19 @@ export default {
 		async fetchPerUserProviders() {
 			this.perUserProvidersLoading = true
 			try {
-				const response = await axios.get(generateUrl('/apps/openregister/api/credentials/providers'))
-				this.perUserProviders = perUserProviderOptions(response.data?.results ?? response.data)
+				const response = await axios.get(
+					generateUrl('/apps/openregister/api/credentials/providers'),
+				)
+				this.perUserProviders = perUserProviderOptions(
+					response.data?.results ?? response.data,
+				)
 			} catch (err) {
 				this.perUserProviders = []
 				// eslint-disable-next-line no-console
-				console.warn('[SourceFormFields] provider catalogue fetch failed', err)
+				console.warn(
+					'[SourceFormFields] provider catalogue fetch failed',
+					err,
+				)
 			} finally {
 				this.perUserProvidersLoading = false
 			}
@@ -1052,7 +1125,9 @@ export default {
 		async fetchSmsProviders() {
 			this.smsLoading = true
 			try {
-				const response = await axios.get(generateUrl('/apps/integriq/api/sms/providers'))
+				const response = await axios.get(
+					generateUrl('/apps/integriq/api/sms/providers'),
+				)
 				const providers = response?.data?.providers
 				this.smsProviders = Array.isArray(providers) ? providers : []
 			} catch (err) {

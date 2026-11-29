@@ -36,17 +36,23 @@ function card(object) {
 
 describe('the provider on a Store card', () => {
 	it('names the extension app that contributed the template', () => {
-		const line = card({ name: 'Example CRM', kind: 'source-template', providedBy: 'myextension' })
-			.find('[data-testid="catalog-provided-by"]')
+		const line = card({
+			name: 'Example CRM',
+			kind: 'source-template',
+			providedBy: 'myextension',
+		}).find('[data-testid="catalog-provided-by"]')
 
 		expect(line.exists()).toBe(true)
 		expect(line.text()).toBe('Provided by myextension')
 	})
 
-	it('names nobody on integriq\'s own cards', () => {
+	it("names nobody on integriq's own cards", () => {
 		for (const providedBy of [undefined, '', null, 7]) {
-			expect(card({ name: 'Alfresco', kind: 'source-template', providedBy })
-				.find('[data-testid="catalog-provided-by"]').exists()).toBe(false)
+			expect(
+				card({ name: 'Alfresco', kind: 'source-template', providedBy })
+					.find('[data-testid="catalog-provided-by"]')
+					.exists(),
+			).toBe(false)
 		}
 	})
 })

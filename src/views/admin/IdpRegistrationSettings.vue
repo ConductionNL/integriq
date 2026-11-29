@@ -7,20 +7,35 @@
 	<div class="integriq-admin__section" data-testid="admin-idp-registrations">
 		<h3>{{ t('integriq', 'Authenticatie') }}</h3>
 		<p class="integriq-admin__hint">
-			{{ t('integriq', 'Each organisation logs residents and businesses in through DigiD, eHerkenning or eIDAS with its own registration at a broker or identity provider.') }}
+			{{
+				t(
+					'integriq',
+					'Each organisation logs residents and businesses in through DigiD, eHerkenning or eIDAS with its own registration at a broker or identity provider.',
+				)
+			}}
 		</p>
 
 		<NcNoteCard
 			v-if="!loading && !keepiqAvailable"
 			type="warning"
 			data-testid="idp-registrations-keepiq-missing">
-			{{ t('integriq', 'Identity provider keys live in Keepiq. No registration can log anyone in until Keepiq is enabled.') }}
+			{{
+				t(
+					'integriq',
+					'Identity provider keys live in Keepiq. No registration can log anyone in until Keepiq is enabled.',
+				)
+			}}
 		</NcNoteCard>
 		<NcNoteCard
 			v-if="!loading && !brokerEnabled"
 			type="warning"
 			data-testid="idp-registrations-flag-off">
-			{{ t('integriq', 'The login broker is switched off. No registration can log anyone in until it is switched on.') }}
+			{{
+				t(
+					'integriq',
+					'The login broker is switched off. No registration can log anyone in until it is switched on.',
+				)
+			}}
 		</NcNoteCard>
 
 		<p v-if="loading" class="integriq-admin__hint">
@@ -33,10 +48,18 @@
 		<NcEmptyContent
 			v-else-if="registrations.length === 0"
 			:name="t('integriq', 'No registrations yet')"
-			:description="t('integriq', 'A registration connects one organisation to one identity provider: where its metadata lives, how its attributes map and which credentials sign and decrypt.')"
+			:description="
+				t(
+					'integriq',
+					'A registration connects one organisation to one identity provider: where its metadata lives, how its attributes map and which credentials sign and decrypt.',
+				)
+			"
 			data-testid="idp-registrations-empty">
 			<template #action>
-				<NcButton variant="primary" data-testid="idp-registrations-add-empty" @click="add">
+				<NcButton
+					variant="primary"
+					data-testid="idp-registrations-add-empty"
+					@click="add">
 					{{ t('integriq', 'Add registration') }}
 				</NcButton>
 			</template>
@@ -55,20 +78,38 @@
 					</tr>
 				</thead>
 				<tbody>
-					<tr v-for="row in registrations" :key="row.id" :data-testid="`idp-registration-row-${row.id}`">
+					<tr
+						v-for="row in registrations"
+						:key="row.id"
+						:data-testid="`idp-registration-row-${row.id}`">
 						<td>{{ organisationName(row) }}</td>
 						<td>{{ labelOf(providers, row.provider) }}</td>
 						<td>{{ labelOf(kinds, row.kind) }}</td>
 						<td>
-							<span data-testid="idp-registration-status">{{ statusText(row.status, row.reasons) }}</span>
-							<ul v-if="results[row.id]" class="idp-registrations__checks" data-testid="idp-registration-checks">
+							<span data-testid="idp-registration-status">{{
+								statusText(row.status, row.reasons)
+							}}</span>
+							<ul
+								v-if="results[row.id]"
+								class="idp-registrations__checks"
+								data-testid="idp-registration-checks">
 								<li
 									v-for="check in results[row.id]"
 									:key="check.check"
-									:class="check.passed ? 'idp-registrations__passed' : 'idp-registrations__failed'">
-									{{ check.passed
-										? t('integriq', '{check}: passed', { check: checkLabel(check.check) })
-										: t('integriq', '{check}: failed', { check: checkLabel(check.check) }) }}
+									:class="
+										check.passed
+											? 'idp-registrations__passed'
+											: 'idp-registrations__failed'
+									">
+									{{
+										check.passed
+											? t('integriq', '{check}: passed', {
+													check: checkLabel(check.check),
+												})
+											: t('integriq', '{check}: failed', {
+													check: checkLabel(check.check),
+												})
+									}}
 								</li>
 							</ul>
 						</td>
@@ -83,13 +124,26 @@
 							</NcButton>
 						</td>
 						<td class="idp-registrations__actions">
-							<NcButton :disabled="busy === row.id" data-testid="idp-registration-test" @click="test(row)">
+							<NcButton
+								:disabled="busy === row.id"
+								data-testid="idp-registration-test"
+								@click="test(row)">
 								{{ t('integriq', 'Test') }}
 							</NcButton>
-							<NcButton :disabled="busy === row.id" data-testid="idp-registration-toggle" @click="toggle(row)">
-								{{ row.enabled ? t('integriq', 'Disable') : t('integriq', 'Enable') }}
+							<NcButton
+								:disabled="busy === row.id"
+								data-testid="idp-registration-toggle"
+								@click="toggle(row)">
+								{{
+									row.enabled
+										? t('integriq', 'Disable')
+										: t('integriq', 'Enable')
+								}}
 							</NcButton>
-							<NcButton :disabled="busy === row.id" data-testid="idp-registration-edit" @click="edit(row)">
+							<NcButton
+								:disabled="busy === row.id"
+								data-testid="idp-registration-edit"
+								@click="edit(row)">
 								{{ t('integriq', 'Edit') }}
 							</NcButton>
 							<NcButton
@@ -110,7 +164,10 @@
 				</tbody>
 			</table>
 			<div class="integriq-admin__matrix-actions">
-				<NcButton variant="primary" data-testid="idp-registrations-add" @click="add">
+				<NcButton
+					variant="primary"
+					data-testid="idp-registrations-add"
+					@click="add">
 					{{ t('integriq', 'Add registration') }}
 				</NcButton>
 			</div>
@@ -226,9 +283,14 @@ export default {
 				const { data } = await axios.get(generateUrl(OVERVIEW_URL))
 				this.brokerEnabled = data.brokerEnabled === true
 				this.keepiqAvailable = data.keepiqAvailable === true
-				this.registrations = Array.isArray(data.registrations) ? data.registrations : []
+				this.registrations = Array.isArray(data.registrations)
+					? data.registrations
+					: []
 			} catch {
-				this.loadError = this.t('integriq', 'Failed to load the registrations.')
+				this.loadError = this.t(
+					'integriq',
+					'Failed to load the registrations.',
+				)
 			} finally {
 				this.loading = false
 			}
@@ -245,8 +307,14 @@ export default {
 				axios.get(generateUrl(ORGANISATIONS_URL)),
 				axios.get(generateUrl(CREDENTIALS_URL)),
 			])
-			this.organisations = organisations.status === 'fulfilled' ? organisationOptions(organisations.value.data) : []
-			this.credentials = credentials.status === 'fulfilled' ? credentialOptions(credentials.value.data) : []
+			this.organisations =
+				organisations.status === 'fulfilled'
+					? organisationOptions(organisations.value.data)
+					: []
+			this.credentials =
+				credentials.status === 'fulfilled'
+					? credentialOptions(credentials.value.data)
+					: []
 			this.credentialsLoading = false
 		},
 
@@ -308,7 +376,10 @@ export default {
 				await this.load()
 			} catch (e) {
 				const body = (e.response && e.response.data) || {}
-				this.saveError = body.message || body.error || this.t('integriq', 'Failed to save the registration.')
+				this.saveError =
+					body.message
+					|| body.error
+					|| this.t('integriq', 'Failed to save the registration.')
 			} finally {
 				this.saving = false
 			}
@@ -326,7 +397,10 @@ export default {
 				const { data } = await axios.get(generateUrl(objectUrl(row.id)))
 				const draft = draftFromObject(data)
 				draft.enabled = !row.enabled
-				await axios.put(generateUrl(objectUrl(row.id)), payloadFromDraft(draft))
+				await axios.put(
+					generateUrl(objectUrl(row.id)),
+					payloadFromDraft(draft),
+				)
 				await this.load()
 			} catch {
 				showError(this.t('integriq', 'Failed to change the registration.'))
@@ -345,7 +419,10 @@ export default {
 			this.busy = row.id
 			try {
 				const { data } = await axios.post(generateUrl(testUrl(row.id)))
-				this.results = { ...this.results, [row.id]: Array.isArray(data.checks) ? data.checks : [] }
+				this.results = {
+					...this.results,
+					[row.id]: Array.isArray(data.checks) ? data.checks : [],
+				}
 				await this.load()
 			} catch {
 				showError(this.t('integriq', 'Failed to test the registration.'))

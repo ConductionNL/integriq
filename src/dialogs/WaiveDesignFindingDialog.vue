@@ -20,10 +20,16 @@
 		@update:open="onOpenChanged">
 		<div class="waive-finding-dialog">
 			<p v-if="finding">
-				<strong>{{ finding.ruleId }}</strong>: {{ finding.message }}
+				<strong>{{ finding.ruleId }}</strong
+				>: {{ finding.message }}
 			</p>
 			<p>
-				{{ t('integriq', 'A waived error no longer stops the product from being published. The reason is kept with the finding.') }}
+				{{
+					t(
+						'integriq',
+						'A waived error no longer stops the product from being published. The reason is kept with the finding.',
+					)
+				}}
 			</p>
 
 			<NcTextField
@@ -101,13 +107,17 @@ export default {
 			this.error = ''
 			try {
 				const res = await axios.post(
-					generateUrl(`/apps/integriq/api/products/design-findings/${encodeURIComponent(findingId(this.finding))}/waive`),
+					generateUrl(
+						`/apps/integriq/api/products/design-findings/${encodeURIComponent(findingId(this.finding))}/waive`,
+					),
 					{ reason: this.reason.trim() },
 				)
 				this.reason = ''
 				this.$emit('waived', res.data)
 			} catch (err) {
-				this.error = err?.response?.data?.error || t('integriq', 'The finding could not be waived.')
+				this.error =
+					err?.response?.data?.error
+					|| t('integriq', 'The finding could not be waived.')
 			} finally {
 				this.busy = false
 			}

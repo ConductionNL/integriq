@@ -86,7 +86,10 @@ export function occ(): OccRunner {
 	let dir = path.resolve(__dirname, '..', '..', '..')
 	for (let up = 0; up < 6; up++) {
 		const candidate = path.join(dir, 'occ')
-		if (fs.existsSync(candidate) === true && occAnswers(candidate, dir) === true) {
+		if (
+			fs.existsSync(candidate) === true
+			&& occAnswers(candidate, dir) === true
+		) {
 			const cwd = dir
 			resolved = {
 				how: `php ${candidate}`,

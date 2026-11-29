@@ -45,7 +45,7 @@ const REJECT_GROUP = `approvers-r-${RUN}`
 const RULE_NAME = `E2E approval rule ${RUN}`
 
 const ids: Record<string, string> = {}
-const cleanup: Array<{ schema: string, id: string }> = []
+const cleanup: Array<{ schema: string; id: string }> = []
 
 /**
  * Create one object through OpenRegister's object API and remember it for cleanup.
@@ -55,9 +55,19 @@ const cleanup: Array<{ schema: string, id: string }> = []
  * @param data    The object.
  * @return The object's OpenRegister id.
  */
-async function seedObject(request: APIRequestContext, schema: string, data: Record<string, unknown>): Promise<string> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { failOnStatusCode: false, headers: HEADERS, data })
-	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(resp.status())
+async function seedObject(
+	request: APIRequestContext,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		failOnStatusCode: false,
+		headers: HEADERS,
+		data,
+	})
+	expect([200, 201], `seeding a ${schema}: ${await resp.text()}`).toContain(
+		resp.status(),
+	)
 	const body = await resp.json()
 	const id = body.id ?? body.uuid ?? body['@self']?.id
 	expect(typeof id, `the seeded ${schema} has an id`).toBe('string')
@@ -73,8 +83,14 @@ async function seedObject(request: APIRequestContext, schema: string, data: Reco
  * @param id      The request's id.
  * @return The stored object.
  */
-async function readApproval(request: APIRequestContext, id: string): Promise<Record<string, unknown>> {
-	const resp = await request.get(`${OR_BASE}/approval_request/${id}`, { failOnStatusCode: false, headers: HEADERS })
+async function readApproval(
+	request: APIRequestContext,
+	id: string,
+): Promise<Record<string, unknown>> {
+	const resp = await request.get(`${OR_BASE}/approval_request/${id}`, {
+		failOnStatusCode: false,
+		headers: HEADERS,
+	})
 	expect(resp.status()).toBe(200)
 
 	return resp.json()
@@ -93,7 +109,9 @@ async function openFromPendingList(page: Page, group: string): Promise<void> {
 	const row = table.getByRole('row').filter({ hasText: group })
 	await expect(row).toContainText('Pending')
 	await row.getByRole('button', { name: 'Open' }).click()
-	await expect(page.getByRole('heading', { name: 'Approval request' })).toBeVisible({ timeout: 15_000 })
+	await expect(
+		page.getByRole('heading', { name: 'Approval request' }),
+	).toBeVisible({ timeout: 15_000 })
 }
 
 /**
@@ -105,7 +123,11 @@ async function openFromPendingList(page: Page, group: string): Promise<void> {
  * @param group   The approver group.
  * @return The approval_request's id.
  */
-async function suspendCall(request: APIRequestContext, key: string, group: string): Promise<string> {
+async function suspendCall(
+	request: APIRequestContext,
+	key: string,
+	group: string,
+): Promise<string> {
 	const rule = await seedObject(request, 'rule', {
 		name: `${RULE_NAME} ${key}`,
 		type: 'approval',
@@ -113,7 +135,14 @@ async function suspendCall(request: APIRequestContext, key: string, group: strin
 		order: 1,
 		timing: 'before',
 		isEnabled: true,
-		configuration: { approval: { approverGroup: group, ttlSeconds: 86_400, onReject: 'error', onTimeout: 'error' } },
+		configuration: {
+			approval: {
+				approverGroup: group,
+				ttlSeconds: 86_400,
+				onReject: 'error',
+				onTimeout: 'error',
+			},
+		},
 	})
 	await seedObject(request, 'endpoint', {
 		name: `E2E approval endpoint ${key} ${RUN}`,
@@ -125,12 +154,21 @@ async function suspendCall(request: APIRequestContext, key: string, group: strin
 		isEnabled: true,
 	})
 
-	const resp = await request.get(`/index.php/apps/integriq/api/endpoint/${RUN}-${key}`, { failOnStatusCode: false, headers: HEADERS })
-	expect(resp.status(), `the call waits for an approver: ${await resp.text()}`).toBe(202)
+	const resp = await request.get(
+		`/index.php/apps/integriq/api/endpoint/${RUN}-${key}`,
+		{ failOnStatusCode: false, headers: HEADERS },
+	)
+	expect(
+		resp.status(),
+		`the call waits for an approver: ${await resp.text()}`,
+	).toBe(202)
 	const body = await resp.json()
 	expect(body.status).toBe('pending_approval')
 	expect(typeof body.approvalRequestId).toBe('string')
-	cleanup.push({ schema: 'approval_request', id: body.approvalRequestId as string })
+	cleanup.push({
+		schema: 'approval_request',
+		id: body.approvalRequestId as string,
+	})
 
 	return body.approvalRequestId as string
 }
@@ -145,42 +183,73 @@ test.describe('approval-workflow: the Pending Approvals pages', () => {
 
 	test.afterAll(async ({ request }) => {
 		for (const { schema, id } of cleanup.splice(0).reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false, headers: HEADERS })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+				headers: HEADERS,
+			})
 		}
 	})
 
 	// @e2e approval-workflow::approvals-list-page-mounts-and-shows-content
 	test('the Approvals list shows the pending requests', async ({ page }) => {
 		await page.goto(`${APP_BASE}/approvals`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByRole('heading', { name: 'Approvals' })).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByRole('heading', { name: 'Approvals' })).toBeVisible({
+			timeout: 30_000,
+		})
 		const table = page.getByTestId('approvals-table')
-		await expect(table.getByRole('row').filter({ hasText: APPROVE_GROUP })).toBeVisible()
-		await expect(table.getByRole('row').filter({ hasText: REJECT_GROUP })).toBeVisible()
+		await expect(
+			table.getByRole('row').filter({ hasText: APPROVE_GROUP }),
+		).toBeVisible()
+		await expect(
+			table.getByRole('row').filter({ hasText: REJECT_GROUP }),
+		).toBeVisible()
 	})
 
 	// @e2e approval-workflow::approve-action-is-available-from-the-detail-page
-	test('an approver approves with a comment and the request leaves the pending list', async ({ page, request }) => {
+	test('an approver approves with a comment and the request leaves the pending list', async ({
+		page,
+		request,
+	}) => {
 		await openFromPendingList(page, APPROVE_GROUP)
-		await expect(page.getByTestId('reject-button'), 'reject needs a comment first').toBeDisabled()
+		await expect(
+			page.getByTestId('reject-button'),
+			'reject needs a comment first',
+		).toBeDisabled()
 
 		await page.getByRole('textbox').fill(`Checked by ${RUN}`)
 		await page.getByRole('button', { name: 'Approve', exact: true }).click()
 
-		await expect.poll(async () => (await readApproval(request, ids.approve)).status, { timeout: 15_000 }).not.toBe('pending')
+		await expect
+			.poll(async () => (await readApproval(request, ids.approve)).status, {
+				timeout: 15_000,
+			})
+			.not.toBe('pending')
 
 		await page.goto(`${APP_BASE}/approvals`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByTestId('approvals-table').or(page.getByTestId('empty-state'))).toBeVisible({ timeout: 30_000 })
-		await expect(page.getByRole('row').filter({ hasText: APPROVE_GROUP }), 'gone from the pending list').toHaveCount(0)
+		await expect(
+			page.getByTestId('approvals-table').or(page.getByTestId('empty-state')),
+		).toBeVisible({ timeout: 30_000 })
+		await expect(
+			page.getByRole('row').filter({ hasText: APPROVE_GROUP }),
+			'gone from the pending list',
+		).toHaveCount(0)
 	})
 
-	test('an approver rejects with a comment, which is recorded', async ({ page, request }) => {
+	test('an approver rejects with a comment, which is recorded', async ({
+		page,
+		request,
+	}) => {
 		await openFromPendingList(page, REJECT_GROUP)
 		const reason = `Missing legal basis field (${RUN})`
 		await page.getByRole('textbox').fill(reason)
 		await expect(page.getByTestId('reject-button')).toBeEnabled()
 		await page.getByTestId('reject-button').click()
 
-		await expect.poll(async () => (await readApproval(request, ids.reject)).status, { timeout: 15_000 }).toBe('rejected')
+		await expect
+			.poll(async () => (await readApproval(request, ids.reject)).status, {
+				timeout: 15_000,
+			})
+			.toBe('rejected')
 		const stored = await readApproval(request, ids.reject)
 		expect(stored.comment).toBe(reason)
 		expect(stored.approverUserId, 'who rejected it is recorded').toBeTruthy()
@@ -188,14 +257,23 @@ test.describe('approval-workflow: the Pending Approvals pages', () => {
 	})
 })
 
-test.describe('approval-workflow: the rule editor\'s approval action', () => {
+test.describe("approval-workflow: the rule editor's approval action", () => {
 	test.afterAll(async ({ request }) => {
-		const resp = await request.get(`${OR_BASE}/rule`, { failOnStatusCode: false, headers: HEADERS, params: { _search: RULE_NAME } })
+		const resp = await request.get(`${OR_BASE}/rule`, {
+			failOnStatusCode: false,
+			headers: HEADERS,
+			params: { _search: RULE_NAME },
+		})
 		const results = resp.ok() ? ((await resp.json()).results ?? []) : []
 		for (const rule of results as Array<Record<string, unknown>>) {
 			if (rule.name === RULE_NAME) {
-				const id = (rule.id ?? (rule['@self'] as Record<string, unknown> | undefined)?.id) as string
-				await request.delete(`${OR_BASE}/rule/${id}`, { failOnStatusCode: false, headers: HEADERS })
+				const id = (rule.id
+					?? (rule['@self'] as Record<string, unknown> | undefined)
+						?.id) as string
+				await request.delete(`${OR_BASE}/rule/${id}`, {
+					failOnStatusCode: false,
+					headers: HEADERS,
+				})
 			}
 		}
 	})
@@ -203,7 +281,10 @@ test.describe('approval-workflow: the rule editor\'s approval action', () => {
 	// The create dialog takes the type only; its parameters are authored in
 	// the full editor (RuleDetail), which hosts every views/Rule/actionForms/
 	// form. The dialog says so under the Type field.
-	test('picking approval shows its fields, and they persist on save', async ({ page, request }) => {
+	test('picking approval shows its fields, and they persist on save', async ({
+		page,
+		request,
+	}) => {
 		await page.goto(`${APP_BASE}/rules`, { waitUntil: 'domcontentloaded' })
 		await page.getByRole('button', { name: 'Add Rule' }).click()
 		const dialog = appDialog(page)
@@ -214,38 +295,87 @@ test.describe('approval-workflow: the rule editor\'s approval action', () => {
 		await page.getByRole('option').filter({ hasText: 'Post (Create)' }).click()
 		await dialog.getByRole('combobox', { name: 'Type' }).click()
 		await page.getByRole('option', { name: 'Approval', exact: true }).click()
-		await expect(dialog.getByText('Configure this type with the Open full editor row action.')).toBeVisible()
-		await dialog.getByRole('button', { name: /save|create/i }).last().click()
+		await expect(
+			dialog.getByText(
+				'Configure this type with the Open full editor row action.',
+			),
+		).toBeVisible()
+		await dialog
+			.getByRole('button', { name: /save|create/i })
+			.last()
+			.click()
 		await expect(dialog).toBeHidden({ timeout: 15_000 })
 
 		let ruleId = ''
-		await expect.poll(async () => {
-			const resp = await request.get(`${OR_BASE}/rule`, { failOnStatusCode: false, headers: HEADERS, params: { _search: RULE_NAME } })
-			const results = resp.ok() ? ((await resp.json()).results ?? []) : []
-			const rule = (results as Array<Record<string, unknown>>).find((candidate) => candidate.name === RULE_NAME)
-			ruleId = (rule?.id ?? (rule?.['@self'] as Record<string, unknown> | undefined)?.id ?? '') as string
+		await expect
+			.poll(
+				async () => {
+					const resp = await request.get(`${OR_BASE}/rule`, {
+						failOnStatusCode: false,
+						headers: HEADERS,
+						params: { _search: RULE_NAME },
+					})
+					const results = resp.ok()
+						? ((await resp.json()).results ?? [])
+						: []
+					const rule = (results as Array<Record<string, unknown>>).find(
+						(candidate) => candidate.name === RULE_NAME,
+					)
+					ruleId = (rule?.id
+						?? (rule?.['@self'] as Record<string, unknown> | undefined)
+							?.id
+						?? '') as string
 
-			return rule?.type
-		}, { timeout: 15_000 }).toBe('approval')
+					return rule?.type
+				},
+				{ timeout: 15_000 },
+			)
+			.toBe('approval')
 
-		await page.goto(`${APP_BASE}/rules/${ruleId}`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByRole('combobox', { name: 'Approver group' })).toBeVisible({ timeout: 30_000 })
-		await expect(page.getByLabel('Time to live (seconds, default 86400)')).toBeVisible()
+		await page.goto(`${APP_BASE}/rules/${ruleId}`, {
+			waitUntil: 'domcontentloaded',
+		})
+		await expect(
+			page.getByRole('combobox', { name: 'Approver group' }),
+		).toBeVisible({ timeout: 30_000 })
+		await expect(
+			page.getByLabel('Time to live (seconds, default 86400)'),
+		).toBeVisible()
 		await expect(page.getByRole('combobox', { name: 'On reject' })).toBeVisible()
-		await expect(page.getByRole('combobox', { name: 'On timeout' })).toBeVisible()
+		await expect(
+			page.getByRole('combobox', { name: 'On timeout' }),
+		).toBeVisible()
 
 		await page.getByRole('combobox', { name: 'Approver group' }).click()
-		await page.getByRole('option', { name: /^admin$/i }).first().click()
+		await page
+			.getByRole('option', { name: /^admin$/i })
+			.first()
+			.click()
 		await page.getByLabel('Time to live (seconds, default 86400)').fill('600')
 		await page.getByTestId('rule-save').click()
 
-		await expect.poll(async () => {
-			const resp = await request.get(`${OR_BASE}/rule`, { failOnStatusCode: false, headers: HEADERS, params: { _search: RULE_NAME } })
-			const results = resp.ok() ? ((await resp.json()).results ?? []) : []
-			const rule = (results as Array<Record<string, unknown>>).find((candidate) => candidate.name === RULE_NAME)
-			const approval = ((rule?.configuration as Record<string, unknown> | undefined)?.approval ?? {}) as Record<string, unknown>
+		await expect
+			.poll(
+				async () => {
+					const resp = await request.get(`${OR_BASE}/rule`, {
+						failOnStatusCode: false,
+						headers: HEADERS,
+						params: { _search: RULE_NAME },
+					})
+					const results = resp.ok()
+						? ((await resp.json()).results ?? [])
+						: []
+					const rule = (results as Array<Record<string, unknown>>).find(
+						(candidate) => candidate.name === RULE_NAME,
+					)
+					const approval = ((
+						rule?.configuration as Record<string, unknown> | undefined
+					)?.approval ?? {}) as Record<string, unknown>
 
-			return [rule?.type, approval.approverGroup, approval.ttlSeconds]
-		}, { timeout: 15_000 }).toEqual(['approval', 'admin', 600])
+					return [rule?.type, approval.approverGroup, approval.ttlSeconds]
+				},
+				{ timeout: 15_000 },
+			)
+			.toEqual(['approval', 'admin', 600])
 	})
 })

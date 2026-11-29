@@ -119,10 +119,16 @@ test.describe('error sink settings', () => {
 		await page.goto(ADMIN_SETTINGS_URL, { waitUntil: 'domcontentloaded' })
 		const section = page.getByTestId('admin-errorsink-section')
 		await expect(section).toBeVisible({ timeout: 20_000 })
-		await expect(page.getByTestId('admin-errorsink-endpoint')).toBeVisible({ timeout: 20_000 })
+		await expect(page.getByTestId('admin-errorsink-endpoint')).toBeVisible({
+			timeout: 20_000,
+		})
 
 		await page.getByTestId('admin-errorsink-enabled').check({ force: true })
-		await page.getByTestId('admin-errorsink-kind').locator('input').first().click()
+		await page
+			.getByTestId('admin-errorsink-kind')
+			.locator('input')
+			.first()
+			.click()
 		await page
 			.getByRole('option', { name: 'Sentry compatible service' })
 			.first()
@@ -159,10 +165,16 @@ test.describe('error sink settings', () => {
 	}) => {
 		await page.goto(ADMIN_SETTINGS_URL, { waitUntil: 'domcontentloaded' })
 		const section = page.getByTestId('admin-errorsink-section')
-		await expect(page.getByTestId('admin-errorsink-endpoint')).toBeVisible({ timeout: 20_000 })
+		await expect(page.getByTestId('admin-errorsink-endpoint')).toBeVisible({
+			timeout: 20_000,
+		})
 
 		await page.getByTestId('admin-errorsink-enabled').check({ force: true })
-		await page.getByTestId('admin-errorsink-kind').locator('input').first().click()
+		await page
+			.getByTestId('admin-errorsink-kind')
+			.locator('input')
+			.first()
+			.click()
 		await page
 			.getByRole('option', { name: 'OpenTelemetry collector (OTLP logs)' })
 			.first()
@@ -170,7 +182,9 @@ test.describe('error sink settings', () => {
 		await page
 			.getByTestId('admin-errorsink-endpoint')
 			.fill('http://collector:4318')
-		await page.getByTestId('admin-errorsink-allow-local').uncheck({ force: true })
+		await page
+			.getByTestId('admin-errorsink-allow-local')
+			.uncheck({ force: true })
 		await page.getByTestId('admin-errorsink-save').click()
 
 		await expect(section.getByRole('alert')).toContainText('https', {

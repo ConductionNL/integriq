@@ -32,8 +32,16 @@ const HEADERS = { 'OCS-APIRequest': 'true' }
  * @param data The object.
  * @return The object's id.
  */
-async function create(request: APIRequestContext, schema: string, data: Record<string, unknown>): Promise<string> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { failOnStatusCode: false, headers: HEADERS, data })
+async function create(
+	request: APIRequestContext,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		failOnStatusCode: false,
+		headers: HEADERS,
+		data,
+	})
 	expect(resp.status(), await resp.text()).toBeLessThan(300)
 	const body = (await resp.json()) as Record<string, unknown>
 
@@ -66,30 +74,52 @@ test.describe.serial('source pacing on the source page', () => {
 	})
 
 	test.afterAll(async ({ request }) => {
-		await request.delete(`${OR_BASE}/call_log/${logId}`, { failOnStatusCode: false, headers: HEADERS })
-		await request.delete(`${OR_BASE}/source/${sourceId}`, { failOnStatusCode: false, headers: HEADERS })
+		await request.delete(`${OR_BASE}/call_log/${logId}`, {
+			failOnStatusCode: false,
+			headers: HEADERS,
+		})
+		await request.delete(`${OR_BASE}/source/${sourceId}`, {
+			failOnStatusCode: false,
+			headers: HEADERS,
+		})
 	})
 
-	test('a paced source shows its budget and the time waited for a turn', async ({ page }) => {
+	test('a paced source shows its budget and the time waited for a turn', async ({
+		page,
+	}) => {
 		// @e2e sources-outbound-rate-limit-pacing/http-call-engine::calls-to-a-source-are-spaced-to-stay-under-its-limit
 		await gotoAppRoute(page, `/sources/${sourceId}`)
-		await expect(page.getByText(`E2E paced source ${stamp}`).first()).toBeVisible({ timeout: 30_000 })
+		await expect(
+			page.getByText(`E2E paced source ${stamp}`).first(),
+		).toBeVisible({ timeout: 30_000 })
 
 		// The dashboard widgets render as groups named after their manifest id.
 		const pacing = page.getByRole('group', { name: 'src-kpis-pacing' })
 		await expect(pacing).toBeVisible({ timeout: 30_000 })
 		await expect(pacing.getByRole('heading', { name: 'Pacing' })).toBeVisible()
-		await expect(pacing.getByRole('heading', { name: 'Budget left' })).toBeVisible()
+		await expect(
+			pacing.getByRole('heading', { name: 'Budget left' }),
+		).toBeVisible()
 		await expect(pacing).toContainText(/37\s*calls in this window/)
 		await expect(pacing.getByRole('heading', { name: 'Waited' })).toBeVisible()
-		await expect(pacing).toContainText(/1[.,]?234\s*ms for a paced turn, last day/)
+		await expect(pacing).toContainText(
+			/1[.,]?234\s*ms for a paced turn, last day/,
+		)
 
 		// The configured pace is an object property; the Connection widget names its
 		// three numbers through dotted field overrides in src/manifest.json.
 		const connection = page.getByRole('group', { name: 'src-data' })
-		await connection.getByRole('button', { name: /^Show all \d+ fields$/ }).click()
-		await expect(connection.getByRole('button', { name: 'Edit Pace: calls per window' })).toHaveText('100')
-		await expect(connection.getByRole('button', { name: 'Edit Pace: window (seconds)' })).toHaveText('60')
-		await expect(connection.getByRole('button', { name: 'Edit Pace: burst' })).toHaveText('1')
+		await connection
+			.getByRole('button', { name: /^Show all \d+ fields$/ })
+			.click()
+		await expect(
+			connection.getByRole('button', { name: 'Edit Pace: calls per window' }),
+		).toHaveText('100')
+		await expect(
+			connection.getByRole('button', { name: 'Edit Pace: window (seconds)' }),
+		).toHaveText('60')
+		await expect(
+			connection.getByRole('button', { name: 'Edit Pace: burst' }),
+		).toHaveText('1')
 	})
 })

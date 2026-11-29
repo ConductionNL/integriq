@@ -16,8 +16,14 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const views = {
-	index: { file: 'src/views/Approvals/ApprovalsIndex.vue', prefix: 'approvals__badge' },
-	detail: { file: 'src/views/Approvals/ApprovalDetail.vue', prefix: 'approvalDetail__badge' },
+	index: {
+		file: 'src/views/Approvals/ApprovalsIndex.vue',
+		prefix: 'approvals__badge',
+	},
+	detail: {
+		file: 'src/views/Approvals/ApprovalDetail.vue',
+		prefix: 'approvalDetail__badge',
+	},
 }
 
 /**
@@ -33,17 +39,20 @@ function rule(source, selector) {
 	return source.slice(start, source.indexOf('}', start))
 }
 
-describe.each(Object.entries(views))('approval badge contrast on the %s page', (_name, { file, prefix }) => {
-	const source = readFileSync(resolve(__dirname, '../..', file), 'utf8')
+describe.each(Object.entries(views))(
+	'approval badge contrast on the %s page',
+	(_name, { file, prefix }) => {
+		const source = readFileSync(resolve(__dirname, '../..', file), 'utf8')
 
-	it.each([
-		['pending', 'warning'],
-		['approved', 'success'],
-		['dead_letter', 'error'],
-	])('%s uses the text colour paired with --color-%s', (status, colour) => {
-		const body = rule(source, `.${prefix}--${status}`)
-		expect(body).toContain(`background: var(--color-${colour},`)
-		expect(body).toContain(`color: var(--color-${colour}-text,`)
-		expect(body).not.toContain('--color-primary-text')
-	})
-})
+		it.each([
+			['pending', 'warning'],
+			['approved', 'success'],
+			['dead_letter', 'error'],
+		])('%s uses the text colour paired with --color-%s', (status, colour) => {
+			const body = rule(source, `.${prefix}--${status}`)
+			expect(body).toContain(`background: var(--color-${colour},`)
+			expect(body).toContain(`color: var(--color-${colour}-text,`)
+			expect(body).not.toContain('--color-primary-text')
+		})
+	},
+)

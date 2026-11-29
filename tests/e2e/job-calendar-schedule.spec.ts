@@ -134,8 +134,13 @@ async function previewRuns(
 async function openJobEditor(page: Page, name: string): Promise<Locator> {
 	await page.goto(`${APP_BASE}/jobs`, { waitUntil: 'domcontentloaded' })
 	const row = page.getByRole('row').filter({ hasText: name }).first()
-	await expect(row, `the seeded job "${name}" is listed`).toBeVisible({ timeout: 30_000 })
-	await row.getByRole('button', { name: /Actions/i }).first().click()
+	await expect(row, `the seeded job "${name}" is listed`).toBeVisible({
+		timeout: 30_000,
+	})
+	await row
+		.getByRole('button', { name: /Actions/i })
+		.first()
+		.click()
 	await page.getByRole('menuitem', { name: /^Edit$/ }).click()
 
 	// Jobs has no detail page, so Edit opens the form in place.
@@ -214,7 +219,9 @@ function wallClock(moment: Date | string, zone: string): WallClock {
 function nextWorkingDayAtSeven(now: Date, zone: string): string {
 	const today = wallClock(now, zone)
 	for (let offset = 0; offset < 8; offset++) {
-		const candidate = new Date(Date.UTC(today.year, today.month - 1, today.day + offset))
+		const candidate = new Date(
+			Date.UTC(today.year, today.month - 1, today.day + offset),
+		)
 		const weekday = candidate.getUTCDay()
 		const isWorkingDay = weekday >= 1 && weekday <= 5
 		const stillAhead = offset > 0 || today.time < '07:00'
@@ -252,7 +259,11 @@ async function asAccount(userId: string): Promise<APIRequestContext> {
 	return playwrightRequest.newContext({
 		baseURL: BASE_URL,
 		storageState: { cookies: [], origins: [] },
-		httpCredentials: { username: userId, password: OUTSIDER_PASSWORD, send: 'always' },
+		httpCredentials: {
+			username: userId,
+			password: OUTSIDER_PASSWORD,
+			send: 'always',
+		},
 		extraHTTPHeaders: HEADERS,
 	})
 }
@@ -262,7 +273,10 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 
 	test.afterEach(async ({ request }) => {
 		for (const id of seeded.splice(0)) {
-			await request.delete(`${OR_BASE}/job/${id}`, { failOnStatusCode: false, headers: HEADERS })
+			await request.delete(`${OR_BASE}/job/${id}`, {
+				failOnStatusCode: false,
+				headers: HEADERS,
+			})
 		}
 	})
 
@@ -276,9 +290,13 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 		seeded.push(id)
 		const dialog = await openJobEditor(page, name)
 
-		await dialog.getByRole('radio', { name: 'On a calendar' }).check({ force: true })
+		await dialog
+			.getByRole('radio', { name: 'On a calendar' })
+			.check({ force: true })
 
-		const days = dialog.getByRole('group', { name: 'Weekdays' }).getByRole('checkbox')
+		const days = dialog
+			.getByRole('group', { name: 'Weekdays' })
+			.getByRole('checkbox')
 		await expect(days).toHaveCount(7)
 		for (let index = 0; index < 7; index++) {
 			// The boxes are Monday first (ISO 1 to 7); the labels follow the
@@ -297,7 +315,9 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 		await expect(dialog).toBeHidden({ timeout: 15_000 })
 
 		await expect
-			.poll(async () => (await storedJob(request, id)).schedule, { timeout: 10_000 })
+			.poll(async () => (await storedJob(request, id)).schedule, {
+				timeout: 10_000,
+			})
 			.toMatchObject({
 				type: 'calendar',
 				weekdays: [1, 2, 3, 4, 5],
@@ -315,7 +335,10 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 		expect(first.time, 'at seven, Amsterdam time').toBe('07:00')
 		for (const run of runs) {
 			const slot = wallClock(run, ZONE)
-			expect(slot.weekday, `${run} falls on a working day`).toBeLessThanOrEqual(5)
+			expect(
+				slot.weekday,
+				`${run} falls on a working day`,
+			).toBeLessThanOrEqual(5)
 			expect(slot.time, `${run} is at 07:00 Amsterdam time`).toBe('07:00')
 		}
 	})
@@ -337,19 +360,30 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 		seeded.push(id)
 		const dialog = await openJobEditor(page, name)
 
-		await expect(dialog.getByRole('radio', { name: 'On a calendar' })).toBeChecked()
+		await expect(
+			dialog.getByRole('radio', { name: 'On a calendar' }),
+		).toBeChecked()
 		await expect(previewItems(dialog)).toHaveCount(5, { timeout: 15_000 })
 
 		const answered = page.waitForResponse((resp) => {
-			if (!resp.url().includes('/api/jobs/schedule-preview') || resp.request().method() !== 'POST') {
+			if (
+				!resp.url().includes('/api/jobs/schedule-preview')
+				|| resp.request().method() !== 'POST'
+			) {
 				return false
 			}
-			return resp.request().postDataJSON()?.schedule?.dayOfMonth === 'firstWorkingDay'
+			return (
+				resp.request().postDataJSON()?.schedule?.dayOfMonth
+				=== 'firstWorkingDay'
+			)
 		})
 		const dayRule = dialog.locator('#cn-job-schedule-day')
 		await dayRule.click()
 		await dayRule.fill('First working')
-		await page.getByRole('option', { name: 'First working day of the month' }).first().click()
+		await page
+			.getByRole('option', { name: 'First working day of the month' })
+			.first()
+			.click()
 
 		const response = await answered
 		expect(response.status()).toBe(200)
@@ -360,9 +394,12 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 		for (const run of runs) {
 			const slot = wallClock(run, ZONE)
 			expect(slot.time, `${run} is at 06:00 Amsterdam time`).toBe('06:00')
-			expect(slot.day, `${run} is the first working day of its month`).toBe(firstWorkingDay(slot.year, slot.month))
+			expect(slot.day, `${run} is the first working day of its month`).toBe(
+				firstWorkingDay(slot.year, slot.month),
+			)
 			if (previous !== null) {
-				const monthsApart = (slot.year - previous.year) * 12 + (slot.month - previous.month)
+				const monthsApart =
+					(slot.year - previous.year) * 12 + (slot.month - previous.month)
 				expect(monthsApart, 'no month is skipped').toBe(1)
 			}
 			previous = slot
@@ -371,21 +408,26 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 		// The form shows those same five run times, formatted the way the
 		// section formats them in this browser.
 		const shown = await page.evaluate(
-			([moments, zone]) => (moments as string[]).map((moment) => new Date(moment).toLocaleString(undefined, {
-				weekday: 'long',
-				year: 'numeric',
-				month: 'long',
-				day: 'numeric',
-				hour: '2-digit',
-				minute: '2-digit',
-				timeZone: zone as string,
-			})),
+			([moments, zone]) =>
+				(moments as string[]).map((moment) =>
+					new Date(moment).toLocaleString(undefined, {
+						weekday: 'long',
+						year: 'numeric',
+						month: 'long',
+						day: 'numeric',
+						hour: '2-digit',
+						minute: '2-digit',
+						timeZone: zone as string,
+					}),
+				),
 			[runs, ZONE],
 		)
 		await expect(previewItems(dialog)).toHaveText(shown)
 	})
 
-	test('the preview route refuses an account without the preview action', async ({ request }) => {
+	test('the preview route refuses an account without the preview action', async ({
+		request,
+	}) => {
 		// The route-level gate; the action check itself is covered by PHPUnit
 		// on JobsController. A plain account holds no `job.schedule-preview`.
 		await request.post('/index.php/ocs/v2.php/cloud/users?format=json', {
@@ -398,16 +440,24 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 			const resp = await outsider.post(PREVIEW_URL, {
 				failOnStatusCode: false,
 				data: {
-					schedule: { type: 'calendar', weekdays: [1], times: ['07:00'], timeZone: ZONE },
+					schedule: {
+						type: 'calendar',
+						weekdays: [1],
+						times: ['07:00'],
+						timeZone: ZONE,
+					},
 				},
 			})
 			expect(resp.status()).toBe(403)
 		} finally {
 			await outsider.dispose()
-			await request.delete(`/index.php/ocs/v2.php/cloud/users/${OUTSIDER}?format=json`, {
-				failOnStatusCode: false,
-				headers: HEADERS,
-			})
+			await request.delete(
+				`/index.php/ocs/v2.php/cloud/users/${OUTSIDER}?format=json`,
+				{
+					failOnStatusCode: false,
+					headers: HEADERS,
+				},
+			)
 		}
 	})
 })

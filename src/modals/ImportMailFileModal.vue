@@ -32,21 +32,32 @@
 				:disabled="busy"
 				@update:modelValue="sourceId = $event ? $event.id : ''" />
 			<p v-if="mailboxes.length === 0" class="importMailFile__hint">
-				{{ t('integriq', 'There is no mailbox source yet. Add one under Sources first.') }}
+				{{
+					t(
+						'integriq',
+						'There is no mailbox source yet. Add one under Sources first.',
+					)
+				}}
 			</p>
 
 			<div class="importMailFile__file">
-				<label for="import-mail-file-input">{{ t('integriq', 'Message file') }}</label>
+				<label for="import-mail-file-input">{{
+					t('integriq', 'Message file')
+				}}</label>
 				<input
 					id="import-mail-file-input"
 					type="file"
 					accept=".eml,.msg,message/rfc822,application/vnd.ms-outlook"
 					:disabled="busy"
 					data-testid="import-mail-file-input"
-					@change="onFilePicked">
+					@change="onFilePicked" />
 			</div>
 
-			<p v-if="error" class="importMailFile__error" role="alert" data-testid="import-mail-file-error">
+			<p
+				v-if="error"
+				class="importMailFile__error"
+				role="alert"
+				data-testid="import-mail-file-error">
 				{{ error }}
 			</p>
 			<p v-if="result" role="status" data-testid="import-mail-file-result">
@@ -112,7 +123,10 @@ export default {
 		 * @return {Array<{id: string, label: string}>}
 		 */
 		mailboxOptions() {
-			return this.mailboxes.map((mailbox) => ({ id: String(mailbox.id), label: String(mailbox.name || mailbox.id) }))
+			return this.mailboxes.map((mailbox) => ({
+				id: String(mailbox.id),
+				label: String(mailbox.name || mailbox.id),
+			}))
 		},
 
 		/**
@@ -121,7 +135,10 @@ export default {
 		 * @return {object|null}
 		 */
 		selectedMailbox() {
-			return this.mailboxOptions.find((option) => option.id === this.sourceId) || null
+			return (
+				this.mailboxOptions.find((option) => option.id === this.sourceId)
+				|| null
+			)
 		},
 
 		/**
@@ -154,7 +171,8 @@ export default {
 		 * @return {void}
 		 */
 		reset() {
-			this.sourceId = this.mailboxes.length === 1 ? String(this.mailboxes[0].id) : ''
+			this.sourceId =
+				this.mailboxes.length === 1 ? String(this.mailboxes[0].id) : ''
 			this.file = null
 			this.error = ''
 			this.result = ''
@@ -195,7 +213,10 @@ export default {
 				this.$emit('imported', data)
 				return true
 			} catch (error) {
-				this.error = refusalOf(error, t('integriq', 'The file could not be imported.'))
+				this.error = refusalOf(
+					error,
+					t('integriq', 'The file could not be imported.'),
+				)
 				return false
 			} finally {
 				this.busy = false

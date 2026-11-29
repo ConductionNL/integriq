@@ -63,7 +63,10 @@ async function createObject(
 	schema: string,
 	data: Record<string, unknown>,
 ): Promise<string> {
-	const resp = await request.post(`${OR_BASE}/${schema}`, { data, failOnStatusCode: false })
+	const resp = await request.post(`${OR_BASE}/${schema}`, {
+		data,
+		failOnStatusCode: false,
+	})
 	expect([200, 201], `creating the ${schema} answers`).toContain(resp.status())
 	const id = idOf(await resp.json())
 	expect(id, `the new ${schema} has an id`).not.toBe('')
@@ -75,12 +78,17 @@ test.describe('connectors-lti-platform-launch', () => {
 
 	test.afterAll(async ({ request }) => {
 		for (const [schema, id] of created.reverse()) {
-			await request.delete(`${OR_BASE}/${schema}/${id}`, { failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/${schema}/${id}`, {
+				failOnStatusCode: false,
+			})
 		}
 	})
 
 	// @e2e lti-platform::an-administrator-registers-a-tool-at-the-vendor
-	test('the tool detail page shows the six platform values, each with a copy action', async ({ page, request }) => {
+	test('the tool detail page shows the six platform values, each with a copy action', async ({
+		page,
+		request,
+	}) => {
 		const clientId = `${RUN}-client`
 		const deploymentId = `${RUN}-deployment`
 		const toolId = await createObject(request, 'lti_tool', {
@@ -100,11 +108,15 @@ test.describe('connectors-lti-platform-launch', () => {
 		})
 		created.push(['lti_deployment', deploymentUuid])
 
-		await page.goto(`${APP_BASE}/lti-tools/${toolId}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_BASE}/lti-tools/${toolId}`, {
+			waitUntil: 'domcontentloaded',
+		})
 
 		// CnBodySections sets its own data-testid on the section's root element,
 		// which replaces the component's `lti-platform-details`.
-		const panel = page.getByTestId('cn-body-section-component-lti-tool-platform-details')
+		const panel = page.getByTestId(
+			'cn-body-section-component-lti-tool-platform-details',
+		)
 		await expect(panel).toBeVisible({ timeout: 15_000 })
 		const rows = panel.getByTestId('lti-platform-detail')
 		await expect(rows).toHaveCount(6)
@@ -118,21 +130,43 @@ test.describe('connectors-lti-platform-launch', () => {
 		])
 
 		await expect(panel.locator('[data-key="clientId"]')).toContainText(clientId)
-		await expect(panel.locator('[data-key="deploymentIds"]')).toContainText(deploymentId)
-		await expect(panel.locator('[data-key="authorizationUrl"]')).toContainText('/api/lti/platform/authorize')
-		await expect(panel.locator('[data-key="tokenUrl"]')).toContainText('/api/lti/token')
-		await expect(panel.locator('[data-key="keySetUrl"]')).toContainText('jwks.json')
+		await expect(panel.locator('[data-key="deploymentIds"]')).toContainText(
+			deploymentId,
+		)
+		await expect(panel.locator('[data-key="authorizationUrl"]')).toContainText(
+			'/api/lti/platform/authorize',
+		)
+		await expect(panel.locator('[data-key="tokenUrl"]')).toContainText(
+			'/api/lti/token',
+		)
+		await expect(panel.locator('[data-key="keySetUrl"]')).toContainText(
+			'jwks.json',
+		)
 
-		for (const label of ['Issuer', 'Client ID', 'Deployment IDs', 'Authorization URL', 'Token URL', 'Key set URL']) {
-			await expect(panel.getByRole('button', { name: `Copy ${label}` })).toBeVisible()
+		for (const label of [
+			'Issuer',
+			'Client ID',
+			'Deployment IDs',
+			'Authorization URL',
+			'Token URL',
+			'Key set URL',
+		]) {
+			await expect(
+				panel.getByRole('button', { name: `Copy ${label}` }),
+			).toBeVisible()
 		}
 	})
 
 	// REQ-LTIL-002: "On any failure it MUST show an error page naming the failed check and MUST NOT post anything."
-	test('a request without a login hint gets an error page naming the hint, and nothing is posted', async ({ page }) => {
+	test('a request without a login hint gets an error page naming the hint, and nothing is posted', async ({
+		page,
+	}) => {
 		const posts: string[] = []
 		page.on('request', (req) => {
-			if (req.method() === 'POST' && req.url().startsWith('https://tool.example.test')) {
+			if (
+				req.method() === 'POST'
+				&& req.url().startsWith('https://tool.example.test')
+			) {
 				posts.push(req.url())
 			}
 		})
@@ -147,7 +181,10 @@ test.describe('connectors-lti-platform-launch', () => {
 			scope: 'openid',
 			prompt: 'none',
 		})
-		const resp = await page.goto(`${APP_BASE}/api/lti/platform/authorize?${query}`, { waitUntil: 'domcontentloaded' })
+		const resp = await page.goto(
+			`${APP_BASE}/api/lti/platform/authorize?${query}`,
+			{ waitUntil: 'domcontentloaded' },
+		)
 
 		expect(resp?.status()).toBe(400)
 		await expect(page.getByText('Failed check: hint')).toBeVisible()

@@ -178,10 +178,10 @@ export default {
 		onConnectionField(key, value) {
 			this.updateField(
 				'protocolSettings',
-				buildBrokerSettings(
-					this.formData?.protocolSettings,
-					{ patch: { [key]: value }, brokerId: this.brokerId },
-				),
+				buildBrokerSettings(this.formData?.protocolSettings, {
+					patch: { [key]: value },
+					brokerId: this.brokerId,
+				}),
 			)
 		},
 
@@ -195,17 +195,14 @@ export default {
 		onCredentialPick(option) {
 			this.updateField(
 				'protocolSettings',
-				buildBrokerSettings(
-					this.formData?.protocolSettings,
-					{
-						patch: {
-							credentialRef: option?.id
-								? { credentialId: String(option.id) }
-								: null,
-						},
-						brokerId: this.brokerId,
+				buildBrokerSettings(this.formData?.protocolSettings, {
+					patch: {
+						credentialRef: option?.id
+							? { credentialId: String(option.id) }
+							: null,
 					},
-				),
+					brokerId: this.brokerId,
+				}),
 			)
 		},
 

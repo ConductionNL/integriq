@@ -198,12 +198,18 @@
 				</form>
 			</section>
 
-			<section class="apiProductDetail__section" data-testid="api-product-channels">
+			<section
+				class="apiProductDetail__section"
+				data-testid="api-product-channels">
 				<h3>{{ t('integriq', 'Channels') }}</h3>
 				<p v-if="productChannels.length > 0" class="apiProductDetail__hint">
-					<a :href="asyncApiUrl" target="_blank" rel="noopener">{{ t('integriq', 'AsyncAPI document of these channels') }}</a>
+					<a :href="asyncApiUrl" target="_blank" rel="noopener">{{
+						t('integriq', 'AsyncAPI document of these channels')
+					}}</a>
 				</p>
-				<table v-if="productChannels.length > 0" class="apiProductDetail__table">
+				<table
+					v-if="productChannels.length > 0"
+					class="apiProductDetail__table">
 					<thead>
 						<tr>
 							<th scope="col">{{ t('integriq', 'Slug') }}</th>
@@ -235,44 +241,63 @@
 					</tbody>
 				</table>
 				<p v-else class="apiProductDetail__hint">
-					{{ t('integriq', 'This product version carries no event channels yet.') }}
+					{{
+						t(
+							'integriq',
+							'This product version carries no event channels yet.',
+						)
+					}}
 				</p>
 
-				<form class="apiProductDetail__tierForm" @submit.prevent="saveChannel">
-					<label :for="'apiProductDetail-channel-slug-' + uid">{{ t('integriq', 'Channel slug') }}</label>
+				<form
+					class="apiProductDetail__tierForm"
+					@submit.prevent="saveChannel">
+					<label :for="'apiProductDetail-channel-slug-' + uid">{{
+						t('integriq', 'Channel slug')
+					}}</label>
 					<input
 						:id="'apiProductDetail-channel-slug-' + uid"
 						v-model="newChannel.slug"
 						type="text"
 						pattern="[a-z0-9][a-z0-9-]*" />
 
-					<label :for="'apiProductDetail-channel-title-' + uid">{{ t('integriq', 'Channel title') }}</label>
+					<label :for="'apiProductDetail-channel-title-' + uid">{{
+						t('integriq', 'Channel title')
+					}}</label>
 					<input
 						:id="'apiProductDetail-channel-title-' + uid"
 						v-model="newChannel.title"
 						type="text" />
 
-					<label :for="'apiProductDetail-channel-types-' + uid">{{ t('integriq', 'CloudEvent types, one per line') }}</label>
+					<label :for="'apiProductDetail-channel-types-' + uid">{{
+						t('integriq', 'CloudEvent types, one per line')
+					}}</label>
 					<textarea
 						:id="'apiProductDetail-channel-types-' + uid"
 						v-model="newChannel.types"
 						rows="3" />
 
-					<label :for="'apiProductDetail-channel-description-' + uid">{{ t('integriq', 'Description') }}</label>
+					<label :for="'apiProductDetail-channel-description-' + uid">{{
+						t('integriq', 'Description')
+					}}</label>
 					<input
 						:id="'apiProductDetail-channel-description-' + uid"
 						v-model="newChannel.description"
 						type="text" />
 
-					<p v-if="channelError" class="apiProductDetail__error" role="alert">
+					<p
+						v-if="channelError"
+						class="apiProductDetail__error"
+						role="alert">
 						{{ channelError }}
 					</p>
 
-					<NcButton
-						variant="primary"
-						type="submit"
-						:disabled="saving">
-						{{ editingChannel ? t('integriq', 'Save channel') : t('integriq', 'Add channel') }}
+					<NcButton variant="primary" type="submit" :disabled="saving">
+						{{
+							editingChannel
+								? t('integriq', 'Save channel')
+								: t('integriq', 'Add channel')
+						}}
 					</NcButton>
 					<NcButton
 						v-if="editingChannel"
@@ -316,7 +341,9 @@
 						class="apiProductDetail__usage"
 						:data-testid="`analytics-${split.key}`">
 						<h4>{{ split.title }}</h4>
-						<p v-if="split.entries.length === 0" class="apiProductDetail__empty">
+						<p
+							v-if="split.entries.length === 0"
+							class="apiProductDetail__empty">
 							{{ t('integriq', 'No traffic in this period.') }}
 						</p>
 						<table v-else class="apiProductDetail__table">
@@ -343,15 +370,35 @@
 								</tr>
 							</thead>
 							<tbody>
-								<tr v-for="(entry, index) in split.entries" :key="`${split.key}-${index}`">
+								<tr
+									v-for="(entry, index) in split.entries"
+									:key="`${split.key}-${index}`">
 									<th scope="row">
 										{{ entryLabel(entry, split.key) }}
 									</th>
 									<td>{{ entry.requestCount }}</td>
 									<td>{{ formatPercent(entry.errorRate) }}</td>
-									<td>{{ formatMs(entry.latency && entry.latency.p50) }}</td>
-									<td>{{ formatMs(entry.latency && entry.latency.p95) }}</td>
-									<td>{{ formatMs(entry.latency && entry.latency.p99) }}</td>
+									<td>
+										{{
+											formatMs(
+												entry.latency && entry.latency.p50,
+											)
+										}}
+									</td>
+									<td>
+										{{
+											formatMs(
+												entry.latency && entry.latency.p95,
+											)
+										}}
+									</td>
+									<td>
+										{{
+											formatMs(
+												entry.latency && entry.latency.p99,
+											)
+										}}
+									</td>
 								</tr>
 							</tbody>
 						</table>
@@ -393,7 +440,9 @@
 				</ul>
 			</section>
 
-			<ProductChangeNotices :productId="productId" class="apiProductDetail__section" />
+			<ProductChangeNotices
+				:productId="productId"
+				class="apiProductDetail__section" />
 		</div>
 
 		<NcEmptyContent
@@ -416,7 +465,12 @@ import { NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vu
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ApiDesignFindingsPanel from '../../components/ApiDesignFindingsPanel.vue'
 import ProductChangeNotices from './ProductChangeNotices.vue'
-import { channelsOf, draftOf, withChannel, withoutChannel } from './productChannels.js'
+import {
+	channelsOf,
+	draftOf,
+	withChannel,
+	withoutChannel,
+} from './productChannels.js'
 import { usageLabel, usageSplits } from './productUsage.js'
 
 let uidCounter = 0
@@ -480,7 +534,9 @@ export default {
 
 		/** @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-the-product-publishes-an-asyncapi-document-of-its-channels-req-aapi-004 */
 		asyncApiUrl() {
-			return generateUrl(`/apps/integriq/api/products/${encodeURIComponent(this.product?.productSlug || '')}/asyncapi.json`)
+			return generateUrl(
+				`/apps/integriq/api/products/${encodeURIComponent(this.product?.productSlug || '')}/asyncapi.json`,
+			)
 		},
 
 		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-product-groups-endpoints-into-a-named-versioned-bundle-req-apg-001 */
@@ -756,13 +812,23 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
 		 */
 		async saveChannel() {
-			const result = withChannel(this.productChannels, { draft: this.newChannel, editing: this.editingChannel })
+			const result = withChannel(this.productChannels, {
+				draft: this.newChannel,
+				editing: this.editingChannel,
+			})
 			if (result.error) {
 				this.channelError = {
-					slug: t('integriq', 'A slug is lower-case letters, digits and dashes, starting with a letter or digit.'),
+					slug: t(
+						'integriq',
+						'A slug is lower-case letters, digits and dashes, starting with a letter or digit.',
+					),
+
 					title: t('integriq', 'Give the channel a title.'),
 					types: t('integriq', 'Name at least one CloudEvent type.'),
-					duplicate: t('integriq', 'This product version already has a channel with this slug.'),
+					duplicate: t(
+						'integriq',
+						'This product version already has a channel with this slug.',
+					),
 				}[result.error]
 				return
 			}
@@ -792,7 +858,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
 		 */
 		async removeChannel(slug) {
-			await this.saveProductField('channels', withoutChannel(this.productChannels, slug))
+			await this.saveProductField(
+				'channels',
+				withoutChannel(this.productChannels, slug),
+			)
 			if (this.editingChannel === slug) {
 				this.resetChannelForm()
 			}

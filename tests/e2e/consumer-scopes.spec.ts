@@ -38,7 +38,10 @@ async function consumerNamed(
 	})
 	expect(resp.status()).toBe(200)
 	const { results } = await resp.json()
-	return (results as Array<Record<string, unknown>>).find((row) => row.name === name) ?? null
+	return (
+		(results as Array<Record<string, unknown>>).find((row) => row.name === name)
+		?? null
+	)
 }
 
 /**
@@ -76,13 +79,18 @@ test.describe('access-oauth-and-token-validation: scopes on a consumer', () => {
 			const consumer = await consumerNamed(request, name)
 			const id = consumer && (consumer.id ?? consumer.uuid)
 			if (id) {
-				await request.delete(`${OR_BASE}/consumer/${id}`, { failOnStatusCode: false })
+				await request.delete(`${OR_BASE}/consumer/${id}`, {
+					failOnStatusCode: false,
+				})
 			}
 		}
 	})
 
 	// @e2e consumer-management::a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow
-	test('the scopes typed in the editor are what the consumer holds', async ({ page, request }) => {
+	test('the scopes typed in the editor are what the consumer holds', async ({
+		page,
+		request,
+	}) => {
 		const name = `e2e-scopes-${Date.now()}`
 		created.push(name)
 		const dialog = await openNewConsumer(page)
@@ -97,12 +105,18 @@ test.describe('access-oauth-and-token-validation: scopes on a consumer', () => {
 		await dialog.getByRole('button', { name: /^(Create|Save)$/ }).click()
 		await expect(dialog).toBeHidden({ timeout: 15_000 })
 
-		await expect.poll(async () => (await consumerNamed(request, name))?.scopes, { timeout: 10_000 })
+		await expect
+			.poll(async () => (await consumerNamed(request, name))?.scopes, {
+				timeout: 10_000,
+			})
 			.toEqual(['zaken:read', 'documenten:read'])
 	})
 
 	// @e2e consumer-management::a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow
-	test('a scope taken off before saving is not stored', async ({ page, request }) => {
+	test('a scope taken off before saving is not stored', async ({
+		page,
+		request,
+	}) => {
 		const name = `e2e-scopes-off-${Date.now()}`
 		created.push(name)
 		const dialog = await openNewConsumer(page)
@@ -117,7 +131,10 @@ test.describe('access-oauth-and-token-validation: scopes on a consumer', () => {
 		await dialog.getByRole('button', { name: /^(Create|Save)$/ }).click()
 		await expect(dialog).toBeHidden({ timeout: 15_000 })
 
-		await expect.poll(async () => (await consumerNamed(request, name))?.scopes, { timeout: 10_000 })
+		await expect
+			.poll(async () => (await consumerNamed(request, name))?.scopes, {
+				timeout: 10_000,
+			})
 			.toEqual(['zaken:read'])
 	})
 })

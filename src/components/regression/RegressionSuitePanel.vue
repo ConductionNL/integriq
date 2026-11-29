@@ -32,15 +32,20 @@
 			{{ error }}
 		</p>
 
-		<div v-else-if="result" class="regression-suite__result" data-testid="regression-suite-result">
+		<div
+			v-else-if="result"
+			class="regression-suite__result"
+			data-testid="regression-suite-result">
 			<p v-if="result.total === 0">
 				{{ t('integriq', 'There are no test cases for this yet.') }}
 			</p>
 			<p v-else class="regression-suite__counts">
-				<span class="regression-suite__count regression-suite__count--passed">
+				<span
+					class="regression-suite__count regression-suite__count--passed">
 					{{ t('integriq', 'Passed: {count}', { count: result.passed }) }}
 				</span>
-				<span class="regression-suite__count regression-suite__count--failed">
+				<span
+					class="regression-suite__count regression-suite__count--failed">
 					{{ t('integriq', 'Failed: {count}', { count: result.failed }) }}
 				</span>
 			</p>
@@ -54,7 +59,9 @@
 				<p v-if="failure.error" class="regression-suite__error">
 					{{ failure.error }}
 				</p>
-				<table v-if="(failure.differences || []).length > 0" class="regression-suite__diff">
+				<table
+					v-if="(failure.differences || []).length > 0"
+					class="regression-suite__diff">
 					<thead>
 						<tr>
 							<th scope="col">
@@ -69,10 +76,18 @@
 						</tr>
 					</thead>
 					<tbody>
-						<tr v-for="difference in failure.differences" :key="difference.path">
-							<td><code>{{ difference.path }}</code></td>
-							<td><code>{{ formatValue(difference.expected) }}</code></td>
-							<td><code>{{ formatValue(difference.actual) }}</code></td>
+						<tr
+							v-for="difference in failure.differences"
+							:key="difference.path">
+							<td>
+								<code>{{ difference.path }}</code>
+							</td>
+							<td>
+								<code>{{ formatValue(difference.expected) }}</code>
+							</td>
+							<td>
+								<code>{{ formatValue(difference.actual) }}</code>
+							</td>
 						</tr>
 					</tbody>
 				</table>
@@ -132,7 +147,9 @@ export default {
 				this.result = res.data
 			} catch (err) {
 				this.result = null
-				this.error = err?.response?.data?.error || t('integriq', 'The test cases could not be run.')
+				this.error =
+					err?.response?.data?.error
+					|| t('integriq', 'The test cases could not be run.')
 			} finally {
 				this.running = false
 			}
