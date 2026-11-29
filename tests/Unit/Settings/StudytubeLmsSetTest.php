@@ -209,7 +209,7 @@ final class StudytubeLmsSetTest extends TestCase {
 	 * @return void
 	 */
 	public function testAPersonBecomesAStudytubeUserKeyedOnTheEmployeeId(): void {
-		$people = $this->fixture(file: 'studytube/people.json');
+		$people = $this->fixture(file: 'studytube/people.json')['people'];
 
 		$this->assertSame(
 			expected: [
@@ -245,7 +245,9 @@ final class StudytubeLmsSetTest extends TestCase {
 		$this->assertSame(expected: 'studytube-lms', actual: $sync['targetId']);
 		$this->assertSame(expected: 'api', actual: $sync['targetType']);
 		$this->assertSame(expected: '/users', actual: $sync['targetConfig']['endpoint']);
-		foreach ($this->fixture(file: 'studytube/people.json') as $person) {
+		// The humaniq feed answers {"people": [...]}: the push reads the list under `people`, not the root.
+		$this->assertSame(expected: 'people', actual: $sync['sourceConfig']['resultsPosition']);
+		foreach ((new Dot(items: $this->fixture(file: 'studytube/people.json')))->get(key: $sync['sourceConfig']['resultsPosition']) as $person) {
 			$this->assertNotEmpty(actual: $person[$sync['sourceConfig']['cursorField']]);
 		}
 	}//end testThePeoplePushReadsTheFeedIncrementallyAndWritesStudytubeUsers()

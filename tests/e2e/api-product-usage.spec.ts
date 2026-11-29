@@ -217,7 +217,7 @@ test.describe('gateway-usage-per-consumer-and-endpoint: usage of one API product
 			})
 		}
 		await request.delete(
-			`/index.php/ocs/v2.php/cloud/users/${OUTSIDER}?format=json`,
+			`/ocs/v2.php/cloud/users/${OUTSIDER}?format=json`,
 			{
 				failOnStatusCode: false,
 				headers: HEADERS,
@@ -313,7 +313,7 @@ test.describe('gateway-usage-per-consumer-and-endpoint: usage of one API product
 	test('an account that is not an administrator is refused and gets no consumer entry', async ({
 		request,
 	}) => {
-		await request.post('/index.php/ocs/v2.php/cloud/users?format=json', {
+		await request.post('/ocs/v2.php/cloud/users?format=json', {
 			failOnStatusCode: false,
 			headers: HEADERS,
 			form: { userid: OUTSIDER, password: OUTSIDER_PASSWORD },

@@ -430,7 +430,7 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 	}) => {
 		// The route-level gate; the action check itself is covered by PHPUnit
 		// on JobsController. A plain account holds no `job.schedule-preview`.
-		await request.post('/index.php/ocs/v2.php/cloud/users?format=json', {
+		await request.post('/ocs/v2.php/cloud/users?format=json', {
 			failOnStatusCode: false,
 			headers: HEADERS,
 			form: { userid: OUTSIDER, password: OUTSIDER_PASSWORD },
@@ -452,7 +452,7 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 		} finally {
 			await outsider.dispose()
 			await request.delete(
-				`/index.php/ocs/v2.php/cloud/users/${OUTSIDER}?format=json`,
+				`/ocs/v2.php/cloud/users/${OUTSIDER}?format=json`,
 				{
 					failOnStatusCode: false,
 					headers: HEADERS,
