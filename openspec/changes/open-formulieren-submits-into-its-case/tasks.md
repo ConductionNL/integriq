@@ -11,4 +11,5 @@
 - [x] 1.5 DSO mapping check at save time
   - `DsoActivityMappingGuardListener` is that check (decided 29 Nov 2026, FINISH-ORDER DECISIONS, option (a)): it runs on OpenRegister's own create and update path for every `dso_activity_mapping` row, refusing a row without an imowId or activityId and an active row whose imowId another active row has. No new behaviour.
   - Test: PHPUnit `DsoActivityMappingGuardListenerTest::testTheSaveTimeCheckRefusesOnCreateAndUpdate` pins both refusals on create and on update.
-- [ ] 2.1 `composer check:strict`, `npm run lint`, `openspec validate open-formulieren-submits-into-its-case --strict`
+- [x] 2.1 `composer check:strict`, `npm run lint`, `openspec validate open-formulieren-submits-into-its-case --strict`
+  - 2026-11-29 (help-integriq-1, integriq#4167): `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict` exit 0 (PHPUnit Tests: 11361, Skipped: 8, no failures; phpcs warnings only); `npm run lint` exit 0 (warnings only); `openspec validate --type change --strict` (OpenSpec 2.1.1) valid after moving the spec's header text into proposal.md.

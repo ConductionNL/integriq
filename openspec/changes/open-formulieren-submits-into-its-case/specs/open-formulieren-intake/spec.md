@@ -1,8 +1,3 @@
-# open-formulieren-intake Delta: open-formulieren-submits-into-its-case
-
-**Status**: draft
-**Scope**: Open Formulieren inbound and its form mappings. Implements hydra `form-submits-into-its-destination-object`.
-
 ## ADDED Requirements
 
 ### Requirement: An Open Formulieren mapping MUST be valid against its case schema before it is active
