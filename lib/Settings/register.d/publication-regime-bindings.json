@@ -1,5 +1,5 @@
 {
-	"$comment": "ADR-037 register fragment (publication-regime-mappings-from-decidiq, REQ-WOOM-004 to REQ-WOOM-006). Two administrator-filled binding tables that integriq answers through MappingExecutionRequestedEvent: `publication_category_binding` binds a publishable object type (a schema slug, a payload discriminator, or both) to a national publication category and its label, and `organisation_identifier_binding` binds a governance body to its national organisation identifier. PublicationBindingTable reads the active rows as an engine read (_rbac false, read only). Admin-only on every verb: the rows decide what a sibling app publishes under. One rule the schema cannot carry lives in IdentifierBindingGuardListener on OpenRegister's save path: one active identifier binding per body. `publication_delivery_package` bundles sealed governing-document versions into a delivery for a national register; DeliveryPackageBuildListener checks every referenced version is sealed when a package is moved to built, and records the package as refused with its validation errors otherwise. Ships NO rows: an administrator adds them, nothing derives them. Does NOT edit lib/Settings/integriq_register.json.",
+	"$comment": "ADR-037 register fragment (publication-regime-mappings-from-decidiq, REQ-WOOM-004 to REQ-WOOM-006). Two administrator-filled binding tables that integriq answers through MappingExecutionRequestedEvent: `publication_category_binding` binds a publishable object type (a schema slug, a payload discriminator, or both) to a national publication category and its label, and `organisation_identifier_binding` binds a governance body to its national organisation identifier. PublicationBindingTable reads the active rows as an engine read (_rbac false, read only). Admin-only on every verb: the rows decide what a sibling app publishes under. One rule the schema cannot carry lives in IdentifierBindingGuardListener on OpenRegister's save path: one active identifier binding per body. A one-time read-across (PublicationRegimeReadAcross, REQ-WOOM-007) copies the retired rows of the sibling app that held these tables, keyed on their uuid in `migratedFrom`. `publication_delivery_package` bundles sealed governing-document versions into a delivery for a national register; DeliveryPackageBuildListener checks every referenced version is sealed when a package is moved to built, and records the package as refused with its validation errors otherwise. Ships NO rows: an administrator adds them, nothing derives them. Does NOT edit lib/Settings/integriq_register.json.",
 	"components": {
 		"schemas": {
 			"publication_category_binding": {
@@ -50,6 +50,11 @@
 						"title": "Apps that may ask",
 						"description": "App ids allowed to ask for this binding, such as decidiq. Leave it empty and no app can."
 					},
+					"migratedFrom": {
+						"type": "string",
+						"title": "Read across from",
+						"description": "The uuid of the retired row this binding was read across from, if any."
+					},
 					"isActive": {
 						"type": "boolean",
 						"default": true,
@@ -76,15 +81,14 @@
 				"x-openregister-lifecycle": {
 					"field": "status",
 					"initial": "draft",
-					"states": ["draft", "built", "delivered", "refused"],
-					"terminal": ["delivered"],
-					"transitions": [
-						{"from": "draft", "to": "built"},
-						{"from": "draft", "to": "refused"},
-						{"from": "built", "to": "delivered"},
-						{"from": "built", "to": "refused"},
-						{"from": "refused", "to": "draft"}
-					]
+					"createStates": ["built", "delivered", "refused"],
+					"final": ["delivered"],
+					"transitions": {
+						"build": {"from": ["draft"], "to": "built", "description": "Build the package from its sealed versions; a version that is not sealed saves it refused."},
+						"deliver": {"from": ["built"], "to": "delivered", "description": "Send the package through its delivery source."},
+						"refuse": {"from": ["draft", "built"], "to": "refused", "description": "Record that the package did not build or was not accepted."},
+						"reopen": {"from": ["refused"], "to": "draft", "description": "Take a refused package back to draft to correct it."}
+					}
 				},
 				"properties": {
 					"title": {
@@ -221,6 +225,11 @@
 						"default": [],
 						"title": "Apps that may ask",
 						"description": "App ids allowed to ask for this binding, such as decidiq. Leave it empty and no app can."
+					},
+					"migratedFrom": {
+						"type": "string",
+						"title": "Read across from",
+						"description": "The uuid of the retired row this binding was read across from, if any."
 					},
 					"isActive": {
 						"type": "boolean",

@@ -21,7 +21,9 @@
 
 ## 3. Read-across
 
-- [ ] 3.1 A repair step that reads decidiq's retired `WooCategorieMapping`, `WooBestuursorgaan` and `RegelingExportPackage` rows and writes the bindings and packages once, keyed on the source uuid. PHPUnit: a second run writes nothing, and an edited integriq row is not overwritten.
+- [x] 3.1 A repair step that reads decidiq's retired `WooCategorieMapping`, `WooBestuursorgaan` and `RegelingExportPackage` rows and writes the bindings and packages once, keyed on the source uuid. PHPUnit: a second run writes nothing, and an edited integriq row is not overwritten.
+  - Built: `PublicationRegimeReadAcross` reads `decidiq`'s `woo-categorie-mapping`, `woo-bestuursorgaan` and `regeling-export-package` rows (engine read) and writes each into `publication_category_binding`, `organisation_identifier_binding` or `publication_delivery_package` with the source uuid in `migratedFrom`. A source uuid already present is skipped whatever the integriq row now says, so a second run writes nothing and an edited row is never overwritten. Package states map building→draft, ready/delivering→built, delivered→delivered, failed→refused, and a stored error string is kept as a validation error. An unreadable source table counts as empty; a refused save (such as a second active identifier for one body) is counted and logged. `ReadAcrossPublicationRegimeRows` runs it post-migration on every upgrade, no marker, so a sibling installed later is still read across. Also: the package lifecycle annotation moved to OpenRegister's canonical shape (named transitions, `final`, `createStates` for the read-across's non-draft creates), and both bindings got `migratedFrom`.
+  - PHPUnit: `PublicationRegimeReadAcrossTest`, `ReadAcrossPublicationRegimeRowsTest`.
 
 ## 4. Prove it
 
