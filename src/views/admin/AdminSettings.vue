@@ -119,6 +119,8 @@ export default {
 		 * The strip: each tab's id and label.
 		 *
 		 * @return {Array<{id: string, label: string}>} The tabs.
+		 *
+		 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
 		 */
 		tabs() {
 			return this.allTabs.map(({ id, label }) => ({ id, label }))
@@ -128,6 +130,8 @@ export default {
 		 * The first tab, whose sections fill the shell's default slot under the version card.
 		 *
 		 * @return {{id: string, label: string, sections: Array<{component: string, title: string}>}} The tab.
+		 *
+		 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
 		 */
 		firstTab() {
 			return this.allTabs[0]
@@ -137,6 +141,8 @@ export default {
 		 * Every tab after the first, each drawn in its `tab-<id>` slot.
 		 *
 		 * @return {Array<{id: string, label: string, sections: Array<{component: string, title: string}>}>} The tabs.
+		 *
+		 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
 		 */
 		otherTabs() {
 			return this.allTabs.slice(1)

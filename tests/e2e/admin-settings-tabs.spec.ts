@@ -16,6 +16,7 @@ import { expect, test } from '@playwright/test'
 const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq'
 
 test.describe('admin settings tabs', () => {
+	// @e2e admin-settings::a-link-opens-the-second-tab
 	test('a link opens the second tab', async ({ page }) => {
 		await page.goto(`${ADMIN_SETTINGS_URL}#connections`, { waitUntil: 'domcontentloaded' })
 
@@ -27,6 +28,7 @@ test.describe('admin settings tabs', () => {
 		await expect(page.getByText('Version information')).toHaveCount(0)
 	})
 
+	// @e2e admin-settings::the-first-tab-carries-the-version-card
 	test('the first tab carries the version card', async ({ page }) => {
 		await page.goto(ADMIN_SETTINGS_URL, { waitUntil: 'domcontentloaded' })
 
