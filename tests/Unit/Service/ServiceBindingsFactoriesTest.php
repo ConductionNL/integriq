@@ -197,6 +197,105 @@ class ServiceBindingsFactoriesTest extends TestCase {
 		);
 	}//end testBootHandsTheTwelveIntegrationProvidersToOpenRegisterInOrder()
 
+	/**
+	 * Where OpenRegister offers a provider loader, boot builds no provider; the loader adds all twelve, in order.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/repair-and-app-boot/spec.md#requirement-integrationprovider-boot-time-registration-with-or-integrationregistry-req-002
+	 */
+	public function testBootDefersTheProvidersToOpenRegistersLoader(): void {
+		$registry = new class extends IntegrationRegistry {
+			/** @var array<int, object> */
+			public array $added = [];
+
+			/** @var array<int, callable> */
+			public array $loaders = [];
+
+			/**
+			 * @param object $provider The provider.
+			 *
+			 * @return void
+			 */
+			public function addProvider(object $provider): void {
+				$this->added[] = $provider;
+			}
+
+			/**
+			 * @param callable $loader The loader.
+			 *
+			 * @return void
+			 */
+			public function addProviderLoader(callable $loader): void {
+				$this->loaders[] = $loader;
+			}
+		};
+		$this->resolved[IntegrationRegistry::class] = $registry;
+		$context = $this->createMock(IBootContext::class);
+		$context->method('getServerContainer')->willReturn($this->container());
+
+		(new ServiceBindings())->boot(context: $context);
+
+		$this->assertCount(1, $registry->loaders);
+		$this->assertSame([], $registry->added);
+		$this->assertSame([IntegrationRegistry::class], array_keys($this->resolved), 'Boot built a provider before the registry was read.');
+
+		($registry->loaders[0])();
+
+		$this->assertSame(
+			[
+				SynchronizationContractProvider::class,
+				AzureVirtualDesktopAdapter::class,
+				IntuneAdapter::class,
+				JamfProAdapter::class,
+				CitrixDaasAdapter::class,
+				SharePointOnlineAdapter::class,
+				Microsoft365Adapter::class,
+				S3Adapter::class,
+				SftpAdapter::class,
+				FtpsAdapter::class,
+				NextcloudFolderAdapter::class,
+				DatabaseAdapter::class,
+			],
+			array_map(fn (object $provider): string => $this->classOf($provider), $registry->added)
+		);
+	}//end testBootDefersTheProvidersToOpenRegistersLoader()
+
+	/**
+	 * A provider that cannot be built inside the loader is logged, not thrown.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/repair-and-app-boot/spec.md#requirement-integrationprovider-boot-time-registration-with-or-integrationregistry-req-002
+	 */
+	public function testALoaderFailureIsLoggedNotThrown(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('failed to register IntegrationProviders with OR — adapter broke')
+		);
+		$registry = new class extends IntegrationRegistry {
+			/**
+			 * @param object $provider The provider.
+			 *
+			 * @return void
+			 */
+			public function addProvider(object $provider): void {
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static function (string $id) use ($logger): object {
+				if ($id === 'Psr\Log\LoggerInterface') {
+					return $logger;
+				}
+
+				throw new RuntimeException('adapter broke');
+			}
+		);
+
+		ServiceBindings::addIntegrationProviders(container: $container, registry: $registry);
+	}//end testALoaderFailureIsLoggedNotThrown()
+
 	public function testABootFailureIsLoggedNotThrown(): void {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(

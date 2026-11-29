@@ -281,6 +281,30 @@ use OCP\AppFramework\Bootstrap\IRegistrationContext;
 final class ServiceBindings {
 
 	/**
+	 * The integration providers handed to OpenRegister's registry, in registration order.
+	 *
+	 * Sources-sftp-adapter: a partner's SFTP or FTPS server (REQ-SFTP-001);
+	 * sources-sftp-adapter-watched-folder: a folder in Nextcloud Files (REQ-SFTP-003).
+	 *
+	 * @var array<int, class-string>
+	 */
+	private const INTEGRATION_PROVIDERS = [
+		SynchronizationContractProvider::class,
+		AzureVirtualDesktopAdapter::class,
+		IntuneAdapter::class,
+		JamfProAdapter::class,
+		CitrixDaasAdapter::class,
+		SharePointOnlineAdapter::class,
+		Microsoft365Adapter::class,
+		S3Adapter::class,
+		SftpAdapter::class,
+		FtpsAdapter::class,
+		NextcloudFolderAdapter::class,
+		DatabaseAdapter::class,
+	];
+
+
+	/**
 	 * The contracts of the services other components call most, bound to their class in this order.
 	 *
 	 * @var array<class-string, class-string>
@@ -542,35 +566,67 @@ final class ServiceBindings {
 		try {
 			$container = $context->getServerContainer();
 			$registry = $container->get(IntegrationRegistry::class);
-			$registry->addProvider($container->get(SynchronizationContractProvider::class));
-			$registry->addProvider($container->get(AzureVirtualDesktopAdapter::class));
-			$registry->addProvider($container->get(IntuneAdapter::class));
-			$registry->addProvider($container->get(JamfProAdapter::class));
-			$registry->addProvider($container->get(CitrixDaasAdapter::class));
-			$registry->addProvider($container->get(SharePointOnlineAdapter::class));
-			$registry->addProvider($container->get(Microsoft365Adapter::class));
-			$registry->addProvider($container->get(S3Adapter::class));
-			// Sources-sftp-adapter: a partner's SFTP or FTPS server (REQ-SFTP-001).
-			$registry->addProvider($container->get(SftpAdapter::class));
-			$registry->addProvider($container->get(FtpsAdapter::class));
-			// Sources-sftp-adapter-watched-folder: a folder in Nextcloud Files (REQ-SFTP-003).
-			$registry->addProvider($container->get(NextcloudFolderAdapter::class));
-			$registry->addProvider($container->get(DatabaseAdapter::class));
-		} catch (\Throwable $e) {
-			// Don't crash boot — log and continue. The provider just won't appear
-			// in object sidebars on this instance until the registry resolves.
-			try {
-				$context->getServerContainer()
-					->get('Psr\Log\LoggerInterface')
-					->warning(
-						'integriq: failed to register IntegrationProviders with OR — ' . $e->getMessage(),
-						['exception' => $e]
-					);
-			} catch (\Throwable) {
-				// Logger unavailable, ignore.
+			$register = static function () use ($container, $registry): void {
+				self::addIntegrationProviders(container: $container, registry: $registry);
+			};
+
+			// Lazily where OpenRegister offers it: the twelve providers pull in
+			// most of OpenRegister's object service, ~13 ms of every request on
+			// the reference stack, and only a registry read needs them.
+			if (method_exists($registry, 'addProviderLoader') === true) {
+				$registry->addProviderLoader($register);
+				return;
 			}
+
+			$register();
+		} catch (\Throwable $e) {
+			self::logBootFailure(container: $context->getServerContainer(), error: $e);
 		}//end try
 	}//end boot()
+
+	/**
+	 * Build the integration providers and add them to OpenRegister's registry, in order.
+	 *
+	 * A failure is logged and not thrown: the providers then do not appear in
+	 * object sidebars on this instance until the registry resolves.
+	 *
+	 * @param mixed $container The server container.
+	 * @param mixed $registry  OpenRegister's integration registry.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/repair-and-app-boot/spec.md#requirement-integrationprovider-boot-time-registration-with-or-integrationregistry-req-002
+	 */
+	public static function addIntegrationProviders(mixed $container, mixed $registry): void {
+		try {
+			foreach (self::INTEGRATION_PROVIDERS as $provider) {
+				$registry->addProvider($container->get($provider));
+			}
+		} catch (\Throwable $e) {
+			self::logBootFailure(container: $container, error: $e);
+		}
+	}//end addIntegrationProviders()
+
+	/**
+	 * Log that the providers could not be handed to OpenRegister; a missing logger is ignored.
+	 *
+	 * @param mixed      $container The server container.
+	 * @param \Throwable $error     What failed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/repair-and-app-boot/spec.md#requirement-integrationprovider-boot-time-registration-with-or-integrationregistry-req-002
+	 */
+	private static function logBootFailure(mixed $container, \Throwable $error): void {
+		try {
+			$container->get('Psr\Log\LoggerInterface')->warning(
+				'integriq: failed to register IntegrationProviders with OR — ' . $error->getMessage(),
+				['exception' => $error]
+			);
+		} catch (\Throwable) {
+			// Logger unavailable, ignore.
+		}
+	}//end logBootFailure()
 
 	/**
 	 * Binds the Microsoft 365 adapter the document search reads through to the lookup of each person's delegated grant.
