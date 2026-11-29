@@ -175,7 +175,7 @@ class PaymentIntentServiceTest extends TestCase {
 	 * @spec openspec/changes/payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
 	 */
 	public function testCreatePaymentFindsASourceByItsMetadataSlug(): void {
-		$source  = $this->entity(['type' => 'payment', 'configuration' => ['provider' => 'log']]);
+		$source  = $this->entity(data: ['type' => 'payment', 'configuration' => ['provider' => 'log']]);
 		$queries = [];
 		$this->objectService->method('findAll')->willReturnCallback(
 			function (array $config) use ($source, &$queries) {
@@ -191,15 +191,15 @@ class PaymentIntentServiceTest extends TestCase {
 		$this->logProvider->method('createPayment')->willReturn(
 			['providerPaymentId' => 'MOCK-PAY-2', 'paymentStatus' => 'open', 'checkoutUrl' => 'https://x/checkout/MOCK-PAY-2', 'extras' => []]
 		);
-		$this->objectService->method('saveObject')->willReturn($this->entity(['providerPaymentId' => 'MOCK-PAY-2'], 'pi-uuid-2'));
+		$this->objectService->method('saveObject')->willReturn($this->entity(data: ['providerPaymentId' => 'MOCK-PAY-2'], uuid: 'pi-uuid-2'));
 
 		$result = $this->service->createPayment(payload: array_merge($this->payload(), ['sourceSlug' => 'payment-sandbox']));
 
-		$this->assertSame('MOCK-PAY-2', $result['providerPaymentId']);
-		$this->assertSame('payment-sandbox', $queries[0]['slug']);
-		$this->assertSame(['slug' => 'payment-sandbox'], $queries[1]['@self']);
-		$this->assertArrayNotHasKey('slug', $queries[1]);
-		$this->assertSame('payment', $queries[1]['type']);
+		$this->assertSame(expected: 'MOCK-PAY-2', actual: $result['providerPaymentId']);
+		$this->assertSame(expected: 'payment-sandbox', actual: $queries[0]['slug']);
+		$this->assertSame(expected: ['slug' => 'payment-sandbox'], actual: $queries[1]['@self']);
+		$this->assertArrayNotHasKey(key: 'slug', array: $queries[1]);
+		$this->assertSame(expected: 'payment', actual: $queries[1]['type']);
 
 	}//end testCreatePaymentFindsASourceByItsMetadataSlug()
 
@@ -213,8 +213,8 @@ class PaymentIntentServiceTest extends TestCase {
 	public function testCreatePaymentUnknownSlugNamesTheIntegriqRegister(): void {
 		$this->objectService->method('findAll')->willReturn(['results' => [], 'total' => 0]);
 
-		$this->expectException(PaymentProviderException::class);
-		$this->expectExceptionMessage('register "integriq"');
+		$this->expectException(exception: PaymentProviderException::class);
+		$this->expectExceptionMessage(message: 'register "integriq"');
 
 		$this->service->createPayment(payload: array_merge($this->payload(), ['sourceSlug' => 'nope']));
 

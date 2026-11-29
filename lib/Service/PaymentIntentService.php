@@ -533,8 +533,17 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 			'type' => self::SOURCE_TYPE,
 		];
 
+		// A source seeded or imported with its slug in OpenRegister's metadata
+		// only (`@self.slug`, as the demo data ships `ideal-ouderbijdrage`) has no
+		// `slug` property, so the property filter misses it and every caller that
+		// names it got "no active payment source". The metadata slug is the
+		// fallback, as ConnectionStore::findSourceBySlug() does.
+		$fallback = [];
+		$selector = ', isEnabled=true';
 		if ($sourceSlug !== null && $sourceSlug !== '') {
+			$fallback = array_merge($filters, ['@self' => ['slug' => $sourceSlug]]);
 			$filters['slug'] = $sourceSlug;
+			$selector        = ', slug "' . $sourceSlug . '"';
 		} else {
 			$filters['isEnabled'] = true;
 		}
@@ -542,35 +551,12 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 		// System context: `source` is admin-only (99-source-lockdown.json), and this
 		// runs for a non-admin `payments.create` holder and for the sessionless
 		// provider webhook. The engine needs the source; the caller never sees it.
-		$matches = $this->objectService->findAll(
-			config: ['filters' => $filters, 'limit' => 1],
-			_rbac: false,
-			_multitenancy: false
-		);
-		$results = ($matches['results'] ?? $matches);
-
-		// A source seeded or imported with its slug in OpenRegister's metadata
-		// only (`@self.slug`, as the demo data ships `payment-sandbox`) has no
-		// `slug` property, so the filter above misses it and every caller that
-		// names it got "no active payment source". Fall back to the metadata
-		// slug, as ConnectionStore::findSourceBySlug() does.
-		if (empty($results) === true && $sourceSlug !== null && $sourceSlug !== '') {
-			unset($filters['slug']);
-			$filters['@self'] = ['slug' => $sourceSlug];
-			$matches = $this->objectService->findAll(
-				config: ['filters' => $filters, 'limit' => 1],
-				_rbac: false,
-				_multitenancy: false
-			);
-			$results = ($matches['results'] ?? $matches);
+		$results = $this->findPaymentSources(filters: $filters);
+		if (empty($results) === true && $fallback !== []) {
+			$results = $this->findPaymentSources(filters: $fallback);
 		}
 
 		if (empty($results) === true) {
-			$selector = ', isEnabled=true';
-			if ($sourceSlug !== null && $sourceSlug !== '') {
-				$selector = ', slug "' . $sourceSlug . '"';
-			}
-
 			throw new PaymentSourceMissingException(
 				message: $this->l->t('No active payment source is configured') . ' (register "' . self::REGISTER . '", '
 					. 'schema "source", type "payment"' . $selector . '). '
@@ -580,6 +566,25 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 
 		return $results[0];
 	}//end resolveSource()
+
+	/**
+	 * The payment sources matching the filters, read as the system, at most one.
+	 *
+	 * @param array<string,mixed> $filters The OpenRegister filters.
+	 *
+	 * @return array<int,mixed> The matches.
+	 *
+	 * @spec openspec/changes/payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
+	 */
+	private function findPaymentSources(array $filters): array {
+		$matches = $this->objectService->findAll(
+			config: ['filters' => $filters, 'limit' => 1],
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		return (array)($matches['results'] ?? $matches);
+	}//end findPaymentSources()
 
 	/**
 	 * Select the provider binding named by `configuration.provider`, through the registry.
