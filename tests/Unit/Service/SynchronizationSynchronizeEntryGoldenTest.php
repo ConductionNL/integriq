@@ -96,7 +96,8 @@ class SynchronizationSynchronizeEntryGoldenTest extends TestCase {
 
 		$out = [];
 		foreach ($value as $key => $item) {
-			if (is_string($key) === true && preg_match('/time|At$|Microtime|duration|Ms$|^id$|^uuid$|^traceId$|^date|Date$|^expires$|^slowest_stage$/i', $key) === 1) {
+			$volatile = '/time|At$|Microtime|duration|Ms$|^id$|^uuid$|^traceId$|^date|Date$|^expires$|^slowest_stage$/i';
+			if (is_string($key) === true && preg_match($volatile, $key) === 1) {
 				$out[$key] = ($item === null ? null : '(set)');
 				continue;
 			}
