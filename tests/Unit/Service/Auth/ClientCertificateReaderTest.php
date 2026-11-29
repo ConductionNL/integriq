@@ -26,10 +26,11 @@ namespace OCA\Integriq\Tests\Unit\Service\Auth;
 
 use OCA\Integriq\Service\Auth\ClientCertificate;
 use OCA\Integriq\Service\Auth\ClientCertificateReader;
+use OCA\Integriq\Tests\Support\RequestWithServer;
 use OCP\IAppConfig;
 use OCP\IConfig;
-use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
+
 
 /**
  * @covers \OCA\Integriq\Service\Auth\ClientCertificateReader
@@ -48,9 +49,9 @@ final class ClientCertificateReaderTest extends TestCase {
 	 * @return ClientCertificateReader
 	 */
 	private function reader(array $server, string $header = '', array $proxies = ['10.0.0.0/8'], string $name = 'X-SSL-Client-Cert'): ClientCertificateReader {
-		$request = $this->createMock(IRequest::class);
+		$request = $this->createMock(RequestWithServer::class);
 		// The web server's variables are in $_SERVER; IRequest::getEnv() reads $_ENV and must not be used.
-		// A mock with a dynamic `server` property, not a hand-written IRequest: see EndpointsControllerTest::buildController().
+		// A mock of RequestWithServer, which declares `server`, not a hand-written IRequest: see EndpointsControllerTest::buildController().
 		$request->server = $server;
 		$request->expects($this->never())->method('getEnv');
 		$request->method('getHeader')->willReturnCallback(

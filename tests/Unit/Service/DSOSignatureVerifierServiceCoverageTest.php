@@ -215,6 +215,37 @@ class DSOSignatureVerifierServiceCoverageTest extends TestCase {
 	}//end testChainIsTrustedRejectsUnparseableCertificate()
 
 	/**
+	 * An unreadable certificate is refused without a PHP warning: the false
+	 * is the answer, and openssl's own warning is dropped (it made
+	 * `composer check:strict` exit 1 on four warnings).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/stop-cloudevent-recursion/tasks.md
+	 */
+	public function testAnUnreadableCertificateRaisesNoPhpWarning(): void {
+		$warnings = [];
+		set_error_handler(
+			static function (int $errno, string $errstr) use (&$warnings): bool {
+				$warnings[] = $errstr;
+				return true;
+			}
+		);
+		try {
+			$errors = $this->service->validateChainConfig('not a certificate', 'not a root either');
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertSame([], $warnings);
+		$this->assertSame(
+			['Signing certificate is not a valid X.509 PEM certificate.', 'Root CA is not a valid X.509 PEM certificate.'],
+			$errors
+		);
+
+	}//end testAnUnreadableCertificateRaisesNoPhpWarning()
+
+	/**
 	 * An unparseable signing certificate is reported by validateChainConfig.
 	 *
 	 * @return void
