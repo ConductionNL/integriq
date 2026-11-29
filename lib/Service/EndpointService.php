@@ -2430,7 +2430,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param int $status The HTTP status to return.
 	 * @param array $fixedFilters The endpoint's fixed filters: a main object that fails them is not found.
 	 *
-	 * @return Entity|array The sub-object(s), or the not-found answer.
+	 * @return array The sub-object(s), or the not-found answer.
 	 *
 	 * @spec openspec/specs/endpoint-runtime/spec.md
 	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoints-fixed-filters-narrow-its-collection-and-no-path-skips-them-req-ep-012
@@ -2440,7 +2440,7 @@ class EndpointService implements EndpointServiceInterface {
 		array $pathParams,
 		int &$status,
 		array $fixedFilters,
-	): Entity|array {
+	): array {
 		end($pathParams);
 
 		// Set the array pointer to the location of the id, so we can fetch the parameters further down the line in order.
