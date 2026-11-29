@@ -74,6 +74,7 @@ namespace {
 	$autoloader = require $root . '/vendor/autoload.php';
 	$autoloader->addPsr4('OCP\\', $root . '/vendor/nextcloud/ocp/OCP/');
 	$autoloader->addPsr4('OCA\\Integriq\\', $root . '/lib/');
+	require_once $root . '/vendor/conduction/hydra-gates/hydra-gates/contracts/ObjectEntityInterface.php';
 	require_once $root . '/tests/stubs/OCA/OpenRegister/Db/ObjectEntity.php';
 	require_once $root . '/tests/stubs/OCA/OpenRegister/Service/ObjectService.php';
 

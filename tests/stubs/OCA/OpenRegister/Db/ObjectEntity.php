@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenRegister\Db;
 
+use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCP\AppFramework\Db\Entity;
 
 /**
@@ -28,7 +29,7 @@ use OCP\AppFramework\Db\Entity;
  * Uses the real Nextcloud Entity base so that magic __call-based getters
  * (getUuid, getObject, etc.) work through the proper Entity path.
  */
-class ObjectEntity extends Entity {
+class ObjectEntity extends Entity implements ObjectEntityInterface {
 	/** @var string */
 	protected $uuid = '';
 
@@ -198,6 +199,24 @@ class ObjectEntity extends Entity {
 	public function setUuid(string $uuid): void {
 		$this->uuid = $uuid;
 		$this->markFieldUpdated('uuid');
+	}
+
+	/**
+	 * The owning organisation's UUID (ObjectEntityInterface), as the real entity answers it.
+	 *
+	 * @return string|null
+	 */
+	public function getOrganisation(): ?string {
+		return $this->organisation === null ? null : (string)$this->organisation;
+	}
+
+	/**
+	 * The owner's user id (ObjectEntityInterface), as the real entity answers it.
+	 *
+	 * @return string|null
+	 */
+	public function getOwner(): ?string {
+		return $this->owner === null ? null : (string)$this->owner;
 	}
 
 	public function jsonSerialize(): array {

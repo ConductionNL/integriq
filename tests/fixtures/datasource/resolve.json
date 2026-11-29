@@ -33,7 +33,8 @@
                 "call": "uuid-src-ok",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-ok",
+                        "name": "Source src-ok"
                     },
                     "",
                     "GET",
@@ -134,7 +135,8 @@
                 "call": "uuid-src-ok",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-ok",
+                        "name": "Source src-ok"
                     },
                     "",
                     "GET",
@@ -204,7 +206,11 @@
                 "call": "uuid-src-maxttl",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-maxttl",
+                        "name": "Source src-maxttl",
+                        "dashboardDatasource": {
+                            "maxTtl": 20
+                        }
                     },
                     "",
                     "GET",
@@ -274,7 +280,11 @@
                 "call": "uuid-src-maxttl",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-maxttl",
+                        "name": "Source src-maxttl",
+                        "dashboardDatasource": {
+                            "maxTtl": 20
+                        }
                     },
                     "",
                     "GET",
@@ -344,7 +354,8 @@
                 "call": "uuid-src-ttl0",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-ttl0",
+                        "name": "Source src-ttl0"
                     },
                     "",
                     "GET",
@@ -414,7 +425,8 @@
                 "call": "uuid-src-flaky",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-flaky",
+                        "name": "Source src-flaky"
                     },
                     "",
                     "GET",
@@ -488,7 +500,8 @@
                 "call": "uuid-src-flaky",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-flaky",
+                        "name": "Source src-flaky"
                     },
                     "",
                     "GET",
@@ -549,7 +562,8 @@
                 "call": "uuid-src-throws",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-throws",
+                        "name": "Source src-throws"
                     },
                     "",
                     "GET",
@@ -610,7 +624,8 @@
                 "call": "uuid-src-199",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-199",
+                        "name": "Source src-199"
                     },
                     "",
                     "GET",
@@ -667,7 +682,8 @@
                 "call": "uuid-src-300",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-300",
+                        "name": "Source src-300"
                     },
                     "",
                     "GET",
@@ -724,7 +740,8 @@
                 "call": "uuid-src-200",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-200",
+                        "name": "Source src-200"
                     },
                     "",
                     "GET",
@@ -794,7 +811,8 @@
                 "call": "uuid-src-299",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-299",
+                        "name": "Source src-299"
                     },
                     "",
                     "GET",
@@ -864,7 +882,8 @@
                 "call": "uuid-src-text",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-text",
+                        "name": "Source src-text"
                     },
                     "",
                     "GET",
@@ -934,7 +953,8 @@
                 "call": "uuid-src-scalar",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-scalar",
+                        "name": "Source src-scalar"
                     },
                     "",
                     "GET",
@@ -1004,7 +1024,8 @@
                 "call": "uuid-src-busy",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-busy",
+                        "name": "Source src-busy"
                     },
                     "",
                     "GET",
@@ -1078,7 +1099,8 @@
                 "call": "uuid-src-busy",
                 "args": [
                     {
-                        "id": null
+                        "uuid": "uuid-src-busy",
+                        "name": "Source src-busy"
                     },
                     "",
                     "GET",
