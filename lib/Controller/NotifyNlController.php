@@ -35,6 +35,7 @@ use OCA\Integriq\Service\SmsDispatchServiceInterface;
 use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\Intake\WebhookGateInterface;
 use OCA\Integriq\Service\Intake\WebhookProfilesInterface;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
@@ -225,12 +226,40 @@ class NotifyNlController extends Controller {
 				objectUri: $this->optionalString(params: $params, key: 'objectUri')
 			);
 
-			return new JSONResponse($message->getObject() + ['id' => $message->getUuid()]);
+			return $this->sendAnswer(message: $message);
 		} catch (SmsProviderException $exception) {
 			return $this->sendFailure(exception: $exception);
 		}
 
 	}//end dispatchSend()
+
+	/**
+	 * Answer a send the dispatch service completed, failed or not.
+	 *
+	 * The dispatch service stores a provider failure on the message (`failed`, with the reason in
+	 * `detail`) and returns it instead of throwing, so it can be retried. A caller must still learn
+	 * that nothing was sent: a stored failure answers the same 502 envelope a thrown one does, with
+	 * the stored record under `smsMessage` so the caller can find it again.
+	 *
+	 * @param ObjectEntity $message The stored `sms_message`.
+	 *
+	 * @return JSONResponse The record, or 502 when it is stored as failed.
+	 *
+	 * @spec openspec/specs/notifynl-sms-channel/spec.md#requirement-an-unknown-sms-provider-value-is-refused-req-smsp-002
+	 */
+	private function sendAnswer(ObjectEntity $message): JSONResponse {
+		$record = $message->getObject() + ['id' => $message->getUuid()];
+		if ((string)($record['status'] ?? '') !== 'failed') {
+			return new JSONResponse($record);
+		}
+
+		$this->logger->warning('[NotifyNlController] send failed: ' . (string)($record['detail'] ?? ''));
+		return new JSONResponse(
+			['error' => 'sms_send_failed', 'message' => (string)($record['detail'] ?? ''), 'smsMessage' => $record],
+			Http::STATUS_BAD_GATEWAY
+		);
+
+	}//end sendAnswer()
 
 	/**
 	 * Answer a send the dispatch service did not complete.
