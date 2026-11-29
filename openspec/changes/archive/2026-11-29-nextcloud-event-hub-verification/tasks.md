@@ -67,8 +67,9 @@
 - [x] All tasks checked off
 - [x] Manual testing against acceptance criteria
   - Task 1 walked live 28 Nov 2026 (Tables/Forms on NC 34 + MariaDB), tasks 2 to 4 run live 25 Nov 2026 (e2e 7/7, Newman 29/29), task 5 screenshot taken on the running instance.
-- [ ] Code review against spec requirements
-  - Left for a reviewer other than the lane that walked the tasks.
+- [x] Code review against spec requirements
+  - Reviewed 29 Nov 2026 by a lane other than the one that walked the tasks, requirement by requirement against `openspec/specs/nextcloud-event-triggers/spec.md`. REQ-001, REQ-003, REQ-005 and REQ-006 hold as specified. Fixed in this PR: REQ-004, a Forms event's `subject` was the form id, now the submission id (the form id only when the event serializes no submission; `NextcloudFormsEventListenerTest`); REQ-002, the calendar payload never carried `summary`/`dtstart`/`dtend`, now read from the event's `calendardata` by `CalendarObjectFields` (first VEVENT or VTODO, nested VALARM skipped, dates as stored; `CalendarObjectFieldsTest`, `NextcloudCalendarEventListenerTest`). Docs corrected: the Tables/Forms class names are confirmed, not pending; a Nextcloud event has no organisation and matches subscriptions of any organisation; the webhook kind posts to the subscription's `sink` only; `exact`/`prefix`/`suffix` read top-level attributes, so the path examples moved to `expression`/`jsonlogic`.
+  - Found, not changed here (access control, queued for Ruben in COORDINATOR-QUEUE.md): the REQ-005 per-family gate keys on `types[]` only, so a non-admin holding `event.subscribe` who leaves `types` empty, or sets only `source: "/nextcloud/files"`, receives every Nextcloud event family.
 
 ## Tests (company-wide ADR-009)
 - [x] All tests pass (`composer test`, `newman run`, Playwright suite)
