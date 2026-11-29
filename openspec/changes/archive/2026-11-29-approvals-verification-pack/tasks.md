@@ -72,7 +72,9 @@
 - [x] All tasks checked off
 - [x] Manual testing against acceptance criteria
   - 28 Nov 2026, NC 34.0.6 + MariaDB: the Playwright spec 8/8, Newman approvals folder 33/33, and the Approvals page and screenshot checked by hand.
-- [ ] Code review against spec requirements
+- [x] Code review against spec requirements
+  - Reviewed 29 Nov 2026 by a lane other than the one that walked the tasks, requirement by requirement against `openspec/specs/approval-workflow/spec.md`. REQ-001, REQ-003, REQ-005, REQ-006 and REQ-007 hold as specified. Two defects found and fixed in this PR: (1) REQ-002, the notification link was `dashboard#/approvals/{id}`, but the router uses path history and nothing reads the hash, so approve, reject and the plain link all opened the dashboard; it now links the `ui#approvalsId` route (`/apps/integriq/approvals/{id}`), pinned in `ApprovalServiceTest`; (2) the Dutch-and-English requirement, the status badge, the status filter and the onReject, onTimeout and resumeResult values showed the raw enum (`pending`, `dead_letter`); they now go through `src/views/Approvals/approvalLabels.js` (pinned by `tests/vitest/approvalLabels.spec.js` and `approvalsIndexPage.spec.js`), with `nl` entries.
+  - Recorded, not changed (the code departs from the spec text on purpose, each documented at the call site): the operations notification goes to the admin-set `connection_alert_group` (fallback `admin`) instead of a fixed `openconnector-ops` group, which exists on no instance (`ConnectionAlertRecipientResolver`); the imperative approver notification is skipped when OpenRegister's shared-task pool already notifies (hitl-on-shared-tasks); a reject with `onReject: dead_letter` ends in status `dead_letter`, which REQ-004 defers to REQ-005 for.
 
 ## Tests (company-wide ADR-009)
 - [x] All tests pass (`composer test`, `newman run`, Playwright suite)

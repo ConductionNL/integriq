@@ -859,6 +859,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/approval-workflow/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-approvals-verification-pack/tasks.md
 	 */
 	public function notifyApprovers(ObjectEntity $approvalRequest): void {
 		$data = $approvalRequest->getObject();
@@ -877,7 +878,13 @@ class ApprovalService implements ApprovalServiceInterface {
 			return;
 		}
 
-		$link = $this->urlGenerator->linkToRouteAbsolute('integriq.ui.dashboard') . '#/approvals/' . $approvalRequest->getUuid();
+		// The SPA routes on the path (createWebHistory), not on a hash: a
+		// `dashboard#/approvals/{id}` link opened the dashboard, never the
+		// request. Link the approval's own page route instead.
+		$link = $this->urlGenerator->linkToRouteAbsolute(
+			'integriq.ui.approvalsId',
+			['id' => (string)$approvalRequest->getUuid()]
+		);
 
 		foreach ($group->getUsers() as $groupUser) {
 			try {

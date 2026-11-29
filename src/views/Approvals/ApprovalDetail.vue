@@ -30,7 +30,7 @@
 				<span
 					class="approvalDetail__badge"
 					:class="`approvalDetail__badge--${request.status}`">
-					{{ request.status }}
+					{{ approvalLabel(request.status) }}
 				</span>
 			</div>
 
@@ -44,9 +44,9 @@
 				<dt>{{ t('integriq', 'Expires') }}</dt>
 				<dd>{{ request.expiresAt || '—' }}</dd>
 				<dt>{{ t('integriq', 'On reject') }}</dt>
-				<dd>{{ request.onReject || '—' }}</dd>
+				<dd>{{ approvalLabel(request.onReject) || '—' }}</dd>
 				<dt>{{ t('integriq', 'On timeout') }}</dt>
-				<dd>{{ request.onTimeout || '—' }}</dd>
+				<dd>{{ approvalLabel(request.onTimeout) || '—' }}</dd>
 				<template v-if="request.snapshotPreview">
 					<dt>{{ t('integriq', 'Request') }}</dt>
 					<dd>
@@ -83,7 +83,7 @@
 				</p>
 				<p v-if="request.resumeResult">
 					<strong>{{ t('integriq', 'Resume result') }}:</strong>
-					{{ request.resumeResult }}
+					{{ approvalLabel(request.resumeResult) }}
 				</p>
 				<p v-if="request.supersededBy">
 					<NcButton
@@ -154,6 +154,7 @@ import { NcButton, NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ApprovalChangeSet from '../../components/Approvals/ApprovalChangeSet.vue'
 import { failureSuffix, supersededBy } from './approvalErrors.js'
+import { approvalLabel } from './approvalLabels.js'
 
 let uidCounter = 0
 
@@ -202,6 +203,7 @@ export default {
 
 	methods: {
 		t,
+		approvalLabel,
 		/**
 		 * Navigate back to the approvals list.
 		 *

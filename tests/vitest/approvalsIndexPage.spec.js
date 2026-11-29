@@ -91,8 +91,8 @@ describe('ApprovalsIndex', () => {
 		expect(http.get).toHaveBeenCalledWith(URL, { params: { status: 'pending' } })
 		const rows = wrapper.findAll('[data-testid="approvals-table"] tbody tr')
 		expect(rows).toHaveLength(2)
-		expect(rows[0].findAll('td').map((td) => td.text()).slice(0, 5)).toEqual(['pending', 'finance', 'alice', '2026-01-01', '2026-01-08'])
-		expect(rows[1].findAll('td').map((td) => td.text()).slice(0, 5)).toEqual(['pending', 'ops', '—', '—', '—'])
+		expect(rows[0].findAll('td').map((td) => td.text()).slice(0, 5)).toEqual(['Pending', 'finance', 'alice', '2026-01-01', '2026-01-08'])
+		expect(rows[1].findAll('td').map((td) => td.text()).slice(0, 5)).toEqual(['Pending', 'ops', '—', '—', '—'])
 		expect(rows[0].find('.approvals__badge').classes()).toContain('approvals__badge--pending')
 		expect(wrapper.find('[data-testid="empty-state"]').exists()).toBe(false)
 		expect(wrapper.vm.loading).toBe(false)
@@ -151,7 +151,30 @@ describe('ApprovalsIndex', () => {
 		http.get.mockResolvedValue({ data: { results: [] } })
 		const { wrapper } = await mountPage()
 
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual(['pending', 'approved', 'rejected', 'expired', 'dead_letter'])
+		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual([
+			{ id: 'pending', label: 'Pending' },
+			{ id: 'approved', label: 'Approved' },
+			{ id: 'rejected', label: 'Rejected' },
+			{ id: 'expired', label: 'Expired' },
+			{ id: 'dead_letter', label: 'Dead letter' },
+		])
+		expect(wrapper.findComponent({ name: 'NcSelect' }).props('modelValue')).toEqual({ id: 'pending', label: 'Pending' })
+	})
+
+	it('keeps the status id when an option object is picked, and clears to no status', async () => {
+		http.get.mockResolvedValue({ data: { results: [] } })
+		const { wrapper } = await mountPage()
+		const select = wrapper.findComponent({ name: 'NcSelect' })
+
+		await select.vm.$emit('update:modelValue', { id: 'expired', label: 'Expired' })
+		await flushPromises()
+		expect(wrapper.vm.statusFilter).toBe('expired')
+		expect(http.get).toHaveBeenLastCalledWith(URL, { params: { status: 'expired' } })
+
+		await select.vm.$emit('update:modelValue', null)
+		await flushPromises()
+		expect(wrapper.vm.statusFilter).toBeNull()
+		expect(http.get).toHaveBeenLastCalledWith(URL, { params: {} })
 	})
 
 	it('navigates to the detail page of the opened row', async () => {

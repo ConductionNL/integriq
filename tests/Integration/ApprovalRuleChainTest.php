@@ -22,7 +22,7 @@
  * (CallService) and the custom rule's RuleService record what reaches
  * them, and the Nextcloud session, groups and notifications are doubles.
  *
- * @spec openspec/changes/approvals-verification-pack/tasks.md#task-1-suspend--approve--resume-through-a-real-rule-chain
+ * @spec openspec/changes/archive/2026-11-29-approvals-verification-pack/tasks.md#task-1-suspend--approve--resume-through-a-real-rule-chain
  */
 
 declare(strict_types=1);
@@ -71,7 +71,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Suspend, then approve and resume, or reject, one endpoint run.
  *
- * @spec openspec/changes/approvals-verification-pack/tasks.md#task-1-suspend--approve--resume-through-a-real-rule-chain
+ * @spec openspec/changes/archive/2026-11-29-approvals-verification-pack/tasks.md#task-1-suspend--approve--resume-through-a-real-rule-chain
  */
 class ApprovalRuleChainTest extends TestCase {
 	/**
