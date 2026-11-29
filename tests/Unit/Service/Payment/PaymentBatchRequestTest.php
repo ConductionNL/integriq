@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Payment;
 
 use InvalidArgumentException;
+use OCA\Integriq\Service\Payment\IbanCheck;
 use OCA\Integriq\Service\Payment\PaymentBatchRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -118,11 +119,11 @@ class PaymentBatchRequestTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheIbanCheckIsMod97(): void {
-		$this->assertTrue(PaymentBatchRequest::isValidIban(iban: 'NL91ABNA0417164300'));
-		$this->assertTrue(PaymentBatchRequest::isValidIban(iban: 'de89 3704 0044 0532 0130 00'));
-		$this->assertTrue(PaymentBatchRequest::isValidIban(iban: 'GB82WEST12345698765432'));
-		$this->assertFalse(PaymentBatchRequest::isValidIban(iban: 'NL91ABNA0417164301'));
-		$this->assertFalse(PaymentBatchRequest::isValidIban(iban: 'NL91'));
-		$this->assertFalse(PaymentBatchRequest::isValidIban(iban: ''));
+		$this->assertTrue((new IbanCheck())->passes(iban: 'NL91ABNA0417164300'));
+		$this->assertTrue((new IbanCheck())->passes(iban: 'de89 3704 0044 0532 0130 00'));
+		$this->assertTrue((new IbanCheck())->passes(iban: 'GB82WEST12345698765432'));
+		$this->assertFalse((new IbanCheck())->passes(iban: 'NL91ABNA0417164301'));
+		$this->assertFalse((new IbanCheck())->passes(iban: 'NL91'));
+		$this->assertFalse((new IbanCheck())->passes(iban: ''));
 	}//end testTheIbanCheckIsMod97()
 }//end class

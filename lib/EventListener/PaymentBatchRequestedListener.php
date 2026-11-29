@@ -35,7 +35,7 @@ use InvalidArgumentException;
 use OCA\Integriq\Event\PaymentBatchRequestedEvent;
 use OCA\Integriq\Exception\PaymentMethodUnsupportedException;
 use OCA\Integriq\Exception\PaymentSourceMissingException;
-use OCA\Integriq\Service\PaymentIntentServiceInterface;
+use OCA\Integriq\Service\Payment\PaymentBatchServiceInterface;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Psr\Log\LoggerInterface;
@@ -53,11 +53,11 @@ class PaymentBatchRequestedListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param PaymentIntentServiceInterface $payments The payment path.
+	 * @param PaymentBatchServiceInterface $payments The batch submission path.
 	 * @param LoggerInterface               $logger   The logger.
 	 */
 	public function __construct(
-		private readonly PaymentIntentServiceInterface $payments,
+		private readonly PaymentBatchServiceInterface $payments,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()

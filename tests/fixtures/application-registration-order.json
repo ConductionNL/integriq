@@ -57,6 +57,7 @@
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\ApprovalDecisionServiceInterface, OCA\\Integriq\\Service\\ApprovalDecisionService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\UwlrEduVServiceInterface, OCA\\Integriq\\Service\\UwlrEduVService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\PaymentIntentServiceInterface, OCA\\Integriq\\Service\\PaymentIntentService)",
+	"context.registerServiceAlias(OCA\\Integriq\\Service\\Payment\\PaymentBatchServiceInterface, OCA\\Integriq\\Service\\Payment\\PaymentBatchService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\EudiIssuerKeyServiceInterface, OCA\\Integriq\\Service\\EudiIssuerKeyService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\OAuth\\TokenIssuerInterface, OCA\\Integriq\\Service\\OAuth\\TokenIssuer)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\OAuth\\IssuerKeyServiceInterface, OCA\\Integriq\\Service\\OAuth\\IssuerKeyService)",

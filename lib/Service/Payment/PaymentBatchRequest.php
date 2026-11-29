@@ -136,34 +136,6 @@ final class PaymentBatchRequest {
 	}//end toArray()
 
 	/**
-	 * Whether an IBAN passes the ISO 13616 mod-97 check.
-	 *
-	 * @param string $iban The IBAN, spaces allowed.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
-	 */
-	public static function isValidIban(string $iban): bool {
-		$compact = self::compactIban(iban: $iban);
-		if (preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/', $compact) !== 1) {
-			return false;
-		}
-
-		$digits = '';
-		foreach (str_split(substr($compact, 4) . substr($compact, 0, 4)) as $char) {
-			$digits .= (string)(ctype_alpha($char) === true ? (ord($char) - 55) : $char);
-		}
-
-		$remainder = 0;
-		foreach (str_split($digits, 7) as $chunk) {
-			$remainder = (int)(((string)$remainder . $chunk)) % 97;
-		}
-
-		return $remainder === 1;
-	}//end isValidIban()
-
-	/**
 	 * One line, normalised: text fields trimmed, the IBAN compacted, the amount a decimal string.
 	 *
 	 * @param mixed $line  The line as sent.

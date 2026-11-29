@@ -130,18 +130,4 @@ interface PaymentIntentServiceInterface {
 	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
 	 */
 	public function listTerminals(string $sourceSlug): ?array;
-
-	/**
-	 * Submit a batch of outgoing credit transfers through the source's binding.
-	 *
-	 * @param array<string, mixed> $payload `batchRef`, `debtorIban`, `executionDate`, `lines[]` and an optional `sourceSlug`.
-	 *
-	 * @return array{providerBatchId: string, provider: string, dormant: bool, lines: list<array{lineRef: string, providerPaymentId: string, status: string, reason: string}>}
-	 *
-	 * @throws InvalidArgumentException When the batch misses a field.
-	 * @throws PaymentProviderException When no source is configured, the binding has no batch method, or the provider errors.
-	 *
-	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
-	 */
-	public function submitBatch(array $payload): array;
 }

@@ -33,17 +33,15 @@ namespace OCA\Integriq\Service;
 
 use DateTime;
 use InvalidArgumentException;
-use OCA\Integriq\Exception\PaymentMethodUnsupportedException;
 use OCA\Integriq\Exception\PaymentProviderException;
 use OCA\Integriq\Exception\PaymentSourceMissingException;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Payment\LogPaymentProvider;
 use OCA\Integriq\Service\Payment\MolliePaymentProvider;
-use OCA\Integriq\Service\Payment\PaymentBatchProviderInterface;
-use OCA\Integriq\Service\Payment\PaymentBatchRequest;
 use OCA\Integriq\Service\Payment\PaymentProviderInterface;
 use OCA\Integriq\Service\Payment\PaymentProviderProbeInterface;
 use OCA\Integriq\Service\Payment\PaymentProviderRegistry;
+use OCA\Integriq\Service\Payment\PaymentSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -132,6 +130,13 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	private readonly PaymentProviderRegistry $providers;
 
 	/**
+	 * Resolves the payment source and the binding it names.
+	 *
+	 * @var PaymentSourceResolver
+	 */
+	private readonly PaymentSourceResolver $sources;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ORObjectService $objectService OR object service for source/payment_intent persistence.
@@ -153,6 +158,13 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 		?PaymentProviderRegistry $providers = null,
 	) {
 		$this->providers = ($providers ?? new PaymentProviderRegistry(providers: [$mollieProvider, $logProvider]));
+		$this->sources   = new PaymentSourceResolver(
+			objectService: $objectService,
+			logProvider: $logProvider,
+			mollieProvider: $mollieProvider,
+			providers: $this->providers,
+			l: $l
+		);
 
 	}//end __construct()
 
@@ -177,9 +189,9 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 		$this->validateCreateRequest(payload: $payload);
 
 		$sourceSlug = ($payload['sourceSlug'] ?? null);
-		$source = $this->resolveSource(sourceSlug: $sourceSlug);
+		$source = $this->sources->source(sourceSlug: $sourceSlug);
 		$configuration = ($source->getObject()['configuration'] ?? []);
-		$provider = $this->resolveProvider(configuration: $configuration);
+		$provider = $this->sources->provider(configuration: $configuration);
 
 		$result = $provider->createPayment(sourceConfiguration: $configuration, payload: $payload);
 
@@ -252,9 +264,9 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 		}
 
 		$sourceSlug = (string)($record->getObject()['sourceSlug'] ?? '');
-		$source = $this->resolveSource(sourceSlug: $sourceSlug);
+		$source = $this->sources->source(sourceSlug: $sourceSlug);
 		$configuration = ($source->getObject()['configuration'] ?? []);
-		$provider = $this->resolveProvider(configuration: $configuration);
+		$provider = $this->sources->provider(configuration: $configuration);
 
 		$status = $provider->fetchPaymentStatus(sourceConfiguration: $configuration, providerPaymentId: $providerPaymentId);
 
@@ -397,7 +409,7 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 		}
 
 		try {
-			$provider = $this->resolveProvider(configuration: $configuration);
+			$provider = $this->sources->provider(configuration: $configuration);
 		} catch (PaymentProviderException $exception) {
 			return ['ok' => false, 'provider' => $name, 'mode' => null, 'profile' => null, 'message' => $exception->getMessage()];
 		}
@@ -461,7 +473,7 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-signature-gated-webhook-that-never-trusts-an-inbound-status-claim-req-lpp-003
 	 */
 	public function resolveActiveSource(): ObjectEntity {
-		return $this->resolveSource(sourceSlug: null);
+		return $this->sources->source(sourceSlug: null);
 	}//end resolveActiveSource()
 
 	/**
@@ -480,100 +492,15 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 */
 	public function listTerminals(string $sourceSlug): ?array {
 		try {
-			$source = $this->resolveSource(sourceSlug: $sourceSlug);
+			$source = $this->sources->source(sourceSlug: $sourceSlug);
 		} catch (PaymentSourceMissingException) {
 			return null;
 		}
 
 		$configuration = ($source->getObject()['configuration'] ?? []);
 
-		return $this->resolveProvider(configuration: $configuration)->listTerminals(sourceConfiguration: $configuration);
+		return $this->sources->provider(configuration: $configuration)->listTerminals(sourceConfiguration: $configuration);
 	}//end listTerminals()
-
-	/**
-	 * Submit a batch of outgoing credit transfers (a payment run) through the
-	 * binding of the resolved payment source.
-	 *
-	 * The batch is validated first, so an incomplete one never reaches a
-	 * provider. A binding without a batch method is refused as unsupported.
-	 * The result has one line per submitted line, in order; a refused line
-	 * carries the provider's reason and never refuses the batch. Integriq
-	 * stores no batch: the caller records the result per line.
-	 *
-	 * @param array<string, mixed> $payload `batchRef`, `debtorIban`, `executionDate`, `lines[]` and an optional `sourceSlug`.
-	 *
-	 * @return array{providerBatchId: string, provider: string, dormant: bool, lines: list<array{lineRef: string, providerPaymentId: string, status: string, reason: string}>}
-	 *
-	 * @throws InvalidArgumentException When the batch misses a field.
-	 * @throws PaymentProviderException When no source is configured, the binding has no batch method, or the provider errors.
-	 *
-	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
-	 */
-	public function submitBatch(array $payload): array {
-		$batch = PaymentBatchRequest::fromArray(payload: $payload)->toArray();
-
-		$sourceSlug    = ($payload['sourceSlug'] ?? null);
-		$source        = $this->resolveSource(sourceSlug: $sourceSlug);
-		$configuration = ($source->getObject()['configuration'] ?? []);
-		$providerId    = (string)($configuration['provider'] ?? 'log');
-		$provider      = $this->resolveProvider(configuration: $configuration);
-		if ($provider instanceof PaymentBatchProviderInterface === false) {
-			throw new PaymentMethodUnsupportedException(
-				message: 'The payment provider "' . $providerId . '" cannot submit a batch of credit transfers.'
-			);
-		}
-
-		$result = $provider->submitBatch(sourceConfiguration: $configuration, batch: $batch);
-
-		return [
-			'providerBatchId' => (string)($result['providerBatchId'] ?? ''),
-			'provider' => $providerId,
-			'dormant' => ($providerId === '' || $providerId === 'log'),
-			'lines' => $this->batchLinesOf(batch: $batch, result: $result),
-		];
-
-	}//end submitBatch()
-
-	/**
-	 * One result per submitted line, in order: a line the binding did not
-	 * answer is reported refused, so no line is silently taken as paid.
-	 *
-	 * @param array<string, mixed> $batch  The normalised batch.
-	 * @param array<string, mixed> $result The binding's answer.
-	 *
-	 * @return list<array{lineRef: string, providerPaymentId: string, status: string, reason: string}>
-	 *
-	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
-	 */
-	private function batchLinesOf(array $batch, array $result): array {
-		$answered = [];
-		foreach ((array)($result['lines'] ?? []) as $line) {
-			if (is_array($line) === true) {
-				$answered[(string)($line['lineRef'] ?? '')] = $line;
-			}
-		}
-
-		$lines = [];
-		foreach ($batch['lines'] as $line) {
-			$ref    = (string)$line['lineRef'];
-			$answer = ($answered[$ref] ?? null);
-			$status = (string)($answer['status'] ?? '');
-			if ($answer === null || in_array($status, ['accepted', 'refused'], true) === false) {
-				$lines[] = ['lineRef' => $ref, 'providerPaymentId' => '', 'status' => 'refused', 'reason' => 'The provider did not answer this line.'];
-				continue;
-			}
-
-			$lines[] = [
-				'lineRef' => $ref,
-				'providerPaymentId' => (string)($answer['providerPaymentId'] ?? ''),
-				'status' => $status,
-				'reason' => (string)($answer['reason'] ?? ''),
-			];
-		}
-
-		return $lines;
-
-	}//end batchLinesOf()
 
 	/**
 	 * Validate the create-payment request shape (REQ-LPP-001).
@@ -602,118 +529,6 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 		}
 
 	}//end validateCreateRequest()
-
-	/**
-	 * Resolve a payment source by slug, or the single active one when no slug is given.
-	 *
-	 * @param string|null $sourceSlug The requested source slug, or null for the active source.
-	 *
-	 * @return ObjectEntity The resolved source.
-	 *
-	 * @throws PaymentProviderException When no matching/active payment source is configured.
-	 *
-	 * @spec openspec/changes/payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
-	 */
-	private function resolveSource(?string $sourceSlug): ObjectEntity {
-		$filters = [
-			'register' => self::REGISTER,
-			'schema' => self::SCHEMA_SOURCE,
-			'type' => self::SOURCE_TYPE,
-		];
-
-		// A source seeded or imported with its slug in OpenRegister's metadata
-		// only (`@self.slug`, as the demo data ships `ideal-ouderbijdrage`) has no
-		// `slug` property, so the property filter misses it and every caller that
-		// names it got "no active payment source". The metadata slug is the
-		// fallback, as ConnectionStore::findSourceBySlug() does.
-		$fallback = [];
-		$selector = ', isEnabled=true';
-		if ($sourceSlug !== null && $sourceSlug !== '') {
-			$fallback = array_merge($filters, ['@self' => ['slug' => $sourceSlug]]);
-			$filters['slug'] = $sourceSlug;
-			$selector        = ', slug "' . $sourceSlug . '"';
-		} else {
-			$filters['isEnabled'] = true;
-		}
-
-		// System context: `source` is admin-only (99-source-lockdown.json), and this
-		// runs for a non-admin `payments.create` holder and for the sessionless
-		// provider webhook. The engine needs the source; the caller never sees it.
-		$results = $this->findPaymentSources(filters: $filters);
-		if (empty($results) === true && $fallback !== []) {
-			$results = $this->findPaymentSources(filters: $fallback);
-		}
-
-		if (empty($results) === true) {
-			throw new PaymentSourceMissingException(
-				message: $this->l->t('No active payment source is configured') . ' (register "' . self::REGISTER . '", '
-					. 'schema "source", type "payment"' . $selector . '). '
-					. 'Configure one before using the payment connector.'
-			);
-		}
-
-		return $results[0];
-	}//end resolveSource()
-
-	/**
-	 * The payment sources matching the filters, read as the system, at most one.
-	 *
-	 * @param array<string,mixed> $filters The OpenRegister filters.
-	 *
-	 * @return array<int,mixed> The matches.
-	 *
-	 * @spec openspec/changes/payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
-	 */
-	private function findPaymentSources(array $filters): array {
-		$matches = $this->objectService->findAll(
-			config: ['filters' => $filters, 'limit' => 1],
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return (array)($matches['results'] ?? $matches);
-	}//end findPaymentSources()
-
-	/**
-	 * Select the provider binding named by `configuration.provider`, through the registry.
-	 *
-	 * An absent or empty value means `log`, so a dormant source keeps working. A
-	 * value no binding answers to is refused with its name: a mistyped
-	 * `Mollie` must stop the payment, not run the stub and record a payment
-	 * nobody is charged for (REQ-PRV-004).
-	 *
-	 * @param array $configuration The payment source's `configuration` object.
-	 *
-	 * @return PaymentProviderInterface The resolved provider binding.
-	 *
-	 * @throws PaymentProviderException When the value names no binding.
-	 *
-	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-payment-provider-abstraction-with-log-and-mollie-bindings-req-lpp-002
-	 * @spec openspec/changes/archive/2026-11-24-messaging-payments-review/specs/live-payment-providers/spec.md#requirement-an-unknown-provider-value-is-refused-not-run-as-the-stub-req-prv-004
-	 * @spec openspec/changes/archive/2026-11-24-platform-connector-extension-kit/specs/connector-extension-kit/spec.md#requirement-an-extension-app-contributes-adapters-through-a-collect-event-req-cxk-001
-	 */
-	private function resolveProvider(array $configuration): PaymentProviderInterface {
-		$provider = ($configuration['provider'] ?? null);
-		if (in_array($provider, [null, '', 'log'], true) === true) {
-			return $this->logProvider;
-		}
-
-		// The built-in Mollie binding answers to its id as it always did, also
-		// when the registry was built without it.
-		$binding = null;
-		if (is_string($provider) === true) {
-			$binding = ($this->providers->find(providerId: $provider) ?? (['mollie' => $this->mollieProvider][$provider] ?? null));
-		}
-
-		if ($binding !== null) {
-			return $binding;
-		}
-
-		throw new PaymentProviderException(
-			message: $this->l->t('Unknown payment provider') . ': "' . $this->providers->nameOf(value: $provider) . '". '
-				. 'Known providers: ' . implode(', ', array_keys(self::PROVIDERS)) . '.'
-		);
-	}//end resolveProvider()
 
 	/**
 	 * Find the `payment_intent` record for a given provider payment id.

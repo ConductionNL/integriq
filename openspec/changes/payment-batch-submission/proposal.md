@@ -16,7 +16,7 @@ has no batch capability yet: `PaymentProviderInterface` creates one incoming pay
 - The `log` sandbox binding implements it: no network call, no secret; it accepts a line whose
   IBAN passes the ISO 13616 check and whose amount is positive, and refuses any other line
   with the reason, so the per-line refusal path is testable without a bank.
-- `PaymentIntentService::submitBatch()` validates the batch, resolves the source and its
+- `PaymentBatchService::submitBatch()` validates the batch, resolves the source and its
   binding, and refuses with `unsupported` when the binding has no batch method (Mollie).
 - A typed command, `PaymentBatchRequestedEvent`, answered by `PaymentBatchRequestedListener`:
   a sibling app dispatches it without a Nextcloud session and reads the batch id and the
@@ -37,7 +37,7 @@ accepted one. A partially accepted batch is a result, not a refusal.
 ## Impact
 
 - New: `lib/Service/Payment/PaymentBatchProviderInterface.php`,
-  `lib/Service/Payment/PaymentBatchRequest.php`, `lib/Event/PaymentBatchRequestedEvent.php`,
+  `lib/Service/Payment/PaymentBatchRequest.php`, `PaymentBatchService(Interface).php`, `PaymentSourceResolver.php` (source and binding resolution moved out of `PaymentIntentService`), `lib/Event/PaymentBatchRequestedEvent.php`,
   `lib/EventListener/PaymentBatchRequestedListener.php`.
-- Changed: `LogPaymentProvider`, `PaymentIntentService(Interface)`, `EventListenerBindings`.
+- Changed: `LogPaymentProvider`, `PaymentIntentService` (uses the resolver), `EventListenerBindings`, `ServiceBindings`.
 - No schema change: integriq stores no batch; the caller records the result per line.

@@ -4,7 +4,7 @@
  * PaymentBatchRequestedListener unit tests
  *
  * The typed payment batch command (REQ-LPP-011) end to end through the real
- * event class, the real PaymentIntentService and the real LogPaymentProvider,
+ * event class, the real PaymentBatchService and the real LogPaymentProvider,
  * with only OpenRegister mocked: the result slot with one line per submitted
  * line, a refused line beside accepted ones, and every refusal code without
  * an exception reaching the caller.
@@ -31,11 +31,10 @@ namespace OCA\Integriq\Tests\Unit\EventListener;
 use OCA\Integriq\Event\PaymentBatchRequestedEvent;
 use OCA\Integriq\EventListener\PaymentBatchRequestedListener;
 use OCA\Integriq\Exception\PaymentProviderException;
-use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\Payment\LogPaymentProvider;
 use OCA\Integriq\Service\Payment\MolliePaymentProvider;
-use OCA\Integriq\Service\PaymentIntentService;
-use OCA\Integriq\Service\PaymentIntentServiceInterface;
+use OCA\Integriq\Service\Payment\PaymentBatchService;
+use OCA\Integriq\Service\Payment\PaymentBatchServiceInterface;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\EventDispatcher\Event;
@@ -83,13 +82,11 @@ class PaymentBatchRequestedListenerTest extends TestCase {
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnArgument(0);
 
-		$service = new PaymentIntentService(
-			$this->objectService,
-			new LogPaymentProvider(),
-			$this->mollie,
-			$this->createMock(EventService::class),
-			$l,
-			new NullLogger()
+		$service = new PaymentBatchService(
+			objectService: $this->objectService,
+			logProvider: new LogPaymentProvider(),
+			mollieProvider: $this->mollie,
+			l: $l
 		);
 		$this->listener = new PaymentBatchRequestedListener(payments: $service, logger: new NullLogger());
 	}//end setUp()
@@ -223,7 +220,7 @@ class PaymentBatchRequestedListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAProviderFailureIsRefusedAndAHandledCommandIsLeftAlone(): void {
-		$payments = $this->createMock(PaymentIntentServiceInterface::class);
+		$payments = $this->createMock(PaymentBatchServiceInterface::class);
 		$payments->expects($this->once())->method('submitBatch')->willThrowException(new PaymentProviderException('bank down'));
 		$listener = new PaymentBatchRequestedListener(payments: $payments, logger: new NullLogger());
 

@@ -244,7 +244,7 @@ class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderPro
 		$results = [];
 		foreach (($batch['lines'] ?? []) as $line) {
 			$iban = (string)($line['creditorIban'] ?? '');
-			if (PaymentBatchRequest::isValidIban(iban: $iban) === false) {
+			if ($this->ibanPasses(iban: $iban) === false) {
 				$results[] = [
 					'lineRef' => (string)($line['lineRef'] ?? ''),
 					'providerPaymentId' => '',
@@ -266,4 +266,18 @@ class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderPro
 		return ['providerBatchId' => $batchId, 'lines' => $results];
 
 	}//end submitBatch()
+
+	/**
+	 * Whether an IBAN passes the ISO 13616 check.
+	 *
+	 * @param string $iban The IBAN.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
+	 */
+	private function ibanPasses(string $iban): bool {
+		return (new IbanCheck())->passes(iban: $iban);
+
+	}//end ibanPasses()
 }//end class

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * PaymentIntentService::submitBatch() unit tests
+ * PaymentBatchService unit tests
  *
  * The batch goes to the binding the source names, through the registry, and
  * the result keeps one line per submitted line in order: a line the binding
@@ -9,7 +9,7 @@
  * reported refused so it is never taken as paid.
  *
  * @category Test
- * @package  OCA\Integriq\Tests\Unit\Service
+ * @package  OCA\Integriq\Tests\Unit\Service\Payment
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -25,15 +25,14 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Tests\Unit\Service;
+namespace OCA\Integriq\Tests\Unit\Service\Payment;
 
-use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\Payment\LogPaymentProvider;
 use OCA\Integriq\Service\Payment\MolliePaymentProvider;
 use OCA\Integriq\Service\Payment\PaymentBatchProviderInterface;
+use OCA\Integriq\Service\Payment\PaymentBatchService;
 use OCA\Integriq\Service\Payment\PaymentProviderInterface;
 use OCA\Integriq\Service\Payment\PaymentProviderRegistry;
-use OCA\Integriq\Service\PaymentIntentService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IL10N;
@@ -41,9 +40,9 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
- * Tests for the batch submission path of the payment service.
+ * Tests for the batch submission service.
  */
-class PaymentIntentServiceBatchTest extends TestCase {
+class PaymentBatchServiceTest extends TestCase {
 
 	/**
 	 * A batch binding answers only the first line and garbles the third: the
@@ -100,14 +99,12 @@ class PaymentIntentServiceBatchTest extends TestCase {
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnArgument(0);
 
-		$service = new PaymentIntentService(
-			$objectService,
-			new LogPaymentProvider(),
-			$this->createMock(MolliePaymentProvider::class),
-			$this->createMock(EventService::class),
-			$l,
-			new NullLogger(),
-			new PaymentProviderRegistry(providers: [$binding])
+		$service = new PaymentBatchService(
+			objectService: $objectService,
+			logProvider: new LogPaymentProvider(),
+			mollieProvider: $this->createMock(MolliePaymentProvider::class),
+			l: $l,
+			providers: new PaymentProviderRegistry(providers: [$binding])
 		);
 
 		$line   = ['amount' => ['value' => '10.00', 'currency' => 'EUR'], 'creditorName' => 'A', 'creditorIban' => 'NL91ABNA0417164300'];

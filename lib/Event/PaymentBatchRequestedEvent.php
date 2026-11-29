@@ -59,7 +59,7 @@ class PaymentBatchRequestedEvent extends Event {
 	/**
 	 * The result, once the batch was submitted.
 	 *
-	 * @var array{providerBatchId: string, provider: string, dormant: bool, lines: list<array{lineRef: string, providerPaymentId: string, status: string, reason: string}>}|null
+	 * @var array{providerBatchId: string, provider: string, dormant: bool, lines: list<array<string, string>>}|null
 	 */
 	private ?array $result = null;
 
@@ -77,7 +77,8 @@ class PaymentBatchRequestedEvent extends Event {
 	 * @param string                           $batchRef      The caller's reference for the batch, such as a payment run id.
 	 * @param string                           $debtorIban    The account the transfers are paid from.
 	 * @param string                           $executionDate The requested execution date, Y-m-d.
-	 * @param list<array<string, mixed>>       $lines         `{lineRef, amount{value, currency}, creditorName, creditorIban, creditorBic?, remittanceInformation?, endToEndId?}`.
+	 * @param list<array<string, mixed>>       $lines         The lines: `lineRef`, `amount{value, currency}`, `creditorName`,
+	 *                                                        `creditorIban`, optional `creditorBic`, `remittanceInformation`, `endToEndId`.
 	 * @param string|null                      $sourceSlug    The payment source; null for the enabled one.
 	 * @param string                           $correlationId The caller's correlation id.
 	 *
@@ -199,7 +200,7 @@ class PaymentBatchRequestedEvent extends Event {
 	/**
 	 * Write the submitted batch into the result slot.
 	 *
-	 * @param array{providerBatchId: string, provider: string, dormant: bool, lines: list<array{lineRef: string, providerPaymentId: string, status: string, reason: string}>} $result The submission.
+	 * @param array{providerBatchId: string, provider: string, dormant: bool, lines: list<array<string, string>>} $result The submission.
 	 *
 	 * @return void
 	 *
@@ -212,7 +213,7 @@ class PaymentBatchRequestedEvent extends Event {
 	/**
 	 * The result, or null when no batch was submitted.
 	 *
-	 * @return array{providerBatchId: string, provider: string, dormant: bool, lines: list<array{lineRef: string, providerPaymentId: string, status: string, reason: string}>}|null
+	 * @return array{providerBatchId: string, provider: string, dormant: bool, lines: list<array<string, string>>}|null
 	 *
 	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
 	 */
