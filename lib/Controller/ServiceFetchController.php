@@ -76,7 +76,8 @@ class ServiceFetchController extends Controller {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-forms-service-fetch-for-apps/specs/service-fetch/spec.md#requirement-a-form-designer-can-list-the-fetches-an-app-may-call-req-sf-003
 	 *
-	 * @no-admin-idor-exempt REQ-SF-003: any signed-in designer lists the enabled fetches an app may call; the projection holds no secret or raw answer (the test run stays admin-only).
+	 * @no-admin-idor-exempt REQ-SF-003: any signed-in designer lists the enabled fetches an app may call; the projection holds no secret or
+	 *                       raw answer (the test run stays admin-only).
 	 */
 	#[NoAdminRequired]
 	public function index(string $app = ''): JSONResponse {
