@@ -19,6 +19,10 @@
 
 import { expect, test } from '@playwright/test'
 
+// Nextcloud refuses a cookie-session API call without a request token (412,
+// "CSRF check failed"); the OCS header is how an API client says it is one.
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 // The section sits on the admin page's "government" tab; the tab is the URL fragment.
 const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq#government'
