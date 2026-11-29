@@ -87,7 +87,7 @@ class CustomerInteractionsApiControllerTest extends TestCase {
 		// phpcs:ignore CustomSniffs.Functions.NamedParameters.RequireNamedParameters -- a mock's method() takes no named argument.
 		$dispatcher->method('dispatchTyped')->willReturnCallback(
 			callback: static function (Event $event): void {
-				if ($event instanceof CustomerContactsQueryEvent && $event->getUserId() === 'anna') {
+				if ($event instanceof CustomerContactsQueryEvent && $event->userId === 'anna') {
 					$event->answer(appId: 'pipelinq', results: [['uuid' => 'abc']], count: 1);
 				}
 			}

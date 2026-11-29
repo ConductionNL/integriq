@@ -88,10 +88,10 @@ class CustomerContactsListingTest extends TestCase {
 		self::assertNull(actual: $answer['body']['previous']);
 		self::assertSame(expected: self::BASE.'/klantcontacten/abc', actual: $answer['body']['results'][0]['url']);
 		self::assertSame(expected: 'Vraag over afval', actual: $answer['body']['results'][0]['onderwerp']);
-		self::assertSame(expected: 1, actual: $this->asked[0]->getPage());
-		self::assertSame(expected: CustomerContactsListing::PAGE_SIZE, actual: $this->asked[0]->getPageSize());
-		self::assertNull(actual: $this->asked[0]->getUuid());
-		self::assertSame(expected: 'anna', actual: $this->asked[0]->getUserId());
+		self::assertSame(expected: 1, actual: $this->asked[0]->page);
+		self::assertSame(expected: CustomerContactsListing::PAGE_SIZE, actual: $this->asked[0]->pageSize);
+		self::assertNull(actual: $this->asked[0]->uuid);
+		self::assertSame(expected: 'anna', actual: $this->asked[0]->userId);
 
 	}//end testAListedKlantcontactCarriesItsSelfUrl()
 
@@ -112,7 +112,7 @@ class CustomerContactsListingTest extends TestCase {
 		self::assertSame(expected: 250, actual: $answer['body']['count']);
 		self::assertSame(expected: self::BASE.'/klantcontacten?page=3', actual: $answer['body']['next']);
 		self::assertSame(expected: self::BASE.'/klantcontacten?page=1', actual: $answer['body']['previous']);
-		self::assertSame(expected: 2, actual: $this->asked[0]->getPage());
+		self::assertSame(expected: 2, actual: $this->asked[0]->page);
 
 	}//end testPagingFollowsTheTotal()
 
@@ -126,7 +126,7 @@ class CustomerContactsListingTest extends TestCase {
 		})->index(userId: 'anna', baseUrl: self::BASE, page: 0);
 
 		self::assertSame(expected: ['count' => 0, 'next' => null, 'previous' => null, 'results' => []], actual: $answer['body']);
-		self::assertSame(expected: 1, actual: $this->asked[0]->getPage());
+		self::assertSame(expected: 1, actual: $this->asked[0]->page);
 
 	}//end testNoAnsweringAppIsAnEmptyList()
 
@@ -138,7 +138,7 @@ class CustomerContactsListingTest extends TestCase {
 	public function testOneKlantcontactIsShownByUuid(): void {
 		$handler = $this->handler(
 			listener: static function (CustomerContactsQueryEvent $event): void {
-				if ($event->getUuid() === 'abc') {
+				if ($event->uuid === 'abc') {
 					$event->answer(appId: 'pipelinq', results: [['uuid' => 'abc', 'kanaal' => 'phone']], count: 1);
 				}
 			}
