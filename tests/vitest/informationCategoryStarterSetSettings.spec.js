@@ -29,8 +29,8 @@ vi.mock('@nextcloud/vue', () => ({
 	NcButton: {},
 }))
 
-const WooStarterSetSettings = (
-	await import('@/views/admin/WooStarterSetSettings.vue')
+const InformationCategoryStarterSetSettings = (
+	await import('@/views/admin/InformationCategoryStarterSetSettings.vue')
 ).default
 
 /**
@@ -45,8 +45,8 @@ function context() {
 				key in vars ? String(vars[key]) : m,
 			),
 	}
-	Object.assign(ctx, WooStarterSetSettings.data.call(ctx))
-	for (const [name, fn] of Object.entries(WooStarterSetSettings.methods)) {
+	Object.assign(ctx, InformationCategoryStarterSetSettings.data.call(ctx))
+	for (const [name, fn] of Object.entries(InformationCategoryStarterSetSettings.methods)) {
 		ctx[name] = fn.bind(ctx)
 	}
 	return ctx
@@ -71,7 +71,7 @@ beforeEach(() => {
 	http.answers = []
 })
 
-describe('WooStarterSetSettings', () => {
+describe('InformationCategoryStarterSetSettings', () => {
 	it('posts once and shows the created and skipped counts', async () => {
 		const vm = context()
 		http.answers = [{ data: { created: 16, skipped: 1 } }]

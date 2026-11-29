@@ -49,7 +49,7 @@ export function adminSettingsTabs() {
 				{ component: 'DigitalPostAccountSettings', title: t('integriq', 'Digital post account') },
 				{ component: 'BerichtenboxSettings', title: t('integriq', 'MijnOverheid Berichtenbox') },
 				{ component: 'IdpRegistrationSettings', title: t('integriq', 'Authenticatie') },
-				{ component: 'WooStarterSetSettings', title: t('integriq', 'Woo starter set') },
+				{ component: 'InformationCategoryStarterSetSettings', title: t('integriq', 'Woo starter set') },
 			],
 		},
 		{

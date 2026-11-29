@@ -117,7 +117,7 @@ class VerzuimloketEnvelopeTranslator {
 	public function translate(string $meldingType, string $kenmerk, array $payload): string {
 		$this->assertTranslatable(meldingType: $meldingType, kenmerk: $kenmerk);
 		$this->assertRequiredFieldsPresent(payload: $payload, meldingType: $meldingType);
-		$melding = new VerzuimloketMelding(meldingType: $meldingType, kenmerk: $kenmerk, payload: $payload);
+		$melding = new VerzuimloketMessage(meldingType: $meldingType, kenmerk: $kenmerk, payload: $payload);
 
 		$document = new DOMDocument(version: '1.0', encoding: 'UTF-8');
 		$root = $document->createElement('VerzuimloketMelding');
@@ -158,11 +158,11 @@ class VerzuimloketEnvelopeTranslator {
 	 * Append the stuurgegevens: meldingType, kenmerk and tijdstipBericht.
 	 *
 	 * @param DOMElement          $root    The VerzuimloketMelding element.
-	 * @param VerzuimloketMelding $melding The melding.
+	 * @param VerzuimloketMessage $melding The melding.
 	 *
 	 * @return void
 	 */
-	private function appendStuurgegevens(DOMElement $root, VerzuimloketMelding $melding): void {
+	private function appendStuurgegevens(DOMElement $root, VerzuimloketMessage $melding): void {
 		$document      = $root->ownerDocument;
 		$stuurgegevens = $document->createElement('stuurgegevens');
 		$root->appendChild($stuurgegevens);
@@ -175,11 +175,11 @@ class VerzuimloketEnvelopeTranslator {
 	 * Append the required fields, then the optional ones that are set (as JSON).
 	 *
 	 * @param DOMElement          $body    The body element.
-	 * @param VerzuimloketMelding $melding The melding.
+	 * @param VerzuimloketMessage $melding The melding.
 	 *
 	 * @return void
 	 */
-	private function appendBody(DOMElement $body, VerzuimloketMelding $melding): void {
+	private function appendBody(DOMElement $body, VerzuimloketMessage $melding): void {
 		$document = $body->ownerDocument;
 		$payload  = $melding->payload;
 		foreach (self::REQUIRED_FIELDS[$melding->meldingType] as $field) {

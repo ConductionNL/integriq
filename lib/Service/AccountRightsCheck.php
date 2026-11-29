@@ -7,7 +7,7 @@
  * handler, the resolved schema and the uid the check runs for.
  *
  * @category Service
- * @package  OCA\Integriq\Service\Dso
+ * @package  OCA\Integriq\Service
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -23,7 +23,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\Dso;
+namespace OCA\Integriq\Service;
 
 /**
  * Value object for one account rights check (ADR-011).
