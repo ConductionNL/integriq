@@ -104,6 +104,17 @@ describe('SourceFormFields behaviour', () => {
 		expect(mountFields({}).wrapper.vm.selectedTypeOption).toBeNull()
 	})
 
+	it('offers digital post as a source type, so the binding picker can be reached', () => {
+		const { wrapper, writes } = mountFields({})
+
+		expect(wrapper.vm.typeOptions.map((option) => option.id)).toContain('digitalPost')
+		wrapper.vm.onTypePick({ id: 'digitalPost' })
+		expect(writes).toEqual([['type', 'digitalPost']])
+		expect(
+			mountFields({ type: 'digitalPost', configuration: {} }).wrapper.vm.selectedTypeOption,
+		).toEqual({ id: 'digitalPost', label: 'Digital post' })
+	})
+
 	it('writes the picked type, or null when cleared', () => {
 		const { wrapper, writes } = mountFields({})
 

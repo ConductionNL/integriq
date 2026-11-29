@@ -449,6 +449,7 @@ const SOURCE_TYPE_OPTIONS = [
 	{ id: 'case-system', label: 'Case system (ZGW)' },
 	{ id: 'sms', label: 'SMS' },
 	{ id: 'cti', label: 'Telephony (CTI)' },
+	{ id: 'digitalPost', label: 'Digital post' },
 ]
 
 /**
