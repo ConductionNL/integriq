@@ -72,6 +72,13 @@ class ApprovalServiceTest extends TestCase {
 	private $urlGenerator;
 
 	/**
+	 * Every route linkToRouteAbsolute() was asked for, with its parameters.
+	 *
+	 * @var array<int, array{route: string, params: array}>
+	 */
+	private array $linkedRoutes = [];
+
+	/**
 	 * @var ApprovalService
 	 */
 	private ApprovalService $service;
@@ -91,7 +98,16 @@ class ApprovalServiceTest extends TestCase {
 		$this->groupManager = $this->createMock(IGroupManager::class);
 		$this->notificationManager = $this->createMock(INotificationManager::class);
 		$this->urlGenerator = $this->createMock(IURLGenerator::class);
-		$this->urlGenerator->method('linkToRouteAbsolute')->willReturn('https://example.org/apps/integriq/');
+		$this->urlGenerator->method('linkToRouteAbsolute')->willReturnCallback(
+			function (string $route, array $params = []): string {
+				$this->linkedRoutes[] = ['route' => $route, 'params' => $params];
+				if (isset($params['id']) === true) {
+					return 'https://example.org/apps/integriq/approvals/'.$params['id'];
+				}
+
+				return 'https://example.org/apps/integriq/';
+			}
+		);
 
 		$this->service = new ApprovalService(
 			$this->objectService,
@@ -344,7 +360,6 @@ class ApprovalServiceTest extends TestCase {
 		$group->method('getUsers')->willReturn([$userA, $userB]);
 		$this->groupManager->method('get')->willReturn($group);
 
-		$this->urlGenerator->method('linkToRouteAbsolute')->willReturn('https://example.org/apps/integriq/dashboard');
 
 		$recordedUsers = [];
 		$recordedSubjects = [];
@@ -443,6 +458,12 @@ class ApprovalServiceTest extends TestCase {
 		$this->assertStringContainsString('?action=approve', $recordedActions[0]['link']);
 		$this->assertSame('reject', $recordedActions[1]['label']);
 		$this->assertStringContainsString('?action=reject', $recordedActions[1]['link']);
+
+		// The link is the approval's own page route, not a hash on the
+		// dashboard: the router uses path history, so a hash never routed.
+		$this->assertSame(expected: 'integriq.ui.approvalsId', actual: $this->linkedRoutes[0]['route']);
+		$this->assertSame(expected: ['id' => 'approval-notify-1'], actual: $this->linkedRoutes[0]['params']);
+		$this->assertStringNotContainsString(needle: '#', haystack: $recordedActions[0]['link']);
 
 	}//end testNotifyApproversNotifiesEachGroupMemberWithActionableDeepLinks()
 

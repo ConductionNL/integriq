@@ -4,7 +4,7 @@
  *
  * Spec coverage: openspec/changes/archive/2026-07-15-hitl-approval-rule-action/specs/approval-workflow/spec.md
  * (REQ-007 Pending Approvals UI; the rule editor's `approval` action form).
- * Written for openspec/changes/approvals-verification-pack tasks 3 and 4.
+ * Written for openspec/changes/archive/2026-11-29-approvals-verification-pack tasks 3 and 4.
  *
  * What an approver does here: open the Approvals list, open a pending
  * request, approve it with a comment so it leaves the pending list, and
@@ -91,7 +91,7 @@ async function openFromPendingList(page: Page, group: string): Promise<void> {
 	const table = page.getByTestId('approvals-table')
 	await expect(table).toBeVisible({ timeout: 30_000 })
 	const row = table.getByRole('row').filter({ hasText: group })
-	await expect(row).toContainText('pending')
+	await expect(row).toContainText('Pending')
 	await row.getByRole('button', { name: 'Open' }).click()
 	await expect(page.getByRole('heading', { name: 'Approval request' })).toBeVisible({ timeout: 15_000 })
 }
