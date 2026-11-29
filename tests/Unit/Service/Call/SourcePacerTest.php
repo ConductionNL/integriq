@@ -101,25 +101,52 @@ class SourcePacerTest extends TestCase {
 			public function __construct(public int $failCas) {
 			}
 
-			public function get(string $key) {
+			/**
+			 * @param string $key The key.
+			 *
+			 * @return mixed
+			 */
+			public function get($key) {
 				return ($this->values[$key] ?? null);
 			}
 
-			public function set(string $key, $value, int $ttl = 0) {
+			/**
+			 * @param string $key   The key.
+			 * @param mixed  $value The value.
+			 * @param int    $ttl   Seconds to keep it.
+			 *
+			 * @return bool
+			 */
+			public function set($key, $value, $ttl = 0) {
 				$this->values[$key] = $value;
 				return true;
 			}
 
-			public function hasKey(string $key) {
+			/**
+			 * @param string $key The key.
+			 *
+			 * @return bool
+			 */
+			public function hasKey($key) {
 				return array_key_exists($key, $this->values);
 			}
 
-			public function remove(string $key) {
+			/**
+			 * @param string $key The key.
+			 *
+			 * @return bool
+			 */
+			public function remove($key) {
 				unset($this->values[$key]);
 				return true;
 			}
 
-			public function clear(string $prefix = '') {
+			/**
+			 * @param string $prefix The key prefix.
+			 *
+			 * @return bool
+			 */
+			public function clear($prefix = '') {
 				$this->values = [];
 				return true;
 			}
@@ -167,7 +194,13 @@ class SourcePacerTest extends TestCase {
 				return false;
 			}
 
-			public function ncad(string $key, mixed $old): bool {
+			/**
+			 * @param string $key The key.
+			 * @param mixed  $old The value to keep.
+			 *
+			 * @return bool
+			 */
+			public function ncad($key, $old): bool {
 				return false;
 			}
 		};
