@@ -22,7 +22,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
+ * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-sibling-app-submits-a-payment-batch-through-a-typed-command-req-lpp-011
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use InvalidArgumentException;
 /**
  * A batch of credit transfers, refused on construction when a field is missing.
  *
- * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
+ * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-sibling-app-submits-a-payment-batch-through-a-typed-command-req-lpp-011
  */
 final class PaymentBatchRequest {
 
@@ -62,7 +62,7 @@ final class PaymentBatchRequest {
 	 *
 	 * @throws InvalidArgumentException When the batch or a line misses a field.
 	 *
-	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-sibling-app-submits-a-payment-batch-through-a-typed-command-req-lpp-011
 	 */
 	public function __construct(
 		private readonly string $batchRef,
@@ -103,7 +103,7 @@ final class PaymentBatchRequest {
 	 *
 	 * @throws InvalidArgumentException When the envelope misses a field.
 	 *
-	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-sibling-app-submits-a-payment-batch-through-a-typed-command-req-lpp-011
 	 */
 	public static function fromArray(array $payload): self {
 		$lines = ($payload['lines'] ?? []);
@@ -124,7 +124,7 @@ final class PaymentBatchRequest {
 	 *
 	 * @return array{batchRef: string, debtorIban: string, executionDate: string, lines: list<array<string, mixed>>}
 	 *
-	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-sibling-app-submits-a-payment-batch-through-a-typed-command-req-lpp-011
 	 */
 	public function toArray(): array {
 		return [

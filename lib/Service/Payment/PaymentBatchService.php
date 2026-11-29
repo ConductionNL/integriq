@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
+ * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-sibling-app-submits-a-payment-batch-through-a-typed-command-req-lpp-011
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use OCP\IL10N;
 /**
  * Submits payment batches through the source's binding.
  *
- * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
+ * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-sibling-app-submits-a-payment-batch-through-a-typed-command-req-lpp-011
  */
 class PaymentBatchService implements PaymentBatchServiceInterface {
 
@@ -87,7 +87,7 @@ class PaymentBatchService implements PaymentBatchServiceInterface {
 	 * @throws InvalidArgumentException When the batch misses a field.
 	 * @throws PaymentProviderException When no source is configured, the binding has no batch method, or the provider errors.
 	 *
-	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-sibling-app-submits-a-payment-batch-through-a-typed-command-req-lpp-011
 	 */
 	public function submitBatch(array $payload): array {
 		$batch = PaymentBatchRequest::fromArray(payload: $payload)->toArray();
@@ -123,7 +123,7 @@ class PaymentBatchService implements PaymentBatchServiceInterface {
 	 *
 	 * @return list<array{lineRef: string, providerPaymentId: string, status: string, reason: string}>
 	 *
-	 * @spec openspec/changes/payment-batch-submission/specs/live-payment-providers/spec.md#requirement-req-lpp-011-a-sibling-app-submits-a-payment-batch-through-a-typed-command
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-sibling-app-submits-a-payment-batch-through-a-typed-command-req-lpp-011
 	 */
 	private function batchLinesOf(array $batch, array $result): array {
 		$answered = [];

@@ -350,3 +350,22 @@ The log provider MUST give each payment a checkout address on integriq's own san
 - GIVEN a payment created on a `mollie` source
 - WHEN someone opens the sandbox checkout route with its provider payment id
 - THEN the payment is unchanged and the answer is 404
+
+### Requirement: A sibling app submits a payment batch through a typed command (REQ-LPP-011)
+
+Integriq MUST answer a `PaymentBatchRequestedEvent` by submitting the batch's credit transfers to the binding of the resolved payment source, and MUST write the provider's batch id and one result per submitted line (`lineRef`, `providerPaymentId`, `status` `accepted` or `refused`, `reason`) into the event's result slot, in the order submitted. A binding without a batch method MUST be refused with code `unsupported`, an invalid batch with `invalid`, a missing source with `no-source` and a provider failure with `provider-error`; nothing MUST be thrown to the caller. A refused line MUST NOT refuse the batch. The `log` binding MUST make no network call and read no secret.
+
+#### Scenario: A batch on the log sandbox is accepted line by line
+- GIVEN a payment source on the `log` provider
+- WHEN shillinq dispatches a batch of two lines with valid IBANs
+- THEN the result holds a provider batch id, `dormant` true and two accepted lines, each with a provider payment id
+
+#### Scenario: A refused line is named and the rest stay accepted
+- GIVEN the same batch where one line's IBAN fails the check
+- WHEN it is submitted
+- THEN that line is `refused` with the reason and no provider payment id, and the other line is `accepted`
+
+#### Scenario: A binding without outgoing transfers refuses the batch
+- GIVEN a payment source on the `mollie` provider
+- WHEN a batch is dispatched
+- THEN the command is handled with refusal code `unsupported`
