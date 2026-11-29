@@ -361,6 +361,47 @@ class EndpointsControllerTest extends TestCase {
 	}//end takesTheFastPath()
 
 	/**
+	 * REQ-EP-015: a switched-off endpoint answers the same 404 as a path no
+	 * endpoint is registered for, and never reaches the endpoint service.
+	 *
+	 * @return void
+	 */
+	public function testASwitchedOffEndpointAnswersLikeAnUnknownPath(): void {
+		$controller = $this->controllerFor(
+			['method' => 'GET', 'enabled' => false],
+			[],
+			'GET',
+			new JSONResponse(['items' => [['name' => 'served anyway']]])
+		);
+
+		$switchedOff = $controller->handlePath('ori-parity/v1/motions');
+		$unknown = $controller->handlePath('ori-parity/v1/nothing-here');
+
+		$this->assertSame(404, $switchedOff->getStatus());
+		$this->assertSame($unknown->getStatus(), $switchedOff->getStatus());
+		$this->assertSame(
+			array_diff_key($unknown->getData(), ['detail' => true, 'error' => true]),
+			array_diff_key($switchedOff->getData(), ['detail' => true, 'error' => true])
+		);
+		$this->assertStringNotContainsString('served anyway', (string)json_encode($switchedOff->getData()));
+
+	}//end testASwitchedOffEndpointAnswersLikeAnUnknownPath()
+
+	/**
+	 * REQ-EP-015: an endpoint that does not declare `enabled` is served.
+	 *
+	 * @return void
+	 */
+	public function testAnEndpointWithoutTheSettingIsServed(): void {
+		$answer = $this->controllerFor(['method' => 'GET'], [], 'GET', new JSONResponse(['items' => [['name' => 'served']]]))
+			->handlePath('ori-parity/v1/motions');
+
+		$this->assertSame(200, $answer->getStatus());
+		$this->assertStringContainsString('served', (string)json_encode($answer->getData()));
+
+	}//end testAnEndpointWithoutTheSettingIsServed()
+
+	/**
 	 * REQ-EP-012: a public endpoint with fixed filters never takes the fast
 	 * path, which answers a single object without the id-fetch guard.
 	 *
