@@ -73,11 +73,16 @@ class SOAPService {
 	/**
 	 * Constructor.
 	 *
+	 * The SOAP engine's own function libraries (azjezz/psl, veewee/xml) are not
+	 * loaded by the autoloader on every request (scripts/defer-autoload-files.php);
+	 * they are loaded here, before any SOAP class runs.
+	 *
 	 * @param CookieJar $cookieJar A cookie jar to pass on cookies between SOAP requests.
 	 */
 	public function __construct(
 		private readonly CookieJar $cookieJar,
 	) {
+		(new DeferredVendorFiles())->load();
 
 	}//end __construct()
 

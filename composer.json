@@ -25,6 +25,9 @@
             "git config core.hooksPath .githooks || true",
             "@prune-core-provided"
         ],
+        "post-autoload-dump": [
+            "@defer-autoload-files"
+        ],
         "post-update-cmd": [
             "@composer bin all update --ansi"
         ],
@@ -68,7 +71,8 @@
             "@quality:psalm-score",
             "@quality:phpstan-score"
         ],
-        "prune-core-provided": "php scripts/prune-core-provided-vendor.php"
+        "prune-core-provided": "php scripts/prune-core-provided-vendor.php",
+        "defer-autoload-files": "php scripts/defer-autoload-files.php"
     },
     "require": {
         "php": "^8.3",
