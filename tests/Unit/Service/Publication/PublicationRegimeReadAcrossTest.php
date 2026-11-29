@@ -118,13 +118,29 @@ class PublicationRegimeReadAcrossTest extends TestCase {
 		$this->hold(
 			table: 'decidiq/woo-categorie-mapping',
 			uuid: 'cat-1',
-			data: ['objectType' => 'decision', 'informatiecategorie' => 'https://identifier.overheid.nl/tooi/def/thes/kern/c_1', 'informatiecategorieLabel' => 'Besluiten', 'active' => true]
+			data: [
+				'objectType' => 'decision',
+				'informatiecategorie' => 'https://identifier.overheid.nl/tooi/def/thes/kern/c_1',
+				'informatiecategorieLabel' => 'Besluiten',
+				'active' => true,
+			]
 		);
-		$this->hold(table: 'decidiq/woo-bestuursorgaan', uuid: 'body-1', data: ['governanceBody' => 'council', 'governingBody' => 'gm0001', 'label' => 'Council', 'active' => false]);
+		$this->hold(
+			table: 'decidiq/woo-bestuursorgaan',
+			uuid: 'body-1',
+			data: ['governanceBody' => 'council', 'governingBody' => 'gm0001', 'label' => 'Council', 'active' => false]
+		);
 		$this->hold(
 			table: 'decidiq/regeling-export-package',
 			uuid: 'pkg-1',
-			data: ['regulation' => 'doc-1', 'versies' => ['v1'], 'status' => 'delivered', 'remoteReference' => 'CVDR1', 'sourceSlug' => 'drop', 'validationErrors' => '']
+			data: [
+				'regulation' => 'doc-1',
+				'versies' => ['v1'],
+				'status' => 'delivered',
+				'remoteReference' => 'CVDR1',
+				'sourceSlug' => 'drop',
+				'validationErrors' => '',
+			]
 		);
 	}//end holdRetiredRows()
 
@@ -151,7 +167,14 @@ class PublicationRegimeReadAcrossTest extends TestCase {
 			actual: $this->written['publication_category_binding'][0]
 		);
 		$this->assertSame(
-			expected: ['body' => 'council', 'identifier' => 'gm0001', 'label' => 'Council', 'callableBy' => ['decidiq'], 'isActive' => false, 'migratedFrom' => 'body-1'],
+			expected: [
+				'body' => 'council',
+				'identifier' => 'gm0001',
+				'label' => 'Council',
+				'callableBy' => ['decidiq'],
+				'isActive' => false,
+				'migratedFrom' => 'body-1',
+			],
 			actual: $this->written['organisation_identifier_binding'][0]
 		);
 		$package = $this->written['publication_delivery_package'][0];
@@ -185,7 +208,11 @@ class PublicationRegimeReadAcrossTest extends TestCase {
 	 */
 	public function testAnEditedRowIsNotOverwritten(): void {
 		$this->holdRetiredRows();
-		$this->hold(table: 'integriq/organisation_identifier_binding', uuid: 'mine', data: ['body' => 'council', 'identifier' => 'gm0999', 'migratedFrom' => 'body-1']);
+		$this->hold(
+			table: 'integriq/organisation_identifier_binding',
+			uuid: 'mine',
+			data: ['body' => 'council', 'identifier' => 'gm0999', 'migratedFrom' => 'body-1']
+		);
 
 		$this->readAcross()->run();
 

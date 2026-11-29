@@ -35,7 +35,7 @@ class ReadAcrossPublicationRegimeRowsTest extends TestCase {
 		$container->method('get')->willReturn($readAcross);
 
 		$output = $this->createMock(originalClassName: IOutput::class);
-		$output->expects($this->once())->method('info')->with($this->stringContains('3 read, 2 written, 1 already present, 0 refused'));
+		$output->expects($this->once())->method('info')->with($this->stringContains(string: '3 read, 2 written, 1 already present, 0 refused'));
 		$output->expects($this->never())->method('warning');
 
 		$step = new ReadAcrossPublicationRegimeRows(container: $container);
@@ -54,7 +54,7 @@ class ReadAcrossPublicationRegimeRowsTest extends TestCase {
 		$container->method('get')->willThrowException(new RuntimeException('OpenRegister missing'));
 
 		$output = $this->createMock(originalClassName: IOutput::class);
-		$output->expects($this->once())->method('warning')->with($this->stringContains('OpenRegister missing'));
+		$output->expects($this->once())->method('warning')->with($this->stringContains(string: 'OpenRegister missing'));
 		$output->expects($this->never())->method('info');
 
 		(new ReadAcrossPublicationRegimeRows(container: $container))->run(output: $output);

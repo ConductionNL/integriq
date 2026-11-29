@@ -156,6 +156,8 @@ class PublicationRegimeReadAcross {
 	 * @param array<string,mixed> $data   The row.
 	 *
 	 * @return bool Whether it was saved.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite and RegisterSave are the shared system-write helpers
 	 */
 	private function write(string $target, array $data): bool {
 		try {
