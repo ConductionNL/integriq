@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Integriq DisableOriPersonEndpoints repair step.
+ * Integriq DisableOriRuledEndpoints repair step.
  *
  * @category Repair
  * @package  OCA\Integriq\Repair
@@ -30,11 +30,13 @@ use Psr\Container\ContainerInterface;
 use Throwable;
 
 /**
- * Switches off the ORI parity persons and memberships endpoints an earlier
- * release seeded switched on.
+ * Switches off the ORI parity endpoints whose visibility decidiq decides by
+ * rule, not by a filter, where an earlier release seeded them switched on.
  *
- * The app decidiq publishes a person only through a public-role membership, which no
- * fixed filter can express yet, so the two endpoints would list every person.
+ * The app decidiq publishes a person only through a public-role membership,
+ * and a vote or vote event only when its round is closed and its decision is
+ * public. No fixed filter can express either yet, so persons and memberships
+ * would list every person and votes and voteevents answer an empty list.
  * The seed now carries `enabled: false`; seed objects are never overwritten,
  * so an install that seeded them before needs this step. It runs once: a
  * marker in IAppConfig keeps a later upgrade from overruling an administrator
@@ -43,7 +45,7 @@ use Throwable;
  *
  * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-can-be-switched-off-without-being-deleted-req-ep-015
  */
-class DisableOriPersonEndpoints implements IRepairStep {
+class DisableOriRuledEndpoints implements IRepairStep {
 
 	/**
 	 * OpenRegister's object service, resolved only when OpenRegister is present.
@@ -60,9 +62,9 @@ class DisableOriPersonEndpoints implements IRepairStep {
 	/**
 	 * The seeded endpoints this step switches off.
 	 */
-	public const SLUGS = ['ori-parity-persons', 'ori-parity-memberships'];
+	public const SLUGS = ['ori-parity-persons', 'ori-parity-memberships', 'ori-parity-votes', 'ori-parity-voteevents'];
 
-	public const MARKER_KEY = 'ori_person_endpoints_disabled';
+	public const MARKER_KEY = 'ori_ruled_endpoints_disabled';
 
 	/**
 	 * Constructor.
@@ -84,11 +86,11 @@ class DisableOriPersonEndpoints implements IRepairStep {
 	 * @spec openspec/changes/ori-public-serving/specs/endpoint-runtime/spec.md#requirement-an-endpoint-can-be-switched-off-without-being-deleted-req-ep-015
 	 */
 	public function getName(): string {
-		return 'Switch off the ORI parity persons and memberships endpoints';
+		return 'Switch off the ORI parity endpoints decidiq publishes by rule';
 	}//end getName()
 
 	/**
-	 * Switch off the two seeded endpoints, once.
+	 * Switch off the ruled endpoints, once.
 	 *
 	 * @param IOutput $output Repair output channel.
 	 *
@@ -102,7 +104,7 @@ class DisableOriPersonEndpoints implements IRepairStep {
 		}
 
 		if (class_exists('\\' . self::OR_OBJECT_SERVICE) === false) {
-			$output->info('Integriq: OpenRegister not available; ORI person endpoints left for the next upgrade.');
+			$output->info('Integriq: OpenRegister not available; ruled ORI endpoints left for the next upgrade.');
 			return;
 		}
 
@@ -113,12 +115,12 @@ class DisableOriPersonEndpoints implements IRepairStep {
 				$switchedOff += $this->switchOff(objectService: $objectService, slug: $slug);
 			}
 		} catch (Throwable $e) {
-			$output->warning('Integriq: could not switch off the ORI person endpoints: ' . get_class($e));
+			$output->warning('Integriq: could not switch off the ruled ORI endpoints: ' . get_class($e));
 			return;
 		}
 
 		$this->appConfig->setValueBool(AppIdentity::APP_ID, self::MARKER_KEY, true);
-		$output->info(sprintf('Integriq: switched off %d ORI parity person/membership endpoint(s).', $switchedOff));
+		$output->info(sprintf('Integriq: switched off %d ruled ORI parity endpoint(s).', $switchedOff));
 	}//end run()
 
 	/**
