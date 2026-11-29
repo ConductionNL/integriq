@@ -68,7 +68,7 @@ class CalendarObjectFieldsTest extends TestCase
 
 		$this->assertSame(
 			expected: ['dtstart' => '20261130T090000Z', 'summary' => "Spreekuur; wijknoord\nmet koffie", 'dtend' => '20261130T100000Z'],
-			actual: CalendarObjectFields::read(calendarData: $ics)
+			actual: (new CalendarObjectFields())->read(calendarData: $ics)
 		);
 
 	}//end testReadsTheEventAndSkipsNestedComponents()
@@ -83,7 +83,7 @@ class CalendarObjectFieldsTest extends TestCase
 	public function testReadsATodoAndLeavesAbsentFieldsOut(): void {
 		$ics = "BEGIN:VCALENDAR\nBEGIN:VTODO\nsummary:Call back\nEND:VTODO\nBEGIN:VEVENT\nSUMMARY:Second\nEND:VEVENT\nEND:VCALENDAR\n";
 
-		$this->assertSame(expected: ['summary' => 'Call back'], actual: CalendarObjectFields::read(calendarData: $ics));
+		$this->assertSame(expected: ['summary' => 'Call back'], actual: (new CalendarObjectFields())->read(calendarData: $ics));
 
 	}//end testReadsATodoAndLeavesAbsentFieldsOut()
 
@@ -95,9 +95,9 @@ class CalendarObjectFieldsTest extends TestCase
 	 * @spec openspec/changes/archive/2026-11-29-nextcloud-event-hub-verification/tasks.md
 	 */
 	public function testNoComponentGivesNoFields(): void {
-		$this->assertSame(expected: [], actual: CalendarObjectFields::read(calendarData: "BEGIN:VCALENDAR\nSUMMARY:Calendar\nEND:VCALENDAR\n"));
-		$this->assertSame(expected: [], actual: CalendarObjectFields::read(calendarData: 'not a calendar'));
-		$this->assertSame(expected: [], actual: CalendarObjectFields::read(calendarData: ''));
+		$this->assertSame(expected: [], actual: (new CalendarObjectFields())->read(calendarData: "BEGIN:VCALENDAR\nSUMMARY:Calendar\nEND:VCALENDAR\n"));
+		$this->assertSame(expected: [], actual: (new CalendarObjectFields())->read(calendarData: 'not a calendar'));
+		$this->assertSame(expected: [], actual: (new CalendarObjectFields())->read(calendarData: ''));
 
 	}//end testNoComponentGivesNoFields()
 }//end class

@@ -72,14 +72,26 @@ class NextcloudCalendarEventListenerTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-29-nextcloud-event-hub-verification/tasks.md
 	 */
 	public function testCalendarDataAddsSummaryStartAndEnd(): void {
-		$ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:1\r\nSUMMARY:Intake\\, room 2\r\nDTSTART;TZID=Europe/Amsterdam:20261130T100000\r\nDTEND;TZID=Europe/Amsterdam:20261130T110000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
-		$eventService = $this->createMock(EventService::class);
+		$ics = implode(
+			separator: "\r\n",
+			array: [
+				'BEGIN:VCALENDAR',
+				'BEGIN:VEVENT',
+				'UID:1',
+				'SUMMARY:Intake\\, room 2',
+				'DTSTART;TZID=Europe/Amsterdam:20261130T100000',
+				'DTEND;TZID=Europe/Amsterdam:20261130T110000',
+				'END:VEVENT',
+				'END:VCALENDAR',
+			]
+		);
+		$eventService = $this->createMock(originalClassName: EventService::class);
 		$eventService->method('hasActiveSubscriptions')->willReturn(true);
 		$eventService->expects($this->once())
 			->method('handleNextcloudEvent')
 			->with(
 				'com.nextcloud.calendar.object.created',
-				$this->callback(function (array $payload) {
+				$this->callback(callback: function (array $payload) {
 					return $payload['data']['summary'] === 'Intake, room 2'
 						&& $payload['data']['dtstart'] === '20261130T100000'
 						&& $payload['data']['dtend'] === '20261130T110000'
@@ -87,7 +99,7 @@ class NextcloudCalendarEventListenerTest extends TestCase {
 				})
 			);
 
-		$listener = new NextcloudCalendarEventListener($eventService, $this->createMock(LoggerInterface::class));
+		$listener = new NextcloudCalendarEventListener(eventService: $eventService, logger: $this->createMock(originalClassName: LoggerInterface::class));
 		$listener->handle(new CalendarObjectCreatedEvent(5, [], [], ['uri' => 'event-1.ics', 'etag' => '"abc"', 'calendardata' => $ics]));
 	}//end testCalendarDataAddsSummaryStartAndEnd()
 

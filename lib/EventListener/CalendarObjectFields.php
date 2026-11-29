@@ -63,7 +63,7 @@ final class CalendarObjectFields
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-nextcloud-event-hub-verification/tasks.md
 	 */
-	public static function read(string $calendarData): array
+	public function read(string $calendarData): array
 	{
 		$fields = [];
 		// Depth inside the component being read: 0 outside it, 1 directly in it.

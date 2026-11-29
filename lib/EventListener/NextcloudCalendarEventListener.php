@@ -245,7 +245,7 @@ class NextcloudCalendarEventListener implements IEventListener {
 		// carries the calendar data (a delete may not).
 		$fields = [];
 		if (is_string($objectData['calendardata'] ?? null) === true) {
-			$fields = CalendarObjectFields::read(calendarData: $objectData['calendardata']);
+			$fields = (new CalendarObjectFields())->read(calendarData: $objectData['calendardata']);
 		}
 
 		return [
