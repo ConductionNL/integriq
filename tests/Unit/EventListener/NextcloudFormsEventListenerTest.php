@@ -57,7 +57,7 @@ class NextcloudFormsEventListenerTest extends TestCase {
 				'com.nextcloud.forms.submission.created',
 				$this->callback(function (array $payload) {
 					return $payload['source'] === '/nextcloud/forms'
-						&& $payload['subject'] === '12'
+						&& $payload['subject'] === '99'
 						&& $payload['data']['formId'] === '12'
 						&& $payload['data']['formTitle'] === 'Feedback'
 						&& ($payload['data']['submission']['id'] ?? null) === 99;
@@ -82,6 +82,45 @@ class NextcloudFormsEventListenerTest extends TestCase {
 		$listener = new NextcloudFormsEventListener($eventService, $this->createMock(LoggerInterface::class));
 		$listener->handle(new Event());
 	}//end testUnrelatedEventIsIgnored()
+
+	/**
+	 * REQ-004 makes the submission the subject. A submitted event that
+	 * serializes no submission falls back to the form id rather than an
+	 * empty subject.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-nextcloud-event-hub-verification/tasks.md
+	 */
+	public function testSubjectFallsBackToTheFormWhenNoSubmissionIsSerialized(): void {
+		$form = new Form(id: 12, title: 'Feedback');
+		$event = new class($form, new Submission(id: 99, formId: 12)) extends FormSubmittedEvent {
+			/**
+			 * A Forms build that serializes the form only.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function getWebhookSerializable(): array {
+				return ['form' => []];
+			}
+		};
+
+		$eventService = $this->createMock(originalClassName: EventService::class);
+		$eventService->method('hasActiveSubscriptions')->willReturn(true);
+		$eventService->expects($this->once())
+			->method('handleNextcloudEvent')
+			->with(
+				'com.nextcloud.forms.submission.created',
+				$this->callback(
+					callback: static function (array $payload): bool {
+						return $payload['subject'] === '12' && $payload['data']['submission'] === null;
+					}
+				)
+			);
+
+		$listener = new NextcloudFormsEventListener(eventService: $eventService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$listener->handle($event);
+	}//end testSubjectFallsBackToTheFormWhenNoSubmissionIsSerialized()
 
 	/**
 	 * The firehose gate mirrors every other nextcloud-event-hub listener.
@@ -134,7 +173,7 @@ class NextcloudFormsEventListenerTest extends TestCase {
 
 		$expected = [
 			'source' => '/nextcloud/forms',
-			'subject' => '12',
+			'subject' => '99',
 			'data' => ['formId' => '12', 'formTitle' => 'Feedback', 'submission' => $submission->read()],
 		];
 		$this->assertSame([['com.nextcloud.forms.submission.created', $expected], ['com.nextcloud.forms.submission.created', $expected]], $sent);

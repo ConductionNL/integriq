@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Spec coverage: openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/nextcloud-event-triggers/spec.md
- *   (verified by openspec/changes/nextcloud-event-hub-verification, tasks 2 and 3)
+ *   (verified by openspec/changes/archive/2026-11-29-nextcloud-event-hub-verification, tasks 2 and 3)
  *
  * Task 2, the family grant and self-service subscribe. An administrator grants
  * `event.subscribe` and `event.subscribe-nextcloud-files` to a group by

@@ -123,14 +123,24 @@ class NextcloudFormsEventListener implements IEventListener {
 	 * @param Event  $event The form submitted event.
 	 *
 	 * @return array<string,mixed> The payload.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-nextcloud-event-hub-verification/tasks.md
 	 */
 	private function payloadOf(object $form, Event $event): array {
 		$formId = (string)$form->getId();
 		$submission = $this->submissionOf(event: $event);
 
+		// REQ-004: the subject is the submission, not the form; a form has
+		// many submissions and a subject filter must tell them apart. Only
+		// when the event carries no submission does the form id stand in.
+		$subject = $formId;
+		if (is_array($submission) === true && isset($submission['id']) === true) {
+			$subject = (string)$submission['id'];
+		}
+
 		return [
 			'source' => self::SOURCE,
-			'subject' => $formId,
+			'subject' => $subject,
 			'data' => [
 				'formId' => $formId,
 				'formTitle' => $this->titleOf(form: $form),

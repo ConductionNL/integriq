@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
  * create, so the default is the one place that covers both paths.
  *
  * @spec openspec/specs/events-cloudevents/spec.md
- * @spec openspec/changes/nextcloud-event-hub-verification/tasks.md#task-1-confirm-tablesforms-event-class-names-on-a-live-instance
+ * @spec openspec/changes/archive/2026-11-29-nextcloud-event-hub-verification/tasks.md#task-1-confirm-tablesforms-event-class-names-on-a-live-instance
  */
 class EventSubscriptionStatusDefaultTest extends TestCase {
 	/**
