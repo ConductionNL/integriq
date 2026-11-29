@@ -48,7 +48,7 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$l10n = $this->createMock(IL10N::class);
+		$l10n = $this->createMock(originalClassName: IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static function (string $text, $parameters = []): string {
 				if (is_array($parameters) === false || $parameters === []) {
@@ -97,22 +97,26 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 		);
 
 		$byId = $this->nodesById(graph: $graph);
-		$this->assertArrayHasKey('trigger', $byId);
-		$this->assertArrayHasKey('step-10', $byId);
-		$this->assertArrayHasKey('step-20', $byId);
-		$this->assertArrayHasKey('end', $byId);
+		$this->assertArrayHasKey(key: 'trigger', array: $byId);
+		$this->assertArrayHasKey(key: 'step-10', array: $byId);
+		$this->assertArrayHasKey(key: 'step-20', array: $byId);
+		$this->assertArrayHasKey(key: 'end', array: $byId);
 
-		$this->assertSame('openconnector.source-call', $byId['step-10']['type']);
-		$this->assertSame('src-1', $byId['step-10']['config']['source']);
-		$this->assertSame('/x', $byId['step-10']['config']['endpoint']);
-		$this->assertSame('POST', $byId['step-10']['config']['method']);
-		$this->assertSame('continue', $byId['step-10']['onError']);
+		$this->assertSame(expected: 'openconnector.source-call', actual: $byId['step-10']['type']);
+		$this->assertSame(expected: 'src-1', actual: $byId['step-10']['config']['source']);
+		$this->assertSame(expected: '/x', actual: $byId['step-10']['config']['endpoint']);
+		$this->assertSame(expected: 'POST', actual: $byId['step-10']['config']['method']);
+		$this->assertSame(expected: 'continue', actual: $byId['step-10']['onError']);
 
-		$this->assertSame('openconnector.apply-mapping', $byId['step-20']['type']);
-		$this->assertSame('map-1', $byId['step-20']['config']['mapping']);
+		$this->assertSame(expected: 'openconnector.apply-mapping', actual: $byId['step-20']['type']);
+		$this->assertSame(expected: 'map-1', actual: $byId['step-20']['config']['mapping']);
 
 		$pairs = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $graph['edges']);
-		$this->assertSame(['trigger>step-10', 'step-10>step-20', 'step-20>end'], $pairs, 'Execution order is `order` ascending, not array position');
+		$this->assertSame(
+			expected: ['trigger>step-10', 'step-10>step-20', 'step-20>end'],
+			actual: $pairs,
+			message: 'Execution order is `order` ascending, not array position'
+		);
 
 	}//end testLinearFlowChainsInOrder()
 
@@ -149,29 +153,33 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 		);
 
 		$byId = $this->nodesById(graph: $graph);
-		$this->assertSame('openregister.switch', $byId['step-30']['type']);
+		$this->assertSame(expected: 'openregister.switch', actual: $byId['step-30']['type']);
 
 		$fromBranch = array_values(
 			array_filter($graph['edges'], static fn (array $edge): bool => $edge['from'] === 'step-30')
 		);
-		$this->assertCount(2, $fromBranch);
+		$this->assertCount(expectedCount: 2, haystack: $fromBranch);
 
 		$this->assertSame(
-			[
+			expected: [
 				['id' => 'branch-0', 'condition' => $condition],
 				['id' => 'default'],
 			],
-			$byId['step-30']['exits'],
-			'The switch declares the JsonLogic condition verbatim on an exit, the else last'
+			actual: $byId['step-30']['exits'],
+			message: 'The switch declares the JsonLogic condition verbatim on an exit, the else last'
 		);
 
 		foreach ($fromBranch as $edge) {
-			$this->assertArrayNotHasKey('condition', $edge, 'No condition rides an edge: the engine does not read it there');
+			$this->assertArrayNotHasKey(key: 'condition', array: $edge, message: 'No condition rides an edge: the engine does not read it there');
 		}
 
 		$byExit = array_column($fromBranch, 'to', 'fromExit');
-		$this->assertSame('step-40', $byExit['branch-0'] ?? null, 'The conditioned exit points at the node whose id is order 40');
-		$this->assertSame('step-50', $byExit['default'] ?? null, 'The default exit points at the node whose id is order 50');
+		$this->assertSame(
+			expected: 'step-40',
+			actual: $byExit['branch-0'] ?? null,
+			message: 'The conditioned exit points at the node whose id is order 40'
+		);
+		$this->assertSame(expected: 'step-50', actual: $byExit['default'] ?? null, message: 'The default exit points at the node whose id is order 50');
 
 	}//end testBranchTargetsSurviveTranslation()
 
@@ -192,11 +200,11 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 					],
 				]
 			);
-			$this->fail('Expected an EntityNotMigratableException');
+			$this->fail(message: 'Expected an EntityNotMigratableException');
 		} catch (EntityNotMigratableException $refusal) {
-			$this->assertSame('flow', $refusal->getSubject());
-			$this->assertNotSame([], $refusal->getReasons());
-			$this->assertStringContainsString('Duplicate step order 20', implode(' ', $refusal->getReasons()));
+			$this->assertSame(expected: 'flow', actual: $refusal->getSubject());
+			$this->assertNotSame(expected: [], actual: $refusal->getReasons());
+			$this->assertStringContainsString(needle: 'Duplicate step order 20', haystack: implode(' ', $refusal->getReasons()));
 		}
 
 	}//end testDuplicateOrdersAreRefused()
@@ -207,7 +215,7 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	 * @return void
 	 */
 	public function testDanglingBranchTargetIsRefused(): void {
-		$this->expectException(EntityNotMigratableException::class);
+		$this->expectException(exception: EntityNotMigratableException::class);
 
 		$this->translator->translate(
 			flow: [
@@ -248,15 +256,15 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 					],
 				]
 			);
-			$this->fail('Expected an EntityNotMigratableException');
+			$this->fail(message: 'Expected an EntityNotMigratableException');
 		} catch (EntityNotMigratableException $refusal) {
 			$joined = implode(' ', $refusal->getReasons());
-			$this->assertStringContainsString('requestConfig', $joined);
-			$this->assertStringContainsString('isTest', $joined);
-			$this->assertStringContainsString('approverGroup', $joined);
-			$this->assertStringContainsString('condition', $joined);
-			$this->assertStringContainsString('telegram', $joined);
-			$this->assertCount(5, $refusal->getReasons(), 'Every unsupported feature is named, not just the first');
+			$this->assertStringContainsString(needle: 'requestConfig', haystack: $joined);
+			$this->assertStringContainsString(needle: 'isTest', haystack: $joined);
+			$this->assertStringContainsString(needle: 'approverGroup', haystack: $joined);
+			$this->assertStringContainsString(needle: 'condition', haystack: $joined);
+			$this->assertStringContainsString(needle: 'telegram', haystack: $joined);
+			$this->assertCount(expectedCount: 5, haystack: $refusal->getReasons(), message: 'Every unsupported feature is named, not just the first');
 		}
 
 	}//end testUnsupportedFeaturesAreRefusedWithReasons()
@@ -290,13 +298,13 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 
 		$byId = $this->nodesById(graph: $graph);
 
-		$this->assertSame('openconnector.approval-request', $byId['step-10']['type']);
-		$this->assertFalse($byId['step-10']['config']['failOnReject'], 'onReject skip routes the rejection onward');
-		$this->assertSame(3600, $byId['step-10']['config']['ttlSeconds']);
-		$this->assertNotSame('', $byId['step-10']['config']['question'], 'A question is synthesised when the step has none');
+		$this->assertSame(expected: 'openconnector.approval-request', actual: $byId['step-10']['type']);
+		$this->assertFalse(condition: $byId['step-10']['config']['failOnReject'], message: 'onReject skip routes the rejection onward');
+		$this->assertSame(expected: 3600, actual: $byId['step-10']['config']['ttlSeconds']);
+		$this->assertNotSame(expected: '', actual: $byId['step-10']['config']['question'], message: 'A question is synthesised when the step has none');
 
-		$this->assertTrue($byId['step-20']['config']['failOnReject'], 'The runner default (error) fails on rejection');
-		$this->assertSame('Ship it?', $byId['step-20']['config']['question']);
+		$this->assertTrue(condition: $byId['step-20']['config']['failOnReject'], message: 'The runner default (error) fails on rejection');
+		$this->assertSame(expected: 'Ship it?', actual: $byId['step-20']['config']['question']);
 
 	}//end testApprovalConfigMapsOntoTheNode()
 
@@ -323,16 +331,16 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 
 		$types = array_map(static fn (array $node): string => (string)$node['type'], $this->nodesById(graph: $graph));
 
-		$this->assertSame('openconnector.source-call', $types['step-10']);
-		$this->assertSame('openconnector.apply-mapping', $types['step-20']);
-		$this->assertSame('openconnector.synchronization-run', $types['step-30']);
-		$this->assertSame('openconnector.event-emit', $types['step-40']);
-		$this->assertSame('openconnector.approval-request', $types['step-50']);
-		$this->assertSame('openregister.switch', $types['step-60']);
+		$this->assertSame(expected: 'openconnector.source-call', actual: $types['step-10']);
+		$this->assertSame(expected: 'openconnector.apply-mapping', actual: $types['step-20']);
+		$this->assertSame(expected: 'openconnector.synchronization-run', actual: $types['step-30']);
+		$this->assertSame(expected: 'openconnector.event-emit', actual: $types['step-40']);
+		$this->assertSame(expected: 'openconnector.approval-request', actual: $types['step-50']);
+		$this->assertSame(expected: 'openregister.switch', actual: $types['step-60']);
 
 		$byId = $this->nodesById(graph: $graph);
-		$this->assertTrue($byId['step-30']['config']['force']);
-		$this->assertSame('subj', $byId['step-40']['config']['subject']);
+		$this->assertTrue(condition: $byId['step-30']['config']['force']);
+		$this->assertSame(expected: 'subj', actual: $byId['step-40']['config']['subject']);
 
 	}//end testEveryLegacyTypeHasANode()
 }//end class
