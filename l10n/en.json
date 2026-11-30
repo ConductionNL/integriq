@@ -4952,7 +4952,7 @@
         "pdo_pgsql for PostgreSQL, pdo_mysql for MySQL and MariaDB, pdo_sqlsrv for Microsoft SQL Server": "pdo_pgsql for PostgreSQL, pdo_mysql for MySQL and MariaDB, pdo_sqlsrv for Microsoft SQL Server",
         "polymorphic: the broker delivers an encrypted polymorphic pseudonym and the BSN never reaches integriq; hmac: the BSN is turned into a salted HMAC in memory and discarded.": "polymorphic: the broker delivers an encrypted polymorphic pseudonym and the BSN never reaches integriq; hmac: the BSN is turned into a salted HMAC in memory and discarded.",
         "started while running, done once registered, failed after a refusal.": "started while running, done once registered, failed after a refusal.",
-        "zaaktype url, bronorganisatie and verantwoordelijkeOrganisatie RSIN, informatieobjecttype urls for the PDF and the attachments, vertrouwelijkheidaanduiding and optional zaakeigenschappen.": "zaaktype url, bronorganisatie and verantwoordelijkeOrganisatie RSIN, informatieobjecttype urls for the PDF and the attachments, vertrouwelijkheidaanduiding and optional zaakeigenschappen.",
+        "zaaktype url, bronorganisatie and verantwoordelijkeOrganisatie RSIN, informatieobjecttype urls for the PDF and the attachments, vertrouwelijkheidaanduiding, optional initiatorRoltype url (read from the Catalogi API source when left out) and optional zaakeigenschappen.": "zaaktype url, bronorganisatie and verantwoordelijkeOrganisatie RSIN, informatieobjecttype urls for the PDF and the attachments, vertrouwelijkheidaanduiding, optional initiatorRoltype url (read from the Catalogi API source when left out) and optional zaakeigenschappen.",
         "zender and ontvanger (organisatie, applicatie), zaaktypeCode and documenttypeCode.": "zender and ontvanger (organisatie, applicatie), zaaktypeCode and documenttypeCode.",
         "A read statement returns rows; a write statement changes them.": "A read statement returns rows; a write statement changes them.",
         "After this moment the credential no longer authenticates. Empty means it does not expire.": "After this moment the credential no longer authenticates. Empty means it does not expire.",
@@ -5061,7 +5061,8 @@
         "When the package last built from sealed versions.": "When the package last built from sealed versions.",
         "When the register accepted the package.": "When the register accepted the package.",
         "Why the last build or delivery was refused, one entry per problem, naming the version.": "Why the last build or delivery was refused, one entry per problem, naming the version.",
-        "draft, built (every version sealed), delivered (the register accepted it) or refused.": "draft, built (every version sealed), delivered (the register accepted it) or refused."
+        "draft, built (every version sealed), delivered (the register accepted it) or refused.": "draft, built (every version sealed), delivered (the register accepted it) or refused.",
+        "Source uuid of the Catalogi API; the initiator roltype of the zaaktype is read from it when the ZGW settings name no initiatorRoltype.": "Source uuid of the Catalogi API; the initiator roltype of the zaaktype is read from it when the ZGW settings name no initiatorRoltype."
     },
     "plurals": {}
 }
