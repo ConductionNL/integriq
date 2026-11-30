@@ -238,7 +238,7 @@ test.describe('staff to Untis', () => {
 				'NL91ABNA0417164300',
 			)
 		} finally {
-			await request.delete(`${OBJECTS}/humaniq/Employee/${employeeId}`)
+			await request.delete(`${OBJECTS}/humaniq/Employee/${employeeId}`, { headers: { 'OCS-APIRequest': 'true' } })
 		}
 	})
 
@@ -310,8 +310,8 @@ test.describe('staff to Untis', () => {
 			)
 			expect(sent, 'no note reaches Untis').not.toContain('e2e private note')
 		} finally {
-			await request.delete(`${OBJECTS}/humaniq/LeaveRequest/${leaveId}`)
-			await request.delete(`${OBJECTS}/humaniq/Employee/${employeeId}`)
+			await request.delete(`${OBJECTS}/humaniq/LeaveRequest/${leaveId}`, { headers: { 'OCS-APIRequest': 'true' } })
+			await request.delete(`${OBJECTS}/humaniq/Employee/${employeeId}`, { headers: { 'OCS-APIRequest': 'true' } })
 		}
 	})
 
