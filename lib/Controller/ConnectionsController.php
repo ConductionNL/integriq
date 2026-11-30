@@ -121,7 +121,7 @@ class ConnectionsController extends Controller {
 	 *
 	 * @return JSONResponse `{app, probed}`; an `error` with 400 without an app, 500 when the probe fails.
 	 *
-	 * @spec openspec/changes/connections-check-all-for-an-app/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function probe(): JSONResponse {

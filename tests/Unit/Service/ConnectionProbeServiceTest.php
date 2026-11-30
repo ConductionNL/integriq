@@ -430,7 +430,7 @@ class ConnectionProbeServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connections-check-all-for-an-app/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
 	 */
 	public function testProbeAppProbesOnlyThatAppsLinkedRows(): void {
 		$this->addSource(uuid: 's-a');
@@ -467,7 +467,7 @@ class ConnectionProbeServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connections-check-all-for-an-app/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
 	 */
 	public function testProbeAppIsCapped(): void {
 		$rows = [];

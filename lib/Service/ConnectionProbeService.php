@@ -89,7 +89,7 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 	 *
 	 * @return int The number of rows probed.
 	 *
-	 * @spec openspec/changes/connections-check-all-for-an-app/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
 	 */
 	public function probeApp(string $app, int $limit = self::PROBE_LIMIT): int {
 		$probed = $this->probeRows(rows: $this->linkedRows(app: $app), limit: $limit);
@@ -105,7 +105,7 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 	 *
 	 * @return list<array{uuid:string,data:array<string,mixed>}>
 	 *
-	 * @spec openspec/changes/connections-check-all-for-an-app/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
 	 */
 	private function linkedRows(?string $app): array {
 		return array_values(
