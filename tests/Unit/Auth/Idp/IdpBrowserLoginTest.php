@@ -34,6 +34,7 @@ use OCA\Integriq\Auth\Idp\IdpBrokerConfig;
 use OCA\Integriq\Auth\Idp\IdpConsumerSecretResolver;
 use OCA\Integriq\Auth\Idp\IdpLoginService;
 use OCA\Integriq\Auth\Idp\IdpLoginStateStore;
+use OCA\Integriq\Auth\Idp\IdpMetadataService;
 use OCA\Integriq\Auth\Idp\IdpReadiness;
 use OCA\Integriq\Auth\Idp\IdpRegistration;
 use OCA\Integriq\Auth\Idp\IdpRegistrationService;
@@ -1108,4 +1109,63 @@ class IdpBrowserLoginTest extends TestCase {
 		$this->assertSame(expected: 'portal-relay-42', actual: $query['relayState']);
 		$this->assertArrayNotHasKey(key: 'code', array: $query);
 	}//end testARegistrationLoginNeedsItsOwnRelay()
+
+	/**
+	 * A `saml-sp` registration that leaves `spEntityId` empty takes its
+	 * metadata address as its EntityID (D3), so an assertion naming that
+	 * address is its own audience and earns a code; without the metadata
+	 * service only an explicit `spEntityId` counts, and the same login is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 */
+	public function testASamlRegistrationWithoutAnEntityIdAcceptsItsMetadataAddress(): void {
+		$metadataUrl = 'https://integriq.example.nl/apps/integriq/api/idp/metadata/gemeente-x/digid';
+		$registrations = $this->createMock(originalClassName: IdpRegistrationService::class);
+		$registrations->method('find')->willReturn(
+			new IdpRegistration(
+				id: 'reg-digid',
+				data: [
+					'organisation' => 'gemeente-x',
+					'provider' => 'digid',
+					'kind' => 'saml-sp',
+					'enabled' => true,
+					'pseudonymisation' => 'hmac',
+					'credentials' => ['salt' => 'cred-salt'],
+				]
+			)
+		);
+		$metadata = $this->createMock(originalClassName: IdpMetadataService::class);
+		$metadata->method('entityId')->willReturn($metadataUrl);
+
+		foreach ([[$metadata, true], [null, false]] as [$withMetadata, $accepted]) {
+			$this->setUp();
+			$adapter = $this->digid(overrides: ['audience' => $metadataUrl]);
+			$factory = $this->cacheFactory();
+			$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+			$service = new IdpLoginService(
+				config: $this->config(),
+				adapters: new IdpAdapterRegistry(boundAdapter: $adapter, logger: $logger),
+				states: new IdpLoginStateStore(cacheFactory: $factory),
+				assertionGuard: new AssertionGuard(replayGuard: new EnvelopeReplayGuard(cacheFactory: $factory)),
+				trustMapper: new TrustLevelMapper(),
+				pseudonyms: new SubjectPseudonymService(),
+				exchange: $this->exchange(),
+				logger: $logger,
+				registrations: $registrations,
+				secrets: $this->secrets(),
+				metadata: $withMetadata
+			);
+
+			$service->start(provider: 'digid', params: $this->startParams());
+			$query = $this->queryOf(
+				url: $service->callback(provider: 'digid', callback: ['inResponseTo' => $adapter->lastRequestId])
+			);
+
+			$this->assertSame(expected: $accepted, actual: isset($query['code']), message: 'metadata service given: '.var_export($accepted, true));
+			$this->assertSame(expected: !$accepted, actual: isset($query['error']));
+		}
+	}//end testASamlRegistrationWithoutAnEntityIdAcceptsItsMetadataAddress()
+
 }//end class
