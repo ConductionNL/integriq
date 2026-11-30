@@ -315,6 +315,10 @@ test.describe('app chrome (ADR-114)', () => {
 			const row = topLevel.nth(i)
 			const id = (await row.getAttribute('data-testid')) ?? ''
 			if (id === 'cn-nav-entry-Dashboard') continue
+			// nextcloud-vue's saved-views section adds its "My views" caption
+			// and empty hint to the main list (cn-nav-caption-*, cn-nav-hint-*).
+			// They are chrome, not menu entries, so only entries are checked.
+			if (!id.startsWith('cn-nav-entry-')) continue
 			// Anything else at this level must be a GROUP: it carries children.
 			await expect(
 				row.locator('[data-testid^="cn-nav-entry-"]'),
