@@ -155,7 +155,7 @@ class IntegrationCommandEdgesTest extends TestCase {
 			command: new ConfigImport(configurations: $configurations, preview: $preview, codec: $codec, userScope: $userScope)
 		);
 
-		$this->assertSame(IntegrationCommand::EXIT_OK, $tester->execute(input: ['directory' => '/d', '--user' => 'admin']));
+		$this->assertSame(expected: IntegrationCommand::EXIT_OK, actual: $tester->execute(input: ['directory' => '/d', '--user' => 'admin']));
 		$display = $tester->getDisplay();
 		$this->assertStringContainsString("Unresolved references: 2\n  \"mappings/a/b\"\n  7\n", $display);
 		$this->assertStringContainsString('Nothing was written.', $display);

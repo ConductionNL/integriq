@@ -3,7 +3,7 @@
 /**
  * Runs command work as a named Nextcloud user.
  *
- * occ has no session, so a command that writes through OpenRegister is
+ * An occ command has no session, so a command that writes through OpenRegister is
  * refused as Anonymous unless it names the user it acts for. This resolves
  * that uid and runs the work through OpenRegister's ObjectService::runAs(),
  * which applies that user's RBAC and restores the previous identity
