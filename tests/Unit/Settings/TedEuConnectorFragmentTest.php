@@ -56,8 +56,8 @@ class TedEuConnectorFragmentTest extends TestCase {
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function objects(): array {
-		$fragment = json_decode((string)file_get_contents(self::FRAGMENT), true);
-		$this->assertIsArray($fragment, 'ted-eu-connector.json must be valid JSON.');
+		$fragment = json_decode(json: (string)file_get_contents(filename: self::FRAGMENT), associative: true);
+		$this->assertIsArray(actual: $fragment, message: 'ted-eu-connector.json must be valid JSON.');
 
 		$bySchema = [];
 		foreach ($fragment['components']['objects'] as $object) {
@@ -73,8 +73,8 @@ class TedEuConnectorFragmentTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private function body(): array {
-		$body = json_decode((string)$this->objects()['source']['configuration']['body'], true);
-		$this->assertIsArray($body, 'The Source body must be a JSON object.');
+		$body = json_decode(json: (string)$this->objects()['source']['configuration']['body'], associative: true);
+		$this->assertIsArray(actual: $body, message: 'The Source body must be a JSON object.');
 
 		return $body;
 	}//end body()
@@ -91,12 +91,12 @@ class TedEuConnectorFragmentTest extends TestCase {
 		$source = $this->objects()['source'];
 		$body   = $this->body();
 
-		$this->assertTrue($source['isEnabled']);
-		$this->assertSame('integriq', $source['@self']['register']);
-		$this->assertSame('POST', $source['configuration']['listMethod']);
-		$this->assertSame(1, $body['page']);
-		$this->assertGreaterThan(0, $body['limit']);
-		$this->assertStringEndsWith('SORT BY publication-number DESC', $body['query']);
+		$this->assertTrue(condition: $source['isEnabled']);
+		$this->assertSame(expected: 'integriq', actual: $source['@self']['register']);
+		$this->assertSame(expected: 'POST', actual: $source['configuration']['listMethod']);
+		$this->assertSame(expected: 1, actual: $body['page']);
+		$this->assertGreaterThan(expected: 0, actual: $body['limit']);
+		$this->assertStringEndsWith(suffix: 'SORT BY publication-number DESC', string: $body['query']);
 
 	}//end testTheSourcePostsABodyThatSortsNewestFirstByPublicationNumber()
 
@@ -108,10 +108,10 @@ class TedEuConnectorFragmentTest extends TestCase {
 	public function testTheSynchronizationPagesThroughTheBody(): void {
 		$sourceConfig = $this->objects()['synchronization']['sourceConfig'];
 
-		$this->assertTrue($sourceConfig['usesPagination']);
-		$this->assertSame('body', $sourceConfig['paginationIn']);
-		$this->assertSame('page', $sourceConfig['paginationQuery']);
-		$this->assertGreaterThan(1, $sourceConfig['maxPages']);
+		$this->assertTrue(condition: $sourceConfig['usesPagination']);
+		$this->assertSame(expected: 'body', actual: $sourceConfig['paginationIn']);
+		$this->assertSame(expected: 'page', actual: $sourceConfig['paginationQuery']);
+		$this->assertGreaterThan(expected: 1, actual: $sourceConfig['maxPages']);
 
 	}//end testTheSynchronizationPagesThroughTheBody()
 
@@ -123,26 +123,28 @@ class TedEuConnectorFragmentTest extends TestCase {
 	 */
 	public function testPageTwoIsWrittenIntoTheSourceBody(): void {
 		$sourceConfig = $this->objects()['synchronization']['sourceConfig'];
-		$callService  = (new ReflectionClass(CallService::class))->newInstanceWithoutConstructor();
-		$method       = new ReflectionClass(CallService::class);
-		$apply        = $method->getMethod('applyBodyPagination');
-		$apply->setAccessible(true);
+		$reflection  = new ReflectionClass(objectOrClass: CallService::class);
+		$callService = $reflection->newInstanceWithoutConstructor();
+		$apply       = $reflection->getMethod(name: 'applyBodyPagination');
+		$apply->setAccessible(accessible: true);
 
-		$config = $apply->invoke(
-			$callService,
-			[
-				'body'       => $this->objects()['source']['configuration']['body'],
-				'pagination' => [
-					'paginationQuery' => $sourceConfig['paginationQuery'],
-					'paginationIn'    => $sourceConfig['paginationIn'],
-					'page'            => 2,
+		$config = $apply->invokeArgs(
+			object: $callService,
+			args: [
+				[
+					'body'       => $this->objects()['source']['configuration']['body'],
+					'pagination' => [
+						'paginationQuery' => $sourceConfig['paginationQuery'],
+						'paginationIn'    => $sourceConfig['paginationIn'],
+						'page'            => 2,
+					],
 				],
 			]
 		);
 
 		$expected         = $this->body();
 		$expected['page'] = 2;
-		$this->assertSame($expected, json_decode($config['body'], true));
+		$this->assertSame(expected: $expected, actual: json_decode(json: $config['body'], associative: true));
 
 	}//end testPageTwoIsWrittenIntoTheSourceBody()
 
@@ -155,9 +157,9 @@ class TedEuConnectorFragmentTest extends TestCase {
 	public function testTheJobShipsDisabled(): void {
 		$job = $this->objects()['job'];
 
-		$this->assertFalse($job['isEnabled']);
-		$this->assertTrue(version_compare((string)$job['version'], '1.0.0', '>'));
-		$this->assertSame('ted-eu-to-spectr-tender', $job['arguments']['synchronizationId']);
+		$this->assertFalse(condition: $job['isEnabled']);
+		$this->assertTrue(condition: version_compare(version1: (string)$job['version'], version2: '1.0.0', operator: '>'));
+		$this->assertSame(expected: 'ted-eu-to-spectr-tender', actual: $job['arguments']['synchronizationId']);
 
 	}//end testTheJobShipsDisabled()
 
@@ -168,12 +170,12 @@ class TedEuConnectorFragmentTest extends TestCase {
 	 */
 	private function mappingService(): MappingService {
 		return new MappingService(
-			new ArrayLoader([]),
-			$this->createMock(CallService::class),
-			$this->createMock(FileService::class),
-			$this->createMock(ObjectService::class),
-			$this->createMock(OrObjectService::class),
-			$this->createMock(SynchronizationContractService::class),
+			loader: new ArrayLoader(templates: []),
+			callService: $this->createMock(originalClassName: CallService::class),
+			fileService: $this->createMock(originalClassName: FileService::class),
+			objectService: $this->createMock(originalClassName: ObjectService::class),
+			orObjectService: $this->createMock(originalClassName: OrObjectService::class),
+			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
 		);
 	}//end mappingService()
 
@@ -212,18 +214,18 @@ class TedEuConnectorFragmentTest extends TestCase {
 			input: $this->notice()
 		);
 
-		$this->assertSame('831110-2026', $tender['sourceRef']);
-		$this->assertSame('TED-831110-2026', $tender['publicatieId']);
-		$this->assertSame('Budowa systemu bezpieczeństwa', $tender['title']);
-		$this->assertSame('Tyskie Linie Trolejbusowe', $tender['organisation']);
-		$this->assertSame('Przedmiotem zamówienia jest budowa systemu.', $tender['description']);
-		$this->assertSame('PL', $tender['country']);
-		$this->assertSame('2026-11-30', $tender['publicationDate']);
-		$this->assertSame('2027-01-04T00:00:00+01:00', $tender['closingDate']);
-		$this->assertSame(['72260000', '31682210'], $tender['cpvCodes']);
-		$this->assertSame('supplies', $tender['typeOpdracht']);
-		$this->assertTrue($tender['isEuropean']);
-		$this->assertSame('https://ted.europa.eu/en/notice/831110-2026/xml', $tender['tenderUrl']);
+		$this->assertSame(expected: '831110-2026', actual: $tender['sourceRef']);
+		$this->assertSame(expected: 'TED-831110-2026', actual: $tender['publicatieId']);
+		$this->assertSame(expected: 'Budowa systemu bezpieczeństwa', actual: $tender['title']);
+		$this->assertSame(expected: 'Tyskie Linie Trolejbusowe', actual: $tender['organisation']);
+		$this->assertSame(expected: 'Przedmiotem zamówienia jest budowa systemu.', actual: $tender['description']);
+		$this->assertSame(expected: 'PL', actual: $tender['country']);
+		$this->assertSame(expected: '2026-11-30', actual: $tender['publicationDate']);
+		$this->assertSame(expected: '2027-01-04T00:00:00+01:00', actual: $tender['closingDate']);
+		$this->assertSame(expected: ['72260000', '31682210'], actual: $tender['cpvCodes']);
+		$this->assertSame(expected: 'supplies', actual: $tender['typeOpdracht']);
+		$this->assertTrue(condition: $tender['isEuropean']);
+		$this->assertSame(expected: 'https://ted.europa.eu/en/notice/831110-2026/xml', actual: $tender['tenderUrl']);
 
 	}//end testANoticeMapsOntoTheTenderFormats()
 
@@ -241,7 +243,7 @@ class TedEuConnectorFragmentTest extends TestCase {
 			$notice = $this->notice();
 			$notice['buyer-country'] = [$code];
 			$tender = $this->mappingService()->executeMapping(mapping: $this->objects()['mapping'], input: $notice);
-			$this->assertSame($country, $tender['country'], $code);
+			$this->assertSame(expected: $country, actual: $tender['country'], message: $code);
 		}
 
 	}//end testTheCountryTableCoversCodesThatDoNotTruncate()
@@ -259,10 +261,10 @@ class TedEuConnectorFragmentTest extends TestCase {
 
 		$tender = $this->mappingService()->executeMapping(mapping: $this->objects()['mapping'], input: $notice);
 
-		$this->assertArrayNotHasKey('closingDate', $tender);
-		$this->assertArrayNotHasKey('description', $tender);
-		$this->assertArrayNotHasKey('country', $tender);
-		$this->assertStringNotContainsString('deadline-receipt', json_encode($tender));
+		$this->assertArrayNotHasKey(key: 'closingDate', array: $tender);
+		$this->assertArrayNotHasKey(key: 'description', array: $tender);
+		$this->assertArrayNotHasKey(key: 'country', array: $tender);
+		$this->assertStringNotContainsString(needle: 'deadline-receipt', haystack: (string)json_encode(value: $tender));
 
 	}//end testAbsentOptionalFieldsAreLeftOut()
 
