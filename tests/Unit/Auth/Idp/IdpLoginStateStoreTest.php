@@ -145,7 +145,10 @@ class IdpLoginStateStoreTest extends TestCase {
 			now: self::NOW
 		);
 
-		$this->assertSame([hash('sha256', 'r-1'), hash('sha256', 'relay' . "\0" . 'n')], array_keys($cache->entries));
+		$this->assertSame(
+			expected: [hash('sha256', 'r-1'), hash('sha256', 'relay' . "\0" . 'n')],
+			actual: array_keys($cache->entries)
+		);
 		$this->assertSame(
 			[
 				'nonce' => 'n',
@@ -245,7 +248,7 @@ class IdpLoginStateStoreTest extends TestCase {
 	 */
 	public function testTheRelayNamesTheOrganisationUntilTheStateIsUsed(): void {
 		$cache = new FakeMemcache();
-		$store = new IdpLoginStateStore($this->factory($cache));
+		$store = new IdpLoginStateStore(cacheFactory: $this->factory(cache: $cache));
 		$store->store(
 			requestId: 'r-1',
 			state: ['nonce' => 'nonce-1', 'organisation' => 'gemeente-x', 'provider' => 'digid'],
@@ -253,17 +256,32 @@ class IdpLoginStateStoreTest extends TestCase {
 			now: self::NOW
 		);
 
-		$this->assertSame('gemeente-x', $store->organisationFor(relay: ' nonce-1 ', signingKey: self::KEY, now: self::NOW));
-		$this->assertSame('gemeente-x', $store->organisationFor(relay: 'nonce-1', signingKey: self::KEY, now: self::NOW + 1), 'Reading the relay used the state up.');
-		$this->assertSame('', $store->organisationFor(relay: 'nonce-2', signingKey: self::KEY, now: self::NOW));
-		$this->assertSame('', $store->organisationFor(relay: '', signingKey: self::KEY, now: self::NOW));
-		$this->assertSame('', $store->organisationFor(relay: 'nonce-1', signingKey: 'another-key-0123456789abcdef', now: self::NOW));
-		$this->assertSame('', $store->organisationFor(relay: 'nonce-1', signingKey: self::KEY, now: self::NOW + 300));
+		$this->assertSame(
+			expected: 'gemeente-x',
+			actual: $store->organisationFor(relay: ' nonce-1 ', signingKey: self::KEY, now: self::NOW)
+		);
+		$this->assertSame(
+			expected: 'gemeente-x',
+			actual: $store->organisationFor(relay: 'nonce-1', signingKey: self::KEY, now: (self::NOW + 1)),
+			message: 'Reading the relay used the state up.'
+		);
 
-		$this->assertSame('gemeente-x', $store->consume(requestId: 'r-1', signingKey: self::KEY, now: self::NOW)['organisation']);
-		$this->assertSame('', $store->organisationFor(relay: 'nonce-1', signingKey: self::KEY, now: self::NOW));
-		$this->assertSame([], $cache->entries);
+		$misses = [
+			['nonce-2', self::KEY, self::NOW],
+			['', self::KEY, self::NOW],
+			['nonce-1', 'another-key-0123456789abcdef', self::NOW],
+			['nonce-1', self::KEY, (self::NOW + 300)],
+		];
+		foreach ($misses as [$relay, $key, $now]) {
+			$this->assertSame(expected: '', actual: $store->organisationFor(relay: $relay, signingKey: $key, now: $now));
+		}
 
-		$this->assertSame('', (new IdpLoginStateStore($this->factory(null)))->organisationFor(relay: 'nonce-1', signingKey: self::KEY));
+		$consumed = $store->consume(requestId: 'r-1', signingKey: self::KEY, now: self::NOW);
+		$this->assertSame(expected: 'gemeente-x', actual: $consumed['organisation']);
+		$this->assertSame(expected: '', actual: $store->organisationFor(relay: 'nonce-1', signingKey: self::KEY, now: self::NOW));
+		$this->assertSame(expected: [], actual: $cache->entries);
+
+		$cacheless = new IdpLoginStateStore(cacheFactory: $this->factory(cache: null));
+		$this->assertSame(expected: '', actual: $cacheless->organisationFor(relay: 'nonce-1', signingKey: self::KEY));
 	}
 }

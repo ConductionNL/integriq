@@ -860,7 +860,11 @@ class IdpBrowserLoginTest extends TestCase {
 
 			// The state is consumed (with its relay entry) and the assertion id
 			// burnt; no code is stored on top.
-			$this->assertCount(1, array_diff_key($this->cache->entries, $codesBefore), $level . ': a code was issued.');
+			$this->assertCount(
+				expectedCount: 1,
+				haystack: array_diff_key($this->cache->entries, $codesBefore),
+				message: $level . ': a code was issued.'
+			);
 		}
 	}//end testEveryLevelBelowTheFloorIsRefusedWithTheWayBack()
 
@@ -980,7 +984,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return IdpLoginService The service.
 	 */
 	private function serviceThroughRegistration(GovernmentIdpAdapterInterface $adapter): IdpLoginService {
-		$registrations = $this->createMock(IdpRegistrationService::class);
+		$registrations = $this->createMock(originalClassName: IdpRegistrationService::class);
 		$registrations->method('find')->willReturnCallback(
 			static function (string $organisation, string $provider): ?IdpRegistration {
 				if ($organisation !== 'gemeente-x' || $provider !== 'digid') {
@@ -1004,20 +1008,21 @@ class IdpBrowserLoginTest extends TestCase {
 		$registrations->method('readiness')->willReturn(new IdpReadiness(status: IdpReadiness::READY));
 
 		$factory = $this->cacheFactory();
+		$logger  = $this->createMock(originalClassName: LoggerInterface::class);
 		return new IdpLoginService(
 			config: $this->config(),
 			adapters: new IdpAdapterRegistry(
-				boundAdapter: new LogGovernmentIdpAdapter(logger: $this->createMock(LoggerInterface::class)),
-				logger: $this->createMock(LoggerInterface::class),
+				boundAdapter: new LogGovernmentIdpAdapter(logger: $logger),
+				logger: $logger,
 				registrations: $registrations,
 				kindAdapters: ['saml-sp' => static fn (IdpRegistration $registration): GovernmentIdpAdapterInterface => $adapter]
 			),
-			states: new IdpLoginStateStore($factory),
-			assertionGuard: new AssertionGuard(replayGuard: new EnvelopeReplayGuard($factory)),
+			states: new IdpLoginStateStore(cacheFactory: $factory),
+			assertionGuard: new AssertionGuard(replayGuard: new EnvelopeReplayGuard(cacheFactory: $factory)),
 			trustMapper: new TrustLevelMapper(),
 			pseudonyms: new SubjectPseudonymService(),
 			exchange: $this->exchange(),
-			logger: $this->createMock(LoggerInterface::class),
+			logger: $logger,
 			registrations: $registrations,
 			secrets: $this->secrets()
 		);
@@ -1034,11 +1039,11 @@ class IdpBrowserLoginTest extends TestCase {
 	 */
 	public function testALoginRunsThroughTheOrganisationsOwnRegistration(): void {
 		$adapter = $this->digid();
-		$service = $this->serviceThroughRegistration($adapter);
+		$service = $this->serviceThroughRegistration(adapter: $adapter);
 
 		$toIdp = $service->start(provider: 'digid', params: $this->startParams());
-		$this->assertStringStartsWith('https://idp.example.nl/sso', $toIdp);
-		$this->assertCount(1, $adapter->begun);
+		$this->assertStringStartsWith(prefix: 'https://idp.example.nl/sso', string: $toIdp);
+		$this->assertCount(expectedCount: 1, haystack: $adapter->begun);
 		$relay = (string)$adapter->begun[0]['relayState'];
 
 		foreach (['RelayState', 'state'] as $name) {
@@ -1051,10 +1056,10 @@ class IdpBrowserLoginTest extends TestCase {
 
 			$back = $service->callback(provider: 'digid', callback: ['inResponseTo' => $adapter->lastRequestId, $name => $relay]);
 
-			$query = $this->queryOf($back);
-			$this->assertArrayNotHasKey('error', $query, 'A ' . $name . ' callback was refused.');
-			$this->assertSame('portal-relay-42', $query['relayState']);
-			$this->assertNotSame('', (string)($query['code'] ?? ''));
+			$query = $this->queryOf(url: $back);
+			$this->assertArrayNotHasKey(key: 'error', array: $query, message: 'A ' . $name . ' callback was refused.');
+			$this->assertSame(expected: 'portal-relay-42', actual: $query['relayState']);
+			$this->assertNotSame(expected: '', actual: (string)($query['code'] ?? ''));
 		}
 	}//end testALoginRunsThroughTheOrganisationsOwnRegistration()
 
@@ -1069,13 +1074,13 @@ class IdpBrowserLoginTest extends TestCase {
 	 */
 	public function testARegistrationLoginNeedsItsOwnRelay(): void {
 		$adapter = $this->digid();
-		$service = $this->serviceThroughRegistration($adapter);
+		$service = $this->serviceThroughRegistration(adapter: $adapter);
 
 		try {
-			$service->start(provider: 'digid', params: $this->startParams(['organisation' => 'gemeente-y']));
-			$this->fail('A start for an organisation without a registration was not refused.');
+			$service->start(provider: 'digid', params: $this->startParams(overrides: ['organisation' => 'gemeente-y']));
+			$this->fail(message: 'A start for an organisation without a registration was not refused.');
 		} catch (IdpAssertionException $exception) {
-			$this->assertSame([], $adapter->begun);
+			$this->assertSame(expected: [], actual: $adapter->begun);
 		}
 
 		$service->start(provider: 'digid', params: $this->startParams());
@@ -1084,9 +1089,9 @@ class IdpBrowserLoginTest extends TestCase {
 
 		try {
 			$service->callback(provider: 'digid', callback: ['inResponseTo' => $first]);
-			$this->fail('A callback without a relay state reached a live adapter.');
+			$this->fail(message: 'A callback without a relay state reached a live adapter.');
 		} catch (IdpAssertionException $exception) {
-			$this->assertNotSame('', $exception->getMessage());
+			$this->assertNotSame(expected: '', actual: $exception->getMessage());
 		}
 
 		$back = $service->callback(
@@ -1094,10 +1099,10 @@ class IdpBrowserLoginTest extends TestCase {
 			callback: ['inResponseTo' => $first, 'RelayState' => (string)$adapter->begun[1]['relayState']]
 		);
 
-		$this->assertStringStartsWith(self::RETURN_URL . '?', $back);
-		$query = $this->queryOf($back);
-		$this->assertSame(IdpLoginService::ERROR_LOGIN_FAILED, $query['error']);
-		$this->assertSame('portal-relay-42', $query['relayState']);
-		$this->assertArrayNotHasKey('code', $query);
+		$this->assertStringStartsWith(prefix: self::RETURN_URL . '?', string: $back);
+		$query = $this->queryOf(url: $back);
+		$this->assertSame(expected: IdpLoginService::ERROR_LOGIN_FAILED, actual: $query['error']);
+		$this->assertSame(expected: 'portal-relay-42', actual: $query['relayState']);
+		$this->assertArrayNotHasKey(key: 'code', array: $query);
 	}//end testARegistrationLoginNeedsItsOwnRelay()
 }//end class
