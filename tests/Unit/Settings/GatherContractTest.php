@@ -44,7 +44,7 @@ class GatherContractTest extends TestCase {
 	private const FRAGMENT_DIR = __DIR__ . '/../../../lib/Settings/register.d/';
 
 	/**
-	 * The ten Wave-0 gathering connector fragments.
+	 * The ten Wave-0 gathering connector fragments and the Wave-1 ones.
 	 *
 	 * @var array<int, string>
 	 */
@@ -59,6 +59,7 @@ class GatherContractTest extends TestCase {
 		'greece-diavgeia-connector.json',
 		'sweden-avropa-connector.json',
 		'austria-datagvat-connector.json',
+		'ted-eu-connector.json',
 	];
 
 	/**
