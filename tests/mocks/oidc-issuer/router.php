@@ -18,11 +18,19 @@
  *   GET  /jwks                               the public signing key
  *   GET  /authorize                          redirects to redirect_uri with code and state
  *   POST /token                              an RS256 ID token for the code
+ * and a SAML identity provider (needs integriq's vendor/ for XML signing):
+ *   GET  /saml/metadata                      IdP metadata: signing certificate, Redirect sign-on
+ *   GET  /saml/sso                           takes an AuthnRequest (HTTP-Redirect) and answers the
+ *                                            auto-post form with a signed Response to the request's
+ *                                            AssertionConsumerServiceURL and the RelayState
  *
  * The authorize request may carry test-only knobs, which a real provider
  * ignores: `stub_acr` (the acr claim, default `loa3`), `stub_sub` (the value
  * of the subject claim) and `stub_claim` (its name, default `bsn`). They are
- * kept with the code, so the token answers what the test asked for.
+ * kept with the code, so the token answers what the test asked for. The SAML
+ * sign-on takes `stub_classref` (the AuthnContextClassRef, default
+ * Smartcard), `stub_attr` (the subject attribute's name, default
+ * `urn:nl-eid-gdi:1.0:id:BSN`) and `stub_sub` the same way.
  *
  * Standard library and ext-openssl only.
  *
@@ -74,6 +82,65 @@ function json(array $body, int $status = 200): void {
 	http_response_code($status);
 	header('Content-Type: application/json');
 	echo json_encode($body, JSON_UNESCAPED_SLASHES);
+}
+
+/**
+ * The identity provider's certificate and key, made once and kept in the state directory.
+ *
+ * @param string $stateDir The state directory.
+ *
+ * @return array{0: string, 1: string} Certificate and key, PEM.
+ */
+function samlIdentityProviderKeys(string $stateDir): array {
+	$file = $stateDir.'/saml-idp.json';
+	if (is_file($file) === true) {
+		return (array)json_decode((string)file_get_contents($file), true);
+	}
+
+	$key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+	$csr = openssl_csr_new(['commonName' => 'idp-stub saml'], $key, ['digest_alg' => 'sha256']);
+	openssl_x509_export(openssl_csr_sign($csr, null, $key, 2, ['digest_alg' => 'sha256']), $certificate);
+	openssl_pkey_export($key, $keyPem);
+	file_put_contents($file, (string)json_encode([$certificate, $keyPem]));
+
+	return [$certificate, $keyPem];
+}
+
+/**
+ * An unsigned assertion for one AuthnRequest.
+ *
+ * @param string               $entityId     The identity provider's EntityID.
+ * @param string               $inResponseTo The AuthnRequest ID.
+ * @param string               $acsUrl       The assertion consumer service.
+ * @param string               $audience     The SP EntityID.
+ * @param string               $classRef     The AuthnContextClassRef.
+ * @param array<string,string> $attributes   Attribute name => value.
+ *
+ * @return string
+ */
+function samlAssertion(string $entityId, string $inResponseTo, string $acsUrl, string $audience, string $classRef, array $attributes): string {
+	$at = static fn (int $offset): string => gmdate('Y-m-d\\TH:i:s\\Z', (time() + $offset));
+	$statement = '';
+	foreach ($attributes as $name => $value) {
+		$statement .= '<saml:Attribute Name="'.htmlspecialchars($name).'" NameFormat="urn:oasis:names:tc:SAML:2.0:attrname-format:uri">'
+			.'<saml:AttributeValue>'.htmlspecialchars($value).'</saml:AttributeValue></saml:Attribute>';
+	}
+
+	return '<saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_a'.bin2hex(random_bytes(16)).'"'
+		.' Version="2.0" IssueInstant="'.$at(0).'">'
+		.'<saml:Issuer>'.$entityId.'</saml:Issuer>'
+		.'<saml:Subject><saml:NameID Format="urn:oasis:names:tc:SAML:2.0:nameid-format:transient">_t'.bin2hex(random_bytes(8)).'</saml:NameID>'
+		.'<saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">'
+		.'<saml:SubjectConfirmationData InResponseTo="'.htmlspecialchars($inResponseTo).'" Recipient="'.htmlspecialchars($acsUrl).'" NotOnOrAfter="'.$at(300).'"/>'
+		.'</saml:SubjectConfirmation></saml:Subject>'
+		.'<saml:Conditions NotBefore="'.$at(-60).'" NotOnOrAfter="'.$at(300).'">'
+		.'<saml:AudienceRestriction><saml:Audience>'.htmlspecialchars($audience).'</saml:Audience></saml:AudienceRestriction>'
+		.'</saml:Conditions>'
+		.'<saml:AuthnStatement AuthnInstant="'.$at(0).'" SessionIndex="_s1">'
+		.'<saml:AuthnContext><saml:AuthnContextClassRef>'.htmlspecialchars($classRef).'</saml:AuthnContextClassRef></saml:AuthnContext>'
+		.'</saml:AuthnStatement>'
+		.'<saml:AttributeStatement>'.$statement.'</saml:AttributeStatement>'
+		.'</saml:Assertion>';
 }
 
 $key = openssl_pkey_get_private((string)file_get_contents($keyPath));
@@ -186,6 +253,84 @@ if ($method === 'POST' && $path === '/token') {
 	);
 	return true;
 }
+
+if (str_starts_with($path, '/saml/') === true) {
+	require_once (string)(getenv('STUB_VENDOR') ?: __DIR__.'/../../../vendor/autoload.php');
+	$idpKeys = samlIdentityProviderKeys(stateDir: $stateDir);
+	$entityId = $issuer.'/saml';
+
+	if ($method === 'GET' && $path === '/saml/metadata') {
+		header('Content-Type: application/samlmetadata+xml');
+		echo '<?xml version="1.0"?>'
+			.'<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" entityID="'.$entityId.'">'
+			.'<md:IDPSSODescriptor WantAuthnRequestsSigned="true" protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">'
+			.'<md:KeyDescriptor use="signing"><ds:KeyInfo><ds:X509Data><ds:X509Certificate>'
+			.trim(str_replace(['-----BEGIN CERTIFICATE-----', '-----END CERTIFICATE-----', "\n", "\r"], '', $idpKeys[0]))
+			.'</ds:X509Certificate></ds:X509Data></ds:KeyInfo></md:KeyDescriptor>'
+			.'<md:SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect" Location="'.$issuer.'/saml/sso"/>'
+			.'</md:IDPSSODescriptor></md:EntityDescriptor>';
+		return true;
+	}
+
+	if ($method === 'GET' && $path === '/saml/sso') {
+		$request = new DOMDocument();
+		$inflated = gzinflate((string)base64_decode((string)($_GET['SAMLRequest'] ?? ''), true));
+		if ($inflated === false || $request->loadXML($inflated, LIBXML_NONET) === false) {
+			json(['error' => 'unreadable SAMLRequest'], 400);
+			return true;
+		}
+
+		$root = $request->documentElement;
+		$requestId = (string)$root->getAttribute('ID');
+		$acsUrl = (string)$root->getAttribute('AssertionConsumerServiceURL');
+		$spIssuer = $request->getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'Issuer')->item(0);
+		$audience = ($spIssuer !== null ? trim((string)$spIssuer->textContent) : '');
+
+		$assertion = samlAssertion(
+			entityId: $entityId,
+			inResponseTo: $requestId,
+			acsUrl: $acsUrl,
+			audience: $audience,
+			classRef: (string)($_GET['stub_classref'] ?? 'urn:oasis:names:tc:SAML:2.0:ac:classes:Smartcard'),
+			attributes: [(string)($_GET['stub_attr'] ?? 'urn:nl-eid-gdi:1.0:id:BSN') => (string)($_GET['stub_sub'] ?? '999993653')]
+		);
+		$signed = \OneLogin\Saml2\Utils::addSign(
+			$assertion,
+			$idpKeys[1],
+			$idpKeys[0],
+			\RobRichards\XMLSecLibs\XMLSecurityKey::RSA_SHA256,
+			'http://www.w3.org/2001/04/xmlenc#sha256'
+		);
+
+		$response = new DOMDocument();
+		$response->loadXML(
+			'<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion"'
+			.' ID="_r'.bin2hex(random_bytes(16)).'" Version="2.0" IssueInstant="'.gmdate('Y-m-d\\TH:i:s\\Z').'"'
+			.' Destination="'.htmlspecialchars($acsUrl).'" InResponseTo="'.htmlspecialchars($requestId).'">'
+			.'<saml:Issuer>'.$entityId.'</saml:Issuer>'
+			.'<samlp:Status><samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/></samlp:Status>'
+			.'</samlp:Response>'
+		);
+		$signedDocument = new DOMDocument();
+		$signedDocument->loadXML($signed);
+		$node = $response->importNode($signedDocument->documentElement, true);
+		$response->documentElement->appendChild($node);
+		// The enveloped signature goes right after the Issuer, as the schema wants.
+		$signature = $node->getElementsByTagNameNS('http://www.w3.org/2000/09/xmldsig#', 'Signature')->item(0);
+		$assertionIssuer = $node->getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'Issuer')->item(0);
+		if ($signature !== null && $assertionIssuer !== null) {
+			$node->insertBefore($signature, $assertionIssuer->nextSibling);
+		}
+
+		header('Content-Type: text/html; charset=utf-8');
+		echo '<!DOCTYPE html><html><body onload="document.forms[0].submit()">'
+			.'<form method="post" action="'.htmlspecialchars($acsUrl).'">'
+			.'<input type="hidden" name="SAMLResponse" value="'.base64_encode((string)$response->saveXML()).'"/>'
+			.'<input type="hidden" name="RelayState" value="'.htmlspecialchars((string)($_GET['RelayState'] ?? '')).'"/>'
+			.'</form></body></html>';
+		return true;
+	}
+}//end if
 
 json(['error' => 'not_found', 'path' => $path], 404);
 return true;

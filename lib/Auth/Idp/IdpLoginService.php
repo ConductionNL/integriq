@@ -110,6 +110,9 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * @param LoggerInterface $logger Records the real reason for a refusal.
 	 * @param IdpRegistrationService $registrations The organisation's registration per provider.
 	 * @param IdpSecretSeam $secrets Reads the registration's salt from Keepiq.
+	 * @param IdpMetadataService|null $metadata Answers a `saml-sp` registration's EntityID the way
+	 *                                          its metadata and its adapter do (D3); null leaves only
+	 *                                          an explicit `spEntityId`.
 	 */
 	public function __construct(
 		private readonly IdpBrokerConfig $config,
@@ -122,6 +125,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		private readonly LoggerInterface $logger,
 		private readonly IdpRegistrationService $registrations,
 		private readonly IdpSecretSeam $secrets,
+		private readonly ?IdpMetadataService $metadata = null,
 	) {
 
 	}//end __construct()
@@ -353,7 +357,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		$this->assertionGuard->assertAcceptable(
 			assertion: $login->assertion,
 			outstandingRequestId: $login->requestId,
-			expectedAudience: self::expectedAudience(registration: $registration),
+			expectedAudience: $this->expectedAudience(registration: $registration),
 			now: $login->now
 		);
 
@@ -401,15 +405,25 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * The audience an assertion for this registration must name: the client id of an
 	 * `oidc-rp` registration, the SP EntityID of a `saml-sp` one.
 	 *
+	 * The SP EntityID is the registration's own `spEntityId`, else its metadata
+	 * address (D3): the same answer the adapter sends as the AuthnRequest's
+	 * Issuer and the metadata publishes, so an assertion for a registration
+	 * that leaves `spEntityId` empty is not refused for naming its own SP.
+	 *
 	 * @param IdpRegistration $registration The organisation's registration.
 	 *
 	 * @return string
 	 *
 	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-pseudonymisation-mode-is-chosen-per-registration-req-idpc-005
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
 	 */
-	private static function expectedAudience(IdpRegistration $registration): string {
+	private function expectedAudience(IdpRegistration $registration): string {
 		if ($registration->kind() === IdpRegistration::KIND_OIDC) {
 			return $registration->text(key: 'clientId');
+		}
+
+		if ($this->metadata !== null) {
+			return $this->metadata->entityId(registration: $registration);
 		}
 
 		return $registration->text(key: 'spEntityId');
