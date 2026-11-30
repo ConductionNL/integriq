@@ -119,6 +119,21 @@ class OssCatalogueConnectorFragmentTest extends TestCase {
 	}//end mappingService()
 
 	/**
+	 * A description paragraph, or nothing for an empty description.
+	 *
+	 * @param string $text The description.
+	 *
+	 * @return string The paragraph markup.
+	 */
+	private static function paragraph(string $text): string {
+		if ($text === '') {
+			return '';
+		}
+
+		return '<p>' . $text . '</p>';
+	}//end paragraph()
+
+	/**
 	 * Parses a body the way the engine does for the fragment's Source format.
 	 *
 	 * @param string $filename The fragment's basename.
@@ -219,7 +234,10 @@ class OssCatalogueConnectorFragmentTest extends TestCase {
 		$this->assertSame(expected: 'https://github.com/orangecoloured/analog', actual: $rows[0]['sourceRef']);
 		$this->assertSame(expected: 'MIT', actual: $rows[0]['license']);
 		$this->assertSame(expected: ['MIT', 'Nodejs/Docker'], actual: $rows[0]['tags']);
-		$this->assertSame(expected: 'Minimal analytics tool. Tracks events in a span of 10-30 days.', actual: $rows[0]['description']);
+		$this->assertSame(
+			expected: 'Minimal analytics tool. Tracks events in a span of 10-30 days.',
+			actual: $rows[0]['description']
+		);
 		$this->assertSame(expected: 'AGPL-3.0', actual: $rows[1]['license']);
 		$this->assertArrayNotHasKey(key: 'license', array: $rows[2]);
 		$this->assertSame(expected: [], actual: $rows[2]['tags']);
@@ -234,9 +252,15 @@ class OssCatalogueConnectorFragmentTest extends TestCase {
 	 * @return void
 	 */
 	public function testOpenAlternativeToolCardsBecomeRowsAndSponsorCardsAreSkipped(): void {
-		$card = static fn (int $order, string $slug, string $name, string $text): string => '<div class="group relative flex border bg-card p-5 rounded-lg" style="order:' . $order . '">'
-			. '<div class="flex"><h3 class="text-xl"><a href="/' . $slug . '"><span class="absolute inset-0 z-10"></span>' . $name . '</a></h3></div>'
-			. '<div class="relative"><div class="w-full line-clamp-2 text-sm/normal">' . $text . '</div></div></div>';
+		$card = static fn (int $order, string $slug, string $name, string $text): string => implode(
+			'',
+			[
+				'<div class="group relative flex border bg-card p-5 rounded-lg" style="order:' . $order . '">',
+				'<div class="flex"><h3 class="text-xl"><a href="/' . $slug . '">',
+				'<span class="absolute inset-0 z-10"></span>' . $name . '</a></h3></div>',
+				'<div class="relative"><div class="w-full line-clamp-2 text-sm/normal">' . $text . '</div></div></div>',
+			]
+		);
 		$body = '<html><body><div class="grid">'
 			. $card(0, 'firecrawl', 'Firecrawl', 'Turn any website into clean, AI-ready data via API')
 			. '<div class="flex border bg-card p-5" style="order:1"><p>Advertise here</p></div>'
@@ -251,7 +275,8 @@ class OssCatalogueConnectorFragmentTest extends TestCase {
 		$this->assertSame(expected: 'https://openalternative.co/firecrawl', actual: $rows[0]['url']);
 		$this->assertSame(expected: 'https://openalternative.co/firecrawl', actual: $rows[0]['sourceRef']);
 		$this->assertSame(expected: 'No-code database and app builder you can self-host', actual: $rows[1]['description']);
-		$this->assertSame(expected: [], actual: $this->parse(filename: 'openalternative-connector.json', body: '<html><body><p>No tools</p></body></html>'));
+		$empty = $this->parse(filename: 'openalternative-connector.json', body: '<html><body><p>No tools</p></body></html>');
+		$this->assertSame(expected: [], actual: $empty);
 
 		$sourceConfig = $this->objects(filename: 'openalternative-connector.json')['synchronization']['sourceConfig'];
 		$this->assertTrue(condition: $sourceConfig['usesPagination']);
@@ -267,14 +292,31 @@ class OssCatalogueConnectorFragmentTest extends TestCase {
 	 * @return void
 	 */
 	public function testDonRegisterCardsBecomeRowsWithTheOrganisationAsTag(): void {
-		$card = static fn (int $position, string $name, string $org, string $text, string $repo): string => '<li aria-posinset="' . $position . '" aria-setsize="20"><div class="rhc-card-as-link"><div class="rhc-card-as-link__content">'
-			. '<div class="rhc-card-as-link__heading"><hgroup><h2 class="nl-heading nl-heading--level-4 rhc-heading">' . $name . '</h2>'
-			. '<div class="subtitle"><p class="nl-paragraph"><span itemprop="name"><span class="utrecht-data-badge"><span class="rhc-data-badge-button__label"><a class="_badgeLink_1j1wa_2" href="https://oss.developer.overheid.nl/repositories/?organisation=x">' . $org . '</a></span></span></span></p>'
-			. '<div class="header-meta"><a href="' . $repo . '" class="repo-link moveAbove">GitHub</a></div></div></hgroup></div>'
-			. '<div class="rhc-card-as-link__description"><div class="description utrecht-html">' . ($text === '' ? '' : '<p>' . $text . '</p>') . '</div></div>'
-			. '</div></div></li>';
+		$card = static fn (int $position, string $name, string $org, string $text, string $repo): string => implode(
+			'',
+			[
+				'<li aria-posinset="' . $position . '" aria-setsize="20">',
+				'<div class="rhc-card-as-link"><div class="rhc-card-as-link__content">',
+				'<div class="rhc-card-as-link__heading"><hgroup>',
+				'<h2 class="nl-heading nl-heading--level-4 rhc-heading">' . $name . '</h2>',
+				'<div class="subtitle"><p class="nl-paragraph"><span itemprop="name">',
+				'<span class="utrecht-data-badge"><span class="rhc-data-badge-button__label">',
+				'<a class="_badgeLink_1j1wa_2" href="https://oss.developer.overheid.nl/repositories/?organisation=x">' . $org . '</a>',
+				'</span></span></span></p>',
+				'<div class="header-meta"><a href="' . $repo . '" class="repo-link moveAbove">GitHub</a></div></div></hgroup></div>',
+				'<div class="rhc-card-as-link__description"><div class="description utrecht-html">',
+				self::paragraph(text: $text),
+				'</div></div></div></div></li>',
+			]
+		);
 		$body = '<html><body><h2 class="rhc-heading">Filters</h2><ol class="_cardsList_tyaqf_1">'
-			. $card(1, 'amt', 'Binnenlandse Zaken en Koninkrijksrelaties', 'AMT is a toolkit for Managing Algorithmic systems', 'https://github.com/MinBZK/amt.git')
+			. $card(
+				1,
+				'amt',
+				'Binnenlandse Zaken en Koninkrijksrelaties',
+				'AMT is a toolkit for Managing Algorithmic systems',
+				'https://github.com/MinBZK/amt.git'
+			)
 			. $card(2, 'quality-time', 'Stichting ICTU', '', 'https://github.com/ICTU/quality-time')
 			. '</ol></body></html>';
 
@@ -304,12 +346,20 @@ class OssCatalogueConnectorFragmentTest extends TestCase {
 	 * @return void
 	 */
 	public function testWikipediaGeneralTableRowsBecomeRows(): void {
-		$row = static fn (string $name, string $href, string $creator, string $license, string $tech): string => '<tr><td><a href="' . $href . '" title="' . $name . '">' . $name . '</a></td><td>' . $creator . '</td><td>1.0</td><td>2020</td><td>' . $license . '</td><td>' . $tech . '</td></tr>';
+		$row = static fn (string $name, string $href, string $creator, string $license, string $tech): string => implode(
+			'',
+			[
+				'<tr><td><a href="' . $href . '" title="' . $name . '">' . $name . '</a></td>',
+				'<td>' . $creator . '</td><td>1.0</td><td>2020</td>',
+				'<td>' . $license . '</td><td>' . $tech . '</td></tr>',
+			]
+		);
 		$body = '<html><body><table class="sortable sort-under wikitable"><tbody>'
 			. '<tr><th>Systems</th><th>Creator</th><th>Version</th><th>Release</th><th>License</th><th>Implementation</th></tr>'
 			. $row('Act! CRM', '/wiki/Act!_CRM', 'Pat Sullivan and Mike Muhney', 'Proprietary or SaaS', 'C#, .NET')
 			. $row('Adempiere', 'https://en.wikipedia.org/wiki/Adempiere', 'Jorg Janke', 'GPLv2', 'Java')
-			. '</tbody></table><table class="sortable wikitable"><tbody><tr><th>Systems</th></tr><tr><td>Feature row</td></tr></tbody></table></body></html>';
+			. '</tbody></table><table class="sortable wikitable"><tbody>'
+			. '<tr><th>Systems</th></tr><tr><td>Feature row</td></tr></tbody></table></body></html>';
 
 		$rows = $this->rows(filename: 'wikipedia-comparisons-connector.json', body: $body);
 
@@ -331,8 +381,14 @@ class OssCatalogueConnectorFragmentTest extends TestCase {
 	 */
 	public function testEveryRowCarriesTheRequiredFields(): void {
 		$rows = array_merge(
-			$this->rows(filename: 'awesome-selfhosted-connector.json', body: '- [Kiwix](https://github.com/kiwix/kiwix-tools) - Wikis from ZIM files. `GPL-3.0` `C++`'),
-			$this->rows(filename: 'wikipedia-comparisons-connector.json', body: '<table class="sort-under"><tbody><tr><th>x</th></tr><tr><td><a href="/wiki/Odoo">Odoo</a></td></tr></tbody></table>')
+			$this->rows(
+				filename: 'awesome-selfhosted-connector.json',
+				body: '- [Kiwix](https://github.com/kiwix/kiwix-tools) - Wikis from ZIM files. `GPL-3.0` `C++`'
+			),
+			$this->rows(
+				filename: 'wikipedia-comparisons-connector.json',
+				body: '<table class="sort-under"><tbody><tr><th>x</th></tr><tr><td><a href="/wiki/Odoo">Odoo</a></td></tr></tbody></table>'
+			)
 		);
 
 		$this->assertCount(expectedCount: 2, haystack: $rows);
