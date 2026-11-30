@@ -1,5 +1,5 @@
 # Screens
 
 - IqWebhooks https://identity.conduction.nl/screens/board?id=integriq/IqWebhooks
-- IqGebeurtenissen https://identity.conduction.nl/screens/board?id=integriq/IqGebeurtenissen
+- IqEvents https://identity.conduction.nl/screens/board?id=integriq/IqEvents
 - IqEndpoint https://identity.conduction.nl/screens/board?id=integriq/IqEndpoint

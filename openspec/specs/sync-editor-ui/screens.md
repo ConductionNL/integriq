@@ -1,3 +1,3 @@
 # Screens
 
-- IqSynchronisatie https://identity.conduction.nl/screens/board?id=integriq/IqSynchronisatie
+- IqSynchronisation https://identity.conduction.nl/screens/board?id=integriq/IqSynchronisation

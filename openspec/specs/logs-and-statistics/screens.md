@@ -1,8 +1,8 @@
 # Screens
 
-- IqLogboek https://identity.conduction.nl/screens/board?id=integriq/IqLogboek
+- IqLog https://identity.conduction.nl/screens/board?id=integriq/IqLog
 - IqDashboard https://identity.conduction.nl/screens/board?id=integriq/IqDashboard
-- IqGezondheid https://identity.conduction.nl/screens/board?id=integriq/IqGezondheid
-- IqBeheerinstellingen https://identity.conduction.nl/screens/board?id=integriq/IqBeheerinstellingen
+- IqHealth https://identity.conduction.nl/screens/board?id=integriq/IqHealth
+- IqAdminSettings https://identity.conduction.nl/screens/board?id=integriq/IqAdminSettings
 - No screen for `obs-health-endpoint`: a health endpoint that a monitoring system calls.
-- IqBron https://identity.conduction.nl/screens/board?id=integriq/IqBron
+- IqSource https://identity.conduction.nl/screens/board?id=integriq/IqSource

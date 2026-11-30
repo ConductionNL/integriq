@@ -1209,8 +1209,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqBronnen",
-					"IqBron"
+					"IqSources",
+					"IqSource"
 				]
 			}
 		},
@@ -1250,8 +1250,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqBronnen",
-					"IqBron"
+					"IqSources",
+					"IqSource"
 				]
 			}
 		},
@@ -1290,7 +1290,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -1329,7 +1329,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -1367,7 +1367,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -1405,7 +1405,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -1442,7 +1442,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -1483,7 +1483,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -1521,7 +1521,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -1558,7 +1558,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -1596,7 +1596,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -1634,7 +1634,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -1673,7 +1673,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -1710,7 +1710,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqLogboek"
+				"board": "IqLog"
 			}
 		},
 		{
@@ -1748,7 +1748,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -1785,7 +1785,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -1824,8 +1824,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqBronnen",
-					"IqBron"
+					"IqSources",
+					"IqSource"
 				]
 			}
 		},
@@ -1863,7 +1863,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -1900,7 +1900,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -1945,9 +1945,9 @@
 				"canvas": "design-system",
 				"board": [
 					"IqDashboard",
-					"IqGezondheid",
-					"IqBronnen",
-					"IqAppKoppelingen"
+					"IqHealth",
+					"IqSources",
+					"IqAppConnections"
 				]
 			}
 		},
@@ -2336,7 +2336,7 @@
 				"canvas": "design-system",
 				"board": [
 					"IqApiProduct",
-					"IqOntwikkelaarsportaal"
+					"IqDeveloperPortal"
 				]
 			}
 		},
@@ -2571,7 +2571,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqRegels"
+				"board": "IqRules"
 			}
 		},
 		{
@@ -2759,7 +2759,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -2797,7 +2797,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -2835,7 +2835,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -2873,7 +2873,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -2911,7 +2911,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -2949,7 +2949,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -2987,7 +2987,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -3025,7 +3025,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -3066,7 +3066,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -3146,7 +3146,7 @@
 				"canvas": "design-system",
 				"board": [
 					"IqApiProduct",
-					"IqGoedkeuring"
+					"IqApproval"
 				]
 			}
 		},
@@ -3229,7 +3229,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqOntwikkelaarsportaal"
+				"board": "IqDeveloperPortal"
 			}
 		},
 		{
@@ -3266,7 +3266,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqOntwikkelaarsportaal"
+				"board": "IqDeveloperPortal"
 			}
 		},
 		{
@@ -3304,7 +3304,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -3374,7 +3374,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -3758,7 +3758,7 @@
 				"canvas": "design-system",
 				"board": [
 					"IqMapping",
-					"IqMigraties"
+					"IqMigrations"
 				]
 			}
 		},
@@ -3798,7 +3798,7 @@
 				"canvas": "design-system",
 				"board": [
 					"IqMapping",
-					"IqLogboek"
+					"IqLog"
 				]
 			}
 		},
@@ -3959,7 +3959,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBronnen"
+				"board": "IqSources"
 			}
 		},
 		{
@@ -3999,7 +3999,7 @@
 				"canvas": "design-system",
 				"board": [
 					"IqMapping",
-					"IqBeheerinstellingen"
+					"IqAdminSettings"
 				]
 			}
 		},
@@ -4041,7 +4041,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4078,7 +4078,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4115,7 +4115,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4188,8 +4188,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqSynchronisatie",
-					"IqGesynchroniseerdVan"
+					"IqSynchronisation",
+					"IqSynchronisedFrom"
 				]
 			}
 		},
@@ -4232,7 +4232,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4269,7 +4269,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4306,7 +4306,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4343,7 +4343,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4384,7 +4384,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqNietAfgeleverd"
+				"board": "IqNotDelivered"
 			}
 		},
 		{
@@ -4421,7 +4421,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4458,7 +4458,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4496,7 +4496,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4534,7 +4534,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4574,7 +4574,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4611,7 +4611,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4652,7 +4652,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqMigraties"
+				"board": "IqMigrations"
 			}
 		},
 		{
@@ -4690,7 +4690,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -4990,7 +4990,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqTaken"
+				"board": "IqJobs"
 			}
 		},
 		{
@@ -5030,7 +5030,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqTaken"
+				"board": "IqJobs"
 			}
 		},
 		{
@@ -5070,7 +5070,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqTaken"
+				"board": "IqJobs"
 			}
 		},
 		{
@@ -5107,7 +5107,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqRegels"
+				"board": "IqRules"
 			}
 		},
 		{
@@ -5146,7 +5146,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqRegels"
+				"board": "IqRules"
 			}
 		},
 		{
@@ -5185,7 +5185,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqGoedkeuring",
+					"IqApproval",
 					"IqFlow"
 				]
 			}
@@ -5225,7 +5225,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqGoedkeuring"
+				"board": "IqApproval"
 			}
 		},
 		{
@@ -5305,7 +5305,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqRegels",
+					"IqRules",
 					"IqFlow"
 				]
 			}
@@ -5564,7 +5564,7 @@
 				"canvas": "design-system",
 				"board": [
 					"IqWebhooks",
-					"IqGebeurtenissen"
+					"IqEvents"
 				]
 			}
 		},
@@ -5609,7 +5609,7 @@
 				"canvas": "design-system",
 				"board": [
 					"IqEndpoint",
-					"IqGebeurtenissen"
+					"IqEvents"
 				]
 			}
 		},
@@ -5839,7 +5839,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqNietAfgeleverd"
+				"board": "IqNotDelivered"
 			}
 		},
 		{
@@ -5920,7 +5920,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqAbonnementen"
+				"board": "IqSubscriptions"
 			}
 		},
 		{
@@ -6148,7 +6148,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqLogboek"
+				"board": "IqLog"
 			}
 		},
 		{
@@ -6186,7 +6186,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqLogboek"
+				"board": "IqLog"
 			}
 		},
 		{
@@ -6308,7 +6308,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqLogboek"
+				"board": "IqLog"
 			}
 		},
 		{
@@ -6414,7 +6414,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqGezondheid"
+				"board": "IqHealth"
 			}
 		},
 		{
@@ -6529,7 +6529,7 @@
 				"canvas": "design-system",
 				"board": [
 					"IqTrace",
-					"IqBeheerinstellingen"
+					"IqAdminSettings"
 				]
 			}
 		},
@@ -6569,8 +6569,8 @@
 				"canvas": "design-system",
 				"board": [
 					"IqDashboard",
-					"IqGezondheid",
-					"IqBeheerinstellingen"
+					"IqHealth",
+					"IqAdminSettings"
 				]
 			}
 		},
@@ -6612,8 +6612,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqLogboek",
-					"IqBeheerinstellingen"
+					"IqLog",
+					"IqAdminSettings"
 				]
 			}
 		},
@@ -6699,7 +6699,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqLogboek"
+				"board": "IqLog"
 			}
 		},
 		{
@@ -6736,7 +6736,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqGezondheid"
+				"board": "IqHealth"
 			}
 		},
 		{
@@ -6778,7 +6778,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqAppKoppelingen"
+				"board": "IqAppConnections"
 			}
 		},
 		{
@@ -6820,7 +6820,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSetInstalleren"
+				"board": "IqInstallSet"
 			}
 		},
 		{
@@ -6862,7 +6862,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSetInstalleren"
+				"board": "IqInstallSet"
 			}
 		},
 		{
@@ -6904,7 +6904,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSetInstalleren"
+				"board": "IqInstallSet"
 			}
 		},
 		{
@@ -6948,7 +6948,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqGoedkeuring"
+				"board": "IqApproval"
 			}
 		},
 		{
@@ -6987,7 +6987,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSetInstalleren"
+				"board": "IqInstallSet"
 			}
 		},
 		{
@@ -7027,7 +7027,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBerichtenverkeer"
+				"board": "IqMessageTraffic"
 			}
 		},
 		{
@@ -7112,7 +7112,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBerichtenverkeer"
+				"board": "IqMessageTraffic"
 			}
 		},
 		{
@@ -7188,7 +7188,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerKoppelingen"
+				"board": "IqManageConnections"
 			}
 		},
 		{
@@ -7225,7 +7225,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerKoppelingen"
+				"board": "IqManageConnections"
 			}
 		},
 		{
@@ -7300,7 +7300,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBerichtenverkeer"
+				"board": "IqMessageTraffic"
 			}
 		},
 		{
@@ -7343,7 +7343,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBronnen"
+				"board": "IqSources"
 			}
 		},
 		{
@@ -7381,7 +7381,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBronnen"
+				"board": "IqSources"
 			}
 		},
 		{
@@ -7511,8 +7511,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqUitgaand",
-					"IqBeheerKoppelingen"
+					"IqOutbound",
+					"IqManageConnections"
 				]
 			}
 		},
@@ -7550,7 +7550,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -7591,7 +7591,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBerichtenverkeer"
+				"board": "IqMessageTraffic"
 			}
 		},
 		{
@@ -7632,7 +7632,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBerichtenverkeer"
+				"board": "IqMessageTraffic"
 			}
 		},
 		{
@@ -7678,8 +7678,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqTaken",
-					"IqBerichtenverkeer"
+					"IqJobs",
+					"IqMessageTraffic"
 				]
 			}
 		},
@@ -7722,8 +7722,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqInkomend",
-					"IqBerichtenverkeer"
+					"IqIncoming",
+					"IqMessageTraffic"
 				]
 			}
 		},
@@ -7844,8 +7844,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqUitgaand",
-					"IqBerichtenverkeer"
+					"IqOutbound",
+					"IqMessageTraffic"
 				]
 			}
 		},
@@ -7887,7 +7887,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBronnen"
+				"board": "IqSources"
 			}
 		},
 		{
@@ -8028,7 +8028,7 @@
 			"feature": "education-connectors",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqTaken"
+				"board": "IqJobs"
 			}
 		},
 		{
@@ -8056,7 +8056,7 @@
 			"feature": "education-connectors",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqTaken"
+				"board": "IqJobs"
 			}
 		},
 		{
@@ -8085,7 +8085,7 @@
 			"feature": "education-connectors",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqTaken"
+				"board": "IqJobs"
 			}
 		},
 		{
@@ -8110,7 +8110,7 @@
 			"feature": "education-connectors",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqTaken"
+				"board": "IqJobs"
 			}
 		},
 		{
@@ -8184,7 +8184,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerKoppelingen"
+				"board": "IqManageConnections"
 			}
 		},
 		{
@@ -8230,7 +8230,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerKoppelingen"
+				"board": "IqManageConnections"
 			}
 		},
 		{
@@ -8341,7 +8341,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerKoppelingen"
+				"board": "IqManageConnections"
 			}
 		},
 		{
@@ -8381,7 +8381,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerKoppelingen"
+				"board": "IqManageConnections"
 			}
 		},
 		{
@@ -8420,7 +8420,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerKoppelingen"
+				"board": "IqManageConnections"
 			}
 		},
 		{
@@ -8495,7 +8495,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBronnen"
+				"board": "IqSources"
 			}
 		},
 		{
@@ -8699,7 +8699,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerKoppelingen"
+				"board": "IqManageConnections"
 			}
 		},
 		{
@@ -8782,8 +8782,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqTaken",
-					"IqInkomend"
+					"IqJobs",
+					"IqIncoming"
 				]
 			}
 		},
@@ -8827,7 +8827,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqInkomend"
+				"board": "IqIncoming"
 			}
 		},
 		{
@@ -8871,7 +8871,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqInkomend"
+				"board": "IqIncoming"
 			}
 		},
 		{
@@ -8913,7 +8913,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqInkomend"
+				"board": "IqIncoming"
 			}
 		},
 		{
@@ -8955,7 +8955,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqInkomend"
+				"board": "IqIncoming"
 			}
 		},
 		{
@@ -8993,7 +8993,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqInkomend"
+				"board": "IqIncoming"
 			}
 		},
 		{
@@ -9035,7 +9035,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqInkomend"
+				"board": "IqIncoming"
 			}
 		},
 		{
@@ -9081,7 +9081,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqInkomend"
+				"board": "IqIncoming"
 			}
 		},
 		{
@@ -9120,8 +9120,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqUitgaand",
-					"IqBerichtenverkeer"
+					"IqOutbound",
+					"IqMessageTraffic"
 				]
 			}
 		},
@@ -9164,8 +9164,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqBronnen",
-					"IqUitgaand"
+					"IqSources",
+					"IqOutbound"
 				]
 			}
 		},
@@ -9209,7 +9209,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqUitgaand"
+				"board": "IqOutbound"
 			}
 		},
 		{
@@ -9255,8 +9255,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqUitgaand",
-					"IqAfmelden"
+					"IqOutbound",
+					"IqUnsubscribe"
 				]
 			}
 		},
@@ -9301,7 +9301,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqUitgaand"
+				"board": "IqOutbound"
 			}
 		},
 		{
@@ -9346,7 +9346,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqUitgaand"
+				"board": "IqOutbound"
 			}
 		},
 		{
@@ -9388,7 +9388,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqUitgaand"
+				"board": "IqOutbound"
 			}
 		},
 		{
@@ -9427,7 +9427,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqUitgaand"
+				"board": "IqOutbound"
 			}
 		},
 		{
@@ -9466,7 +9466,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqUitgaand"
+				"board": "IqOutbound"
 			}
 		},
 		{
@@ -9510,7 +9510,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBetalingen"
+				"board": "IqPayments"
 			}
 		},
 		{
@@ -9665,7 +9665,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -9706,7 +9706,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -9747,7 +9747,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBronnen"
+				"board": "IqSources"
 			}
 		},
 		{
@@ -9773,7 +9773,7 @@
 			"feature": "configuration-export-import",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -9814,7 +9814,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -9856,7 +9856,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -9897,7 +9897,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqAppKoppelingen"
+				"board": "IqAppConnections"
 			}
 		},
 		{
@@ -9935,7 +9935,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqAppKoppelingen"
+				"board": "IqAppConnections"
 			}
 		},
 		{
@@ -9976,7 +9976,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqEersteInstallatie"
+				"board": "IqFirstSetup"
 			}
 		},
 		{
@@ -10093,7 +10093,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerinstellingen"
+				"board": "IqAdminSettings"
 			}
 		},
 		{
@@ -10135,7 +10135,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerinstellingen"
+				"board": "IqAdminSettings"
 			}
 		},
 		{
@@ -10173,7 +10173,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -10211,7 +10211,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerinstellingen"
+				"board": "IqAdminSettings"
 			}
 		},
 		{
@@ -10249,7 +10249,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqEersteInstallatie"
+				"board": "IqFirstSetup"
 			}
 		},
 		{
@@ -10287,7 +10287,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqGesynchroniseerdVan"
+				"board": "IqSynchronisedFrom"
 			}
 		},
 		{
@@ -10328,7 +10328,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -10481,7 +10481,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqGesynchroniseerdVan"
+				"board": "IqSynchronisedFrom"
 			}
 		},
 		{
@@ -10521,7 +10521,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -10562,7 +10562,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -10604,7 +10604,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBronnen"
+				"board": "IqSources"
 			}
 		},
 		{
@@ -10685,7 +10685,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -10724,7 +10724,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -10768,7 +10768,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -10814,7 +10814,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqTaken"
+				"board": "IqJobs"
 			}
 		},
 		{
@@ -10856,7 +10856,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqTaken"
+				"board": "IqJobs"
 			}
 		},
 		{
@@ -10897,7 +10897,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -10938,7 +10938,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -11086,7 +11086,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqSynchronisatie"
+				"board": "IqSynchronisation"
 			}
 		},
 		{
@@ -11126,7 +11126,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqGoedkeuring"
+				"board": "IqApproval"
 			}
 		},
 		{
@@ -11169,7 +11169,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -11224,7 +11224,7 @@
 			"feature": "connector-catalog",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -11254,7 +11254,7 @@
 			"feature": "education-connectors",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqTaken"
+				"board": "IqJobs"
 			}
 		},
 		{
@@ -11283,7 +11283,7 @@
 			"feature": "education-connectors",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqTaken"
+				"board": "IqJobs"
 			}
 		},
 		{
@@ -11324,7 +11324,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqWinkel"
+				"board": "IqMarketplace"
 			}
 		},
 		{
@@ -11477,9 +11477,9 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqGezondheid",
-					"IqBron",
-					"IqBeheerinstellingen"
+					"IqHealth",
+					"IqSource",
+					"IqAdminSettings"
 				]
 			}
 		},
@@ -11520,7 +11520,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -11559,7 +11559,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -11599,7 +11599,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -11765,7 +11765,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqTaken"
+				"board": "IqJobs"
 			}
 		},
 		{
@@ -11840,7 +11840,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"IqBronnen",
+					"IqSources",
 					"IqEndpoint"
 				]
 			}
@@ -12063,7 +12063,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -12188,7 +12188,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -12453,7 +12453,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqConsumenten"
+				"board": "IqConsumers"
 			}
 		},
 		{
@@ -12526,7 +12526,7 @@
 			"note": "Row added in the closing round of 2026-11-12 (decision 395): open change connections-declare-data-residency covered no row.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerKoppelingen"
+				"board": "IqManageConnections"
 			}
 		},
 		{
@@ -12716,7 +12716,7 @@
 			"note": "Row added in the closing round of 2026-11-12 (decision 395): open change outbound-call-log-investigation-window-page-and-allowlist covered no row.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -12770,7 +12770,7 @@
 			"note": "Row added in the closing round of 2026-11-12 (decision 395): open change connectors-digipoort-sbr-filing covered no row.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqUitgaand"
+				"board": "IqOutbound"
 			}
 		},
 		{
@@ -12826,7 +12826,7 @@
 			"note": "Row added in the closing round of 2026-11-12 (decision 395): open change observability-opentelemetry-export-errors-and-app-spans covered no row.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerinstellingen"
+				"board": "IqAdminSettings"
 			}
 		},
 		{
@@ -12961,7 +12961,7 @@
 			"note": "Row added in the closing round of 2026-11-12 (decision 395): open change forms-service-fetch-for-apps covered no row.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBron"
+				"board": "IqSource"
 			}
 		},
 		{
@@ -13016,7 +13016,7 @@
 			"note": "Row added in the closing round of 2026-11-12 (decision 395): open change idp-broker-yivi-route covered no row.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqBeheerKoppelingen"
+				"board": "IqManageConnections"
 			}
 		},
 		{
@@ -13071,7 +13071,7 @@
 			"note": "Row added in the closing round of 2026-11-12 (decision 395): open change sources-per-user-oauth covered no row.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "IqPersoonlijkeInstellingen"
+				"board": "IqPersonalSettings"
 			}
 		},
 		{
@@ -13182,8 +13182,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"learniq/LqLlAanbod",
-					"IqWinkel"
+					"learniq/LqLearnerOffer",
+					"IqMarketplace"
 				]
 			}
 		}

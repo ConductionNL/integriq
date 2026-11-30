@@ -7,7 +7,7 @@
  * not inline the nextcloud-vue stylesheet; the page has to link the copy webpack
  * writes to css/nextcloud-vue.css, as templates/index.php does for the app.
  * Without it the shell's board look and the underline tab strip of board
- * IqBeheerinstellingen draw as unstyled buttons.
+ * IqAdminSettings draw as unstyled buttons.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Settings

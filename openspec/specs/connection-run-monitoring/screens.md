@@ -1,5 +1,5 @@
 # Screens
 
-- IqGezondheid https://identity.conduction.nl/screens/board?id=integriq/IqGezondheid
-- IqBron https://identity.conduction.nl/screens/board?id=integriq/IqBron
+- IqHealth https://identity.conduction.nl/screens/board?id=integriq/IqHealth
+- IqSource https://identity.conduction.nl/screens/board?id=integriq/IqSource
 - IqBrpMonitor https://identity.conduction.nl/screens/board?id=integriq/IqBrpMonitor

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Example data for dossiq's VTH settings (DqVthInstellingen): three DSO
+ * Example data for dossiq's VTH settings (DqVthSettings): three DSO
  * activities mapped to a case type, the verzoek that last arrived for each,
  * and one verzoek whose activity has no mapping yet.
  *

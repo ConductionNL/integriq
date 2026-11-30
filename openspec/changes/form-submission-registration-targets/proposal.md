@@ -13,7 +13,7 @@ Rows covered: portaliq `int-registration-per-form` (decision 104). This is integ
 
 ## Why
 
-Portaliq's change gives a form binding a `delivery` with target kinds `caseType`, `email` and `integriq` (`{ "kind": "integriq", "source": "<connection id>" }`), with rules that pick a target from the answers. Its proposal says: "integriq owns the external registration targets (ZGW, Objects API, StUF-ZDS, JSON). Portaliq hands over the submission and the named connection; it builds no ZGW or StUF client (ADR-022)." The PtFormulierInstellingen board draws it on the "Doorsturen" tab.
+Portaliq's change gives a form binding a `delivery` with target kinds `caseType`, `email` and `integriq` (`{ "kind": "integriq", "source": "<connection id>" }`), with rules that pick a target from the answers. Its proposal says: "integriq owns the external registration targets (ZGW, Objects API, StUF-ZDS, JSON). Portaliq hands over the submission and the named connection; it builds no ZGW or StUF client (ADR-022)." The PtFormSettings board draws it on the "Doorsturen" tab.
 
 Open Formulieren 4.0.1 has a registration backend per form: `zgw_apis`, `objects_api`, `stuf_zds_create_zaak`, `json_dump` and `email` (`src/openforms/registrations/contrib/`). Many municipalities run their case handling in a system that only speaks one of these.
 

@@ -1,6 +1,6 @@
 # Design: forms-service-fetch-for-apps
 
-No board of integriq's own. The resident-facing result is portaliq's FormulierVelden board (canvas `5NkFW28vZUUij43xzxHg5a`, the Kadaster check line) and FormulierNietBeschikbaar situation 4. The admin page follows integriq's existing index plus modal pattern (Mappings, Sources).
+No board of integriq's own. The resident-facing result is portaliq's FormFields board (canvas `5NkFW28vZUUij43xzxHg5a`, the Kadaster check line) and FormNotAvailable situation 4. The admin page follows integriq's existing index plus modal pattern (Mappings, Sources).
 
 ## D1. A fetch is configuration, not a declared connection
 

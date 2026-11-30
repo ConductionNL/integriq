@@ -148,7 +148,7 @@ function operationsTabs() {
 /**
  * The tabs of integriq's admin settings page and the sections on each,
  * in the order they are drawn (hydra admin-settings-tabs row 10, boards
- * IqBeheerinstellingen and IqBeheerKoppelingen). A tab id is the URL
+ * IqAdminSettings and IqManageConnections). A tab id is the URL
  * fragment, so an id never changes once shipped. `component` names the
  * section component the admin root registers; `title` is the name of the
  * CnSettingsSection that wraps it.
