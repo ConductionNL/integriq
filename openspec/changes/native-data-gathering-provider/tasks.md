@@ -97,8 +97,39 @@
 
 ## Wave 1 — enable drafts unblocked by now-landed capabilities
 
-- [ ] `ted_eu`: enable multi-page fetch via the landed POST-body pagination
+- [x] `ted_eu`: enable multi-page fetch via the landed POST-body pagination
   (oc#94); live-verify past page 1
+  - Landed at `lib/Settings/register.d/ted-eu-connector.json`, ported from
+    `spectr/connectors/ted_eu.json`: Source enabled (`listMethod: POST`, static
+    JSON body), Synchronization `paginationIn: "body"` / `paginationQuery:
+    "page"` / `maxPages: 5`, Job disabled at version 1.0.1 like the Wave-0
+    jobs. Pinned by `GatherContractTest` (now listing it) and
+    `TedEuConnectorFragmentTest` (the body, page 2 written into it through
+    `CallService::applyBodyPagination()`, the Job, the Mapping over a notice
+    in TED's shape).
+  - Live-verified 30 Nov 2026 on a sandbox (Nextcloud 34.0.6, PostgreSQL 16,
+    OpenRegister main, Integriq development, spectr register imported):
+    self-provisioned on `occ app:enable`, `maxPages` set to 2 on the live copy,
+    `POST /api/synchronizations/ted-eu-to-spectr-tender/run`: found 100, and
+    all 50 notices of page 1 and all 50 of page 2 (no overlap) are in
+    `spectr/tender`; a second run skipped 100 (hash dedup).
+  - Three defects of the spectr draft found by that run and fixed here:
+    (1) TED's `publication-date` is `2026-11-30+01:00`, which the tender
+    schema's `date` format refused for every row (the run still reported
+    `created: 100`, see below); the date part is kept, and the lot deadline
+    becomes a `date-time` at the start of that day with its offset. (2) The
+    search was unsorted, so TED answered oldest first (2016 notices); sorting
+    by `publication-date` pages unstably (32 of page 2's 50 repeated page 1),
+    so the body sorts `SORT BY publication-number DESC` (unique, year first).
+    (3) The country was the first two letters of TED's three-letter code
+    (POL became PO, AUT became AU); a table of the EU, EEA and candidate
+    countries now maps it. `description-proc` is a language dictionary and
+    takes its first language, like the title.
+  - Found, not fixed here: the run result counted `created: 100` while the
+    bulk write had rejected all 100 rows (logged as "Bulk target write
+    rejected rows", `invalid: 100`); and OpenRegister leaves the tender's
+    `organisation` property empty although the mapping renders it (checked
+    with `POST /api/mappings/test`), which hits the tenderned connector too.
 - [ ] `slovenia_ocds`, `romania_seap`, croatia OCP-mirror: enable via the landed
   gzip/JSONL path (oc#97); live-verify against a small year-slice file first
 - [ ] `awesome_selfhosted` (markdown), `openalternative` / `don_oss_register` /
