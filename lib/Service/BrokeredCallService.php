@@ -1486,27 +1486,45 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function deriveBody(array $config, array &$headers): ?string {
-		if (isset($config['body']) === true && is_string($config['body']) === true && $config['body'] !== '') {
-			return $config['body'];
+		$body = ($config['body'] ?? null);
+		if (is_string($body) === true && $body !== '') {
+			return $body;
 		}
 
-		if (isset($config['multipart']) === true && is_array($config['multipart']) === true) {
+		if (is_array($config['multipart'] ?? null) === true) {
 			return self::multipartBody(parts: $config['multipart'], headers: $headers);
 		}
 
 		if (array_key_exists('json', $config) === true) {
-			$encoded = json_encode($config['json']);
-			if ($encoded !== false) {
-				if (self::hasContentType(headers: $headers) === false) {
-					$headers['Content-Type'] = 'application/json';
-				}
-
-				return $encoded;
-			}
+			return self::jsonBody(json: $config['json'], headers: $headers);
 		}
 
 		return null;
 	}//end deriveBody()
+
+	/**
+	 * JSON-encode a `json` body, adding `application/json` when no
+	 * Content-Type is configured (as Guzzle's `json` option does).
+	 *
+	 * @param mixed                 $json    The value to encode.
+	 * @param array<string, string> $headers The broker header map (modified in place for Content-Type).
+	 *
+	 * @return string|null The encoded body, null when it cannot be encoded.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
+	 */
+	private static function jsonBody(mixed $json, array &$headers): ?string {
+		$encoded = json_encode($json);
+		if ($encoded === false) {
+			return null;
+		}
+
+		if (self::hasContentType(headers: $headers) === false) {
+			$headers['Content-Type'] = 'application/json';
+		}
+
+		return $encoded;
+	}//end jsonBody()
 
 	/**
 	 * Encode multipart parts as Guzzle's `multipart` option would, replacing

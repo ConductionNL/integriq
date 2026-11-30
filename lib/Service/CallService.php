@@ -1185,11 +1185,7 @@ class CallService implements CallServiceInterface {
 			$config['headers']['accept'] = $config['headers']['accept'][0];
 		}
 
-		// Check if the config has a headers array and create it if it doesn't.
-		if (isset($config['headers']) === false) {
-			$config['headers'] = [];
-		}
-
+		// The headers array, created when missing, without a Content-Type for a multipart body.
 		$config['headers'] = self::headersForBody(config: $config);
 
 		if (isset($config['pagination']) === true) {
