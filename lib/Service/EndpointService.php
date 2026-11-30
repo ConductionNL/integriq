@@ -157,7 +157,7 @@ class EndpointService implements EndpointServiceInterface {
 		'fileparts_create',
 		'filepart_upload',
 		'composite_fanout',
-		// `flow` triggers a real flow run on the engine — every step it
+		// `flow` triggers a real flow run on the engine: every step it
 		// executes (call/save/synchronization) is write-shaped and has no
 		// dry-run forward of its own, so a traced replay must suppress it
 		// outright rather than fire a live flow run.

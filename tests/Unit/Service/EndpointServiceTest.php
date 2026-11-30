@@ -157,7 +157,7 @@ class EndpointServiceTest extends TestCase {
 		//   rateLimitService, compositeFanoutRule, referentienummerRule, avgBsnPolicyRule,
 		//   approvalService (hitl-approval-rule-action), requestId
 		//   (flow-workflowengine-integration — triggerFromFlow()'s synthetic request),
-		//   engineFlowRunner (visual-flow-orchestration — the `flow` rule action type).
+		//   engineFlowRunner (visual-flow-orchestration: the `flow` rule action type).
 		// The previous version slipped $appConfig into position 8 which made
 		// $storageService land on $authService — a pre-existing test bug
 		// surfaced once #1015 unblocked the suite from crashing in setUp.
@@ -491,8 +491,8 @@ class EndpointServiceTest extends TestCase {
 	/**
 	 * A `flow` rule runs the flow on OpenRegister's engine as the session user
 	 * (the authenticated consumer), with the pipeline's $data as the subject,
-	 * and returns $data unmodified when the run answers 200 — rule-pipeline
-	 * REQ-RULE-009 / TC-16; retire-integriq-flow-schema 3.2.
+	 * and returns $data unmodified when the run answers 200 (rule-pipeline
+	 * REQ-RULE-009 / TC-16; retire-integriq-flow-schema 3.2).
 	 *
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 *
@@ -509,8 +509,8 @@ class EndpointServiceTest extends TestCase {
 
 	/**
 	 * A `flow` rule whose run ends `stopped`/`dead_letter`/`failed` surfaces
-	 * as a rule-pipeline failure (an Exception) naming the status —
-	 * rule-pipeline REQ-RULE-009.
+	 * as a rule-pipeline failure (an Exception) naming the status;
+	 * see rule-pipeline REQ-RULE-009.
 	 *
 	 * @return void
 	 */
