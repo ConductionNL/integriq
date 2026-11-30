@@ -116,7 +116,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 *
 	 * @return array<ObjectEntity> The matching contract objects.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function findAllObjects(array $filters = [], bool $systemRead = false): array {
 		$config = [

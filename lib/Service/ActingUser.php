@@ -35,7 +35,7 @@ use OCP\IUserSession;
  * prior identity is restored in a `finally`, so it never bleeds into the next
  * piece of work (the same pattern as FlowOwner::runAs() and JobService).
  *
- * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
  */
 class ActingUser {
 
@@ -56,7 +56,7 @@ class ActingUser {
 	 *
 	 * @return IUser|null
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function current(): ?IUser {
 		return $this->userSession->getUser();
@@ -69,7 +69,7 @@ class ActingUser {
 	 *
 	 * @return IUser|null
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function find(string $userId): ?IUser {
 		$userId = trim($userId);
@@ -88,7 +88,7 @@ class ActingUser {
 	 *
 	 * @return mixed Whatever the work returned.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function runAs(IUser $user, Closure $work): mixed {
 		$prior = $this->userSession->getUser();

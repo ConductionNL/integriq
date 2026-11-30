@@ -666,7 +666,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function testADestroyNotificationReachesTheDestructionPath(): void {
 		$url    = 'https://drc.example.nl/api/v1/enkelvoudiginformatieobjecten/doc-2';
@@ -699,7 +699,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function testAnUpdateNotificationDoesNotReachTheDestructionPath(): void {
 		$engine = $this->createMock(SynchronizationService::class);
@@ -721,7 +721,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function testAFailingDestructionDoesNotFailTheNotification(): void {
 		$engine = $this->createMock(SynchronizationService::class);

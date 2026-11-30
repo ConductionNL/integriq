@@ -16,7 +16,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -414,7 +414,7 @@ class SourceDestructionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function testASessionlessNoticeActsAsTheSynchronizationsOwner(): void {
 		$service = $this->service(sourceConfig: ['onSourceDestroyed' => 'purge'], sessionUser: null, owner: 'beheerder', knownUsers: ['beheerder']);
@@ -434,7 +434,7 @@ class SourceDestructionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function testASessionlessZgwNoticeActsAsTheOwnerToo(): void {
 		$service = $this->service(sourceConfig: ['onSourceDestroyed' => 'purge'], sessionUser: null, owner: 'beheerder', knownUsers: ['beheerder']);
@@ -450,7 +450,7 @@ class SourceDestructionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function testASessionlessNoticeWithoutAnOwnerTouchesNothing(): void {
 		foreach (['' => [], 'vertrokken' => []] as $owner => $known) {
@@ -471,7 +471,7 @@ class SourceDestructionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function testASignedInCallerKeepsItsOwnIdentity(): void {
 		$service = $this->service(sourceConfig: ['onSourceDestroyed' => 'purge'], owner: 'beheerder', knownUsers: ['beheerder']);
@@ -486,7 +486,7 @@ class SourceDestructionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function testANoticeReadsContractsAndSynchronizationsUnscoped(): void {
 		$service = $this->service(sourceConfig: ['onSourceDestroyed' => 'purge']);

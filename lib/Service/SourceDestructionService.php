@@ -35,7 +35,7 @@ use Throwable;
  * disappearance policy to, that object alone. Nothing here runs a full
  * synchronization, and an object without a contract is never touched.
  *
- * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
  */
 class SourceDestructionService implements SourceDestructionServiceInterface {
 	/**
@@ -76,7 +76,7 @@ class SourceDestructionService implements SourceDestructionServiceInterface {
 	 *
 	 * @return list<array<string,mixed>> One outcome per synchronization that held the record.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function handleZgwDestroyed(string $sourceId, string $resourceUrl): array {
 		if ($sourceId === '' || $resourceUrl === '') {
@@ -116,7 +116,7 @@ class SourceDestructionService implements SourceDestructionServiceInterface {
 	 *
 	 * @return array<string,mixed> The outcome.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function handleDestroyed(string $synchronizationId, string $originId, ?string $reference): array {
 		$synchronization = $this->findObject(id: $synchronizationId, schema: 'synchronization');
@@ -150,7 +150,7 @@ class SourceDestructionService implements SourceDestructionServiceInterface {
 	 *
 	 * @return array<string,mixed> The outcome.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	private function asActingUser(ObjectEntity $synchronization, \Closure $work): array {
 		if ($this->actingUser->current() !== null) {
@@ -181,7 +181,7 @@ class SourceDestructionService implements SourceDestructionServiceInterface {
 	 *
 	 * @return array{scheme: string, secret: string, toleranceSeconds: int, header: string}|null
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function signatureConfig(string $synchronizationId): ?array {
 		$synchronization = $this->findObject(id: $synchronizationId, schema: 'synchronization');

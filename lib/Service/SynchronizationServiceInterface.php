@@ -60,7 +60,7 @@ interface SynchronizationServiceInterface extends SynchronizationLookupInterface
 	 * The outcome of a destruction notice for a record no contract of the
 	 * synchronization names: nothing was touched (REQ-SDP-002).
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public const DESTRUCTION_NO_CONTRACT = 'no_contract';
 
@@ -407,7 +407,7 @@ interface SynchronizationServiceInterface extends SynchronizationLookupInterface
 	 *
 	 * @return array{outcome: string, synchronizationId: string, originId: string|null, targetId: string|null, reason?: string}
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function applySourceDestruction(array|ObjectEntity $synchronization, array $originIds, ?string $reference): array;
 

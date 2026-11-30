@@ -3,7 +3,7 @@
 Kind: code. Size S. Row `opencatalogi:lc-source-destroyed`.
 
 ### Task 1: The purge policy and the permanent delete
-- **spec_ref**: openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
+- **spec_ref**: openspec/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
 - **files**: `lib/Service/Ownership/DisappearancePolicy.php`, `lib/Service/SynchronizationService.php` (policy branch, `updateTargetOpenRegister()` purge action)
 - **acceptance_criteria**:
   - GIVEN policy `purge` and a vanished record on a complete run WHEN the run finishes THEN `deleteObject()` is called with `permanent: true` and the object's files are gone
@@ -15,7 +15,7 @@ Kind: code. Size S. Row `opencatalogi:lc-source-destroyed`.
   - Live 25 Nov 2026 (sandbox: Nextcloud 34.0.6, MariaDB, Redis, OpenRegister main, integriq development): an object with an attached file (folder node 125, file 126 under `Open Registers/<register>/<uuid>/`) purged by a signed notice: the folder and file are gone from disk and from the file cache (`occ info:file 125` / `126`: not found), the object answers 404 and is not in the deleted view. A full run against a local feed of 12 records, then 11, reports `purged: 1` (deletion ratio 0.083), the vanished record's object is 404 and the 11 others stay; the contract log has `purged` with trigger `fullRun`.
 
 ### Task 2: The destruction notice paths
-- **spec_ref**: openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+- **spec_ref**: openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 - **files**: `lib/Service/SourceDestructionService.php`, `lib/Service/NotificatiesSubscriberService.php`, `lib/Controller/SynchronizationsController.php` (`destroyed()`), `appinfo/routes.php`
 - **acceptance_criteria**:
   - GIVEN a ZGW `destroy` notification for a synchronized document WHEN it arrives THEN only that object is purged
@@ -31,7 +31,7 @@ Kind: code. Size S. Row `opencatalogi:lc-source-destroyed`.
   - Was written before the live run: `tests/e2e/source-destruction-purge.spec.ts` posts signed and unsigned notices from a context with an empty storage state: unsigned, wrongly signed and unknown synchronization answer 401; an unknown record 404; a signed notice purges only that record's object (a second contracted object stays), keeps the contract with `targetId` null and `targetLastAction` purge, and a repeat finds nothing to remove; the contract log names the record, the object, the trigger, the reference and the time.
 
 ### Task 3: The purge record and the refusal
-- **spec_ref**: openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+- **spec_ref**: openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 - **files**: `lib/Service/SynchronizationService.php`, the contract log writer
 - **acceptance_criteria**:
   - GIVEN a purge WHEN it completes THEN a contract log entry names the source record, the object id and the trigger, and the run counts it as purged
@@ -43,7 +43,7 @@ Kind: code. Size S. Row `opencatalogi:lc-source-destroyed`.
   - Live 25 Nov 2026 (sandbox: Nextcloud 34.0.6, MariaDB, Redis, OpenRegister main, integriq development): a schema with a `RESTRICT` relation (`$ref` to the target schema, `onDelete: RESTRICT`) and one object pointing at a synchronized object; a signed notice answers `purge_refused` with OpenRegister's reason ("1 dependent object(s) block deletion"), the object stays (200), the contract keeps its `targetId` and claims no purge, and the contract log holds `purge_refused` with that reason.
 
 ### Task 4: The edit form and demo data
-- **spec_ref**: openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
+- **spec_ref**: openspec/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
 - **files**: `src/modals/v2/SynchronizationEditorModal.vue`, `lib/Settings/integriq_mock_register.json`, `l10n/en.json`, `l10n/nl.json`
 - **acceptance_criteria**:
   - GIVEN the synchronization editor WHEN an administrator picks `purge` THEN the form states that purged files cannot be restored
@@ -51,10 +51,11 @@ Kind: code. Size S. Row `opencatalogi:lc-source-destroyed`.
 - [x] Implement
   - `ownershipOptions.js` offers `purge` as a fourth disappearance policy and a new choice for `onSourceDestroyed` (the policy, or purge at once; the default leaves the key out). `SynchronizationEditorModal.vue` shows that picker under the policy and a warning card ("Purged files cannot be restored.") whenever either key is `purge`. Five strings in `l10n/en.json` and `l10n/nl.json`.
   - Demo data: the mock register has no publication synchronization (the design assumed one), so `disappearancePolicy: purge` and `onSourceDestroyed: purge` are declared on the full-mode demo synchronization `synchronization-voorbeeld-name-3-3`. `tests/Unit/Settings/SourceDestructionDemoTest.php` pins it and validates it against the real register schema.
-- [ ] Test (`tests/e2e/source-destruction-purge.spec.ts`)
+- [x] Test (`tests/e2e/source-destruction-purge.spec.ts`)
   - Done: `tests/vitest/syncOwnershipEditor.spec.js` mounts the real modal: the purge option, the `onSourceDestroyed` picker writing and removing its key, and the warning shown only when something purges.
   - Playwright written, not yet run: the editor test in `tests/e2e/source-destruction-purge.spec.ts` shows the warning on a synchronization that purges on destruction and as soon as purge is picked on one that does not. Owed: a live demo run that shows the purged count, and the full-run scenario with an attached PDF, which needs a source that serves records.
   - Live 25 Nov 2026: the editor test passes (the warning on a synchronization that purges on destruction, and as soon as purge is picked on one that does not). Still open, so the box stays unticked: the demo synchronization `synchronization-voorbeeld-name-3-3` is placeholder data (`sourceId` "Voorbeeld Sourceid 3", `targetId` "Voorbeeld Targetid 3"), so a demo run cannot reach a source and cannot show a purged count. The purged count itself was shown live by a full run against a real feed (task 1). Closing this needs demo data with a source that serves records.
+  - Live 30 Nov 2026 (sandbox: Nextcloud 34, MariaDB, OpenRegister main, integriq development): closed with the full-run scenario of REQ-SDP-001, now that a mock-mode source serves records (source-management `configuration.mock`, decision 2026-11-30T03:04Z, #4228). The new `a full run` describe in `tests/e2e/source-destruction-purge.spec.ts` seeds a mock source listing two documents and a `purge` synchronization, runs it, attaches a PDF to one object, drops that document from the source and runs again: the run answers `result.objects.purged` 1 with no refusals, the object and its PDF are gone (the PDF's file lookup answers 200 before and not after; no soft-deleted copy), the other document is untouched, and the contract stays with `targetId` null and `targetLastAction` purge. Spec 5 passed, two runs. The run's purged count is what the demo synchronization would show; the placeholder demo synchronization itself still points at no source, which is demo-data dressing, not a gap in the behaviour.
 
 ## Verification
 
