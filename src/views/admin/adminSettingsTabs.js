@@ -6,6 +6,146 @@
 import { translate as t } from '@nextcloud/l10n'
 
 /**
+ * One section of a tab: the section component the admin root registers and
+ * the title of the CnSettingsSection that wraps it.
+ *
+ * @param {string} component The registered section component.
+ * @param {string} title The translated section title.
+ * @return {{component: string, title: string}} The section.
+ */
+function section(component, title) {
+	return { component, title }
+}
+
+/**
+ * The General tab, which also carries the shell's version card.
+ *
+ * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
+ * @return {{id: string, label: string, sections: Array<{component: string, title: string}>}} The tab.
+ */
+function generalTab() {
+	return {
+		id: 'general',
+		label: t('integriq', 'General'),
+		sections: [
+			section('ActionAuthMatrix', t('integriq', 'Action authorization')),
+			section(
+				'ExpressionSourceSettings',
+				t('integriq', 'Environment variables an expression may read'),
+			),
+			section(
+				'MappingLookupSettings',
+				t('integriq', 'Register schemas a mapping may look up in'),
+			),
+			section(
+				'PersonalDataFieldsSettings',
+				t('integriq', 'Personal data in logs'),
+			),
+		],
+	}
+}
+
+/**
+ * The Connections tab.
+ *
+ * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
+ * @return {{id: string, label: string, sections: Array<{component: string, title: string}>}} The tab.
+ */
+function connectionsTab() {
+	return {
+		id: 'connections',
+		label: t('integriq', 'Connections'),
+		sections: [
+			section(
+				'WebhookConnectionsSettings',
+				t('integriq', 'Webhook connections'),
+			),
+			section(
+				'ConnectionAlertSettings',
+				t('integriq', 'Who hears about connection alerts'),
+			),
+			section(
+				'OpenFormulierenConnectionSettings',
+				t('integriq', 'Open Formulieren connection'),
+			),
+		],
+	}
+}
+
+/**
+ * The Government services tab.
+ *
+ * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
+ * @return {{id: string, label: string, sections: Array<{component: string, title: string}>}} The tab.
+ */
+function governmentTab() {
+	return {
+		id: 'government',
+		label: t('integriq', 'Government services'),
+		sections: [
+			section(
+				'DsoPkiSettings',
+				t('integriq', 'DSO STAM webhook signature verification'),
+			),
+			section('DsoActivityMappingSettings', t('integriq', 'DSO activities')),
+			section(
+				'DigitalPostAccountSettings',
+				t('integriq', 'Digital post account'),
+			),
+			section(
+				'BerichtenboxSettings',
+				t('integriq', 'MijnOverheid Berichtenbox'),
+			),
+			section('IdpRegistrationSettings', t('integriq', 'Authenticatie')),
+			section(
+				'InformationCategoryStarterSetSettings',
+				t('integriq', 'Woo starter set'),
+			),
+		],
+	}
+}
+
+/**
+ * The Developer portal, Observability and Retention tabs.
+ *
+ * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
+ * @return {Array<{id: string, label: string, sections: Array<{component: string, title: string}>}>} The tabs.
+ */
+function operationsTabs() {
+	return [
+		{
+			id: 'developer',
+			label: t('integriq', 'Developer portal'),
+			sections: [
+				section(
+					'DeveloperPortalSettings',
+					t('integriq', 'Who may use the developer portal'),
+				),
+			],
+		},
+		{
+			id: 'observability',
+			label: t('integriq', 'Observability'),
+			sections: [
+				section(
+					'OtelSettings',
+					t('integriq', 'Send traces to a monitoring service'),
+				),
+				section(
+					'ErrorSinkSettings',
+					t('integriq', 'Send errors to an error service'),
+				),
+			],
+		},
+		{
+			id: 'retention',
+			label: t('integriq', 'Retention'),
+			sections: [section('RetentionSettings', t('integriq', 'Log retention'))],
+		},
+	]
+}
+
+/**
  * The tabs of integriq's admin settings page and the sections on each,
  * in the order they are drawn (hydra admin-settings-tabs row 10, boards
  * IqBeheerinstellingen and IqBeheerKoppelingen). A tab id is the URL
@@ -20,116 +160,5 @@ import { translate as t } from '@nextcloud/l10n'
  * @return {Array<{id: string, label: string, sections: Array<{component: string, title: string}>}>} The tabs.
  */
 export function adminSettingsTabs() {
-	return [
-		{
-			id: 'general',
-			label: t('integriq', 'General'),
-			sections: [
-				{
-					component: 'ActionAuthMatrix',
-					title: t('integriq', 'Action authorization'),
-				},
-				{
-					component: 'ExpressionSourceSettings',
-					title: t(
-						'integriq',
-						'Environment variables an expression may read',
-					),
-				},
-				{
-					component: 'MappingLookupSettings',
-					title: t(
-						'integriq',
-						'Register schemas a mapping may look up in',
-					),
-				},
-				{
-					component: 'PersonalDataFieldsSettings',
-					title: t('integriq', 'Personal data in logs'),
-				},
-			],
-		},
-		{
-			id: 'connections',
-			label: t('integriq', 'Connections'),
-			sections: [
-				{
-					component: 'WebhookConnectionsSettings',
-					title: t('integriq', 'Webhook connections'),
-				},
-				{
-					component: 'ConnectionAlertSettings',
-					title: t('integriq', 'Who hears about connection alerts'),
-				},
-				{
-					component: 'OpenFormulierenConnectionSettings',
-					title: t('integriq', 'Open Formulieren connection'),
-				},
-			],
-		},
-		{
-			id: 'government',
-			label: t('integriq', 'Government services'),
-			sections: [
-				{
-					component: 'DsoPkiSettings',
-					title: t('integriq', 'DSO STAM webhook signature verification'),
-				},
-				{
-					component: 'DsoActivityMappingSettings',
-					title: t('integriq', 'DSO activities'),
-				},
-				{
-					component: 'DigitalPostAccountSettings',
-					title: t('integriq', 'Digital post account'),
-				},
-				{
-					component: 'BerichtenboxSettings',
-					title: t('integriq', 'MijnOverheid Berichtenbox'),
-				},
-				{
-					component: 'IdpRegistrationSettings',
-					title: t('integriq', 'Authenticatie'),
-				},
-				{
-					component: 'InformationCategoryStarterSetSettings',
-					title: t('integriq', 'Woo starter set'),
-				},
-			],
-		},
-		{
-			id: 'developer',
-			label: t('integriq', 'Developer portal'),
-			sections: [
-				{
-					component: 'DeveloperPortalSettings',
-					title: t('integriq', 'Who may use the developer portal'),
-				},
-			],
-		},
-		{
-			id: 'observability',
-			label: t('integriq', 'Observability'),
-			sections: [
-				{
-					component: 'OtelSettings',
-					title: t('integriq', 'Send traces to a monitoring service'),
-				},
-				{
-					component: 'ErrorSinkSettings',
-					title: t('integriq', 'Send errors to an error service'),
-				},
-			],
-		},
-		{
-			id: 'retention',
-			label: t('integriq', 'Retention'),
-			sections: [
-				{
-					component: 'RetentionSettings',
-					title: t('integriq', 'Log retention'),
-				},
-			],
-		},
-	]
+	return [generalTab(), connectionsTab(), governmentTab(), ...operationsTabs()]
 }
