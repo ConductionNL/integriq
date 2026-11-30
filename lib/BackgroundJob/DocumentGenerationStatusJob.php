@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\BackgroundJob;
 
 use OCA\Integriq\Service\DocumentGeneration\DocumentGenerationServiceInterface;
+use OCA\Integriq\Service\SystemWrite;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
@@ -90,13 +91,23 @@ class DocumentGenerationStatusJob extends TimedJob {
 	 *
 	 * @spec openspec/specs/document-generation-vendor-adapter/spec.md#requirement-a-render-is-a-typed-command-with-a-tracked-job-req-dgv-002
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite wraps OpenRegister's static scope guard; there is no instance API.
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $argument is Nextcloud's TimedJob::run()
 	 * signature; this job is scheduled, never given an argument.
 	 */
 	protected function run($argument): void {
-		foreach (['queued', 'unreachable'] as $status) {
-			$this->pollStatus(status: $status);
-		}
+		// The sweep runs in cron with nobody signed in, so it acts as the
+		// system (decision 25 Nov 2026: integriq jobs without a userId run in
+		// OpenRegister's SystemOperationContext). As 'Anonymous' OpenRegister
+		// refused the job's source, and no queued render ever settled.
+		SystemWrite::run(
+			what: 'the document generation status sweep',
+			operation: function (): void {
+				foreach (['queued', 'unreachable'] as $status) {
+					$this->pollStatus(status: $status);
+				}
+			}
+		);
 
 	}//end run()
 
