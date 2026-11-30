@@ -858,8 +858,9 @@ class IdpBrowserLoginTest extends TestCase {
 				);
 			}
 
-			// The state is consumed and the assertion id burnt; no code is stored on top.
-			$this->assertCount(count($codesBefore), $this->cache->entries, $level . ': a code was issued.');
+			// The state is consumed (with its relay entry) and the assertion id
+			// burnt; no code is stored on top.
+			$this->assertCount(1, array_diff_key($this->cache->entries, $codesBefore), $level . ': a code was issued.');
 		}
 	}//end testEveryLevelBelowTheFloorIsRefusedWithTheWayBack()
 
@@ -1042,6 +1043,8 @@ class IdpBrowserLoginTest extends TestCase {
 
 		foreach (['RelayState', 'state'] as $name) {
 			if ($name === 'state') {
+				// A fresh assertion id: the first one is burnt by the replay guard.
+				$adapter->assertion['id'] = '_b' . bin2hex(random_bytes(8));
 				$service->start(provider: 'digid', params: $this->startParams());
 				$relay = (string)$adapter->begun[1]['relayState'];
 			}
