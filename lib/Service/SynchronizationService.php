@@ -14077,7 +14077,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		foreach ($namespaces as $prefix => $namespace) {
 			foreach ($xml->attributes($namespace) as $attrName => $attrValue) {
 				// Preserve the namespace prefix in the attribute name (with colon).
-				$name = ($prefix === '') ? (string)$attrName : $prefix . ':' . $attrName;
+				$name = (string)$attrName;
+				if ($prefix !== '') {
+					$name = $prefix . ':' . $name;
+				}
+
 				$attributes[$name] = (string)$attrValue;
 			}
 		}
