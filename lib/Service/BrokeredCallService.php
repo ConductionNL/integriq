@@ -41,6 +41,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use GuzzleHttp\Psr7\MultipartStream;
 use GuzzleHttp\Psr7\Response;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -1466,11 +1467,15 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	}//end deriveHeaders()
 
 	/**
-	 * Derives the raw request body: `config['body']` verbatim, or JSON-encoded `config['json']`.
+	 * Derives the raw request body: `config['body']` verbatim, the encoded
+	 * `config['multipart']` parts, or JSON-encoded `config['json']`.
 	 *
 	 * When the body comes from `config['json']` and no Content-Type header is
 	 * configured, `application/json` is added (mirroring Guzzle's `json`
-	 * option behaviour).
+	 * option behaviour). A multipart body replaces any configured Content-Type
+	 * with `multipart/form-data` and its boundary, as Guzzle's `multipart`
+	 * option does; without this the parts were dropped and the call went out
+	 * with no body (a Documenten API bestandsdeel answered "not a file").
 	 *
 	 * @param array $config The normalised request configuration.
 	 * @param array<string, string> $headers The broker header map (modified in place for Content-Type).
@@ -1478,33 +1483,91 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 * @return string|null The raw body, or null when the request has none.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
+	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function deriveBody(array $config, array &$headers): ?string {
-		if (isset($config['body']) === true && is_string($config['body']) === true && $config['body'] !== '') {
-			return $config['body'];
+		$body = ($config['body'] ?? null);
+		if (is_string($body) === true && $body !== '') {
+			return $body;
+		}
+
+		if (is_array($config['multipart'] ?? null) === true) {
+			return self::multipartBody(parts: $config['multipart'], headers: $headers);
 		}
 
 		if (array_key_exists('json', $config) === true) {
-			$encoded = json_encode($config['json']);
-			if ($encoded !== false) {
-				$hasContentType = false;
-				foreach (array_keys($headers) as $name) {
-					if (strtolower((string)$name) === 'content-type') {
-						$hasContentType = true;
-						break;
-					}
-				}
-
-				if ($hasContentType === false) {
-					$headers['Content-Type'] = 'application/json';
-				}
-
-				return $encoded;
-			}
+			return self::jsonBody(json: $config['json'], headers: $headers);
 		}
 
 		return null;
 	}//end deriveBody()
+
+	/**
+	 * JSON-encode a `json` body, adding `application/json` when no
+	 * Content-Type is configured (as Guzzle's `json` option does).
+	 *
+	 * @param mixed                 $json    The value to encode.
+	 * @param array<string, string> $headers The broker header map (modified in place for Content-Type).
+	 *
+	 * @return string|null The encoded body, null when it cannot be encoded.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
+	 */
+	private static function jsonBody(mixed $json, array &$headers): ?string {
+		$encoded = json_encode($json);
+		if ($encoded === false) {
+			return null;
+		}
+
+		if (self::hasContentType(headers: $headers) === false) {
+			$headers['Content-Type'] = 'application/json';
+		}
+
+		return $encoded;
+	}//end jsonBody()
+
+	/**
+	 * Encode multipart parts as Guzzle's `multipart` option would, replacing
+	 * any configured Content-Type with `multipart/form-data` and the boundary.
+	 *
+	 * @param array                 $parts   The parts: name, contents and optionally filename and headers.
+	 * @param array<string, string> $headers The broker header map (modified in place for Content-Type).
+	 *
+	 * @return string The encoded body.
+	 *
+	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 */
+	private static function multipartBody(array $parts, array &$headers): string {
+		$stream = new MultipartStream(elements: $parts);
+		foreach (array_keys($headers) as $name) {
+			if (strtolower((string)$name) === 'content-type') {
+				unset($headers[$name]);
+			}
+		}
+
+		$headers['Content-Type'] = 'multipart/form-data; boundary=' . $stream->getBoundary();
+
+		return (string)$stream;
+	}//end multipartBody()
+
+	/**
+	 * Whether the header map carries a Content-Type, in any case.
+	 *
+	 * @param array<string, string> $headers The broker header map.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
+	 */
+	private static function hasContentType(array $headers): bool {
+		foreach (array_keys($headers) as $name) {
+			if (strtolower((string)$name) === 'content-type') {
+				return true;
+			}
+		}
+
+		return false;
+	}//end hasContentType()
 
 	/**
 	 * Adapts the broker's `array{status, headers, body}` return to a PSR-7 response.

@@ -113,6 +113,31 @@ class AuthenticationServiceJwtTest extends TestCase {
 	}//end testAnHs256TokenIsSignedWithTheRawSecret()
 
 	/**
+	 * The payload every shipped ZGW set source uses stamps `iat` with the
+	 * `date` filter; the sandbox renders it instead of refusing it, so those
+	 * sources can authenticate (found against Open Zaak).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 */
+	public function testTheZgwSetPayloadStampsIatWithTheDateFilter(): void {
+		$before = time();
+		$token  = $this->service->fetchJWTToken(
+			configuration: [
+				'algorithm' => 'HS256',
+				'secret' => 'zgw-secret-0123456789abcdef-0123456789',
+				'payload' => "{\"iss\":\"zgw-client\",\"iat\":{{ 'now'|date('U') }},\"client_id\":\"zgw-client\"}",
+			]
+		);
+
+		$payload = self::parts(token: $token)['payload'];
+		$this->assertSame(expected: 'zgw-client', actual: $payload['client_id']);
+		$this->assertGreaterThanOrEqual(expected: $before, actual: $payload['iat']);
+		$this->assertLessThanOrEqual(expected: (time() + 1), actual: $payload['iat']);
+	}//end testTheZgwSetPayloadStampsIatWithTheDateFilter()
+
+	/**
 	 * An HS512 token uses HMAC-SHA512.
 	 *
 	 * @return void

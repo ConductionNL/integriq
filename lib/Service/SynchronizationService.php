@@ -11432,8 +11432,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		try {
 			$file = $this->zgwDocumentFile(zgw: $zgw, contract: $contract, document: $document);
-			$document['bestandsnaam'] = (string)($document['bestandsnaam'] ?? $file['filename']);
-			$document['formaat']      = (string)($document['formaat'] ?? $file['mimeType']);
+			// The shipped mapping leaves a field the delivery does not carry
+			// empty, not absent: an empty name or format falls back to the
+			// file's own, or the part goes out without a filename and the
+			// Documenten API refuses it as "not a file".
+			$document['bestandsnaam'] = self::filledOr(value: ($document['bestandsnaam'] ?? null), fallback: $file['filename']);
+			$document['formaat']      = self::filledOr(value: ($document['formaat'] ?? null), fallback: $file['mimeType']);
 
 			$result = $this->containerInterface->get(ZgwDocumentDelivery::class)->deliver(
 				document: $document,
@@ -11474,6 +11478,24 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $contract;
 	}//end pushZgwDocument()
+
+	/**
+	 * A value when it holds text, else the fallback.
+	 *
+	 * @param mixed  $value    The mapped value.
+	 * @param string $fallback The value to use when it is empty.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 */
+	private static function filledOr(mixed $value, string $fallback): string {
+		if (is_scalar($value) === true && trim((string)$value) !== '') {
+			return (string)$value;
+		}
+
+		return $fallback;
+	}//end filledOr()
 
 	/**
 	 * Push one delivery as a new document to a StUF-ZDS case system.

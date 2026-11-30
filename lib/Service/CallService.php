@@ -276,10 +276,13 @@ class CallService implements CallServiceInterface {
 
 		// Sandbox the call Twig environment — authentication templates should
 		// only need to call the declared auth-helper functions; no PHP method
-		// calls on arbitrary objects are permitted.
+		// calls on arbitrary objects are permitted. The `date` filter formats a
+		// time and reaches nothing; the source configuration is rendered here,
+		// so a JWT payload's `{{ 'now'|date('U') }}` (every shipped ZGW set
+		// source) needs it.
 		$callSandboxPolicy = new SecurityPolicy(
 			allowedTags: ['if', 'for', 'set', 'block'],
-			allowedFilters: ['upper', 'lower', 'trim', 'default', 'escape', 'raw', 'replace'],
+			allowedFilters: ['upper', 'lower', 'trim', 'default', 'escape', 'raw', 'replace', 'date'],
 			allowedFunctions: ['oauthToken', 'decosToken', 'jwtToken', 'date', 'max', 'min', 'random'],
 		);
 		$this->twig->addExtension(new SandboxExtension(policy: $callSandboxPolicy, sandboxed: true));
@@ -401,7 +404,20 @@ class CallService implements CallServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md
 	 */
 	private function renderConfiguration(array $configuration, array $sourceData): array {
-		return array_map(
+		// A multipart part's contents are the file, not a template: a document
+		// whose text holds `{{ ... }}` must go out byte for byte, so they are
+		// set aside while the rest renders.
+		$contents = [];
+		if (is_array($configuration['multipart'] ?? null) === true) {
+			foreach ($configuration['multipart'] as $index => $part) {
+				if (is_array($part) === true && array_key_exists('contents', $part) === true) {
+					$contents[$index] = $part['contents'];
+					$configuration['multipart'][$index]['contents'] = '';
+				}
+			}
+		}
+
+		$rendered = array_map(
 			function ($value) use ($sourceData) {
 				if (is_string($value) === true || is_array($value) === true) {
 					return $this->renderValue(value: $value, sourceData: $sourceData);
@@ -411,6 +427,12 @@ class CallService implements CallServiceInterface {
 			},
 			$configuration
 		);
+
+		foreach ($contents as $index => $content) {
+			$rendered['multipart'][$index]['contents'] = $content;
+		}
+
+		return $rendered;
 
 	}//end renderConfiguration()
 
@@ -1079,6 +1101,35 @@ class CallService implements CallServiceInterface {
 	}//end clampRateLimitHeader()
 
 	/**
+	 * The request headers for the body the call sends.
+	 *
+	 * A multipart body carries its own Content-Type with the boundary, which
+	 * Guzzle writes, so a configured Content-Type (whatever its case) is left
+	 * out. A source that declares `Content-Type: application/json` for its
+	 * other calls (every shipped ZGW set source does) would otherwise send the
+	 * parts as JSON, and the Documenten API refuses a bestandsdeel that way
+	 * (415). Any other call keeps its headers.
+	 *
+	 * @param array<string,mixed> $config The request configuration, with `headers`.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 */
+	private static function headersForBody(array $config): array {
+		$headers = (array)($config['headers'] ?? []);
+		if (isset($config['multipart']) === false) {
+			return $headers;
+		}
+
+		return array_filter(
+			$headers,
+			static fn ($name): bool => strtolower((string)$name) !== 'content-type',
+			ARRAY_FILTER_USE_KEY
+		);
+	}//end headersForBody()
+
+	/**
 	 * Normalise Guzzle request config with TLS and secret-redaction guards.
 	 *
 	 * @param array $config Raw Guzzle config array to normalise.
@@ -1134,10 +1185,8 @@ class CallService implements CallServiceInterface {
 			$config['headers']['accept'] = $config['headers']['accept'][0];
 		}
 
-		// Check if the config has a headers array and create it if it doesn't.
-		if (isset($config['headers']) === false) {
-			$config['headers'] = [];
-		}
+		// The headers array, created when missing, without a Content-Type for a multipart body.
+		$config['headers'] = self::headersForBody(config: $config);
 
 		if (isset($config['pagination']) === true) {
 			// Body-based pagination (oc#94): POST-body sources like TED's v3

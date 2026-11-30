@@ -40,11 +40,30 @@ Kind: code. Size M. Half for filinq `generate-store-in-case-system` and `zgw-doc
       (`zakenSource`, `zaakUrlField`, `inline`, and `fileName`/`fileId`/`objectId` read like
       `fileUpload`); a contract that holds a document url sends nothing (never updates); the
       outcome is written back as in Task 1. The translator header points at the new class.
-- [ ] Test (PHPUnit against recorded exchanges; one run against Open Zaak in the dev compose).
+- [x] Test (PHPUnit against recorded exchanges; one run against Open Zaak in the dev compose).
       PHPUnit done: `tests/Unit/Service/CaseSystem/ZgwDocumentDeliveryTest.php` (7, bodies
       validated against Documenten 1.4.2 and Zaken 1.5.1) and
       `tests/Unit/Service/SynchronizationZgwDocumentPushTest.php` (3, through the real
       `updateTarget()`). Owed: the run against Open Zaak in the dev compose.
+      Live 30 Nov 2026 (help-integriq-1): Open Zaak `latest` in Docker (PostGIS 16, Redis; a
+      published zaaktype with one informatieobjecttype, one zaak), sandbox Nextcloud 34.0.6 on
+      MariaDB with OpenRegister main and integriq development. The shipped `zgw-set-documenten`
+      and `zgw-set-zaken` sources pointed at it with their client secret in the broker, and the
+      seeded `filinq-case-system-delivery` synchronization bound to a sandbox delivery schema
+      (the same fields as the seeded mapping reads). Setting a delivery with a 4,052,632-byte file
+      to `ready_for_writeback` pushed it: create 201, one bestandsdeel PUT 200, unlock 204,
+      ZaakInformatieObject 201, the delivery written back `written_back` with the document url;
+      the stored file is byte-identical, and so is a second letter whose text holds `{{ naam }}`
+      and `{% for %}`. Five app reds found and fixed on the way: the auth and call Twig sandboxes
+      refused the `date` filter every ZGW set source's JWT payload uses (no ZGW set source could
+      authenticate); a credential-reference source calls through the broker, whose body ignored
+      `multipart` (a bestandsdeel went out empty); a multipart call kept the source's
+      `Content-Type: application/json` (415); the seeded mapping's empty `bestandsnaam` left the
+      part without a filename (400 "not a file"); a refused part left the document locked, so
+      the cleanup DELETE answered 400 (it now unlocks with the delivery's lock first). Also: part
+      contents were rendered as Twig templates. Tests: `AuthenticationServiceJwtTest`,
+      `BrokeredCallServiceTest`, `CallServiceMultipartContentTypeTest`,
+      `SynchronizationZgwDocumentPushTest`, `ZgwDocumentDeliveryTest`.
 
 ### Task 3: StUF-ZDS document message
 - **spec_ref**: `openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002`
