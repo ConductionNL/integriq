@@ -23,6 +23,7 @@
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\StufZknSyncServiceInterface, OCA\\Integriq\\Service\\StufZknSyncService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\RuleToFlowGeneratorInterface, OCA\\Integriq\\Service\\RuleToFlowGenerator)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\FlowRunnerServiceInterface, OCA\\Integriq\\Service\\FlowRunnerService)",
+	"context.registerServiceAlias(OCA\\Integriq\\Service\\EngineFlowRunnerInterface, OCA\\Integriq\\Service\\EngineFlowRunner)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\KissSyncServiceInterface, OCA\\Integriq\\Service\\KissSyncService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\JobToFlowGeneratorInterface, OCA\\Integriq\\Service\\JobToFlowGenerator)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\Portal\\PortalRequestIntakeInterface, OCA\\Integriq\\Service\\DsoIngestService)",

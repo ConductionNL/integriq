@@ -8,7 +8,8 @@ arrival.
 
 ## Pre-implementation Gate
 
-- [ ] PO sign-off on the editor change: users lose Integriq's step-list editor and gain OpenRegister's visual flow builder. This is a UX decision, and taking it after the migration is taking it too late.
+- [x] PO sign-off on the editor change: users lose Integriq's step-list editor and gain OpenRegister's visual flow builder. This is a UX decision, and taking it after the migration is taking it too late.
+  > Decided 29 Nov 2026 (coordinator, delegated by Ruben; FINISH-ORDER DECISIONS, option (a)): OpenRegister's flow builder is the only flow editor; integriq's Flows page lists and opens flows in it (it already does: the manifest's `Flows` index reads the `flows` entity source and `FlowDetail` is the shared `flow` page type). Tasks 3-4 proceed. Dropping the `flow` schema itself is NOT done by a lane: it is a runbook step (no schema prune by a lane), and the schema stays registered and unused.
 - [x] Confirm whether OpenRegister has an event-EMIT node. The `event` step type has no confirmed counterpart; if none exists this change grows by one contributed node.
   > Confirmed 2026-09-02 against openregister origin/development `lib/Service/Flow/Nodes/`: no CloudEvent emitter exists (the send-* nodes address people — email, notification, Talk — not systems). The change therefore grew by `openconnector.event-emit`, contributed below.
 - [x] Count the live `flow` objects per instance. A migration whose blast radius is unmeasured is a migration whose rollback is unplanned.
@@ -37,12 +38,17 @@ arrival.
 
 ### 3. Retire the runner
 
-- [ ] `FlowsController` reads through the openregister register rather than `integriq`
+- [x] `FlowsController` reads through the openregister register rather than `integriq`
+  > 2026-11-30: `POST /api/flows/{id}/run` resolves the id through OpenRegister's `FlowService` (new `EngineFlowRunner`, referenced by name like `EngineSignalService`) and runs it inline as the manual trigger, so the engine's owner check and published-version rule apply; its refusals keep their status (403 not runnable by the caller, 409 unpublished or dead end, 422 unattributed) and a run that ended failed, stopped or dead-lettered answers 500. An id the engine does not know falls back to `FlowRunnerService` inside the runner, until the item below retires it; the controller depends on the runner alone. PHPUnit: `EngineFlowRunnerTest`, `FlowsControllerTest`.
 - [ ] `FlowRunnerService` deleted; its callers moved to OpenRegister's `FlowRunService`
-- [ ] `RuleToFlowGenerator` emits `nodes`/`edges`; its `TYPE_FLOW` constant follows
+  > 2026-11-30, in progress: the Flows page's Run (3.1) and the cron `FlowAction` now run through `EngineFlowRunner` (OpenRegister's `FlowService`, as the session user; a job runs as its `userId`, and a job without one is refused by the engine, ADR-099, logged as the job's ERROR). Still on `FlowRunnerService`: the event action kind `flow` (`EventService`), the endpoint rule type `flow` (`EndpointService`) and approval resume/stop of legacy suspensions (`ApprovalDecisionService`); the service is deleted once those move.
+- [x] `RuleToFlowGenerator` emits `nodes`/`edges`; its `TYPE_FLOW` constant follows
+  > 2026-11-30: already true on development, built under flow-native-synchronization 3.3: the generator renders a rule as an OpenRegister flow document (`openregister.trigger-object`, an `openregister.switch` with `exits`, the action step, `openregister.end`), never a step list. `TYPE_FLOW` follows OpenRegister's engine: a `flow` rule becomes an `openregister.sub-flow` node on the rule's `configuration.flow`, which is an OpenRegister flow id now that OpenRegister's builder is the only editor. PHPUnit: `RuleToFlowGeneratorTest` (the sub-flow step case and the refusal of a flow rule without `configuration.flow`).
 - [ ] `FlowRunnerService::SCHEMA_FLOW`, `SCHEMA_FLOW_RUN` and `SCHEMA_FLOW_RUN_LOG` removed with it
 
 ### 4. Retire the schemas
+
+> 2026-11-30, per the 29 Nov decision (option (a)): dropping the `flow` schema is NOT done by a lane. It is a runbook step for the instances (no schema prune by a lane), and until then the schema stays registered and unused. The items below therefore stay open for that runbook; the lane builds task 3 only.
 
 - [ ] Remove `flow` from `register.d/visual-flow-orchestration.json` and from the register's schema list
 - [ ] Keep `flow_run` and `flow_run_log`, retired but present, so run history stays readable. Record that decision in the fragment's `$comment`
