@@ -26,6 +26,7 @@ use OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec;
 use OCA\Integriq\Command\Integration\IntegrationCommand;
 use OCA\Integriq\Command\Integration\IntegrationObjectLookup;
 use OCA\Integriq\Command\Integration\JobRun;
+use OCA\Integriq\Command\Integration\NamedUserScope;
 use OCA\Integriq\Command\Integration\SourceList;
 use OCA\Integriq\Service\ConfigurationImportPreviewServiceInterface;
 use OCA\Integriq\Service\ConfigurationServiceInterface;
@@ -145,23 +146,16 @@ class IntegrationCommandEdgesTest extends TestCase {
 		$codec->method('readDirectory')->willReturn([]);
 		$codec->method('join')->willReturn(['components' => []]);
 
-		$user        = $this->createMock(\OCP\IUser::class);
-		$userManager = $this->createMock(\OCP\IUserManager::class);
-		$userManager->method('get')->with('admin')->willReturn($user);
-		$objectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
-		$objectService->method('runAs')->willReturnCallback(static fn ($user, callable $operation): mixed => $operation());
+		$user      = $this->createMock(originalClassName: \OCP\IUser::class);
+		$userScope = $this->createMock(originalClassName: NamedUserScope::class);
+		$userScope->method('resolve')->willReturn($user);
+		$userScope->method('run')->willReturnCallback(static fn ($user, callable $operation): mixed => $operation());
 
 		$tester = new CommandTester(
-			new ConfigImport(
-				configurations: $configurations,
-				preview: $preview,
-				codec: $codec,
-				userManager: $userManager,
-				objectService: $objectService
-			)
+			command: new ConfigImport(configurations: $configurations, preview: $preview, codec: $codec, userScope: $userScope)
 		);
 
-		$this->assertSame(IntegrationCommand::EXIT_OK, $tester->execute(['directory' => '/d', '--user' => 'admin']));
+		$this->assertSame(IntegrationCommand::EXIT_OK, $tester->execute(input: ['directory' => '/d', '--user' => 'admin']));
 		$display = $tester->getDisplay();
 		$this->assertStringContainsString("Unresolved references: 2\n  \"mappings/a/b\"\n  7\n", $display);
 		$this->assertStringContainsString('Nothing was written.', $display);

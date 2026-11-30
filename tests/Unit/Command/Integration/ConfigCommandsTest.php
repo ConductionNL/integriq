@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Command\Integration;
 use OCA\Integriq\Command\Integration\ConfigExport;
 use OCA\Integriq\Command\Integration\ConfigImport;
 use OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec;
+use OCA\Integriq\Command\Integration\NamedUserScope;
 use OCA\Integriq\Service\ConfigurationImportPreviewServiceInterface;
 use OCA\Integriq\Service\ConfigurationServiceInterface;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
@@ -94,15 +95,13 @@ class ConfigCommandsTest extends TestCase {
 		$this->configurations = $this->createMock(ConfigurationServiceInterface::class);
 		$this->preview        = $this->createMock(ConfigurationImportPreviewServiceInterface::class);
 		$this->codec          = new ConfigurationDirectoryCodec(sensitiveFields: new SensitiveFieldRegistry());
-		$this->userManager    = $this->createMock(IUserManager::class);
-		$this->objectService  = $this->createMock(OrObjectService::class);
+		$this->userManager    = $this->createMock(originalClassName: IUserManager::class);
+		$this->objectService  = $this->createMock(originalClassName: OrObjectService::class);
 		$this->actedAs        = [];
 
-		$admin = $this->createMock(IUser::class);
+		$admin = $this->createMock(originalClassName: IUser::class);
 		$admin->method('getUID')->willReturn('admin');
-		$this->userManager->method('get')->willReturnCallback(
-			static fn (string $uid): ?IUser => ($uid === 'admin') ? $admin : null
-		);
+		$this->userManager->method('get')->willReturnMap([['admin', $admin]]);
 		$this->objectService->method('runAs')->willReturnCallback(
 			function (IUser $user, callable $operation): mixed {
 				$this->actedAs[] = $user;
@@ -173,8 +172,7 @@ class ConfigCommandsTest extends TestCase {
 			configurations: $this->configurations,
 			preview: $this->preview,
 			codec: $this->codec,
-			userManager: $this->userManager,
-			objectService: $this->objectService
+			userScope: new NamedUserScope(userManager: $this->userManager, objectService: $this->objectService)
 		);
 		$tester  = new CommandTester($command);
 		$tester->execute(['directory' => $this->directory] + $options + ['--user' => 'admin']);
@@ -333,13 +331,13 @@ class ConfigCommandsTest extends TestCase {
 		$this->configurations->expects($this->never())->method('importConfiguration');
 
 		foreach (['', '  ', 'nobody'] as $uid) {
-			$tester = $this->import(['--confirm' => true, '--user' => $uid]);
+			$tester = $this->import(options: ['--confirm' => true, '--user' => $uid]);
 
-			$this->assertSame(1, $tester->getStatusCode(), 'uid "'.$uid.'"');
-			$this->assertStringContainsString('--user=<uid>', $tester->getDisplay());
+			$this->assertSame(expected: 1, actual: $tester->getStatusCode(), message: 'uid "'.$uid.'"');
+			$this->assertStringContainsString(needle: '--user=<uid>', haystack: $tester->getDisplay());
 		}
 
-		$this->assertSame([], $this->actedAs, 'runAs() is never entered without a user');
+		$this->assertSame(expected: [], actual: $this->actedAs, message: 'runAs() is never entered without a user');
 
 	}//end testImportWithoutAKnownUserIsRefusedBeforeAnythingRuns()
 
@@ -355,22 +353,22 @@ class ConfigCommandsTest extends TestCase {
 		$this->export();
 		$this->preview->expects($this->once())->method('preview')->willReturnCallback(
 			function (array $oas): array {
-				$this->assertCount(1, $this->actedAs, 'the preview runs inside runAs()');
+				$this->assertCount(expectedCount: 1, haystack: $this->actedAs, message: 'the preview runs inside runAs()');
 				return [];
 			}
 		);
 		$this->configurations->expects($this->once())->method('importConfiguration')->willReturnCallback(
 			function (array $oas): array {
-				$this->assertCount(1, $this->actedAs, 'the import runs inside runAs()');
+				$this->assertCount(expectedCount: 1, haystack: $this->actedAs, message: 'the import runs inside runAs()');
 				return ['sources' => ['brp' => []]];
 			}
 		);
 
-		$tester = $this->import(['--confirm' => true, '--user' => ' admin ']);
+		$tester = $this->import(options: ['--confirm' => true, '--user' => ' admin ']);
 
-		$this->assertSame(0, $tester->getStatusCode());
-		$this->assertSame('admin', $this->actedAs[0]->getUID());
-		$this->assertStringContainsString('Imported sources: brp', $tester->getDisplay());
+		$this->assertSame(expected: 0, actual: $tester->getStatusCode());
+		$this->assertSame(expected: 'admin', actual: $this->actedAs[0]->getUID());
+		$this->assertStringContainsString(needle: 'Imported sources: brp', haystack: $tester->getDisplay());
 
 	}//end testThePreviewAndTheImportRunAsTheNamedUser()
 
