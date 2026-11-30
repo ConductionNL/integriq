@@ -785,6 +785,8 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// declared connection and probe it at once. Listing goes through OR's
 		// generic /api/objects/integriq/app_connection (ADR-022).
 		['name' => 'connections#link', 'url' => '/api/connections/{id}/link', 'verb' => 'POST'],
+		// Check all on an app's settings page: probe that app's linked connections now (connections-check-all-for-an-app).
+		['name' => 'connections#probe', 'url' => '/api/connections/probe', 'verb' => 'POST'],
 
 		// Data residency (connections-declare-data-residency): every outbound
 		// destination with where it sits, EU-only mode, and an administrator's
