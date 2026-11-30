@@ -45,10 +45,13 @@ Kind: code. Size M. Half for shillinq `tax-digipoort-filing` (rows shillinq `tax
   - Catalogue item `adapter:digipoort-sbr` (Tax filing, mock-seeded, backed by the seeded source); Digipoort filings log page `/messages/digipoort` with a card on the Reports hub; `docs/features/digipoort-sbr-filing.md`; strings in `l10n/en.json` and `l10n/nl.json` (catalogues rebuilt). The demo filing for Adviesbureau Kade B.V. (delivered, then accepted) is in the on-demand demo data, so an install seeds no filing.
 - [x] Test (Playwright for the page; PHPUnit for the catalogue entry); written, runs in nightly
   - Done: `CatalogDigipoortEntryTest.php`, the catalogue goldens, and `tests/Unit/Settings/DigipoortFilingDemoTest.php` (the demo filing matches the schema).
-  - Owed: the Playwright run against a live instance. The spec is written, not run: `tests/e2e/digipoort-filings.spec.ts` seeds the Adviesbureau Kade B.V. filing through the objects API, opens `/messages/digipoort`, and checks the row and the delivered and accepted statuses with their times in the row detail.
+  - Run 2026-11-30 against a sandbox Nextcloud 34 (MariaDB, OpenRegister main, integriq development 3983e02c2): `tests/e2e/digipoort-filings.spec.ts` 1 passed, exit 0. Before that run the spec was written, not run: `tests/e2e/digipoort-filings.spec.ts` seeds the Adviesbureau Kade B.V. filing through the objects API, opens `/messages/digipoort`, and checks the row and the delivered and accepted statuses with their times in the row detail.
 
 ## Verification
 - [x] `openspec validate connectors-digipoort-sbr-filing --strict` passes
   - OpenSpec 2.1.1, 2026-11-21: the change validates ("is valid") under `--strict`.
-- [ ] `composer check:strict` once before push; PHPUnit, Newman and Playwright exit codes read
+- [x] `composer check:strict` once before push; PHPUnit, Newman and Playwright exit codes read
+  - 2026-11-30, with all of this change's code merged: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict` on development 34e1f4d2e exit 0, "ALL CHECKS PASSED" (PHPUnit 11524 tests, 56778 assertions, 8 skipped). The change's own PHPUnit classes on development 3983e02c2 (Digipoort providers, `SbrFilingService`, `SbrFilingConsumer`, `SbrFilingStatusJob`, the catalogue entry, the demo filing): 46 tests, 216 assertions, OK, exit 0.
+  - Playwright: `tests/e2e/digipoort-filings.spec.ts` against a sandbox Nextcloud 34 on MariaDB, exit 0 (1 passed).
+  - Newman: exit code not applicable; no collection under `tests/integration` covers this change (its HTTP surface is the OpenRegister objects API for `sbr_filing` and the log page, which the Playwright spec walks).
 - [ ] The shillinq lane confirms the event names and fields against `tax-digipoort-filing`
