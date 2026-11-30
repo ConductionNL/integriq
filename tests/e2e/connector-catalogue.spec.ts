@@ -30,9 +30,12 @@ test.describe('connector catalogue', () => {
 
 	test.afterAll(async ({ request }) => {
 		for (const id of instantiated.splice(0)) {
-			await request.delete(`${OBJECTS}/source/${id}`, {
+			// Without the OCS header a delete fails OpenRegister's CSRF check (412).
+			const resp = await request.delete(`${OBJECTS}/source/${id}`, {
 				failOnStatusCode: false,
+				headers: { 'OCS-APIRequest': 'true' },
 			})
+			expect(resp.status(), `removing the instantiated source: ${await resp.text()}`).toBeLessThan(300)
 		}
 	})
 
