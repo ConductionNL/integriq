@@ -3,6 +3,11 @@
 /**
  * Unit tests for EngineFlowRunner.
  *
+ * OpenRegister's FlowService is a fake here, not a mock of the class: CI runs
+ * these tests against the real OpenRegister, whose `run()` is typed to return
+ * its `FlowRun` entity, and the runner only ever calls `run()` by name. The
+ * fake records the call and answers what the test sets.
+ *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Service
  *
@@ -26,13 +31,13 @@ use OCA\Integriq\Service\EngineFlowRunner;
 use OCA\Integriq\Service\FlowRunnerServiceInterface;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Exception\FlowRunRefused;
-use OCA\OpenRegister\Service\Flow\FlowService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
+use Throwable;
 
 /**
  * A manual run goes to OpenRegister's FlowService; an id it lacks runs as a legacy flow; refusals keep their status.
@@ -58,13 +63,62 @@ class EngineFlowRunnerTest extends TestCase {
 	}//end setUp()
 
 	/**
+	 * A fake of OpenRegister's FlowService: records each run() call and answers or throws as told.
+	 *
+	 * @param JsonSerializable|null $run   What run() answers.
+	 * @param Throwable|null        $error What run() throws instead.
+	 *
+	 * @return object
+	 */
+	private function fakeFlows(?JsonSerializable $run = null, ?Throwable $error = null): object {
+		return new class ($run, $error) {
+			/**
+			 * The arguments of every run() call.
+			 *
+			 * @var array<int, array<string, mixed>>
+			 */
+			public array $calls = [];
+
+			/**
+			 * Constructor.
+			 *
+			 * @param JsonSerializable|null $answer What run() answers.
+			 * @param Throwable|null        $error  What run() throws instead.
+			 */
+			public function __construct(private readonly ?JsonSerializable $answer, private readonly ?Throwable $error) {
+			}
+
+			/**
+			 * OpenRegister's FlowService::run(), recorded.
+			 *
+			 * @param string $uuid    The flow uuid.
+			 * @param array  $subject The run's subject.
+			 * @param array  $context Run-level metadata.
+			 * @param bool   $sync    Whether to execute inline.
+			 * @param string $trigger What started the run.
+			 *
+			 * @return JsonSerializable|null
+			 */
+			public function run(string $uuid, array $subject=[], array $context=[], bool $sync=false, string $trigger='manual'): ?JsonSerializable {
+				$this->calls[] = ['uuid' => $uuid, 'subject' => $subject, 'context' => $context, 'sync' => $sync, 'trigger' => $trigger];
+				if ($this->error !== null) {
+					throw $this->error;
+				}
+
+				return $this->answer;
+			}
+		};
+
+	}//end fakeFlows()
+
+	/**
 	 * A runner over a container that answers the given flow service (or throws).
 	 *
-	 * @param FlowService|null $flows The flow service the container returns; null makes it throw.
+	 * @param object|null $flows The flow service the container returns; null makes it throw.
 	 *
 	 * @return EngineFlowRunner
 	 */
-	private function runnerOver(?FlowService $flows): EngineFlowRunner {
+	private function runnerOver(?object $flows): EngineFlowRunner {
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		if ($flows === null) {
 			$container->method('get')->willThrowException(new RuntimeException(message: 'not registered'));
@@ -113,19 +167,14 @@ class EngineFlowRunnerTest extends TestCase {
 	}//end runWith()
 
 	/**
-	 * A flow service whose run() throws this.
+	 * The engine's own refusal: the caller may not run this flow.
 	 *
-	 * @param \Throwable $error What run() throws.
-	 *
-	 * @return FlowService
+	 * @return FlowRunRefused
 	 */
-	private function flowsThrowing(\Throwable $error): FlowService {
-		$flows = $this->createMock(originalClassName: FlowService::class);
-		$flows->method('run')->willThrowException($error);
+	private static function refusal(): FlowRunRefused {
+		return new FlowRunRefused(verdict: 'no_owner', message: 'This flow has no owner');
 
-		return $flows;
-
-	}//end flowsThrowing()
+	}//end refusal()
 
 	/**
 	 * The run is started inline, as the manual trigger, with the caller's context; no legacy lookup.
@@ -133,16 +182,16 @@ class EngineFlowRunnerTest extends TestCase {
 	 * @return void
 	 */
 	public function testRunsTheFlowInlineAsAManualRun(): void {
-		$flows = $this->createMock(originalClassName: FlowService::class);
-		$flows->expects($this->once())
-			->method('run')
-			->with('flow-1', [], ['triggerSource' => 'manual'], true, 'manual')
-			->willReturn($this->runWith(status: 'completed'));
+		$flows = $this->fakeFlows(run: $this->runWith(status: 'completed'));
 		$this->legacyRunner->expects($this->never())->method('findFlow');
 
 		$answer = $this->runnerOver(flows: $flows)->runManually(flowId: 'flow-1', context: ['triggerSource' => 'manual']);
 
 		$this->assertSame(expected: ['status' => 200, 'data' => ['uuid' => 'run-1', 'status' => 'completed']], actual: $answer);
+		$this->assertSame(
+			expected: [['uuid' => 'flow-1', 'subject' => [], 'context' => ['triggerSource' => 'manual'], 'sync' => true, 'trigger' => 'manual']],
+			actual: $flows->calls
+		);
 
 	}//end testRunsTheFlowInlineAsAManualRun()
 
@@ -153,10 +202,7 @@ class EngineFlowRunnerTest extends TestCase {
 	 */
 	public function testAFailedEngineRunAnswers500(): void {
 		foreach (['failed', 'stopped', 'dead_letter'] as $status) {
-			$flows = $this->createMock(originalClassName: FlowService::class);
-			$flows->method('run')->willReturn($this->runWith(status: $status));
-
-			$answer = $this->runnerOver(flows: $flows)->runManually(flowId: 'flow-1');
+			$answer = $this->runnerOver(flows: $this->fakeFlows(run: $this->runWith(status: $status)))->runManually(flowId: 'flow-1');
 
 			$this->assertSame(expected: 500, actual: $answer['status'], message: $status);
 			$this->assertSame(expected: $status, actual: $answer['data']['status']);
@@ -178,7 +224,7 @@ class EngineFlowRunnerTest extends TestCase {
 			->with($this->identicalTo(value: $flow), [], 'manual')
 			->willReturn($flowRun);
 
-		$answer = $this->runnerOver(flows: $this->flowsThrowing(error: new DoesNotExistException(msg: 'No such flow')))
+		$answer = $this->runnerOver(flows: $this->fakeFlows(error: new DoesNotExistException(msg: 'No such flow')))
 			->runManually(flowId: 'legacy-flow');
 
 		$this->assertSame(expected: 200, actual: $answer['status']);
@@ -194,7 +240,7 @@ class EngineFlowRunnerTest extends TestCase {
 	public function testAnIdNeitherSideHasIsA404(): void {
 		$this->legacyRunner->method('findFlow')->willThrowException(new DoesNotExistException(msg: 'not found'));
 
-		$answer = $this->runnerOver(flows: $this->flowsThrowing(error: new DoesNotExistException(msg: 'No such flow')))
+		$answer = $this->runnerOver(flows: $this->fakeFlows(error: new DoesNotExistException(msg: 'No such flow')))
 			->runManually(flowId: 'missing');
 
 		$this->assertSame(expected: ['status' => 404, 'data' => ['error' => 'Flow not found']], actual: $answer);
@@ -229,11 +275,11 @@ class EngineFlowRunnerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEmptyIdNeverReachesTheEngine(): void {
-		$flows = $this->createMock(originalClassName: FlowService::class);
-		$flows->expects($this->never())->method('run');
+		$flows = $this->fakeFlows(run: $this->runWith(status: 'completed'));
 		$this->legacyRunner->method('findFlow')->willThrowException(new DoesNotExistException(msg: 'not found'));
 
 		$this->assertSame(expected: 404, actual: $this->runnerOver(flows: $flows)->runManually(flowId: '  ')['status']);
+		$this->assertSame(expected: [], actual: $flows->calls);
 
 	}//end testAnEmptyIdNeverReachesTheEngine()
 
@@ -245,10 +291,12 @@ class EngineFlowRunnerTest extends TestCase {
 	public function testARefusedRunKeepsItsReasonAsA403(): void {
 		$this->legacyRunner->expects($this->never())->method('findFlow');
 
-		$answer = $this->runnerOver(flows: $this->flowsThrowing(error: new FlowRunRefused(message: 'This flow has no owner')))
-			->runManually(flowId: 'flow-1');
+		$answer = $this->runnerOver(flows: $this->fakeFlows(error: self::refusal()))->runManually(flowId: 'flow-1');
 
-		$this->assertSame(expected: ['status' => 403, 'data' => ['error' => 'This flow has no owner']], actual: $answer);
+		$this->assertSame(
+			expected: ['status' => 403, 'data' => ['error' => 'This flow has no owner']],
+			actual: $answer
+		);
 
 	}//end testARefusedRunKeepsItsReasonAsA403()
 
@@ -258,7 +306,7 @@ class EngineFlowRunnerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUndocumentedFailureIsA500(): void {
-		$answer = $this->runnerOver(flows: $this->flowsThrowing(error: new RuntimeException(message: 'database gone')))
+		$answer = $this->runnerOver(flows: $this->fakeFlows(error: new RuntimeException(message: 'database gone')))
 			->runManually(flowId: 'flow-1');
 
 		$this->assertSame(expected: 500, actual: $answer['status']);
