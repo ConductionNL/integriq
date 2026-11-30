@@ -216,7 +216,7 @@
             "type": "text/javascript",
             "exec": [
               "// OpenRegister answers a save-hook refusal with the status the guard names in `errors` (409 here).",
-              "pm.test('refused with the guard's 409', () => pm.response.to.have.status(409));",
+              "pm.test(\"refused with the guard's 409\", () => pm.response.to.have.status(409));",
               "const e = pm.response.json().errors || {};",
               "pm.test('the refusal is the body-taken guard, status 409, naming the first binding', () => { pm.expect(e.code).to.eql('organisation_identifier_body_taken'); pm.expect(e.status).to.eql(409); pm.expect(e.existing).to.eql(pm.collectionVariables.get('identifierBindingId')); });"
             ]
