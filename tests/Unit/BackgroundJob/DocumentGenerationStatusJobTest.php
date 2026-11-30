@@ -22,6 +22,7 @@ use OCA\Integriq\BackgroundJob\DocumentGenerationStatusJob;
 use OCA\Integriq\Service\DocumentGeneration\DocumentGenerationServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use OCA\OpenRegister\Service\SystemOperationContext;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -61,6 +62,34 @@ class DocumentGenerationStatusJobTest extends TestCase {
 
 	private function runJob(DocumentGenerationStatusJob $job): void {
 		(new ReflectionMethod($job, 'run'))->invoke($job, null);
+	}
+
+	/**
+	 * The sweep reads each job's source as the system: in cron nobody is
+	 * signed in, and as 'Anonymous' OpenRegister refused the source, so no
+	 * queued render ever settled (decision 25 Nov 2026).
+	 *
+	 * @spec openspec/specs/document-generation-vendor-adapter/spec.md#requirement-a-render-is-a-typed-command-with-a-tracked-job-req-dgv-002
+	 */
+	public function testTheSweepReadsAndPollsAsTheSystem(): void {
+		$contexts = [];
+		$this->objects->method('findAll')->willReturnCallback(
+			function (array $config) use (&$contexts): array {
+				$contexts[] = SystemOperationContext::isActive();
+				return $config['filters']['status'] === 'queued' ? ['results' => [$this->entity('q1')]] : ['results' => []];
+			}
+		);
+		$this->service->method('pollJob')->willReturnCallback(
+			function (ObjectEntity $job) use (&$contexts): ObjectEntity {
+				$contexts[] = SystemOperationContext::isActive();
+				return $job;
+			}
+		);
+
+		$this->runJob($this->job());
+
+		$this->assertSame([true, true, true], $contexts);
+		$this->assertFalse(SystemOperationContext::isActive());
 	}
 
 	public function testItRunsEveryFiveMinutesWhenTheServerIsIdle(): void {
