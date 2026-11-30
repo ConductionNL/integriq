@@ -646,7 +646,7 @@ export default {
 		 * What a destruction notice does (REQ-SDP-002).
 		 *
 		 * @return {Array<{id: string, label: string}>}
-		 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 		 */
 		sourceDestroyedOptions() {
 			return sourceDestroyedOptions()
@@ -656,7 +656,7 @@ export default {
 		 * The declared destruction notice choice, the policy when none is declared.
 		 *
 		 * @return {{id: string, label: string}}
-		 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 		 */
 		selectedSourceDestroyed() {
 			const options = this.sourceDestroyedOptions
@@ -673,7 +673,7 @@ export default {
 		 * Whether this synchronization purges, so the form can say a purge is final.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
 		 */
 		purgeSelected() {
 			return purges(this.draft?.sourceConfig)
@@ -764,7 +764,7 @@ export default {
 		 *
 		 * @param {?object} option the picked option
 		 *
-		 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 		 */
 		onSourceDestroyedChange(option) {
 			const rest = { ...(this.draft.sourceConfig || {}) }

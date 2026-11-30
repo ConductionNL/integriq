@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * e2e for openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md
+ * e2e for openspec/specs/synchronization-engine/spec.md
  *
  * REQ-SDP-002: a signed destruction notice purges the one object a
  * synchronization contract points at, without a full run, and a notice that

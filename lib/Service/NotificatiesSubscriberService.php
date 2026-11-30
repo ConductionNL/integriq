@@ -565,7 +565,7 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	private function handleDestroyed(string $abonnementId, string $resourceUrl): void {
 		if ($this->sourceDestruction === null || $resourceUrl === '') {
