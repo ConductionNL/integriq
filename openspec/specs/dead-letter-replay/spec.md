@@ -12,7 +12,9 @@ when explicitly requested). The endpoint MUST support `subscriptionId`,
 `from`/`to` (on `lastAttempt`), and `status` filters, plus `limit` (default
 50) and `offset` (default 0), and MUST return for each row at least: message
 UUID, event type, subscription id + sink, `status`, `retryCount`,
-`lastAttempt`, `nextAttempt`. The endpoint MUST NOT carry `@NoAdminRequired`
+`lastAttempt`, `nextAttempt`. Rows SHALL be ordered newest first by
+`lastAttempt`, so a fresh failure is on the first page however many older
+messages are dead-lettered. The endpoint MUST NOT carry `@NoAdminRequired`
 or `@NoCSRFRequired`.
 
 #### Scenario: default listing returns failed and abandoned messages only
@@ -22,6 +24,13 @@ or `@NoCSRFRequired`.
 - **WHEN** an admin calls `GET /api/events/dead-letter`
 - **THEN** the response SHALL contain only the `failed` and `abandoned`
   messages
+
+#### Scenario: a new failure is on the first page
+
+- **GIVEN** 60 failed messages, the newest with `lastAttempt` a minute ago
+- **WHEN** an admin calls `GET /api/events/dead-letter` with the default
+  `limit` of 50
+- **THEN** the first row SHALL be the newest message
 
 #### Scenario: filtering by subscription narrows the list
 

@@ -139,6 +139,32 @@ class EventsControllerTest extends TestCase {
 	}//end testDeadLetterIndexDefaultsToFailedAndAbandoned()
 
 	/**
+	 * REQ-DLR-001: the listing asks OpenRegister for the newest failures
+	 * first, so a fresh failure is on the first page once more than `limit`
+	 * messages are dead-lettered.
+	 *
+	 * @return void
+	 */
+	public function testDeadLetterIndexAsksForTheNewestFailuresFirst(): void {
+		$captured = null;
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			function (array $config) use (&$captured) {
+				$captured = $config;
+				return ['results' => [], 'total' => 0];
+			}
+		);
+		$this->request->method('getParam')->willReturnCallback(
+			static fn ($key, $default = null) => $default
+		);
+
+		$this->controller->deadLetterIndex();
+
+		$this->assertSame(['lastAttempt' => 'DESC'], $captured['sort']);
+		$this->assertSame(50, $captured['limit']);
+		$this->assertSame(0, $captured['offset']);
+	}//end testDeadLetterIndexAsksForTheNewestFailuresFirst()
+
+	/**
 	 * REQ-DLR-003: replay maps an invalid-state to HTTP 409.
 	 *
 	 * @return void

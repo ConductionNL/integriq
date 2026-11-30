@@ -723,6 +723,7 @@ class EventsController extends Controller {
 	 * pull() method's @NoAdminRequired across the method boundary.
 	 *
 	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-dead-letter-listing-with-filters-and-pagination-req-dlr-001
 	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-dead-letter-listing-and-detail-must-surface-action-kind-and-nextcloud-event-provenance-req-dlr-013
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
@@ -750,6 +751,10 @@ class EventsController extends Controller {
 		$matches = $this->orObjectService->findAll(
 			config: [
 				'filters' => $filters,
+				// Newest failure first: without an order OpenRegister returns
+				// the oldest page, so a fresh failure never reaches the list
+				// once more than `limit` messages are dead-lettered.
+				'sort' => ['lastAttempt' => 'DESC'],
 				'limit' => (int)$this->request->getParam('limit', 50),
 				'offset' => (int)$this->request->getParam('offset', 0),
 			]
