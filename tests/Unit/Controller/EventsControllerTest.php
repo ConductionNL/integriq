@@ -159,9 +159,9 @@ class EventsControllerTest extends TestCase {
 
 		$this->controller->deadLetterIndex();
 
-		$this->assertSame(['lastAttempt' => 'DESC'], $captured['sort']);
-		$this->assertSame(50, $captured['limit']);
-		$this->assertSame(0, $captured['offset']);
+		$this->assertSame(expected: ['lastAttempt' => 'DESC'], actual: $captured['sort']);
+		$this->assertSame(expected: 50, actual: $captured['limit']);
+		$this->assertSame(expected: 0, actual: $captured['offset']);
 	}//end testDeadLetterIndexAsksForTheNewestFailuresFirst()
 
 	/**
