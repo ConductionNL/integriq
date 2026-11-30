@@ -45,6 +45,13 @@ final class IdpLoginCallback {
 	public array $state = [];
 
 	/**
+	 * The relay state the callback carried, which picked the adapter; '' when none.
+	 *
+	 * @var string
+	 */
+	public string $relay = '';
+
+	/**
 	 * The clock, injectable for tests.
 	 *
 	 * @var integer|null

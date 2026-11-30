@@ -151,7 +151,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		$login->returnUrl = (string)($params['returnUrl'] ?? '');
 		$login->relayState = (string)($params['relayState'] ?? '');
 
-		$adapter = $this->adapters->forProvider(provider: $provider);
+		$adapter = $this->adapters->forLogin(organisation: $login->organisation, provider: $provider);
 		$this->assertBrokerUsable();
 
 		$login->consumer = $this->startableConsumer(consumerId: $login->consumer, returnUrl: $login->returnUrl)->getId();
@@ -261,7 +261,9 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function callback(string $provider, array $callback, ?int $now = null): string {
-		$adapter = $this->adapters->forProvider(provider: $provider);
+		$relay = self::relayOf(callback: $callback);
+		$organisation = $this->states->organisationFor(relay: $relay, signingKey: $this->config->signingKey(), now: $now);
+		$adapter = $this->adapters->forLogin(organisation: $organisation, provider: $provider);
 		$assertion = $adapter->readAssertion($callback);
 		$requestId = trim((string)($assertion['inResponseTo'] ?? ''));
 
@@ -274,6 +276,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		$login->requestId = $requestId;
 		$login->state = $state;
 		$login->now = $now;
+		$login->relay = $relay;
 
 		try {
 			$code = $this->finish(login: $login);
@@ -333,6 +336,13 @@ class IdpLoginService implements IdpLoginServiceInterface {
 			throw new IdpAssertionException(message: 'The response came back on another provider than it started on.');
 		}
 
+		// The relay picked the adapter that read this response; it must be the
+		// relay of the very state the response answers, or one organisation's
+		// adapter could have read a login started for another.
+		if ($login->relay !== '' && hash_equals($login->state['nonce'], $login->relay) === false) {
+			throw new IdpAssertionException(message: 'The response carries the relay state of another login.');
+		}
+
 		$consumer     = $this->returningConsumer(login: $login);
 		$registration = $this->registrationFor(login: $login);
 
@@ -362,6 +372,28 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		return $this->exchange->issueCode(envelope: $this->envelopeFor(login: $login, consumer: $consumer, registration: $registration));
 
 	}//end finish()
+
+	/**
+	 * The relay state the identity provider hands back: SAML's `RelayState`
+	 * or OIDC's `state`, both carrying the nonce the login started with.
+	 *
+	 * @param array<string,mixed> $callback What arrived on the callback.
+	 *
+	 * @return string The relay state, or '' when the callback carries none.
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 */
+	private static function relayOf(array $callback): string {
+		foreach (['RelayState', 'state'] as $name) {
+			$value = ($callback[$name] ?? '');
+			if (is_string($value) === true && trim($value) !== '') {
+				return trim($value);
+			}
+		}
+
+		return '';
+
+	}//end relayOf()
 
 	/**
 	 * The audience an assertion for this registration must name: the client id of an
