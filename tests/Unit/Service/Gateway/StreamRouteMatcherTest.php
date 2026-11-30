@@ -52,7 +52,13 @@ class StreamRouteMatcherTest extends TestCase {
 			'mqtt hash only last' => ['mqtt', 'meldingen/#/x', 'meldingen/a/x', false],
 			'mqtt shorter topic' => ['mqtt', 'meldingen/+', 'meldingen', false],
 			'mqtt longer topic' => ['mqtt', 'meldingen', 'meldingen/1', false],
-			'mqtt wildcard in topic refused' => ['mqtt', 'meldingen/#', 'meldingen/+', false],
+			// A subscription asks about its filter: admitted when every topic it can name is covered.
+			'mqtt subscription filter inside the endpoint filter' => ['mqtt', 'meldingen/#', 'meldingen/+', true],
+			'mqtt subscription filter equal to the endpoint filter' => ['mqtt', 'meldingen/#', 'meldingen/#', true],
+			'mqtt single-level filter under the same single level' => ['mqtt', 'meldingen/+/1', 'meldingen/+/1', true],
+			'mqtt subscription broader than the endpoint refused' => ['mqtt', 'meldingen/straat/#', 'meldingen/#', false],
+			'mqtt multi-level subscription under a single-level filter refused' => ['mqtt', 'meldingen/+/1', 'meldingen/#', false],
+			'mqtt single-level wildcard under a literal level refused' => ['mqtt', 'meldingen/straat', 'meldingen/+', false],
 		];
 	}
 

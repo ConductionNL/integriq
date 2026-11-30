@@ -95,15 +95,25 @@ final class StreamRouteMatcher {
 	}//end pathMatches()
 
 	/**
-	 * MQTT topic-filter matching.
+	 * MQTT topic-filter matching: whether every topic `$topic` can name is
+	 * covered by the endpoint's filter.
 	 *
-	 * @param string $filter The topic filter.
-	 * @param string $topic  The topic.
+	 * A publish names one topic. A subscription names a filter, and the broker
+	 * plugin asks about that filter as the topic: `meldingen/#` or
+	 * `meldingen/+/1` under an endpoint filter `meldingen/#` is admitted,
+	 * `meldingen/#` under `meldingen/straat/#` is not, because it reaches
+	 * topics the endpoint does not cover. For a topic without wildcards this
+	 * is plain filter matching.
+	 *
+	 * @param string $filter The endpoint's topic filter.
+	 * @param string $topic  The topic, or the subscription filter.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
 	 */
 	private static function topicMatches(string $filter, string $topic): bool {
-		if ($topic === '' || str_contains($topic, '+') === true || str_contains($topic, '#') === true) {
+		if ($topic === '') {
 			return false;
 		}
 
@@ -114,11 +124,7 @@ final class StreamRouteMatcher {
 				return $index === (count($filterLevels) - 1);
 			}
 
-			if (array_key_exists($index, $topicLevels) === false) {
-				return false;
-			}
-
-			if ($level !== '+' && $level !== $topicLevels[$index]) {
+			if (self::levelCovered(filterLevel: $level, topicLevel: ($topicLevels[$index] ?? null)) === false) {
 				return false;
 			}
 		}
@@ -126,4 +132,29 @@ final class StreamRouteMatcher {
 		return count($filterLevels) === count($topicLevels);
 
 	}//end topicMatches()
+
+	/**
+	 * Whether one level of the topic (or subscription filter) is covered by one
+	 * level of the endpoint's filter: `+` covers any single level but not `#`,
+	 * a literal covers only itself.
+	 *
+	 * @param string      $filterLevel The endpoint filter's level, not `#`.
+	 * @param string|null $topicLevel  The topic's level, null when the topic is shorter.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
+	 */
+	private static function levelCovered(string $filterLevel, ?string $topicLevel): bool {
+		if ($topicLevel === null || $topicLevel === '#') {
+			return false;
+		}
+
+		if ($filterLevel === '+') {
+			return true;
+		}
+
+		return $filterLevel === $topicLevel;
+
+	}//end levelCovered()
 }//end class

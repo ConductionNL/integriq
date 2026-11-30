@@ -30,6 +30,12 @@ Integriq MUST serve a connection authorization route that a web server or MQTT b
 - THEN only the first connection opens, and the call log shows one allowed and one refused connection
 - @e2e exclude needs a real web server; walked once against nginx in the dev compose
 
+#### Scenario: an MQTT subscription is checked by its filter
+- GIVEN an MQTT stream endpoint on `meldingen/#` and Mosquitto asking integriq through mosquitto-go-auth
+- WHEN a client subscribes to `meldingen/#` and another to `elders/#`
+- THEN the first subscription is admitted, because every topic its filter names is covered by the endpoint's filter, and the second is refused
+- @e2e exclude needs a real MQTT broker; walked once against Mosquitto in the dev compose
+
 ### Requirement: WebSocket, gRPC and MQTT traffic reaches the upstream through a documented server (REQ-GQLP-003)
 
 Integriq MUST ship a tested web server configuration for WebSocket and gRPC and a tested broker configuration for MQTT. Each configuration MUST carry the traffic between the client and the upstream service, and MUST ask integriq's connection authorization route before it opens a connection. Integriq MUST NOT hold the long-lived connection itself.
