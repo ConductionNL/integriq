@@ -150,7 +150,7 @@
     `format: "jsonl"`; it now reads the mirror like the other two, and its
     closing date keeps its time (`date-time`). Live: `2018.jsonl.gz` read its
     first batch, found 5,000, created 5,000, resumed at batch 2.
-- [ ] `awesome_selfhosted` (markdown), `openalternative` / `don_oss_register` /
+- [x] `awesome_selfhosted` (markdown), `openalternative` / `don_oss_register` /
   `wikipedia_comparisons` (HTML/CSS-selector): enable via the landed markdown/HTML
   fetchers (oc#107); live-verify
   - Target settled 30 Nov 2026 (FINISH-ORDER decision, option a): the rows
@@ -176,8 +176,22 @@
     bodies fetched 30 Nov 2026: awesome-selfhosted 1,270 rows, openalternative
     42 per page, DON 20 per page, Wikipedia CRM systems 31 rows (30 distinct
     articles); every row carries every required field and an absolute URL.
-  - Open: the live `/run` on an instance with the spectr register 1.1.0
-    installed, which waits for spectr#29 to merge.
+  - Live-verified 30 Nov 2026 on a sandbox (Nextcloud 34.0.6, PostgreSQL 16,
+    OpenRegister main, Integriq this branch, the spectr register 1.1.0 from
+    spectr#29 imported through `/api/configurations/import`): awesome-selfhosted
+    found 1,270, created 1,270; openalternative found 1,007 cards, skipped 126
+    sponsor cards, created 881; DON found 74, created 74 (the register's
+    default publiccode.yml listing, the site's own count); Wikipedia CRM
+    systems found 31, created 31. Invalid 0 everywhere; `ossProduct` held
+    1,270 / 881 / 74 / 30 rows by `source` (two Wikipedia rows link the same
+    article and share one row) and `competitor` 0. Re-runs created nothing
+    (DON skipped 74, Wikipedia skipped 30 and updated the shared row).
+  - The live run caught one defect the unit test now pins: the openalternative
+    condition was a JsonLogic object, and the synchronization schema types
+    `conditions` as an array, so the import skipped that synchronization; it
+    is now a list of one condition.
+  - `CatalogRegistrySeedGoldenTest` re-pinned: the catalog gained exactly the
+    four new sources, the 94 existing entries and payloads are unchanged.
 - [x] `estonia_rhr` (35.9 MB/mo XML): keep `isEnabled: false`; run one watched
   large-file `/run` before enabling; note the memory risk in its `$comment`
   - Landed as a draft, `estonia-rhr-connector.json`: Source and Job off,

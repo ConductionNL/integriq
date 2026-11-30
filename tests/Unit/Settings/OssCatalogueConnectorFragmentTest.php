@@ -278,7 +278,12 @@ class OssCatalogueConnectorFragmentTest extends TestCase {
 		$empty = $this->parse(filename: 'openalternative-connector.json', body: '<html><body><p>No tools</p></body></html>');
 		$this->assertSame(expected: [], actual: $empty);
 
-		$sourceConfig = $this->objects(filename: 'openalternative-connector.json')['synchronization']['sourceConfig'];
+		// The synchronization schema types `conditions` as a list: an object
+		// there fails the import and the synchronization never lands.
+		$synchronization = $this->objects(filename: 'openalternative-connector.json')['synchronization'];
+		$this->assertTrue(condition: array_is_list($synchronization['conditions']));
+
+		$sourceConfig = $synchronization['sourceConfig'];
 		$this->assertTrue(condition: $sourceConfig['usesPagination']);
 		$this->assertSame(expected: 'page', actual: $sourceConfig['paginationQuery']);
 

@@ -1,5 +1,5 @@
 {
-  "$comment": "Wave-1 Integriq gathering connector for OpenAlternative.co, ported from spectr/connectors/openalternative.json (native-data-gathering-provider, Wave 1). The spectr draft read /sitemap/tools.xml and then each tool page (N+1) and was parked because the listing pages shipped only hydration placeholders in July 2026. Re-checked 30 Nov 2026: the home page now renders its tool grid server-side, 42 tool cards per page, paged with `?page=N` (page 21 was the last with tools, page 22 returns none), so the HTML source format (oc#107) reads it with no N+1: one record per `div.bg-card[style*=\"order\"]` card, name and path from the card's `h3 a`, description from `div.line-clamp-2`. About six cards per page are sponsor cards with no `h3 a`; they parse with a null name and the synchronization's condition skips them, so a page of only sponsor cards still counts as non-empty and the run goes on to the next page, and a page with no cards at all ends the run. The listing links only OpenAlternative's own page for a tool, so `url` and `sourceRef` are that page (https://openalternative.co/<slug>), not the tool's home page. Writes spectr/ossProduct, never spectr/competitor (decision 30 Nov 2026). Scraping caveat: the selectors follow the site's markup and break when it changes; the run then finds zero records rather than wrong ones. The weekly Job ships disabled until the spectr register 1.1.0 is installed on the instance.",
+  "$comment": "Wave-1 Integriq gathering connector for OpenAlternative.co, ported from spectr/connectors/openalternative.json (native-data-gathering-provider, Wave 1). The spectr draft read /sitemap/tools.xml and then each tool page (N+1) and was parked because the listing pages shipped only hydration placeholders in July 2026. Re-checked 30 Nov 2026: the home page now renders its tool grid server-side, 42 tool cards per page, paged with `?page=N` (page 21 was the last with tools, page 22 returns none), so the HTML source format (oc#107) reads it with no N+1: one record per `div.bg-card[style*=\"order\"]` card, name and path from the card's `h3 a`, description from `div.line-clamp-2`. About six cards per page are sponsor cards with no `h3 a`; they parse with a null name and the synchronization's condition skips them, so a page of only sponsor cards still counts as non-empty and the run goes on to the next page, and a page with no cards at all ends the run. The listing links only OpenAlternative's own page for a tool, so `url` and `sourceRef` are that page (https://openalternative.co/<slug>), not the tool's home page. Writes spectr/ossProduct, never spectr/competitor (decision 30 Nov 2026). Scraping caveat: the selectors follow the site's markup and break when it changes; the run then finds zero records rather than wrong ones. Live run 30 Nov 2026 (Nextcloud 34.0.6, PostgreSQL 16, OpenRegister main, spectr register 1.1.0): found 1,007 cards over the listing pages, skipped 126 sponsor cards, created 881 tools, invalid 0. The condition is a list of JsonLogic objects: the synchronization schema types `conditions` as an array, and an object there made the import skip the synchronization. The weekly Job ships disabled until the spectr register 1.1.0 is installed on the instance.",
   "components": {
     "objects": [
       {
@@ -65,13 +65,15 @@
         "sourceId": "openalternative",
         "sourceType": "api",
         "sourceTargetMapping": "openalternative-to-oss-product",
-        "conditions": {
-          "!!": [
-            {
-              "var": "name"
-            }
-          ]
-        },
+        "conditions": [
+          {
+            "!!": [
+              {
+                "var": "name"
+              }
+            ]
+          }
+        ],
         "sourceConfig": {
           "endpoint": "/",
           "idPosition": "path",
