@@ -42,6 +42,7 @@ use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
@@ -88,6 +89,7 @@ class EventsController extends Controller {
 	 * @param ActionAuthServiceInterface $actionAuth The action authorization service.
 	 * @param SubscriptionSigningPolicyInterface $signingPolicy Generates, decides on and reveals signing secrets.
 	 * @param EgressGuardInterface $egressGuard Refuses a sink that points into the instance's own network (integriq#2212).
+	 * @param IGroupManager $groupManager Tells whether the caller is an administrator, who alone sets a flow action's runAs.
 	 */
 	public function __construct(
 		$appName,
@@ -99,6 +101,7 @@ class EventsController extends Controller {
 		private readonly ActionAuthServiceInterface $actionAuth,
 		private readonly SubscriptionSigningPolicyInterface $signingPolicy,
 		private readonly EgressGuardInterface $egressGuard,
+		private readonly IGroupManager $groupManager,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -194,7 +197,7 @@ class EventsController extends Controller {
 		// caught and downgraded to a 400 by the generic Exception handler.
 		$this->requireNextcloudEventFamilyActions(user: $user, data: $data);
 
-		$refusal = $this->refuseUnsafeSink(data: $data);
+		$refusal = ($this->refuseRunAsFromNonAdmin(user: $user, data: $data) ?? $this->refuseUnsafeSink(data: $data));
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -262,7 +265,7 @@ class EventsController extends Controller {
 		// rationale; deliberately outside the try/catch below.
 		$this->requireNextcloudEventFamilyActions(user: $user, data: $data);
 
-		$refusal = $this->refuseUnsafeSink(data: $data);
+		$refusal = ($this->refuseRunAsFromNonAdmin(user: $user, data: $data) ?? $this->refuseUnsafeSink(data: $data));
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -615,6 +618,37 @@ class EventsController extends Controller {
 		}
 
 	}//end requireNextcloudEventFamilyActions()
+
+	/**
+	 * Refuse a body that sets `action.runAs` when the caller is not an administrator.
+	 *
+	 * An event-triggered flow runs as the user its subscription names, so
+	 * naming one is an administrator's act (decision 30 Nov 2026,
+	 * retire-integriq-flow-schema 3.2, option (b)): anyone else could make a
+	 * flow act as another person. A body without `action.runAs` passes.
+	 *
+	 * @param IUser $user The authenticated caller.
+	 * @param array $data The (already-cleaned) request body.
+	 *
+	 * @return JSONResponse|null A 403, or null when the body may be saved.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 */
+	private function refuseRunAsFromNonAdmin(IUser $user, array $data): ?JSONResponse {
+		$action = ($data['action'] ?? null);
+		if (is_array($action) === false || trim((string)($action['runAs'] ?? '')) === '') {
+			return null;
+		}
+
+		if ($this->groupManager->isAdmin($user->getUID()) === true) {
+			return null;
+		}
+
+		return new JSONResponse(
+			['error' => $this->l->t('Only an administrator sets the user a flow runs as')],
+			Http::STATUS_FORBIDDEN
+		);
+	}//end refuseRunAsFromNonAdmin()
 
 	/**
 	 * Refuse a subscription body whose sink the egress guard refuses.

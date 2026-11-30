@@ -27,12 +27,14 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use JsonSerializable;
 use OCA\Integriq\Exception\FlowRunException;
+use OCA\Integriq\Service\ActingUser;
 use OCA\Integriq\Service\EngineFlowRunner;
 use OCA\Integriq\Service\FlowRunnerServiceInterface;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Exception\FlowRunRefused;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
+use OCP\IUser;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -52,6 +54,13 @@ class EngineFlowRunnerTest extends TestCase {
 	private $legacyRunner;
 
 	/**
+	 * Who a run acts as.
+	 *
+	 * @var ActingUser&MockObject
+	 */
+	private $actingUser;
+
+	/**
 	 * Set up fixtures.
 	 *
 	 * @return void
@@ -59,6 +68,7 @@ class EngineFlowRunnerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->legacyRunner = $this->createMock(originalClassName: FlowRunnerServiceInterface::class);
+		$this->actingUser = $this->createMock(originalClassName: ActingUser::class);
 
 	}//end setUp()
 
@@ -133,7 +143,7 @@ class EngineFlowRunnerTest extends TestCase {
 			}
 		);
 
-		return new EngineFlowRunner(container: $container, legacyRunner: $this->legacyRunner, l10n: $l10n);
+		return new EngineFlowRunner(container: $container, legacyRunner: $this->legacyRunner, l10n: $l10n, actingUser: $this->actingUser);
 
 	}//end runnerOver()
 
@@ -350,4 +360,93 @@ class EngineFlowRunnerTest extends TestCase {
 		$this->runnerOver(flows: null)->run(flowId: 'legacy-flow', triggerSource: 'cron');
 
 	}//end testTheTriggerSourceReachesBothRunners()
+
+	/**
+	 * An endpoint's or event's data reaches the engine as the run's subject, and a legacy run as its input.
+	 *
+	 * @return void
+	 */
+	public function testTheSubjectReachesBothRunners(): void {
+		$flows = $this->fakeFlows(run: $this->runWith(status: 'completed'));
+
+		$this->runnerOver(flows: $flows)->run(flowId: 'flow-1', triggerSource: 'endpoint', subject: ['foo' => 'bar']);
+
+		$this->assertSame(expected: ['foo' => 'bar'], actual: $flows->calls[0]['subject']);
+
+		$flow = ObjectServiceMockBuilder::objectEntity(test: $this, body: ['name' => 'Legacy flow'], uuid: 'legacy-flow');
+		$flowRun = ObjectServiceMockBuilder::objectEntity(test: $this, body: ['status' => 'completed'], uuid: 'flow-run-1');
+		$this->legacyRunner->method('findFlow')->willReturn($flow);
+		$this->legacyRunner->expects($this->once())
+			->method('run')
+			->with($this->identicalTo(value: $flow), ['foo' => 'bar'], 'endpoint')
+			->willReturn($flowRun);
+
+		$this->runnerOver(flows: null)->run(flowId: 'legacy-flow', triggerSource: 'endpoint', subject: ['foo' => 'bar']);
+
+	}//end testTheSubjectReachesBothRunners()
+
+	/**
+	 * A run for a path without a session user runs as the uid an administrator named, inside that identity.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 *
+	 * @return void
+	 */
+	public function testRunAsUserRunsTheFlowAsTheNamedUser(): void {
+		$flows = $this->fakeFlows(run: $this->runWith(status: 'completed'));
+		$user = $this->createMock(originalClassName: IUser::class);
+		$inside = false;
+		$this->actingUser->method('find')->with('flow-operator')->willReturn($user);
+		$this->actingUser->expects($this->once())
+			->method('runAs')
+			->with($this->identicalTo(value: $user))
+			->willReturnCallback(
+				static function (IUser $as, \Closure $work) use (&$inside) {
+					$inside = true;
+					$answer = $work();
+					$inside = false;
+					return $answer;
+				}
+			);
+
+		$answer = $this->runnerOver(flows: $flows)->runAsUser(
+			flowId: 'flow-1',
+			triggerSource: 'event',
+			runAs: 'flow-operator',
+			subject: ['zaak' => 'z-1'],
+			context: ['eventMessage' => 'm-1']
+		);
+
+		$this->assertSame(expected: 200, actual: $answer['status']);
+		$this->assertFalse(condition: $inside);
+		$this->assertSame(
+			expected: [['uuid' => 'flow-1', 'subject' => ['zaak' => 'z-1'], 'context' => ['eventMessage' => 'm-1', 'triggerSource' => 'event'], 'sync' => true, 'trigger' => 'manual']],
+			actual: $flows->calls
+		);
+
+	}//end testRunAsUserRunsTheFlowAsTheNamedUser()
+
+	/**
+	 * No uid named, or one nobody has, refuses with 422 before the engine is asked: no system context.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 *
+	 * @return void
+	 */
+	public function testRunAsUserWithoutAUserIsRefused(): void {
+		$flows = $this->fakeFlows(run: $this->runWith(status: 'completed'));
+		$this->actingUser->method('find')->willReturn(null);
+		$this->actingUser->expects($this->never())->method('runAs');
+		$runner = $this->runnerOver(flows: $flows);
+
+		$none = $runner->runAsUser(flowId: 'flow-1', triggerSource: 'event', runAs: '  ');
+		$gone = $runner->runAsUser(flowId: 'flow-1', triggerSource: 'event', runAs: 'deleted-user');
+
+		$this->assertSame(expected: 422, actual: $none['status']);
+		$this->assertSame(expected: 'No user to run the flow as: an administrator sets runAs', actual: $none['reason']);
+		$this->assertSame(expected: 422, actual: $gone['status']);
+		$this->assertSame(expected: 'The user deleted-user to run the flow as does not exist', actual: $gone['data']['error']);
+		$this->assertSame(expected: [], actual: $flows->calls);
+
+	}//end testRunAsUserWithoutAUserIsRefused()
 }//end class

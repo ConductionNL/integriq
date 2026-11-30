@@ -29,7 +29,7 @@ use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\ConsumerScopeService;
 use OCA\Integriq\Service\EndpointService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\RateLimit\InboundRateLimitService;
@@ -115,7 +115,7 @@ class EndpointServiceTierPolicyTest extends TestCase {
 		$avgBsnPolicyRule = new AvgBsnPolicyRule();
 		$approvalService = $this->createMock(ApprovalService::class);
 		$requestId = $this->createMock(IRequestId::class);
-		$flowRunnerService = $this->createMock(FlowRunnerService::class);
+		$flowRunnerService = $this->createMock(EngineFlowRunnerInterface::class);
 
 		// These tests assert tier-policy rate limiting, not source scope
 		// (REQ-CON-SCOPE-001) — default to "allowed" so the scope gate, which

@@ -24,7 +24,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EventService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\ProductDeliveryGate;
 use OCA\Integriq\Service\SynchronizationService;
@@ -87,7 +87,7 @@ class EventServiceProductHoldTest extends TestCase {
 			synchronizationService: $this->createMock(SynchronizationService::class),
 			jobService: $this->createMock(JobService::class),
 			callService: $this->createMock(CallService::class),
-			flowRunnerService: $this->createMock(FlowRunnerService::class),
+			engineFlowRunner: $this->createMock(EngineFlowRunnerInterface::class),
 			productGate: $gate,
 		);
 	}//end service()

@@ -109,6 +109,7 @@ class EventsControllerTest extends TestCase {
 			$this->actionAuth,
 			new SubscriptionSigningPolicy(signatures: $signatureService),
 			new EgressGuard(),
+			$this->createMock(\OCP\IGroupManager::class),
 		);
 	}//end setUp()
 

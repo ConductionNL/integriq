@@ -35,7 +35,7 @@ use OCA\Integriq\Rule\ReferenceNumberRule;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EndpointService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\RuleService;
@@ -136,7 +136,7 @@ class EndpointServiceOutputMappingTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$consumerScope,
 			$schemaMapper,
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),

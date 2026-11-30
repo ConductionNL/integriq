@@ -24,7 +24,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\ExecutionTraceService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\SynchronizationService;
@@ -105,7 +105,7 @@ class EventServiceAttemptDeliveryTraceTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$jobs,
 			$this->createMock(CallService::class),
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			null,
 			null,
 			null,

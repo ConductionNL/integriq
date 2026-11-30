@@ -28,7 +28,7 @@ use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\ConsumerScopeService;
 use OCA\Integriq\Service\EndpointService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\Helper\FlowToken;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
@@ -238,7 +238,7 @@ class EndpointServiceA2aTargetTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$this->createMock(ConsumerScopeService::class),
 			$this->createMock(SchemaMapper::class),
 			$this->createMock(FileService::class),

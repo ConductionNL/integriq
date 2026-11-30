@@ -34,7 +34,7 @@ use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Tests\Helpers\OpenRegisterCredentials;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EventService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\NotificatiesSubscriberService;
 use OCA\Integriq\Service\SynchronizationService;
@@ -157,7 +157,7 @@ class NotificatiesCallbackTest extends TestCase {
 			$synchronizationService,
 			$this->createMock(JobService::class),
 			$this->createMock(CallService::class),
-			$this->createMock(FlowRunnerService::class)
+			$this->createMock(EngineFlowRunnerInterface::class)
 		);
 
 		// Real NotificatiesSubscriberService — the capability under test.
@@ -276,7 +276,7 @@ class NotificatiesCallbackTest extends TestCase {
 			$synchronizationService,
 			$this->createMock(JobService::class),
 			$this->createMock(CallService::class),
-			$this->createMock(FlowRunnerService::class)
+			$this->createMock(EngineFlowRunnerInterface::class)
 		);
 
 		$urlGenerator = $this->createMock(IURLGenerator::class);

@@ -33,7 +33,7 @@ use OCA\Integriq\Rule\ReferenceNumberRule;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\EndpointService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\FlowToken;
 use OCA\Integriq\Service\MappingService;
@@ -108,7 +108,7 @@ class EndpointServiceEntryPointProblemTest extends TestCase {
 			avgBsnPolicyRule: new AvgBsnPolicyRule(),
 			approvalService: $this->createMock(originalClassName: \OCA\Integriq\Service\ApprovalService::class),
 			requestId: $requestId,
-			flowRunnerService: $this->createMock(originalClassName: FlowRunnerService::class),
+			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			consumerScopeService: $consumerScope,
 			schemaMapper: $this->createMock(originalClassName: \OCA\OpenRegister\Db\SchemaMapper::class),
 			orFileService: $this->createMock(originalClassName: \OCA\OpenRegister\Service\FileService::class),

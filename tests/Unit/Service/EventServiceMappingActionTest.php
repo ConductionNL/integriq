@@ -24,7 +24,7 @@ use OCA\Integriq\Exception\FormsFeatureDisabledException;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Event\ActionDelivery;
 use OCA\Integriq\Service\EventService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\Forms\FormsAnswerResolver;
 use OCA\Integriq\Service\Forms\FormsSyncAdapter;
 use OCA\Integriq\Service\JobService;
@@ -176,7 +176,7 @@ class EventServiceMappingActionTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$call,
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$mapping,
 			$resolver,
 			$adapter,

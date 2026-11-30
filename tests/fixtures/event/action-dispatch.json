@@ -799,8 +799,14 @@
         },
         "log": [
             [
-                "flows.findFlow",
-                "f-1"
+                "flows.runAsUser",
+                "f-1",
+                "event",
+                "operator",
+                [],
+                {
+                    "eventMessage": "msg-1"
+                }
             ],
             [
                 "or.saveObject",
@@ -829,14 +835,16 @@
         },
         "log": [
             [
-                "flows.findFlow",
-                "f-1"
-            ],
-            [
-                "flows.run",
-                "flow-f-1",
-                [],
-                "event"
+                "flows.runAsUser",
+                "f-1",
+                "event",
+                "operator",
+                {
+                    "zaak": "z-1"
+                },
+                {
+                    "eventMessage": "msg-1"
+                }
             ],
             [
                 "or.saveObject",
@@ -844,6 +852,9 @@
                     "status": "delivered",
                     "subscription": "sub-1",
                     "eventId": "ev-1",
+                    "payload": {
+                        "zaak": "z-1"
+                    },
                     "deliveredAt": "<string>",
                     "lastAttempt": "<date>",
                     "nextAttempt": null,
@@ -858,20 +869,57 @@
             ]
         ]
     },
+    "flow-without-run-as": {
+        "outcome": {
+            "return": false
+        },
+        "log": [
+            [
+                "flows.runAsUser",
+                "f-1",
+                "event",
+                "",
+                [],
+                {
+                    "eventMessage": "msg-1"
+                }
+            ],
+            [
+                "or.saveObject",
+                {
+                    "status": "failed",
+                    "subscription": "sub-1",
+                    "eventId": "ev-1",
+                    "retryCount": 1,
+                    "lastAttempt": "<date>",
+                    "error": "No user to run the flow as: an administrator sets runAs",
+                    "attempts": [
+                        {
+                            "at": "<string>",
+                            "error": "No user to run the flow as: an administrator sets runAs"
+                        }
+                    ],
+                    "nextAttempt": "<date>"
+                },
+                "event_message",
+                "msg-1"
+            ]
+        ]
+    },
     "flow-run-fails": {
         "outcome": {
             "return": false
         },
         "log": [
             [
-                "flows.findFlow",
-                "f-1"
-            ],
-            [
-                "flows.run",
-                "flow-f-1",
+                "flows.runAsUser",
+                "f-1",
+                "event",
+                "operator",
                 [],
-                "event"
+                {
+                    "eventMessage": "msg-1"
+                }
             ],
             [
                 "logger.error",
@@ -908,14 +956,14 @@
         },
         "log": [
             [
-                "flows.findFlow",
-                "f-1"
-            ],
-            [
-                "flows.run",
-                "flow-f-1",
+                "flows.runAsUser",
+                "f-1",
+                "event",
+                "operator",
                 [],
-                "event"
+                {
+                    "eventMessage": "msg-1"
+                }
             ],
             [
                 "or.saveObject",
@@ -1231,10 +1279,6 @@
         },
         "log": [
             [
-                "flows.findFlow",
-                "f-1"
-            ],
-            [
                 "or.saveObject",
                 {
                     "status": "failed",
@@ -1261,14 +1305,14 @@
         },
         "log": [
             [
-                "flows.findFlow",
-                "f-1"
-            ],
-            [
-                "flows.run",
-                "flow-f-1",
+                "flows.runAsUser",
+                "f-1",
+                "event",
+                "operator",
                 [],
-                "event"
+                {
+                    "eventMessage": "msg-1"
+                }
             ],
             [
                 "or.saveObject",

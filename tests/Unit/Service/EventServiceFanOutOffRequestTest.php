@@ -32,7 +32,7 @@ use OCA\Integriq\BackgroundJob\ProcessEventJob;
 use OCA\Integriq\BackgroundJob\ProcessEventJobScheduler;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EventService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Service\WebhookSignatureService;
@@ -160,7 +160,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 			synchronizationService: $this->createMock(SynchronizationService::class),
 			jobService: $this->createMock(JobService::class),
 			callService: $this->createMock(CallService::class),
-			flowRunnerService: $this->createMock(FlowRunnerService::class),
+			engineFlowRunner: $this->createMock(EngineFlowRunnerInterface::class),
 			fanOutScheduler: new ProcessEventJobScheduler($jobList),
 		);
 	}//end setUp()
