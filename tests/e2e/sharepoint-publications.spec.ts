@@ -19,7 +19,7 @@
  * `@e2e exclude` in the spec and are PHPUnit's.
  */
 
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import * as fs from 'fs'
@@ -29,7 +29,9 @@ import { searchStore } from './support/store.ts'
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const MAPPING_TEST = '/index.php/apps/integriq/api/mappings/test'
 const LOOKUP = '**/apps/integriq/api/sharepoint/lookup**'
-const CREDENTIALS = '**/apps/openregister/api/credentials**'
+// nextcloud-vue's axios defaults send OpenRegister calls to its versioned
+// `/api/v1/` paths once the instance serves them, so match both forms.
+const CREDENTIALS = /\/apps\/openregister\/api\/(v1\/)?credentials(\?|$)/
 
 const REPO = path.resolve(__dirname, '..', '..')
 
@@ -124,6 +126,22 @@ async function openSetup(page: Page): Promise<void> {
 }
 
 /**
+ * The text input behind a field's data-testid.
+ *
+ * NcTextField (nextcloud-vue 9) puts the attribute on the `<input>` itself;
+ * NcSelect keeps it on its wrapper. Either way this returns the input.
+ *
+ * @param page The Playwright page.
+ * @param testId The field's data-testid.
+ * @return The input.
+ */
+function inputOf(page: Page, testId: string): Locator {
+	return page
+		.locator(`input[data-testid="${testId}"], [data-testid="${testId}"] input`)
+		.first()
+}
+
+/**
  * Pick an option of an NcSelect by its visible label.
  *
  * @param page The Playwright page.
@@ -132,7 +150,9 @@ async function openSetup(page: Page): Promise<void> {
  */
 async function pick(page: Page, testId: string, label: string): Promise<void> {
 	await page.getByTestId(testId).locator('input').click()
-	await page.getByRole('option', { name: label }).first().click()
+	// NcSelect splits a long label into two spans, so the option's accessible
+	// name gains a space ("Woo ver zoeken"); match the visible text instead.
+	await page.getByRole('option').filter({ hasText: label }).first().click()
 }
 
 /**
@@ -142,7 +162,7 @@ async function pick(page: Page, testId: string, label: string): Promise<void> {
  */
 async function searchWoo(page: Page): Promise<void> {
 	await pick(page, 'sp-setup-credential', CREDENTIAL.name)
-	await page.getByTestId('sp-setup-site-search').locator('input').fill('Woo')
+	await inputOf(page, 'sp-setup-site-search').fill('Woo')
 	await page.getByTestId('sp-setup-site-search-button').click()
 }
 
@@ -177,12 +197,17 @@ test.describe('REQ-SPPI-001: SharePoint to publication intake from the Store', (
 			await catalogSelect.locator('input').click()
 			await page.getByRole('option').first().click()
 		} else {
-			await page
-				.getByTestId('sp-setup-catalog-id')
-				.locator('input')
-				.fill(marker)
+			await inputOf(page, 'sp-setup-catalog-id').fill(marker)
 		}
-		await page.getByTestId('sp-setup-approval').click()
+		// NcCheckboxRadioSwitch puts the data-testid on its <input>, which its
+		// label covers, so a click on the test id never lands. Click the
+		// switch's visible label, as a user does, and check it took.
+		const approval = page.getByRole('switch', { name: 'Review before import' })
+		await page
+			.getByTestId('sharepoint-publication-setup-dialog')
+			.getByText('Review before import', { exact: true })
+			.click()
+		await expect(approval).toBeChecked()
 
 		const saved = page.waitForResponse((resp) =>
 			resp.url().includes('/api/sharepoint/publication-intake'),
