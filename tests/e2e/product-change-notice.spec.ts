@@ -49,6 +49,7 @@ import { expect, request as playwrightRequest, test } from '@playwright/test'
 import { expectRouteMatched, gotoAppRoute } from './support/appRoot.ts'
 import { BASE_URL } from './support/baseUrl.ts'
 import { occ, parseOccJson } from './support/flowWorker.ts'
+import { activateProduct } from './support/productActivation.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const OCS = { 'OCS-APIRequest': 'true' }
@@ -109,56 +110,6 @@ async function seedObject(
 	cleanup.push({ schema, id })
 
 	return id
-}
-
-/**
- * Make a draft API product active, waiving the design-rule errors its check
- * opens on this instance.
- *
- * An active product must pass the API design rules or carry a waiver. A test
- * instance serves plain http (CI's php -S included), so gemeente/servers-https
- * is always open there; the product page offers exactly this route: check,
- * waive with a reason, activate.
- *
- * @param request The admin request context.
- * @param productId The draft product.
- * @return Nothing.
- */
-async function activateWithWaivers(
-	request: APIRequestContext,
-	productId: string,
-): Promise<void> {
-	const checked = await request.post(
-		`/index.php/apps/integriq/api/products/${productId}/design-check`,
-		{ failOnStatusCode: false, headers: OCS },
-	)
-	expect(checked.status(), await checked.text()).toBe(200)
-	const findings = ((await checked.json()).findings ?? []) as Array<
-		Record<string, string>
-	>
-	for (const finding of findings) {
-		if (finding.severity !== 'error' || finding.status !== 'open') {
-			continue
-		}
-		const waived = await request.post(
-			`/index.php/apps/integriq/api/products/design-findings/${finding.id}/waive`,
-			{
-				failOnStatusCode: false,
-				headers: OCS,
-				data: {
-					reason: 'E2E: the test instance serves plain http and the seeded product is a fixture',
-				},
-			},
-		)
-		expect(waived.status(), await waived.text()).toBe(200)
-	}
-
-	const activated = await request.patch(`${OR_BASE}/api_product/${productId}`, {
-		failOnStatusCode: false,
-		headers: OCS,
-		data: { status: 'active' },
-	})
-	expect(activated.status(), await activated.text()).toBeLessThan(300)
 }
 
 /**
@@ -275,7 +226,7 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 			},
 			defaultTier: 'basic',
 		})
-		await activateWithWaivers(request, ids.product)
+		await activateProduct(request, ids.product)
 		// The developer's application: a consumer the developer owns. The
 		// notice goes to the consumer's userId (ProductChangeNoticeService::recipientOf).
 		ids.consumer = await seedObject(request, 'consumer', {
