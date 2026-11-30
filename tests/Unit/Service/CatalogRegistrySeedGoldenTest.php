@@ -67,7 +67,7 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 		$entries = $this->service(logger: $logger)->collect();
 
 		$this->assertSame(
-			expected: '85479c2c58907e2e4bd2003c3ba6d4ce7cf2922a632aad36147474ad206ea713',
+			expected: '6fed0d095b71d02ced0d40cee7afc8407712248d4afd5227e6eaecc1c7dfc4eb',
 			actual: hash('sha256', json_encode($entries, JSON_THROW_ON_ERROR))
 		);
 
@@ -131,6 +131,26 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 	}//end testTheAfasHrSourceIsListedUnderEducationData()
 
 	/**
+	 * The TED source is listed like the other gathering sources
+	 * (native-data-gathering-provider, Wave 1).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 */
+	public function testTheTedSourceIsListedLikeTheOtherGatheringSources(): void {
+		$entries = array_values(array_filter(
+			$this->service()->collect(),
+			static fn (array $entry): bool => $entry['slug'] === 'source-template:ted-eu'
+		));
+
+		$this->assertCount(expectedCount: 1, haystack: $entries);
+		$this->assertSame(expected: 'API integrations', actual: $entries[0]['category']);
+		$this->assertSame(expected: 'ted-eu', actual: $entries[0]['sourceTemplateSlug']);
+
+	}//end testTheTedSourceIsListedLikeTheOtherGatheringSources()
+
+	/**
 	 * Every seed payload, and the misses, are as before.
 	 *
 	 * @return void
@@ -150,7 +170,7 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 
 		$this->assertNull($payloads['no-such-seed']);
 		$this->assertSame(
-			expected: '55692fa5c798a0d679af6b2d0b529a28886d615ed77c9c85cedf136bc7ec930b',
+			expected: '01738efbc51b7e259021026631057af82ea71789294fb50d37483e7f33bd9419',
 			actual: hash('sha256', json_encode($payloads, JSON_THROW_ON_ERROR))
 		);
 
