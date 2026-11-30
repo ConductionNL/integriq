@@ -137,8 +137,8 @@ class EventServiceTest extends TestCase {
 	/**
 	 * `attemptDelivery()` runs an `action.kind = 'flow'` on OpenRegister's
 	 * engine as the subscription's `action.runAs`, with the event payload as
-	 * the subject, and is a success when the run answers 200 —
-	 * flow-orchestration REQ-007c; retire-integriq-flow-schema 3.2 (decision
+	 * the subject, and is a success when the run answers 200;
+	 * see flow-orchestration REQ-007c and retire-integriq-flow-schema 3.2 (decision
 	 * 30 Nov 2026, option (b)).
 	 *
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
@@ -156,7 +156,7 @@ class EventServiceTest extends TestCase {
 
 	/**
 	 * A `stopped` flow run (500 from the engine runner) is recorded as a
-	 * delivery failure — subject to the same retry/dead-letter machinery as
+	 * delivery failure, subject to the same retry/dead-letter machinery as
 	 * any other action kind.
 	 *
 	 * @return void
