@@ -124,10 +124,10 @@ async function runConnection(
  */
 async function openRowActions(page: Page, name: string): Promise<void> {
 	await page.goto(`${APP_BASE}/sources`, { waitUntil: 'domcontentloaded' })
-	const row = page
-		.getByRole('row')
-		.filter({ has: page.getByRole('cell', { name, exact: true }) })
-		.first()
+	// Match the row by its text: the name cell renders the name twice (label
+	// and title), so its accessible name is "<name> <name>" and an exact cell
+	// name never matches. The name carries this run's marker, so it is unique.
+	const row = page.getByRole('row').filter({ hasText: name }).first()
 	// The Sources index is server-paginated at 20 rows and CI seeds more than
 	// that (CI run 35068606518: "Showing 20 of 31", the new row on page 2), and
 	// its search box does not query the server. The pager does, so walk it.
