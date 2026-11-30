@@ -121,7 +121,9 @@ test.describe('nextcloud-event-triggers: family grant and self-service subscribe
 			})
 		}
 		for (const id of created) {
-			await request.delete(`${OBJECTS}/${id}`, { failOnStatusCode: false })
+			// Without the OCS header a delete fails OpenRegister's CSRF check (412) and the
+			// subscription stays, forwarding every later Nextcloud event to example.org.
+			await request.delete(`${OBJECTS}/${id}`, { failOnStatusCode: false, headers: OCS })
 		}
 	})
 
@@ -250,7 +252,9 @@ test.describe('nextcloud-event-triggers: family grant and self-service subscribe
 test.describe('nextcloud-event-triggers: the action-type picker', () => {
 	test.afterAll(async ({ request }) => {
 		for (const id of created) {
-			await request.delete(`${OBJECTS}/${id}`, { failOnStatusCode: false })
+			// Without the OCS header a delete fails OpenRegister's CSRF check (412) and the
+			// subscription stays, forwarding every later Nextcloud event to example.org.
+			await request.delete(`${OBJECTS}/${id}`, { failOnStatusCode: false, headers: OCS })
 		}
 	})
 
