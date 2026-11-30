@@ -82,8 +82,10 @@ test.describe('access-oauth-and-token-validation: scopes on a consumer', () => {
 			const consumer = await consumerNamed(request, name)
 			const id = consumer && (consumer.id ?? consumer.uuid)
 			if (id) {
+				// Without the OCS header a delete fails OpenRegister's CSRF check (412) and the row stays.
 				await request.delete(`${OR_BASE}/consumer/${id}`, {
 					failOnStatusCode: false,
+					headers: { 'OCS-APIRequest': 'true' },
 				})
 			}
 		}
