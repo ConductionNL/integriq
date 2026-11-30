@@ -5064,7 +5064,15 @@
         "draft, built (every version sealed), delivered (the register accepted it) or refused.": "draft, built (every version sealed), delivered (the register accepted it) or refused.",
         "Source uuid of the Catalogi API; the initiator roltype of the zaaktype is read from it when the ZGW settings name no initiatorRoltype.": "Source uuid of the Catalogi API; the initiator roltype of the zaaktype is read from it when the ZGW settings name no initiatorRoltype.",
         "For kind=flow: the user the flow runs as. Only an administrator sets it; without it the flow does not run": "For kind=flow: the user the flow runs as. Only an administrator sets it; without it the flow does not run",
-        "Run As": "Run As"
+        "Run As": "Run As",
+        "Source Last Seen": "Source Last Seen",
+        "When the source last carried the original record": "When the source last carried the original record",
+        "Absent At Source": "Absent At Source",
+        "The source no longer carries the original record, and the record was kept": "The source no longer carries the original record, and the record was kept",
+        "Source Absent Since": "Source Absent Since",
+        "When the source stopped carrying the original record": "When the source stopped carrying the original record",
+        "Ended At": "Ended At",
+        "When the record was ended because the source no longer carries it": "When the record was ended because the source no longer carries it"
     },
     "plurals": {}
 }
