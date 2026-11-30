@@ -182,7 +182,15 @@ async function choose(
 	if (search !== '') {
 		await input.fill(search)
 	}
-	await page.getByRole('option', { name: option, exact: true }).first().click()
+	// NcSelect draws a long label as two spans and the accessible name gains a
+	// space where they meet ('Synchroniz ation'), so the full label is matched
+	// on the parts' title, falling back to the name for a label drawn whole.
+	await page
+		.getByRole('option')
+		.filter({ has: page.getByTitle(option, { exact: true }) })
+		.or(page.getByRole('option', { name: option, exact: true }))
+		.first()
+		.click()
 }
 
 /**
