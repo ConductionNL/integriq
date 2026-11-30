@@ -2385,7 +2385,7 @@
         },
         "title": "CallLog",
         "icon": "PhoneLog",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "summary": "Append-only log of outbound HTTP calls",
         "description": "A CallLog is the primary observability surface for outbound HTTP calls. Every CallService outbound request produces exactly one CallLog row. Append-only and immutable per local ADR-003.",
         "required": [],
@@ -2497,6 +2497,16 @@
             "type": "boolean",
             "description": "Whether this call exhausted its retries and landed in the dead-letter list, where it stays replayable",
             "title": "Dead Lettered"
+          },
+          "deadLetterRef": {
+            "type": "string",
+            "description": "The dead-letter entry this call landed in when it used up its retries",
+            "title": "Dead Letter Entry"
+          },
+          "replayOf": {
+            "type": "string",
+            "description": "The call this row replays. A replay is a row of its own, so the call it replays stays as it was",
+            "title": "Replay Of"
           },
         "statusCode": {
             "type": "integer",

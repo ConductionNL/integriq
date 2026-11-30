@@ -127,7 +127,9 @@ test.describe('outbound call log', () => {
 		).toBe(1)
 	})
 
-	test('a replay appends an attempt and leaves the first readable', async ({
+	// A replay is a row of its own, linked by replayOf: the call log is append-only,
+	// so the record that failed first stays exactly as it was (decision 29 Nov 2026).
+	test('a replay is a new record linked to the call, and leaves the first untouched', async ({
 		request,
 	}) => {
 		const id = await seedCall(request)
@@ -138,15 +140,21 @@ test.describe('outbound call log', () => {
 			data: {},
 		})
 		expect(resp.status(), 'the replay must answer, not error').toBeLessThan(500)
+		const item = (await resp.json()).items[0]
+		expect(item.replay, `the replay names its own record: ${JSON.stringify(item)}`).toBeTruthy()
 
-		const after = await (await request.get(`${OR_BASE}/call_log/${id}`)).json()
+		const replay = await (await request.get(`${OR_BASE}/call_log/${item.replay}`)).json()
+		expect(replay.replayOf, 'the replay names the call it replays').toBe(id)
+		expect(replay.attempts[0].kind).toBe('replayed')
+
+		const original = await (await request.get(`${OR_BASE}/call_log/${id}`)).json()
 		expect(
-			after.attempts.length,
-			'the replay is an attempt on the same record',
-		).toBeGreaterThan(1)
+			original.attempts.length,
+			'the call that failed first is unchanged',
+		).toBe(1)
 		expect(
-			after.attempts[0].outcome,
-			'and the attempt that failed first is still there, because it is why somebody looked',
+			original.attempts[0].outcome,
+			'and its failed attempt is still there, because it is why somebody looked',
 		).toBe('failed')
 	})
 
