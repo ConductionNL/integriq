@@ -82,6 +82,29 @@ describe('refreshLogPage', () => {
 		expect(other.refresh).not.toHaveBeenCalled()
 	})
 
+	it('ends on a parent chain that loops back on itself', () => {
+		// A lazyComponent wrapper forwards `$parent` to the loaded component.
+		const loop = { $options: { name: 'MailImportAction' } }
+		loop.$parent = loop
+		expect(refreshLogPage({ $parent: loop })).toBe(false)
+	})
+
+	it('walks the internal instance chain past a forwarding wrapper', () => {
+		const page = logsPage()
+		const pageInstance = { parent: null, proxy: page }
+		const wrapperProxy = { $options: { name: 'MailImportAction' } }
+		const wrapperInstance = { parent: pageInstance, proxy: wrapperProxy }
+		wrapperProxy.$ = wrapperInstance
+		page.$ = pageInstance
+		// The public `$parent` loops; the internal parents reach the page.
+		const action = { $options: { name: 'MailImportAction' } }
+		action.$parent = action
+		action.$ = { parent: wrapperInstance, proxy: action }
+		wrapperProxy.$parent = action
+		expect(refreshLogPage(action)).toBe(true)
+		expect(page.refresh).toHaveBeenCalledTimes(1)
+	})
+
 	it('returns false without any page or instance', () => {
 		expect(refreshLogPage({ $parent: { $parent: null } })).toBe(false)
 		expect(refreshLogPage(null)).toBe(false)
