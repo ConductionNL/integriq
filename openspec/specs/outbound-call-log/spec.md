@@ -54,13 +54,16 @@ An administrator holding the replay permission MUST be able to replay a
 failed call from its record, and to select several and replay them together
 with a per-item outcome. The replay MUST use the audited act of
 `dead-letter-replay` REQ-DLR-003 and the original dispatch path of
-`execution-trace` REQ-006. A replay MUST append a new attempt to the same
-record and MUST NOT overwrite the first.
+`execution-trace` REQ-006. The call log is append-only: a replay MUST be
+recorded as a new call_log row whose `replayOf` names the call it replays,
+carrying the replay's own attempt, response and outcome, and MUST NOT change
+the row it replays. A dispatch that never reached the partner MUST be recorded
+the same way. The replay's answer MUST name the new row.
 
 #### Scenario: a notification lost during an outage is sent after the receiver returns
 - GIVEN a ZGW Notificaties delivery that failed while the receiver was down
 - WHEN an administrator replays it
-- THEN a new attempt is appended with its own request, response and outcome, and the original attempt is still readable
+- THEN a new row linked by `replayOf` records the replay's request, response and outcome, and the original row with its failed attempt is unchanged
 - e2e: `tests/e2e/outbound-call-log.spec.ts`
 
 #### Scenario: a replayed delivery is signed like a first one
@@ -101,7 +104,11 @@ The number of retries, the interval and the backoff MUST be configuration on
 a connection, with an instance default. Changing them MUST NOT require a
 release. A call that exhausts its retries MUST land in the dead-letter list
 of `dead-letter-replay` rather than disappearing. The policy in force MUST be
-recorded on the call.
+recorded on the call. A call's attempts are its own row's attempts plus its
+replay rows; when a replay uses up the policy, the dead-letter entry MUST be
+written before the replay's row, and that row MUST carry `deadLettered` and
+`deadLetterRef`. A call that already has a dead-lettered row MUST NOT be
+dead-lettered again.
 
 #### Scenario: a Digikoppeling connection gets its own schedule
 - GIVEN a connection whose partner asks for six attempts over a day
@@ -113,7 +120,7 @@ recorded on the call.
 - GIVEN a call that exhausts its configured retries
 - WHEN the last attempt fails
 - THEN the call appears in the dead-letter list and stays replayable
-- @e2e exclude the dead-letter hand-off; covered by PHPUnit
+- @e2e exclude the dead-letter hand-off; covered by PHPUnit `CallReplayServiceTest::testAnExhaustedCallIsDeadLetteredNotLost`
 
 ### Requirement: A replay names the mapping version it ran under (REQ-OCD-005)
 
@@ -125,7 +132,7 @@ new version rather than mutating the one past calls ran under.
 #### Scenario: a mapping changed between the failure and the replay
 - GIVEN a call recorded under mapping version 3 and a mapping now at version 4
 - WHEN an administrator replays it
-- THEN both versions are offered, the chosen one is recorded on the new attempt, and neither is applied silently
+- THEN both versions are offered, the chosen one is recorded on the replay's row, and neither is applied silently
 - e2e: `tests/e2e/outbound-call-log.spec.ts`
 
 #### Scenario: an edit versions rather than mutates
@@ -220,8 +227,9 @@ The cleanup job MUST remove the request and response bodies, and
 rest of the record until its own retention ends. A failed call MUST keep the
 request it sent as `replayRequest` so REQ-OCD-002 can replay it. `replayRequest`
 MUST be readable only with the replay permission, MUST NOT appear in the call
-log detail outside a window, and MUST be removed when a replay of that call
-succeeds or when the record's error retention ends.
+log detail outside a window, and MUST be removed when the record's error
+retention ends. A replay's row is written like any call: a failed replay keeps
+the request it sent as `replayRequest`, and a successful one carries none.
 
 #### Scenario: bodies captured last week are gone, the record is not
 - GIVEN a record captured during a window, whose `bodyExpiresAt` passed yesterday
@@ -232,8 +240,8 @@ succeeds or when the record's error retention ends.
 #### Scenario: a failed delivery can still be replayed
 - GIVEN a failed call outside any window
 - WHEN an administrator with the replay permission replays it
-- THEN the original request is sent again, and after the replay succeeds the record no longer holds `replayRequest`
-- @e2e exclude a replay payload lifecycle; covered by PHPUnit `CallReplayServiceTest::testASuccessfulReplayRemovesTheReplayRequest`
+- THEN the original request is sent again, and after the replay succeeds its row holds no `replayRequest`
+- @e2e exclude a replay payload lifecycle; covered by PHPUnit `CallReplayServiceTest::testASuccessfulReplayRowCarriesNoReplayRequest`
 
 ### Requirement: Call records are readable only by admins and through integriq's own endpoints (REQ-OCD-012)
 
