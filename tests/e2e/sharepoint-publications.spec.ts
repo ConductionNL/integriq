@@ -265,8 +265,10 @@ test.describe('REQ-SPPI-001: SharePoint to publication intake from the Store', (
 				['sources', 'source'],
 			]) {
 				for (const id of ids(bucket)) {
+					// Without the OCS header a delete fails OpenRegister's CSRF check (412) and the row stays.
 					await request.delete(`${OR_BASE}/${schema}/${id}`, {
 						failOnStatusCode: false,
+						headers: { 'OCS-APIRequest': 'true' },
 					})
 				}
 			}
@@ -448,13 +450,17 @@ test.describe('REQ-SPPI-003: the legacy SharePoint Woo template is deprecated', 
 		await page.goto('/index.php/apps/integriq/synchronizations', {
 			waitUntil: 'domcontentloaded',
 		})
-		await page
-			.getByPlaceholder('Type to search…')
-			.fill('SharePoint to publications')
-			.catch(() => undefined)
-		await expect(
-			page.getByText('SharePoint to publications (Gereed (demo))').first(),
-		).toBeVisible({ timeout: 15_000 })
+		// The index shows 20 rows a page, and its search lives in the "Search and
+		// columns" sidebar: open it when the field is not on screen, then narrow.
+		const name = String(demo?.name ?? '')
+		const search = page.getByPlaceholder('Type to search…')
+		if (!(await search.isVisible({ timeout: 10_000 }).catch(() => false))) {
+			await page.getByRole('button', { name: 'Search and columns' }).click()
+		}
+		await search.fill('SharePoint to publications')
+		await expect(page.getByText(name, { exact: true }).first()).toBeVisible({
+			timeout: 15_000,
+		})
 	})
 })
 
