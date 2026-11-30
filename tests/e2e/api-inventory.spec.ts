@@ -26,6 +26,7 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { expectRouteMatched, gotoAppRoute } from './support/appRoot.ts'
 import { appDialog } from './support/dialogs.ts'
+import { activateProduct } from './support/productActivation.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const HEADERS = { 'OCS-APIRequest': 'true' }
@@ -156,8 +157,11 @@ test.describe('gateway-federated-api-discovery: the API inventory', () => {
 			productSlug: `payments-${RUN}`,
 			version: '1.0.0',
 			visibility: 'private',
-			status: 'active',
+			// Seeded as a draft and made active through the design check, as an
+			// administrator does: see support/productActivation.ts.
+			status: 'draft',
 		})
+		await activateProduct(request, ownProductId)
 	})
 
 	test.afterAll(async ({ request }) => {
