@@ -1,0 +1,109 @@
+{
+  "$comment": "Wave-1 Integriq ingestion connector for Romania: the Romanian SEAP/SICAP procurement system (OCP publication 75), ported from spectr/connectors/romania_seap.json (native-data-gathering-provider, Wave 1). The Open Contracting Partnership publishes it as OCDS releases in line-delimited JSON, gzipped; the Synchronization reads it with `sourceConfig.format: \"jsonl\"` (oc#97, `bulk-gzip-jsonl-ingestion`) in batches of `pageSize` records per run. Public and unauthenticated: no secrets. The Source ships enabled and the Job disabled (version 1.0.1, like the Wave-0 jobs): a fresh install downloads nothing until an administrator enables the weekly job. Empty optional fields (organisation, description, dates, procedure, category, estimated value) are unset rather than written as an empty string, which the tender schema's date formats refuse. LIVE-VERIFIED 2026-11-30 against a single-year export on a sandbox (Nextcloud 34, OpenRegister main, Integriq development, spectr register imported): see the change's tasks.md for the run counts.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "romania-seap"
+        },
+        "name": "OCP Data Registry - Romania (publication 75)",
+        "description": "Open Contracting Partnership's OCDS bulk export for Romania (publication 75), the audit's registry-fallback for SICAP's native OCDS API (broken since 2018 per sync_romania_seap.py's own docstring). Live-verified 2026-07-07 against a real single-year export on the spectr-spike instance after openconnector#105 added gzip+JSONL bulk ingestion; ships enabled with the `full.jsonl.gz` complete historical export as the production endpoint.",
+        "type": "api",
+        "location": "https://data.open-contracting.org/en/publication/75",
+        "auth": "none",
+        "documentation": "https://data.open-contracting.org/en/publication/75",
+        "configuration": {
+          "headers": {
+            "Accept": "application/gzip"
+          },
+          "decompress": "gzip"
+        },
+        "isEnabled": true,
+        "test": false,
+        "version": "1.1.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "romania-seap-to-tender"
+        },
+        "name": "Romania SEAP/OCDS to Spectr Tender",
+        "description": "Maps a single decompressed OCDS release (one JSONL line) onto the spectr `tender` schema. Field paths carried over from sync_romania_seap.py's own `upsert_tender()`/`extract_cpv_codes()`, live-verified 2026-07-07 against real decompressed Romanian OCDS records (publication 75, 2009 export) on the spectr-spike instance - see this file's top-level $comment for the one real data-quality difference found versus Slovenia (`tender.tenderPeriod` sometimes entirely absent, handled gracefully by the existing Twig `default()` fallbacks).",
+        "mapping": {
+          "sourceRef": "ocid",
+          "publicatieId": "ocid",
+          "source": "romania-seap",
+          "title": "{{ tender.title|default(tender.description)|default('Romanian tender ' ~ ocid) }}",
+          "displayName": "{{ (tender.title|default(tender.description)|default('Romanian tender ' ~ ocid))|slice(0, 250) }}",
+          "organisation": "{{ buyer.name|default('') }}",
+          "country": "RO",
+          "description": "{{ tender.description|default('') }}",
+          "publicationDate": "{{ (tender.tenderPeriod.startDate|default(date))|default('')|slice(0, 10) }}",
+          "closingDate": "{{ tender.tenderPeriod.endDate|default('') }}",
+          "status": "new",
+          "procedure": "{{ tender.procurementMethodDetails|default(tender.procurementMethod)|default('') }}",
+          "typeOpdracht": "{{ tender.mainProcurementCategory|default('') }}",
+          "estimatedValue": "{{ tender.value.amount|default('') }}",
+          "cpvCodes": "tender.items.0.classification.id",
+          "tenderUrl": "{{ 'https://data.open-contracting.org/en/publication/75?ocid=' ~ ocid }}"
+        },
+        "unset": [],
+        "cast": {
+          "cpvCodes": "array",
+          "organisation": "unsetIfValue==",
+          "description": "unsetIfValue==",
+          "publicationDate": "unsetIfValue==",
+          "closingDate": "unsetIfValue==",
+          "procedure": "unsetIfValue==",
+          "typeOpdracht": "unsetIfValue==",
+          "estimatedValue": "unsetIfValue=="
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "romania-seap-to-spectr-tender"
+        },
+        "name": "Romania SEAP/OCDS to Spectr Tender",
+        "description": "Wave-1 ingestion sync: OCP publication 75's OCDS releases -> spectr register, tender schema. `sourceConfig.format: \"jsonl\"` makes the engine stream the download to a temporary file and read it back one line at a time (gzip or plain), one batch per run; `resultsPosition: '_root'` returns the parsed records unchanged. Production endpoint `full.jsonl.gz` (the complete export); `usesPagination: false` (one bulk file).",
+        "sourceId": "romania-seap",
+        "sourceType": "api",
+        "sourceConfig": {
+          "endpoint": "/download?name=full.jsonl.gz",
+          "idPosition": "ocid",
+          "resultsPosition": "_root",
+          "usesPagination": false,
+          "format": "jsonl"
+        },
+        "sourceTargetMapping": "romania-seap-to-tender",
+        "targetId": "spectr/tender",
+        "targetType": "register/schema",
+        "version": "1.1.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "job",
+          "slug": "romania-seap-weekly-sync"
+        },
+        "name": "Romania SEAP Weekly Sync",
+        "description": "Runs the romania-seap-to-spectr-tender synchronization weekly. Ships disabled; an administrator switches it on. Each run downloads `full.jsonl.gz` and reads one batch of `sourceConfig.pageSize` records (default 5,000); a run with batches left comes back on the next cron tick, so one pass over the file takes several ticks. The synchronization-contract-keyed upsert dedups on re-run.",
+        "jobClass": "OCA\\Integriq\\Service\\Job\\SynchronizationAction",
+        "arguments": {
+          "synchronizationId": "romania-seap-to-spectr-tender"
+        },
+        "interval": 604800,
+        "isEnabled": false,
+        "singleRun": false,
+        "allowParallelRuns": false,
+        "version": "1.0.1"
+      }
+    ]
+  }
+}

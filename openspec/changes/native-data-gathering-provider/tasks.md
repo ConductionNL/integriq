@@ -130,8 +130,23 @@
     rejected rows", `invalid: 100`); and OpenRegister leaves the tender's
     `organisation` property empty although the mapping renders it (checked
     with `POST /api/mappings/test`), which hits the tenderned connector too.
-- [ ] `slovenia_ocds`, `romania_seap`, croatia OCP-mirror: enable via the landed
+- [x] `slovenia_ocds`, `romania_seap`, croatia OCP-mirror: enable via the landed
   gzip/JSONL path (oc#97); live-verify against a small year-slice file first
+  - Landed `slovenia-ocds-connector.json` and `romania-seap-connector.json`,
+    ported from `spectr/connectors`: Source enabled, Synchronization
+    `format: "jsonl"` on `full.jsonl.gz`, Job disabled at 1.0.1. The mappings
+    now unset empty optional fields (organisation, description, dates,
+    procedure, category, estimated value) instead of writing an empty string
+    the tender schema's date formats refuse. Pinned by `GatherContractTest`
+    and `OcdsBulkConnectorFragmentTest` (a full and a sparse release).
+  - Live-verified 30 Nov 2026 on the same sandbox, the live copies pointed at
+    a single-year export: Slovenia `2006.jsonl.gz` found 965, created 965, a
+    re-run skipped 965; Romania `2007.jsonl.gz` (12,603 records) read its
+    first batch, found 5,000, created 5,000, and resumed at batch 2
+    (`batch_limit_reached`). No row was rejected or carries a template
+    path.
+  - Croatia stays out: `croatia_eojn` in spectr is a disabled draft without
+    `format: "jsonl"` and with no live record; it is not ported here.
 - [ ] `awesome_selfhosted` (markdown), `openalternative` / `don_oss_register` /
   `wikipedia_comparisons` (HTML/CSS-selector): enable via the landed markdown/HTML
   fetchers (oc#107); live-verify
