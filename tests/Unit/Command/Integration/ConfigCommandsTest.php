@@ -26,6 +26,9 @@ use OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec;
 use OCA\Integriq\Service\ConfigurationImportPreviewServiceInterface;
 use OCA\Integriq\Service\ConfigurationServiceInterface;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCP\IUser;
+use OCP\IUserManager;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -47,6 +50,25 @@ class ConfigCommandsTest extends TestCase {
 	 * @var ConfigurationImportPreviewServiceInterface&MockObject
 	 */
 	private $preview;
+
+	/**
+	 * @var IUserManager&MockObject
+	 */
+	private $userManager;
+
+	/**
+	 * OpenRegister's object service; its runAs() records the user and runs the work.
+	 *
+	 * @var OrObjectService&MockObject
+	 */
+	private $objectService;
+
+	/**
+	 * The user each runAs() was called with, in order.
+	 *
+	 * @var list<IUser>
+	 */
+	private array $actedAs = [];
 
 	/**
 	 * The real codec.
@@ -72,6 +94,21 @@ class ConfigCommandsTest extends TestCase {
 		$this->configurations = $this->createMock(ConfigurationServiceInterface::class);
 		$this->preview        = $this->createMock(ConfigurationImportPreviewServiceInterface::class);
 		$this->codec          = new ConfigurationDirectoryCodec(sensitiveFields: new SensitiveFieldRegistry());
+		$this->userManager    = $this->createMock(IUserManager::class);
+		$this->objectService  = $this->createMock(OrObjectService::class);
+		$this->actedAs        = [];
+
+		$admin = $this->createMock(IUser::class);
+		$admin->method('getUID')->willReturn('admin');
+		$this->userManager->method('get')->willReturnCallback(
+			static fn (string $uid): ?IUser => ($uid === 'admin') ? $admin : null
+		);
+		$this->objectService->method('runAs')->willReturnCallback(
+			function (IUser $user, callable $operation): mixed {
+				$this->actedAs[] = $user;
+				return $operation();
+			}
+		);
 		$this->directory      = sys_get_temp_dir().'/integriq-config-'.bin2hex(random_bytes(6));
 
 	}//end setUp()
@@ -132,9 +169,15 @@ class ConfigCommandsTest extends TestCase {
 	 * @return CommandTester The finished tester.
 	 */
 	private function import(array $options=[]): CommandTester {
-		$command = new ConfigImport(configurations: $this->configurations, preview: $this->preview, codec: $this->codec);
+		$command = new ConfigImport(
+			configurations: $this->configurations,
+			preview: $this->preview,
+			codec: $this->codec,
+			userManager: $this->userManager,
+			objectService: $this->objectService
+		);
 		$tester  = new CommandTester($command);
-		$tester->execute(['directory' => $this->directory] + $options);
+		$tester->execute(['directory' => $this->directory] + $options + ['--user' => 'admin']);
 
 		return $tester;
 
@@ -275,5 +318,60 @@ class ConfigCommandsTest extends TestCase {
 		$this->assertStringContainsString('The import failed: personal data', $failed->getDisplay());
 
 	}//end testImportExitsOneOnAnUnreadableDirectoryOrAFailedImport()
+
+	/**
+	 * Without --user, or with a uid that names nobody, nothing is read or written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+	 */
+	public function testImportWithoutAKnownUserIsRefusedBeforeAnythingRuns(): void {
+		$this->configurations->method('exportConfiguration')->willReturn(self::exported());
+		$this->export();
+		$this->preview->expects($this->never())->method('preview');
+		$this->configurations->expects($this->never())->method('importConfiguration');
+
+		foreach (['', '  ', 'nobody'] as $uid) {
+			$tester = $this->import(['--confirm' => true, '--user' => $uid]);
+
+			$this->assertSame(1, $tester->getStatusCode(), 'uid "'.$uid.'"');
+			$this->assertStringContainsString('--user=<uid>', $tester->getDisplay());
+		}
+
+		$this->assertSame([], $this->actedAs, 'runAs() is never entered without a user');
+
+	}//end testImportWithoutAKnownUserIsRefusedBeforeAnythingRuns()
+
+	/**
+	 * The preview and the confirmed import run inside runAs() for the named user.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+	 */
+	public function testThePreviewAndTheImportRunAsTheNamedUser(): void {
+		$this->configurations->method('exportConfiguration')->willReturn(self::exported());
+		$this->export();
+		$this->preview->expects($this->once())->method('preview')->willReturnCallback(
+			function (array $oas): array {
+				$this->assertCount(1, $this->actedAs, 'the preview runs inside runAs()');
+				return [];
+			}
+		);
+		$this->configurations->expects($this->once())->method('importConfiguration')->willReturnCallback(
+			function (array $oas): array {
+				$this->assertCount(1, $this->actedAs, 'the import runs inside runAs()');
+				return ['sources' => ['brp' => []]];
+			}
+		);
+
+		$tester = $this->import(['--confirm' => true, '--user' => ' admin ']);
+
+		$this->assertSame(0, $tester->getStatusCode());
+		$this->assertSame('admin', $this->actedAs[0]->getUID());
+		$this->assertStringContainsString('Imported sources: brp', $tester->getDisplay());
+
+	}//end testThePreviewAndTheImportRunAsTheNamedUser()
 
 }//end class

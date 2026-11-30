@@ -7,8 +7,12 @@
  * collisions, unresolved references and sources whose credentials need
  * re-entry, and writes nothing unless `--confirm` is given. With `--confirm`
  * it imports through ConfigurationService::importConfiguration(), the path
- * the screen's import uses. Exits 0 on a preview or an import, 1 when the
- * directory is unreadable or the import failed.
+ * the screen's import uses. Both run as the user `--user` names, through
+ * OpenRegister's ObjectService::runAs(), so that user's RBAC applies: occ has
+ * no session, and without a user every write is refused as Anonymous. There
+ * is no system-context fallback. Exits 0 on a preview or an import, 1 when
+ * the user is missing or unknown, the directory is unreadable or the import
+ * failed.
  *
  * @category Command
  * @package  OCA\Integriq\Command\Integration
@@ -31,6 +35,9 @@ namespace OCA\Integriq\Command\Integration;
 
 use OCA\Integriq\Service\ConfigurationImportPreviewServiceInterface;
 use OCA\Integriq\Service\ConfigurationServiceInterface;
+use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCP\IUser;
+use OCP\IUserManager;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -63,13 +70,19 @@ class ConfigImport extends Command {
 	 * @param ConfigurationServiceInterface              $configurations The import the screen uses.
 	 * @param ConfigurationImportPreviewServiceInterface $preview        The non-mutating preview the screen shows.
 	 * @param ConfigurationDirectoryCodec                $codec          Joins the files into the document.
+	 * @param IUserManager                               $userManager    Resolves the `--user` uid.
+	 * @param OrObjectService                            $objectService  OpenRegister's runAs(), the named-user scope.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
 	 */
 	public function __construct(
 		private readonly ConfigurationServiceInterface $configurations,
 		private readonly ConfigurationImportPreviewServiceInterface $preview,
 		private readonly ConfigurationDirectoryCodec $codec,
+		private readonly IUserManager $userManager,
+		private readonly OrObjectService $objectService,
 	) {
 		parent::__construct();
 
@@ -87,6 +100,7 @@ class ConfigImport extends Command {
 			->setDescription(description: 'Preview a configuration directory, and import it with --confirm')
 			->addArgument(name: 'directory', mode: InputArgument::REQUIRED, description: 'The directory integriq:config:export wrote')
 			->addOption(name: 'confirm', shortcut: null, mode: InputOption::VALUE_NONE, description: 'Write the import; without it nothing is written')
+			->addOption(name: 'user', shortcut: null, mode: InputOption::VALUE_REQUIRED, description: 'Required: the uid the preview and the import run as, with that user\'s rights')
 			->addOption(
 				name: 'output',
 				shortcut: null,
@@ -108,6 +122,48 @@ class ConfigImport extends Command {
 	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
+		$user = $this->actingUser(uid: (string) $input->getOption('user'));
+		if ($user === null) {
+			$output->writeln('<error>Name the user the import runs as with --user=<uid>; no user by that uid exists, or none was given.</error>');
+			return IntegrationCommand::EXIT_FAILED;
+		}
+
+		return (int) $this->objectService->runAs(
+			$user,
+			fn (): int => $this->previewAndImport(input: $input, output: $output)
+		);
+
+	}//end execute()
+
+	/**
+	 * The user `--user` names, or null when it is empty or names nobody.
+	 *
+	 * @param string $uid The uid given.
+	 *
+	 * @return IUser|null
+	 *
+	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+	 */
+	private function actingUser(string $uid): ?IUser {
+		if (trim($uid) === '') {
+			return null;
+		}
+
+		return $this->userManager->get(trim($uid));
+
+	}//end actingUser()
+
+	/**
+	 * Preview the directory, and import it when confirmed, as the acting user.
+	 *
+	 * @param InputInterface  $input  The console input.
+	 * @param OutputInterface $output The console output.
+	 *
+	 * @return int 0 on a preview or an import, 1 on a failure.
+	 *
+	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+	 */
+	private function previewAndImport(InputInterface $input, OutputInterface $output): int {
 		$directory = (string) $input->getArgument('directory');
 		$confirmed = ($input->getOption('confirm') === true);
 
@@ -152,7 +208,7 @@ class ConfigImport extends Command {
 
 		return IntegrationCommand::EXIT_OK;
 
-	}//end execute()
+	}//end previewAndImport()
 
 	/**
 	 * Print each preview section with one line per entry.
