@@ -58,8 +58,10 @@ const OVERVIEW_URL = '/index.php/apps/integriq/api/idp/registrations'
 const HEADERS = { 'OCS-APIRequest': 'true' }
 
 /** The two OpenRegister lists the modal's pickers read; answered in the browser. */
-const ORGANISATIONS_ROUTE = '**/apps/openregister/api/organisations'
-const CREDENTIALS_ROUTE = '**/apps/openregister/api/credentials'
+// nextcloud-vue's axios defaults send OpenRegister calls to its versioned
+// `/api/v1/` paths once the instance serves them, so match both forms.
+const ORGANISATIONS_ROUTE = /\/apps\/openregister\/api\/(v1\/)?organisations(\?|$)/
+const CREDENTIALS_ROUTE = /\/apps\/openregister\/api\/(v1\/)?credentials(\?|$)/
 
 /** One run's marker, so reruns never meet each other's registrations. */
 const RUN = Date.now().toString(16).padStart(12, '0').slice(-12)
@@ -153,6 +155,7 @@ async function removeRegistrationsOf(
 ): Promise<void> {
 	for (const row of await rowsOf(request, organisation)) {
 		await request.delete(`${OR_BASE}/idpRegistration/${row.id}`, {
+			headers: HEADERS,
 			failOnStatusCode: false,
 		})
 	}
@@ -192,8 +195,10 @@ async function openSection(page: Page): Promise<Locator> {
 	await page.goto(ADMIN_SETTINGS_URL, { waitUntil: 'domcontentloaded' })
 	const section = page.getByTestId('admin-idp-registrations')
 	await expect(section).toBeVisible({ timeout: 20_000 })
+	// The admin-settings-tabs shell draws the section title as the wrapping
+	// settings section's heading, one level above the component's test id.
 	await expect(
-		section.getByRole('heading', { name: 'Authenticatie' }),
+		page.getByRole('heading', { name: 'Authenticatie', exact: true }),
 	).toBeVisible()
 	await expect(section).not.toContainText('Loading the registrations…', {
 		timeout: 20_000,
@@ -211,7 +216,9 @@ async function openSection(page: Page): Promise<Locator> {
  */
 async function pick(page: Page, select: Locator, name: string): Promise<void> {
 	await select.locator('input').first().click()
-	await page.getByRole('option', { name }).first().click()
+	// NcSelect splits a long label into two spans, so the option's accessible
+	// name gains a space; match the visible text instead.
+	await page.getByRole('option').filter({ hasText: name }).first().click()
 }
 
 /**
@@ -305,7 +312,7 @@ test.describe('portal-idp-broker-config: Beheer > Authenticatie', () => {
 		const saved = page.waitForRequest(
 			(req) =>
 				req.method() === 'POST'
-				&& req.url().includes('/api/objects/integriq/idpRegistration'),
+				&& /\/api\/(v1\/)?objects\/integriq\/idpRegistration(\?|$)/.test(req.url()),
 		)
 		await modal.getByTestId('idp-registration-save').click()
 		const payload = (await saved).postDataJSON()
@@ -350,6 +357,9 @@ test.describe('portal-idp-broker-config: Beheer > Authenticatie', () => {
 			// credential Keepiq does not hold: what is left once the salt
 			// credential is deleted there.
 			const resp = await request.post(`${OR_BASE}/idpRegistration`, {
+				// A cookie-session API call without this header fails
+				// Nextcloud's CSRF check (412).
+				headers: HEADERS,
 				data: {
 					organisation: ORG_Y.uuid,
 					provider: 'digid',

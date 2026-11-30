@@ -20,7 +20,7 @@
  * (tests/Unit/Service/Adapter/EndpointWorkspaceAdaptersTest.php).
  */
 
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { expectRouteMatched, gotoAppRoute } from './support/appRoot.ts'
@@ -88,6 +88,40 @@ async function seedSource(
 	return id
 }
 
+/**
+ * Scroll the detail page down until a locator shows.
+ *
+ * The source detail page renders a widget only once its card scrolls into
+ * view, and the workspace widgets sit at the bottom of the grid. Without
+ * scrolling, the widget never renders and never calls workspace-entries.
+ *
+ * @param page The page.
+ * @param target What must become visible.
+ */
+async function scrollUntilVisible(page: Page, target: Locator): Promise<void> {
+	await page.mouse.move(700, 500)
+	await expect(async () => {
+		await page.mouse.wheel(0, 1200)
+		await expect(target).toBeVisible({ timeout: 1_000 })
+	}).toPass({ timeout: 30_000 })
+}
+
+/**
+ * Scroll the detail page to its end, so every widget has had its chance to
+ * render before an assertion that one is absent.
+ *
+ * @param page The page.
+ */
+async function scrollToEnd(page: Page): Promise<void> {
+	await page.mouse.move(700, 500)
+	for (let i = 0; i < 12; i++) {
+		await page.mouse.wheel(0, 1200)
+		await page.waitForTimeout(250)
+	}
+	// Let the last cards that came into view render.
+	await page.waitForTimeout(1_000)
+}
+
 test.describe('connectors-endpoint-workspace-adapters: sessions and devices on a source', () => {
 	test.afterAll(async ({ request }) => {
 		const headers = await withRequestToken(request)
@@ -146,12 +180,14 @@ test.describe('connectors-endpoint-workspace-adapters: sessions and devices on a
 		)
 		await gotoAppRoute(page, `/sources/${id}`)
 		await expectRouteMatched(page, `/sources/${id}`)
-		expect((await answered).status()).toBe(200)
 
-		await expect(page.getByText('Devices', { exact: true }).first()).toBeVisible(
-			{ timeout: 20_000 },
+		await scrollUntilVisible(
+			page,
+			page.getByText('Devices', { exact: true }).first(),
 		)
+		expect((await answered).status()).toBe(200)
 		await expect(page.getByText(/^No devices listed\./).first()).toBeVisible()
+		await scrollToEnd(page)
 		await expect(page.getByText('Sessions', { exact: true })).toHaveCount(0)
 	})
 
@@ -164,10 +200,12 @@ test.describe('connectors-endpoint-workspace-adapters: sessions and devices on a
 		await gotoAppRoute(page, `/sources/${id}`)
 		await expectRouteMatched(page, `/sources/${id}`)
 
-		await expect(
+		await scrollUntilVisible(
+			page,
 			page.getByText('Sessions', { exact: true }).first(),
-		).toBeVisible({ timeout: 20_000 })
+		)
 		await expect(page.getByText(/^No sessions listed\./).first()).toBeVisible()
+		await scrollToEnd(page)
 		await expect(page.getByText('Devices', { exact: true })).toHaveCount(0)
 	})
 
@@ -179,6 +217,7 @@ test.describe('connectors-endpoint-workspace-adapters: sessions and devices on a
 
 		await gotoAppRoute(page, `/sources/${id}`)
 		await expectRouteMatched(page, `/sources/${id}`)
+		await scrollToEnd(page)
 
 		await expect(page.getByText(/^No devices listed\./)).toHaveCount(0)
 		await expect(page.getByText(/^No sessions listed\./)).toHaveCount(0)

@@ -42,6 +42,25 @@ import { appDialog } from '../support/dialogs.ts'
 const OR = '/index.php/apps/openregister/api/objects/integriq'
 
 /**
+ * Whether a URL is OpenRegister's objects endpoint for one integriq schema.
+ *
+ * The UI calls the versioned path (`/api/v1/objects/...`) since OpenRegister
+ * moved its object store under `v1`; the unversioned path is still what the
+ * API helpers here use. Both count. The schema slug must end the path segment,
+ * so `source` does not match `source_log`.
+ *
+ * @param url The request URL.
+ * @param schemaSlug The schema slug.
+ * @return Whether it is that schema's objects endpoint.
+ */
+function isObjectsUrl(url: string, schemaSlug: string): boolean {
+	const path = url.split('?')[0]
+	return new RegExp(
+		`/api/(v1/)?objects/integriq/${schemaSlug}(/|$)`,
+	).test(path)
+}
+
+/**
  * Compute the integriq URL base for the current Nextcloud install.
  *
  * Apache + mod_rewrite (local dev container): NC's `generateUrl` returns
@@ -243,7 +262,7 @@ async function createViaUi(
 	// field mapping is broken). The GET response is reliable ground-truth.
 	const listResponsePromise = page.waitForResponse(
 		(r) =>
-			r.url().includes(`/api/objects/integriq/${schemaSlug}`)
+			isObjectsUrl(r.url(), schemaSlug)
 			&& r.request().method() === 'GET'
 			&& r.status() < 400,
 		{ timeout: 25_000 },
@@ -253,7 +272,7 @@ async function createViaUi(
 		page.waitForResponse(
 			(r) => {
 				const u = r.url()
-				const isObjects = u.includes(`/api/objects/integriq/${schemaSlug}`)
+				const isObjects = isObjectsUrl(u, schemaSlug)
 				return (
 					isObjects && r.request().method() === 'POST' && r.status() < 400
 				)
@@ -457,8 +476,15 @@ async function deleteViaApi(
 async function walkToItem(page: Page, name: string) {
 	// Bounded so a broken pager cannot spin forever. 40 pages at 20/page is
 	// far more than this suite can generate.
+	// Match the name inside a table row or a card only. A bare getByText also
+	// matches the "created" toast, which is visible on page 1 while the row
+	// itself sits on a later page, so the walk stopped before reaching it.
+	const listed = page
+		.getByRole('row')
+		.filter({ hasText: name })
+		.or(page.locator('[class*="card"]').filter({ hasText: name }))
 	for (let hop = 0; hop < 40; hop++) {
-		const hit = page.getByText(name).first()
+		const hit = listed.first()
 		if (await hit.isVisible({ timeout: 2_000 }).catch(() => false)) {
 			return hit
 		}
@@ -471,14 +497,14 @@ async function walkToItem(page: Page, name: string) {
 		if (
 			(await next.isEnabled({ timeout: 2_000 }).catch(() => false)) === false
 		) {
-			return page.getByText(name).first()
+			return listed.first()
 		}
 
 		await next.click()
 		await page.waitForTimeout(900)
 	}
 
-	return page.getByText(name).first()
+	return listed.first()
 }
 
 async function deleteViaUi(
@@ -536,7 +562,7 @@ async function deleteViaUi(
 	const [response] = await Promise.all([
 		page.waitForResponse(
 			(r) =>
-				r.url().includes(`/api/objects/integriq/${schemaSlug}`)
+				isObjectsUrl(r.url(), schemaSlug)
 				&& r.request().method() === 'DELETE',
 			{ timeout: 15_000 },
 		),
@@ -585,7 +611,7 @@ async function deleteViaUi(
  *   - find the item by name, open its Actions menu
  *   - click "Edit" — CnFormDialog opens populated with the row's data
  *   - mutate the description, Tab to commit, click Save
- *   - assert OR PUT settles 200, dialog closes, description in OR list
+ *   - assert OR PATCH (or PUT) settles 200, dialog closes, description in OR list
  *
  * Exercises `CnIndexPage.onFormConfirm` with `this.editItem != null`
  * (the PUT path), which sits in the same nc-vue self-fetch save
@@ -688,8 +714,10 @@ async function editViaUi(
 			(r) => {
 				const u = r.url()
 				return (
-					u.includes(`/api/objects/integriq/${schemaSlug}`)
-					&& r.request().method() === 'PUT'
+					isObjectsUrl(u, schemaSlug)
+					// The form saves only the changed fields with PATCH now;
+					// a full PUT is still a valid save.
+					&& ['PATCH', 'PUT'].includes(r.request().method())
 					&& r.status() < 400
 				)
 			},
@@ -699,7 +727,7 @@ async function editViaUi(
 	])
 	expect(
 		[200, 201],
-		`OR PUT for ${schemaSlug} returned ${response.status()}`,
+		`OR ${response.request().method()} for ${schemaSlug} returned ${response.status()}`,
 	).toContain(response.status())
 
 	await expect(dialog).toBeHidden({ timeout: 10_000 })
@@ -780,7 +808,7 @@ async function singleDeleteViaUi(page: Page, schemaSlug: string, name: string) {
 	const [response] = await Promise.all([
 		page.waitForResponse(
 			(r) =>
-				r.url().includes(`/api/objects/integriq/${schemaSlug}`)
+				isObjectsUrl(r.url(), schemaSlug)
 				&& r.request().method() === 'DELETE',
 			{ timeout: 15_000 },
 		),

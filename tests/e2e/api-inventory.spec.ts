@@ -21,7 +21,7 @@
  * OpenRegister's object API under this run's marker and deleted afterwards.
  */
 
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { expectRouteMatched, gotoAppRoute } from './support/appRoot.ts'
@@ -83,6 +83,46 @@ async function seedObject(
 	cleanup.push({ schema, id: id as string })
 
 	return id as string
+}
+
+/**
+ * The labels of a row's actions, inline or behind its Actions menu.
+ *
+ * A row draws its actions as buttons while they fit and folds them into an
+ * Actions menu otherwise, so a check for an action looks in both places.
+ *
+ * @param page The page.
+ * @param row The row.
+ * @return The action labels.
+ */
+async function rowActionLabels(page: Page, row: Locator): Promise<string[]> {
+	const menu = row.getByRole('button', { name: /^actions$/i })
+	if ((await menu.count()) === 0) {
+		return (await row.getByRole('button').allInnerTexts()).map((t) => t.trim())
+	}
+	await menu.first().click()
+	const labels = (await page.getByRole('menuitem').allInnerTexts()).map((t) =>
+		t.trim(),
+	)
+	await page.keyboard.press('Escape')
+	return labels
+}
+
+/**
+ * Run one of a row's actions, inline or from its Actions menu.
+ *
+ * @param page The page.
+ * @param row The row.
+ * @param label The action's label.
+ */
+async function runRowAction(page: Page, row: Locator, label: string): Promise<void> {
+	const inline = row.getByRole('button', { name: label })
+	if (await inline.isVisible().catch(() => false)) {
+		await inline.click()
+		return
+	}
+	await row.getByRole('button', { name: /^actions$/i }).first().click()
+	await page.getByRole('menuitem', { name: label }).click()
 }
 
 test.describe('gateway-federated-api-discovery: the API inventory', () => {
@@ -157,11 +197,22 @@ test.describe('gateway-federated-api-discovery: the API inventory', () => {
 		await expect(ownRow).toContainText('integriq')
 		await expect(ownRow).toContainText('1.0.0')
 
-		// The vendor facet of the index page's filter sidebar (external_api.vendor is facetable).
+		// The vendor facet of the index page's filter sidebar (external_api.vendor
+		// is facetable). The sidebar opens from "Search and columns", and each
+		// facet is a select of the values present with their counts
+		// ("azure-apim (1)"), not a checkbox list.
+		const vendorFacet = page
+			.locator('.cn-index-sidebar__filter-group')
+			.filter({ hasText: 'Vendor' })
+		if (!(await vendorFacet.isVisible().catch(() => false))) {
+			await page.getByRole('button', { name: 'Search and columns' }).click()
+		}
+		await vendorFacet.getByRole('combobox').click()
 		await page
-			.getByRole('checkbox', { name: /azure-apim/i })
+			.getByRole('option')
+			.filter({ hasText: /^\s*azure-apim\b/ })
 			.first()
-			.check({ force: true })
+			.click()
 		await expect(azureRow).toBeVisible({ timeout: 15_000 })
 		await expect(azureRow).toContainText('2')
 		await expect(kongRow).toHaveCount(0)
@@ -175,23 +226,28 @@ test.describe('gateway-federated-api-discovery: the API inventory', () => {
 		await gotoAppRoute(page, '/inventory')
 		const kongRow = page.getByRole('row').filter({ hasText: KONG_API })
 		await expect(kongRow).toBeVisible({ timeout: 30_000 })
-		await kongRow.getByRole('button', { name: /actions/i }).click()
-		await expect(
-			page.getByRole('menuitem', { name: 'Bring behind integriq' }),
+		// The page turns Edit, Copy and Delete off, so a row without a stored
+		// description has View as its only action, drawn inline with no menu.
+		await expect(kongRow.getByRole('button', { name: 'View' })).toBeVisible()
+		expect(
+			await rowActionLabels(page, kongRow),
 			'an API without a stored description offers no import',
-		).toHaveCount(0)
-		await page.keyboard.press('Escape')
+		).not.toContain('Bring behind integriq')
 
 		const azureRow = page.getByRole('row').filter({ hasText: AZURE_API })
-		await azureRow.getByRole('button', { name: /actions/i }).click()
-		await page.getByRole('menuitem', { name: 'Bring behind integriq' }).click()
+		await runRowAction(page, azureRow, 'Bring behind integriq')
 
 		const dialog = appDialog(page)
 		await expect(
 			dialog.getByTestId('openapi-import-dialog').or(dialog),
 		).toBeVisible({ timeout: 15_000 })
+		// NcTextField (nextcloud-vue 9) puts the test id on the <input> itself.
 		await expect(
-			dialog.getByTestId('openapi-import-prefix').locator('input'),
+			dialog
+				.locator(
+					'input[data-testid="openapi-import-prefix"], [data-testid="openapi-import-prefix"] input',
+				)
+				.first(),
 		).toHaveValue(`orders-${RUN}`)
 		await expect(dialog.locator('[data-operation="listOrders"]')).toBeVisible({
 			timeout: 15_000,
