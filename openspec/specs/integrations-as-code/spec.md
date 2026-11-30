@@ -1,6 +1,9 @@
+---
+status: implemented
+---
+
 # integrations-as-code Specification
 
-**Status**: implemented
 **Scope**: integriq
 **OpenSpec changes**:
 - platform-integrations-as-code
