@@ -177,13 +177,16 @@ test.describe('intake channels', () => {
 	test('two channels land on two different case types', async ({ request }) => {
 		await seedChannelConsumer(request, 'public-space-report')
 		await seedChannelConsumer(request, 'messaging')
+		// Rules run lowest order first, and a tie is decided by the order they are read in. The shipped
+		// demo data has its own enabled public-space-report rule at order 10 (to the
+		// `case` schema), so this test's rules take order 1 to be the ones that run.
 		await seedRule(request, {
 			name: 'E2E meldingen',
 			channelId: 'public-space-report',
 			targetSchema: 'melding_openbare_ruimte',
 			fieldMapping: { omschrijving: 'text' },
 			isEnabled: true,
-			order: 10,
+			order: 1,
 		})
 		await seedRule(request, {
 			name: 'E2E berichten',
@@ -191,7 +194,7 @@ test.describe('intake channels', () => {
 			targetSchema: 'algemene_vraag',
 			fieldMapping: { vraag: 'text' },
 			isEnabled: true,
-			order: 10,
+			order: 1,
 		})
 
 		const report = await deliver(request, 'public-space-report', {
