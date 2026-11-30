@@ -241,9 +241,8 @@ class ZgwDocumentDeliveryTest extends TestCase {
 			$this->assertStringContainsString('Lock id is niet correct', $refusal->getMessage());
 		}
 
-		$last = end($this->sent);
-		$this->assertSame(['DELETE', self::DOCUMENT], [$last['method'], $last['address']]);
-		$this->assertNull($this->sentTo('POST', '/zaakinformatieobjecten'));
+		$this->assertCleanupUnlocksThenDeletes();
+		$this->assertNull(actual: $this->sentTo('POST', '/zaakinformatieobjecten'));
 	}//end testARefusedPartRemovesTheDocumentAndSaysWhy()
 
 	/**
@@ -292,10 +291,27 @@ class ZgwDocumentDeliveryTest extends TestCase {
 		try {
 			$this->delivery()->deliver(document: self::LETTER, content: 'ABCDEFGHIJKL', settings: self::settings());
 		} finally {
-			$this->assertNull($this->sentTo('POST', self::DOCUMENT . '/unlock'));
-			$this->assertNotNull($this->sentTo('DELETE', self::DOCUMENT));
+			// The document is never completed: the only unlock is the cleanup's, right before the delete.
+			$this->assertCleanupUnlocksThenDeletes();
 		}
 	}//end testPartsThatDoNotAddUpAreRefusedAndTheDocumentRemoved()
+
+	/**
+	 * The last two requests are the cleanup: unlock with the delivery's lock,
+	 * then delete. A document still locked for its parts cannot be deleted
+	 * (Open Zaak answers 400), which left a locked, empty document behind.
+	 *
+	 * @return void
+	 */
+	private function assertCleanupUnlocksThenDeletes(): void {
+		$count = count($this->sent);
+		$this->assertGreaterThanOrEqual(expected: 2, actual: $count);
+		$unlock = $this->sent[($count - 2)];
+		$delete = $this->sent[($count - 1)];
+		$this->assertSame(expected: ['POST', self::DOCUMENT . '/unlock'], actual: [$unlock['method'], $unlock['address']]);
+		$this->assertNotSame(expected: '', actual: (string)($unlock['options']['json']['lock'] ?? ''));
+		$this->assertSame(expected: ['DELETE', self::DOCUMENT], actual: [$delete['method'], $delete['address']]);
+	}//end assertCleanupUnlocksThenDeletes()
 
 	/**
 	 * A case without a Zaken source, or no Documenten source, is named.

@@ -404,7 +404,20 @@ class CallService implements CallServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md
 	 */
 	private function renderConfiguration(array $configuration, array $sourceData): array {
-		return array_map(
+		// A multipart part's contents are the file, not a template: a document
+		// whose text holds `{{ ... }}` must go out byte for byte, so they are
+		// set aside while the rest renders.
+		$contents = [];
+		if (is_array($configuration['multipart'] ?? null) === true) {
+			foreach ($configuration['multipart'] as $index => $part) {
+				if (is_array($part) === true && array_key_exists('contents', $part) === true) {
+					$contents[$index] = $part['contents'];
+					$configuration['multipart'][$index]['contents'] = '';
+				}
+			}
+		}
+
+		$rendered = array_map(
 			function ($value) use ($sourceData) {
 				if (is_string($value) === true || is_array($value) === true) {
 					return $this->renderValue(value: $value, sourceData: $sourceData);
@@ -414,6 +427,12 @@ class CallService implements CallServiceInterface {
 			},
 			$configuration
 		);
+
+		foreach ($contents as $index => $content) {
+			$rendered['multipart'][$index]['contents'] = $content;
+		}
+
+		return $rendered;
 
 	}//end renderConfiguration()
 

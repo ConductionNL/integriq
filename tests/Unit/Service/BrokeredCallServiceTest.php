@@ -1216,6 +1216,45 @@ class BrokeredCallServiceTest extends TestCase {
 	}//end testDispatchDerivesPathQueryHeadersAndBody()
 
 	/**
+	 * A multipart call reaches the broker as a multipart body with its boundary,
+	 * the file part keeping its filename, and a configured JSON Content-Type is
+	 * replaced. The parts used to be dropped, so a Documenten API bestandsdeel
+	 * went out with no body.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 */
+	public function testDispatchEncodesMultipartPartsWithTheirBoundary(): void {
+		$broker = new FakeLegacyBroker();
+		$this->service->brokerInstance = $broker;
+
+		$this->service->dispatch(
+			credentialId: self::NIL_UUID,
+			actingUserId: null,
+			method: 'PUT',
+			url: 'https://open-zaak.example.nl/documenten/api/v1/bestandsdelen/b1',
+			config: [
+				'headers' => ['content-type' => 'application/json', 'Accept' => 'application/json'],
+				'multipart' => [
+					['name' => 'inhoud', 'contents' => 'PDF-BYTES', 'filename' => 'besluit.pdf'],
+					['name' => 'lock', 'contents' => 'lock-1'],
+				],
+			],
+		);
+
+		$call = $broker->calls[0];
+		$this->assertArrayNotHasKey(key: 'content-type', array: $call['headers']);
+		$this->assertMatchesRegularExpression(pattern: '#^multipart/form-data; boundary=(\S+)$#', string: $call['headers']['Content-Type']);
+		$boundary = substr($call['headers']['Content-Type'], strlen('multipart/form-data; boundary='));
+		$this->assertStringContainsString(needle: '--' . $boundary, haystack: $call['body']);
+		$this->assertStringContainsString(needle: 'name="inhoud"; filename="besluit.pdf"', haystack: $call['body']);
+		$this->assertStringContainsString(needle: 'PDF-BYTES', haystack: $call['body']);
+		$this->assertStringContainsString(needle: 'name="lock"', haystack: $call['body']);
+		$this->assertSame(expected: 'application/json', actual: $call['headers']['Accept']);
+	}//end testDispatchEncodesMultipartPartsWithTheirBoundary()
+
+	/**
 	 * The broker's array return adapts to a PSR-7 response (status/headers/body).
 	 *
 	 * @return void
