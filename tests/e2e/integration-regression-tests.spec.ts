@@ -607,7 +607,9 @@ test.describe('integration-regression-tests', () => {
 				data: {
 					name: environmentName,
 					slug: environmentSlug,
-					role: 'acceptance',
+					// The schema's roles are source, target and both; this instance is
+					// the promotion target.
+					role: 'target',
 					sourceRef: sourceId,
 				},
 				failOnStatusCode: false,
