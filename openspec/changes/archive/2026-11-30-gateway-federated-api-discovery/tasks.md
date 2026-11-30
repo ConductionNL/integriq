@@ -38,7 +38,8 @@ Kind: code. Size M. Row `integriq:gw-federated`.
 - **acceptance_criteria**:
   - GIVEN a recorded fixture per vendor WHEN its synchronization runs in test mode THEN the expected external_api objects result, and an API missing on the next run is marked no longer seen
 - [x] Implement
-- [ ] Test (synchronization test runs against fixtures; one live run against a Kong container in the dev compose)
+- [x] Test (synchronization test runs against fixtures; one live run against a Kong container in the dev compose)
+  - Live 30 Nov 2026 (help-integriq-1): Kong 3.8 in Docker, DB-less, its Admin API on :8001 with two services (`zaken-api`, `brp-personen`); sandbox Nextcloud 34.0.6 on MariaDB, OpenRegister main, integriq development. The shipped `kong-gateway-discovery` source pointed at the Admin API with the `kong-gateway-discovery-admin-token` credential in the broker, enabled. Running the shipped synchronization: found 2, created 2 `external_api` rows (gateway `kong-gateway-discovery`, base urls from the services). Kong reloaded with `brp-personen` removed, the same run again: found 1, `brp-personen` kept and marked no longer seen (`sourceEndedAt` set, `endedCount` 1, `disappearancePolicy` markEnded), nothing deleted.
 
 ### Task 4: OpenAPI export and bring behind integriq
 - **spec_ref**: `openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003`
