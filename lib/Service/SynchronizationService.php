@@ -8293,6 +8293,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			);
 		}
 
+		// A mock-mode source answers with its one canned body: there is no next page.
+		if ($this->mockedSourceAnswer(source: $source) !== null) {
+			$usesPagination = false;
+		}
+
 		// Return objects if we don't paginate.
 		if ($usesPagination === false) {
 			$page = $this->fetchSinglePage(
@@ -9291,10 +9296,60 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $callLog;
 		}
 
+		// A mock-mode source answers from its configuration; nothing is sent.
+		$mocked = $this->mockedSourceAnswer(source: $page->source);
+		if ($mocked !== null) {
+			return $mocked;
+		}
+
 		// CallService is OpenRegister-native; callSourceObject resolves the
 		// source's OpenRegister object first.
 		return $this->callSourceObject(source: $page->source, endpoint: $page->endpoint, config: $config);
 	}//end pageCallLog()
+
+	/**
+	 * The canned answer of a source in mock mode, as the call log a fetched page reads.
+	 *
+	 * A source with `configuration.mock: true` answers a synchronization's fetch with
+	 * `configuration.mockResponse` (an object, list or string body) and HTTP 200, without a
+	 * request leaving the instance, the way the registry gateway and the channel adapters
+	 * already honour the same flag. Everything after the fetch (results position, mapping,
+	 * the ownership policy) runs as for a live source. The answer is not written to the
+	 * call log: no call was made.
+	 *
+	 * @param array<string,mixed> $source The source, as its object serialises.
+	 *
+	 * @return ObjectEntity|null The answer, or null for a live source.
+	 *
+	 * @spec openspec/changes/sync-fetch-honours-source-mock/specs/source-management/spec.md#requirement-a-mock-mode-source-shall-answer-a-synchronizations-fetch-from-its-configuration
+	 */
+	private function mockedSourceAnswer(array $source): ?ObjectEntity {
+		$configuration = ($source['configuration'] ?? []);
+		if (is_array($configuration) === false
+			|| filter_var(($configuration['mock'] ?? false), FILTER_VALIDATE_BOOLEAN) === false
+		) {
+			return null;
+		}
+
+		$body = ($configuration['mockResponse'] ?? null);
+		if (is_string($body) === false) {
+			$body = (string)json_encode($body);
+		}
+
+		$answer = new ObjectEntity();
+		$answer->setObject(
+			[
+				'statusCode' => 200,
+				'response'   => [
+					'statusCode' => 200,
+					'headers'    => ['Content-Type' => 'application/json'],
+					'body'       => $body,
+				],
+			]
+		);
+
+		return $answer;
+	}//end mockedSourceAnswer()
 
 	/**
 	 * Raises the source's rate limit when the page was refused for quota.
