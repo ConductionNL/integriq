@@ -2,6 +2,7 @@
     "ok-200": {
         "result": {
             "call": "(set)",
+            "replay": "object-2",
             "kind": "replayed",
             "succeeded": true,
             "sent": true,
@@ -19,18 +20,29 @@
                 "outcome": "failed",
                 "detail": "Fout van de partner",
                 "mappingVersion": ""
-            },
-            {
-                "at": "(set)",
-                "by": "beheerder",
-                "kind": "replayed",
-                "statusCode": 200,
-                "outcome": "succeeded",
-                "detail": "OK",
-                "mappingVersion": ""
             }
         ],
         "deadLettered": false,
+        "replayRow": {
+            "replayOfIsTheCall": true,
+            "kind": "replayed",
+            "statusCode": 200,
+            "mappingVersion": "",
+            "deadLettered": false,
+            "hasDeadLetterRef": false,
+            "hasReplayRequest": false,
+            "attempts": [
+                {
+                    "at": "(set)",
+                    "by": "beheerder",
+                    "kind": "replayed",
+                    "statusCode": 200,
+                    "outcome": "succeeded",
+                    "detail": "OK",
+                    "mappingVersion": ""
+                }
+            ]
+        },
         "deadLetterRecords": 0,
         "sent": [
             {
@@ -46,6 +58,7 @@
     "ok-299": {
         "result": {
             "call": "(set)",
+            "replay": "object-4",
             "kind": "replayed",
             "succeeded": true,
             "sent": true,
@@ -63,18 +76,29 @@
                 "outcome": "failed",
                 "detail": "Fout van de partner",
                 "mappingVersion": ""
-            },
-            {
-                "at": "(set)",
-                "by": "beheerder",
-                "kind": "replayed",
-                "statusCode": 299,
-                "outcome": "succeeded",
-                "detail": "OK",
-                "mappingVersion": ""
             }
         ],
         "deadLettered": false,
+        "replayRow": {
+            "replayOfIsTheCall": true,
+            "kind": "replayed",
+            "statusCode": 299,
+            "mappingVersion": "",
+            "deadLettered": false,
+            "hasDeadLetterRef": false,
+            "hasReplayRequest": false,
+            "attempts": [
+                {
+                    "at": "(set)",
+                    "by": "beheerder",
+                    "kind": "replayed",
+                    "statusCode": 299,
+                    "outcome": "succeeded",
+                    "detail": "OK",
+                    "mappingVersion": ""
+                }
+            ]
+        },
         "deadLetterRecords": 0,
         "sent": [
             {
@@ -90,6 +114,7 @@
     "redirect-300": {
         "result": {
             "call": "(set)",
+            "replay": "object-6",
             "kind": "replayed",
             "succeeded": false,
             "sent": true,
@@ -107,18 +132,29 @@
                 "outcome": "failed",
                 "detail": "Fout van de partner",
                 "mappingVersion": ""
-            },
-            {
-                "at": "(set)",
-                "by": "beheerder",
-                "kind": "replayed",
-                "statusCode": 300,
-                "outcome": "failed",
-                "detail": "Service Unavailable",
-                "mappingVersion": ""
             }
         ],
         "deadLettered": false,
+        "replayRow": {
+            "replayOfIsTheCall": true,
+            "kind": "replayed",
+            "statusCode": 300,
+            "mappingVersion": "",
+            "deadLettered": false,
+            "hasDeadLetterRef": false,
+            "hasReplayRequest": false,
+            "attempts": [
+                {
+                    "at": "(set)",
+                    "by": "beheerder",
+                    "kind": "replayed",
+                    "statusCode": 300,
+                    "outcome": "failed",
+                    "detail": "Service Unavailable",
+                    "mappingVersion": ""
+                }
+            ]
+        },
         "deadLetterRecords": 0,
         "sent": [
             {
@@ -134,6 +170,7 @@
     "informational-199": {
         "result": {
             "call": "(set)",
+            "replay": "object-8",
             "kind": "replayed",
             "succeeded": false,
             "sent": true,
@@ -151,18 +188,29 @@
                 "outcome": "failed",
                 "detail": "Fout van de partner",
                 "mappingVersion": ""
-            },
-            {
-                "at": "(set)",
-                "by": "beheerder",
-                "kind": "replayed",
-                "statusCode": 199,
-                "outcome": "failed",
-                "detail": "OK",
-                "mappingVersion": ""
             }
         ],
         "deadLettered": false,
+        "replayRow": {
+            "replayOfIsTheCall": true,
+            "kind": "replayed",
+            "statusCode": 199,
+            "mappingVersion": "",
+            "deadLettered": false,
+            "hasDeadLetterRef": false,
+            "hasReplayRequest": false,
+            "attempts": [
+                {
+                    "at": "(set)",
+                    "by": "beheerder",
+                    "kind": "replayed",
+                    "statusCode": 199,
+                    "outcome": "failed",
+                    "detail": "OK",
+                    "mappingVersion": ""
+                }
+            ]
+        },
         "deadLetterRecords": 0,
         "sent": [
             {
@@ -178,6 +226,7 @@
     "unavailable-exhausted": {
         "result": {
             "call": "(set)",
+            "replay": "object-11",
             "kind": "replayed",
             "succeeded": false,
             "sent": true,
@@ -195,18 +244,29 @@
                 "outcome": "failed",
                 "detail": "Fout van de partner",
                 "mappingVersion": ""
-            },
-            {
-                "at": "(set)",
-                "by": "beheerder",
-                "kind": "replayed",
-                "statusCode": 503,
-                "outcome": "failed",
-                "detail": "Service Unavailable",
-                "mappingVersion": ""
             }
         ],
-        "deadLettered": true,
+        "deadLettered": false,
+        "replayRow": {
+            "replayOfIsTheCall": true,
+            "kind": "replayed",
+            "statusCode": 503,
+            "mappingVersion": "",
+            "deadLettered": true,
+            "hasDeadLetterRef": true,
+            "hasReplayRequest": true,
+            "attempts": [
+                {
+                    "at": "(set)",
+                    "by": "beheerder",
+                    "kind": "replayed",
+                    "statusCode": 503,
+                    "outcome": "failed",
+                    "detail": "Service Unavailable",
+                    "mappingVersion": ""
+                }
+            ]
+        },
         "deadLetterRecords": 1,
         "sent": [
             {
@@ -222,6 +282,7 @@
     "unavailable-attempts-left": {
         "result": {
             "call": "(set)",
+            "replay": "object-13",
             "kind": "replayed",
             "succeeded": false,
             "sent": true,
@@ -239,18 +300,29 @@
                 "outcome": "failed",
                 "detail": "Fout van de partner",
                 "mappingVersion": ""
-            },
-            {
-                "at": "(set)",
-                "by": "beheerder",
-                "kind": "replayed",
-                "statusCode": 503,
-                "outcome": "failed",
-                "detail": "Service Unavailable",
-                "mappingVersion": ""
             }
         ],
         "deadLettered": false,
+        "replayRow": {
+            "replayOfIsTheCall": true,
+            "kind": "replayed",
+            "statusCode": 503,
+            "mappingVersion": "",
+            "deadLettered": false,
+            "hasDeadLetterRef": false,
+            "hasReplayRequest": true,
+            "attempts": [
+                {
+                    "at": "(set)",
+                    "by": "beheerder",
+                    "kind": "replayed",
+                    "statusCode": 503,
+                    "outcome": "failed",
+                    "detail": "Service Unavailable",
+                    "mappingVersion": ""
+                }
+            ]
+        },
         "deadLetterRecords": 0,
         "sent": [
             {
@@ -265,6 +337,7 @@
     },
     "dispatch-fails-exhausted": {
         "result": {
+            "replay": "object-16",
             "call": "(set)",
             "kind": "replayed",
             "succeeded": false,
@@ -282,23 +355,35 @@
                 "outcome": "failed",
                 "detail": "Fout van de partner",
                 "mappingVersion": ""
-            },
-            {
-                "at": "(set)",
-                "by": "beheerder",
-                "kind": "replayed",
-                "statusCode": 0,
-                "outcome": "failed",
-                "detail": "no route to host",
-                "mappingVersion": ""
             }
         ],
-        "deadLettered": true,
+        "deadLettered": false,
+        "replayRow": {
+            "replayOfIsTheCall": true,
+            "kind": "replayed",
+            "statusCode": 0,
+            "mappingVersion": "",
+            "deadLettered": true,
+            "hasDeadLetterRef": true,
+            "hasReplayRequest": true,
+            "attempts": [
+                {
+                    "at": "(set)",
+                    "by": "beheerder",
+                    "kind": "replayed",
+                    "statusCode": 0,
+                    "outcome": "failed",
+                    "detail": "no route to host",
+                    "mappingVersion": ""
+                }
+            ]
+        },
         "deadLetterRecords": 1,
         "sent": []
     },
     "dispatch-fails-attempts-left": {
         "result": {
+            "replay": "object-18",
             "call": "(set)",
             "kind": "replayed",
             "succeeded": false,
@@ -316,18 +401,29 @@
                 "outcome": "failed",
                 "detail": "Fout van de partner",
                 "mappingVersion": ""
-            },
-            {
-                "at": "(set)",
-                "by": "beheerder",
-                "kind": "replayed",
-                "statusCode": 0,
-                "outcome": "failed",
-                "detail": "no route to host",
-                "mappingVersion": ""
             }
         ],
         "deadLettered": false,
+        "replayRow": {
+            "replayOfIsTheCall": true,
+            "kind": "replayed",
+            "statusCode": 0,
+            "mappingVersion": "",
+            "deadLettered": false,
+            "hasDeadLetterRef": false,
+            "hasReplayRequest": true,
+            "attempts": [
+                {
+                    "at": "(set)",
+                    "by": "beheerder",
+                    "kind": "replayed",
+                    "statusCode": 0,
+                    "outcome": "failed",
+                    "detail": "no route to host",
+                    "mappingVersion": ""
+                }
+            ]
+        },
         "deadLetterRecords": 0,
         "sent": []
     },
@@ -358,12 +454,14 @@
             }
         ],
         "deadLettered": false,
+        "replayRow": null,
         "deadLetterRecords": 0,
         "sent": []
     },
     "dry-run-truthy-not-true": {
         "result": {
             "call": "(set)",
+            "replay": "object-21",
             "kind": "replayed",
             "succeeded": true,
             "sent": true,
@@ -381,18 +479,29 @@
                 "outcome": "failed",
                 "detail": "Fout van de partner",
                 "mappingVersion": ""
-            },
-            {
-                "at": "(set)",
-                "by": "beheerder",
-                "kind": "replayed",
-                "statusCode": 200,
-                "outcome": "succeeded",
-                "detail": "OK",
-                "mappingVersion": ""
             }
         ],
         "deadLettered": false,
+        "replayRow": {
+            "replayOfIsTheCall": true,
+            "kind": "replayed",
+            "statusCode": 200,
+            "mappingVersion": "",
+            "deadLettered": false,
+            "hasDeadLetterRef": false,
+            "hasReplayRequest": false,
+            "attempts": [
+                {
+                    "at": "(set)",
+                    "by": "beheerder",
+                    "kind": "replayed",
+                    "statusCode": 200,
+                    "outcome": "succeeded",
+                    "detail": "OK",
+                    "mappingVersion": ""
+                }
+            ]
+        },
         "deadLetterRecords": 0,
         "sent": [
             {
@@ -408,6 +517,7 @@
     "wanted-version-int": {
         "result": {
             "call": "(set)",
+            "replay": "object-23",
             "kind": "replayed",
             "succeeded": true,
             "sent": true,
@@ -425,18 +535,29 @@
                 "outcome": "failed",
                 "detail": "Fout van de partner",
                 "mappingVersion": ""
-            },
-            {
-                "at": "(set)",
-                "by": "beheerder",
-                "kind": "replayed",
-                "statusCode": 200,
-                "outcome": "succeeded",
-                "detail": "OK",
-                "mappingVersion": "3"
             }
         ],
         "deadLettered": false,
+        "replayRow": {
+            "replayOfIsTheCall": true,
+            "kind": "replayed",
+            "statusCode": 200,
+            "mappingVersion": "3",
+            "deadLettered": false,
+            "hasDeadLetterRef": false,
+            "hasReplayRequest": false,
+            "attempts": [
+                {
+                    "at": "(set)",
+                    "by": "beheerder",
+                    "kind": "replayed",
+                    "statusCode": 200,
+                    "outcome": "succeeded",
+                    "detail": "OK",
+                    "mappingVersion": "3"
+                }
+            ]
+        },
         "deadLetterRecords": 0,
         "sent": [
             {
@@ -471,6 +592,7 @@
             }
         ],
         "deadLettered": false,
+        "replayRow": null,
         "deadLetterRecords": 0,
         "sent": []
     },
@@ -496,6 +618,7 @@
             }
         ],
         "deadLettered": false,
+        "replayRow": null,
         "deadLetterRecords": 0,
         "sent": []
     }

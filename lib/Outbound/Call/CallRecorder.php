@@ -151,7 +151,7 @@ class CallRecorder implements CallRecorderInterface {
 			'retryPolicy' => $this->asArray(value: ($call['retryPolicy'] ?? [])),
 			'mapping' => (string)($call['mapping'] ?? ''),
 			'mappingVersion' => (string)($call['mappingVersion'] ?? ''),
-			'deadLettered' => false,
+			'deadLettered' => (($call['deadLetterRef'] ?? '') !== ''),
 			'created' => $now,
 			'attempts' => [
 				[
@@ -170,6 +170,12 @@ class CallRecorder implements CallRecorderInterface {
 		if ($source !== null) {
 			$record['source'] = $source;
 		}
+
+		// A replay's row names the call it replays, and the dead-letter entry it landed in.
+		$record += array_filter(
+			['replayOf' => (string)($call['replayOf'] ?? ''), 'deadLetterRef' => (string)($call['deadLetterRef'] ?? '')],
+			static fn (string $value): bool => $value !== ''
+		);
 
 		// Bodies only inside the source's investigation window; a failure keeps
 		// its request for a replay (REQ-OCD-001, REQ-OCD-009).
@@ -247,6 +253,47 @@ class CallRecorder implements CallRecorderInterface {
 		return $this->write(uuid: $uuid, record: $record);
 
 	}//end appendAttempt()
+
+	/**
+	 * Record a replay of a call as a row of its own, linked to the call by `replayOf`.
+	 *
+	 * The call log is append-only: a replay never changes the row it replays, so the
+	 * attempt that failed first stays exactly as it was. The replay's row is written the
+	 * way a first call is (redacted, its body only inside the source's window), with the
+	 * replay's attempt, response and status, the mapping version it ran under, who ran
+	 * it, and, when it used up the call's retry policy, the dead-letter entry.
+	 *
+	 * @param string              $uuid    The uuid of the call that was replayed.
+	 * @param array<string,mixed> $attempt The attempt: by, request, statusCode, detail, mappingVersion,
+	 *                                     response, deadLetterRef.
+	 *
+	 * @return ObjectEntity The replay's row.
+	 *
+	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
+	 */
+	public function recordReplay(string $uuid, array $attempt): ObjectEntity {
+		$original = $this->read(uuid: $uuid);
+
+		return $this->record(
+			call: [
+				'replayOf' => $uuid,
+				'kind' => self::KIND_REPLAYED,
+				'firedBy' => ($attempt['by'] ?? ''),
+				'target' => ($original['target'] ?? ''),
+				'source' => ($original['source'] ?? null),
+				'traceId' => ($original['traceId'] ?? ''),
+				'request' => ($attempt['request'] ?? []),
+				'response' => ($attempt['response'] ?? []),
+				'statusCode' => ($attempt['statusCode'] ?? 0),
+				'statusMessage' => ($attempt['detail'] ?? ''),
+				'retryPolicy' => ($original['retryPolicy'] ?? []),
+				'mapping' => ($original['mapping'] ?? ''),
+				'mappingVersion' => ($attempt['mappingVersion'] ?? ''),
+				'deadLetterRef' => ($attempt['deadLetterRef'] ?? ''),
+			]
+		);
+
+	}//end recordReplay()
 
 	/**
 	 * Mark a call as having exhausted its retries.

@@ -3556,7 +3556,11 @@ OC.L10N.register(
         "draft, built (every version sealed), delivered (the register accepted it) or refused.": "concept, opgebouwd (elke versie vastgesteld), aangeleverd (het register accepteerde het) of geweigerd.",
         "Source uuid of the Catalogi API; the initiator roltype of the zaaktype is read from it when the ZGW settings name no initiatorRoltype.": "Bron-uuid van de Catalogi API; het initiator-roltype van het zaaktype wordt daaruit gelezen als de ZGW-instellingen geen initiatorRoltype noemen.",
         "For kind=flow: the user the flow runs as. Only an administrator sets it; without it the flow does not run": "Voor kind=flow: de gebruiker als wie de flow draait. Alleen een beheerder stelt dit in; zonder deze gebruiker draait de flow niet",
-        "Run As": "Uitvoeren als"
+        "Run As": "Uitvoeren als",
+        "Dead Letter Entry": "Dead letter-item",
+        "The dead-letter entry this call landed in when it used up its retries": "Het dead letter-item waarin deze aanroep terechtkwam toen de pogingen op waren",
+        "Replay Of": "Herhaling van",
+        "The call this row replays. A replay is a row of its own, so the call it replays stays as it was": "De aanroep die deze regel herhaalt. Een herhaling is een eigen regel, dus de herhaalde aanroep blijft zoals hij was"
     },
     "nplurals=2; plural=(n != 1);"
 )
