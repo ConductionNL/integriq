@@ -129,6 +129,25 @@ async function runRowAction(page: Page, row: Locator, label: string): Promise<vo
 	await page.getByRole('menuitem', { name: label }).click()
 }
 
+/**
+ * Narrow the inventory to this run's rows.
+ *
+ * The inventory is a paginated index (20 rows a page) over every gateway's APIs
+ * and every integriq product, and other specs in the suite leave products of
+ * their own, so this run's rows can sit on page 2. The search in the "Search and
+ * columns" sidebar keeps the page to the rows carrying this run's marker.
+ *
+ * @param page The page, on the inventory.
+ * @return Nothing.
+ */
+async function searchInventory(page: Page): Promise<void> {
+	const search = page.getByPlaceholder('Type to search…')
+	if (!(await search.isVisible().catch(() => false))) {
+		await page.getByRole('button', { name: 'Search and columns' }).click()
+	}
+	await search.fill(RUN)
+}
+
 test.describe('gateway-federated-api-discovery: the API inventory', () => {
 	test.describe.configure({ mode: 'serial' })
 
@@ -191,6 +210,7 @@ test.describe('gateway-federated-api-discovery: the API inventory', () => {
 	}) => {
 		await gotoAppRoute(page, '/inventory')
 		await expectRouteMatched(page, '/inventory')
+		await searchInventory(page)
 		const azureRow = page.getByRole('row').filter({ hasText: AZURE_API })
 		const kongRow = page.getByRole('row').filter({ hasText: KONG_API })
 		const ownRow = page.getByRole('row').filter({ hasText: OWN_PRODUCT })
@@ -231,6 +251,7 @@ test.describe('gateway-federated-api-discovery: the API inventory', () => {
 		page,
 	}) => {
 		await gotoAppRoute(page, '/inventory')
+		await searchInventory(page)
 		const kongRow = page.getByRole('row').filter({ hasText: KONG_API })
 		await expect(kongRow).toBeVisible({ timeout: 30_000 })
 		// The page turns Edit, Copy and Delete off, so a row without a stored
