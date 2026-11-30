@@ -111,6 +111,9 @@ async function seedSynchronization(
 	return String((await resp.json()).id ?? (await resp.json())['@self']?.id)
 }
 
+// A cookie-session API call without this header fails Nextcloud's CSRF check (412).
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
 test.describe('records owned by an external source', () => {
 	// @e2e source-owned-records::a-misspelled-policy-is-refused-at-save
 	test('a misspelled disappearance policy is refused, naming the key and the values', async ({
