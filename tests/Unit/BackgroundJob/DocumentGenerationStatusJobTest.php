@@ -69,6 +69,8 @@ class DocumentGenerationStatusJobTest extends TestCase {
 	 * signed in, and as 'Anonymous' OpenRegister refused the source, so no
 	 * queued render ever settled (decision 25 Nov 2026).
 	 *
+	 * @return void
+	 *
 	 * @spec openspec/specs/document-generation-vendor-adapter/spec.md#requirement-a-render-is-a-typed-command-with-a-tracked-job-req-dgv-002
 	 */
 	public function testTheSweepReadsAndPollsAsTheSystem(): void {
@@ -76,7 +78,11 @@ class DocumentGenerationStatusJobTest extends TestCase {
 		$this->objects->method('findAll')->willReturnCallback(
 			function (array $config) use (&$contexts): array {
 				$contexts[] = SystemOperationContext::isActive();
-				return $config['filters']['status'] === 'queued' ? ['results' => [$this->entity('q1')]] : ['results' => []];
+				if ($config['filters']['status'] === 'queued') {
+					return ['results' => [$this->entity(uuid: 'q1')]];
+				}
+
+				return ['results' => []];
 			}
 		);
 		$this->service->method('pollJob')->willReturnCallback(
@@ -86,10 +92,10 @@ class DocumentGenerationStatusJobTest extends TestCase {
 			}
 		);
 
-		$this->runJob($this->job());
+		$this->runJob(job: $this->job());
 
-		$this->assertSame([true, true, true], $contexts);
-		$this->assertFalse(SystemOperationContext::isActive());
+		$this->assertSame(expected: [true, true, true], actual: $contexts);
+		$this->assertFalse(condition: SystemOperationContext::isActive());
 	}
 
 	public function testItRunsEveryFiveMinutesWhenTheServerIsIdle(): void {
