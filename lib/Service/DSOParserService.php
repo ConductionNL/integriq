@@ -375,11 +375,14 @@ class DSOParserService implements PortalRequestParserInterface {
 				continue;
 			}
 
+			// STAM's own element names (`volgnummer`, `onderliggendeActiviteit`,
+			// verzoek-6.3.1.xsd Projectactiviteit) are read next to integriq's.
 			$entry = $this->activityIdentifiers(activity: $activity);
-			$entry['volgnr'] = $this->scalarText(value: ($activity['volgnr'] ?? null));
+			$entry['volgnr'] = $this->scalarText(value: ($activity['volgnr'] ?? ($activity['volgnummer'] ?? null)));
 			$entry['underlying'] = null;
-			if (is_array($activity['underlying'] ?? null) === true) {
-				$entry['underlying'] = $this->activityIdentifiers(activity: $activity['underlying']);
+			$underlying = ($activity['underlying'] ?? ($activity['onderliggendeActiviteit'] ?? null));
+			if (is_array($underlying) === true) {
+				$entry['underlying'] = $this->activityIdentifiers(activity: $underlying);
 			}
 
 			$parsed[] = $entry;
@@ -391,6 +394,10 @@ class DSOParserService implements PortalRequestParserInterface {
 	/**
 	 * The three identifying fields of one activity, `code` and `omschrijving` as fallbacks.
 	 *
+	 * Reads integriq's JSON names first, then STAM's element names
+	 * (`activiteitId`, `imowId`, `activiteitnaam`; verzoek-6.3.1.xsd, recorded
+	 * in tasks.md 1.1), then the old `code`/`activiteitCode` and `omschrijving`.
+	 *
 	 * @param array<string, mixed> $activity The raw activity.
 	 *
 	 * @return array{imowId: string|null, activityId: string|null, activityName: string|null} The fields.
@@ -401,9 +408,11 @@ class DSOParserService implements PortalRequestParserInterface {
 		return [
 			'imowId' => $this->scalarText(value: ($activity['imowId'] ?? null)),
 			'activityId' => $this->scalarText(
-				value: ($activity['activityId'] ?? ($activity['code'] ?? ($activity['activiteitCode'] ?? null)))
+				value: ($activity['activityId'] ?? ($activity['activiteitId'] ?? ($activity['code'] ?? ($activity['activiteitCode'] ?? null))))
 			),
-			'activityName' => $this->scalarText(value: ($activity['activityName'] ?? ($activity['omschrijving'] ?? null))),
+			'activityName' => $this->scalarText(
+				value: ($activity['activityName'] ?? ($activity['activiteitnaam'] ?? ($activity['omschrijving'] ?? null)))
+			),
 		];
 	}//end activityIdentifiers()
 
