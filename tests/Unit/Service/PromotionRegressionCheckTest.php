@@ -77,6 +77,8 @@ final class PromotionRegressionCheckTest extends TestCase {
 	 * check reads the entities inside and never asks for the kind's name.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-automation-integration-regression-tests/specs/integration-regression-tests/spec.md#requirement-the-promotion-preview-shows-failing-cases-before-a-change-goes-live-req-irt-005
+	 *
+	 * @return void
 	 */
 	public function testTheCheckReadsTheKindGroupedShapeTheExportWrites(): void {
 		$grouped = [
@@ -92,8 +94,8 @@ final class PromotionRegressionCheckTest extends TestCase {
 		];
 
 		self::assertSame(
-			$this->check()->failingCases(document: self::DOCUMENT),
-			$this->check()->failingCases(document: $grouped)
+			expected: $this->check()->failingCases(document: self::DOCUMENT),
+			actual: $this->check()->failingCases(document: $grouped)
 		);
 	}
 
