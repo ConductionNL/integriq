@@ -147,7 +147,12 @@ class ZgwDocumentPartsGoldenTest extends TestCase {
 			'502: The Documenten API parts add up to 2 bytes, the file has 3.',
 			$this->deliver(['url' => self::DOCUMENT, 'lock' => 'L', 'bestandsdelen' => [['url' => 'u', 'omvang' => 2]]], 'abc')
 		);
-		$this->assertSame(['PUT', 'DELETE'], array_column($this->afterCreate(), 1));
+		// The document is still locked for its parts: the cleanup unlocks it with
+		// the delivery's lock before deleting it (Open Zaak refuses to delete a
+		// locked document); without a lock, above, the delete goes alone.
+		$afterCreate = $this->afterCreate();
+		$this->assertSame(expected: ['PUT', 'POST', 'DELETE'], actual: array_column($afterCreate, 1));
+		$this->assertSame(expected: [self::DOCUMENT . '/unlock', ['json' => ['lock' => 'L']]], actual: [$afterCreate[1][2], $afterCreate[1][3]]);
 
 	}//end testRefusals()
 }//end class
