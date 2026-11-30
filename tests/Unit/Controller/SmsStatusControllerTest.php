@@ -22,11 +22,16 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\SmsStatusController;
 use OCA\Integriq\Exception\SmsProviderException;
+use OCA\Integriq\Service\Dso\DsoIdentity;
+use OCA\Integriq\Service\Intake\WebhookGateInterface;
 use OCA\Integriq\Service\Sms\SmsStatusCallback;
 use OCA\Integriq\Service\SmsStatusCallbackService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
+use OCP\IUser;
+use RuntimeException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -36,8 +41,10 @@ use Psr\Log\NullLogger;
  * @covers \OCA\Integriq\Controller\SmsStatusController
  * @uses   \OCA\Integriq\Service\Sms\SmsStatusCallback
  * @uses   \OCA\Integriq\Exception\SmsProviderException
+ * @uses   \OCA\Integriq\Service\Dso\DsoIdentity
  *
  * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-vendor-delivery-status-reaches-the-stored-message-req-smsp-004
+ * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
  */
 class SmsStatusControllerTest extends TestCase {
 
@@ -49,13 +56,54 @@ class SmsStatusControllerTest extends TestCase {
 	private int $bodyReads = 0;
 
 	/**
+	 * What the gate was asked, in order.
+	 *
+	 * @var list<string>
+	 */
+	private array $gateCalls = [];
+
+	/**
+	 * A gate whose connection resolves to an account, or answers the given refusal.
+	 *
+	 * @param JSONResponse|null $refusal The 503 identifyAccount answers, or null for an account.
+	 *
+	 * @return WebhookGateInterface
+	 */
+	private function gate(?JSONResponse $refusal = null): WebhookGateInterface {
+		$this->gateCalls = [];
+		$gate = $this->createMock(WebhookGateInterface::class);
+		$gate->method('identifyAccount')->willReturnCallback(
+			function (string $profile) use ($refusal): DsoIdentity|JSONResponse {
+				$this->gateCalls[] = 'identify ' . $profile;
+				return ($refusal ?? new DsoIdentity(account: $this->createMock(IUser::class), consumerUuid: 'consumer-sms'));
+			}
+		);
+		$gate->method('deliver')->willReturnCallback(
+			function (DsoIdentity $identity, callable $operation): mixed {
+				$this->gateCalls[] = 'deliver as ' . $identity->consumerUuid;
+				return $operation();
+			}
+		);
+		$gate->method('notStored')->willReturnCallback(
+			function (string $profile, string $reason): JSONResponse {
+				$this->gateCalls[] = 'notStored ' . $profile . ': ' . $reason;
+				return new JSONResponse(['error' => 'smsstatus_delivery_not_stored'], Http::STATUS_SERVICE_UNAVAILABLE);
+			}
+		);
+
+		return $gate;
+
+	}//end gate()
+
+	/**
 	 * A controller over the given service, reading a fixed body.
 	 *
-	 * @param SmsStatusCallbackService $service The service.
+	 * @param SmsStatusCallbackService  $service The service.
+	 * @param WebhookGateInterface|null $gate    The gate, or one that resolves to an account.
 	 *
 	 * @return SmsStatusController
 	 */
-	private function controller(SmsStatusCallbackService $service): SmsStatusController {
+	private function controller(SmsStatusCallbackService $service, ?WebhookGateInterface $gate = null): SmsStatusController {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParams')->willReturn(['provider' => 'twilio', 'token' => 't', '_route' => 'r', 'MessageSid' => 'SM1']);
 		$request->method('getHeader')->willReturnMap([['X-Twilio-Signature', 'sig'], ['MessageBird-Signature-JWT', '']]);
@@ -64,16 +112,19 @@ class SmsStatusControllerTest extends TestCase {
 		$request->method('getRequestUri')->willReturn('/apps/integriq/api/sms/twilio/status/t');
 		$reads = &$this->bodyReads;
 
-		return new class('integriq', $request, $service, new NullLogger(), $reads) extends SmsStatusController {
+		$gate = ($gate ?? $this->gate());
+
+		return new class('integriq', $request, $service, new NullLogger(), $gate, $reads) extends SmsStatusController {
 			/**
 			 * @param string                   $appName   The app id.
 			 * @param IRequest                 $request   The request.
 			 * @param SmsStatusCallbackService $callbacks The service.
 			 * @param NullLogger               $logger    The logger.
+			 * @param WebhookGateInterface     $gate      The gate.
 			 * @param int                      $reads     The body-read counter.
 			 */
-			public function __construct(string $appName, IRequest $request, SmsStatusCallbackService $callbacks, NullLogger $logger, private int &$reads) {
-				parent::__construct($appName, $request, $callbacks, $logger);
+			public function __construct(string $appName, IRequest $request, SmsStatusCallbackService $callbacks, NullLogger $logger, WebhookGateInterface $gate, private int &$reads) {
+				parent::__construct($appName, $request, $callbacks, $logger, $gate);
 			}
 
 			/**
@@ -151,4 +202,72 @@ class SmsStatusControllerTest extends TestCase {
 		$this->assertSame(['error' => 'refused'], $response->getData());
 
 	}//end testABadSignatureIsRefused()
+
+	/**
+	 * The source lookup and the write run inside the connection's account.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-signed-receipt-without-a-session-is-stored-as-the-connections-account
+	 */
+	public function testTheCallbackRunsAsTheConnectionsAccount(): void {
+		$service = $this->createMock(SmsStatusCallbackService::class);
+		$service->method('sourceFor')->willReturnCallback(
+			function (): ObjectEntity {
+				$this->gateCalls[] = 'sourceFor';
+				return new ObjectEntity();
+			}
+		);
+		$service->method('receive')->willReturnCallback(
+			function (): ?ObjectEntity {
+				$this->gateCalls[] = 'receive';
+				return null;
+			}
+		);
+
+		$response = $this->controller(service: $service)->status(provider: 'twilio', token: 't');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['identify sms-status-webhook', 'deliver as consumer-sms', 'sourceFor', 'receive'], $this->gateCalls);
+
+	}//end testTheCallbackRunsAsTheConnectionsAccount()
+
+	/**
+	 * A connection that is not usable answers the gate's 503 before the token or the body is looked at.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-missing-connection-answers-503
+	 */
+	public function testAnUnusableConnectionAnswers503AndLooksAtNothing(): void {
+		$service = $this->createMock(SmsStatusCallbackService::class);
+		$service->expects($this->never())->method('sourceFor');
+		$service->expects($this->never())->method('receive');
+		$refusal = new JSONResponse(['error' => 'smsstatus_connection_not_configured'], Http::STATUS_SERVICE_UNAVAILABLE);
+
+		$response = $this->controller(service: $service, gate: $this->gate(refusal: $refusal))->status(provider: 'twilio', token: 't');
+
+		$this->assertSame($refusal, $response);
+		$this->assertSame(0, $this->bodyReads);
+
+	}//end testAnUnusableConnectionAnswers503AndLooksAtNothing()
+
+	/**
+	 * A write OpenRegister refuses answers 503, never 200 or 401.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-refused-write-answers-503
+	 */
+	public function testARefusedWriteAnswers503(): void {
+		$service = $this->createMock(SmsStatusCallbackService::class);
+		$service->method('sourceFor')->willReturn(new ObjectEntity());
+		$service->method('receive')->willThrowException(new RuntimeException('update refused'));
+
+		$response = $this->controller(service: $service)->status(provider: 'twilio', token: 't');
+
+		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
+		$this->assertContains('notStored sms-status-webhook: update refused', $this->gateCalls);
+
+	}//end testARefusedWriteAnswers503()
 }//end class

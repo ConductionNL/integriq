@@ -104,12 +104,49 @@ class WebhookConnection implements WebhookConnectionInterface {
 			throw new DsoSignatureException(message: $profile->label . ' webhook signature validation failed');
 		}
 
-		$account = $this->resolveAccount(profile: $profile, userId: (string)($data['userId'] ?? ''));
+		return $this->identityOf(profile: $profile, consumer: $consumer);
+
+	}//end authenticate()
+
+	/**
+	 * Resolve the webhook's consumer, account and rights, without a body signature.
+	 *
+	 * For a webhook whose delivery is checked by something else before its
+	 * first write: an SMS delivery receipt is picked by its route token and
+	 * checked against the vendor signature with the source's own key, which
+	 * no scheme of {@see WebhookSignatureService} reproduces. The caller MUST
+	 * make that check before it writes anything.
+	 *
+	 * @param WebhookProfile $profile The webhook.
+	 *
+	 * @return DsoIdentity The account and the consumer's uuid.
+	 *
+	 * @throws DsoConnectionUnavailableException When the connection, the account or its rights are missing.
+	 *
+	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 */
+	public function authorize(WebhookProfile $profile): DsoIdentity {
+		return $this->identityOf(profile: $profile, consumer: $this->requireConsumer(profile: $profile));
+
+	}//end authorize()
+
+	/**
+	 * The consumer's account, once it exists, is enabled and holds the profile's rights.
+	 *
+	 * @param WebhookProfile $profile  The webhook.
+	 * @param ObjectEntity   $consumer The consumer, read raw.
+	 *
+	 * @return DsoIdentity The account and the consumer's uuid.
+	 *
+	 * @throws DsoConnectionUnavailableException When the account or its rights are missing.
+	 */
+	private function identityOf(WebhookProfile $profile, ObjectEntity $consumer): DsoIdentity {
+		$account = $this->resolveAccount(profile: $profile, userId: (string)($consumer->getObject()['userId'] ?? ''));
 		$this->requireRights(profile: $profile, account: $account);
 
 		return new DsoIdentity(account: $account, consumerUuid: (string)$consumer->getUuid());
 
-	}//end authenticate()
+	}//end identityOf()
 
 	/**
 	 * The consumer's signature trust settings; anything that is not an array reads as none.
