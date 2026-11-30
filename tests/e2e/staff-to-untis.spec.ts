@@ -162,7 +162,9 @@ test.describe('staff to Untis', () => {
 				'Content-Type': 'application/json',
 				'OCS-APIRequest': 'true',
 			},
-			data: { document: SET },
+			// The import writes only when confirmed; without it the route
+			// answers 400 and asks for a preview first.
+			data: { document: SET, confirmed: true },
 		})
 		expect(res.status(), await res.text()).toBeLessThan(300)
 	})
