@@ -71,6 +71,7 @@ use OCA\Tables\Event\RowAddedEvent;
 use OCA\Tables\Event\RowDeletedEvent;
 use OCA\Tables\Event\RowUpdatedEvent;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\App\Events\AppDisableEvent;
 use OCP\App\Events\AppEnableEvent;
 use OCP\Calendar\Events\CalendarObjectCreatedEvent;
@@ -107,6 +108,8 @@ final class EventListenerBindings {
 		$this->registerConnectionAndDocumentListeners(context: $context);
 		$this->registerExchangeListeners(context: $context);
 		$this->registerRosterAndLaunchListeners(context: $context);
+		// Speed: the SPA page carries the walkthrough preferences the shell reads (filinq#2644).
+		$context->registerEventListener(BeforeTemplateRenderedEvent::class, WalkthroughStateListener::class);
 	}//end register()
 
 	/**
