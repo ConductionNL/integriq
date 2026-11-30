@@ -172,7 +172,8 @@ class NextcloudFormsEventListener implements IEventListener {
 	 * @return mixed The title, or null.
 	 */
 	private function titleOf(object $form): mixed {
-		if (method_exists($form, 'getTitle') === true) {
+		// Forms' Form serves getTitle() through Entity::__call: method_exists() is false for it.
+		if (is_callable([$form, 'getTitle']) === true) {
 			return $form->getTitle();
 		}
 
