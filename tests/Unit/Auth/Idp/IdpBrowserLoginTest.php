@@ -24,6 +24,9 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Auth\Idp;
 
+use OCA\Integriq\Auth\Idp\Adapter\IdpAdapterServices;
+use OCA\Integriq\Auth\Idp\Adapter\IdpKindAdapterFactories;
+use OCA\Integriq\Auth\Idp\Adapter\SamlServiceProviderAdapterFactory;
 use OCA\Integriq\Auth\Idp\AssertionGuard;
 use OCA\Integriq\Auth\Idp\EnvelopeCodeStore;
 use OCA\Integriq\Auth\Idp\EnvelopeExchangeService;
@@ -34,6 +37,7 @@ use OCA\Integriq\Auth\Idp\IdpBrokerConfig;
 use OCA\Integriq\Auth\Idp\IdpConsumerSecretResolver;
 use OCA\Integriq\Auth\Idp\IdpLoginService;
 use OCA\Integriq\Auth\Idp\IdpLoginStateStore;
+use OCA\Integriq\Auth\Idp\IdpMetadataService;
 use OCA\Integriq\Auth\Idp\IdpReadiness;
 use OCA\Integriq\Auth\Idp\IdpRegistration;
 use OCA\Integriq\Auth\Idp\IdpRegistrationService;
@@ -44,8 +48,10 @@ use OCA\Integriq\Auth\Idp\SubjectPseudonymService;
 use OCA\Integriq\Auth\Idp\TrustLevelMapper;
 use OCA\Integriq\Exception\IdpAssertionException;
 use OCA\Integriq\Exception\IdpAssuranceBelowFloorException;
+use OCP\Http\Client\IClientService;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
+use OCP\IURLGenerator;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -918,12 +924,15 @@ class IdpBrowserLoginTest extends TestCase {
 		}
 
 		$this->assertSame(
-			[[
+			expected: [[
 				'Integriq idp-broker: a login was refused at the callback: The assurance level is below the floor of substantial.',
-				['provider' => 'digid', 'consumer' => 'portaliq', 'level' => 'midden'],
+				['provider' => 'digid', 'consumer' => 'portaliq', 'assuranceLevel' => 'midden'],
 			]],
-			$warnings->getArrayCopy()
+			actual: $warnings->getArrayCopy()
 		);
+		// Nextcloud's PsrLoggerAdapter reads a context `level` as the log level
+		// and throws on any value it does not know, so the key must not be used.
+		$this->assertArrayNotHasKey(key: 'level', array: $warnings->getArrayCopy()[0][1]);
 		$this->assertStringNotContainsString('999993653', serialize($warnings->getArrayCopy()));
 	}//end testARefusalBelowTheFloorIsLoggedWithoutTheSubject()
 
@@ -1105,4 +1114,71 @@ class IdpBrowserLoginTest extends TestCase {
 		$this->assertSame(expected: 'portal-relay-42', actual: $query['relayState']);
 		$this->assertArrayNotHasKey(key: 'code', array: $query);
 	}//end testARegistrationLoginNeedsItsOwnRelay()
+
+	/**
+	 * A `saml-sp` registration that leaves `spEntityId` empty takes its
+	 * metadata address as its EntityID (D3), so an assertion naming that
+	 * address is its own audience and earns a code; without this app's SAML
+	 * factory only an explicit `spEntityId` counts, and the same login is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 */
+	public function testASamlRegistrationWithoutAnEntityIdAcceptsItsMetadataAddress(): void {
+		$metadataUrl = 'https://integriq.example.nl/apps/integriq/api/idp/metadata/gemeente-x/digid';
+		$registrations = $this->createMock(originalClassName: IdpRegistrationService::class);
+		$registrations->method('find')->willReturn(
+			new IdpRegistration(
+				id: 'reg-digid',
+				data: [
+					'organisation' => 'gemeente-x',
+					'provider' => 'digid',
+					'kind' => 'saml-sp',
+					'enabled' => true,
+					'pseudonymisation' => 'hmac',
+					'credentials' => ['salt' => 'cred-salt'],
+				]
+			)
+		);
+		$metadata = $this->createMock(originalClassName: IdpMetadataService::class);
+		$metadata->method('entityId')->willReturn($metadataUrl);
+		$samlFactory = new SamlServiceProviderAdapterFactory(
+			services: new IdpAdapterServices(
+				secrets: $this->secrets(),
+				http: $this->createMock(originalClassName: IClientService::class),
+				trust: new TrustLevelMapper()
+			),
+			urlGenerator: $this->createMock(originalClassName: IURLGenerator::class),
+			metadata: $metadata
+		);
+
+		foreach ([[new IdpKindAdapterFactories(saml: $samlFactory), true], [null, false]] as [$builtIn, $accepted]) {
+			$this->setUp();
+			$adapter = $this->digid(overrides: ['audience' => $metadataUrl]);
+			$factory = $this->cacheFactory();
+			$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+			$service = new IdpLoginService(
+				config: $this->config(),
+				adapters: new IdpAdapterRegistry(boundAdapter: $adapter, logger: $logger, builtInAdapters: $builtIn),
+				states: new IdpLoginStateStore(cacheFactory: $factory),
+				assertionGuard: new AssertionGuard(replayGuard: new EnvelopeReplayGuard(cacheFactory: $factory)),
+				trustMapper: new TrustLevelMapper(),
+				pseudonyms: new SubjectPseudonymService(),
+				exchange: $this->exchange(),
+				logger: $logger,
+				registrations: $registrations,
+				secrets: $this->secrets()
+			);
+
+			$service->start(provider: 'digid', params: $this->startParams());
+			$query = $this->queryOf(
+				url: $service->callback(provider: 'digid', callback: ['inResponseTo' => $adapter->lastRequestId])
+			);
+
+			$this->assertSame(expected: $accepted, actual: isset($query['code']), message: 'built-in SAML factory given: '.var_export($accepted, true));
+			$this->assertSame(expected: !$accepted, actual: isset($query['error']));
+		}
+	}//end testASamlRegistrationWithoutAnEntityIdAcceptsItsMetadataAddress()
+
 }//end class

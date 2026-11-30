@@ -281,9 +281,11 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		try {
 			$code = $this->finish(login: $login);
 		} catch (IdpAssuranceBelowFloorException $exception) {
+			// Not `level`: Nextcloud's logger reads a context `level` as the log
+			// level and throws on `midden`, which turned this refusal into a 500.
 			$this->logger->warning(
 				'Integriq idp-broker: a login was refused at the callback: ' . $exception->getMessage(),
-				['provider' => $provider, 'consumer' => $state['consumer'], 'level' => $exception->getLevelUsed()]
+				['provider' => $provider, 'consumer' => $state['consumer'], 'assuranceLevel' => $exception->getLevelUsed()]
 			);
 
 			throw $exception->withReturnUrl(
@@ -351,7 +353,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		$this->assertionGuard->assertAcceptable(
 			assertion: $login->assertion,
 			outstandingRequestId: $login->requestId,
-			expectedAudience: self::expectedAudience(registration: $registration),
+			expectedAudience: $this->expectedAudience(registration: $registration),
 			now: $login->now
 		);
 
@@ -399,18 +401,24 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * The audience an assertion for this registration must name: the client id of an
 	 * `oidc-rp` registration, the SP EntityID of a `saml-sp` one.
 	 *
+	 * The SP EntityID is the registration's own `spEntityId`, else its metadata
+	 * address (D3): the same answer the adapter sends as the AuthnRequest's
+	 * Issuer and the metadata publishes, so an assertion for a registration
+	 * that leaves `spEntityId` empty is not refused for naming its own SP.
+	 *
 	 * @param IdpRegistration $registration The organisation's registration.
 	 *
 	 * @return string
 	 *
 	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-pseudonymisation-mode-is-chosen-per-registration-req-idpc-005
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
 	 */
-	private static function expectedAudience(IdpRegistration $registration): string {
+	private function expectedAudience(IdpRegistration $registration): string {
 		if ($registration->kind() === IdpRegistration::KIND_OIDC) {
 			return $registration->text(key: 'clientId');
 		}
 
-		return $registration->text(key: 'spEntityId');
+		return $this->adapters->spEntityId(registration: $registration);
 
 	}//end expectedAudience()
 

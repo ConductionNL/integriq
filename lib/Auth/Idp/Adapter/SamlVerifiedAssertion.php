@@ -78,6 +78,7 @@ final class SamlVerifiedAssertion {
 	 */
 	public function verify(Settings $settings, string $encoded, string $acsUrl): Response {
 		$restore = (new SamlCurrentAddress())->pin(address: $acsUrl);
+		$restoreLoader = (new SamlSchemaLoader())->allowBundledSchemas(schemaDirectory: $settings->getSchemasPath());
 		try {
 			$response = new Response($settings, $encoded);
 			$inResponseTo = $response->document->documentElement?->getAttribute('InResponseTo') ?? '';
@@ -91,6 +92,7 @@ final class SamlVerifiedAssertion {
 		} catch (Throwable $exception) {
 			throw new IdpAssertionException(message: 'The Response cannot be read ('.$exception::class.'), so it is refused.');
 		} finally {
+			$restoreLoader();
 			$restore();
 		}
 
