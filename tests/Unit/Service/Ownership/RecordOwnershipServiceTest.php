@@ -280,4 +280,59 @@ class RecordOwnershipServiceTest extends TestCase {
 			throw $failure;
 		}
 	}//end testAFailedSynchronisationReadAfterAContractIsMarked()
+	/**
+	 * A synchronisation is found by its OpenRegister id, the id a contract names
+	 * it by. OpenRegister keeps no `uuid` written in an object's body, so a
+	 * synchronisation made through the API or the UI carries none.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#requirement-the-consuming-app-reads-ownership-through-one-contract-req-sor-006
+	 */
+	public function testASynchronisationWithoutAUuidPropertyIsFoundByItsId(): void {
+		$objectService = $this->createMock(originalClassName: OrObjectService::class);
+		$objectService->method('findAll')->willReturnCallback(
+			function (array $config): array {
+				if (($config['filters']['schema'] ?? '') === 'synchronization') {
+					return ['results' => []];
+				}
+
+				return ['results' => [$this->entity(row: ['targetId' => 'obj-1', 'synchronizationId' => 'sync-1', 'originId' => 'pw-a'])]];
+			}
+		);
+		$objectService->expects($this->once())->method('find')
+			->with('sync-1')
+			->willReturn($this->entity(row: ['name' => 'Medewerkers', 'sourceId' => 'directory', 'sourceConfig' => ['ownershipMode' => 'source']]));
+		$service = new RecordOwnershipService(objectService: $objectService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+
+		$answer = $service->forObject(targetId: 'obj-1')->toArray();
+
+		$this->assertSame(expected: OwnershipState::MODE_SOURCE, actual: $answer['mode']);
+		$this->assertSame(expected: 'directory', actual: $answer['source']);
+		$this->assertSame(expected: 'Medewerkers', actual: $answer['synchronization']['name']);
+	}//end testASynchronisationWithoutAUuidPropertyIsFoundByItsId()
+
+	/**
+	 * A failed read of the synchronisation by id is marked like a failed search.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#requirement-the-consuming-app-reads-ownership-through-one-contract-req-sor-006
+	 */
+	public function testAFailedSynchronisationReadByIdIsMarkedInStrictMode(): void {
+		$objectService = $this->createMock(originalClassName: OrObjectService::class);
+		$objectService->method('findAll')->willReturn(
+			['results' => [$this->entity(row: ['targetId' => 'obj-1', 'synchronizationId' => 'sync-1'])]]
+		);
+		$objectService->method('find')->willThrowException(new RuntimeException('database gone'));
+		$service = new RecordOwnershipService(objectService: $objectService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+
+		$this->expectException(exception: OwnershipReadFailed::class);
+		try {
+			$service->forObjectOrFail(targetId: 'obj-1');
+		} catch (OwnershipReadFailed $failure) {
+			$this->assertTrue(condition: $failure->contractFound);
+			throw $failure;
+		}
+	}//end testAFailedSynchronisationReadByIdIsMarkedInStrictMode()
 }//end class

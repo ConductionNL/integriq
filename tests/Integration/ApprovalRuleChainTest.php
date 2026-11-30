@@ -39,6 +39,7 @@ use OCA\Integriq\Service\ApprovalService;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\ConsumerScopeService;
 use OCA\Integriq\Service\EndpointService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\FlowRunnerService;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
@@ -212,7 +213,7 @@ class ApprovalRuleChainTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$approvals,
 			$this->createMock(IRequestId::class),
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$scope,
 			$this->createMock(SchemaMapper::class),
 			$this->createMock(FileService::class),
@@ -229,7 +230,7 @@ class ApprovalRuleChainTest extends TestCase {
 			approvalService: $approvals,
 			endpointService: $this->endpoints,
 			synchronizationService: $this->createMock(SynchronizationService::class),
-			flowRunnerService: $this->createMock(FlowRunnerService::class),
+			flowRunnerService: $this->createMock(originalClassName: FlowRunnerService::class),
 			orObjectService: $objects,
 			l: $l10n,
 			logger: $logger,

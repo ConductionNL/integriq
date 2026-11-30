@@ -25,7 +25,7 @@ use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EndpointRuleDispatch;
 use OCA\Integriq\Service\EndpointService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\RuleService;
@@ -78,9 +78,9 @@ class EndpointServiceTest extends TestCase {
 	private $approvalService;
 
 	/**
-	 * @var FlowRunnerService|\PHPUnit\Framework\MockObject\MockObject
+	 * @var EngineFlowRunnerInterface|\PHPUnit\Framework\MockObject\MockObject
 	 */
-	private $flowRunnerService;
+	private $engineFlowRunner;
 
 	/**
 	 * @var \OCA\Integriq\Service\ConsumerScopeService|\PHPUnit\Framework\MockObject\MockObject
@@ -140,8 +140,8 @@ class EndpointServiceTest extends TestCase {
 		$avgBsnPolicyRule = new AvgBsnPolicyRule();
 		$this->approvalService = $this->createMock(\OCA\Integriq\Service\ApprovalService::class);
 		$approvalService = $this->approvalService;
-		$this->flowRunnerService = $this->createMock(FlowRunnerService::class);
-		$flowRunnerService = $this->flowRunnerService;
+		$this->engineFlowRunner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$engineFlowRunner = $this->engineFlowRunner;
 
 		// Source-scope enforcement (REQ-CON-SCOPE-001) is exercised by
 		// ConsumerScopeServiceTest + EndpointServiceConsumerScopeTest. Here it
@@ -157,7 +157,7 @@ class EndpointServiceTest extends TestCase {
 		//   rateLimitService, compositeFanoutRule, referentienummerRule, avgBsnPolicyRule,
 		//   approvalService (hitl-approval-rule-action), requestId
 		//   (flow-workflowengine-integration — triggerFromFlow()'s synthetic request),
-		//   flowRunnerService (visual-flow-orchestration — the `flow` rule action type).
+		//   engineFlowRunner (visual-flow-orchestration: the `flow` rule action type).
 		// The previous version slipped $appConfig into position 8 which made
 		// $storageService land on $authService — a pre-existing test bug
 		// surfaced once #1015 unblocked the suite from crashing in setUp.
@@ -188,7 +188,7 @@ class EndpointServiceTest extends TestCase {
 			$avgBsnPolicyRule,
 			$approvalService,
 			$requestId,
-			$flowRunnerService,
+			$engineFlowRunner,
 			$this->consumerScopeService,
 			$this->schemaMapper,
 			$orFileService,
@@ -473,65 +473,93 @@ class EndpointServiceTest extends TestCase {
 	}//end testProcessApprovalRuleAfterThrows()
 
 	/**
-	 * A `flow` rule calls FlowRunnerService::run() with the pipeline's
-	 * $data as input and returns $data unmodified when the run completes
-	 * successfully — rule-pipeline REQ-RULE-009 / TC-16.
+	 * Run the private processFlowRule() on a rule naming flow-1.
+	 *
+	 * @param array $data The pipeline data.
+	 *
+	 * @return array
+	 */
+	private function processFlowRule(array $data): array {
+		$rule = ObjectServiceMockBuilder::objectEntity($this, ['order' => 20, 'configuration' => ['flow' => 'flow-1']], 'rule-1');
+
+		$method = new \ReflectionMethod(EndpointService::class, 'processFlowRule');
+		$method->setAccessible(true);
+
+		return $method->invoke($this->service, $rule, $data);
+	}//end processFlowRule()
+
+	/**
+	 * A `flow` rule runs the flow on OpenRegister's engine as the session user
+	 * (the authenticated consumer), with the pipeline's $data as the subject,
+	 * and returns $data unmodified when the run answers 200 (rule-pipeline
+	 * REQ-RULE-009 / TC-16; retire-integriq-flow-schema 3.2).
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 *
 	 * @return void
 	 */
 	public function testProcessFlowRuleRunsAndReturnsDataUnmodified(): void {
-		$flow = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Test flow'], 'flow-1');
-		$flowRun = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'completed'], 'flow-run-1');
-
-		$this->flowRunnerService->expects($this->once())->method('findFlow')->with('flow-1')->willReturn($flow);
-		$this->flowRunnerService->expects($this->once())
+		$this->engineFlowRunner->expects($this->once())
 			->method('run')
-			->with($this->identicalTo($flow), ['foo' => 'bar'], 'endpoint')
-			->willReturn($flowRun);
+			->with('flow-1', 'endpoint', [], ['foo' => 'bar'])
+			->willReturn(['status' => 200, 'data' => ['status' => 'completed']]);
 
-		$rule = ObjectServiceMockBuilder::objectEntity($this, ['order' => 20, 'configuration' => ['flow' => 'flow-1']], 'rule-1');
-		$data = ['foo' => 'bar'];
-
-		$method = new \ReflectionMethod(EndpointService::class, 'processFlowRule');
-		$method->setAccessible(true);
-
-		$result = $method->invoke($this->service, $rule, $data);
-
-		$this->assertSame($data, $result);
+		$this->assertSame(expected: ['foo' => 'bar'], actual: $this->processFlowRule(data: ['foo' => 'bar']));
 	}//end testProcessFlowRuleRunsAndReturnsDataUnmodified()
 
 	/**
-	 * A `flow` rule whose referenced flow run ends `stopped`/`dead_letter`/
-	 * `failed` surfaces as a rule-pipeline failure (an Exception), matching
-	 * the same failure contract every other rule type already uses —
-	 * rule-pipeline REQ-RULE-009.
+	 * A `flow` rule whose run ends `stopped`/`dead_letter`/`failed` surfaces
+	 * as a rule-pipeline failure (an Exception) naming the status;
+	 * see rule-pipeline REQ-RULE-009.
 	 *
 	 * @return void
 	 */
 	public function testProcessFlowRuleThrowsWhenFlowRunFails(): void {
-		$flow = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Test flow'], 'flow-1');
-		$flowRun = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'stopped'], 'flow-run-1');
+		$this->engineFlowRunner->method('run')->willReturn(['status' => 500, 'data' => ['uuid' => 'run-1', 'status' => 'stopped']]);
 
-		$this->flowRunnerService->method('findFlow')->willReturn($flow);
-		$this->flowRunnerService->method('run')->willReturn($flowRun);
-
-		$rule = ObjectServiceMockBuilder::objectEntity($this, ['order' => 20, 'configuration' => ['flow' => 'flow-1']], 'rule-1');
-
-		$method = new \ReflectionMethod(EndpointService::class, 'processFlowRule');
-		$method->setAccessible(true);
-
-		$this->expectException(\Exception::class);
-		$method->invoke($this->service, $rule, ['foo' => 'bar']);
+		$this->expectException(exception: \Exception::class);
+		$this->expectExceptionMessage(message: 'flow run ended with status "stopped"');
+		$this->processFlowRule(data: ['foo' => 'bar']);
 	}//end testProcessFlowRuleThrowsWhenFlowRunFails()
 
 	/**
+	 * The engine's refusal (no authenticated consumer to run as, not theirs to
+	 * run) is a rule failure carrying the engine's reason; no system context.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 *
+	 * @return void
+	 */
+	public function testProcessFlowRuleThrowsWhenTheEngineRefuses(): void {
+		$this->engineFlowRunner->method('run')
+			->willReturn(['status' => 422, 'data' => ['error' => 'Nobody to run as'], 'reason' => 'Nobody to run as']);
+
+		$this->expectException(exception: \Exception::class);
+		$this->expectExceptionMessage(message: 'flow rule: flow run refused: Nobody to run as');
+		$this->processFlowRule(data: []);
+	}//end testProcessFlowRuleThrowsWhenTheEngineRefuses()
+
+	/**
+	 * A flow neither the engine nor the legacy store has is a configuration error naming it.
+	 *
+	 * @return void
+	 */
+	public function testProcessFlowRuleThrowsWhenTheFlowIsUnknown(): void {
+		$this->engineFlowRunner->method('run')->willReturn(['status' => 404, 'data' => ['error' => 'Flow not found']]);
+
+		$this->expectException(exception: \Exception::class);
+		$this->expectExceptionMessage(message: 'referenced flow not found: flow-1');
+		$this->processFlowRule(data: []);
+	}//end testProcessFlowRuleThrowsWhenTheFlowIsUnknown()
+
+	/**
 	 * A `flow` rule with no `configuration.flow` is a configuration error —
-	 * throws before ever calling FlowRunnerService.
+	 * throws before ever calling the flow engine.
 	 *
 	 * @return void
 	 */
 	public function testProcessFlowRuleThrowsWithoutConfiguredFlow(): void {
-		$this->flowRunnerService->expects($this->never())->method('run');
+		$this->engineFlowRunner->expects($this->never())->method('run');
 
 		$rule = ObjectServiceMockBuilder::objectEntity($this, ['order' => 20, 'configuration' => []], 'rule-1');
 
@@ -622,7 +650,7 @@ class EndpointServiceTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$this->createMock(\OCA\Integriq\Service\ConsumerScopeService::class),
 			$this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class),
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),
@@ -729,7 +757,7 @@ class EndpointServiceTest extends TestCase {
 					new AvgBsnPolicyRule(),
 					$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 					$requestId,
-					$this->createMock(FlowRunnerService::class),
+					$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 					$this->consumerScopeService,
 					// ADR-083 rule 1 additions. This is a setConstructorArgs()
 					// ARRAY, not a `new EndpointService(` call, so a sweep for the
@@ -806,7 +834,7 @@ class EndpointServiceTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$this->consumerScopeService,
 			$this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class),
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),

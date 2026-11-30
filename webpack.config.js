@@ -245,7 +245,13 @@ function chunkExportPairs(file) {
 		return null
 	}
 	const block = blocks[blocks.length - 1]
-	return new Set(block.replace(/^export\s*\{|\}$/g, '').split(',').map((pair) => pair.trim().replace(/\s+/g, ' ')).filter(Boolean))
+	return new Set(
+		block
+			.replace(/^export\s*\{|\}$/g, '')
+			.split(',')
+			.map((pair) => pair.trim().replace(/\s+/g, ' '))
+			.filter(Boolean),
+	)
 }
 
 // ONE @nextcloud/dialogs in every bundle (admin settings speed, hydra
@@ -259,23 +265,50 @@ function chunkExportPairs(file) {
 // copy exports means the same thing in the app's chunk. Otherwise (another
 // dialogs release with a different letter map) the build keeps both copies,
 // which is merely heavier, never wrong.
-const libraryDialogsDir = path.join(__dirname, 'node_modules/@conduction/nextcloud-vue/dist/esm/node_modules/@nextcloud/dialogs/dist')
-const appDialogsChunk = path.join(__dirname, 'node_modules/@nextcloud/dialogs/dist/chunks/index.mjs')
-const libraryPairs = chunkExportPairs(path.join(libraryDialogsDir, 'chunks/index.js'))
+const libraryDialogsDir = path.join(
+	__dirname,
+	'node_modules/@conduction/nextcloud-vue/dist/esm/node_modules/@nextcloud/dialogs/dist',
+)
+const appDialogsChunk = path.join(
+	__dirname,
+	'node_modules/@nextcloud/dialogs/dist/chunks/index.mjs',
+)
+const libraryPairs = chunkExportPairs(
+	path.join(libraryDialogsDir, 'chunks/index.js'),
+)
 const appPairs = chunkExportPairs(appDialogsChunk)
-if (libraryPairs && appPairs && [...libraryPairs].every((pair) => appPairs.has(pair))) {
-	const libraryChunk = /nextcloud-vue[\\/]dist[\\/]esm[\\/]node_modules[\\/]@nextcloud[\\/]dialogs[\\/]dist[\\/](chunks[\\/])?index\.js$/
-	webpackConfig.plugins.push(new webpack.NormalModuleReplacementPlugin(/@nextcloud[\\/]dialogs[\\/]dist[\\/](chunks[\\/])?index\.js$|^\.\.?[\\/](chunks[\\/])?index\.js$/, (resolveData) => {
-		if (!resolveData.context || !resolveData.request || resolveData.createData?.resource) {
-			return
-		}
-		const target = path.resolve(resolveData.context, resolveData.request)
-		if (libraryChunk.test(target)) {
-			resolveData.request = target.endsWith(`chunks${path.sep}index.js`)
-				? appDialogsChunk
-				: path.join(__dirname, 'node_modules/@nextcloud/dialogs/dist/index.mjs')
-		}
-	}))
+if (
+	libraryPairs
+	&& appPairs
+	&& [...libraryPairs].every((pair) => appPairs.has(pair))
+) {
+	const libraryChunk =
+		/nextcloud-vue[\\/]dist[\\/]esm[\\/]node_modules[\\/]@nextcloud[\\/]dialogs[\\/]dist[\\/](chunks[\\/])?index\.js$/
+	webpackConfig.plugins.push(
+		new webpack.NormalModuleReplacementPlugin(
+			/@nextcloud[\\/]dialogs[\\/]dist[\\/](chunks[\\/])?index\.js$|^\.\.?[\\/](chunks[\\/])?index\.js$/,
+			(resolveData) => {
+				if (
+					!resolveData.context
+					|| !resolveData.request
+					|| resolveData.createData?.resource
+				) {
+					return
+				}
+				const target = path.resolve(resolveData.context, resolveData.request)
+				if (libraryChunk.test(target)) {
+					resolveData.request = target.endsWith(
+						`chunks${path.sep}index.js`,
+					)
+						? appDialogsChunk
+						: path.join(
+								__dirname,
+								'node_modules/@nextcloud/dialogs/dist/index.mjs',
+							)
+				}
+			},
+		),
+	)
 }
 
 module.exports = withLeanBundles(webpackConfig)

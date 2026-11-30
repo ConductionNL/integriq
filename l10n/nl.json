@@ -3493,7 +3493,7 @@
         "pdo_pgsql for PostgreSQL, pdo_mysql for MySQL and MariaDB, pdo_sqlsrv for Microsoft SQL Server": "pdo_pgsql voor PostgreSQL, pdo_mysql voor MySQL en MariaDB, pdo_sqlsrv voor Microsoft SQL Server",
         "polymorphic: the broker delivers an encrypted polymorphic pseudonym and the BSN never reaches integriq; hmac: the BSN is turned into a salted HMAC in memory and discarded.": "polymorphic: de broker levert een versleuteld polymorf pseudoniem en het BSN bereikt integriq nooit; hmac: het BSN wordt in het geheugen omgezet in een gezouten HMAC en daarna weggegooid.",
         "started while running, done once registered, failed after a refusal.": "started tijdens de uitvoering, done na registratie, failed na een weigering.",
-        "zaaktype url, bronorganisatie and verantwoordelijkeOrganisatie RSIN, informatieobjecttype urls for the PDF and the attachments, vertrouwelijkheidaanduiding and optional zaakeigenschappen.": "zaaktype-url, RSIN van bronorganisatie en verantwoordelijkeOrganisatie, informatieobjecttype-url's voor de pdf en de bijlagen, vertrouwelijkheidaanduiding en optionele zaakeigenschappen.",
+        "zaaktype url, bronorganisatie and verantwoordelijkeOrganisatie RSIN, informatieobjecttype urls for the PDF and the attachments, vertrouwelijkheidaanduiding, optional initiatorRoltype url (read from the Catalogi API source when left out) and optional zaakeigenschappen.": "zaaktype-url, RSIN van bronorganisatie en verantwoordelijkeOrganisatie, informatieobjecttype-url's voor de pdf en de bijlagen, vertrouwelijkheidaanduiding, optionele initiatorRoltype-url (gelezen uit de Catalogi API-bron als die ontbreekt) en optionele zaakeigenschappen.",
         "zender and ontvanger (organisatie, applicatie), zaaktypeCode and documenttypeCode.": "zender en ontvanger (organisatie, applicatie), zaaktypeCode en documenttypeCode.",
         "A read statement returns rows; a write statement changes them.": "Een leesstatement geeft rijen terug; een schrijfstatement wijzigt ze.",
         "After this moment the credential no longer authenticates. Empty means it does not expire.": "Na dit moment werkt de referentie niet meer. Leeg betekent dat ze niet verloopt.",
@@ -3600,7 +3600,18 @@
         "When the package last built from sealed versions.": "Wanneer het pakket voor het laatst uit vastgestelde versies is opgebouwd.",
         "When the register accepted the package.": "Wanneer het register het pakket accepteerde.",
         "Why the last build or delivery was refused, one entry per problem, naming the version.": "Waarom de laatste opbouw of aanlevering werd geweigerd, één regel per probleem, met de versie erbij.",
-        "draft, built (every version sealed), delivered (the register accepted it) or refused.": "concept, opgebouwd (elke versie vastgesteld), aangeleverd (het register accepteerde het) of geweigerd."
+        "draft, built (every version sealed), delivered (the register accepted it) or refused.": "concept, opgebouwd (elke versie vastgesteld), aangeleverd (het register accepteerde het) of geweigerd.",
+        "Source uuid of the Catalogi API; the initiator roltype of the zaaktype is read from it when the ZGW settings name no initiatorRoltype.": "Bron-uuid van de Catalogi API; het initiator-roltype van het zaaktype wordt daaruit gelezen als de ZGW-instellingen geen initiatorRoltype noemen.",
+        "For kind=flow: the user the flow runs as. Only an administrator sets it; without it the flow does not run": "Voor kind=flow: de gebruiker als wie de flow draait. Alleen een beheerder stelt dit in; zonder deze gebruiker draait de flow niet",
+        "Run As": "Uitvoeren als",
+        "Source Last Seen": "Bron laatst gezien",
+        "When the source last carried the original record": "Wanneer de bron het oorspronkelijke record voor het laatst bevatte",
+        "Absent At Source": "Ontbreekt bij de bron",
+        "The source no longer carries the original record, and the record was kept": "De bron bevat het oorspronkelijke record niet meer, en het record is bewaard",
+        "Source Absent Since": "Ontbreekt bij de bron sinds",
+        "When the source stopped carrying the original record": "Wanneer de bron het oorspronkelijke record niet meer bevatte",
+        "Ended At": "Beëindigd op",
+        "When the record was ended because the source no longer carries it": "Wanneer het record is beëindigd omdat de bron het niet meer bevat"
     },
     "plurals": {}
 }

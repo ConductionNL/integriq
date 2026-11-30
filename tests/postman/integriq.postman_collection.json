@@ -1451,7 +1451,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('401', () => pm.response.to.have.status(401));",
-                  "pm.test('one undifferentiated error', () => pm.expect(pm.response.json()).to.eql({error: 'unauthorized'}));"
+                  "// The API contract wraps the error in problem details (type, title, status, detail); nothing else may say why.",
+                  "pm.test('one undifferentiated error', () => { const b = pm.response.json(); pm.expect(b.error).to.eql('unauthorized'); pm.expect(b.status).to.eql(401); pm.expect(Object.keys(b).every((k) => ['type', 'title', 'status', 'detail', 'error'].includes(k))).to.eql(true); });"
                 ]
               }
             }

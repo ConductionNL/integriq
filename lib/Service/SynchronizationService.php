@@ -8270,6 +8270,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @throws TooManyRequestsHttpException When rate limit is exceeded
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
+	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-synchronization-reads-a-csv-source-response-req-mfl-001
 	 */
 	private function fetchAllPages(
 		array $source,
@@ -8292,14 +8293,27 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			);
 		}
 
+		// A mock-mode source answers with its one canned body: there is no next page.
+		if ($this->mockedSourceAnswer(source: $source) !== null) {
+			$usesPagination = false;
+		}
+
 		// Return objects if we don't paginate.
 		if ($usesPagination === false) {
-			return $this->fetchSinglePage(
+			$page = $this->fetchSinglePage(
 				source: $source,
 				endpoint: $endpoint,
 				config: $config,
 				synchronization: $synchronization
 			);
+
+			// A test run reads only the first object, whether or not the source
+			// paginates (the paginated path stops the same way).
+			if ($isTest === true && empty($page['objects']) === false) {
+				$page['objects'] = [reset($page['objects'])];
+			}
+
+			return $page;
 		}
 
 		// Use optimized sequential fetching (much faster than the original recursive approach).
@@ -9282,10 +9296,60 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $callLog;
 		}
 
+		// A mock-mode source answers from its configuration; nothing is sent.
+		$mocked = $this->mockedSourceAnswer(source: $page->source);
+		if ($mocked !== null) {
+			return $mocked;
+		}
+
 		// CallService is OpenRegister-native; callSourceObject resolves the
 		// source's OpenRegister object first.
 		return $this->callSourceObject(source: $page->source, endpoint: $page->endpoint, config: $config);
 	}//end pageCallLog()
+
+	/**
+	 * The canned answer of a source in mock mode, as the call log a fetched page reads.
+	 *
+	 * A source with `configuration.mock: true` answers a synchronization's fetch with
+	 * `configuration.mockResponse` (an object, list or string body) and HTTP 200, without a
+	 * request leaving the instance, the way the registry gateway and the channel adapters
+	 * already honour the same flag. Everything after the fetch (results position, mapping,
+	 * the ownership policy) runs as for a live source. The answer is not written to the
+	 * call log: no call was made.
+	 *
+	 * @param array<string,mixed> $source The source, as its object serialises.
+	 *
+	 * @return ObjectEntity|null The answer, or null for a live source.
+	 *
+	 * @spec openspec/changes/sync-fetch-honours-source-mock/specs/source-management/spec.md#requirement-a-mock-mode-source-shall-answer-a-synchronizations-fetch-from-its-configuration
+	 */
+	private function mockedSourceAnswer(array $source): ?ObjectEntity {
+		$configuration = ($source['configuration'] ?? []);
+		if (is_array($configuration) === false
+			|| filter_var(($configuration['mock'] ?? false), FILTER_VALIDATE_BOOLEAN) === false
+		) {
+			return null;
+		}
+
+		$body = ($configuration['mockResponse'] ?? null);
+		if (is_string($body) === false) {
+			$body = (string)json_encode($body);
+		}
+
+		$answer = new ObjectEntity();
+		$answer->setObject(
+			[
+				'statusCode' => 200,
+				'response'   => [
+					'statusCode' => 200,
+					'headers'    => ['Content-Type' => 'application/json'],
+					'body'       => $body,
+				],
+			]
+		);
+
+		return $answer;
+	}//end mockedSourceAnswer()
 
 	/**
 	 * Raises the source's rate limit when the page was refused for quota.

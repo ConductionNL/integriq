@@ -18,12 +18,19 @@ const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq'
 test.describe('admin settings tabs', () => {
 	// @e2e admin-settings::a-link-opens-the-second-tab
 	test('a link opens the second tab', async ({ page }) => {
-		await page.goto(`${ADMIN_SETTINGS_URL}#connections`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${ADMIN_SETTINGS_URL}#connections`, {
+			waitUntil: 'domcontentloaded',
+		})
 
 		await expect(page.getByTestId('cn-admin-settings-tabs')).toBeVisible()
-		await expect(page.getByRole('tab', { name: 'Connections' })).toHaveAttribute('aria-selected', 'true')
+		await expect(page.getByRole('tab', { name: 'Connections' })).toHaveAttribute(
+			'aria-selected',
+			'true',
+		)
 		await expect(page.getByTestId('admin-webhook-connections')).toBeVisible()
-		await expect(page.getByTestId('admin-connection-alert-group-section')).toBeVisible()
+		await expect(
+			page.getByTestId('admin-connection-alert-group-section'),
+		).toBeVisible()
 		await expect(page.getByTestId('admin-openformulieren-section')).toBeVisible()
 		await expect(page.getByText('Version information')).toHaveCount(0)
 	})
@@ -32,7 +39,10 @@ test.describe('admin settings tabs', () => {
 	test('the first tab carries the version card', async ({ page }) => {
 		await page.goto(ADMIN_SETTINGS_URL, { waitUntil: 'domcontentloaded' })
 
-		await expect(page.getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true')
+		await expect(page.getByRole('tab', { name: 'General' })).toHaveAttribute(
+			'aria-selected',
+			'true',
+		)
 		await expect(page.getByText('Version information')).toBeVisible()
 		await expect(page.getByTestId('admin-action-auth-section')).toBeVisible()
 		await expect(page.getByTestId('admin-retention-section')).toHaveCount(0)

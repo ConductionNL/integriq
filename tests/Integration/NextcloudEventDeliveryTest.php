@@ -36,7 +36,7 @@ namespace OCA\Integriq\Tests\Integration;
 use OCA\Integriq\EventListener\NextcloudFileEventListener;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EventService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Service\WebhookSignatureService;
@@ -176,7 +176,7 @@ class NextcloudEventDeliveryTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$this->createMock(CallService::class),
-			$this->createMock(FlowRunnerService::class)
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class)
 		);
 
 		$this->listener = new NextcloudFileEventListener($this->eventService, $logger);

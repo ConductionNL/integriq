@@ -1284,7 +1284,7 @@
         "slug": "event_subscription",
         "title": "EventSubscription",
         "icon": "BellOutline",
-        "version": "1.5.0",
+        "version": "1.6.0",
         "summary": "A Consumer × event-type filter binding",
         "description": "An EventSubscription pairs a Consumer with an event-type filter (CloudEvents Subscription API). When a matching Event occurs, an EventMessage is generated. See local ADR-013.",
         "required": [],
@@ -1421,6 +1421,12 @@
                 "type": "string",
                 "description": "Target flow id for kind=flow: the OpenRegister flow a matched event starts",
                 "title": "Flow ID"
+              },
+              "runAs": {
+                "type": "string",
+                "description": "For kind=flow: the user the flow runs as. Only an administrator sets it; without it the flow does not run",
+                "x-notes": "An event has no session user of its own, so the flow runs on OpenRegister's engine as this Nextcloud user id, with that user's rights; there is no system context (decision 30 Nov 2026, retire-integriq-flow-schema 3.2). The subscribe and update routes refuse it from a non-admin with 403.",
+                "title": "Run As"
               },
               "mappingId": {
                 "type": "string",
@@ -2191,7 +2197,7 @@
         "slug": "synchronization_contract",
         "title": "SynchronizationContract",
         "icon": "FileDocumentOutline",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "summary": "Per-object sync state between an origin and target",
         "description": "A SynchronizationContract is one row per (Synchronization × origin object), recording the per-object identity mapping and last-sync state. The third leg of the Source/Sync/Contract triad: see local ADR-005.",
         "required": [],
@@ -2276,6 +2282,30 @@
             "format": "date-time",
             "description": "Most recent successful sync to target",
             "title": "Target Last Synced"
+          },
+          "sourceLastSeen": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the source last carried the original record",
+            "title": "Source Last Seen"
+          },
+          "absentAtSource": {
+            "type": "boolean",
+            "default": false,
+            "description": "The source no longer carries the original record, and the record was kept",
+            "title": "Absent At Source"
+          },
+          "sourceAbsentSince": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the source stopped carrying the original record",
+            "title": "Source Absent Since"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the record was ended because the source no longer carries it",
+            "title": "Ended At"
           },
           "targetLastAction": {
             "type": "string",

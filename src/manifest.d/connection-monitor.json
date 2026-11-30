@@ -109,13 +109,18 @@
   ],
   "menu": [
     {
-      "id": "BrpMonitor",
-      "label": "BRP monitor",
-      "icon": "HeartPulse",
-      "route": "ConnectionMonitor",
-      "params": { "id": "brp-haalcentraal" },
-      "permission": "admin",
-      "order": 15
+      "id": "OperationsGroup",
+      "children": [
+        {
+          "id": "BrpMonitor",
+          "label": "BRP monitor",
+          "icon": "HeartPulse",
+          "route": "ConnectionMonitor",
+          "params": { "id": "brp-haalcentraal" },
+          "permission": "admin",
+          "order": 5
+        }
+      ]
     }
   ]
 }

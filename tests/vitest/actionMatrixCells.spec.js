@@ -22,16 +22,27 @@ vi.mock('@nextcloud/axios', () => ({
 				data: {
 					actions: ['job.run', 'object.mapping.update'],
 					groups: ['admin', 'ops'],
-					matrix: { 'job.run': ['ops'], 'object.mapping.update': ['admin'] },
-					labels: { 'job.run': 'Run jobs', 'object.mapping.update': 'Edit mappings' },
-					areas: { 'job.run': 'Jobs', 'object.mapping.update': 'Configuration objects' },
+					matrix: {
+						'job.run': ['ops'],
+						'object.mapping.update': ['admin'],
+					},
+					labels: {
+						'job.run': 'Run jobs',
+						'object.mapping.update': 'Edit mappings',
+					},
+					areas: {
+						'job.run': 'Jobs',
+						'object.mapping.update': 'Configuration objects',
+					},
 				},
 			}),
 		put: () => Promise.resolve({ data: {} }),
 	},
 }))
 vi.mock('@nextcloud/dialogs', () => ({ showError: () => {}, showSuccess: () => {} }))
-vi.mock('@nextcloud/vue', () => ({ NcButton: { template: '<button><slot /></button>' } }))
+vi.mock('@nextcloud/vue', () => ({
+	NcButton: { template: '<button><slot /></button>' },
+}))
 
 const ActionAuthMatrix = (await import('@/views/admin/ActionAuthMatrix.vue')).default
 
@@ -44,7 +55,9 @@ const ActionAuthMatrix = (await import('@/views/admin/ActionAuthMatrix.vue')).de
 function translator(calls) {
 	return (app, text, vars) => {
 		calls.set(text, (calls.get(text) || 0) + 1)
-		return text.replace(/\{(\w+)\}/g, (m, key) => (vars && key in vars ? vars[key] : m))
+		return text.replace(/\{(\w+)\}/g, (m, key) =>
+			vars && key in vars ? vars[key] : m,
+		)
 	}
 }
 
@@ -82,12 +95,27 @@ describe('action matrix cells', () => {
 
 		// Jobs: admin + ops; Configuration objects: admin + every signed-in user + ops.
 		expect(boxes).toHaveLength(5)
-		const byName = Object.fromEntries(boxes.map((box) => [box.attributes('aria-label'), box]))
-		expect(byName['Allow group ops to perform job.run'].element.checked).toBe(true)
-		expect(byName['Allow group admin to perform job.run'].element.checked).toBe(true)
-		expect(byName['Allow group admin to perform job.run'].attributes('disabled')).toBeDefined()
-		expect(byName['Allow group ops to perform object.mapping.update'].element.checked).toBe(false)
-		expect(byName['Allow group Every signed-in user to perform object.mapping.update']).toBeDefined()
+		const byName = Object.fromEntries(
+			boxes.map((box) => [box.attributes('aria-label'), box]),
+		)
+		expect(byName['Allow group ops to perform job.run'].element.checked).toBe(
+			true,
+		)
+		expect(byName['Allow group admin to perform job.run'].element.checked).toBe(
+			true,
+		)
+		expect(
+			byName['Allow group admin to perform job.run'].attributes('disabled'),
+		).toBeDefined()
+		expect(
+			byName['Allow group ops to perform object.mapping.update'].element
+				.checked,
+		).toBe(false)
+		expect(
+			byName[
+				'Allow group Every signed-in user to perform object.mapping.update'
+			],
+		).toBeDefined()
 
 		// One translation of the label template per render, not one per cell.
 		expect(calls.get('Allow group {group} to perform {action}')).toBe(1)
@@ -95,7 +123,9 @@ describe('action matrix cells', () => {
 
 	it('a click on a cell grants and revokes the group in the local matrix', async () => {
 		const wrapper = await mountMatrix(new Map())
-		const box = wrapper.find('input[aria-label="Allow group ops to perform object.mapping.update"]')
+		const box = wrapper.find(
+			'input[aria-label="Allow group ops to perform object.mapping.update"]',
+		)
 
 		box.element.checked = true
 		await box.trigger('change')

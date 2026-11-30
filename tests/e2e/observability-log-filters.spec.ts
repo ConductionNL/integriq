@@ -81,37 +81,57 @@ async function seed(
 }
 
 /**
+ * Store one outbound call log row and answer when the server created it.
+ *
+ * @param request The request context (logged in as the administrator).
+ * @param call The row's own properties.
+ * @return The row's OpenRegister creation time, in epoch milliseconds.
+ */
+async function seedCall(
+	request: APIRequestContext,
+	call: Record<string, unknown>,
+): Promise<number> {
+	const resp = await request.post(`${OR_BASE}/call_log`, {
+		failOnStatusCode: false,
+		headers: HEADERS,
+		data: {
+			direction: 'outbound',
+			request: {
+				method: 'GET',
+				url: 'https://brp.e2e.invalid/ingeschrevenpersonen',
+			},
+			...call,
+		},
+	})
+	expect(resp.status(), 'seeding a call_log must succeed').toBeLessThan(300)
+	const row = await resp.json()
+	const id = idOf(row)
+	expect(id, 'the seeded call_log must have an id').not.toBe('')
+	seeded.push(['call_log', id])
+	const created = Date.parse(String((row['@self'] ?? {}).created ?? ''))
+	expect(Number.isNaN(created), 'the server answers when it created the row').toBe(false)
+
+	return created
+}
+
+/**
  * Store an object a reference picker can offer.
  *
- * The pickers read the option value from the `uuid` property
- * (`optionsFrom.valueKey` in src/manifest.json), and OpenRegister keeps its
- * own id outside the object's properties, so the property is written to
- * match the id.
+ * The log pages' pickers take an option's value from the object's id
+ * (`optionsFrom.valueKey: "id"` in src/manifest.json), the same id a log row
+ * stores, so a plain seed is pickable.
  *
  * @param request The request context (logged in as the administrator).
  * @param schema The integriq schema slug.
  * @param data The object's properties.
- * @return The object's id, which its `uuid` property now equals.
+ * @return The object's id.
  */
 async function seedPickable(
 	request: APIRequestContext,
 	schema: string,
 	data: Record<string, unknown>,
 ): Promise<string> {
-	const wanted = randomUUID()
-	const id = await seed(request, schema, { ...data, uuid: wanted })
-	if (id !== wanted) {
-		const resp = await request.put(`${OR_BASE}/${schema}/${id}`, {
-			failOnStatusCode: false,
-			headers: HEADERS,
-			data: { ...data, uuid: id },
-		})
-		expect(resp.status(), `the ${schema}'s uuid must match its id`).toBeLessThan(
-			300,
-		)
-	}
-
-	return id
+	return seed(request, schema, data)
 }
 
 /**
@@ -148,7 +168,15 @@ async function choose(
 	if (search !== '') {
 		await input.fill(search)
 	}
-	await page.getByRole('option', { name: option, exact: true }).first().click()
+	// NcSelect draws a long label as two spans and the accessible name gains a
+	// space where they meet ('Synchroniz ation'), so the full label is matched
+	// on the parts' title, falling back to the name for a label drawn whole.
+	await page
+		.getByRole('option')
+		.filter({ has: page.getByTitle(option, { exact: true }) })
+		.or(page.getByRole('option', { name: option, exact: true }))
+		.first()
+		.click()
 }
 
 /**
@@ -201,53 +229,46 @@ test.describe('log filters', () => {
 				isEnabled: false,
 			})
 
-			// Yesterday 18:00 to today 08:00, UTC.
-			const midnight = new Date()
-			midnight.setUTCHours(0, 0, 0, 0)
-			const hour = 3_600_000
-			windowFrom = new Date(midnight.getTime() - 6 * hour).toISOString()
-			windowTo = new Date(midnight.getTime() + 8 * hour).toISOString()
-			const lastNight = new Date(midnight.getTime() - hour).toISOString()
-			const twoNightsAgo = new Date(
-				midnight.getTime() - 25 * hour,
-			).toISOString()
+			// The window is a range on the rows' OpenRegister creation time:
+			// `created[gte]` / `created[lte]` filter the object's own metadata,
+			// which the server stamps on save and a seed cannot backdate (a
+			// `created` written in the body is stored as a property and ignored by
+			// the filter). So the call outside the window is stored first, and the
+			// window opens one second after the server says it was created.
+			const outside = await seedCall(request, {
+				statusCode: 503,
+				statusMessage: `${RUN} failed two nights ago`,
+				source: sourceId,
+			})
+			const opens = Math.floor(outside / 1000) * 1000 + 1000
+			await new Promise((resolve) => setTimeout(resolve, Math.max(0, opens - Date.now()) + 1_100))
+			windowFrom = new Date(opens).toISOString()
 
-			const calls = [
+			let last = opens
+			for (const call of [
 				{
 					statusCode: 503,
 					statusMessage: `${RUN} failed last night`,
 					source: sourceId,
-					created: lastNight,
 				},
 				{
 					statusCode: 200,
 					statusMessage: `${RUN} succeeded last night`,
 					source: sourceId,
-					created: lastNight,
 				},
 				{
 					statusCode: 503,
 					statusMessage: `${RUN} other source failed`,
 					source: randomUUID(),
-					created: lastNight,
 				},
-				{
-					statusCode: 503,
-					statusMessage: `${RUN} failed two nights ago`,
-					source: sourceId,
-					created: twoNightsAgo,
-				},
-			]
-			for (const call of calls) {
-				await seed(request, 'call_log', {
-					direction: 'outbound',
-					request: {
-						method: 'GET',
-						url: 'https://brp.e2e.invalid/ingeschrevenpersonen',
-					},
-					...call,
-				})
+			]) {
+				last = Math.max(last, await seedCall(request, call))
 			}
+			windowTo = new Date(last + 3_600_000).toISOString()
+			expect(
+				Date.parse(windowFrom),
+				'the call outside the window was stored before the window opens',
+			).toBeGreaterThan(outside)
 		})
 
 		// @e2e app-shell-and-logs-ui::an-administrator-finds-last-nights-failed-source-calls
