@@ -17,13 +17,14 @@
  *   - a response that answers no stored state gets the same error page, not
  *     the below-floor page, and no code.
  *
- * Neither passes on the floor alone in this build: the container binds the
- * Log adapter (lib/Auth/AuthBindings.php) and IdpLoginService still starts
- * and finishes through `forProvider()`, so every start and every callback is
- * refused before a live adapter is reached. They pin what the browser must
- * never see (a redirect, a code, the refusal page without a refused login)
- * and keep doing so once a live adapter is bound; that the trust check itself
- * refuses `low` is PHPUnit's (IdpBrowserLoginTest, TrustLevelFloorTest).
+ * Neither passes on the floor alone: IdpLoginService starts and finishes
+ * through IdpAdapterRegistry::forLogin(), which answers the organisation's
+ * own ready registration, and ORGANISATION below has none, so the start and
+ * the callback get the refusing Log adapter before a live one is reached.
+ * They pin what the browser must never see (a redirect, a code, the refusal
+ * page without a refused login) and keep doing so for a registered
+ * organisation; that the trust check itself refuses `low` is PHPUnit's
+ * (IdpBrowserLoginTest, TrustLevelFloorTest).
  *
  * Deliberately not run: "DigiD Midden is refused with a clear message". It
  * needs a stored state and an assertion at Midden reaching the callback, which
