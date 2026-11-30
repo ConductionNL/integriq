@@ -3,7 +3,9 @@
 /**
  * Integriq Flow Action.
  *
- * Cron action that runs a `flow` via `FlowRunnerService::run()`. Implements
+ * Cron action that runs a flow on OpenRegister's flow engine, as the job's
+ * user (retire-integriq-flow-schema task 3; a legacy integriq `flow` id still
+ * runs through `FlowRunnerService` until that is retired). Implements
  * the same duck-typed `run(array $arguments): array` contract as
  * `SynchronizationAction`/`PingAction` — resolved by
  * `JobService::executeJob()` via `jobClass` on a `job` OR object, no new
@@ -22,19 +24,18 @@
  * @link https://www.Integriq.nl
  *
  * @spec openspec/specs/job-management/spec.md#requirement-flowaction-runs-a-flow-as-a-scheduled-job-req-job-003
+ * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Job;
 
-use Exception;
-use OCA\Integriq\Service\FlowRunnerServiceInterface;
-use OCA\OpenRegister\Db\ObjectEntity;
-use OCP\AppFramework\Db\DoesNotExistException;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
+use OCP\AppFramework\Http;
 
 /**
- * Runs a `flow` (via `FlowRunnerService::run()`) as a scheduled job Action.
+ * Runs a flow (via `EngineFlowRunnerInterface::run()`) as a scheduled job Action.
  *
  * @spec openspec/specs/job-management/spec.md#requirement-flowaction-runs-a-flow-as-a-scheduled-job-req-job-003
  */
@@ -50,17 +51,24 @@ class FlowAction {
 	/**
 	 * Constructor.
 	 *
-	 * @param FlowRunnerServiceInterface $flowRunnerService The service that executes a flow's steps.
+	 * @param EngineFlowRunnerInterface $engineFlowRunner Runs the flow on OpenRegister's flow engine.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function __construct(
-		private FlowRunnerServiceInterface $flowRunnerService,
+		private EngineFlowRunnerInterface $engineFlowRunner,
 	) {
 	}//end __construct()
 
 	/**
 	 * Execute the flow referenced by `$argument['flowId']`.
 	 *
-	 * `level` is derived from the resulting `flow_run.status`: `SUCCESS`
+	 * The flow runs as the job's user: `JobService::executeJob()` makes the
+	 * job's `userId` the session user before calling this. A job without one
+	 * has no user, and OpenRegister's engine refuses an unattributed run
+	 * (ADR-099); that refusal is logged as the job's ERROR, not retried.
+	 *
+	 * `level` is derived from the resulting run's status: `SUCCESS`
 	 * for `completed`, `WARNING` for `dead_letter`/`suspended`, `ERROR` for
 	 * `failed`/`stopped` — so `JobService::executeJob()`'s existing
 	 * `job_log` persistence requires no changes to handle flow-backed jobs
@@ -71,6 +79,7 @@ class FlowAction {
 	 * @return array `{level, message, stackTrace}`, matching `SynchronizationAction::run()`'s return shape.
 	 *
 	 * @spec openspec/specs/job-management/spec.md#requirement-flowaction-runs-a-flow-as-a-scheduled-job-req-job-003
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function run(array $argument = []): array {
 		$response = [];
@@ -85,45 +94,48 @@ class FlowAction {
 
 		$flowId = (string)$argument['flowId'];
 
-		$response['stackTrace'][] = 'Getting flow: ' . $flowId;
-		try {
-			$flow = $this->flowRunnerService->findFlow(id: $flowId);
-		} catch (DoesNotExistException $e) {
+		$response['stackTrace'][] = 'Running flow: ' . $flowId;
+		$answer = $this->engineFlowRunner->run(flowId: $flowId, triggerSource: 'cron');
+
+		return self::reported(answer: $answer, flowId: $flowId, response: $response);
+	}//end run()
+
+	/**
+	 * Report how the run ended, or why it did not start.
+	 *
+	 * @param array  $answer   The runner's `{status, data, reason?}`.
+	 * @param string $flowId   The flow id.
+	 * @param array  $response The response so far.
+	 *
+	 * @return array The response.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 */
+	private static function reported(array $answer, string $flowId, array $response): array {
+		$data = (array)($answer['data'] ?? []);
+
+		if ((int)($answer['status'] ?? 0) === Http::STATUS_NOT_FOUND) {
 			$response['level'] = 'WARNING';
 			$response['stackTrace'][] = $response['message'] = 'Flow not found: ' . $flowId;
 
 			return $response;
 		}
 
-		return $this->runFlow(flow: $flow, response: $response);
-	}//end run()
-
-	/**
-	 * Run the found flow and report how its run ended.
-	 *
-	 * @param ObjectEntity $flow     The flow.
-	 * @param array        $response The response so far.
-	 *
-	 * @return array The response.
-	 */
-	private function runFlow(ObjectEntity $flow, array $response): array {
-		$response['stackTrace'][] = 'Running flow';
-		try {
-			$flowRun = $this->flowRunnerService->run(flow: $flow, triggerSource: 'cron');
-		} catch (Exception $e) {
+		if (array_key_exists('error', $data) === true) {
+			$reason = (string)($answer['reason'] ?? $data['error']);
 			$response['level'] = 'ERROR';
-			$response['stackTrace'][] = $response['message'] = 'Failed to run flow: ' . $e->getMessage();
+			$response['stackTrace'][] = $response['message'] = 'Failed to run flow: ' . $reason;
 
 			return $response;
 		}
 
-		$status = (string)($flowRun->getObject()['status'] ?? '');
+		$status = (string)($data['status'] ?? '');
 
 		$response['level'] = self::levelFor(status: $status);
 		$response['stackTrace'][] = $response['message'] = 'Flow run ended with status: ' . $status;
 
 		return $response;
-	}//end runFlow()
+	}//end reported()
 
 	/**
 	 * The job_log level of a flow_run status.

@@ -263,7 +263,7 @@ class EngineFlowRunnerTest extends TestCase {
 
 		$this->assertSame(expected: 422, actual: $runner->runManually(flowId: 'legacy-flow')['status']);
 		$this->assertSame(
-			expected: ['status' => 500, 'data' => ['error' => 'Failed to run flow: database gone']],
+			expected: ['status' => 500, 'data' => ['error' => 'Failed to run flow: database gone'], 'reason' => 'database gone'],
 			actual: $runner->runManually(flowId: 'legacy-flow')
 		);
 
@@ -294,7 +294,7 @@ class EngineFlowRunnerTest extends TestCase {
 		$answer = $this->runnerOver(flows: $this->fakeFlows(error: self::refusal()))->runManually(flowId: 'flow-1');
 
 		$this->assertSame(
-			expected: ['status' => 403, 'data' => ['error' => 'This flow has no owner']],
+			expected: ['status' => 403, 'data' => ['error' => 'This flow has no owner'], 'reason' => 'This flow has no owner'],
 			actual: $answer
 		);
 
@@ -325,4 +325,29 @@ class EngineFlowRunnerTest extends TestCase {
 		$this->assertSame(expected: 404, actual: $this->runnerOver(flows: null)->runManually(flowId: 'flow-1')['status']);
 
 	}//end testAContainerWithoutTheFlowServiceFallsThrough()
+	/**
+	 * A job's run tells the engine and the legacy runner which Integriq path asked.
+	 *
+	 * @return void
+	 */
+	public function testTheTriggerSourceReachesBothRunners(): void {
+		$flows = $this->fakeFlows(run: $this->runWith(status: 'completed'));
+
+		$answer = $this->runnerOver(flows: $flows)->run(flowId: 'flow-1', triggerSource: 'cron', context: ['jobId' => 'job-1']);
+
+		$this->assertSame(expected: 200, actual: $answer['status']);
+		$this->assertSame(expected: ['jobId' => 'job-1', 'triggerSource' => 'cron'], actual: $flows->calls[0]['context']);
+		$this->assertSame(expected: 'manual', actual: $flows->calls[0]['trigger']);
+
+		$flow = ObjectServiceMockBuilder::objectEntity(test: $this, body: ['name' => 'Legacy flow'], uuid: 'legacy-flow');
+		$flowRun = ObjectServiceMockBuilder::objectEntity(test: $this, body: ['status' => 'completed'], uuid: 'flow-run-1');
+		$this->legacyRunner->method('findFlow')->willReturn($flow);
+		$this->legacyRunner->expects($this->once())
+			->method('run')
+			->with($this->identicalTo(value: $flow), [], 'cron')
+			->willReturn($flowRun);
+
+		$this->runnerOver(flows: null)->run(flowId: 'legacy-flow', triggerSource: 'cron');
+
+	}//end testTheTriggerSourceReachesBothRunners()
 }//end class

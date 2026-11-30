@@ -34,9 +34,26 @@ interface EngineFlowRunnerInterface {
 	 * @param string $flowId  The OpenRegister flow uuid.
 	 * @param array  $context Run-level metadata handed to the engine (`context`).
 	 *
-	 * @return array{status: int, data: array} The HTTP status and the body: the run, or `error`.
+	 * @return array{status: int, data: array, reason?: string} The HTTP status and the body: the run, or `error`.
 	 *
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function runManually(string $flowId, array $context = []): array;
+
+	/**
+	 * Run a flow as the session user for one of Integriq's own paths (a job, ...), as runManually() does.
+	 *
+	 * The engine decides whether the session user may run it; with no session
+	 * user it refuses (ADR-099), which a caller reports rather than retries.
+	 *
+	 * @param string $flowId        The OpenRegister flow uuid (or a legacy integriq flow id).
+	 * @param string $triggerSource Which Integriq path asked: `manual`, `cron`, ...
+	 * @param array  $context       Run-level metadata handed to the engine (`context`).
+	 *
+	 * @return array{status: int, data: array, reason?: string} The HTTP status, the body and, on a
+	 *                                                           failure, the untranslated reason.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 */
+	public function run(string $flowId, string $triggerSource, array $context = []): array;
 }//end interface

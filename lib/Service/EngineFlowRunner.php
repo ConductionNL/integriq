@@ -109,63 +109,89 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	/**
 	 * Run a flow as the signed-in user, inline, and answer the finished run with its HTTP status.
 	 *
-	 * The flow runs on OpenRegister's engine. An id the engine does not know
-	 * is run as a legacy integriq `flow` object (transitional, until
-	 * `FlowRunnerService` is retired).
-	 *
 	 * @param string $flowId  The OpenRegister flow uuid.
 	 * @param array  $context Run-level metadata handed to the engine (`context`).
 	 *
-	 * @return array{status: int, data: array} The HTTP status and the body: the run, or `error`.
+	 * @return array{status: int, data: array, reason?: string}
 	 *
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function runManually(string $flowId, array $context = []): array {
+		return $this->run(flowId: $flowId, triggerSource: self::TRIGGER_MANUAL, context: $context);
+
+	}//end runManually()
+
+	/**
+	 * Run a flow as the session user, inline, and answer the finished run with its HTTP status.
+	 *
+	 * The flow runs on OpenRegister's engine as the session's user: a person
+	 * pressing Run, or the user a job runs as. The engine's own rules decide
+	 * whether that user may (ADR-099: no session, no run). `$triggerSource`
+	 * says which Integriq path asked and rides along in the run's context. An
+	 * id the engine does not know is run as a legacy integriq `flow` object
+	 * (transitional, until `FlowRunnerService` is retired).
+	 *
+	 * @param string $flowId        The OpenRegister flow uuid.
+	 * @param string $triggerSource Which Integriq path asked: `manual`, `cron`, ...
+	 * @param array  $context       Run-level metadata handed to the engine (`context`).
+	 *
+	 * @return array{status: int, data: array, reason?: string} The HTTP status, the body (the run, or
+	 *                                                           `error`) and, on a failure, the untranslated reason.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 */
+	public function run(string $flowId, string $triggerSource, array $context = []): array {
 		$flows = $this->flowService();
 		if ($flows === null || trim($flowId) === '') {
-			return $this->runLegacy(flowId: $flowId);
+			return $this->runLegacy(flowId: $flowId, triggerSource: $triggerSource);
 		}
 
 		try {
 			$run = $flows->run(
 				uuid: $flowId,
 				subject: [],
-				context: $context,
+				context: array_merge($context, ['triggerSource' => $triggerSource]),
 				sync: true,
 				trigger: self::TRIGGER_MANUAL
 			);
 		} catch (DoesNotExistException $e) {
-			return $this->runLegacy(flowId: $flowId);
+			return $this->runLegacy(flowId: $flowId, triggerSource: $triggerSource);
 		} catch (Throwable $e) {
-			return ['status' => $this->refusalStatus(error: $e), 'data' => ['error' => $e->getMessage()]];
+			return [
+				'status' => $this->refusalStatus(error: $e),
+				'data' => ['error' => $e->getMessage()],
+				'reason' => $e->getMessage(),
+			];
 		}
 
 		return $this->finished(run: (array)$run->jsonSerialize());
 
-	}//end runManually()
+	}//end run()
 
 	/**
 	 * Run a legacy integriq `flow` object of this id.
 	 *
-	 * @param string $flowId The integriq flow object's id.
+	 * @param string $flowId        The integriq flow object's id.
+	 * @param string $triggerSource Which Integriq path asked.
 	 *
-	 * @return array{status: int, data: array}
+	 * @return array{status: int, data: array, reason?: string}
 	 *
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
-	private function runLegacy(string $flowId): array {
+	private function runLegacy(string $flowId, string $triggerSource): array {
 		try {
 			$flow = $this->legacyRunner->findFlow(id: $flowId);
-			$run = $this->legacyRunner->run(flow: $flow, triggerSource: self::TRIGGER_MANUAL);
+			$run = $this->legacyRunner->run(flow: $flow, triggerSource: $triggerSource);
 		} catch (DoesNotExistException $e) {
 			return ['status' => Http::STATUS_NOT_FOUND, 'data' => ['error' => $this->l10n->t('Flow not found')]];
 		} catch (FlowRunException $e) {
 			// A fatal flow-definition error, e.g. duplicate step order.
-			return ['status' => Http::STATUS_UNPROCESSABLE_ENTITY, 'data' => ['error' => $e->getMessage()]];
+			return ['status' => Http::STATUS_UNPROCESSABLE_ENTITY, 'data' => ['error' => $e->getMessage()], 'reason' => $e->getMessage()];
 		} catch (Throwable $e) {
 			return [
 				'status' => Http::STATUS_INTERNAL_SERVER_ERROR,
 				'data' => ['error' => $this->l10n->t('Failed to run flow: %s', [$e->getMessage()])],
+				'reason' => $e->getMessage(),
 			];
 		}
 
