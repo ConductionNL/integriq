@@ -5062,7 +5062,9 @@
         "When the register accepted the package.": "When the register accepted the package.",
         "Why the last build or delivery was refused, one entry per problem, naming the version.": "Why the last build or delivery was refused, one entry per problem, naming the version.",
         "draft, built (every version sealed), delivered (the register accepted it) or refused.": "draft, built (every version sealed), delivered (the register accepted it) or refused.",
-        "Source uuid of the Catalogi API; the initiator roltype of the zaaktype is read from it when the ZGW settings name no initiatorRoltype.": "Source uuid of the Catalogi API; the initiator roltype of the zaaktype is read from it when the ZGW settings name no initiatorRoltype."
+        "Source uuid of the Catalogi API; the initiator roltype of the zaaktype is read from it when the ZGW settings name no initiatorRoltype.": "Source uuid of the Catalogi API; the initiator roltype of the zaaktype is read from it when the ZGW settings name no initiatorRoltype.",
+        "For kind=flow: the user the flow runs as. Only an administrator sets it; without it the flow does not run": "For kind=flow: the user the flow runs as. Only an administrator sets it; without it the flow does not run",
+        "Run As": "Run As"
     },
     "plurals": {}
 }

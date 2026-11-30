@@ -3554,7 +3554,9 @@ OC.L10N.register(
         "When the register accepted the package.": "Wanneer het register het pakket accepteerde.",
         "Why the last build or delivery was refused, one entry per problem, naming the version.": "Waarom de laatste opbouw of aanlevering werd geweigerd, één regel per probleem, met de versie erbij.",
         "draft, built (every version sealed), delivered (the register accepted it) or refused.": "concept, opgebouwd (elke versie vastgesteld), aangeleverd (het register accepteerde het) of geweigerd.",
-        "Source uuid of the Catalogi API; the initiator roltype of the zaaktype is read from it when the ZGW settings name no initiatorRoltype.": "Bron-uuid van de Catalogi API; het initiator-roltype van het zaaktype wordt daaruit gelezen als de ZGW-instellingen geen initiatorRoltype noemen."
+        "Source uuid of the Catalogi API; the initiator roltype of the zaaktype is read from it when the ZGW settings name no initiatorRoltype.": "Bron-uuid van de Catalogi API; het initiator-roltype van het zaaktype wordt daaruit gelezen als de ZGW-instellingen geen initiatorRoltype noemen.",
+        "For kind=flow: the user the flow runs as. Only an administrator sets it; without it the flow does not run": "Voor kind=flow: de gebruiker als wie de flow draait. Alleen een beheerder stelt dit in; zonder deze gebruiker draait de flow niet",
+        "Run As": "Uitvoeren als"
     },
     "nplurals=2; plural=(n != 1);"
 )
