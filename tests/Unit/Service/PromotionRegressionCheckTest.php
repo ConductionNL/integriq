@@ -72,6 +72,33 @@ final class PromotionRegressionCheckTest extends TestCase {
 		self::assertSame([], $this->check()->failingCases(document: ['components' => ['mappings' => 'not a list']]));
 	}
 
+	/**
+	 * exportConfiguration() groups each component by kind, every kind a list; the
+	 * check reads the entities inside and never asks for the kind's name.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-automation-integration-regression-tests/specs/integration-regression-tests/spec.md#requirement-the-promotion-preview-shows-failing-cases-before-a-change-goes-live-req-irt-005
+	 *
+	 * @return void
+	 */
+	public function testTheCheckReadsTheKindGroupedShapeTheExportWrites(): void {
+		$grouped = [
+			'components' => [
+				'mappings' => [
+					'mapping' => [
+						['slug' => 'zaak-naar-jobboard', 'id' => 'map-uuid'],
+						['slug' => 'ok-mapping'],
+					],
+				],
+				'synchronizations' => ['api/register' => [['slug' => 'vacatures']]],
+			],
+		];
+
+		self::assertSame(
+			expected: $this->check()->failingCases(document: self::DOCUMENT),
+			actual: $this->check()->failingCases(document: $grouped)
+		);
+	}
+
 	public function testThePreviewListsTheFailingCases(): void {
 		$preview = $this->service()->preview('cfg-1', 'acceptance');
 
