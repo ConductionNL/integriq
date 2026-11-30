@@ -117,35 +117,21 @@ async function seedCall(
 /**
  * Store an object a reference picker can offer.
  *
- * The pickers read the option value from the `uuid` property
- * (`optionsFrom.valueKey` in src/manifest.json), and OpenRegister keeps its
- * own id outside the object's properties, so the property is written to
- * match the id.
+ * The log pages' pickers take an option's value from the object's id
+ * (`optionsFrom.valueKey: "id"` in src/manifest.json), the same id a log row
+ * stores, so a plain seed is pickable.
  *
  * @param request The request context (logged in as the administrator).
  * @param schema The integriq schema slug.
  * @param data The object's properties.
- * @return The object's id, which its `uuid` property now equals.
+ * @return The object's id.
  */
 async function seedPickable(
 	request: APIRequestContext,
 	schema: string,
 	data: Record<string, unknown>,
 ): Promise<string> {
-	const wanted = randomUUID()
-	const id = await seed(request, schema, { ...data, uuid: wanted })
-	if (id !== wanted) {
-		const resp = await request.put(`${OR_BASE}/${schema}/${id}`, {
-			failOnStatusCode: false,
-			headers: HEADERS,
-			data: { ...data, uuid: id },
-		})
-		expect(resp.status(), `the ${schema}'s uuid must match its id`).toBeLessThan(
-			300,
-		)
-	}
-
-	return id
+	return seed(request, schema, data)
 }
 
 /**
