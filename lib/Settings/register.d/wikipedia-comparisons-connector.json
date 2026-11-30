@@ -1,0 +1,104 @@
+{
+  "$comment": "Wave-1 Integriq gathering connector for Wikipedia 'Comparison of...' articles, ported from spectr/connectors/wikipedia_comparisons.json (native-data-gathering-provider, Wave 1). Reads the article's General table (`table.sort-under`, the one table with that class; the Features table has boolean columns and is not per product) with the HTML source format (oc#107): one record per body row after the header, name and article link from column 1, creator from column 2, licence from column 5, implementation language(s) from column 6. Changed from the spectr draft, checked 30 Nov 2026: the draft read the Wikimedia REST endpoint (/api/rest_v1/page/html/...), which answered 429 to this run's requests, while the ordinary article page (/wiki/Comparison_of_CRM_systems) answered 200 with the same table: 31 rows, Act! CRM to Zoho CRM, two of which link the same article and so upsert into one row (30 rows). The article link comes back as written in the page (`/wiki/...` or absolute), so the mapping makes it absolute either way. One synchronization per article: this fragment ships the CRM systems article; another article is another synchronization on the same source with its own endpoint. Rows include proprietary and SaaS products; `license` says so as the article does (\"Proprietary or SaaS\"). Writes spectr/ossProduct, never spectr/competitor (decision 30 Nov 2026). The User-Agent names the operator, as Wikimedia's policy asks. The weekly Job ships disabled until the spectr register 1.1.0 is installed on the instance.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "wikipedia-comparisons"
+        },
+        "name": "Wikipedia 'Comparison of...' Articles",
+        "description": "English Wikipedia's 'Comparison of ...' articles, read from the article page. Public, keyless, HTML.",
+        "type": "api",
+        "location": "https://en.wikipedia.org/wiki",
+        "auth": "none",
+        "documentation": "https://en.wikipedia.org/wiki/Comparison_of_CRM_systems",
+        "configuration": {
+          "format": "html",
+          "htmlSelector": "table.sort-under tbody tr:not(:first-child)",
+          "htmlFields": {
+            "name": "td:nth-child(1)",
+            "wikiPath": "td:nth-child(1) a@href",
+            "creator": "td:nth-child(2)",
+            "license": "td:nth-child(5)",
+            "techStack": "td:nth-child(6)"
+          },
+          "headers": {
+            "Accept": "text/html",
+            "User-Agent": "IntegriqBot/1.0 (https://conduction.nl; info@conduction.nl)"
+          }
+        },
+        "isEnabled": true,
+        "test": false,
+        "version": "2.2.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "wikipedia-comparisons-to-oss-product"
+        },
+        "name": "Wikipedia Comparison Row to Spectr OSS Product",
+        "description": "Maps one table row onto spectr ossProduct: the article link as url, the implementation language(s) as tags, the creator in the description.",
+        "mapping": {
+          "sourceRef": "{{ (wikiPath|default('')) starts with 'http' ? wikiPath : 'https://en.wikipedia.org' ~ (wikiPath|default('')|replace({'./': '/wiki/'})) }}",
+          "source": "wikipedia_comparisons",
+          "name": "name",
+          "displayName": "{{ (name|default('Untitled product'))|slice(0, 250) }}",
+          "url": "{{ (wikiPath|default('')) starts with 'http' ? wikiPath : 'https://en.wikipedia.org' ~ (wikiPath|default('')|replace({'./': '/wiki/'})) }}",
+          "description": "{{ creator|default('') ? 'Created by ' ~ creator ~ '.' : '' }}",
+          "license": "{{ license|default('') }}",
+          "tags": "{{ (techStack|default('') ? techStack|split(', ') : [])|json_encode }}"
+        },
+        "unset": [],
+        "cast": {
+          "description": "unsetIfValue==",
+          "license": "unsetIfValue==",
+          "tags": "jsonToArray"
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "wikipedia-comparisons-to-spectr-oss-product"
+        },
+        "name": "Wikipedia Comparison of CRM Systems to Spectr OSS Product",
+        "description": "Weekly gather: the General table of 'Comparison of CRM systems' (one request) -> spectr register, ossProduct schema.",
+        "sourceId": "wikipedia-comparisons",
+        "sourceType": "api",
+        "sourceTargetMapping": "wikipedia-comparisons-to-oss-product",
+        "sourceConfig": {
+          "endpoint": "/Comparison_of_CRM_systems",
+          "idPosition": "wikiPath",
+          "resultsPosition": "_root",
+          "usesPagination": false
+        },
+        "targetId": "spectr/ossProduct",
+        "targetType": "register/schema",
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "job",
+          "slug": "wikipedia-comparisons-weekly-sync"
+        },
+        "name": "Wikipedia Comparisons Weekly Sync",
+        "description": "Weekly run of the wikipedia-comparisons-to-spectr-oss-product synchronization. Ships disabled: an administrator switches it on once the spectr register (1.1.0, with ossProduct) is installed on the instance.",
+        "jobClass": "OCA\\Integriq\\Service\\Job\\SynchronizationAction",
+        "arguments": {
+          "synchronizationId": "wikipedia-comparisons-to-spectr-oss-product"
+        },
+        "interval": 604800,
+        "isEnabled": false,
+        "singleRun": false,
+        "allowParallelRuns": false,
+        "version": "1.0.1"
+      }
+    ]
+  }
+}

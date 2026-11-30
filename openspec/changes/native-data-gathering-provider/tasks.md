@@ -153,6 +153,31 @@
 - [ ] `awesome_selfhosted` (markdown), `openalternative` / `don_oss_register` /
   `wikipedia_comparisons` (HTML/CSS-selector): enable via the landed markdown/HTML
   fetchers (oc#107); live-verify
+  - Target settled 30 Nov 2026 (FINISH-ORDER decision, option a): the rows
+    go into a new spectr schema `ossProduct` (sourceRef, displayName, name,
+    url, description, tags, license, source), added additively in
+    ConductionNL/spectr#29 (register 1.0.0 -> 1.1.0). Nothing goes into the
+    curated `competitor` schema; competitor analysis promotes rows by hand.
+  - Landed as `awesome-selfhosted-connector.json`,
+    `openalternative-connector.json`, `don-oss-register-connector.json` and
+    `wikipedia-comparisons-connector.json`: Source on, weekly Job off until
+    the spectr register 1.1.0 is installed, pinned by
+    `OssCatalogueConnectorFragmentTest` (the engine's own parsers and the real
+    Mappings over page-shaped bodies) and listed in `GatherContractTest`.
+  - Changed from the spectr drafts after reading the live pages on 30 Nov
+    2026: openalternative's home page now renders its tool cards server-side
+    (42 per page, `?page=1..21`), so it reads the listing instead of the
+    parked sitemap + N+1; sponsor cards are skipped by a condition. DON's
+    card list class is a build hash, so the selector is `li[aria-posinset]`,
+    and `/repositories?page=N` pages the whole register instead of its first
+    20 rows. Wikipedia's REST endpoint answered 429, the article page 200,
+    so the source reads `/wiki/<article>`.
+  - Offline run of the same parse -> condition -> mapping chain over the live
+    bodies fetched 30 Nov 2026: awesome-selfhosted 1,270 rows, openalternative
+    42 per page, DON 20 per page, Wikipedia CRM systems 31 rows (30 distinct
+    articles); every row carries every required field and an absolute URL.
+  - Open: the live `/run` on an instance with the spectr register 1.1.0
+    installed, which waits for spectr#29 to merge.
 - [x] `estonia_rhr` (35.9 MB/mo XML): keep `isEnabled: false`; run one watched
   large-file `/run` before enabling; note the memory risk in its `$comment`
   - Landed as a draft, `estonia-rhr-connector.json`: Source and Job off,

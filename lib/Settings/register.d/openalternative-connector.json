@@ -1,0 +1,107 @@
+{
+  "$comment": "Wave-1 Integriq gathering connector for OpenAlternative.co, ported from spectr/connectors/openalternative.json (native-data-gathering-provider, Wave 1). The spectr draft read /sitemap/tools.xml and then each tool page (N+1) and was parked because the listing pages shipped only hydration placeholders in July 2026. Re-checked 30 Nov 2026: the home page now renders its tool grid server-side, 42 tool cards per page, paged with `?page=N` (page 21 was the last with tools, page 22 returns none), so the HTML source format (oc#107) reads it with no N+1: one record per `div.bg-card[style*=\"order\"]` card, name and path from the card's `h3 a`, description from `div.line-clamp-2`. About six cards per page are sponsor cards with no `h3 a`; they parse with a null name and the synchronization's condition skips them, so a page of only sponsor cards still counts as non-empty and the run goes on to the next page, and a page with no cards at all ends the run. The listing links only OpenAlternative's own page for a tool, so `url` and `sourceRef` are that page (https://openalternative.co/<slug>), not the tool's home page. Writes spectr/ossProduct, never spectr/competitor (decision 30 Nov 2026). Scraping caveat: the selectors follow the site's markup and break when it changes; the run then finds zero records rather than wrong ones. The weekly Job ships disabled until the spectr register 1.1.0 is installed on the instance.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "openalternative"
+        },
+        "name": "OpenAlternative.co",
+        "description": "The OpenAlternative.co directory of open-source alternatives, read from its server-rendered listing pages. Public, keyless, HTML.",
+        "type": "api",
+        "location": "https://openalternative.co",
+        "auth": "none",
+        "documentation": "https://openalternative.co",
+        "configuration": {
+          "format": "html",
+          "htmlSelector": "div.bg-card[style*=\"order\"]",
+          "htmlFields": {
+            "name": "h3 a",
+            "path": "h3 a@href",
+            "description": "div.line-clamp-2"
+          },
+          "headers": {
+            "Accept": "text/html",
+            "User-Agent": "IntegriqBot/1.0 (https://conduction.nl; info@conduction.nl)"
+          }
+        },
+        "isEnabled": true,
+        "test": false,
+        "version": "1.1.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "openalternative-to-oss-product"
+        },
+        "name": "OpenAlternative Tool Card to Spectr OSS Product",
+        "description": "Maps one tool card onto spectr ossProduct; the card's relative path becomes an absolute openalternative.co URL.",
+        "mapping": {
+          "sourceRef": "{{ 'https://openalternative.co' ~ path }}",
+          "source": "openalternative",
+          "name": "name",
+          "displayName": "{{ (name|default('Untitled tool'))|slice(0, 250) }}",
+          "url": "{{ 'https://openalternative.co' ~ path }}",
+          "description": "{{ description|default('') }}"
+        },
+        "unset": [],
+        "cast": {
+          "description": "unsetIfValue=="
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "openalternative-to-spectr-oss-product"
+        },
+        "name": "OpenAlternative.co to Spectr OSS Product",
+        "description": "Weekly gather: OpenAlternative's listing pages (?page=1..N, about 21) -> spectr register, ossProduct schema. Sponsor cards (no name) are skipped by the condition.",
+        "sourceId": "openalternative",
+        "sourceType": "api",
+        "sourceTargetMapping": "openalternative-to-oss-product",
+        "conditions": {
+          "!!": [
+            {
+              "var": "name"
+            }
+          ]
+        },
+        "sourceConfig": {
+          "endpoint": "/",
+          "idPosition": "path",
+          "resultsPosition": "_root",
+          "usesPagination": true,
+          "paginationQuery": "page",
+          "maxPages": 60
+        },
+        "targetId": "spectr/ossProduct",
+        "targetType": "register/schema",
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "job",
+          "slug": "openalternative-weekly-sync"
+        },
+        "name": "OpenAlternative.co Weekly Sync",
+        "description": "Weekly run of the openalternative-to-spectr-oss-product synchronization. Ships disabled: an administrator switches it on once the spectr register (1.1.0, with ossProduct) is installed on the instance.",
+        "jobClass": "OCA\\Integriq\\Service\\Job\\SynchronizationAction",
+        "arguments": {
+          "synchronizationId": "openalternative-to-spectr-oss-product"
+        },
+        "interval": 604800,
+        "isEnabled": false,
+        "singleRun": false,
+        "allowParallelRuns": false,
+        "version": "1.0.1"
+      }
+    ]
+  }
+}
