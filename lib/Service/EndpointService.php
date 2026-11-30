@@ -157,7 +157,7 @@ class EndpointService implements EndpointServiceInterface {
 		'fileparts_create',
 		'filepart_upload',
 		'composite_fanout',
-		// `flow` triggers a real FlowRunnerService::run() — every step it
+		// `flow` triggers a real flow run on the engine: every step it
 		// executes (call/save/synchronization) is write-shaped and has no
 		// dry-run forward of its own, so a traced replay must suppress it
 		// outright rather than fire a live flow run.
@@ -187,7 +187,8 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param ApprovalService $approvalService Suspends the pipeline on a HITL `approval` rule.
 	 * @param IRequestId $requestId Nextcloud request-id service, used to synthesize
 	 *                              an `IRequest` for `triggerFromFlow()`.
-	 * @param FlowRunnerService $flowRunnerService Executes the `flow` rule action type (REQ-RULE-009).
+	 * @param EngineFlowRunnerInterface $engineFlowRunner Executes the `flow` rule action type (REQ-RULE-009) on
+	 *                                                   OpenRegister's flow engine, as the authenticated consumer.
 	 * @param ConsumerScopeService $consumerScopeService Enforces the resolved consumer's source allowlist
 	 *                                                   (`ips`/`domains`, REQ-CON-SCOPE-001).
 	 * @param SchemaMapper $schemaMapper OpenRegister schema mapper. Injected rather than pulled from the
@@ -246,7 +247,7 @@ class EndpointService implements EndpointServiceInterface {
 		private readonly AvgBsnPolicyRuleInterface $avgBsnPolicyRule,
 		private readonly ApprovalService $approvalService,
 		private readonly IRequestId $requestId,
-		private readonly FlowRunnerService $flowRunnerService,
+		private readonly EngineFlowRunnerInterface $engineFlowRunner,
 		private readonly ConsumerScopeService $consumerScopeService,
 		private readonly SchemaMapper $schemaMapper,
 		private readonly ORFileService $orFileService,
@@ -4360,30 +4361,37 @@ class EndpointService implements EndpointServiceInterface {
 	 *                   run ends `failed`/`stopped`/`dead_letter` — surfaced through
 	 *                   `processRules()`'s existing rule-failure contract (matching the
 	 *                   `approval`/`error` rule types' precedent; no new pipeline-level
-	 *                   failure mode is introduced).
+	 *                   failure mode is introduced), or the engine refuses the run
+	 *                   (no authenticated consumer, not the consumer's flow, unpublished).
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function processFlowRule(ObjectEntity $rule, array $data): array {
 		$config = $rule->getObject()['configuration'] ?? [];
-		$flowId = (string)($config['flow'] ?? '');
+		$flowId = trim((string)($config['flow'] ?? ''));
 
 		if ($flowId === '') {
 			throw new Exception('flow rule type requires configuration.flow (the id of the flow to run)');
 		}
 
-		try {
-			$flow = $this->flowRunnerService->findFlow(id: $flowId);
-		} catch (Exception $e) {
+		// The endpoint's authentication already made the consumer's account the
+		// session user, so the flow runs as that consumer (decision 30 Nov 2026,
+		// option (b)); an unauthenticated call has none, and the engine refuses.
+		$answer = $this->engineFlowRunner->run(flowId: $flowId, triggerSource: 'endpoint', subject: $data);
+		$status = (int)($answer['status'] ?? 0);
+
+		if ($status === 404) {
 			throw new Exception('flow rule: referenced flow not found: ' . $flowId);
 		}
 
-		$flowRun = $this->flowRunnerService->run(flow: $flow, input: $data, triggerSource: 'endpoint');
-		$flowRunData = $flowRun->getObject();
-		$status = (string)($flowRunData['status'] ?? '');
+		if ($status !== 200) {
+			$answered = (array)($answer['data'] ?? []);
+			if (isset($answered['status']) === true && is_string($answered['status']) === true) {
+				throw new Exception('flow rule: flow run ended with status "' . $answered['status'] . '"');
+			}
 
-		if (in_array($status, ['failed', 'stopped', 'dead_letter'], true) === true) {
-			throw new Exception('flow rule: flow run ended with status "' . $status . '"');
+			throw new Exception('flow rule: flow run refused: ' . (string)($answer['reason'] ?? ($answered['error'] ?? $status)));
 		}
 
 		return $data;

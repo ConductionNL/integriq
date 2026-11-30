@@ -20,7 +20,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EventService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Service\WebhookSignatureService;
@@ -76,9 +76,9 @@ class EventServiceTest extends TestCase {
 	private $callService;
 
 	/**
-	 * @var FlowRunnerService|\PHPUnit\Framework\MockObject\MockObject
+	 * @var EngineFlowRunnerInterface|\PHPUnit\Framework\MockObject\MockObject
 	 */
-	private $flowRunnerService;
+	private $engineFlowRunner;
 
 	/**
 	 * Set up test fixtures.
@@ -94,7 +94,7 @@ class EventServiceTest extends TestCase {
 		$this->synchronizationService = $this->createMock(SynchronizationService::class);
 		$this->jobService = $this->createMock(JobService::class);
 		$this->callService = $this->createMock(CallService::class);
-		$this->flowRunnerService = $this->createMock(FlowRunnerService::class);
+		$this->engineFlowRunner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
 
 		$this->service = new EventService(
 			$this->objectService,
@@ -104,7 +104,7 @@ class EventServiceTest extends TestCase {
 			$this->synchronizationService,
 			$this->jobService,
 			$this->callService,
-			$this->flowRunnerService,
+			$this->engineFlowRunner,
 		);
 	}//end setUp()
 
@@ -118,66 +118,82 @@ class EventServiceTest extends TestCase {
 	}//end testConstructorWiresDependencies()
 
 	/**
-	 * `attemptDelivery()` dispatches `action.kind = 'flow'` to
-	 * `FlowRunnerService::run(..., triggerSource: 'event')` and returns
-	 * true when the resulting flow_run's status is not `failed`/`stopped`
-	 * — flow-orchestration REQ-007c (event-triggered flow) / TC-16-adjacent
-	 * coverage for the `event_subscription` `action.kind` extension point.
+	 * Deliver one message to a subscription through the private attemptDelivery().
+	 *
+	 * @param array $action The subscription's action block.
+	 *
+	 * @return bool
+	 */
+	private function deliverFlowAction(array $action): bool {
+		$message = ObjectServiceMockBuilder::objectEntity($this, ['payload' => ['zaak' => 'z-1']], 'message-1');
+		$subscription = ObjectServiceMockBuilder::objectEntity($this, ['action' => $action], 'sub-1');
+
+		$method = new \ReflectionMethod(EventService::class, 'attemptDelivery');
+		$method->setAccessible(true);
+
+		return $method->invoke($this->service, $message, $subscription);
+	}//end deliverFlowAction()
+
+	/**
+	 * `attemptDelivery()` runs an `action.kind = 'flow'` on OpenRegister's
+	 * engine as the subscription's `action.runAs`, with the event payload as
+	 * the subject, and is a success when the run answers 200;
+	 * see flow-orchestration REQ-007c and retire-integriq-flow-schema 3.2 (decision
+	 * 30 Nov 2026, option (b)).
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 *
 	 * @return void
 	 */
 	public function testAttemptDeliveryDispatchesFlowActionOnSuccess(): void {
-		$flow = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Event flow'], 'flow-1');
-		$flowRun = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'completed'], 'flow-run-1');
+		$this->engineFlowRunner->expects($this->once())
+			->method('runAsUser')
+			->with('flow-1', 'event', 'flow-operator', ['zaak' => 'z-1'])
+			->willReturn(['status' => 200, 'data' => ['status' => 'completed']]);
 
-		$this->flowRunnerService->method('findFlow')->with('flow-1')->willReturn($flow);
-		$this->flowRunnerService->expects($this->once())
-			->method('run')
-			->with($this->identicalTo($flow), [], 'event')
-			->willReturn($flowRun);
-
-		$message = ObjectServiceMockBuilder::objectEntity($this, ['payload' => []], 'message-1');
-		$subscription = ObjectServiceMockBuilder::objectEntity(
-			$this,
-			['action' => ['kind' => 'flow', 'flowId' => 'flow-1']],
-			'sub-1'
-		);
-
-		$method = new \ReflectionMethod(EventService::class, 'attemptDelivery');
-		$method->setAccessible(true);
-
-		$result = $method->invoke($this->service, $message, $subscription);
-
-		$this->assertTrue($result);
+		$this->assertTrue(condition: $this->deliverFlowAction(action: ['kind' => 'flow', 'flowId' => 'flow-1', 'runAs' => 'flow-operator']));
 	}//end testAttemptDeliveryDispatchesFlowActionOnSuccess()
 
 	/**
-	 * A `stopped` flow run is recorded as a delivery failure — subject to
-	 * the same retry/dead-letter machinery as any other action kind.
+	 * A `stopped` flow run (500 from the engine runner) is recorded as a
+	 * delivery failure, subject to the same retry/dead-letter machinery as
+	 * any other action kind.
 	 *
 	 * @return void
 	 */
 	public function testAttemptDeliveryDispatchesFlowActionOnFailure(): void {
-		$flow = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Event flow'], 'flow-1');
-		$flowRun = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'stopped'], 'flow-run-1');
+		$this->engineFlowRunner->method('runAsUser')->willReturn(['status' => 500, 'data' => ['status' => 'stopped']]);
 
-		$this->flowRunnerService->method('findFlow')->willReturn($flow);
-		$this->flowRunnerService->method('run')->willReturn($flowRun);
-
-		$message = ObjectServiceMockBuilder::objectEntity($this, ['payload' => []], 'message-1');
-		$subscription = ObjectServiceMockBuilder::objectEntity(
-			$this,
-			['action' => ['kind' => 'flow', 'flowId' => 'flow-1']],
-			'sub-1'
-		);
-
-		$method = new \ReflectionMethod(EventService::class, 'attemptDelivery');
-		$method->setAccessible(true);
-
-		$result = $method->invoke($this->service, $message, $subscription);
-
-		$this->assertFalse($result);
+		$this->assertFalse(condition: $this->deliverFlowAction(action: ['kind' => 'flow', 'flowId' => 'flow-1', 'runAs' => 'flow-operator']));
 	}//end testAttemptDeliveryDispatchesFlowActionOnFailure()
+
+	/**
+	 * A subscription without `action.runAs` hands the runner an empty uid, so
+	 * the runner's refusal (no system context) becomes the delivery failure.
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 *
+	 * @return void
+	 */
+	public function testAFlowActionWithoutRunAsIsRefused(): void {
+		$this->engineFlowRunner->expects($this->once())
+			->method('runAsUser')
+			->with('flow-1', 'event', '')
+			->willReturn(['status' => 422, 'data' => ['error' => 'No user'], 'reason' => 'No user to run the flow as: an administrator sets runAs']);
+
+		$this->assertFalse(condition: $this->deliverFlowAction(action: ['kind' => 'flow', 'flowId' => 'flow-1']));
+	}//end testAFlowActionWithoutRunAsIsRefused()
+
+	/**
+	 * A flow action without a flowId never reaches the engine.
+	 *
+	 * @return void
+	 */
+	public function testAFlowActionWithoutAFlowIdNeverRuns(): void {
+		$this->engineFlowRunner->expects($this->never())->method('runAsUser');
+
+		$this->assertFalse(condition: $this->deliverFlowAction(action: ['kind' => 'flow', 'runAs' => 'flow-operator']));
+	}//end testAFlowActionWithoutAFlowIdNeverRuns()
 
 	/**
 	 * hasActiveSubscriptions() returns false when the register has zero
@@ -454,7 +470,7 @@ class EventServiceTest extends TestCase {
 			$this->synchronizationService,
 			$this->jobService,
 			$this->callService,
-			$this->flowRunnerService,
+			$this->engineFlowRunner,
 		);
 
 		// The HTTP client must never be asked for — no unsigned bytes leave

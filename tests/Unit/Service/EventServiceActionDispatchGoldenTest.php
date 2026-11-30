@@ -27,7 +27,7 @@ use OCA\Integriq\Broker\BrokerTransportRegistryInterface;
 use OCA\Integriq\Exception\BrokerTransportException;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EventService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\SynchronizationService;
@@ -191,30 +191,28 @@ class EventServiceActionDispatchGoldenTest extends TestCase {
 			}
 		);
 
-		$flows = $this->createMock(FlowRunnerService::class);
-		$flows->method('findFlow')->willReturnCallback(
-			function ($id) {
-				$this->log[] = ['flows.findFlow', $id];
-				if ($this->answer('findFlow') === 'throws') {
-					throw new RuntimeException('no flow');
-				}
-
-				if ($this->answer('findFlow') === 'null') {
-					return null;
-				}
-
-				return ObjectServiceMockBuilder::objectEntity($this, ['name' => 'flow'], 'flow-' . $id);
-			}
-		);
-		$flows->method('run')->willReturnCallback(
-			function ($flow, $input = [], $triggerSource = null, $requestContext = []) {
-				$this->log[] = ['flows.run', $flow->getUuid(), $this->mask(value: $input), $triggerSource];
-				$answer = $this->answer('run');
+		$flows = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$flows->method('runAsUser')->willReturnCallback(
+			function ($flowId, $triggerSource, $runAs, $subject = []) {
+				$this->log[] = ['flows.runAsUser', $flowId, $triggerSource, $runAs, $this->mask(value: $subject)];
+				$answer = ($this->case['answers']['run'] ?? 'completed');
 				if ($answer === 'throws') {
 					throw new RuntimeException('run broke');
 				}
 
-				return ObjectServiceMockBuilder::objectEntity($this, ['status' => $answer], 'run-1');
+				if ($runAs === '') {
+					return ['status' => 422, 'data' => ['error' => 'No user'], 'reason' => 'No user to run the flow as: an administrator sets runAs'];
+				}
+
+				if ($answer === 'not-found') {
+					return ['status' => 404, 'data' => ['error' => 'Flow not found']];
+				}
+
+				if ($answer === 'failed' || $answer === 'stopped') {
+					return ['status' => 500, 'data' => ['uuid' => 'run-1', 'status' => $answer]];
+				}
+
+				return ['status' => 200, 'data' => ['uuid' => 'run-1', 'status' => $answer]];
 			}
 		);
 
@@ -322,10 +320,14 @@ class EventServiceActionDispatchGoldenTest extends TestCase {
 			'notificaties-429' => ['action' => ['kind' => 'notificaties', 'channel' => 'zaken', 'sourceId' => 'src-1'], 'message' => ['eventId' => 'ev-1'], 'answers' => ['call' => '429']],
 			'notificaties-call-throws' => ['action' => ['kind' => 'notificaties', 'channel' => 'zaken', 'sourceId' => 'src-1'], 'message' => ['eventId' => 'ev-1'], 'answers' => ['call' => 'throws']],
 			'flow-no-id' => ['action' => ['kind' => 'flow']],
-			'flow-missing' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1'], 'answers' => ['findFlow' => 'throws']],
-			'flow-runs' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1'], 'message' => ['eventId' => 'ev-1']],
-			'flow-run-fails' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1'], 'answers' => ['run' => 'throws']],
-			'flow-run-failed-status' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1'], 'answers' => ['run' => 'failed']],
+			'flow-missing' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1', 'runAs' => 'operator'], 'answers' => ['run' => 'not-found']],
+			'flow-runs' => [
+				'action' => ['kind' => 'flow', 'flowId' => 'f-1', 'runAs' => 'operator'],
+				'message' => ['eventId' => 'ev-1', 'payload' => ['zaak' => 'z-1']],
+			],
+			'flow-without-run-as' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1'], 'message' => ['eventId' => 'ev-1']],
+			'flow-run-fails' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1', 'runAs' => 'operator'], 'answers' => ['run' => 'throws']],
+			'flow-run-failed-status' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1', 'runAs' => 'operator'], 'answers' => ['run' => 'failed']],
 			'mapping-no-ids' => ['action' => ['kind' => 'mapping']],
 			'broker-no-id' => ['action' => ['kind' => 'broker']],
 			'broker-no-registry' => ['action' => ['kind' => 'broker', 'brokerId' => 'b-1', 'topic' => 't']],
@@ -335,8 +337,8 @@ class EventServiceActionDispatchGoldenTest extends TestCase {
 			'broker-publish-throws' => ['action' => ['kind' => 'broker', 'brokerId' => 'b-1', 'topic' => 't'], 'answers' => ['publish' => 'throws']],
 			'job-level-error' => ['action' => ['kind' => 'job', 'jobId' => 'j-1'], 'answers' => ['executeJob' => 'level:ERROR']],
 			'job-find-throws' => ['action' => ['kind' => 'job', 'jobId' => 'j-1'], 'answers' => ['find.job' => 'throws']],
-			'flow-find-null' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1'], 'answers' => ['findFlow' => 'null']],
-			'flow-run-stopped' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1'], 'answers' => ['run' => 'stopped']],
+			'flow-find-null' => ['action' => ['kind' => 'flow', 'flowId' => '  ', 'runAs' => 'operator']],
+			'flow-run-stopped' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1', 'runAs' => 'operator'], 'answers' => ['run' => 'stopped']],
 			'sync-retry-policy-capped' => ['action' => ['kind' => 'synchronization', 'synchronizationId' => 's-1'], 'retryPolicy' => ['maxRetries' => 2], 'message' => ['retryCount' => 1], 'answers' => ['synchronize' => 'throws']],
 			'job-retry-policy' => ['action' => ['kind' => 'job'], 'retryPolicy' => ['maxRetries' => 1]],
 			'flow-retry-policy' => ['action' => ['kind' => 'flow'], 'retryPolicy' => ['maxRetries' => 1]],

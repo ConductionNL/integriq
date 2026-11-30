@@ -28,7 +28,7 @@ namespace OCA\Integriq\Tests\Integration\Forms;
 
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EventService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\Forms\FormsAnswerResolver;
 use OCA\Integriq\Service\Forms\FormsClientInterface;
 use OCA\Integriq\Service\Forms\FormsSyncAdapter;
@@ -111,7 +111,7 @@ class FormsOutboundMappingIntegrationTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$this->callService,
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$this->mappingService,
 			new FormsAnswerResolver(),
 			$formsSyncAdapter,
@@ -344,7 +344,7 @@ class FormsOutboundMappingIntegrationTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$this->callService,
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$this->mappingService,
 			new FormsAnswerResolver(),
 			$formsSyncAdapter,

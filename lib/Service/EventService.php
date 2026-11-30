@@ -170,10 +170,8 @@ class EventService implements EventServiceInterface {
 	 * @param CallService $callService Runs `action.kind = 'notificaties'`/`'mapping'`
 	 *                                 dispatches against a `Source`
 	 *                                 (REQ-010/REQ-012).
-	 * @param FlowRunnerService $flowRunnerService Runs `action.kind = 'flow'`
-	 *                                             dispatches
-	 *                                             (visual-flow-orchestration,
-	 *                                             event-triggered flows).
+	 * @param EngineFlowRunnerInterface $engineFlowRunner Runs `action.kind = 'flow'` dispatches on
+	 *                                                   OpenRegister's flow engine, as `action.runAs`.
 	 * @param MappingService $mappingService Runs the answer->target transform for `action.kind = 'mapping'` (REQ-012).
 	 * @param FormsAnswerResolver $formsAnswerResolver Answer-by-question resolution for `action.kind = 'mapping'` (REQ-012).
 	 * @param FormsSyncAdapter $formsSyncAdapter Feature detection + submission/form fetch for `action.kind = 'mapping'`
@@ -225,7 +223,7 @@ class EventService implements EventServiceInterface {
 		private readonly SynchronizationService $synchronizationService,
 		private readonly JobService $jobService,
 		private readonly CallService $callService,
-		private readonly FlowRunnerService $flowRunnerService,
+		private readonly EngineFlowRunnerInterface $engineFlowRunner,
 		private readonly ?MappingService $mappingService = null,
 		private readonly ?FormsAnswerResolver $formsAnswerResolver = null,
 		private readonly ?FormsSyncAdapter $formsSyncAdapter = null,
@@ -1579,48 +1577,58 @@ class EventService implements EventServiceInterface {
 	}//end dispatchJobAction()
 
 	/**
-	 * Dispatch an `action.kind = 'flow'` message: resolve the target flow
-	 * and run it via `FlowRunnerService::run(..., triggerSource: 'event')`
-	 * in place of an HTTP POST — this is the event-triggered surface of
-	 * the four flow-orchestration triggers (REQ-007c). Success/failure
-	 * bookkeeping mirrors {@see dispatchSynchronizationAction}/
-	 * {@see dispatchJobAction} exactly, so an event-triggered flow is
-	 * subject to the same retry/backoff/dead-letter/replay machinery as a
-	 * webhook delivery. Extending an `event_subscription`'s existing
-	 * `action` dispatch block (the same additive extension point
-	 * `notificaties-api-subscriber` REQ-010 already used for `kind:
-	 * 'notificaties'`) is how a flow's "trigger on a CloudEvent matching a
-	 * configured type/source/subject" (design.md) is expressed — the
-	 * subscription's own `types`/`source`/`filters` fields already do that
-	 * matching in {@see doesEventMatchSubscription}; `action.flowId`
-	 * selects which flow runs once matched.
+	 * Dispatch an `action.kind = 'flow'` message: run the flow `action.flowId`
+	 * names on OpenRegister's flow engine, with the event's payload as its
+	 * subject, as the user `action.runAs` names.
+	 *
+	 * An event has no session user of its own, so the subscription names one,
+	 * set by an administrator (decision 30 Nov 2026, retire-integriq-flow-schema
+	 * 3.2, option (b)); without it the run is refused, never run in a system
+	 * context. This is the event-triggered surface of the flow-orchestration
+	 * triggers (REQ-007c). Success/failure bookkeeping mirrors
+	 * {@see dispatchSynchronizationAction}/{@see dispatchJobAction}, so an
+	 * event-triggered flow is subject to the same retry/backoff/dead-letter/
+	 * replay machinery as a webhook delivery, and the refusal reason is what
+	 * the dead letter shows.
 	 *
 	 * @param ActionDelivery $delivery The message being dispatched, the owning subscription's OR object array,
-	 *                                 the resolved `action` block (`{kind, flowId}`) and the active trace.
+	 *                                 the resolved `action` block (`{kind, flowId, runAs}`) and the active trace.
 	 *
 	 * @return boolean True when the flow run ended in a non-error terminal status.
 	 *
 	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-a-flow-runs-via-cron-endpoint-rule-event-or-manual-trigger-req-007
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function dispatchFlowAction(ActionDelivery $delivery): bool {
-		$flow = $this->findActionFlow(flowId: (string)($delivery->action['flowId'] ?? ''));
-		if ($flow === null) {
+		$flowId = trim((string)($delivery->action['flowId'] ?? ''));
+		if ($flowId === '') {
 			return $this->failAction(delivery: $delivery, error: 'flow not found');
 		}
 
 		try {
-			$flowRun = $this->flowRunnerService->run(
-				flow: $flow,
-				input: ($delivery->message->getObject()['payload'] ?? []),
-				triggerSource: 'event'
+			$answer = $this->engineFlowRunner->runAsUser(
+				flowId: $flowId,
+				triggerSource: 'event',
+				runAs: (string)($delivery->action['runAs'] ?? ''),
+				subject: (array)($delivery->message->getObject()['payload'] ?? [])
 			);
 		} catch (\Throwable $e) {
 			return $this->failActionRun(delivery: $delivery, exception: $e);
 		}
 
-		$status = (string)($flowRun->getObject()['status'] ?? '');
-		if ($status === 'failed' || $status === 'stopped') {
-			return $this->failAction(delivery: $delivery, error: 'flow run ended with status ' . $status);
+		$status = (int)($answer['status'] ?? 0);
+		if ($status === 404) {
+			return $this->failAction(delivery: $delivery, error: 'flow not found');
+		}
+
+		if ($status !== 200) {
+			$data = (array)($answer['data'] ?? []);
+			$reason = (string)($answer['reason'] ?? ($data['error'] ?? ''));
+			if ($reason === '') {
+				$reason = 'flow run ended with status ' . (string)($data['status'] ?? $status);
+			}
+
+			return $this->failAction(delivery: $delivery, error: $reason);
 		}
 
 		$this->recordDeliverySuccess(message: $delivery->message);
@@ -1697,29 +1705,6 @@ class EventService implements EventServiceInterface {
 		}
 
 	}//end findActionTarget()
-
-	/**
-	 * Resolve the flow a `flow` action names, tolerating a missing or
-	 * unresolvable id.
-	 *
-	 * @param string $flowId The `action.flowId`.
-	 *
-	 * @return ObjectEntity|null The resolved flow, or null when not found.
-	 *
-	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-a-flow-runs-via-cron-endpoint-rule-event-or-manual-trigger-req-007
-	 */
-	private function findActionFlow(string $flowId): ?ObjectEntity {
-		if ($flowId === '') {
-			return null;
-		}
-
-		try {
-			return $this->flowRunnerService->findFlow(id: $flowId);
-		} catch (\Throwable $e) {
-			return null;
-		}
-
-	}//end findActionFlow()
 
 	/**
 	 * Dispatch an `action.kind = 'notificaties'` message: resolve the target
