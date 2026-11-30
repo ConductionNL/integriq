@@ -281,9 +281,11 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		try {
 			$code = $this->finish(login: $login);
 		} catch (IdpAssuranceBelowFloorException $exception) {
+			// Not `level`: Nextcloud's logger reads a context `level` as the log
+			// level and throws on `midden`, which turned this refusal into a 500.
 			$this->logger->warning(
 				'Integriq idp-broker: a login was refused at the callback: ' . $exception->getMessage(),
-				['provider' => $provider, 'consumer' => $state['consumer'], 'level' => $exception->getLevelUsed()]
+				['provider' => $provider, 'consumer' => $state['consumer'], 'assuranceLevel' => $exception->getLevelUsed()]
 			);
 
 			throw $exception->withReturnUrl(

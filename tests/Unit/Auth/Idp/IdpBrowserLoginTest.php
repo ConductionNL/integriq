@@ -918,12 +918,15 @@ class IdpBrowserLoginTest extends TestCase {
 		}
 
 		$this->assertSame(
-			[[
+			expected: [[
 				'Integriq idp-broker: a login was refused at the callback: The assurance level is below the floor of substantial.',
-				['provider' => 'digid', 'consumer' => 'portaliq', 'level' => 'midden'],
+				['provider' => 'digid', 'consumer' => 'portaliq', 'assuranceLevel' => 'midden'],
 			]],
-			$warnings->getArrayCopy()
+			actual: $warnings->getArrayCopy()
 		);
+		// Nextcloud's PsrLoggerAdapter reads a context `level` as the log level
+		// and throws on any value it does not know, so the key must not be used.
+		$this->assertArrayNotHasKey(key: 'level', array: $warnings->getArrayCopy()[0][1]);
 		$this->assertStringNotContainsString('999993653', serialize($warnings->getArrayCopy()));
 	}//end testARefusalBelowTheFloorIsLoggedWithoutTheSubject()
 
