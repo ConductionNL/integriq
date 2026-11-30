@@ -943,7 +943,11 @@ export default {
 		 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 		 */
 		showsDigitalPostPicker(shows) {
-			if (shows && this.digitalPostProviders.length === 0 && !this.digitalPostLoading) {
+			if (
+				shows
+				&& this.digitalPostProviders.length === 0
+				&& !this.digitalPostLoading
+			) {
 				this.fetchDigitalPostProviders()
 			}
 		},

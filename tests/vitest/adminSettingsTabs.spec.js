@@ -19,12 +19,28 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const CnAdminSettingsShell = defineComponent({
 		name: 'CnAdminSettingsShell',
-		props: ['appId', 'appName', 'look', 'tabs', 'tabsVariant', 'tabInFragment', 'lazyTabs', 'showVersionCard', 'showReimport'],
+		props: [
+			'appId',
+			'appName',
+			'look',
+			'tabs',
+			'tabsVariant',
+			'tabInFragment',
+			'lazyTabs',
+			'showVersionCard',
+			'showReimport',
+		],
 		render() {
 			// Draw every panel, so the test sees which sections sit on which tab.
 			return h('div', { class: 'shell' }, [
 				h('div', { 'data-panel': 'default' }, this.$slots.default?.()),
-				...(this.tabs ?? []).map((tab) => h('div', { 'data-panel': tab.id }, this.$slots[`tab-${tab.id}`]?.())),
+				...(this.tabs ?? []).map((tab) =>
+					h(
+						'div',
+						{ 'data-panel': tab.id },
+						this.$slots[`tab-${tab.id}`]?.(),
+					),
+				),
 			])
 		},
 	})
@@ -32,7 +48,11 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 		name: 'CnSettingsSection',
 		props: ['name'],
 		render() {
-			return h('section', { class: 'section', 'data-name': this.name }, this.$slots.default?.())
+			return h(
+				'section',
+				{ class: 'section', 'data-name': this.name },
+				this.$slots.default?.(),
+			)
 		},
 	})
 	return { CnAdminSettingsShell, CnSettingsSection }
@@ -40,29 +60,61 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 
 // Each section component is stood in for by a stub that names itself.
 const { sectionStub } = vi.hoisted(() => ({
-	sectionStub: (name) => ({ default: { name, template: `<div class="stub" data-component="${name}" />` } }),
+	sectionStub: (name) => ({
+		default: { name, template: `<div class="stub" data-component="${name}" />` },
+	}),
 }))
 vi.mock('@/views/admin/ActionAuthMatrix.vue', () => sectionStub('ActionAuthMatrix'))
-vi.mock('@/views/admin/BerichtenboxSettings.vue', () => sectionStub('BerichtenboxSettings'))
-vi.mock('@/views/admin/ConnectionAlertSettings.vue', () => sectionStub('ConnectionAlertSettings'))
-vi.mock('@/views/admin/DeveloperPortalSettings.vue', () => sectionStub('DeveloperPortalSettings'))
-vi.mock('@/views/admin/DigitalPostAccountSettings.vue', () => sectionStub('DigitalPostAccountSettings'))
-vi.mock('@/views/admin/DsoActivityMappingSettings.vue', () => sectionStub('DsoActivityMappingSettings'))
+vi.mock('@/views/admin/BerichtenboxSettings.vue', () =>
+	sectionStub('BerichtenboxSettings'),
+)
+vi.mock('@/views/admin/ConnectionAlertSettings.vue', () =>
+	sectionStub('ConnectionAlertSettings'),
+)
+vi.mock('@/views/admin/DeveloperPortalSettings.vue', () =>
+	sectionStub('DeveloperPortalSettings'),
+)
+vi.mock('@/views/admin/DigitalPostAccountSettings.vue', () =>
+	sectionStub('DigitalPostAccountSettings'),
+)
+vi.mock('@/views/admin/DsoActivityMappingSettings.vue', () =>
+	sectionStub('DsoActivityMappingSettings'),
+)
 vi.mock('@/views/admin/DsoPkiSettings.vue', () => sectionStub('DsoPkiSettings'))
-vi.mock('@/views/admin/ErrorSinkSettings.vue', () => sectionStub('ErrorSinkSettings'))
-vi.mock('@/views/admin/ExpressionSourceSettings.vue', () => sectionStub('ExpressionSourceSettings'))
-vi.mock('@/views/admin/IdpRegistrationSettings.vue', () => sectionStub('IdpRegistrationSettings'))
-vi.mock('@/views/admin/MappingLookupSettings.vue', () => sectionStub('MappingLookupSettings'))
-vi.mock('@/views/admin/OpenFormulierenConnectionSettings.vue', () => sectionStub('OpenFormulierenConnectionSettings'))
+vi.mock('@/views/admin/ErrorSinkSettings.vue', () =>
+	sectionStub('ErrorSinkSettings'),
+)
+vi.mock('@/views/admin/ExpressionSourceSettings.vue', () =>
+	sectionStub('ExpressionSourceSettings'),
+)
+vi.mock('@/views/admin/IdpRegistrationSettings.vue', () =>
+	sectionStub('IdpRegistrationSettings'),
+)
+vi.mock('@/views/admin/MappingLookupSettings.vue', () =>
+	sectionStub('MappingLookupSettings'),
+)
+vi.mock('@/views/admin/OpenFormulierenConnectionSettings.vue', () =>
+	sectionStub('OpenFormulierenConnectionSettings'),
+)
 vi.mock('@/views/admin/OtelSettings.vue', () => sectionStub('OtelSettings'))
-vi.mock('@/views/admin/PersonalDataFieldsSettings.vue', () => sectionStub('PersonalDataFieldsSettings'))
-vi.mock('@/views/admin/RetentionSettings.vue', () => sectionStub('RetentionSettings'))
-vi.mock('@/views/admin/WebhookConnectionsSettings.vue', () => sectionStub('WebhookConnectionsSettings'))
-vi.mock('@/views/admin/InformationCategoryStarterSetSettings.vue', () => sectionStub('InformationCategoryStarterSetSettings'))
+vi.mock('@/views/admin/PersonalDataFieldsSettings.vue', () =>
+	sectionStub('PersonalDataFieldsSettings'),
+)
+vi.mock('@/views/admin/RetentionSettings.vue', () =>
+	sectionStub('RetentionSettings'),
+)
+vi.mock('@/views/admin/WebhookConnectionsSettings.vue', () =>
+	sectionStub('WebhookConnectionsSettings'),
+)
+vi.mock('@/views/admin/InformationCategoryStarterSetSettings.vue', () =>
+	sectionStub('InformationCategoryStarterSetSettings'),
+)
 
 const { default: AdminSettings } = await import('@/views/admin/AdminSettings.vue')
 
-const COMPONENTS = adminSettingsTabs().flatMap((tab) => tab.sections.map((section) => section.component))
+const COMPONENTS = adminSettingsTabs().flatMap((tab) =>
+	tab.sections.map((section) => section.component),
+)
 
 /**
  * Mount the admin root over the section stubs.
@@ -75,7 +127,14 @@ function mountPage() {
 
 describe('adminSettingsTabs', () => {
 	it('draws the six tabs of hydra row 10 in order', () => {
-		expect(adminSettingsTabs().map((tab) => tab.id)).toEqual(['general', 'connections', 'government', 'developer', 'observability', 'retention'])
+		expect(adminSettingsTabs().map((tab) => tab.id)).toEqual([
+			'general',
+			'connections',
+			'government',
+			'developer',
+			'observability',
+			'retention',
+		])
 	})
 
 	it('puts every section on exactly one tab, each with a title', () => {
@@ -91,7 +150,9 @@ describe('adminSettingsTabs', () => {
 	})
 
 	it('names only components the admin root registers', () => {
-		expect(Object.keys(AdminSettings.components)).toEqual(expect.arrayContaining(COMPONENTS))
+		expect(Object.keys(AdminSettings.components)).toEqual(
+			expect.arrayContaining(COMPONENTS),
+		)
 	})
 })
 
@@ -104,21 +165,35 @@ describe('AdminSettings', () => {
 		expect(shell.props('tabInFragment')).toBe(true)
 		expect(shell.props('lazyTabs')).toBe(true)
 		expect(shell.props('showVersionCard')).toBeUndefined()
-		expect(shell.props('tabs')).toEqual(adminSettingsTabs().map(({ id, label }) => ({ id, label })))
+		expect(shell.props('tabs')).toEqual(
+			adminSettingsTabs().map(({ id, label }) => ({ id, label })),
+		)
 	})
 
 	it('draws the first tab in the default slot and each other tab in its own slot', () => {
 		const wrapper = mountPage()
 		for (const [index, tab] of adminSettingsTabs().entries()) {
-			const panel = wrapper.find(`[data-panel="${index === 0 ? 'default' : tab.id}"]`)
-			const drawn = panel.findAll('.stub').map((stub) => stub.attributes('data-component'))
+			const panel = wrapper.find(
+				`[data-panel="${index === 0 ? 'default' : tab.id}"]`,
+			)
+			const drawn = panel
+				.findAll('.stub')
+				.map((stub) => stub.attributes('data-component'))
 			expect(drawn).toEqual(tab.sections.map((section) => section.component))
 		}
-		expect(wrapper.find('[data-panel="general"]').findAll('.stub')).toHaveLength(0)
+		expect(wrapper.find('[data-panel="general"]').findAll('.stub')).toHaveLength(
+			0,
+		)
 	})
 
 	it('wraps each section in a CnSettingsSection named by its title', () => {
-		const names = mountPage().findAll('section.section').map((section) => section.attributes('data-name'))
-		expect(names).toEqual(adminSettingsTabs().flatMap((tab) => tab.sections.map((section) => section.title)))
+		const names = mountPage()
+			.findAll('section.section')
+			.map((section) => section.attributes('data-name'))
+		expect(names).toEqual(
+			adminSettingsTabs().flatMap((tab) =>
+				tab.sections.map((section) => section.title),
+			),
+		)
 	})
 })

@@ -294,10 +294,10 @@ test.describe('intake inbox: assign and reply', () => {
 	const OCS = { 'OCS-APIRequest': 'true' }
 
 	test.afterAll(async ({ request }) => {
-		await request.delete(
-			`/ocs/v2.php/cloud/users/${READER}?format=json`,
-			{ failOnStatusCode: false, headers: OCS },
-		)
+		await request.delete(`/ocs/v2.php/cloud/users/${READER}?format=json`, {
+			failOnStatusCode: false,
+			headers: OCS,
+		})
 	})
 
 	/**

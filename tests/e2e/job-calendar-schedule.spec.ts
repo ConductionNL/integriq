@@ -462,13 +462,10 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 			expect(resp.status()).toBe(403)
 		} finally {
 			await outsider.dispose()
-			await request.delete(
-				`/ocs/v2.php/cloud/users/${OUTSIDER}?format=json`,
-				{
-					failOnStatusCode: false,
-					headers: HEADERS,
-				},
-			)
+			await request.delete(`/ocs/v2.php/cloud/users/${OUTSIDER}?format=json`, {
+				failOnStatusCode: false,
+				headers: HEADERS,
+			})
 		}
 	})
 })

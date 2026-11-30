@@ -202,7 +202,8 @@
               "pm.test('401', () => pm.response.to.have.status(401));",
               "const d = pm.response.json();",
               "pm.test('the connect prompt names the provider', () => { pm.expect(d.type).to.match(/\\/connect-account-required$/); pm.expect(d.provider).to.eql(pm.collectionVariables.get('provider')); pm.expect(d.detail).to.include('\"' + pm.collectionVariables.get('provider') + '\"'); });",
-              "pm.test('connectUrl is the broker connect flow for a personal account', () => pm.expect(d.connectUrl).to.match(new RegExp('/apps/openregister/api/credentials/oauth2/start\\\\?provider=' + pm.collectionVariables.get('provider') + '&scope=personal$')));",
+              "pm.test('connectUrl is the broker connect flow for a personal account', () => pm.expect(d.connectUrl).to.match(new RegExp('/apps/openregister/api/credentials/oauth2/start\\\\?provider=' + pm.collectionVariables.get('provider') + '&scope=personal(&|$)')));",
+              "pm.test('connectUrl names the app allowed to call with the account (allowedApps)', () => pm.expect(decodeURIComponent(d.connectUrl)).to.match(/[?&]allowedApps\\[0\\]=[a-z]+/));",
               "pm.test('no token or secret in the answer', () => pm.expect(pm.response.text()).not.to.match(/access_token|refresh_token|Bearer /i));"
             ]
           }
@@ -233,7 +234,8 @@
               "pm.test('401', () => pm.response.to.have.status(401));",
               "const d = pm.response.json();",
               "pm.test('the connect prompt names the provider', () => { pm.expect(d.type).to.match(/\\/connect-account-required$/); pm.expect(d.provider).to.eql(pm.collectionVariables.get('provider')); pm.expect(d.detail).to.include('\"' + pm.collectionVariables.get('provider') + '\"'); });",
-              "pm.test('connectUrl is the broker connect flow for a personal account', () => pm.expect(d.connectUrl).to.match(new RegExp('/apps/openregister/api/credentials/oauth2/start\\\\?provider=' + pm.collectionVariables.get('provider') + '&scope=personal$')));",
+              "pm.test('connectUrl is the broker connect flow for a personal account', () => pm.expect(d.connectUrl).to.match(new RegExp('/apps/openregister/api/credentials/oauth2/start\\\\?provider=' + pm.collectionVariables.get('provider') + '&scope=personal(&|$)')));",
+              "pm.test('connectUrl names the app allowed to call with the account (allowedApps)', () => pm.expect(decodeURIComponent(d.connectUrl)).to.match(/[?&]allowedApps\\[0\\]=[a-z]+/));",
               "pm.test('no token or secret in the answer', () => pm.expect(pm.response.text()).not.to.match(/access_token|refresh_token|Bearer /i));"
             ]
           }

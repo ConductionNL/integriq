@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "integriq-publication-regime-bindings-2026-11-29",
     "name": "Integriq: publication regime bindings (publication-regime-mappings-from-decidiq 4.1)",
-    "description": "publication-regime-mappings-from-decidiq task 4.1, as reworded by the 29 Nov 2026 decision: a Newman walk of the admin-only binding tables. An administrator creates a category binding and a body-identifier binding over the OpenRegister objects API and reads them back; a second ACTIVE identifier binding for one body is refused by IdentifierBindingGuardListener (code organisation_identifier_body_taken, status 409 in `errors`; OpenRegister answers the refused save with HTTP 422) and an inactive one is allowed; a non-admin can neither create, list nor read a binding. The in-process lookup decidiq makes (MappingExecutionRequestedEvent, slugs publication-category and organisation-identifier) has no HTTP surface and stays covered by PHPUnit. Every run uses a fresh body and schema name and removes what it created.\n\nSPDX-FileCopyrightText: 2026 Conduction B.V.\nSPDX-License-Identifier: EUPL-1.2\n\nCookies are off on every request: Newman keeps Nextcloud's session cookie from the admin's calls, and Nextcloud prefers that session over the member's basic auth, so without this the non-admin checks would run as admin.",
+    "description": "publication-regime-mappings-from-decidiq task 4.1, as reworded by the 29 Nov 2026 decision: a Newman walk of the admin-only binding tables. An administrator creates a category binding and a body-identifier binding over the OpenRegister objects API and reads them back; a second ACTIVE identifier binding for one body is refused by IdentifierBindingGuardListener (code organisation_identifier_body_taken; OpenRegister answers the refused save with the guard's status 409, which also travels in `errors`) and an inactive one is allowed; a non-admin can neither create, list nor read a binding. The in-process lookup decidiq makes (MappingExecutionRequestedEvent, slugs publication-category and organisation-identifier) has no HTTP surface and stays covered by PHPUnit. Every run uses a fresh body and schema name and removes what it created.\n\nSPDX-FileCopyrightText: 2026 Conduction B.V.\nSPDX-License-Identifier: EUPL-1.2\n\nCookies are off on every request: Newman keeps Nextcloud's session cookie from the admin's calls, and Nextcloud prefers that session over the member's basic auth, so without this the non-admin checks would run as admin.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -215,9 +215,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "// OpenRegister answers every save-hook refusal with 422 (ObjectsController maps HookStoppedException to 422);",
-              "// the guard's own status 409 and code travel in `errors`.",
-              "pm.test('refused (422 from OpenRegister)', () => pm.response.to.have.status(422));",
+              "// OpenRegister answers a save-hook refusal with the status the guard names in `errors` (409 here).",
+              "pm.test('refused with the guard's 409', () => pm.response.to.have.status(409));",
               "const e = pm.response.json().errors || {};",
               "pm.test('the refusal is the body-taken guard, status 409, naming the first binding', () => { pm.expect(e.code).to.eql('organisation_identifier_body_taken'); pm.expect(e.status).to.eql(409); pm.expect(e.existing).to.eql(pm.collectionVariables.get('identifierBindingId')); });"
             ]

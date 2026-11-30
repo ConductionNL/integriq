@@ -78,8 +78,12 @@
 									:disabled="group === 'admin'"
 									:aria-label="cellLabel(action.name, group)"
 									@change="
-										toggle(action.name, group, $event.target.checked)
-									">
+										toggle(
+											action.name,
+											group,
+											$event.target.checked,
+										)
+									" />
 							</td>
 						</tr>
 					</tbody>

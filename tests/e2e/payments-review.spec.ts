@@ -232,7 +232,9 @@ test.describe('payments review', () => {
 		expect((await refreshed).status()).toBe(200)
 		await expect(
 			// Exact: the same sentence also shows in the toast, as "Success: ...".
-			page.getByText('The provider reports this payment as paid.', { exact: true }),
+			page.getByText('The provider reports this payment as paid.', {
+				exact: true,
+			}),
 		).toBeVisible({ timeout: 10_000 })
 
 		const stored = await request.get(
@@ -315,8 +317,8 @@ test.describe('payments review', () => {
 		await dialog.getByRole('button', { name: 'Check provider' }).click()
 		expect((await checked).status()).toBe(200)
 		// The form also carries an empty live region with the same role.
-		await expect(dialog.getByRole('status').filter({ hasText: /\S/ })).toHaveText(
-			'The log provider is ready. It charges nobody.',
-		)
+		await expect(
+			dialog.getByRole('status').filter({ hasText: /\S/ }),
+		).toHaveText('The log provider is ready. It charges nobody.')
 	})
 })

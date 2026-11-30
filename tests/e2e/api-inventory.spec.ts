@@ -121,7 +121,10 @@ async function runRowAction(page: Page, row: Locator, label: string): Promise<vo
 		await inline.click()
 		return
 	}
-	await row.getByRole('button', { name: /^actions$/i }).first().click()
+	await row
+		.getByRole('button', { name: /^actions$/i })
+		.first()
+		.click()
 	await page.getByRole('menuitem', { name: label }).click()
 }
 

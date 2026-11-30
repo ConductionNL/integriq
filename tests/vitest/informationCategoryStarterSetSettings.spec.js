@@ -46,7 +46,9 @@ function context() {
 			),
 	}
 	Object.assign(ctx, InformationCategoryStarterSetSettings.data.call(ctx))
-	for (const [name, fn] of Object.entries(InformationCategoryStarterSetSettings.methods)) {
+	for (const [name, fn] of Object.entries(
+		InformationCategoryStarterSetSettings.methods,
+	)) {
 		ctx[name] = fn.bind(ctx)
 	}
 	return ctx

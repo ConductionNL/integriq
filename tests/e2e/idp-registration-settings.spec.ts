@@ -312,7 +312,9 @@ test.describe('portal-idp-broker-config: Beheer > Authenticatie', () => {
 		const saved = page.waitForRequest(
 			(req) =>
 				req.method() === 'POST'
-				&& /\/api\/(v1\/)?objects\/integriq\/idpRegistration(\?|$)/.test(req.url()),
+				&& /\/api\/(v1\/)?objects\/integriq\/idpRegistration(\?|$)/.test(
+					req.url(),
+				),
 		)
 		await modal.getByTestId('idp-registration-save').click()
 		const payload = (await saved).postDataJSON()
