@@ -55,20 +55,20 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	 * @return SynchronizationService
 	 */
 	private function service(CallService $callService): SynchronizationService {
-		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
 
 		return new SynchronizationService(
-			$callService,
-			$this->createMock(MappingService::class),
-			$this->createMock(ContainerInterface::class),
-			ObjectServiceMockBuilder::make($this),
-			$this->createMock(ObjectService::class),
-			$this->createMock(LoggerInterface::class),
-			$this->createMock(SynchronizationLogService::class),
-			$appConfig,
-			$this->createMock(\OCA\Integriq\Service\SynchronizationApprovalGate::class),
-			$this->createMock(TablesSyncAdapter::class),
+			callService: $callService,
+			mappingService: $this->createMock(originalClassName: MappingService::class),
+			containerInterface: $this->createMock(originalClassName: ContainerInterface::class),
+			orObjectService: ObjectServiceMockBuilder::make($this),
+			objectService: $this->createMock(originalClassName: ObjectService::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			synchronizationLogService: $this->createMock(originalClassName: SynchronizationLogService::class),
+			appConfig: $appConfig,
+			approvalGate: $this->createMock(originalClassName: \OCA\Integriq\Service\SynchronizationApprovalGate::class),
+			tablesSyncAdapter: $this->createMock(originalClassName: TablesSyncAdapter::class),
 		);
 	}//end service()
 
@@ -103,17 +103,17 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMockSourceAnswersFromItsConfigurationWithoutACall(): void {
-		$callService = $this->createMock(CallService::class);
+		$callService = $this->createMock(originalClassName: CallService::class);
 		$callService->expects($this->never())->method('call');
 
 		$page = $this->fetch(
-			$this->service($callService),
-			['mock' => true, 'mockResponse' => ['results' => [['id' => 'a', 'naam' => 'De Vries'], ['id' => 'b', 'naam' => 'Jansen']]]]
+			service: $this->service(callService: $callService),
+			configuration: ['mock' => true, 'mockResponse' => ['results' => [['id' => 'a', 'naam' => 'De Vries'], ['id' => 'b', 'naam' => 'Jansen']]]]
 		);
 
-		self::assertSame([['id' => 'a', 'naam' => 'De Vries'], ['id' => 'b', 'naam' => 'Jansen']], $page['objects']);
-		self::assertTrue($page['complete']);
-		self::assertSame(1, $page['pagesFetched']);
+		self::assertSame(expected: [['id' => 'a', 'naam' => 'De Vries'], ['id' => 'b', 'naam' => 'Jansen']], actual: $page['objects']);
+		self::assertTrue(condition: $page['complete']);
+		self::assertSame(expected: 1, actual: $page['pagesFetched']);
 	}//end testAMockSourceAnswersFromItsConfigurationWithoutACall()
 
 	/**
@@ -122,14 +122,17 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEmptyCannedAnswerIsAnEmptyPageNotAFailure(): void {
-		$callService = $this->createMock(CallService::class);
+		$callService = $this->createMock(originalClassName: CallService::class);
 		$callService->expects($this->never())->method('call');
 
-		$page = $this->fetch($this->service($callService), ['mock' => 'true', 'mockResponse' => ['results' => []]]);
+		$page = $this->fetch(
+			service: $this->service(callService: $callService),
+			configuration: ['mock' => 'true', 'mockResponse' => ['results' => []]]
+		);
 
-		self::assertSame([], $page['objects']);
-		self::assertTrue($page['complete']);
-		self::assertNull($page['failureReason']);
+		self::assertSame(expected: [], actual: $page['objects']);
+		self::assertTrue(condition: $page['complete']);
+		self::assertNull(actual: $page['failureReason']);
 	}//end testAnEmptyCannedAnswerIsAnEmptyPageNotAFailure()
 
 	/**
@@ -138,15 +141,15 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	 * @return void
 	 */
 	public function testACannedBodyGivenAsTextIsRead(): void {
-		$callService = $this->createMock(CallService::class);
+		$callService = $this->createMock(originalClassName: CallService::class);
 		$callService->expects($this->never())->method('call');
 
 		$page = $this->fetch(
-			$this->service($callService),
-			['mock' => true, 'mockResponse' => '{"results":[{"id":"a"}]}']
+			service: $this->service(callService: $callService),
+			configuration: ['mock' => true, 'mockResponse' => '{"results":[{"id":"a"}]}']
 		);
 
-		self::assertSame([['id' => 'a']], $page['objects']);
+		self::assertSame(expected: [['id' => 'a']], actual: $page['objects']);
 	}//end testACannedBodyGivenAsTextIsRead()
 
 	/**
@@ -162,15 +165,20 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 				'response'   => ['statusCode' => 200, 'headers' => [], 'body' => '{"results":[{"id":"live"}]}'],
 			]
 		);
-		$callService = $this->createMock(CallService::class);
+		$callService = $this->createMock(originalClassName: CallService::class);
 		$callService->expects($this->atLeastOnce())->method('call')->willReturn($callLog);
 
-		$service = $this->service($callService);
+		$service = $this->service(callService: $callService);
 		$method  = new ReflectionMethod(SynchronizationService::class, 'fetchAllPages');
 		$method->setAccessible(true);
 		$page = $method->invoke(
 			$service,
-			['id' => 'src-1', '_transient' => true, 'uuid' => 'src-1', 'configuration' => ['mock' => false, 'mockResponse' => ['results' => [['id' => 'canned']]]]],
+			[
+				'id'            => 'src-1',
+				'_transient'    => true,
+				'uuid'          => 'src-1',
+				'configuration' => ['mock' => false, 'mockResponse' => ['results' => [['id' => 'canned']]]],
+			],
 			'https://example.invalid/records',
 			[],
 			['id' => 'sync-1', 'sourceConfig' => ['resultsPosition' => 'results']],
@@ -180,6 +188,6 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 			false
 		);
 
-		self::assertSame([['id' => 'live']], $page['objects']);
+		self::assertSame(expected: [['id' => 'live']], actual: $page['objects']);
 	}//end testALiveSourceStillCallsOut()
 }//end class
