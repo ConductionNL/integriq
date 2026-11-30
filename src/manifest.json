@@ -1658,7 +1658,7 @@
               "register": "integriq",
               "schema": "source",
               "labelKey": "name",
-              "valueKey": "uuid"
+              "valueKey": "id"
             }
           },
           {
@@ -2166,7 +2166,7 @@
               "register": "integriq",
               "schema": "endpoint",
               "labelKey": "name",
-              "valueKey": "uuid"
+              "valueKey": "id"
             }
           },
           {
@@ -2839,7 +2839,7 @@
               "register": "integriq",
               "schema": "job",
               "labelKey": "name",
-              "valueKey": "uuid"
+              "valueKey": "id"
             }
           },
           {
@@ -3199,7 +3199,7 @@
               "register": "integriq",
               "schema": "synchronization",
               "labelKey": "name",
-              "valueKey": "uuid"
+              "valueKey": "id"
             }
           },
           {

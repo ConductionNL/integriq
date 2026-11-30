@@ -19,6 +19,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
+import { activateProduct } from './support/productActivation.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 
@@ -42,7 +43,9 @@ async function seedProduct(request: APIRequestContext): Promise<string> {
 			productSlug: slug,
 			version: '2.0.0',
 			visibility: 'public',
-			status: 'active',
+			// Seeded as a draft and made active through the design check, as an
+			// administrator does: see support/productActivation.ts.
+			status: 'draft',
 			endpoints: [],
 			tiers: {},
 			channels: [],
@@ -52,6 +55,7 @@ async function seedProduct(request: APIRequestContext): Promise<string> {
 	const body = await resp.json()
 	const id = body.id ?? body.uuid ?? body['@self']?.id
 	expect(typeof id, 'the seeded product has an id').toBe('string')
+	await activateProduct(request, id as string)
 
 	return id as string
 }

@@ -277,6 +277,45 @@ async function saveCase(
 	return resp.json()
 }
 
+/**
+ * Open an NcSelect's option list.
+ *
+ * The modal focuses its first select when it opens, and vue-select opens its
+ * list on focus, so a click then toggles the list shut again. Click until the
+ * combobox says it is expanded, whatever state it started in.
+ *
+ * @param select The NcSelect wrapper (its data-testid).
+ * @return Nothing.
+ */
+async function openSelect(select: Locator): Promise<void> {
+	const input = select.locator('input').first()
+	await expect(async () => {
+		if ((await input.getAttribute('aria-expanded')) !== 'true') {
+			await input.click()
+		}
+		await expect(input).toHaveAttribute('aria-expanded', 'true', { timeout: 2_000 })
+	}).toPass({ timeout: 15_000 })
+}
+
+/**
+ * One option of an open NcSelect, by its full label.
+ *
+ * NcSelect renders a long label as two spans (NcEllipsisedOption's name parts),
+ * and the accessible name joins them with a space, so `getByRole('option',
+ * { name })` misses a label that splits inside a word ('...e2e-ir' + 't-...').
+ * The parts' wrapper carries the whole label as its title.
+ *
+ * @param page  The page.
+ * @param label The option's label.
+ * @return The option.
+ */
+function selectOption(page: Page, label: string): Locator {
+	return page
+		.getByRole('option')
+		.filter({ has: page.getByTitle(label, { exact: true }) })
+		.first()
+}
+
 test.describe('integration-regression-tests', () => {
 	test.describe.configure({ mode: 'serial' })
 
@@ -682,21 +721,10 @@ test.describe('integration-regression-tests', () => {
 			).toBeVisible({ timeout: 15_000 })
 
 			// NcSelect carries its data-testid on its wrapper.
-			await modal
-				.getByTestId('promote-configuration-select')
-				.locator('input')
-				.first()
-				.click()
-			await page
-				.getByRole('option', { name: configurationTitle })
-				.first()
-				.click()
-			await modal
-				.getByTestId('promote-target-environment-select')
-				.locator('input')
-				.first()
-				.click()
-			await page.getByRole('option', { name: environmentName }).first().click()
+			await openSelect(modal.getByTestId('promote-configuration-select'))
+			await selectOption(page, configurationTitle).click()
+			await openSelect(modal.getByTestId('promote-target-environment-select'))
+			await selectOption(page, environmentName).click()
 
 			const previewed = page.waitForResponse((resp) =>
 				resp.url().includes('/api/promotions/preview'),
