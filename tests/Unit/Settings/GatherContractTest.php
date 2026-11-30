@@ -60,6 +60,9 @@ class GatherContractTest extends TestCase {
 		'sweden-avropa-connector.json',
 		'austria-datagvat-connector.json',
 		'ted-eu-connector.json',
+		'slovenia-ocds-connector.json',
+		'romania-seap-connector.json',
+		'croatia-eojn-connector.json',
 	];
 
 	/**
