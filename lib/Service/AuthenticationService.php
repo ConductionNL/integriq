@@ -132,10 +132,12 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		// Sandbox the authentication Twig environment — templates here expand
 		// OAuth/JWT configuration tokens and should not call any PHP methods on
 		// injected objects.  Only basic control-flow tags and string filters are
-		// needed.
+		// needed, plus the `date` filter: a JWT payload stamps its `iat` with
+		// `{{ 'now'|date('U') }}` (every shipped ZGW set source does), and the
+		// filter only formats a time, it reaches nothing.
 		$authSandboxPolicy = new SecurityPolicy(
 			allowedTags: ['if', 'for', 'set'],
-			allowedFilters: ['upper', 'lower', 'trim', 'default', 'escape', 'raw', 'replace'],
+			allowedFilters: ['upper', 'lower', 'trim', 'default', 'escape', 'raw', 'replace', 'date'],
 			allowedFunctions: ['date', 'max', 'min', 'random'],
 		);
 		$this->twig->addExtension(new SandboxExtension(policy: $authSandboxPolicy, sandboxed: true));

@@ -276,10 +276,13 @@ class CallService implements CallServiceInterface {
 
 		// Sandbox the call Twig environment — authentication templates should
 		// only need to call the declared auth-helper functions; no PHP method
-		// calls on arbitrary objects are permitted.
+		// calls on arbitrary objects are permitted. The `date` filter formats a
+		// time and reaches nothing; the source configuration is rendered here,
+		// so a JWT payload's `{{ 'now'|date('U') }}` (every shipped ZGW set
+		// source) needs it.
 		$callSandboxPolicy = new SecurityPolicy(
 			allowedTags: ['if', 'for', 'set', 'block'],
-			allowedFilters: ['upper', 'lower', 'trim', 'default', 'escape', 'raw', 'replace'],
+			allowedFilters: ['upper', 'lower', 'trim', 'default', 'escape', 'raw', 'replace', 'date'],
 			allowedFunctions: ['oauthToken', 'decosToken', 'jwtToken', 'date', 'max', 'min', 'random'],
 		);
 		$this->twig->addExtension(new SandboxExtension(policy: $callSandboxPolicy, sandboxed: true));
@@ -1079,6 +1082,23 @@ class CallService implements CallServiceInterface {
 	}//end clampRateLimitHeader()
 
 	/**
+	 * The headers without any Content-Type, whatever its case.
+	 *
+	 * @param array<string,mixed> $headers The request headers.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 */
+	private static function withoutContentType(array $headers): array {
+		return array_filter(
+			$headers,
+			static fn ($name): bool => strtolower((string)$name) !== 'content-type',
+			ARRAY_FILTER_USE_KEY
+		);
+	}//end withoutContentType()
+
+	/**
 	 * Normalise Guzzle request config with TLS and secret-redaction guards.
 	 *
 	 * @param array $config Raw Guzzle config array to normalise.
@@ -1137,6 +1157,15 @@ class CallService implements CallServiceInterface {
 		// Check if the config has a headers array and create it if it doesn't.
 		if (isset($config['headers']) === false) {
 			$config['headers'] = [];
+		}
+
+		// A multipart body carries its own Content-Type with the boundary, which
+		// Guzzle writes. A source that declares `Content-Type: application/json`
+		// for its other calls (every shipped ZGW set source does) would otherwise
+		// send the parts as JSON, and the Documenten API refuses a bestandsdeel
+		// that way (415).
+		if (isset($config['multipart']) === true) {
+			$config['headers'] = self::withoutContentType(headers: $config['headers']);
 		}
 
 		if (isset($config['pagination']) === true) {

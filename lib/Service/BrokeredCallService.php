@@ -41,6 +41,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use GuzzleHttp\Psr7\MultipartStream;
 use GuzzleHttp\Psr7\Response;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -1466,11 +1467,15 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	}//end deriveHeaders()
 
 	/**
-	 * Derives the raw request body: `config['body']` verbatim, or JSON-encoded `config['json']`.
+	 * Derives the raw request body: `config['body']` verbatim, the encoded
+	 * `config['multipart']` parts, or JSON-encoded `config['json']`.
 	 *
 	 * When the body comes from `config['json']` and no Content-Type header is
 	 * configured, `application/json` is added (mirroring Guzzle's `json`
-	 * option behaviour).
+	 * option behaviour). A multipart body replaces any configured Content-Type
+	 * with `multipart/form-data` and its boundary, as Guzzle's `multipart`
+	 * option does; without this the parts were dropped and the call went out
+	 * with no body (a Documenten API bestandsdeel answered "not a file").
 	 *
 	 * @param array $config The normalised request configuration.
 	 * @param array<string, string> $headers The broker header map (modified in place for Content-Type).
@@ -1478,10 +1483,24 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 * @return string|null The raw body, or null when the request has none.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
+	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function deriveBody(array $config, array &$headers): ?string {
 		if (isset($config['body']) === true && is_string($config['body']) === true && $config['body'] !== '') {
 			return $config['body'];
+		}
+
+		if (isset($config['multipart']) === true && is_array($config['multipart']) === true) {
+			$stream = new MultipartStream(elements: $config['multipart']);
+			foreach (array_keys($headers) as $name) {
+				if (strtolower((string)$name) === 'content-type') {
+					unset($headers[$name]);
+				}
+			}
+
+			$headers['Content-Type'] = 'multipart/form-data; boundary=' . $stream->getBoundary();
+
+			return (string)$stream;
 		}
 
 		if (array_key_exists('json', $config) === true) {

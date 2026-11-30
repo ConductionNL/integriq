@@ -154,7 +154,7 @@ class ZgwDocumentDelivery {
 			);
 			return $this->relateToCase(run: $run, url: (string)$created['url']);
 		} catch (CaseSystemRefusal $refusal) {
-			$this->removeOrphan(documenten: $documenten, url: (string)$created['url']);
+			$this->removeOrphan(documenten: $documenten, url: (string)$created['url'], lock: (string)($created['lock'] ?? ''));
 			throw $refusal;
 		}
 	}//end completeDocument()
@@ -375,15 +375,29 @@ class ZgwDocumentDelivery {
 	/**
 	 * Delete a document whose upload or case relation failed.
 	 *
+	 * A document still locked for its part upload cannot be deleted (the
+	 * Documenten API answers 400), so it is unlocked first with the lock this
+	 * delivery holds. Without a lock (an inline create) the delete goes alone.
+	 *
 	 * @param string $documenten The Documenten source uuid.
 	 * @param string $url        The document's address.
+	 * @param string $lock       The lock the create answer handed out, '' when none.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
-	private function removeOrphan(string $documenten, string $url): void {
+	private function removeOrphan(string $documenten, string $url, string $lock = ''): void {
 		try {
+			if ($lock !== '') {
+				$this->transport->send(
+					sourceId: $documenten,
+					method: 'POST',
+					address: rtrim($url, '/') . '/unlock',
+					options: ['json' => ['lock' => $lock]]
+				);
+			}
+
 			$this->transport->send(sourceId: $documenten, method: 'DELETE', address: $url);
 		} catch (Throwable) {
 			// The refusal that got us here is the answer; CallService logs the delete attempt.
