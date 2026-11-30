@@ -48,6 +48,7 @@ import type { APIRequestContext } from '@playwright/test'
 import { expect, request as playwrightRequest, test } from '@playwright/test'
 import { expectRouteMatched, gotoAppRoute } from './support/appRoot.ts'
 import { BASE_URL } from './support/baseUrl.ts'
+import { occ, parseOccJson } from './support/flowWorker.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const OCS = { 'OCS-APIRequest': 'true' }
@@ -108,6 +109,88 @@ async function seedObject(
 	cleanup.push({ schema, id })
 
 	return id
+}
+
+/**
+ * Make a draft API product active, waiving the design-rule errors its check
+ * opens on this instance.
+ *
+ * An active product must pass the API design rules or carry a waiver. A test
+ * instance serves plain http (CI's php -S included), so gemeente/servers-https
+ * is always open there; the product page offers exactly this route: check,
+ * waive with a reason, activate.
+ *
+ * @param request The admin request context.
+ * @param productId The draft product.
+ * @return Nothing.
+ */
+async function activateWithWaivers(
+	request: APIRequestContext,
+	productId: string,
+): Promise<void> {
+	const checked = await request.post(
+		`/index.php/apps/integriq/api/products/${productId}/design-check`,
+		{ failOnStatusCode: false, headers: OCS },
+	)
+	expect(checked.status(), await checked.text()).toBe(200)
+	const findings = ((await checked.json()).findings ?? []) as Array<
+		Record<string, string>
+	>
+	for (const finding of findings) {
+		if (finding.severity !== 'error' || finding.status !== 'open') {
+			continue
+		}
+		const waived = await request.post(
+			`/index.php/apps/integriq/api/products/design-findings/${finding.id}/waive`,
+			{
+				failOnStatusCode: false,
+				headers: OCS,
+				data: {
+					reason: 'E2E: the test instance serves plain http and the seeded product is a fixture',
+				},
+			},
+		)
+		expect(waived.status(), await waived.text()).toBe(200)
+	}
+
+	const activated = await request.patch(`${OR_BASE}/api_product/${productId}`, {
+		failOnStatusCode: false,
+		headers: OCS,
+		data: { status: 'active' },
+	})
+	expect(activated.status(), await activated.text()).toBeLessThan(300)
+}
+
+/**
+ * Run OpenRegister's queued notification dispatch for one object now.
+ *
+ * A notice's `x-openregister-notifications` rule is dispatched by an
+ * AnnotationNotificationDispatchJob that cron picks up. A spec that waited
+ * for cron would measure the instance's scheduler, so the job carrying this
+ * object is executed through occ, as the flow specs run the FlowRunWorker.
+ *
+ * @param objectId The uuid of the object whose rule is queued.
+ * @return Nothing.
+ */
+function dispatchNotificationsFor(objectId: string): void {
+	const command = 'background-job:list'
+	const rows = parseOccJson(
+		occ().run([
+			command,
+			'--class=OCA\\OpenRegister\\BackgroundJob\\AnnotationNotificationDispatchJob',
+			'--output=json',
+			'--limit=10000',
+		]),
+		command,
+	) as Array<{ id: string; argument: string }>
+	const ours = rows.filter((row) => String(row.argument).includes(objectId))
+	expect(
+		ours.length,
+		`a notification dispatch is queued for ${objectId} (via ${occ().how})`,
+	).toBeGreaterThan(0)
+	for (const row of ours) {
+		occ().run(['background-job:execute', String(row.id), '--force-execute'])
+	}
 }
 
 /**
@@ -185,13 +268,14 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 			productSlug: RUN,
 			version: '1.0.0',
 			visibility: 'public',
-			status: 'active',
+			status: 'draft',
 			endpoints: [],
 			tiers: {
 				basic: { rateLimit: { requestsPerWindow: 60, windowSeconds: 60 } },
 			},
 			defaultTier: 'basic',
 		})
+		await activateWithWaivers(request, ids.product)
 		// The developer's application: a consumer the developer owns. The
 		// notice goes to the consumer's userId (ProductChangeNoticeService::recipientOf).
 		ids.consumer = await seedObject(request, 'consumer', {
@@ -276,6 +360,8 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 		)
 		expect(notice.message, 'and the sunset date').toContain(SUNSET_DAY)
 		expect(notice.sentAt, 'and records when it was sent').toBeTruthy()
+
+		dispatchNotificationsFor(String(notice.id ?? notice.uuid ?? notice['@self']?.id))
 
 		// The developer's own notifications list names the product and the date.
 		const developer = await asAccount(DEVELOPER)
