@@ -53,7 +53,8 @@ Kind: code. Size M. Row `integriq:gw-federated`.
 
 ## Verification
 - [x] `openspec validate gateway-federated-api-discovery --type change --strict` passes (openspec 2.2.0, 25 Nov 2026)
-- [ ] PHPUnit and Playwright run, exit codes read
+- [x] PHPUnit and Playwright run, exit codes read
+  - 30 Nov 2026, live (live-integriq-1): NC 34.0.6 on MariaDB, php -S, OpenRegister main, integriq development. PHPUnit `tests/Unit/Service/ExternalApi` + `tests/Unit/EventListener/ApiProductInventoryTest.php`: 17 tests, exit 0. Vitest `bringApiBehindIntegriq`, `modalHostEvents`, `openApiImportDialog`: 37 tests, exit 0. Playwright `tests/e2e/api-inventory.spec.ts` (the inventory and its Azure filter; the row action to the import preview): 2 passed, exit 0.
 
 ## Build notes (continuation)
 
