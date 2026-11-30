@@ -21,7 +21,9 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Ownership;
 
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCP\AppFramework\Db\DoesNotExistException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -242,10 +244,35 @@ class RecordOwnershipService implements RecordOwnershipServiceInterface {
 	 * @return array<string,mixed>|null The synchronisation data.
 	 *
 	 * @throws OwnershipReadFailed In strict mode, when the read fails.
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#requirement-the-consuming-app-reads-ownership-through-one-contract-req-sor-006
 	 */
 	private function findSynchronization(string $synchronizationId, bool $strict): ?array {
 		if ($synchronizationId === '') {
 			return null;
+		}
+
+		// A contract names its synchronisation by the object's OpenRegister id. OpenRegister
+		// does not keep a `uuid` written in an object's body, so that id is read directly;
+		// the `uuid` property is still matched for a synchronisation that carries one.
+		try {
+			$entity = $this->objectService->find(
+				id: $synchronizationId,
+				options: new ObjectFindOptions(register: self::REGISTER, schema: 'synchronization')
+			);
+		} catch (DoesNotExistException) {
+			$entity = null;
+		} catch (Throwable $e) {
+			$this->logger->warning('ownership.read-failed', ['schema' => 'synchronization', 'error' => $e->getMessage()]);
+			if ($strict === true) {
+				throw new OwnershipReadFailed(message: 'the synchronization read failed', contractFound: false, previous: $e);
+			}
+
+			$entity = null;
+		}
+
+		if ($entity instanceof ObjectEntity === true) {
+			return $entity->getObject();
 		}
 
 		return $this->findOne(lookup: new OwnershipLookup(schema: 'synchronization', matchKey: 'uuid', matchValue: $synchronizationId), strict: $strict);
