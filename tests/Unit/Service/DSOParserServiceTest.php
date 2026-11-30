@@ -28,6 +28,11 @@ use Psr\Log\LoggerInterface;
 class DSOParserServiceTest extends TestCase {
 
 	/**
+	 * The base of a toepasbare-regels concept URI, as STAM's activiteitId carries it.
+	 */
+	private const TOEPASBARE_REGELS = 'http://toepasbare-regels.omgevingswet.overheid.nl/';
+
+	/**
 	 * @var DSOParserService
 	 */
 	private DSOParserService $parser;
@@ -324,18 +329,21 @@ class DSOParserServiceTest extends TestCase {
 			payload: [
 				'activiteiten' => [
 					[
-						'activiteitId' => 'http://toepasbare-regels.omgevingswet.overheid.nl/00000001003214345000/id/concept/IndieningsvereistenVergunningnl.imow-mnre1034.activiteit.Tankstation',
+						'activiteitId' => self::TOEPASBARE_REGELS . '00000001003214345000/id/concept/'
+							. 'IndieningsvereistenVergunningnl.imow-mnre1034.activiteit.Tankstation',
 						'imowId' => 'nl.imow-mnre1034.activiteit.Tankstation',
 						'activiteitnaam' => 'Tankstation',
 						'volgnummer' => '1',
 					],
 					[
-						'activiteitId' => 'http://toepasbare-regels.omgevingswet.overheid.nl/00000001001876387000/id/concept/IndieningsvereistenVergunningnl.imow-gm0599.activiteit.Zonnecollector',
+						'activiteitId' => self::TOEPASBARE_REGELS . '00000001001876387000/id/concept/'
+							. 'IndieningsvereistenVergunningnl.imow-gm0599.activiteit.Zonnecollector',
 						'imowId' => 'nl.imow-gm0599.activiteit.Zonnecollector',
 						'activiteitnaam' => 'Zonnepaneel of zonnecollector bouwen, in stand houden of gebruiken',
 						'volgnummer' => '2',
 						'onderliggendeActiviteit' => [
-							'activiteitId' => 'http://toepasbare-regels.omgevingswet.overheid.nl/00000001001876387000/id/concept/IndieningsvereistenVergunningnl.imow-gm0599.activiteit.Bouwen',
+							'activiteitId' => self::TOEPASBARE_REGELS . '00000001001876387000/id/concept/'
+								. 'IndieningsvereistenVergunningnl.imow-gm0599.activiteit.Bouwen',
 							'imowId' => 'nl.imow-gm0599.activiteit.Bouwen',
 							'activiteitnaam' => 'Bouwen',
 						],
@@ -374,7 +382,8 @@ class DSOParserServiceTest extends TestCase {
 		}
 
 		$this->assertIsString(actual: $pattern);
-		foreach (['nl.imow-mnre1034.activiteit.Tankstation', 'nl.imow-gm0599.activiteit.Zonnecollector', 'nl.imow-mnre1034.activiteit.Zendmasten'] as $imowId) {
+		$imowIds = ['nl.imow-mnre1034.activiteit.Tankstation', 'nl.imow-gm0599.activiteit.Zonnecollector', 'nl.imow-mnre1034.activiteit.Zendmasten'];
+		foreach ($imowIds as $imowId) {
 			$this->assertMatchesRegularExpression(pattern: '/' . $pattern . '/', string: $imowId);
 		}
 
