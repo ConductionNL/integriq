@@ -153,8 +153,28 @@
 - [ ] `awesome_selfhosted` (markdown), `openalternative` / `don_oss_register` /
   `wikipedia_comparisons` (HTML/CSS-selector): enable via the landed markdown/HTML
   fetchers (oc#107); live-verify
-- [ ] `estonia_rhr` (35.9 MB/mo XML): keep `isEnabled: false`; run one watched
+- [x] `estonia_rhr` (35.9 MB/mo XML): keep `isEnabled: false`; run one watched
   large-file `/run` before enabling; note the memory risk in its `$comment`
+  - Landed as a draft, `estonia-rhr-connector.json`: Source and Job off,
+    listed with the drafts in `GatherContractTest`, `$comment` naming the
+    large-file streaming GAP with the watched run's numbers.
+  - Watched run 30 Nov 2026 (same sandbox, source enabled on the live copy
+    only, October 2026: 36.6 MB, 1,087 notices). The first run found 1,087
+    and every one was invalid: `SynchronizationService::xmlToArray()` dropped
+    every namespaced child, and all eForms fields are `cbc:`/`cac:`. It now
+    keeps namespaced children under their local name (the "namespace-stripped"
+    shape design.md lists as HAVE, and the shape sweden-avropa's `dc:creator`
+    mapping expects), pinned in `SynchronizationServiceXmlAndTriggerHelpersTest`
+    and `EstoniaRhrConnectorFragmentTest`. Then a create run took 14 s and a
+    forced update of all 1,087 took 532 s: 1,027 rows (the distinct notice
+    IDs), 1,005 with a closing date, 1,001 with a tender URL. The largest PHP
+    worker grew from 375 MB to 632 MB (create) and from 404 MB to 837 MB
+    (update), above Nextcloud's recommended 512 MB `memory_limit`: the
+    connector stays disabled until streaming parse lands.
+  - The draft's closing date was a bare date with offset, which the tender
+    schema's `date-time` refused (23 of 27 rows of one batch); it is now the
+    first lot's deadline with its EndTime, and the lot fields read the first
+    lot of a multi-lot notice.
 
 ## Wave 2 — one follow-up change per capability GAP, then the connector
 

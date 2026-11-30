@@ -14013,11 +14013,23 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Convert SimpleXMLElement to array while preserving namespaced attributes.
 	 *
-	 * @param \SimpleXMLElement $xml The XML element to convert.
+	 * Child elements in a namespace are kept under their local name, the
+	 * namespace prefix stripped (`<cbc:ID>` becomes `ID`, `<dc:creator>`
+	 * becomes `creator`), next to the children in the element's own namespace;
+	 * a local name that occurs in two namespaces collects into one list, like
+	 * any repeated child. Without this, every child of a UBL or eForms notice
+	 * (all `cbc:` and `cac:`) was dropped and the notice became an empty array.
+	 *
+	 * @param \SimpleXMLElement         $xml        The XML element to convert.
+	 * @param array<string, string>|null $namespaces The document's namespaces, prefix => URI; read
+	 *                                               once at the root and handed down.
 	 *
 	 * @return array The array representation with preserved namespaced attributes.
+	 *
+	 * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
 	 */
-	private function xmlToArray(\SimpleXMLElement $xml): array {
+	private function xmlToArray(\SimpleXMLElement $xml, ?array $namespaces = null): array {
+		$namespaces ??= $xml->getDocNamespaces(true, true);
 		$result = [];
 
 		// Handle attributes - this preserves namespaced attributes with colons.
@@ -14030,7 +14042,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		// Handle namespaced attributes.
-		$namespaces = $xml->getNamespaces(true);
 		foreach ($namespaces as $prefix => $namespace) {
 			$nsAttributes = $xml->attributes($namespace);
 			if (count($nsAttributes) > 0) {
@@ -14051,19 +14062,31 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}
 		}
 
-		// Handle child elements.
-		foreach ($xml->children() as $childName => $child) {
-			$childArray = $this->xmlToArray(xml: $child);
+		// Handle child elements: those in the element's own namespace, then
+		// those in every other namespace the document declares, each URI once.
+		$childLists = [$xml->children()];
+		$ownNamespace = ($namespaces[''] ?? null);
+		$otherNamespaces = array_unique(array_values($namespaces));
+		foreach ($otherNamespaces as $namespace) {
+			if ($namespace !== $ownNamespace) {
+				$childLists[] = $xml->children($namespace);
+			}
+		}
 
-			if (isset($result[$childName]) === true) {
-				// If this child name already exists, convert to or add to array.
-				if (is_array($result[$childName]) === false || isset($result[$childName][0]) === false) {
-					$result[$childName] = [$result[$childName]];
+		foreach ($childLists as $children) {
+			foreach ($children as $childName => $child) {
+				$childArray = $this->xmlToArray(xml: $child, namespaces: $namespaces);
+
+				if (isset($result[$childName]) === true) {
+					// If this child name already exists, convert to or add to array.
+					if (is_array($result[$childName]) === false || isset($result[$childName][0]) === false) {
+						$result[$childName] = [$result[$childName]];
+					}
+
+					$result[$childName][] = $childArray;
+				} else {
+					$result[$childName] = $childArray;
 				}
-
-				$result[$childName][] = $childArray;
-			} else {
-				$result[$childName] = $childArray;
 			}
 		}
 
