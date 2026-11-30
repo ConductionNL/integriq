@@ -55,9 +55,7 @@ const OR = '/index.php/apps/openregister/api/objects/integriq'
  */
 function isObjectsUrl(url: string, schemaSlug: string): boolean {
 	const path = url.split('?')[0]
-	return new RegExp(
-		`/api/(v1/)?objects/integriq/${schemaSlug}(/|$)`,
-	).test(path)
+	return new RegExp(`/api/(v1/)?objects/integriq/${schemaSlug}(/|$)`).test(path)
 }
 
 /**

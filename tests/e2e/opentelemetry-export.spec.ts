@@ -131,7 +131,8 @@ test.describe('error sink settings', () => {
 			.first()
 			.click()
 		await page
-			.getByRole('option').filter({ hasText: 'Sentry compatible service' })
+			.getByRole('option')
+			.filter({ hasText: 'Sentry compatible service' })
 			.first()
 			.click()
 		await page
@@ -177,7 +178,8 @@ test.describe('error sink settings', () => {
 			.first()
 			.click()
 		await page
-			.getByRole('option').filter({ hasText: 'OpenTelemetry collector (OTLP logs)' })
+			.getByRole('option')
+			.filter({ hasText: 'OpenTelemetry collector (OTLP logs)' })
 			.first()
 			.click()
 		await page

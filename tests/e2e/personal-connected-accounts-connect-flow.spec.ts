@@ -46,7 +46,10 @@ const CREDENTIALS = '/index.php/apps/openregister/api/credentials'
 const HEADERS = { 'OCS-APIRequest': 'true' }
 
 /** The mock provider's origin, or empty when none is staged. */
-const MOCK_ORIGIN = (process.env.INTEGRIQ_E2E_MOCK_OAUTH_ORIGIN ?? '').replace(/\/+$/, '')
+const MOCK_ORIGIN = (process.env.INTEGRIQ_E2E_MOCK_OAUTH_ORIGIN ?? '').replace(
+	/\/+$/,
+	'',
+)
 
 /** The catalogue's per-instance OAuth2 provider. */
 const PROVIDER = 'mastodon'
@@ -125,7 +128,7 @@ async function mockAccounts(
 	request: APIRequestContext,
 ): Promise<Array<Record<string, any>>> {
 	const resp = await request.get(CREDENTIALS, { headers: HEADERS })
-	expect(resp.ok(), 'the broker lists the caller\'s credentials').toBe(true)
+	expect(resp.ok(), "the broker lists the caller's credentials").toBe(true)
 	const results = ((await resp.json()).results ?? []) as Array<Record<string, any>>
 
 	return results.filter(
@@ -133,7 +136,9 @@ async function mockAccounts(
 			c.provider === PROVIDER
 			&& c.kind === 'oauth2-token-set'
 			&& String(c.status ?? '') !== 'disabled'
-			&& JSON.stringify(c).includes(new URL(MOCK_ORIGIN || 'https://none.invalid').host),
+			&& JSON.stringify(c).includes(
+				new URL(MOCK_ORIGIN || 'https://none.invalid').host,
+			),
 	)
 }
 
@@ -174,7 +179,8 @@ test.describe('sources-per-user-oauth: connecting an account through the broker'
 	test.beforeAll(async ({ request }) => {
 		const sourceId = await seedObject(request, 'source', {
 			name: `E2E mastodon ${RUN}`,
-			description: 'Seeded by tests/e2e/personal-connected-accounts-connect-flow.spec.ts',
+			description:
+				'Seeded by tests/e2e/personal-connected-accounts-connect-flow.spec.ts',
 			type: 'api',
 			location: `${MOCK_ORIGIN}/api/v1`,
 			isEnabled: true,
@@ -186,7 +192,8 @@ test.describe('sources-per-user-oauth: connecting an account through the broker'
 		})
 		await seedObject(request, 'endpoint', {
 			name: `E2E my account ${RUN}`,
-			description: 'Seeded by tests/e2e/personal-connected-accounts-connect-flow.spec.ts',
+			description:
+				'Seeded by tests/e2e/personal-connected-accounts-connect-flow.spec.ts',
 			endpoint: ENDPOINT_PATH,
 			// A read the catalogue's Mastodon allow-rules permit.
 			upstreamPath: '/accounts/verify_credentials',
@@ -248,8 +255,13 @@ test.describe('sources-per-user-oauth: connecting an account through the broker'
 			data: { instanceBaseUrl: MOCK_ORIGIN },
 			failOnStatusCode: false,
 		})
-		expect(started.status(), `the broker starts the connection: ${await started.text()}`).toBe(200)
-		const authorizationUrl = String((await started.json()).authorizationUrl ?? '')
+		expect(
+			started.status(),
+			`the broker starts the connection: ${await started.text()}`,
+		).toBe(200)
+		const authorizationUrl = String(
+			(await started.json()).authorizationUrl ?? '',
+		)
 		expect(
 			authorizationUrl.startsWith(`${MOCK_ORIGIN}/oauth/authorize`),
 			`the user is sent to their provider: ${authorizationUrl}`,
@@ -291,7 +303,10 @@ test.describe('sources-per-user-oauth: connecting an account through the broker'
 			dialog.getByText('Connected accounts', { exact: true }).first(),
 		).toBeVisible({ timeout: 15_000 })
 		const disconnect = dialog.getByRole('button', { name: /^Disconnect / })
-		await expect(disconnect, 'the dialog lists the connected account').toHaveCount(1, {
+		await expect(
+			disconnect,
+			'the dialog lists the connected account',
+		).toHaveCount(1, {
 			timeout: 15_000,
 		})
 		await disconnect.click()

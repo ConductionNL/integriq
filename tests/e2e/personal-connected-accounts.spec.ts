@@ -82,7 +82,8 @@ const ACCOUNT = {
 const CREDENTIALS_ROUTE = /\/apps\/openregister\/api\/(v1\/)?credentials$/
 
 /** The broker's disconnect endpoint for one account, under either prefix. */
-const DISCONNECT_ROUTE = /\/apps\/openregister\/api\/(v1\/)?credentials\/oauth2\/[^/?]+/
+const DISCONNECT_ROUTE =
+	/\/apps\/openregister\/api\/(v1\/)?credentials\/oauth2\/[^/?]+/
 
 const cleanup: Array<{ schema: string; id: string }> = []
 

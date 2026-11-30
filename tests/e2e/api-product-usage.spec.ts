@@ -216,13 +216,10 @@ test.describe('gateway-usage-per-consumer-and-endpoint: usage of one API product
 				headers: HEADERS,
 			})
 		}
-		await request.delete(
-			`/ocs/v2.php/cloud/users/${OUTSIDER}?format=json`,
-			{
-				failOnStatusCode: false,
-				headers: HEADERS,
-			},
-		)
+		await request.delete(`/ocs/v2.php/cloud/users/${OUTSIDER}?format=json`, {
+			failOnStatusCode: false,
+			headers: HEADERS,
+		})
 	})
 
 	// @e2e api-product-gateway::an-administrator-sees-which-partner-causes-the-errors

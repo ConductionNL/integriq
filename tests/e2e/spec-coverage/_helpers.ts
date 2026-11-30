@@ -255,10 +255,10 @@ export async function openAndDismissCreateModal(
 	// assertNoAppErrors reports as an app error. No user closes a dialog
 	// that fast, so this waits for the state a user would act in.
 	await expect
-		.poll(
-			() => dialog.evaluate((el) => el.contains(document.activeElement)),
-			{ message: 'Create modal must take focus', timeout: 5_000 },
-		)
+		.poll(() => dialog.evaluate((el) => el.contains(document.activeElement)), {
+			message: 'Create modal must take focus',
+			timeout: 5_000,
+		})
 		.toBe(true)
 	const cancel = dialog.getByRole('button', { name: /Cancel|Close/i }).first()
 	if (await cancel.isVisible({ timeout: 2_000 }).catch(() => false)) {

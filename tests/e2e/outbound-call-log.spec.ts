@@ -269,14 +269,18 @@ test.describe('outbound call log', () => {
 				},
 			)
 			expect(run.status(), 'the synchronization run must answer').toBe(200)
-			const list = await (
-				// Ask for this source's calls only: an instance that has run
+			const list =
+				await // Ask for this source's calls only: an instance that has run
 				// the suite holds far more than one page of call logs, and the
 				// fresh row was not always among the first 200 of them.
-				await request.get(`${OR_BASE}/call_log?source=${sourceId}&_limit=200`, {
-					headers: { 'OCS-APIRequest': 'true' },
-				})
-			).json()
+				(
+					await request.get(
+						`${OR_BASE}/call_log?source=${sourceId}&_limit=200`,
+						{
+							headers: { 'OCS-APIRequest': 'true' },
+						},
+					)
+				).json()
 			const fresh = (list.results ?? []).filter(
 				(row) => row.source === sourceId && !seen.has(String(row.id)),
 			)
@@ -296,14 +300,20 @@ test.describe('outbound call log', () => {
 				headers: { 'OCS-APIRequest': 'true' },
 				data: { location: `${origin}/status.php` },
 			})
-			expect(patched.status(), 'pointing the source must succeed').toBeLessThan(300)
+			expect(
+				patched.status(),
+				'pointing the source must succeed',
+			).toBeLessThan(300)
 			const probe = await runAndReadLog()
 			if (Number(probe.statusCode) === 200) {
 				reached = origin
 				break
 			}
 		}
-		expect(reached, 'the server reaches its own status.php on one origin').not.toBe('')
+		expect(
+			reached,
+			'the server reaches its own status.php on one origin',
+		).not.toBe('')
 
 		await page.goto(`${APP_BASE}/sources/${sourceId}`, {
 			waitUntil: 'domcontentloaded',
