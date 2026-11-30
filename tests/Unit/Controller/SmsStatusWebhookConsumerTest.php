@@ -30,12 +30,12 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\SmsStatusController;
 use OCA\Integriq\Service\Intake\WebhookProfiles;
+use OCA\Integriq\Service\Sms\SmsReceiptDelivery;
 use OCA\Integriq\Service\SmsStatusCallbackService;
 use OCA\Integriq\Tests\Helpers\PhpInputStream;
 use OCA\Integriq\Tests\Helpers\WebhookWorld;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http;
-use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -87,7 +87,7 @@ class SmsStatusWebhookConsumerTest extends TestCase {
 	private function controller(?ObjectEntity $source): SmsStatusController {
 		$this->seenAs = [];
 		$objectService = $this->buildWorldObjectService();
-		$service = $this->createMock(SmsStatusCallbackService::class);
+		$service = $this->createMock(originalClassName: SmsStatusCallbackService::class);
 		$service->method('sourceFor')->willReturnCallback(
 			function () use ($source): ?ObjectEntity {
 				$this->seenAs[] = $this->worldSession->getUser()?->getUID();
@@ -109,9 +109,11 @@ class SmsStatusWebhookConsumerTest extends TestCase {
 		return new SmsStatusController(
 			appName: 'integriq',
 			request: $request,
-			callbacks: $service,
-			logger: new NullLogger(),
-			gate: $this->buildWorldGate(objectService: $objectService)
+			receipts: new SmsReceiptDelivery(
+				gate: $this->buildWorldGate(objectService: $objectService),
+				callbacks: $service,
+				logger: new NullLogger()
+			)
 		);
 
 	}//end controller()
@@ -126,9 +128,9 @@ class SmsStatusWebhookConsumerTest extends TestCase {
 	public function testAReceiptRunsAsTheConnectionsAccount(): void {
 		$response = $this->controller(source: new ObjectEntity())->status(provider: 'twilio', token: 't');
 
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertSame(['sms-receipts', 'sms-receipts'], $this->seenAs);
-		$this->assertNull($this->worldSession->getUser(), 'the account is restored after the receipt');
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		$this->assertSame(expected: ['sms-receipts', 'sms-receipts'], actual: $this->seenAs);
+		$this->assertNull(actual: $this->worldSession->getUser(), message: 'the account is restored after the receipt');
 
 	}//end testAReceiptRunsAsTheConnectionsAccount()
 
@@ -142,8 +144,8 @@ class SmsStatusWebhookConsumerTest extends TestCase {
 	public function testAWrongTokenAnswers401(): void {
 		$response = $this->controller(source: null)->status(provider: 'twilio', token: 'wrong');
 
-		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
-		$this->assertSame(['sms-receipts'], $this->seenAs);
+		$this->assertSame(expected: Http::STATUS_UNAUTHORIZED, actual: $response->getStatus());
+		$this->assertSame(expected: ['sms-receipts'], actual: $this->seenAs);
 
 	}//end testAWrongTokenAnswers401()
 
@@ -159,10 +161,10 @@ class SmsStatusWebhookConsumerTest extends TestCase {
 
 		$response = $this->controller(source: new ObjectEntity())->status(provider: 'twilio', token: 't');
 
-		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
-		$this->assertSame('smsstatus_connection_not_configured', $response->getData()['error']);
-		$this->assertSame(['smsstatus/no_connection'], $this->webhookAlerts);
-		$this->assertSame([], $this->seenAs);
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'smsstatus_connection_not_configured', actual: $response->getData()['error']);
+		$this->assertSame(expected: ['smsstatus/no_connection'], actual: $this->webhookAlerts);
+		$this->assertSame(expected: [], actual: $this->seenAs);
 
 	}//end testNoConnectionAnswers503()
 
@@ -178,9 +180,9 @@ class SmsStatusWebhookConsumerTest extends TestCase {
 
 		$response = $this->controller(source: new ObjectEntity())->status(provider: 'twilio', token: 't');
 
-		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
-		$this->assertSame('smsstatus_account_lacks_rights', $response->getData()['error']);
-		$this->assertSame([], $this->seenAs);
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'smsstatus_account_lacks_rights', actual: $response->getData()['error']);
+		$this->assertSame(expected: [], actual: $this->seenAs);
 
 	}//end testAnAccountWithoutUpdateAnswers503()
 }//end class

@@ -98,12 +98,12 @@ class WebhookProfilesTest extends TestCase {
 	public function testSmsDeliveryReceiptsHaveTheirOwnConnection(): void {
 		$profile = WebhookProfiles::all()[WebhookProfilesInterface::SMS_STATUS];
 
-		$this->assertSame('sms-status-webhook', $profile->authorizationType);
-		$this->assertSame('sms_message', $profile->schema);
-		$this->assertSame(['read', 'update'], $profile->requiredActions);
-		$this->assertSame($profile->channel, preg_replace('/[^a-z]/', '', $profile->channel), 'the alerts keep only a-z of a channel');
-		$this->assertEquals($profile, WebhookProfiles::byChannel(channel: $profile->channel));
-		$this->assertNotSame(WebhookProfiles::notifyNl()->channel, $profile->channel);
+		$this->assertSame(expected: 'sms-status-webhook', actual: $profile->authorizationType);
+		$this->assertSame(expected: 'sms_message', actual: $profile->schema);
+		$this->assertSame(expected: ['read', 'update'], actual: $profile->requiredActions);
+		$this->assertMatchesRegularExpression(pattern: '/^[a-z]+$/', string: $profile->channel, message: 'the alerts keep only a-z of a channel');
+		$this->assertEquals(expected: $profile, actual: WebhookProfiles::byChannel(channel: $profile->channel));
+		$this->assertNotSame(expected: WebhookProfiles::notifyNl()->channel, actual: $profile->channel);
 
 	}//end testSmsDeliveryReceiptsHaveTheirOwnConnection()
 }//end class

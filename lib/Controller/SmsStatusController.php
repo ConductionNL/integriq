@@ -10,10 +10,9 @@
  * signs. Every refusal is the same undifferentiated 401.
  *
  * The source read and the message write run as the account of the
- * `sms-status-webhook` connection, so OpenRegister's rules apply to them as
- * to any other caller. A missing connection, account or right answers 503
- * (and alerts the administrators), as does a write OpenRegister refuses, so
- * the vendor delivers again.
+ * `sms-status-webhook` connection ({@see \OCA\Integriq\Service\Sms\SmsReceiptDelivery}). A missing
+ * connection, account or right answers 503 and alerts the administrators,
+ * as does a write OpenRegister refuses, so the vendor delivers again.
  *
  * @category Controller
  * @package  OCA\Integriq\Controller
@@ -35,20 +34,14 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
-use OCA\Integriq\Exception\SmsProviderException;
-use OCA\Integriq\Service\Intake\WebhookGateInterface;
-use OCA\Integriq\Service\Intake\WebhookProfilesInterface;
+use OCA\Integriq\Service\Sms\SmsReceiptDeliveryInterface;
 use OCA\Integriq\Service\Sms\SmsStatusCallback;
-use OCA\Integriq\Service\SmsStatusCallbackServiceInterface;
 use OCP\AppFramework\Controller;
-use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
-use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Receives vendor SMS delivery callbacks.
@@ -67,20 +60,16 @@ class SmsStatusController extends Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param string                   $appName   The app id.
-	 * @param IRequest                 $request   The request.
-	 * @param SmsStatusCallbackServiceInterface $callbacks Finds the source and applies the callback.
-	 * @param LoggerInterface          $logger    Logs a refused callback, never its token or key.
-	 * @param WebhookGateInterface     $gate      Resolves the connection's account and runs the work as it.
+	 * @param string                      $appName  The app id.
+	 * @param IRequest                    $request  The request.
+	 * @param SmsReceiptDeliveryInterface $receipts Runs the receipt as the connection's account.
 	 *
 	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
 	 */
 	public function __construct(
 		string $appName,
 		IRequest $request,
-		private readonly SmsStatusCallbackServiceInterface $callbacks,
-		private readonly LoggerInterface $logger,
-		private readonly WebhookGateInterface $gate,
+		private readonly SmsReceiptDeliveryInterface $receipts,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -102,76 +91,35 @@ class SmsStatusController extends Controller {
 	#[PublicPage]
 	#[AnonRateLimit(limit: 300, period: 60)]
 	public function status(string $provider = '', string $token = ''): JSONResponse {
-		$identity = $this->gate->identifyAccount(profile: WebhookProfilesInterface::SMS_STATUS);
-		if ($identity instanceof JSONResponse) {
-			return $identity;
-		}
-
-		try {
-			return $this->gate->deliver(
-				identity: $identity,
-				operation: fn (): JSONResponse => $this->receive(provider: $provider, token: $token)
-			);
-		} catch (Throwable $exception) {
-			// The account's read or write was refused: answer 503 so the vendor delivers again.
-			return $this->gate->notStored(profile: WebhookProfilesInterface::SMS_STATUS, reason: $exception->getMessage());
-		}
+		return $this->receipts->deliver(
+			provider: $provider,
+			token: $token,
+			callbackOf: fn (): SmsStatusCallback => $this->callback()
+		);
 
 	}//end status()
 
 	/**
-	 * Find the source the token names, check the callback and apply it, as the connection's account.
+	 * The callback as it arrived: URL, raw body, parameters and signature headers.
 	 *
-	 * @param string $provider The provider id the source sends through.
-	 * @param string $token    The source's callback token.
+	 * Read only once the token matched, so a wrong token never reads the body.
 	 *
-	 * @return JSONResponse `{received: true}`, or 401 for a wrong token, a bad signature or an unreadable callback.
-	 *
-	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 * @return SmsStatusCallback The callback, without a signing key.
 	 */
-	private function receive(string $provider, string $token): JSONResponse {
-		$source = $this->callbacks->sourceFor(provider: $provider, token: $token);
-		if ($source === null) {
-			// Refused before the body is read; the answer never says which part failed.
-			return self::refused();
-		}
-
+	private function callback(): SmsStatusCallback {
 		$headers = [];
 		foreach (self::SIGNATURE_HEADERS as $name) {
 			$headers[strtolower($name)] = (string)$this->request->getHeader($name);
 		}
 
-		try {
-			$this->callbacks->receive(
-				source: $source,
-				callback: new SmsStatusCallback(
-					url: $this->requestUrl(),
-					rawBody: $this->getRawContent(),
-					params: $this->callbackParams(),
-					headers: $headers
-				)
-			);
-		} catch (SmsProviderException $exception) {
-			$this->logger->warning(
-				'[SmsStatusController] status callback refused',
-				['provider' => $provider, 'reason' => $exception->getErrorCode()]
-			);
-			return self::refused();
-		}
+		return new SmsStatusCallback(
+			url: $this->requestUrl(),
+			rawBody: $this->getRawContent(),
+			params: $this->callbackParams(),
+			headers: $headers
+		);
 
-		return new JSONResponse(['received' => true]);
-
-	}//end receive()
-
-	/**
-	 * The undifferentiated refusal.
-	 *
-	 * @return JSONResponse 401.
-	 */
-	private static function refused(): JSONResponse {
-		return new JSONResponse(['error' => 'refused'], Http::STATUS_UNAUTHORIZED);
-
-	}//end refused()
+	}//end callback()
 
 	/**
 	 * The callback's parameters, without the route's own.
