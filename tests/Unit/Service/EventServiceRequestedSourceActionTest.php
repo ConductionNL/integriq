@@ -27,7 +27,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Event\RequestedSourceRoute;
 use OCA\Integriq\Service\EventService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Service\WebhookSignatureService;
@@ -195,7 +195,7 @@ class EventServiceRequestedSourceActionTest extends TestCase {
 			synchronizationService: $this->createMock(originalClassName: SynchronizationService::class),
 			jobService: $this->createMock(originalClassName: JobService::class),
 			callService: $this->callService,
-			flowRunnerService: $this->createMock(originalClassName: FlowRunnerService::class),
+			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 		);
 	}//end service()
 

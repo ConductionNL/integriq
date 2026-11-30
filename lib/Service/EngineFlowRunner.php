@@ -95,6 +95,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 * @param ContainerInterface         $container    App container OpenRegister's flow service is resolved from.
 	 * @param FlowRunnerServiceInterface $legacyRunner Runs a legacy integriq `flow` object, until it is retired.
 	 * @param IL10N                      $l10n         Translates the answers integriq words itself.
+	 * @param ActingUser                 $actingUser   Runs a flow as the user an administrator named for it.
 	 *
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
@@ -102,6 +103,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 		private readonly ContainerInterface $container,
 		private readonly FlowRunnerServiceInterface $legacyRunner,
 		private readonly IL10N $l10n,
+		private readonly ActingUser $actingUser,
 	) {
 
 	}//end __construct()
@@ -134,28 +136,29 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 * @param string $flowId        The OpenRegister flow uuid.
 	 * @param string $triggerSource Which Integriq path asked: `manual`, `cron`, ...
 	 * @param array  $context       Run-level metadata handed to the engine (`context`).
+	 * @param array  $subject       What the run is about: an event's payload, an endpoint's request data.
 	 *
 	 * @return array{status: int, data: array, reason?: string} The HTTP status, the body (the run, or
 	 *                                                           `error`) and, on a failure, the untranslated reason.
 	 *
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
-	public function run(string $flowId, string $triggerSource, array $context = []): array {
+	public function run(string $flowId, string $triggerSource, array $context = [], array $subject = []): array {
 		$flows = $this->flowService();
 		if ($flows === null || trim($flowId) === '') {
-			return $this->runLegacy(flowId: $flowId, triggerSource: $triggerSource);
+			return $this->runLegacy(flowId: $flowId, triggerSource: $triggerSource, input: $subject);
 		}
 
 		try {
 			$run = $flows->run(
 				uuid: $flowId,
-				subject: [],
+				subject: $subject,
 				context: array_merge($context, ['triggerSource' => $triggerSource]),
 				sync: true,
 				trigger: self::TRIGGER_MANUAL
 			);
 		} catch (DoesNotExistException $e) {
-			return $this->runLegacy(flowId: $flowId, triggerSource: $triggerSource);
+			return $this->runLegacy(flowId: $flowId, triggerSource: $triggerSource, input: $subject);
 		} catch (Throwable $e) {
 			return [
 				'status' => $this->refusalStatus(error: $e),
@@ -169,19 +172,65 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	}//end run()
 
 	/**
-	 * Run a legacy integriq `flow` object of this id.
+	 * Run a flow as the user an administrator named for it, as run() does.
 	 *
-	 * @param string $flowId        The integriq flow object's id.
-	 * @param string $triggerSource Which Integriq path asked.
+	 * For a path that has no session user of its own: an event subscription's
+	 * `flow` action (decision 30 Nov 2026, retire-integriq-flow-schema 3.2,
+	 * option (b)). The flow runs as that user, so the engine's owner check and
+	 * that user's rights apply; there is no system context. No user named, or
+	 * one that does not exist, refuses the run (422) before the engine is asked.
+	 * The prior identity is restored afterwards.
+	 *
+	 * @param string $flowId        The OpenRegister flow uuid (or a legacy integriq flow id).
+	 * @param string $triggerSource Which Integriq path asked: `event`, ...
+	 * @param string $runAs         The uid an administrator set for this path.
+	 * @param array  $subject       What the run is about: the event's payload.
 	 *
 	 * @return array{status: int, data: array, reason?: string}
 	 *
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
-	private function runLegacy(string $flowId, string $triggerSource): array {
+	public function runAsUser(string $flowId, string $triggerSource, string $runAs, array $subject = []): array {
+		if (trim($runAs) === '') {
+			$reason = 'No user to run the flow as: an administrator sets runAs';
+			return [
+				'status' => Http::STATUS_UNPROCESSABLE_ENTITY,
+				'data' => ['error' => $this->l10n->t('No user to run the flow as: an administrator sets runAs')],
+				'reason' => $reason,
+			];
+		}
+
+		$user = $this->actingUser->find(userId: $runAs);
+		if ($user === null) {
+			return [
+				'status' => Http::STATUS_UNPROCESSABLE_ENTITY,
+				'data' => ['error' => $this->l10n->t('The user %s to run the flow as does not exist', [$runAs])],
+				'reason' => 'The user ' . $runAs . ' to run the flow as does not exist',
+			];
+		}
+
+		return $this->actingUser->runAs(
+			user: $user,
+			work: fn (): array => $this->run(flowId: $flowId, triggerSource: $triggerSource, subject: $subject)
+		);
+
+	}//end runAsUser()
+
+	/**
+	 * Run a legacy integriq `flow` object of this id.
+	 *
+	 * @param string $flowId        The integriq flow object's id.
+	 * @param string $triggerSource Which Integriq path asked.
+	 * @param array  $input         The run's initial input.
+	 *
+	 * @return array{status: int, data: array, reason?: string}
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 */
+	private function runLegacy(string $flowId, string $triggerSource, array $input = []): array {
 		try {
 			$flow = $this->legacyRunner->findFlow(id: $flowId);
-			$run = $this->legacyRunner->run(flow: $flow, triggerSource: $triggerSource);
+			$run = $this->legacyRunner->run(flow: $flow, input: $input, triggerSource: $triggerSource);
 		} catch (DoesNotExistException $e) {
 			return ['status' => Http::STATUS_NOT_FOUND, 'data' => ['error' => $this->l10n->t('Flow not found')]];
 		} catch (FlowRunException $e) {

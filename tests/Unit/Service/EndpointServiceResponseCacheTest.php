@@ -36,7 +36,7 @@ use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\ConsumerScopeService;
 use OCA\Integriq\Service\Endpoint\EndpointResponseCache;
 use OCA\Integriq\Service\EndpointService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\RateLimit\InboundRateLimitService;
@@ -211,7 +211,7 @@ class EndpointServiceResponseCacheTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$scope,
 			$this->createMock(SchemaMapper::class),
 			$this->createMock(ORFileService::class),

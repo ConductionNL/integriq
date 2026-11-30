@@ -22,7 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EventService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Service\Security\SensitiveValueMasker;
@@ -86,7 +86,7 @@ class EventServicePreviewWebhookDeliveryTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$this->createMock(CallService::class),
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 		);
 
 	}//end service()

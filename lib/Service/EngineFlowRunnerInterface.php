@@ -47,13 +47,32 @@ interface EngineFlowRunnerInterface {
 	 * user it refuses (ADR-099), which a caller reports rather than retries.
 	 *
 	 * @param string $flowId        The OpenRegister flow uuid (or a legacy integriq flow id).
-	 * @param string $triggerSource Which Integriq path asked: `manual`, `cron`, ...
+	 * @param string $triggerSource Which Integriq path asked: `manual`, `cron`, `endpoint`, ...
 	 * @param array  $context       Run-level metadata handed to the engine (`context`).
+	 * @param array  $subject       What the run is about: an endpoint's request data, ...
 	 *
 	 * @return array{status: int, data: array, reason?: string} The HTTP status, the body and, on a
 	 *                                                           failure, the untranslated reason.
 	 *
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
-	public function run(string $flowId, string $triggerSource, array $context = []): array;
+	public function run(string $flowId, string $triggerSource, array $context = [], array $subject = []): array;
+
+	/**
+	 * Run a flow as the user an administrator named for a path without a session user of its own.
+	 *
+	 * An event subscription's `flow` action names that user in `action.runAs`.
+	 * No user named, or one that does not exist, answers 422 without asking the
+	 * engine; otherwise the run answers as run() does. No system context.
+	 *
+	 * @param string $flowId        The OpenRegister flow uuid (or a legacy integriq flow id).
+	 * @param string $triggerSource Which Integriq path asked: `event`, ...
+	 * @param string $runAs         The uid an administrator set for this path.
+	 * @param array  $subject       What the run is about: the event's payload.
+	 *
+	 * @return array{status: int, data: array, reason?: string}
+	 *
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 */
+	public function runAsUser(string $flowId, string $triggerSource, string $runAs, array $subject = []): array;
 }//end interface
