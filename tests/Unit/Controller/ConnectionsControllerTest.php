@@ -173,7 +173,7 @@ class ConnectionsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connections-check-all-for-an-app/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
 	 */
 	public function testProbeAnswersTheCount(): void {
 		$this->probe->expects($this->once())->method('probeApp')->with('stackiq')->willReturn(2);
@@ -189,7 +189,7 @@ class ConnectionsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connections-check-all-for-an-app/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
 	 */
 	public function testProbeWithoutAnAppIsRefused(): void {
 		$this->probe->expects($this->once())->method('probeApp')->willThrowException(new RuntimeException('store down'));
@@ -206,7 +206,7 @@ class ConnectionsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connections-check-all-for-an-app/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
 	 */
 	public function testProbeIsAdminOnly(): void {
 		$attributes = (new ReflectionMethod(objectOrMethod: ConnectionsController::class, method: 'probe'))
