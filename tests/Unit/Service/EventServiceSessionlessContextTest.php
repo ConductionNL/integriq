@@ -148,7 +148,7 @@ class EventServiceSessionlessContextTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$this->createMock(CallService::class),
-			$this->createMock(EngineFlowRunnerInterface::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 		);
 	}//end setUp()
 

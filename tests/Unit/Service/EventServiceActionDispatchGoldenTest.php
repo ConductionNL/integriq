@@ -191,10 +191,10 @@ class EventServiceActionDispatchGoldenTest extends TestCase {
 			}
 		);
 
-		$flows = $this->createMock(EngineFlowRunnerInterface::class);
+		$flows = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
 		$flows->method('runAsUser')->willReturnCallback(
-			function ($flowId, $triggerSource, $runAs, $subject = [], $context = []) {
-				$this->log[] = ['flows.runAsUser', $flowId, $triggerSource, $runAs, $this->mask(value: $subject), $context];
+			function ($flowId, $triggerSource, $runAs, $subject = []) {
+				$this->log[] = ['flows.runAsUser', $flowId, $triggerSource, $runAs, $this->mask(value: $subject)];
 				$answer = ($this->case['answers']['run'] ?? 'completed');
 				if ($answer === 'throws') {
 					throw new RuntimeException('run broke');
@@ -321,7 +321,10 @@ class EventServiceActionDispatchGoldenTest extends TestCase {
 			'notificaties-call-throws' => ['action' => ['kind' => 'notificaties', 'channel' => 'zaken', 'sourceId' => 'src-1'], 'message' => ['eventId' => 'ev-1'], 'answers' => ['call' => 'throws']],
 			'flow-no-id' => ['action' => ['kind' => 'flow']],
 			'flow-missing' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1', 'runAs' => 'operator'], 'answers' => ['run' => 'not-found']],
-			'flow-runs' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1', 'runAs' => 'operator'], 'message' => ['eventId' => 'ev-1', 'payload' => ['zaak' => 'z-1']]],
+			'flow-runs' => [
+				'action' => ['kind' => 'flow', 'flowId' => 'f-1', 'runAs' => 'operator'],
+				'message' => ['eventId' => 'ev-1', 'payload' => ['zaak' => 'z-1']],
+			],
 			'flow-without-run-as' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1'], 'message' => ['eventId' => 'ev-1']],
 			'flow-run-fails' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1', 'runAs' => 'operator'], 'answers' => ['run' => 'throws']],
 			'flow-run-failed-status' => ['action' => ['kind' => 'flow', 'flowId' => 'f-1', 'runAs' => 'operator'], 'answers' => ['run' => 'failed']],

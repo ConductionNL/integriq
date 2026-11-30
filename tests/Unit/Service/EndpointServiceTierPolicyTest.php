@@ -115,7 +115,7 @@ class EndpointServiceTierPolicyTest extends TestCase {
 		$avgBsnPolicyRule = new AvgBsnPolicyRule();
 		$approvalService = $this->createMock(ApprovalService::class);
 		$requestId = $this->createMock(IRequestId::class);
-		$flowRunnerService = $this->createMock(EngineFlowRunnerInterface::class);
+		$flowRunnerService = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
 
 		// These tests assert tier-policy rate limiting, not source scope
 		// (REQ-CON-SCOPE-001) — default to "allowed" so the scope gate, which

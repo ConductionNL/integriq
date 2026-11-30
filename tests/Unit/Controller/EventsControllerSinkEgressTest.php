@@ -106,8 +106,7 @@ class EventsControllerSinkEgressTest extends TestCase {
 			$userSession,
 			$this->createMock(ActionAuthService::class),
 			new SubscriptionSigningPolicy(signatures: $this->createMock(WebhookSignatureService::class)),
-			$guard,
-			$this->createMock(\OCP\IGroupManager::class),
+			$guard
 		);
 	}//end setUp()
 

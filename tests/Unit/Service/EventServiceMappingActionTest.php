@@ -176,7 +176,7 @@ class EventServiceMappingActionTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$call,
-			$this->createMock(EngineFlowRunnerInterface::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$mapping,
 			$resolver,
 			$adapter,

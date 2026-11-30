@@ -413,14 +413,13 @@ class EngineFlowRunnerTest extends TestCase {
 			flowId: 'flow-1',
 			triggerSource: 'event',
 			runAs: 'flow-operator',
-			subject: ['zaak' => 'z-1'],
-			context: ['eventMessage' => 'm-1']
+			subject: ['zaak' => 'z-1']
 		);
 
 		$this->assertSame(expected: 200, actual: $answer['status']);
 		$this->assertFalse(condition: $inside);
 		$this->assertSame(
-			expected: [['uuid' => 'flow-1', 'subject' => ['zaak' => 'z-1'], 'context' => ['eventMessage' => 'm-1', 'triggerSource' => 'event'], 'sync' => true, 'trigger' => 'manual']],
+			expected: [['uuid' => 'flow-1', 'subject' => ['zaak' => 'z-1'], 'context' => ['triggerSource' => 'event'], 'sync' => true, 'trigger' => 'manual']],
 			actual: $flows->calls
 		);
 

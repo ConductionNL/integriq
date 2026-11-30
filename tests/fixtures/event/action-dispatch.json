@@ -803,10 +803,7 @@
                 "f-1",
                 "event",
                 "operator",
-                [],
-                {
-                    "eventMessage": "msg-1"
-                }
+                []
             ],
             [
                 "or.saveObject",
@@ -841,9 +838,6 @@
                 "operator",
                 {
                     "zaak": "z-1"
-                },
-                {
-                    "eventMessage": "msg-1"
                 }
             ],
             [
@@ -879,10 +873,7 @@
                 "f-1",
                 "event",
                 "",
-                [],
-                {
-                    "eventMessage": "msg-1"
-                }
+                []
             ],
             [
                 "or.saveObject",
@@ -916,10 +907,7 @@
                 "f-1",
                 "event",
                 "operator",
-                [],
-                {
-                    "eventMessage": "msg-1"
-                }
+                []
             ],
             [
                 "logger.error",
@@ -960,10 +948,7 @@
                 "f-1",
                 "event",
                 "operator",
-                [],
-                {
-                    "eventMessage": "msg-1"
-                }
+                []
             ],
             [
                 "or.saveObject",
@@ -1309,10 +1294,7 @@
                 "f-1",
                 "event",
                 "operator",
-                [],
-                {
-                    "eventMessage": "msg-1"
-                }
+                []
             ],
             [
                 "or.saveObject",

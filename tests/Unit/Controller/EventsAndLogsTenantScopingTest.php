@@ -114,7 +114,6 @@ class EventsAndLogsTenantScopingTest extends TestCase {
 			actionAuth: $this->createMock(originalClassName: ActionAuthService::class),
 			signingPolicy: new SubscriptionSigningPolicy(signatures: $this->createMock(originalClassName: WebhookSignatureService::class)),
 			egressGuard: new EgressGuard(),
-			groupManager: $this->createMock(\OCP\IGroupManager::class),
 		);
 
 		$this->assertSame(expected: 404, actual: $controller->messages(42)->getStatus());

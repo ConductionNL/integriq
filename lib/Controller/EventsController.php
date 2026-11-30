@@ -42,7 +42,6 @@ use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
@@ -68,6 +67,16 @@ use OCP\IUserSession;
  */
 class EventsController extends Controller {
 	/**
+	 * The action that may name the user an event-triggered flow runs as.
+	 *
+	 * Absent from the seeded matrix on purpose: ActionAuthService then allows
+	 * administrators only (decision 30 Nov 2026, retire-integriq-flow-schema 3.2).
+	 *
+	 * @var string
+	 */
+	public const RUN_AS_ACTION = 'event.subscription-run-as';
+
+	/**
 	 * NC-native domains gated by a per-family `event.subscribe-nextcloud-<domain>`
 	 * action (REQ-005), each mapping to a `com.nextcloud.<domain>.*` type prefix.
 	 *
@@ -89,7 +98,6 @@ class EventsController extends Controller {
 	 * @param ActionAuthServiceInterface $actionAuth The action authorization service.
 	 * @param SubscriptionSigningPolicyInterface $signingPolicy Generates, decides on and reveals signing secrets.
 	 * @param EgressGuardInterface $egressGuard Refuses a sink that points into the instance's own network (integriq#2212).
-	 * @param IGroupManager $groupManager Tells whether the caller is an administrator, who alone sets a flow action's runAs.
 	 */
 	public function __construct(
 		$appName,
@@ -101,7 +109,6 @@ class EventsController extends Controller {
 		private readonly ActionAuthServiceInterface $actionAuth,
 		private readonly SubscriptionSigningPolicyInterface $signingPolicy,
 		private readonly EgressGuardInterface $egressGuard,
-		private readonly IGroupManager $groupManager,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -625,7 +632,10 @@ class EventsController extends Controller {
 	 * An event-triggered flow runs as the user its subscription names, so
 	 * naming one is an administrator's act (decision 30 Nov 2026,
 	 * retire-integriq-flow-schema 3.2, option (b)): anyone else could make a
-	 * flow act as another person. A body without `action.runAs` passes.
+	 * flow act as another person. The check is the action
+	 * `event.subscription-run-as`, which is not in the seeded matrix and so
+	 * falls back to admin-only (ActionAuthService's default). A body without
+	 * `action.runAs` passes.
 	 *
 	 * @param IUser $user The authenticated caller.
 	 * @param array $data The (already-cleaned) request body.
@@ -640,7 +650,7 @@ class EventsController extends Controller {
 			return null;
 		}
 
-		if ($this->groupManager->isAdmin($user->getUID()) === true) {
+		if ($this->actionAuth->can(user: $user, action: self::RUN_AS_ACTION) === true) {
 			return null;
 		}
 

@@ -87,7 +87,7 @@ class EventServiceProductHoldTest extends TestCase {
 			synchronizationService: $this->createMock(SynchronizationService::class),
 			jobService: $this->createMock(JobService::class),
 			callService: $this->createMock(CallService::class),
-			engineFlowRunner: $this->createMock(EngineFlowRunnerInterface::class),
+			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			productGate: $gate,
 		);
 	}//end service()

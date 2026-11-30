@@ -185,13 +185,12 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 * @param string $triggerSource Which Integriq path asked: `event`, ...
 	 * @param string $runAs         The uid an administrator set for this path.
 	 * @param array  $subject       What the run is about: the event's payload.
-	 * @param array  $context       Run-level metadata handed to the engine (`context`).
 	 *
 	 * @return array{status: int, data: array, reason?: string}
 	 *
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
-	public function runAsUser(string $flowId, string $triggerSource, string $runAs, array $subject = [], array $context = []): array {
+	public function runAsUser(string $flowId, string $triggerSource, string $runAs, array $subject = []): array {
 		if (trim($runAs) === '') {
 			$reason = 'No user to run the flow as: an administrator sets runAs';
 			return [
@@ -212,7 +211,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 
 		return $this->actingUser->runAs(
 			user: $user,
-			work: fn (): array => $this->run(flowId: $flowId, triggerSource: $triggerSource, context: $context, subject: $subject)
+			work: fn (): array => $this->run(flowId: $flowId, triggerSource: $triggerSource, subject: $subject)
 		);
 
 	}//end runAsUser()

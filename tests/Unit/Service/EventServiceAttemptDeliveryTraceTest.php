@@ -105,7 +105,7 @@ class EventServiceAttemptDeliveryTraceTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$jobs,
 			$this->createMock(CallService::class),
-			$this->createMock(EngineFlowRunnerInterface::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			null,
 			null,
 			null,

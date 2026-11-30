@@ -94,7 +94,7 @@ class EventServiceTest extends TestCase {
 		$this->synchronizationService = $this->createMock(SynchronizationService::class);
 		$this->jobService = $this->createMock(JobService::class);
 		$this->callService = $this->createMock(CallService::class);
-		$this->engineFlowRunner = $this->createMock(EngineFlowRunnerInterface::class);
+		$this->engineFlowRunner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
 
 		$this->service = new EventService(
 			$this->objectService,
@@ -148,10 +148,10 @@ class EventServiceTest extends TestCase {
 	public function testAttemptDeliveryDispatchesFlowActionOnSuccess(): void {
 		$this->engineFlowRunner->expects($this->once())
 			->method('runAsUser')
-			->with('flow-1', 'event', 'flow-operator', ['zaak' => 'z-1'], ['eventMessage' => 'message-1'])
+			->with('flow-1', 'event', 'flow-operator', ['zaak' => 'z-1'])
 			->willReturn(['status' => 200, 'data' => ['status' => 'completed']]);
 
-		$this->assertTrue($this->deliverFlowAction(action: ['kind' => 'flow', 'flowId' => 'flow-1', 'runAs' => 'flow-operator']));
+		$this->assertTrue(condition: $this->deliverFlowAction(action: ['kind' => 'flow', 'flowId' => 'flow-1', 'runAs' => 'flow-operator']));
 	}//end testAttemptDeliveryDispatchesFlowActionOnSuccess()
 
 	/**
@@ -164,7 +164,7 @@ class EventServiceTest extends TestCase {
 	public function testAttemptDeliveryDispatchesFlowActionOnFailure(): void {
 		$this->engineFlowRunner->method('runAsUser')->willReturn(['status' => 500, 'data' => ['status' => 'stopped']]);
 
-		$this->assertFalse($this->deliverFlowAction(action: ['kind' => 'flow', 'flowId' => 'flow-1', 'runAs' => 'flow-operator']));
+		$this->assertFalse(condition: $this->deliverFlowAction(action: ['kind' => 'flow', 'flowId' => 'flow-1', 'runAs' => 'flow-operator']));
 	}//end testAttemptDeliveryDispatchesFlowActionOnFailure()
 
 	/**
@@ -181,7 +181,7 @@ class EventServiceTest extends TestCase {
 			->with('flow-1', 'event', '')
 			->willReturn(['status' => 422, 'data' => ['error' => 'No user'], 'reason' => 'No user to run the flow as: an administrator sets runAs']);
 
-		$this->assertFalse($this->deliverFlowAction(action: ['kind' => 'flow', 'flowId' => 'flow-1']));
+		$this->assertFalse(condition: $this->deliverFlowAction(action: ['kind' => 'flow', 'flowId' => 'flow-1']));
 	}//end testAFlowActionWithoutRunAsIsRefused()
 
 	/**
@@ -192,7 +192,7 @@ class EventServiceTest extends TestCase {
 	public function testAFlowActionWithoutAFlowIdNeverRuns(): void {
 		$this->engineFlowRunner->expects($this->never())->method('runAsUser');
 
-		$this->assertFalse($this->deliverFlowAction(action: ['kind' => 'flow', 'runAs' => 'flow-operator']));
+		$this->assertFalse(condition: $this->deliverFlowAction(action: ['kind' => 'flow', 'runAs' => 'flow-operator']));
 	}//end testAFlowActionWithoutAFlowIdNeverRuns()
 
 	/**

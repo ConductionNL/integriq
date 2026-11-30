@@ -85,7 +85,6 @@ class EventsControllerSubscriptionsPagingTest extends TestCase {
 			$this->createMock(ActionAuthService::class),
 			new SubscriptionSigningPolicy(signatures: $this->createMock(WebhookSignatureService::class)),
 			new EgressGuard(),
-			$this->createMock(\OCP\IGroupManager::class),
 		);
 
 		$controller->subscriptions();

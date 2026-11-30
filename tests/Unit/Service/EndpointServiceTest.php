@@ -140,7 +140,7 @@ class EndpointServiceTest extends TestCase {
 		$avgBsnPolicyRule = new AvgBsnPolicyRule();
 		$this->approvalService = $this->createMock(\OCA\Integriq\Service\ApprovalService::class);
 		$approvalService = $this->approvalService;
-		$this->engineFlowRunner = $this->createMock(EngineFlowRunnerInterface::class);
+		$this->engineFlowRunner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
 		$engineFlowRunner = $this->engineFlowRunner;
 
 		// Source-scope enforcement (REQ-CON-SCOPE-001) is exercised by
@@ -504,7 +504,7 @@ class EndpointServiceTest extends TestCase {
 			->with('flow-1', 'endpoint', [], ['foo' => 'bar'])
 			->willReturn(['status' => 200, 'data' => ['status' => 'completed']]);
 
-		$this->assertSame(['foo' => 'bar'], $this->processFlowRule(data: ['foo' => 'bar']));
+		$this->assertSame(expected: ['foo' => 'bar'], actual: $this->processFlowRule(data: ['foo' => 'bar']));
 	}//end testProcessFlowRuleRunsAndReturnsDataUnmodified()
 
 	/**
@@ -517,8 +517,8 @@ class EndpointServiceTest extends TestCase {
 	public function testProcessFlowRuleThrowsWhenFlowRunFails(): void {
 		$this->engineFlowRunner->method('run')->willReturn(['status' => 500, 'data' => ['uuid' => 'run-1', 'status' => 'stopped']]);
 
-		$this->expectException(\Exception::class);
-		$this->expectExceptionMessage('flow run ended with status "stopped"');
+		$this->expectException(exception: \Exception::class);
+		$this->expectExceptionMessage(message: 'flow run ended with status "stopped"');
 		$this->processFlowRule(data: ['foo' => 'bar']);
 	}//end testProcessFlowRuleThrowsWhenFlowRunFails()
 
@@ -534,8 +534,8 @@ class EndpointServiceTest extends TestCase {
 		$this->engineFlowRunner->method('run')
 			->willReturn(['status' => 422, 'data' => ['error' => 'Nobody to run as'], 'reason' => 'Nobody to run as']);
 
-		$this->expectException(\Exception::class);
-		$this->expectExceptionMessage('flow rule: flow run refused: Nobody to run as');
+		$this->expectException(exception: \Exception::class);
+		$this->expectExceptionMessage(message: 'flow rule: flow run refused: Nobody to run as');
 		$this->processFlowRule(data: []);
 	}//end testProcessFlowRuleThrowsWhenTheEngineRefuses()
 
@@ -547,8 +547,8 @@ class EndpointServiceTest extends TestCase {
 	public function testProcessFlowRuleThrowsWhenTheFlowIsUnknown(): void {
 		$this->engineFlowRunner->method('run')->willReturn(['status' => 404, 'data' => ['error' => 'Flow not found']]);
 
-		$this->expectException(\Exception::class);
-		$this->expectExceptionMessage('referenced flow not found: flow-1');
+		$this->expectException(exception: \Exception::class);
+		$this->expectExceptionMessage(message: 'referenced flow not found: flow-1');
 		$this->processFlowRule(data: []);
 	}//end testProcessFlowRuleThrowsWhenTheFlowIsUnknown()
 
@@ -650,7 +650,7 @@ class EndpointServiceTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(EngineFlowRunnerInterface::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$this->createMock(\OCA\Integriq\Service\ConsumerScopeService::class),
 			$this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class),
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),
@@ -757,7 +757,7 @@ class EndpointServiceTest extends TestCase {
 					new AvgBsnPolicyRule(),
 					$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 					$requestId,
-					$this->createMock(EngineFlowRunnerInterface::class),
+					$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 					$this->consumerScopeService,
 					// ADR-083 rule 1 additions. This is a setConstructorArgs()
 					// ARRAY, not a `new EndpointService(` call, so a sweep for the
@@ -834,7 +834,7 @@ class EndpointServiceTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(EngineFlowRunnerInterface::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$this->consumerScopeService,
 			$this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class),
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),

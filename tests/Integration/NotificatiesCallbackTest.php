@@ -157,7 +157,7 @@ class NotificatiesCallbackTest extends TestCase {
 			$synchronizationService,
 			$this->createMock(JobService::class),
 			$this->createMock(CallService::class),
-			$this->createMock(EngineFlowRunnerInterface::class)
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class)
 		);
 
 		// Real NotificatiesSubscriberService — the capability under test.
@@ -276,7 +276,7 @@ class NotificatiesCallbackTest extends TestCase {
 			$synchronizationService,
 			$this->createMock(JobService::class),
 			$this->createMock(CallService::class),
-			$this->createMock(EngineFlowRunnerInterface::class)
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class)
 		);
 
 		$urlGenerator = $this->createMock(IURLGenerator::class);

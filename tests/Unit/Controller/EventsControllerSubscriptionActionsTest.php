@@ -97,8 +97,7 @@ final class EventsControllerSubscriptionActionsTest extends TestCase {
 			$session,
 			$this->actionAuth,
 			$this->signing,
-			$this->createMock(EgressGuardInterface::class),
-			$this->createMock(\OCP\IGroupManager::class),
+			$this->createMock(EgressGuardInterface::class)
 		);
 	}//end controller()
 

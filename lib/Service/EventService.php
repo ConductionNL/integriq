@@ -1610,8 +1610,7 @@ class EventService implements EventServiceInterface {
 				flowId: $flowId,
 				triggerSource: 'event',
 				runAs: (string)($delivery->action['runAs'] ?? ''),
-				subject: (array)($delivery->message->getObject()['payload'] ?? []),
-				context: ['eventMessage' => (string)$delivery->message->getUuid()]
+				subject: (array)($delivery->message->getObject()['payload'] ?? [])
 			);
 		} catch (\Throwable $e) {
 			return $this->failActionRun(delivery: $delivery, exception: $e);
