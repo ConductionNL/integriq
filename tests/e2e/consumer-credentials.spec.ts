@@ -61,15 +61,30 @@ async function seedConsumer(request: APIRequestContext): Promise<string> {
  * @return The key as shown once.
  */
 async function generateKey(page: Page, label: string): Promise<string> {
+	const shown = page.getByTestId('credential-new-key')
+	// A second key on the same page: the first one's banner is still shown, so
+	// wait for a different key rather than for the banner.
+	let previous = ''
+	if ((await shown.locator('code').count()) > 0) {
+		previous = ((await shown.locator('code').first().textContent()) ?? '').trim()
+	}
+
 	// The test id sits on the input itself (NcTextField passes it through).
-	await page.getByTestId('credential-key-label').fill(label)
+	const labelField = page.getByTestId('credential-key-label')
+	await labelField.fill(label)
+	await expect(labelField, 'the label is in the field before Generate').toHaveValue(label)
 	await page.getByTestId('credential-generate-key').click()
 
-	const shown = page.getByTestId('credential-new-key')
 	await expect(shown).toBeVisible({ timeout: 15_000 })
 	await expect(shown, 'the key says it is shown only once').toContainText(
 		/only time the key is shown/i,
 	)
+	await expect
+		.poll(async () => (await shown.locator('code').textContent())?.trim() ?? '', {
+			message: 'a new key is shown',
+			timeout: 15_000,
+		})
+		.not.toBe(previous)
 
 	const key = (await shown.locator('code').textContent())?.trim() ?? ''
 	expect(key.length, 'the generated key is shown').toBeGreaterThan(8)
