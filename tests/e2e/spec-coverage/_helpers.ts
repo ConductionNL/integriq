@@ -248,6 +248,18 @@ export async function openAndDismissCreateModal(
 	// report a modal that never opened as open.
 	const dialog = appDialog(page)
 	await expect(dialog, 'Create modal must open').toBeVisible({ timeout: 10_000 })
+	// Wait for the modal's focus trap to take focus before dismissing. NcModal
+	// activates the trap ~250 ms after the dialog shows; a Cancel clicked
+	// sooner removes the dialog first, and the late activation then logs
+	// "`fallbackFocus` was specified but was not a node", which
+	// assertNoAppErrors reports as an app error. No user closes a dialog
+	// that fast, so this waits for the state a user would act in.
+	await expect
+		.poll(
+			() => dialog.evaluate((el) => el.contains(document.activeElement)),
+			{ message: 'Create modal must take focus', timeout: 5_000 },
+		)
+		.toBe(true)
 	const cancel = dialog.getByRole('button', { name: /Cancel|Close/i }).first()
 	if (await cancel.isVisible({ timeout: 2_000 }).catch(() => false)) {
 		await cancel.click()

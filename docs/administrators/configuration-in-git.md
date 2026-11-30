@@ -50,8 +50,12 @@ name changes on another instance. Give it a slug.
 4. On the receiving instance, check out the reviewed files and preview the import:
 
    ```bash
-   occ integriq:config:import ./integriq-config
+   occ integriq:config:import ./integriq-config --user=admin
    ```
+
+   `--user` is required: it names the account the preview and the import run as, and that
+   account's rights decide what may be read and written. occ has no logged-in user of its own,
+   and integriq never falls back to a system account.
 
    The preview lists what would be created and updated, collisions, references that do not
    resolve, and sources whose credentials have to be entered again. Nothing is written.
@@ -59,7 +63,7 @@ name changes on another instance. Give it a slug.
 5. Import when the preview is what you expect:
 
    ```bash
-   occ integriq:config:import ./integriq-config --confirm
+   occ integriq:config:import ./integriq-config --user=admin --confirm
    ```
 
    The import goes through the same path as the import on the configuration screen. Enter the
@@ -67,7 +71,8 @@ name changes on another instance. Give it a slug.
 
 Import accepts `--output=json` for scripts. Export exits with 0 when it wrote the
 directory, 1 when it failed and 2 when the configuration holds nothing; import exits with 0 after
-a preview or an import and 1 when the directory cannot be read or the import failed.
+a preview or an import and 1 when `--user` is missing or names no account, the directory cannot
+be read or the import failed.
 
 ## Running and testing from the shell
 

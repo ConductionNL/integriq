@@ -19,12 +19,14 @@
  *   INTEGRIQ_IAC_WORKDIR               a directory both occ processes and this test
  *                                      read and write (a shared mount); the test
  *                                      writes only into fresh subdirectories of it
+ *   INTEGRIQ_IAC_USER                  the uid on the target the import runs as
+ *                                      (`--user`), e.g. "admin"
  *
  * Run it for real:
  *   INTEGRIQ_IAC_SOURCE_OCC="docker exec -u www-data nc-a php occ" \
  *   INTEGRIQ_IAC_TARGET_OCC="docker exec -u www-data nc-b php occ" \
  *   INTEGRIQ_IAC_CONFIGURATION=demo INTEGRIQ_IAC_TARGET_CONFIGURATION=demo \
- *   INTEGRIQ_IAC_WORKDIR=/shared/iac \
+ *   INTEGRIQ_IAC_WORKDIR=/shared/iac INTEGRIQ_IAC_USER=admin \
  *   vendor/bin/phpunit -c phpunit-unit.xml --testsuite "Integration Tests" \
  *       --filter ConfigurationRoundTripTest
  *
@@ -74,6 +76,7 @@ class ConfigurationRoundTripTest extends TestCase {
 			'INTEGRIQ_IAC_CONFIGURATION',
 			'INTEGRIQ_IAC_TARGET_CONFIGURATION',
 			'INTEGRIQ_IAC_WORKDIR',
+			'INTEGRIQ_IAC_USER',
 		];
 		foreach ($names as $name) {
 			$value = getenv($name);
@@ -110,7 +113,10 @@ class ConfigurationRoundTripTest extends TestCase {
 		$this->assertExit(0, $this->occ('INTEGRIQ_IAC_SOURCE_OCC', ['integriq:config:export', $this->env['INTEGRIQ_IAC_CONFIGURATION'], $second]));
 		self::assertSame($this->files(directory: $first), $this->files(directory: $second), 'Two exports of an unchanged configuration differ.');
 
-		$preview = $this->occ('INTEGRIQ_IAC_TARGET_OCC', ['integriq:config:import', $first, '--output=json']);
+		$preview = $this->occ(
+			instance: 'INTEGRIQ_IAC_TARGET_OCC',
+			args: ['integriq:config:import', $first, '--user='.$this->env['INTEGRIQ_IAC_USER'], '--output=json']
+		);
 		$this->assertExit(0, $preview);
 		$result = json_decode($preview['output'], true);
 		self::assertIsArray($result, 'The preview printed no JSON: '.$preview['output']);
@@ -135,7 +141,10 @@ class ConfigurationRoundTripTest extends TestCase {
 	 */
 	#[Depends('testAPreviewOnTheCleanInstanceWritesNothing')]
 	public function testAConfirmedImportRoundTripsWithoutDrift(string $exported): void {
-		$import = $this->occ('INTEGRIQ_IAC_TARGET_OCC', ['integriq:config:import', $exported, '--confirm', '--output=json']);
+		$import = $this->occ(
+			instance: 'INTEGRIQ_IAC_TARGET_OCC',
+			args: ['integriq:config:import', $exported, '--user='.$this->env['INTEGRIQ_IAC_USER'], '--confirm', '--output=json']
+		);
 		$this->assertExit(0, $import);
 		$result = json_decode($import['output'], true);
 		self::assertIsArray($result, 'The import printed no JSON: '.$import['output']);
