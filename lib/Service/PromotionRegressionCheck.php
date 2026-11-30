@@ -72,7 +72,7 @@ class PromotionRegressionCheck {
 				continue;
 			}
 
-			foreach ($entities as $key => $entity) {
+			foreach (self::subjects(entities: $entities) as [$key, $entity]) {
 				foreach (self::identifiers(key: $key, entity: $entity) as $subjectId) {
 					$found   = $this->suites->failures(subjectType: $subjectType, subjectId: $subjectId);
 					$failing = self::merged(failing: $failing, subject: ['subjectType' => $subjectType, 'subjectId' => $subjectId], found: $found);
@@ -82,6 +82,38 @@ class PromotionRegressionCheck {
 
 		return array_values($failing);
 	}//end failingCases()
+
+	/**
+	 * The entities of one component group, each with the key it is listed under.
+	 *
+	 * ConfigurationService::exportConfiguration() groups a component's entities by
+	 * kind (`mappings.mapping`, `synchronizations.<source>/<target>`), each kind a list,
+	 * while a hand-written or older document keys them by slug. Both are read: a list
+	 * under a key is unpacked, so its entities are asked by their own slug and id and
+	 * the kind's name is never taken for a subject.
+	 *
+	 * @param array<int|string,mixed> $entities The component group.
+	 *
+	 * @return list<array{0: int|string, 1: mixed}>
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-automation-integration-regression-tests/specs/integration-regression-tests/spec.md#requirement-the-promotion-preview-shows-failing-cases-before-a-change-goes-live-req-irt-005
+	 */
+	private static function subjects(array $entities): array {
+		$subjects = [];
+		foreach ($entities as $key => $entity) {
+			if (is_array($entity) === true && $entity !== [] && array_is_list($entity) === true) {
+				foreach ($entity as $index => $member) {
+					$subjects[] = [$index, $member];
+				}
+
+				continue;
+			}
+
+			$subjects[] = [$key, $entity];
+		}
+
+		return $subjects;
+	}//end subjects()
 
 	/**
 	 * The identifiers a case may name an exported entity by: its slug key, slug, id and uuid.
