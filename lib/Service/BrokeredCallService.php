@@ -1491,30 +1491,13 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 		}
 
 		if (isset($config['multipart']) === true && is_array($config['multipart']) === true) {
-			$stream = new MultipartStream(elements: $config['multipart']);
-			foreach (array_keys($headers) as $name) {
-				if (strtolower((string)$name) === 'content-type') {
-					unset($headers[$name]);
-				}
-			}
-
-			$headers['Content-Type'] = 'multipart/form-data; boundary=' . $stream->getBoundary();
-
-			return (string)$stream;
+			return self::multipartBody(parts: $config['multipart'], headers: $headers);
 		}
 
 		if (array_key_exists('json', $config) === true) {
 			$encoded = json_encode($config['json']);
 			if ($encoded !== false) {
-				$hasContentType = false;
-				foreach (array_keys($headers) as $name) {
-					if (strtolower((string)$name) === 'content-type') {
-						$hasContentType = true;
-						break;
-					}
-				}
-
-				if ($hasContentType === false) {
+				if (self::hasContentType(headers: $headers) === false) {
 					$headers['Content-Type'] = 'application/json';
 				}
 
@@ -1524,6 +1507,49 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 
 		return null;
 	}//end deriveBody()
+
+	/**
+	 * Encode multipart parts as Guzzle's `multipart` option would, replacing
+	 * any configured Content-Type with `multipart/form-data` and the boundary.
+	 *
+	 * @param array                 $parts   The parts: name, contents and optionally filename and headers.
+	 * @param array<string, string> $headers The broker header map (modified in place for Content-Type).
+	 *
+	 * @return string The encoded body.
+	 *
+	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 */
+	private static function multipartBody(array $parts, array &$headers): string {
+		$stream = new MultipartStream(elements: $parts);
+		foreach (array_keys($headers) as $name) {
+			if (strtolower((string)$name) === 'content-type') {
+				unset($headers[$name]);
+			}
+		}
+
+		$headers['Content-Type'] = 'multipart/form-data; boundary=' . $stream->getBoundary();
+
+		return (string)$stream;
+	}//end multipartBody()
+
+	/**
+	 * Whether the header map carries a Content-Type, in any case.
+	 *
+	 * @param array<string, string> $headers The broker header map.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
+	 */
+	private static function hasContentType(array $headers): bool {
+		foreach (array_keys($headers) as $name) {
+			if (strtolower((string)$name) === 'content-type') {
+				return true;
+			}
+		}
+
+		return false;
+	}//end hasContentType()
 
 	/**
 	 * Adapts the broker's `array{status, headers, body}` return to a PSR-7 response.

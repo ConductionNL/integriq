@@ -242,7 +242,7 @@ class ZgwDocumentDeliveryTest extends TestCase {
 		}
 
 		$this->assertCleanupUnlocksThenDeletes();
-		$this->assertNull(actual: $this->sentTo('POST', '/zaakinformatieobjecten'));
+		$this->assertNull(actual: $this->sentTo(method: 'POST', address: '/zaakinformatieobjecten'));
 	}//end testARefusedPartRemovesTheDocumentAndSaysWhy()
 
 	/**

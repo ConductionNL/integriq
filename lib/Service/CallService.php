@@ -1101,21 +1101,33 @@ class CallService implements CallServiceInterface {
 	}//end clampRateLimitHeader()
 
 	/**
-	 * The headers without any Content-Type, whatever its case.
+	 * The request headers for the body the call sends.
 	 *
-	 * @param array<string,mixed> $headers The request headers.
+	 * A multipart body carries its own Content-Type with the boundary, which
+	 * Guzzle writes, so a configured Content-Type (whatever its case) is left
+	 * out. A source that declares `Content-Type: application/json` for its
+	 * other calls (every shipped ZGW set source does) would otherwise send the
+	 * parts as JSON, and the Documenten API refuses a bestandsdeel that way
+	 * (415). Any other call keeps its headers.
+	 *
+	 * @param array<string,mixed> $config The request configuration, with `headers`.
 	 *
 	 * @return array<string,mixed>
 	 *
 	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
-	private static function withoutContentType(array $headers): array {
+	private static function headersForBody(array $config): array {
+		$headers = (array)($config['headers'] ?? []);
+		if (isset($config['multipart']) === false) {
+			return $headers;
+		}
+
 		return array_filter(
 			$headers,
 			static fn ($name): bool => strtolower((string)$name) !== 'content-type',
 			ARRAY_FILTER_USE_KEY
 		);
-	}//end withoutContentType()
+	}//end headersForBody()
 
 	/**
 	 * Normalise Guzzle request config with TLS and secret-redaction guards.
@@ -1178,14 +1190,7 @@ class CallService implements CallServiceInterface {
 			$config['headers'] = [];
 		}
 
-		// A multipart body carries its own Content-Type with the boundary, which
-		// Guzzle writes. A source that declares `Content-Type: application/json`
-		// for its other calls (every shipped ZGW set source does) would otherwise
-		// send the parts as JSON, and the Documenten API refuses a bestandsdeel
-		// that way (415).
-		if (isset($config['multipart']) === true) {
-			$config['headers'] = self::withoutContentType(headers: $config['headers']);
-		}
+		$config['headers'] = self::headersForBody(config: $config);
 
 		if (isset($config['pagination']) === true) {
 			// Body-based pagination (oc#94): POST-body sources like TED's v3
