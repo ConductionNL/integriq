@@ -52,7 +52,7 @@ final class SamlSchemaLoader {
 		$previous = libxml_get_external_entity_loader();
 		$root = realpath($schemaDirectory);
 
-		// libxml calls the loader with (publicId, systemId, context); only the last two matter.
+		// The loader is called with (publicId, systemId, context); only the last two matter.
 		libxml_set_external_entity_loader(
 			static fn (mixed ...$arguments): ?string => self::resolve(
 				root: $root,
