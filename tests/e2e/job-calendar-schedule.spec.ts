@@ -133,6 +133,17 @@ async function previewRuns(
  */
 async function openJobEditor(page: Page, name: string): Promise<Locator> {
 	await page.goto(`${APP_BASE}/jobs`, { waitUntil: 'domcontentloaded' })
+	await expect(page.getByRole('row').nth(1)).toBeVisible({ timeout: 30_000 })
+
+	// A clean install ships ~30 jobs and the list shows 20 per page, so a
+	// freshly seeded job is usually on page 2. Search for it by name in the
+	// index sidebar, the way a user finds one job among many.
+	const search = page.getByPlaceholder('Type to search…')
+	if (!(await search.isVisible())) {
+		await page.getByRole('button', { name: 'Search and columns' }).click()
+	}
+	await search.fill(name)
+
 	const row = page.getByRole('row').filter({ hasText: name }).first()
 	await expect(row, `the seeded job "${name}" is listed`).toBeVisible({
 		timeout: 30_000,
