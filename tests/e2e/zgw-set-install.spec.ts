@@ -69,7 +69,11 @@ async function writeLanguage(language: string): Promise<void> {
 	const admin = await playwrightRequest.newContext({
 		baseURL: BASE_URL,
 		storageState: { cookies: [], origins: [] },
-		httpCredentials: { username: ADMIN_USER, password: ADMIN_PASS, send: 'always' },
+		httpCredentials: {
+			username: ADMIN_USER,
+			password: ADMIN_PASS,
+			send: 'always',
+		},
 	})
 	try {
 		const res = await admin.put(

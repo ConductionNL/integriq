@@ -133,7 +133,9 @@ test.describe('records owned by an external source', () => {
 		const make = async (path: string, data: Record<string, unknown>) => {
 			const resp = await request.post(path, { failOnStatusCode: false, data })
 			const text = await resp.text()
-			expect([200, 201], `create ${path}: ${text.slice(0, 200)}`).toContain(resp.status())
+			expect([200, 201], `create ${path}: ${text.slice(0, 200)}`).toContain(
+				resp.status(),
+			)
 			const body = JSON.parse(text)
 			DIRECTORY.created.unshift(`${path}/${body.id}`)
 			return body
@@ -320,9 +322,12 @@ test.describe('records owned by an external source', () => {
 		expect(state.endedAt).toBeNull()
 
 		// The values themselves are untouched: keepAndFlag ends nothing.
-		const object = await request.get(`${OR_API}/objects/${DIRECTORY.register}/${DIRECTORY.schema}/${contract.targetId}`, {
-			failOnStatusCode: false,
-		})
+		const object = await request.get(
+			`${OR_API}/objects/${DIRECTORY.register}/${DIRECTORY.schema}/${contract.targetId}`,
+			{
+				failOnStatusCode: false,
+			},
+		)
 		expect(object.status()).toBe(200)
 		expect((await object.json()).naam).toBe('Jansen')
 	})

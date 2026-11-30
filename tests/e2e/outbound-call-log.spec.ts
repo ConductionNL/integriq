@@ -141,13 +141,20 @@ test.describe('outbound call log', () => {
 		})
 		expect(resp.status(), 'the replay must answer, not error').toBeLessThan(500)
 		const item = (await resp.json()).items[0]
-		expect(item.replay, `the replay names its own record: ${JSON.stringify(item)}`).toBeTruthy()
+		expect(
+			item.replay,
+			`the replay names its own record: ${JSON.stringify(item)}`,
+		).toBeTruthy()
 
-		const replay = await (await request.get(`${OR_BASE}/call_log/${item.replay}`)).json()
+		const replay = await (
+			await request.get(`${OR_BASE}/call_log/${item.replay}`)
+		).json()
 		expect(replay.replayOf, 'the replay names the call it replays').toBe(id)
 		expect(replay.attempts[0].kind).toBe('replayed')
 
-		const original = await (await request.get(`${OR_BASE}/call_log/${id}`)).json()
+		const original = await (
+			await request.get(`${OR_BASE}/call_log/${id}`)
+		).json()
 		expect(
 			original.attempts.length,
 			'the call that failed first is unchanged',

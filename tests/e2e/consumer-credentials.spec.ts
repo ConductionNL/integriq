@@ -72,7 +72,10 @@ async function generateKey(page: Page, label: string): Promise<string> {
 	// The test id sits on the input itself (NcTextField passes it through).
 	const labelField = page.getByTestId('credential-key-label')
 	await labelField.fill(label)
-	await expect(labelField, 'the label is in the field before Generate').toHaveValue(label)
+	await expect(
+		labelField,
+		'the label is in the field before Generate',
+	).toHaveValue(label)
 	await page.getByTestId('credential-generate-key').click()
 
 	await expect(shown).toBeVisible({ timeout: 15_000 })
@@ -80,10 +83,13 @@ async function generateKey(page: Page, label: string): Promise<string> {
 		/only time the key is shown/i,
 	)
 	await expect
-		.poll(async () => (await shown.locator('code').textContent())?.trim() ?? '', {
-			message: 'a new key is shown',
-			timeout: 15_000,
-		})
+		.poll(
+			async () => (await shown.locator('code').textContent())?.trim() ?? '',
+			{
+				message: 'a new key is shown',
+				timeout: 15_000,
+			},
+		)
 		.not.toBe(previous)
 
 	const key = (await shown.locator('code').textContent())?.trim() ?? ''

@@ -62,15 +62,25 @@ export async function waiveOpenDesignErrors(
 
 	const waived: string[] = []
 	for (const finding of findings) {
-		if (finding.severity !== 'error' || finding.status !== 'open' || keep(finding)) {
+		if (
+			finding.severity !== 'error'
+			|| finding.status !== 'open'
+			|| keep(finding)
+		) {
 			continue
 		}
-		const resp = await request.post(`${API_BASE}/design-findings/${finding.id}/waive`, {
-			failOnStatusCode: false,
-			headers: HEADERS,
-			data: { reason: FIXTURE_WAIVER_REASON },
-		})
-		expect(resp.status(), `waiving ${finding.ruleId}: ${await resp.text()}`).toBe(200)
+		const resp = await request.post(
+			`${API_BASE}/design-findings/${finding.id}/waive`,
+			{
+				failOnStatusCode: false,
+				headers: HEADERS,
+				data: { reason: FIXTURE_WAIVER_REASON },
+			},
+		)
+		expect(
+			resp.status(),
+			`waiving ${finding.ruleId}: ${await resp.text()}`,
+		).toBe(200)
 		waived.push(finding.ruleId)
 	}
 
@@ -94,5 +104,8 @@ export async function activateProduct(
 		headers: HEADERS,
 		data: { status: 'active' },
 	})
-	expect(resp.status(), `activating the product: ${await resp.text()}`).toBeLessThan(300)
+	expect(
+		resp.status(),
+		`activating the product: ${await resp.text()}`,
+	).toBeLessThan(300)
 }
