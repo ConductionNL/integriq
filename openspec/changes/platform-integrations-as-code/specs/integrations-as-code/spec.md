@@ -67,13 +67,23 @@ the same configuration twice without changes MUST produce identical files.
 `integriq:config:import <directory>` MUST print the preview of creates, updates
 and collisions and the sources whose credentials need re-entry, and MUST NOT
 write anything unless `--confirm` is given. With `--confirm` it MUST import
-through the same path the screen's import uses.
+through the same path the screen's import uses. It MUST take a required
+`--user=<uid>` and run the preview and the import as that user, through
+OpenRegister's `ObjectService::runAs()`, so that user's RBAC applies; it MUST
+NOT fall back to a system context or switch RBAC off, and it MUST refuse a uid
+that names no user before reading anything.
 
 #### Scenario: a reviewed change reaches acceptance
 - GIVEN a directory checked out from git on the acceptance server
 - WHEN the operator runs `occ integriq:config:import ./integriq-config` and then again with `--confirm`
 - THEN the first run lists one update and writes nothing, and the second run applies it
 - @e2e exclude a command-line interface; covered by an integration test on ConfigImport
+
+#### Scenario: the import runs as the named user
+- GIVEN an administrator `admin` on the acceptance server
+- WHEN the operator runs `occ integriq:config:import ./integriq-config --user=admin --confirm`
+- THEN the import writes with `admin`'s rights, and without `--user`, or with a uid that names nobody, the command exits 1 and writes nothing
+- @e2e exclude a command-line interface; covered by PHPUnit on ConfigImport and the round-trip integration test
 
 ### Requirement: Export and import round-trip without drift (REQ-IAC-004)
 
