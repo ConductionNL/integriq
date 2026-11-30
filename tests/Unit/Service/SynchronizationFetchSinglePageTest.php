@@ -170,6 +170,43 @@ class SynchronizationFetchSinglePageTest extends TestCase {
 	}//end testACsvPageGivesOneObjectPerRow()
 
 	/**
+	 * A test run of a source that does not paginate reads only the first row,
+	 * as the paginated path does; a normal run reads them all.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-synchronization-reads-a-csv-source-response-req-mfl-001
+	 */
+	public function testATestRunOfAnUnpaginatedSourceReadsOnlyTheFirstRow(): void {
+		$fetchAll = new ReflectionMethod(SynchronizationService::class, 'fetchAllPages');
+		$body     = "code;naam\n0363;Amsterdam\n0344;Utrecht\n";
+		$sync     = ['sourceConfig' => ['format' => 'csv', 'csvDelimiter' => ';', 'resultsPosition' => '_root']];
+
+		foreach ([true => 1, false => 2] as $isTest => $expected) {
+			$callLog = $this->callLog(statusCode: 200, response: ['body' => $body]);
+			(function (ObjectEntity $callLog): void {
+				$this->pagePrefetch = [1 => $callLog];
+			})->call($this->service, $callLog);
+
+			$result = $fetchAll->invoke(
+				$this->service,
+				['location' => 'https://source.example'],
+				'/gemeenten.csv',
+				['pagination' => ['index' => 1, 'page' => 1]],
+				$sync,
+				1,
+				(bool) $isTest,
+				null,
+				false
+			);
+
+			$this->assertCount(expectedCount: $expected, haystack: $result['objects']);
+			$this->assertSame(expected: ['code' => '0363', 'naam' => 'Amsterdam'], actual: $result['objects'][0]);
+			$this->assertTrue(condition: $result['complete']);
+		}
+	}//end testATestRunOfAnUnpaginatedSourceReadsOnlyTheFirstRow()
+
+	/**
 	 * Without a header row the rows are lists of their values.
 	 *
 	 * @return void
