@@ -168,8 +168,11 @@ async function deliver(
 test.describe('intake channels', () => {
 	test.afterEach(async ({ request }) => {
 		for (const id of seededRules.splice(0)) {
+			// Without the OCS header a delete fails OpenRegister's CSRF check (412)
+			// and the rule stays behind for the next run.
 			await request.delete(`${OR_BASE}/intake_routing_rule/${id}`, {
 				failOnStatusCode: false,
+				headers: { 'OCS-APIRequest': 'true' },
 			})
 		}
 	})
