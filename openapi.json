@@ -2403,6 +2403,58 @@
                 ]
             }
         },
+        "/connections/probe": {
+            "post": {
+                "operationId": "connections-probe",
+                "summary": "Probe one app's linked connections now",
+                "description": "Probe one app's linked, switched-on connections now (Check all on an app's settings page, at most 25) and re-resolve its rows. Admin-only and CSRF-protected.",
+                "tags": [
+                    "connections"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "app"
+                                ],
+                                "properties": {
+                                    "app": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`{app, probed}`.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Problem500"
+                    }
+                }
+            }
+        },
         "/consumers/{id}/credentials": {
             "get": {
                 "operationId": "consumer-credentials-index",
