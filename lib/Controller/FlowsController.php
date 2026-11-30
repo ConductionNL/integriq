@@ -30,12 +30,9 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
-use Exception;
-use OCA\Integriq\Exception\FlowRunException;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
-use OCA\Integriq\Service\FlowRunnerServiceInterface;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCP\AppFramework\Controller;
-use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -59,7 +56,7 @@ class FlowsController extends Controller {
 	 *
 	 * @param string $appName The app id.
 	 * @param IRequest $request The current request.
-	 * @param FlowRunnerServiceInterface $flowRunnerService Executes a flow's steps.
+	 * @param EngineFlowRunnerInterface $engineFlowRunner Runs the flow on OpenRegister's flow engine.
 	 * @param ActionAuthServiceInterface $actionAuth ADR-023 action-matrix authorization gate.
 	 * @param IUserSession $userSession The user session.
 	 * @param IL10N $l The localization service.
@@ -67,7 +64,7 @@ class FlowsController extends Controller {
 	public function __construct(
 		string $appName,
 		IRequest $request,
-		private readonly FlowRunnerServiceInterface $flowRunnerService,
+		private readonly EngineFlowRunnerInterface $engineFlowRunner,
 		private readonly ActionAuthServiceInterface $actionAuth,
 		private readonly IUserSession $userSession,
 		private readonly IL10N $l,
@@ -81,11 +78,15 @@ class FlowsController extends Controller {
 	 * `flow_run_log` trail, mirroring `JobsController::run()`'s response
 	 * shape.
 	 *
+	 * The flow runs on OpenRegister's flow engine first; an id the engine does
+	 * not know falls back to the legacy integriq runner until that is retired.
+	 *
 	 * @param string $id The flow's OpenRegister id.
 	 *
 	 * @return JSONResponse The resulting flow_run, serialized.
 	 *
 	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-a-flow-runs-via-cron-endpoint-rule-event-or-manual-trigger-req-007
+	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -101,35 +102,8 @@ class FlowsController extends Controller {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_FORBIDDEN);
 		}
 
-		try {
-			$flow = $this->flowRunnerService->findFlow(id: $id);
-		} catch (DoesNotExistException $e) {
-			return new JSONResponse(['error' => $this->l->t('Flow not found')], Http::STATUS_NOT_FOUND);
-		}
+		$answer = $this->engineFlowRunner->runManually(flowId: $id, context: ['triggerSource' => 'manual']);
 
-		try {
-			$flowRun = $this->flowRunnerService->run(flow: $flow, triggerSource: 'manual');
-		} catch (Exception $e) {
-			// FlowRunException (a fatal flow-definition error, e.g. duplicate
-			// step order) maps to 422; any other unexpected failure (e.g. an
-			// OpenRegister persistence error) maps to 500 — a single catch
-			// block distinguished via instanceof, since FlowRunException is
-			// itself an Exception subtype (avoids a provably-unreachable
-			// second catch arm).
-			if ($e instanceof FlowRunException) {
-				return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
-			}
-
-			return new JSONResponse(['error' => $this->l->t('Failed to run flow: %s', [$e->getMessage()])], Http::STATUS_INTERNAL_SERVER_ERROR);
-		}
-
-		$resultData = $flowRun->jsonSerialize();
-
-		$status = (string)($resultData['status'] ?? '');
-		if ($status === 'failed' || $status === 'stopped' || $status === 'dead_letter') {
-			return new JSONResponse($resultData, Http::STATUS_INTERNAL_SERVER_ERROR);
-		}
-
-		return new JSONResponse($resultData);
+		return new JSONResponse($answer['data'], $answer['status']);
 	}//end run()
 }//end class

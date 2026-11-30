@@ -14,6 +14,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @spec openspec/specs/flow-orchestration/spec.md#requirement-a-flow-runs-via-cron-endpoint-rule-event-or-manual-trigger-req-007
+ * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 
 declare(strict_types=1);
@@ -22,9 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\FlowsController;
 use OCA\Integriq\Service\ActionAuthService;
-use OCA\Integriq\Service\FlowRunnerService;
-use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
-use OCP\AppFramework\Db\DoesNotExistException;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCP\AppFramework\OCS\OCSForbiddenException;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -33,26 +32,19 @@ use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests for FlowsController::run().
- *
- * @spec openspec/specs/flow-orchestration/spec.md#requirement-a-flow-runs-via-cron-endpoint-rule-event-or-manual-trigger-req-007
+ * FlowsController::run() answers the run the engine runner reports, and maps its refusals.
  */
 class FlowsControllerTest extends TestCase {
 
 	/**
-	 * @var FlowRunnerService|\PHPUnit\Framework\MockObject\MockObject
+	 * @var EngineFlowRunnerInterface|\PHPUnit\Framework\MockObject\MockObject
 	 */
-	private $flowRunnerService;
+	private $engineFlowRunner;
 
 	/**
 	 * @var ActionAuthService|\PHPUnit\Framework\MockObject\MockObject
 	 */
 	private $actionAuth;
-
-	/**
-	 * @var IUserSession|\PHPUnit\Framework\MockObject\MockObject
-	 */
-	private $userSession;
 
 	/**
 	 * @var FlowsController
@@ -67,101 +59,77 @@ class FlowsControllerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->flowRunnerService = $this->createMock(FlowRunnerService::class);
-		$this->actionAuth = $this->createMock(ActionAuthService::class);
-		$this->userSession = $this->createMock(IUserSession::class);
-		$l = $this->createMock(IL10N::class);
-		$l->method('t')->willReturnCallback(
+		$this->engineFlowRunner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$this->actionAuth = $this->createMock(originalClassName: ActionAuthService::class);
+		$userSession = $this->createMock(originalClassName: IUserSession::class);
+		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n->method('t')->willReturnCallback(
 			static function (string $text, array $params = []) {
-				return vsprintf($text, $params);
+				return vsprintf(format: $text, values: $params);
 			}
 		);
 
-		$user = $this->createMock(IUser::class);
+		$user = $this->createMock(originalClassName: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$this->userSession->method('getUser')->willReturn($user);
+		$userSession->method('getUser')->willReturn($user);
 
 		$this->controller = new FlowsController(
-			'integriq',
-			$this->createMock(IRequest::class),
-			$this->flowRunnerService,
-			$this->actionAuth,
-			$this->userSession,
-			$l,
+			appName: 'integriq',
+			request: $this->createMock(originalClassName: IRequest::class),
+			engineFlowRunner: $this->engineFlowRunner,
+			actionAuth: $this->actionAuth,
+			userSession: $userSession,
+			l: $l10n,
 		);
 
 	}//end setUp()
 
 	/**
-	 * TC-17: a manual run returns 200 with the resulting flow_run's status
-	 * when the run completes.
+	 * TC-17: the Run action answers the run the engine runner reports, with its status,
+	 * and the run is started as the manual trigger.
 	 *
 	 * @return void
 	 */
-	public function testRunReturnsCompletedFlowRun(): void {
-		$flow = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Test flow'], 'flow-1');
-		$flowRun = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'completed', 'flowId' => 'flow-1'], 'flow-run-1');
+	public function testRunAnswersTheRunnersStatusAndRun(): void {
+		$this->engineFlowRunner->expects($this->once())
+			->method('runManually')
+			->with('flow-1', ['triggerSource' => 'manual'])
+			->willReturn(['status' => 200, 'data' => ['uuid' => 'run-1', 'status' => 'completed']]);
 
-		$this->flowRunnerService->method('findFlow')->with('flow-1')->willReturn($flow);
-		$this->flowRunnerService->expects($this->once())
-			->method('run')
-			->with($this->identicalTo($flow), [], 'manual')
-			->willReturn($flowRun);
+		$response = $this->controller->run(id: 'flow-1');
 
-		$response = $this->controller->run('flow-1');
+		$this->assertSame(expected: 200, actual: $response->getStatus());
+		$this->assertSame(expected: 'completed', actual: $response->getData()['status']);
 
-		$this->assertSame(200, $response->getStatus());
-		$this->assertSame('completed', $response->getData()['status']);
-
-	}//end testRunReturnsCompletedFlowRun()
+	}//end testRunAnswersTheRunnersStatusAndRun()
 
 	/**
-	 * A run ending `stopped` is surfaced as a 500 — the flow itself failed,
-	 * distinct from a transport-level error.
+	 * A refusal answers the runner's status and reason.
 	 *
 	 * @return void
 	 */
-	public function testRunReturnsErrorStatusForStoppedFlowRun(): void {
-		$flow = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Test flow'], 'flow-1');
-		$flowRun = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'stopped', 'flowId' => 'flow-1'], 'flow-run-1');
+	public function testARefusalAnswersItsStatus(): void {
+		$this->engineFlowRunner->method('runManually')
+			->willReturn(['status' => 409, 'data' => ['error' => 'This flow has no published version']]);
 
-		$this->flowRunnerService->method('findFlow')->willReturn($flow);
-		$this->flowRunnerService->method('run')->willReturn($flowRun);
+		$response = $this->controller->run(id: 'or-flow-1');
 
-		$response = $this->controller->run('flow-1');
+		$this->assertSame(expected: 409, actual: $response->getStatus());
+		$this->assertSame(expected: 'This flow has no published version', actual: $response->getData()['error']);
 
-		$this->assertSame(500, $response->getStatus());
-
-	}//end testRunReturnsErrorStatusForStoppedFlowRun()
-
-	/**
-	 * An unknown flow id returns 404.
-	 *
-	 * @return void
-	 */
-	public function testRunUnknownFlowReturns404(): void {
-		$this->flowRunnerService->method('findFlow')->willThrowException(new DoesNotExistException('not found'));
-
-		$response = $this->controller->run('missing-flow');
-
-		$this->assertSame(404, $response->getStatus());
-
-	}//end testRunUnknownFlowReturns404()
+	}//end testARefusalAnswersItsStatus()
 
 	/**
 	 * A caller outside the `flow.run` action matrix is denied with 403 —
-	 * ADR-023 action authorization, matching JobsController's own
-	 * `requireAction()` gate.
+	 * ADR-023 action authorization — and nothing is run.
 	 *
 	 * @return void
 	 */
 	public function testRunDeniedByActionMatrixReturns403(): void {
-		$this->actionAuth->method('requireAction')->willThrowException(new OCSForbiddenException('nope'));
-		$this->flowRunnerService->expects($this->never())->method('run');
+		$this->actionAuth->method('requireAction')->willThrowException(new OCSForbiddenException(message: 'nope'));
+		$this->engineFlowRunner->expects($this->never())->method('runManually');
 
-		$response = $this->controller->run('flow-1');
-
-		$this->assertSame(403, $response->getStatus());
+		$this->assertSame(expected: 403, actual: $this->controller->run(id: 'flow-1')->getStatus());
 
 	}//end testRunDeniedByActionMatrixReturns403()
 }//end class
