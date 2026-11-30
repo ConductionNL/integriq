@@ -109,7 +109,9 @@ async function seedCall(
 	expect(id, 'the seeded call_log must have an id').not.toBe('')
 	seeded.push(['call_log', id])
 	const created = Date.parse(String((row['@self'] ?? {}).created ?? ''))
-	expect(Number.isNaN(created), 'the server answers when it created the row').toBe(false)
+	expect(Number.isNaN(created), 'the server answers when it created the row').toBe(
+		false,
+	)
 
 	return created
 }
@@ -241,7 +243,9 @@ test.describe('log filters', () => {
 				source: sourceId,
 			})
 			const opens = Math.floor(outside / 1000) * 1000 + 1000
-			await new Promise((resolve) => setTimeout(resolve, Math.max(0, opens - Date.now()) + 1_100))
+			await new Promise((resolve) =>
+				setTimeout(resolve, Math.max(0, opens - Date.now()) + 1_100),
+			)
 			windowFrom = new Date(opens).toISOString()
 
 			let last = opens
