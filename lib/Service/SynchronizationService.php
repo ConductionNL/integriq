@@ -8270,6 +8270,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @throws TooManyRequestsHttpException When rate limit is exceeded
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
+	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-synchronization-reads-a-csv-source-response-req-mfl-001
 	 */
 	private function fetchAllPages(
 		array $source,
@@ -8294,12 +8295,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		// Return objects if we don't paginate.
 		if ($usesPagination === false) {
-			return $this->fetchSinglePage(
+			$page = $this->fetchSinglePage(
 				source: $source,
 				endpoint: $endpoint,
 				config: $config,
 				synchronization: $synchronization
 			);
+
+			// A test run reads only the first object, whether or not the source
+			// paginates (the paginated path stops the same way).
+			if ($isTest === true && empty($page['objects']) === false) {
+				$page['objects'] = [reset($page['objects'])];
+			}
+
+			return $page;
 		}
 
 		// Use optimized sequential fetching (much faster than the original recursive approach).
