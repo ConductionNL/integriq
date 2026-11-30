@@ -14013,57 +14013,37 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Convert SimpleXMLElement to array while preserving namespaced attributes.
 	 *
-	 * @param \SimpleXMLElement $xml The XML element to convert.
+	 * Child elements in a namespace are kept under their local name, the
+	 * namespace prefix stripped (`<cbc:ID>` becomes `ID`, `<dc:creator>`
+	 * becomes `creator`), next to the children in the element's own namespace;
+	 * a local name that occurs in two namespaces collects into one list, like
+	 * any repeated child. Without this, every child of a UBL or eForms notice
+	 * (all `cbc:` and `cac:`) was dropped and the notice became an empty array.
+	 *
+	 * @param \SimpleXMLElement         $xml        The XML element to convert.
+	 * @param array<string, string>|null $namespaces The document's namespaces, prefix => URI; read
+	 *                                               once at the root and handed down.
 	 *
 	 * @return array The array representation with preserved namespaced attributes.
+	 *
+	 * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
 	 */
-	private function xmlToArray(\SimpleXMLElement $xml): array {
+	private function xmlToArray(\SimpleXMLElement $xml, ?array $namespaces = null): array {
+		$namespaces ??= $xml->getDocNamespaces(true, true);
 		$result = [];
 
-		// Handle attributes - this preserves namespaced attributes with colons.
-		$attributes = $xml->attributes();
-		if (count($attributes) > 0) {
-			$result['@attributes'] = [];
-			foreach ($attributes as $attrName => $attrValue) {
-				$result['@attributes'][(string)$attrName] = (string)$attrValue;
-			}
+		$attributes = $this->xmlAttributes(xml: $xml, namespaces: $namespaces);
+		if ($attributes !== []) {
+			$result['@attributes'] = $attributes;
 		}
 
-		// Handle namespaced attributes.
-		$namespaces = $xml->getNamespaces(true);
-		foreach ($namespaces as $prefix => $namespace) {
-			$nsAttributes = $xml->attributes($namespace);
-			if (count($nsAttributes) > 0) {
-				if (isset($result['@attributes']) === false) {
-					$result['@attributes'] = [];
-				}
-
-				foreach ($nsAttributes as $attrName => $attrValue) {
-					// Preserve the namespace prefix in the attribute name (with colon).
-					if (empty($prefix) === false) {
-						$nsAttrName = "$prefix:$attrName";
-					} else {
-						$nsAttrName = $attrName;
-					}
-
-					$result['@attributes'][$nsAttrName] = (string)$attrValue;
-				}
-			}
-		}
-
-		// Handle child elements.
-		foreach ($xml->children() as $childName => $child) {
-			$childArray = $this->xmlToArray(xml: $child);
-
-			if (isset($result[$childName]) === true) {
-				// If this child name already exists, convert to or add to array.
-				if (is_array($result[$childName]) === false || isset($result[$childName][0]) === false) {
-					$result[$childName] = [$result[$childName]];
-				}
-
-				$result[$childName][] = $childArray;
-			} else {
-				$result[$childName] = $childArray;
+		foreach ($this->xmlChildLists(xml: $xml, namespaces: $namespaces) as $children) {
+			foreach ($children as $childName => $child) {
+				$result = $this->appendXmlChild(
+					result: $result,
+					name: (string)$childName,
+					child: $this->xmlToArray(xml: $child, namespaces: $namespaces)
+				);
 			}
 		}
 
@@ -14077,6 +14057,87 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $result;
 	}//end xmlToArray()
+
+	/**
+	 * An element's attributes, namespaced ones under `prefix:name`.
+	 *
+	 * @param \SimpleXMLElement    $xml        The element.
+	 * @param array<string, string> $namespaces The document's namespaces, prefix => URI.
+	 *
+	 * @return array<string, string> Attribute name => value; empty when it has none.
+	 *
+	 * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 */
+	private function xmlAttributes(\SimpleXMLElement $xml, array $namespaces): array {
+		$attributes = [];
+		foreach ($xml->attributes() as $attrName => $attrValue) {
+			$attributes[(string)$attrName] = (string)$attrValue;
+		}
+
+		foreach ($namespaces as $prefix => $namespace) {
+			foreach ($xml->attributes($namespace) as $attrName => $attrValue) {
+				// Preserve the namespace prefix in the attribute name (with colon).
+				$name = (string)$attrName;
+				if ($prefix !== '') {
+					$name = $prefix . ':' . $name;
+				}
+
+				$attributes[$name] = (string)$attrValue;
+			}
+		}
+
+		return $attributes;
+	}//end xmlAttributes()
+
+	/**
+	 * An element's children: those in its own namespace, then those in every
+	 * other namespace the document declares, each URI once.
+	 *
+	 * @param \SimpleXMLElement    $xml        The element.
+	 * @param array<string, string> $namespaces The document's namespaces, prefix => URI.
+	 *
+	 * @return array<int, \SimpleXMLElement> One child list per namespace.
+	 *
+	 * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 */
+	private function xmlChildLists(\SimpleXMLElement $xml, array $namespaces): array {
+		$childLists = [$xml->children()];
+		$ownNamespace = ($namespaces[''] ?? null);
+		foreach (array_unique(array_values($namespaces)) as $namespace) {
+			if ($namespace !== $ownNamespace) {
+				$childLists[] = $xml->children($namespace);
+			}
+		}
+
+		return $childLists;
+	}//end xmlChildLists()
+
+	/**
+	 * Add a converted child under its name; a name seen before collects into a list.
+	 *
+	 * @param array<string, mixed> $result The element converted so far.
+	 * @param string               $name   The child's local name.
+	 * @param array<mixed>         $child  The converted child.
+	 *
+	 * @return array<string, mixed> The element with the child added.
+	 *
+	 * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 */
+	private function appendXmlChild(array $result, string $name, array $child): array {
+		if (isset($result[$name]) === false) {
+			$result[$name] = $child;
+			return $result;
+		}
+
+		// If this child name already exists, convert to or add to array.
+		if (is_array($result[$name]) === false || isset($result[$name][0]) === false) {
+			$result[$name] = [$result[$name]];
+		}
+
+		$result[$name][] = $child;
+
+		return $result;
+	}//end appendXmlChild()
 
 	/**
 	 * Process a single object during synchronization.
