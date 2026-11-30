@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Unit tests for the Slovenian and Romanian OCDS bulk gathering connectors.
+ * Unit tests for the Slovenian, Romanian and Croatian OCDS bulk gathering connectors.
  *
  * Reads the real `lib/Settings/register.d/slovenia-ocds-connector.json` and
- * `romania-seap-connector.json` and runs their real Mappings over OCDS
+ * `romania-seap-connector.json` and `croatia-eojn-connector.json` and runs their real Mappings over OCDS
  * releases in the shape the Open Contracting Partnership's exports carry.
  *
  * @category Test
@@ -51,6 +51,7 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	private const FRAGMENTS = [
 		'slovenia-ocds-connector.json' => ['SI', 'slovenia-ocds'],
 		'romania-seap-connector.json'  => ['RO', 'romania-seap'],
+		'croatia-eojn-connector.json'  => ['HR', 'croatia-eojn'],
 	];
 
 	/**

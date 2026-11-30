@@ -132,7 +132,7 @@
     with `POST /api/mappings/test`), which hits the tenderned connector too.
 - [x] `slovenia_ocds`, `romania_seap`, croatia OCP-mirror: enable via the landed
   gzip/JSONL path (oc#97); live-verify against a small year-slice file first
-  - Landed `slovenia-ocds-connector.json` and `romania-seap-connector.json`,
+  - Landed `slovenia-ocds-connector.json` and `romania-seap-connector.json`
     ported from `spectr/connectors`: Source enabled, Synchronization
     `format: "jsonl"` on `full.jsonl.gz`, Job disabled at 1.0.1. The mappings
     now unset empty optional fields (organisation, description, dates,
@@ -145,8 +145,11 @@
     first batch, found 5,000, created 5,000, and resumed at batch 2
     (`batch_limit_reached`). No row was rejected or carries a template
     path.
-  - Croatia stays out: `croatia_eojn` in spectr is a disabled draft without
-    `format: "jsonl"` and with no live record; it is not ported here.
+  - Croatia through the OCP mirror (publication 80), `croatia-eojn-connector.json`:
+    the spectr draft pointed at the NIAS-walled native source and lacked
+    `format: "jsonl"`; it now reads the mirror like the other two, and its
+    closing date keeps its time (`date-time`). Live: `2018.jsonl.gz` read its
+    first batch, found 5,000, created 5,000, resumed at batch 2.
 - [ ] `awesome_selfhosted` (markdown), `openalternative` / `don_oss_register` /
   `wikipedia_comparisons` (HTML/CSS-selector): enable via the landed markdown/HTML
   fetchers (oc#107); live-verify
