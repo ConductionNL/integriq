@@ -11,6 +11,6 @@ Integriq masks secrets in the call log, trace snapshots and outbound message bod
 
 ## Why
 
-Matrix row `integriq:obs-redact`, "Hide personal data in the message bodies that get logged." The row was marked built on `http-call-engine` REQ-006, but `lib/Service/Security/SensitiveFieldRegistry.php` matches secret-shaped names only (token, key, secret, password). Following decision 389 the row is set back to `specified` with this change as its plan. The IqLogboek board already draws the masked BSN and name.
+Matrix row `integriq:obs-redact`, "Hide personal data in the message bodies that get logged." The row was marked built on `http-call-engine` REQ-006, but `lib/Service/Security/SensitiveFieldRegistry.php` matches secret-shaped names only (token, key, secret, password). Following decision 389 the row is set back to `specified` with this change as its plan. The IqLog board already draws the masked BSN and name.
 
 This change covers one row: `integriq:obs-redact`.

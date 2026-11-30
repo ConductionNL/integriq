@@ -1,4 +1,4 @@
 # Screens
 
-- IqUitgaand https://identity.conduction.nl/screens/board?id=integriq/IqUitgaand
-- IqBerichtenverkeer https://identity.conduction.nl/screens/board?id=integriq/IqBerichtenverkeer
+- IqOutbound https://identity.conduction.nl/screens/board?id=integriq/IqOutbound
+- IqMessageTraffic https://identity.conduction.nl/screens/board?id=integriq/IqMessageTraffic

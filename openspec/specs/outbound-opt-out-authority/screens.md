@@ -1,4 +1,4 @@
 # Screens
 
-- IqUitgaand https://identity.conduction.nl/screens/board?id=integriq/IqUitgaand
-- IqAfmelden https://identity.conduction.nl/screens/board?id=integriq/IqAfmelden
+- IqOutbound https://identity.conduction.nl/screens/board?id=integriq/IqOutbound
+- IqUnsubscribe https://identity.conduction.nl/screens/board?id=integriq/IqUnsubscribe

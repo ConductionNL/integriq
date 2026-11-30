@@ -31,4 +31,4 @@ spec says `status: implemented`, but no code backs it.
 
 - `appinfo/routes.php`, a new receiver controller under `lib/Controller/`, a decode method in
   `lib/Broker/CloudEventHttpBinding.php`, `lib/Service/EventService.php`. Boards IqEndpoint and
-  IqGebeurtenissen. Not built yet: the matrix row moves to `specified`.
+  IqEvents. Not built yet: the matrix row moves to `specified`.

@@ -1,3 +1,3 @@
 # Screens
 
-- IqMigraties https://identity.conduction.nl/screens/board?id=integriq/IqMigraties
+- IqMigrations https://identity.conduction.nl/screens/board?id=integriq/IqMigrations

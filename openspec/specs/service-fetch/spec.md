@@ -36,7 +36,7 @@ Integriq MUST offer `OCA\Integriq\Event\ServiceFetchRequestedEvent` carrying the
 
 #### Scenario: the outside service is down
 - **WHEN** the source answers 503 or its circuit breaker is open
-- **THEN** the refusal is `source-unavailable`, which portaliq shows as situation 4 of FormulierNietBeschikbaar
+- **THEN** the refusal is `source-unavailable`, which portaliq shows as situation 4 of FormNotAvailable
 - @e2e exclude backend command; covered by PHPUnit
 
 #### Scenario: a required input is missing

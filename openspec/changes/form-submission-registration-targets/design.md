@@ -1,6 +1,6 @@
 # Design: form-submission-registration-targets
 
-No board of integriq's own. Portaliq's PtFormulierInstellingen board (canvas `5NkFW28vZUUij43xzxHg5a`), tab "Doorsturen", lists the targets this change serves. The admin page follows integriq's index plus modal pattern.
+No board of integriq's own. Portaliq's PtFormSettings board (canvas `5NkFW28vZUUij43xzxHg5a`), tab "Doorsturen", lists the targets this change serves. The admin page follows integriq's index plus modal pattern.
 
 ## D1. The `registrationTarget` schema
 

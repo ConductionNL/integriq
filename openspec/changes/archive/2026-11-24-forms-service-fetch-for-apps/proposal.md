@@ -13,7 +13,7 @@ Rows covered: portaliq `int-service-fetch` (decision 104). This is integriq's ha
 
 ## Why
 
-Portaliq's `data-lookups-and-checks-in-forms` lets a form step declare `fetch: [{ id, source, inputs, outputs, show }]`. At the step change portaliq's server calls "the integriq source with the named answers and writes the outputs into read-only fields or a check line. The browser never calls the outside service." Its proposal says: "integriq owns connections to outside services; portaliq calls a named integriq source from the server." The FormulierVelden board draws the result: "Wij controleren of u eigenaar bent", "Volgens het Kadaster staat dit pand op uw naam."
+Portaliq's `data-lookups-and-checks-in-forms` lets a form step declare `fetch: [{ id, source, inputs, outputs, show }]`. At the step change portaliq's server calls "the integriq source with the named answers and writes the outputs into read-only fields or a check line. The browser never calls the outside service." Its proposal says: "integriq owns connections to outside services; portaliq calls a named integriq source from the server." The FormFields board draws the result: "Wij controleren of u eigenaar bent", "Volgens het Kadaster staat dit pand op uw naam."
 
 Open Formulieren 4.0.1 has the same thing as a service fetch configuration on a logic rule (`src/openforms/api/v2_urls.py:63`, `src/openforms/variables/models.py` ServiceFetchConfiguration): a service, a path and query with variables, and a mapping expression that picks the value out of the answer.
 
@@ -44,5 +44,5 @@ What integriq has today:
 
 ## Cross-project dependencies
 
-- portaliq `data-lookups-and-checks-in-forms` dispatches the command from `POST /api/intake/{route}/steps/{step}/fetch` and maps a refusal to situation 4 of FormulierNietBeschikbaar.
+- portaliq `data-lookups-and-checks-in-forms` dispatches the command from `POST /api/intake/{route}/steps/{step}/fetch` and maps a refusal to situation 4 of FormNotAvailable.
 - buildiq authors fetch steps in the form designer and reads the list endpoint.

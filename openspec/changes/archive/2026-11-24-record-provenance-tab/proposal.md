@@ -2,7 +2,7 @@
 
 ## Why
 
-Board `integriq/IqGesynchroniseerdVan` draws a "Synced from" tab on a dossiq case: the source system, the record there, when it was last synchronized, who owns the fields, and the last log entries for this record, with a link to the full log in Integriq. "Every app on OpenRegister shows where a record comes from and which connections touched it." integriq knows this (a `synchronization_contract` per record, with its log), but nothing answers it for one record, so no app can show it.
+Board `integriq/IqSynchronisedFrom` draws a "Synced from" tab on a dossiq case: the source system, the record there, when it was last synchronized, who owns the fields, and the last log entries for this record, with a link to the full log in Integriq. "Every app on OpenRegister shows where a record comes from and which connections touched it." integriq knows this (a `synchronization_contract` per record, with its log), but nothing answers it for one record, so no app can show it.
 
 ## What changes
 
