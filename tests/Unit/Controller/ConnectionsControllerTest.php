@@ -178,7 +178,7 @@ class ConnectionsControllerTest extends TestCase {
 	public function testProbeAnswersTheCount(): void {
 		$this->probe->expects($this->once())->method('probeApp')->with('stackiq')->willReturn(2);
 
-		$response = $this->controller(['app' => ' stackiq '])->probe();
+		$response = $this->controller(params: ['app' => ' stackiq '])->probe();
 
 		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
 		$this->assertSame(expected: ['app' => 'stackiq', 'probed' => 2], actual: $response->getData());
@@ -194,9 +194,9 @@ class ConnectionsControllerTest extends TestCase {
 	public function testProbeWithoutAnAppIsRefused(): void {
 		$this->probe->expects($this->once())->method('probeApp')->willThrowException(new RuntimeException('store down'));
 
-		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $this->controller([])->probe()->getStatus());
+		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $this->controller(params: [])->probe()->getStatus());
 
-		$failed = $this->controller(['app' => 'stackiq'])->probe();
+		$failed = $this->controller(params: ['app' => 'stackiq'])->probe();
 		$this->assertSame(expected: Http::STATUS_INTERNAL_SERVER_ERROR, actual: $failed->getStatus());
 		$this->assertSame(expected: 'The connections could not be checked: store down', actual: $failed->getData()['error']);
 	}//end testProbeWithoutAnAppIsRefused()
