@@ -424,4 +424,62 @@ class ConnectionProbeServiceTest extends TestCase {
 			}
 		}
 	}//end testLinkTemplateRefusals()
+
+	/**
+	 * Check all for one app probes only that app's linked, switched-on rows.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 */
+	public function testProbeAppProbesOnlyThatAppsLinkedRows(): void {
+		$this->addSource(uuid: 's-a');
+		$this->addSource(uuid: 's-b');
+		$this->addSource(uuid: 's-off', data: ['isEnabled' => false]);
+		$this->addSource(uuid: 's-d');
+		$this->store->method('findRows')->willReturnCallback(
+			static function (?string $app = null): array {
+				$rows = [
+					['uuid' => 'c-a', 'data' => ['app' => 'stackiq', 'key' => 'topdesk', 'source' => 's-a']],
+					['uuid' => 'c-b', 'data' => ['app' => 'stackiq', 'key' => 'archi', 'source' => 's-b']],
+					['uuid' => 'c-off', 'data' => ['app' => 'stackiq', 'key' => 'entra', 'source' => 's-off']],
+					['uuid' => 'c-none', 'data' => ['app' => 'stackiq', 'key' => 'email']],
+					['uuid' => 'c-d', 'data' => ['app' => 'dossiq', 'key' => 'pdok', 'source' => 's-d']],
+				];
+				return array_values(array_filter($rows, static fn (array $row): bool => $app === null || $row['data']['app'] === $app));
+			}
+		);
+		$this->sourceTest->expects($this->exactly(count: 2))->method('run')
+			->willReturn($this->testOutcome(outcome: SourceTestService::OUTCOME_RESPONSE, code: 200));
+
+		$probed = $this->makeService()->probeApp(app: 'stackiq');
+
+		$this->assertSame(expected: 2, actual: $probed);
+		$probedRows = array_values(array_filter($this->saves, static fn (array $save): bool => isset($save[1]['lastProbe'])));
+		$uuids = array_map(static fn (array $save): ?string => $save[0], $probedRows);
+		sort($uuids);
+		$this->assertSame(expected: ['c-a', 'c-b'], actual: $uuids);
+		$this->assertNotContains(needle: 'c-d', haystack: array_map(static fn (array $save): ?string => $save[0], $this->saves));
+	}//end testProbeAppProbesOnlyThatAppsLinkedRows()
+
+	/**
+	 * Check all keeps to the cap.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 */
+	public function testProbeAppIsCapped(): void {
+		$rows = [];
+		for ($index = 0; $index < 3; $index++) {
+			$this->addSource(uuid: 's-' . $index);
+			$rows[] = ['uuid' => 'c-' . $index, 'data' => ['app' => 'stackiq', 'key' => 'k' . $index, 'source' => 's-' . $index]];
+		}
+
+		$this->store->method('findRows')->willReturn($rows);
+		$this->sourceTest->expects($this->exactly(count: 2))->method('run')
+			->willReturn($this->testOutcome(outcome: SourceTestService::OUTCOME_RESPONSE, code: 200));
+
+		$this->assertSame(expected: 2, actual: $this->makeService()->probeApp(app: 'stackiq', limit: 2));
+	}//end testProbeAppIsCapped()
 }//end class
