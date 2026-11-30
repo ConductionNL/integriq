@@ -724,6 +724,7 @@ class EventsController extends Controller {
 	 *
 	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
 	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-dead-letter-listing-and-detail-must-surface-action-kind-and-nextcloud-event-provenance-req-dlr-013
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-dead-letter-ui-in-the-events-section-req-dlr-006
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function deadLetterIndex(): JSONResponse {
@@ -750,6 +751,9 @@ class EventsController extends Controller {
 		$matches = $this->orObjectService->findAll(
 			config: [
 				'filters' => $filters,
+				// Newest failures first: on an instance with more than one page of
+				// dead letters, the one an operator came for is the latest.
+				'sort' => ['created' => 'DESC'],
 				'limit' => (int)$this->request->getParam('limit', 50),
 				'offset' => (int)$this->request->getParam('offset', 0),
 			]
