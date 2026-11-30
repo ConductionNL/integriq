@@ -335,6 +335,8 @@ use OCA\Integriq\Service\SmsStatusCallbackService;
 use OCA\Integriq\Service\SmsStatusCallbackServiceInterface;
 use OCA\Integriq\Service\Sms\SmsProviderRegistry;
 use OCA\Integriq\Service\Sms\SmsProviderRegistryInterface;
+use OCA\Integriq\Service\Sms\SmsReceiptDelivery;
+use OCA\Integriq\Service\Sms\SmsReceiptDeliveryInterface;
 use OCA\Integriq\Service\SoftwareCatalogueService;
 use OCA\Integriq\Service\SoftwareCatalogueServiceInterface;
 use OCA\Integriq\Service\SourceDestructionService;
@@ -433,6 +435,7 @@ class ServiceRegistrarTest extends TestCase {
 		SmsDispatchServiceInterface::class => SmsDispatchService::class,
 		NotifyNlEmailServiceInterface::class => NotifyNlEmailService::class,
 		SmsStatusCallbackServiceInterface::class => SmsStatusCallbackService::class,
+		SmsReceiptDeliveryInterface::class => SmsReceiptDelivery::class,
 		SmsProviderRegistryInterface::class => SmsProviderRegistry::class,
 		StufProviderReceiverInterface::class => StufProviderReceiver::class,
 		DigitalPostServiceInterface::class => DigitalPostService::class,
