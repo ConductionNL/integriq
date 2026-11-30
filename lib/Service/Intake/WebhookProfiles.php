@@ -48,6 +48,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 		$profiles = [
 			self::peppol(),
 			self::notifyNl(),
+			self::smsStatus(),
 			self::rod(),
 			self::oso(),
 			self::uwlrEduV(),
@@ -186,6 +187,28 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 		);
 
 	}//end notifyNl()
+
+	/**
+	 * CM.com, MessageBird and Twilio delivery receipts.
+	 *
+	 * The account finds the SMS source the route token names and updates the
+	 * message the receipt reports on, so it needs read and update on
+	 * `sms_message` (and read on the SMS sources).
+	 *
+	 * @return WebhookProfile
+	 *
+	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 */
+	public static function smsStatus(): WebhookProfile {
+		return new WebhookProfile(
+			authorizationType: self::SMS_STATUS,
+			channel: 'smsstatus',
+			label: 'SMS delivery receipts',
+			schema: 'sms_message',
+			requiredActions: ['read', 'update']
+		);
+
+	}//end smsStatus()
 
 	/**
 	 * ROD retour berichten.

@@ -55,6 +55,15 @@ interface WebhookProfilesInterface {
 	public const NOTIFYNL = 'notifynl-webhook';
 
 	/**
+	 * CM.com, MessageBird and Twilio delivery receipts. The route token picks
+	 * the source and the source's own signing key checks the vendor, so this
+	 * connection holds only the account the receipt is stored as.
+	 *
+	 * @var string
+	 */
+	public const SMS_STATUS = 'sms-status-webhook';
+
+	/**
 	 * ROD retours.
 	 *
 	 * @var string

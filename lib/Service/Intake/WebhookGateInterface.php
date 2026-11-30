@@ -44,6 +44,17 @@ interface WebhookGateInterface {
 	public function identify(WebhookProfile|string $profile, string $rawBody, IRequest $request): DsoIdentity|JSONResponse;
 
 	/**
+	 * Resolve the account of a webhook whose delivery the caller checks itself.
+	 *
+	 * @param WebhookProfile|string $profile The webhook, or its consumer type.
+	 *
+	 * @return DsoIdentity|JSONResponse The identity, or the 503 answer.
+	 *
+	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 */
+	public function identifyAccount(WebhookProfile|string $profile): DsoIdentity|JSONResponse;
+
+	/**
 	 * Run the webhook's work as the connection's account.
 	 *
 	 * @param DsoIdentity $identity  The authenticated identity.

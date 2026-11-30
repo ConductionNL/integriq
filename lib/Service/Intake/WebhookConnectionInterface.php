@@ -49,6 +49,21 @@ interface WebhookConnectionInterface {
 	public function authenticate(WebhookProfile $profile, string $rawBody, callable $headerOf): DsoIdentity;
 
 	/**
+	 * Resolve the webhook's consumer, account and rights, without a body signature.
+	 *
+	 * The caller MUST check the delivery itself before its first write.
+	 *
+	 * @param WebhookProfile $profile The webhook.
+	 *
+	 * @return DsoIdentity The account and the consumer's uuid.
+	 *
+	 * @throws DsoConnectionUnavailableException When the connection, the account or its rights are missing.
+	 *
+	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 */
+	public function authorize(WebhookProfile $profile): DsoIdentity;
+
+	/**
 	 * The consumers of the webhook on this instance, read raw.
 	 *
 	 * @param WebhookProfile $profile The webhook.

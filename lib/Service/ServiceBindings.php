@@ -243,6 +243,8 @@ use OCA\Integriq\Service\Sms\E164PhoneNumberNormaliser;
 use OCA\Integriq\Service\Sms\PhoneNumberNormaliserInterface;
 use OCA\Integriq\Service\Sms\SmsProviderRegistry;
 use OCA\Integriq\Service\Sms\SmsProviderRegistryInterface;
+use OCA\Integriq\Service\Sms\SmsReceiptDelivery;
+use OCA\Integriq\Service\Sms\SmsReceiptDeliveryInterface;
 use OCA\Integriq\Service\StufZkn\StufProviderReceiver;
 use OCA\Integriq\Service\StufZkn\StufProviderReceiverInterface;
 use OCA\Integriq\Service\StufZkn\StufZdsCaseClient;
@@ -352,6 +354,7 @@ final class ServiceBindings {
 		SmsDispatchServiceInterface::class => SmsDispatchService::class,
 		NotifyNlEmailServiceInterface::class => NotifyNlEmailService::class,
 		SmsStatusCallbackServiceInterface::class => SmsStatusCallbackService::class,
+		SmsReceiptDeliveryInterface::class => SmsReceiptDelivery::class,
 		SmsProviderRegistryInterface::class => SmsProviderRegistry::class,
 		StufProviderReceiverInterface::class => StufProviderReceiver::class,
 		DigitalPostServiceInterface::class => DigitalPostService::class,

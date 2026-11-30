@@ -41,6 +41,7 @@
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\SmsDispatchServiceInterface, OCA\\Integriq\\Service\\SmsDispatchService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\NotifyNlEmailServiceInterface, OCA\\Integriq\\Service\\NotifyNlEmailService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\SmsStatusCallbackServiceInterface, OCA\\Integriq\\Service\\SmsStatusCallbackService)",
+	"context.registerServiceAlias(OCA\\Integriq\\Service\\Sms\\SmsReceiptDeliveryInterface, OCA\\Integriq\\Service\\Sms\\SmsReceiptDelivery)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\Sms\\SmsProviderRegistryInterface, OCA\\Integriq\\Service\\Sms\\SmsProviderRegistry)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\StufZkn\\StufProviderReceiverInterface, OCA\\Integriq\\Service\\StufZkn\\StufProviderReceiver)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\DigitalPost\\DigitalPostServiceInterface, OCA\\Integriq\\Service\\DigitalPost\\DigitalPostService)",

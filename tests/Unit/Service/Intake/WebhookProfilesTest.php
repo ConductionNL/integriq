@@ -87,4 +87,23 @@ class WebhookProfilesTest extends TestCase {
 		$this->assertNull(WebhookProfiles::byAuthorizationType(authorizationType: WebhookProfiles::CLOUDEVENTS_SOURCE_PREFIX));
 
 	}//end testEachCloudEventsSourceHasItsOwnProfile()
+
+	/**
+	 * SMS delivery receipts have their own connection, read and update on sms_message, found by channel.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 */
+	public function testSmsDeliveryReceiptsHaveTheirOwnConnection(): void {
+		$profile = WebhookProfiles::all()[WebhookProfilesInterface::SMS_STATUS];
+
+		$this->assertSame(expected: 'sms-status-webhook', actual: $profile->authorizationType);
+		$this->assertSame(expected: 'sms_message', actual: $profile->schema);
+		$this->assertSame(expected: ['read', 'update'], actual: $profile->requiredActions);
+		$this->assertMatchesRegularExpression(pattern: '/^[a-z]+$/', string: $profile->channel, message: 'the alerts keep only a-z of a channel');
+		$this->assertEquals(expected: $profile, actual: WebhookProfiles::byChannel(channel: $profile->channel));
+		$this->assertNotSame(expected: WebhookProfiles::notifyNl()->channel, actual: $profile->channel);
+
+	}//end testSmsDeliveryReceiptsHaveTheirOwnConnection()
 }//end class

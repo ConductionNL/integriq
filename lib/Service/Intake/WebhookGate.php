@@ -95,16 +95,33 @@ class WebhookGate implements WebhookGateInterface {
 			$this->logger->warning('[WebhookGate] ' . $profile->label . ' webhook signature validation failed');
 			return new JSONResponse(['error' => 'invalid signature'], Http::STATUS_UNAUTHORIZED);
 		} catch (DsoConnectionUnavailableException $exception) {
-			$this->logger->error(
-				'[WebhookGate] ' . $profile->label . ' delivery refused, the connection is not usable; answering 503 so the sender retries',
-				['reason' => $exception->getReason(), 'detail' => $exception->getMessage()]
-			);
-			$this->alerts->notify(reason: $exception->getReason(), channel: $profile->channel);
-
-			return $this->unavailable(error: $exception->getErrorCode());
+			return $this->refusedConnection(profile: $profile, exception: $exception);
 		}//end try
 
 	}//end identify()
+
+	/**
+	 * Resolve the account of a webhook whose delivery the caller checks itself.
+	 *
+	 * The same consumer, account and rights checks as {@see identify()}, and
+	 * the same 503 and admin alert when one is missing, but no body
+	 * signature: the caller verifies the delivery before its first write.
+	 *
+	 * @param WebhookProfile|string $profile The webhook, or its consumer type.
+	 *
+	 * @return DsoIdentity|JSONResponse The identity, or the 503 answer.
+	 *
+	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 */
+	public function identifyAccount(WebhookProfile|string $profile): DsoIdentity|JSONResponse {
+		$profile = $this->profileOf(profile: $profile);
+		try {
+			return $this->webhooks->authorize(profile: $profile);
+		} catch (DsoConnectionUnavailableException $exception) {
+			return $this->refusedConnection(profile: $profile, exception: $exception);
+		}
+
+	}//end identifyAccount()
 
 	/**
 	 * Run the webhook's work as the connection's account.
@@ -167,6 +184,25 @@ class WebhookGate implements WebhookGateInterface {
 		return $resolved;
 
 	}//end profileOf()
+
+	/**
+	 * Log and alert a connection that is not usable, and answer 503.
+	 *
+	 * @param WebhookProfile                    $profile   The webhook.
+	 * @param DsoConnectionUnavailableException $exception Why the connection is not usable.
+	 *
+	 * @return JSONResponse The 503 answer.
+	 */
+	private function refusedConnection(WebhookProfile $profile, DsoConnectionUnavailableException $exception): JSONResponse {
+		$this->logger->error(
+			'[WebhookGate] ' . $profile->label . ' delivery refused, the connection is not usable; answering 503 so the sender retries',
+			['reason' => $exception->getReason(), 'detail' => $exception->getMessage()]
+		);
+		$this->alerts->notify(reason: $exception->getReason(), channel: $profile->channel);
+
+		return $this->unavailable(error: $exception->getErrorCode());
+
+	}//end refusedConnection()
 
 	/**
 	 * The 503 answer.
