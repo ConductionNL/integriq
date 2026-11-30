@@ -25,11 +25,14 @@
 
 import type { APIRequestContext } from '@playwright/test'
 
-import { expect, test } from '@playwright/test'
+import { expect, request as playwrightRequest, test } from '@playwright/test'
+import { BASE_URL } from './support/baseUrl.ts'
 
 const SETS = '/index.php/apps/integriq/api/zgw-sets'
 const HEADERS = { 'OCS-APIRequest': 'true', Accept: 'application/json' }
 const ADMIN_USER = process.env.NC_ADMIN_USER || process.env.NC_USER || 'admin'
+// The same fallback the global setup logs in with.
+const ADMIN_PASS = process.env.NC_ADMIN_PASS ?? 'admin'
 
 /** A register and schema slug of this run only. */
 const RUN = `e2e-zgw-${Date.now()}`
@@ -54,26 +57,35 @@ async function readLanguage(request: APIRequestContext): Promise<string> {
 /**
  * Set the admin's language through the provisioning API.
  *
- * @param request The request context.
  * @param language The language.
  *
  * @return Promise<void>
  */
-async function writeLanguage(
-	request: APIRequestContext,
-	language: string,
-): Promise<void> {
-	const res = await request.put(
-		`/ocs/v2.php/cloud/users/${ADMIN_USER}?format=json`,
-		{
-			headers: HEADERS,
-			form: { key: 'language', value: language },
-		},
-	)
-	expect(
-		res.ok(),
-		`setting the language to "${language}": ${res.status()} ${await res.text()}`,
-	).toBe(true)
+async function writeLanguage(language: string): Promise<void> {
+	// Basic auth, not the admin's browser session: changing a user setting from a
+	// session asks for the password again once the last confirmation is older than
+	// Nextcloud allows, which a long suite run reaches (403 "Password confirmation is
+	// required"). A request that carries the password needs no confirmation.
+	const admin = await playwrightRequest.newContext({
+		baseURL: BASE_URL,
+		storageState: { cookies: [], origins: [] },
+		httpCredentials: { username: ADMIN_USER, password: ADMIN_PASS, send: 'always' },
+	})
+	try {
+		const res = await admin.put(
+			`/ocs/v2.php/cloud/users/${ADMIN_USER}?format=json`,
+			{
+				headers: HEADERS,
+				form: { key: 'language', value: language },
+			},
+		)
+		expect(
+			res.ok(),
+			`setting the language to "${language}": ${res.status()} ${await res.text()}`,
+		).toBe(true)
+	} finally {
+		await admin.dispose()
+	}
 }
 
 /**
@@ -134,7 +146,7 @@ test.describe('installing a ZGW set', () => {
 	})
 
 	test.afterAll(async ({ request }) => {
-		await writeLanguage(request, language === '' ? 'en' : language)
+		await writeLanguage(language === '' ? 'en' : language)
 		if (previousZaken !== null && previousZaken.includes('/') === true) {
 			const [register, schema] = previousZaken.split('/')
 			await install(request, 'zgw-zaken', { register, schema })
@@ -161,7 +173,7 @@ test.describe('installing a ZGW set', () => {
 			`${TARGET.register}/${TARGET.schema}`,
 		)
 
-		await writeLanguage(request, 'nl')
+		await writeLanguage('nl')
 		const second = await install(request, 'zgw-besluiten', TARGET)
 		expect(second.status, 'a second set on a bound schema is refused').toBe(409)
 		expect(second.body.error).toContain(
@@ -177,7 +189,7 @@ test.describe('installing a ZGW set', () => {
 	test('a set without a register and schema is refused before anything is bound', async ({
 		request,
 	}) => {
-		await writeLanguage(request, 'nl')
+		await writeLanguage('nl')
 		const before = await bindingOf(request, 'zgw-documenten')
 		const refused = await install(request, 'zgw-documenten', {
 			register: '',
