@@ -27,6 +27,7 @@ import { expect, request as playwrightRequest, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 import { anonymousRequest } from './support/anonymous.ts'
 import { BASE_URL } from './support/baseUrl.ts'
+import { activateProduct } from './support/productActivation.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const HEADERS = { 'OCS-APIRequest': 'true' }
@@ -180,10 +181,13 @@ test.describe('gateway-usage-per-consumer-and-endpoint: usage of one API product
 			productSlug: RUN,
 			version: '1.0.0',
 			visibility: 'public',
-			status: 'active',
+			// Seeded as a draft and made active through the design check, as an
+			// administrator does: see support/productActivation.ts.
+			status: 'draft',
 			endpoints: [],
 			tiers: {},
 		})
+		await activateProduct(request, ids.product)
 		for (const name of [PARTNER_FAILING, PARTNER_STEADY]) {
 			ids[name] = await seedObject(request, 'consumer', { name })
 		}

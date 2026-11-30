@@ -29,6 +29,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
+import { waiveOpenDesignErrors } from './support/productActivation.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const HEADERS = { 'OCS-APIRequest': 'true' }
@@ -180,6 +181,14 @@ test.describe('gateway-api-design-rules-check: checking a product before it is p
 	}) => {
 		// The gateway-scoped rules (contact, URI version, API-Version header, TLS) are listed
 		// but do not refuse, so the one error that blocks is this product's own.
+		// Rule sets the instance added (the shipped demo data enables a municipal set
+		// whose servers-https error fires on any plain-http instance) are not what this
+		// scenario is about: their open errors are waived first, the built-in set's are kept.
+		await waiveOpenDesignErrors(
+			request,
+			ids.product,
+			(finding) => finding.ruleset === 'nl-api-design-rules',
+		)
 		const refused = await makeActive(request)
 		expect(
 			refused.status(),
