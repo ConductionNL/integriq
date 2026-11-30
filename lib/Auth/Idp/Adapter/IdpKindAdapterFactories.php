@@ -73,4 +73,19 @@ final class IdpKindAdapterFactories {
 
 	}//end builder()
 
+	/**
+	 * The SP EntityID a `saml-sp` registration's adapter uses, or null when
+	 * this app's SAML factory is not there.
+	 *
+	 * @param IdpRegistration $registration The registration.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 */
+	public function spEntityId(IdpRegistration $registration): ?string {
+		return $this->saml?->entityId(registration: $registration);
+
+	}//end spEntityId()
+
 }//end class

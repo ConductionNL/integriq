@@ -49,9 +49,26 @@
 
 declare(strict_types=1);
 
-$issuer   = rtrim((string)(getenv('STUB_ISSUER') ?: 'https://idp-stub.test'), '/');
-$keyPath  = (string)(getenv('STUB_KEY') ?: __DIR__.'/idtoken.key');
-$stateDir = (string)(getenv('STUB_STATE') ?: sys_get_temp_dir().'/oidc-stub');
+/**
+ * An environment value, or its default when unset or empty.
+ *
+ * @param string $name    The variable.
+ * @param string $default The default.
+ *
+ * @return string
+ */
+function env(string $name, string $default): string {
+	$value = getenv($name);
+	if (is_string($value) === false || $value === '') {
+		return $default;
+	}
+
+	return $value;
+}
+
+$issuer   = rtrim(env(name: 'STUB_ISSUER', default: 'https://idp-stub.test'), '/');
+$keyPath  = env(name: 'STUB_KEY', default: __DIR__.'/idtoken.key');
+$stateDir = env(name: 'STUB_STATE', default: sys_get_temp_dir().'/oidc-stub');
 if (is_dir($stateDir) === false) {
 	mkdir($stateDir, 0700, true);
 }
@@ -131,7 +148,8 @@ function samlAssertion(string $entityId, string $inResponseTo, string $acsUrl, s
 		.'<saml:Issuer>'.$entityId.'</saml:Issuer>'
 		.'<saml:Subject><saml:NameID Format="urn:oasis:names:tc:SAML:2.0:nameid-format:transient">_t'.bin2hex(random_bytes(8)).'</saml:NameID>'
 		.'<saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">'
-		.'<saml:SubjectConfirmationData InResponseTo="'.htmlspecialchars($inResponseTo).'" Recipient="'.htmlspecialchars($acsUrl).'" NotOnOrAfter="'.$at(300).'"/>'
+		.'<saml:SubjectConfirmationData InResponseTo="'.htmlspecialchars($inResponseTo).'"'
+		.' Recipient="'.htmlspecialchars($acsUrl).'" NotOnOrAfter="'.$at(300).'"/>'
 		.'</saml:SubjectConfirmation></saml:Subject>'
 		.'<saml:Conditions NotBefore="'.$at(-60).'" NotOnOrAfter="'.$at(300).'">'
 		.'<saml:AudienceRestriction><saml:Audience>'.htmlspecialchars($audience).'</saml:Audience></saml:AudienceRestriction>'
@@ -209,7 +227,12 @@ if ($method === 'GET' && $path === '/authorize') {
 	);
 
 	$query = http_build_query(['code' => $code, 'state' => (string)($_GET['state'] ?? '')]);
-	header('Location: '.$redirect.(str_contains($redirect, '?') ? '&' : '?').$query, true, 302);
+	$separator = '?';
+	if (str_contains($redirect, '?') === true) {
+		$separator = '&';
+	}
+
+	header('Location: '.$redirect.$separator.$query, true, 302);
 	return true;
 }
 
@@ -255,7 +278,7 @@ if ($method === 'POST' && $path === '/token') {
 }
 
 if (str_starts_with($path, '/saml/') === true) {
-	require_once (string)(getenv('STUB_VENDOR') ?: __DIR__.'/../../../vendor/autoload.php');
+	require_once env(name: 'STUB_VENDOR', default: __DIR__.'/../../../vendor/autoload.php');
 	$idpKeys = samlIdentityProviderKeys(stateDir: $stateDir);
 	$entityId = $issuer.'/saml';
 
@@ -284,7 +307,10 @@ if (str_starts_with($path, '/saml/') === true) {
 		$requestId = (string)$root->getAttribute('ID');
 		$acsUrl = (string)$root->getAttribute('AssertionConsumerServiceURL');
 		$spIssuer = $request->getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'Issuer')->item(0);
-		$audience = ($spIssuer !== null ? trim((string)$spIssuer->textContent) : '');
+		$audience = '';
+		if ($spIssuer !== null) {
+			$audience = trim((string)$spIssuer->textContent);
+		}
 
 		$assertion = samlAssertion(
 			entityId: $entityId,

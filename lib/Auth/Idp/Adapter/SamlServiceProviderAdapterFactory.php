@@ -77,4 +77,19 @@ class SamlServiceProviderAdapterFactory {
 
 	}//end build()
 
+	/**
+	 * The SP EntityID of a `saml-sp` registration: its own, else its metadata
+	 * address (D3), the same answer build() gives the adapter.
+	 *
+	 * @param IdpRegistration $registration The registration.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 */
+	public function entityId(IdpRegistration $registration): string {
+		return $this->metadata->entityId(registration: $registration);
+
+	}//end entityId()
+
 }//end class

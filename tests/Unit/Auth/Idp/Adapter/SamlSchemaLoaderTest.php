@@ -96,7 +96,7 @@ class SamlSchemaLoaderTest extends TestCase {
 	public function testAResponseValidatesOnlyWhileTheBundledSchemasAreAdmitted(): void {
 		$xml = $this->responseXml();
 
-		// libxml warns "Invalid Schema" when the schema cannot load: that warning is the point.
+		// The libxml warning "Invalid Schema" when the schema cannot load is the point.
 		$warnings = [];
 		set_error_handler(
 			static function (int $severity, string $message) use (&$warnings): bool {

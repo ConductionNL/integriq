@@ -174,4 +174,20 @@ class IdpAdapterRegistry {
 
 	}//end forLogin()
 
+	/**
+	 * The SP EntityID an assertion for a `saml-sp` registration must name: the
+	 * one its adapter sends as the AuthnRequest's Issuer and its metadata
+	 * publishes (its own `spEntityId`, else its metadata address, D3).
+	 *
+	 * @param IdpRegistration $registration The registration.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 */
+	public function spEntityId(IdpRegistration $registration): string {
+		return ($this->builtInAdapters?->spEntityId(registration: $registration) ?? $registration->text(key: 'spEntityId'));
+
+	}//end spEntityId()
+
 }//end class

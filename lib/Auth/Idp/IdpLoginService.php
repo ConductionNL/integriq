@@ -110,9 +110,6 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * @param LoggerInterface $logger Records the real reason for a refusal.
 	 * @param IdpRegistrationService $registrations The organisation's registration per provider.
 	 * @param IdpSecretSeam $secrets Reads the registration's salt from Keepiq.
-	 * @param IdpMetadataService|null $metadata Answers a `saml-sp` registration's EntityID the way
-	 *                                          its metadata and its adapter do (D3); null leaves only
-	 *                                          an explicit `spEntityId`.
 	 */
 	public function __construct(
 		private readonly IdpBrokerConfig $config,
@@ -125,7 +122,6 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		private readonly LoggerInterface $logger,
 		private readonly IdpRegistrationService $registrations,
 		private readonly IdpSecretSeam $secrets,
-		private readonly ?IdpMetadataService $metadata = null,
 	) {
 
 	}//end __construct()
@@ -422,11 +418,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 			return $registration->text(key: 'clientId');
 		}
 
-		if ($this->metadata !== null) {
-			return $this->metadata->entityId(registration: $registration);
-		}
-
-		return $registration->text(key: 'spEntityId');
+		return $this->adapters->spEntityId(registration: $registration);
 
 	}//end expectedAudience()
 
