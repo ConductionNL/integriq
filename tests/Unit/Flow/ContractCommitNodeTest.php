@@ -347,6 +347,12 @@ class ContractCommitNodeTest extends TestCase {
 	 * flow run's Logs tab shows them independently of what any single item's
 	 * `json.contract` carries.
 	 *
+	 * `skipped` is one bucket for three different reasons an item was never
+	 * committable — a deliberate `skip`, an `invalid` outcome, and no decision
+	 * at all (obj-3/obj-5/obj-4 below) — by design, per `commitCounts()`'s own
+	 * docblock: this test pins all three into the same count rather than
+	 * expecting them split out.
+	 *
 	 * @return void
 	 */
 	public function testReportsCommittedAndSkippedCounts(): void {
@@ -377,13 +383,14 @@ class ContractCommitNodeTest extends TestCase {
 				],
 				['json' => ['uuid' => 'obj-3', 'contract' => ['outcome' => 'skip', 'originId' => 'o-3', 'originHash' => 'h-3']]],
 				['json' => ['uuid' => 'obj-4']],
+				['json' => ['uuid' => 'obj-5', 'contract' => ['outcome' => 'invalid', 'originId' => 'o-5', 'originHash' => 'h-5']]],
 			],
 			['synchronization' => 'demo-sync'],
 			$this->context() + [FlowStepReport::CONTEXT_KEY => $report]
 		);
 
 		$this->assertSame(
-			['commit' => ['committed' => 2, 'skipped' => 2, 'failed' => 0]],
+			['commit' => ['committed' => 2, 'skipped' => 3, 'failed' => 0]],
 			$report->take()
 		);
 	}//end testReportsCommittedAndSkippedCounts()

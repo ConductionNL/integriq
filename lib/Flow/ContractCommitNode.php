@@ -460,6 +460,15 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * {@see FlowNodeException} for a payload that could not be built under
 	 * `continue`/`dead_letter` (see commitPage()'s onError handling).
 	 *
+	 * `skipped` is ONE bucket for all three of commitPage()'s non-committable,
+	 * non-error cases — a deliberate `skip` outcome, an `invalid` outcome, and
+	 * no decision at all. This is intentional, not an oversight: the report's
+	 * job is "committed vs. not", and an operator chasing a genuine data
+	 * problem already has the per-item `json.contract` state (and the source
+	 * item itself) to tell an `invalid` item apart from a plain `skip`. Giving
+	 * `invalid` its own count would mean every consumer of this report shape
+	 * now has to handle a fourth key.
+	 *
 	 * @param array<int, string|FlowNodeException|null> $plans Per-item outcome, same order as the input.
 	 *
 	 * @return array{committed: int, skipped: int, failed: int} The counts.
