@@ -262,7 +262,9 @@ class ObjectenOpenRegisterAccess {
 			'properties' => (array)$stored->getProperties(),
 		];
 
-		if (method_exists($stored, 'getTitle') === true) {
+		// OpenRegister's Schema serves getTitle() through Entity::__call, so
+		// method_exists() is false for it: ask whether the call works instead.
+		if (is_callable([$stored, 'getTitle']) === true) {
 			$document['title'] = (string)$stored->getTitle();
 		}
 

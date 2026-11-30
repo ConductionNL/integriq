@@ -169,6 +169,57 @@ class ObjectenOpenRegisterAccessTest extends TestCase {
 		$this->assertSame([['boom', [], false, false]], $mapper->calls);
 	}//end testTheSchemaIsServedAsAJsonSchemaDocument()
 
+	/**
+	 * OpenRegister's Schema serves getTitle() through Entity::__call, so the
+	 * title must be read the way the entity answers it, not by method_exists().
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecttypen-api-serves-the-schema-it-stands-for-req-oaf-002
+	 */
+	public function testAMagicGetterTitleIsServed(): void {
+		$stored = new class {
+			/**
+			 * @var string The title, served by the magic getter.
+			 */
+			protected string $title = 'Boom';
+
+			/**
+			 * @return array<string,mixed>
+			 */
+			public function getProperties(): array {
+				return ['naam' => ['type' => 'string']];
+			}
+
+			/**
+			 * @return array<int,string>
+			 */
+			public function getRequired(): array {
+				return [];
+			}
+
+			/**
+			 * Serve getX() for a declared property, like Entity::__call.
+			 *
+			 * @param string            $name      The method.
+			 * @param array<int, mixed> $arguments The arguments.
+			 *
+			 * @return mixed
+			 */
+			public function __call(string $name, array $arguments): mixed {
+				$property = lcfirst(substr($name, 3));
+				if (str_starts_with($name, 'get') === true && property_exists($this, $property) === true) {
+					return $this->$property;
+				}
+
+				throw new \BadMethodCallException($name);
+			}
+		};
+		$this->services[ObjectenOpenRegisterAccess::SCHEMA_MAPPER] = $this->mapper(stored: $stored);
+
+		$this->assertSame(expected: 'Boom', actual: ($this->access()->readSchema(schema: 'boom')['title'] ?? null));
+	}//end testAMagicGetterTitleIsServed()
+
 	public function testASchemaWithoutRequiredPropertiesNamesNone(): void {
 		$this->services[ObjectenOpenRegisterAccess::SCHEMA_MAPPER] = $this->mapper($this->storedSchema([]));
 
