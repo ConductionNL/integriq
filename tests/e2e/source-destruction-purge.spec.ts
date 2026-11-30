@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * e2e for openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md
+ * e2e for openspec/specs/synchronization-engine/spec.md
  *
  * REQ-SDP-002: a signed destruction notice purges the one object a
  * synchronization contract points at, without a full run, and a notice that
@@ -12,6 +12,12 @@
  *
  * REQ-SDP-001 (the form half): the synchronization editor warns that purged
  * files cannot be restored as soon as a purge is chosen.
+ *
+ * REQ-SDP-001 (the run half): a complete full run against a mock-mode source
+ * purges the object of a record the source stopped listing, with the PDF
+ * attached to it, and the run reports one purged object. The source's canned
+ * body is the fixture, so the engine, its guards and the purge are the
+ * production ones (source-management, `configuration.mock`).
  *
  * The admin context seeds a register and schema of their own, a target
  * object, a source with a webhook secret, two synchronizations and one
@@ -368,5 +374,217 @@ test.describe('synchronisation-source-destruction-purge', () => {
 			.click()
 		await expect(page.getByTestId('sync-editor-purge-warning')).toBeVisible()
 		await page.keyboard.press('Escape')
+	})
+})
+
+/**
+ * The full-run half of REQ-SDP-001, with a register and schema of its own so
+ * it shares nothing with the notice tests above.
+ */
+test.describe('synchronisation-source-destruction-purge: a full run', () => {
+	const RUN_STAMP = `${STAMP}-run`
+	const register = `e2e-purge-run-${RUN_STAMP}`
+	const schema = `e2e-purge-doc-${RUN_STAMP}`
+	const kept = `e2e-run-kept-${RUN_STAMP}`
+	const vanished = `e2e-run-vanished-${RUN_STAMP}`
+	const made: string[] = []
+	let sourceId = ''
+	let syncId = ''
+
+	/**
+	 * Create something as the admin and remember it for cleanup.
+	 *
+	 * @param request The admin request context.
+	 * @param path    The collection path.
+	 * @param data    The body.
+	 * @return The created object as answered.
+	 */
+	async function make(
+		request: APIRequestContext,
+		path: string,
+		data: Record<string, unknown>,
+	): Promise<Record<string, any>> {
+		const res = await request.post(path, {
+			headers: await adminHeaders(request),
+			data,
+		})
+		const text = await res.text()
+		expect([200, 201], `create ${path}: ${text.slice(0, 200)}`).toContain(
+			res.status(),
+		)
+		const body = JSON.parse(text)
+		const id = String(
+			body.uuid ?? body.id ?? body['@self']?.uuid ?? body['@self']?.id ?? '',
+		)
+		made.unshift(`${path}/${id}`)
+		return { ...body, ref: id }
+	}
+
+	/**
+	 * Point the mock source at a new set of records.
+	 *
+	 * @param request The admin request context.
+	 * @param records The records the source now lists.
+	 */
+	async function listAtSource(
+		request: APIRequestContext,
+		records: Array<Record<string, unknown>>,
+	): Promise<void> {
+		// PATCH: only the canned records change; a PUT needs the whole source.
+		const res = await request.patch(`${OR_OBJECTS}/source/${sourceId}`, {
+			headers: await adminHeaders(request),
+			data: { configuration: { mock: true, mockResponse: { results: records } } },
+		})
+		expect(res.status()).toBeLessThan(300)
+	}
+
+	/**
+	 * Run the synchronization once, as a full run, and answer the run record
+	 * (its counts sit under `result.objects`).
+	 *
+	 * @param request The admin request context.
+	 * @return The run's answer.
+	 */
+	async function runOnce(request: APIRequestContext): Promise<Record<string, any>> {
+		const res = await request.post(`${API}/synchronizations/${syncId}/run`, {
+			headers: await adminHeaders(request),
+		})
+		const text = await res.text()
+		expect(res.status(), text.slice(0, 300)).toBe(200)
+		return JSON.parse(text)
+	}
+
+	/**
+	 * The contract the synchronization holds for one source record.
+	 *
+	 * @param request  The admin request context.
+	 * @param originId The source record's id.
+	 * @return The contract, or undefined.
+	 */
+	async function contractFor(
+		request: APIRequestContext,
+		originId: string,
+	): Promise<Record<string, any> | undefined> {
+		const res = await request.get(`${API}/synchronizations/contracts/${syncId}`, {
+			headers: await adminHeaders(request),
+		})
+		expect(res.status()).toBe(200)
+		const rows = ((await res.json()).results ?? []) as Array<Record<string, any>>
+		return rows.find((row) => String(row.originId) === originId)
+	}
+
+	test.beforeAll(async ({ browser }) => {
+		const page = await browser.newPage()
+		const req = page.request
+		const madeSchema = await make(req, `${OR_API}/schemas`, {
+			title: 'E2E purge document',
+			slug: schema,
+			properties: { id: { type: 'string' }, titel: { type: 'string' } },
+		})
+		const madeRegister = await make(req, `${OR_API}/registers`, {
+			title: 'E2E purge run',
+			slug: register,
+			schemas: [madeSchema.id ?? madeSchema.ref],
+		})
+		const source = await make(req, `${OR_OBJECTS}/source`, {
+			name: `e2e purging source ${RUN_STAMP}`,
+			type: 'api',
+			location: 'https://example.invalid/documents',
+			isEnabled: true,
+			configuration: {
+				mock: true,
+				mockResponse: {
+					results: [
+						{ id: kept, titel: 'Besluit dat blijft' },
+						{ id: vanished, titel: 'Besluit dat de bron vernietigt' },
+					],
+				},
+			},
+		})
+		sourceId = source.ref
+		const sync = await make(req, `${OR_OBJECTS}/synchronization`, {
+			name: `e2e purge on a full run ${RUN_STAMP}`,
+			sourceId,
+			sourceType: 'api',
+			syncMode: 'full',
+			targetType: 'register/schema',
+			targetId: `${madeRegister.id ?? madeRegister.ref}/${madeSchema.id ?? madeSchema.ref}`,
+			sourceConfig: {
+				resultsPosition: 'results',
+				idPosition: 'id',
+				disappearancePolicy: 'purge',
+			},
+		})
+		syncId = sync.ref
+		await page.close()
+	})
+
+	test.afterAll(async ({ browser }) => {
+		const page = await browser.newPage()
+		for (const path of made) {
+			await page.request
+				.delete(path, { headers: await adminHeaders(page.request) })
+				.catch(() => null)
+		}
+		await page.close()
+	})
+
+	// @e2e synchronization-engine::a-destroyed-woo-document-leaves-no-file-behind
+	test('a record the source stopped listing is purged with its PDF', async ({
+		page,
+	}) => {
+		const req = page.request
+		const headers = await adminHeaders(req)
+
+		const first = await runOnce(req)
+		expect(first.result?.objects?.purged ?? 0, 'the first run purges nothing').toBe(0)
+		const gone = await contractFor(req, vanished)
+		const stays = await contractFor(req, kept)
+		expect(gone?.targetId, 'the first run wrote the object').toBeTruthy()
+		expect(stays?.targetId, 'the first run wrote the object').toBeTruthy()
+		const objectPath = `${OR_API}/objects/${register}/${schema}/${gone?.targetId}`
+		const keptPath = `${OR_API}/objects/${register}/${schema}/${stays?.targetId}`
+
+		// The published document carries a PDF.
+		const pdf = '%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n'
+		const attached = await req.post(`${objectPath}/files`, {
+			headers,
+			data: { name: `besluit-${RUN_STAMP}.pdf`, content: pdf },
+		})
+		expect(attached.status(), (await attached.text()).slice(0, 300)).toBeLessThan(300)
+		const fileId = String((await attached.json()).id)
+		const listed = await req.get(`${objectPath}/files`, { headers })
+		expect(listed.status()).toBe(200)
+		expect(JSON.stringify(await listed.json())).toContain(`besluit-${RUN_STAMP}.pdf`)
+		expect(
+			(await req.get(`${OR_API}/files/${fileId}/objects`, { headers })).status(),
+			'Nextcloud Files holds the PDF before the purge',
+		).toBe(200)
+
+		// The source stops listing the document; a complete full run follows.
+		await listAtSource(req, [{ id: kept, titel: 'Besluit dat blijft' }])
+		const second = await runOnce(req)
+		expect(second.result?.objects?.purged, JSON.stringify(second.result?.objects ?? {})).toBe(1)
+		expect(second.result?.objects?.purgeRefusals ?? []).toEqual([])
+
+		// The object is gone, not soft-deleted, and so is its PDF.
+		expect((await req.get(objectPath, { headers })).status()).toBe(404)
+		expect(
+			(await req.get(`${objectPath}?_deleted=true`, { headers })).status(),
+		).not.toBe(200)
+		expect(
+			(await req.get(`${OR_API}/files/${fileId}/objects`, { headers })).status(),
+			'the PDF is gone from Nextcloud Files',
+		).not.toBe(200)
+
+		// The document the source still lists is untouched.
+		const still = await req.get(keptPath, { headers })
+		expect(still.status()).toBe(200)
+		expect((await still.json()).titel).toBe('Besluit dat blijft')
+
+		// The contract stays, pointing at nothing, and says it was purged.
+		const after = await contractFor(req, vanished)
+		expect(after?.targetId ?? null).toBeNull()
+		expect(after?.targetLastAction).toBe('purge')
 	})
 })

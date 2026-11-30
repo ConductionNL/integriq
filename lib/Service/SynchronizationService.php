@@ -466,14 +466,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * What started a purge, as the contract log names it (REQ-SDP-003): a
 	 * complete full run that no longer saw the record.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 	 */
 	public const PURGE_TRIGGER_FULL_RUN = 'fullRun';
 
 	/**
 	 * What started a purge: a destruction notice from the source.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 	 */
 	public const PURGE_TRIGGER_NOTICE = 'destructionNotice';
 
@@ -1047,7 +1047,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return \OCA\OpenRegister\Db\ObjectEntity[] The OpenRegister contract objects.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	private function findAllContractObjects(array $filters = [], bool $systemRead = false): array {
 		if ($this->synchronizationContractService !== null) {
@@ -6386,8 +6386,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return bool Whether the object was purged.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 	 */
 	private function purgeTarget(
 		array $synchronization,
@@ -6456,7 +6456,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array{outcome: string, synchronizationId: string, originId: string|null, targetId: string|null, reason?: string}
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function applySourceDestruction(array|ObjectEntity $synchronization, array $originIds, ?string $reference): array {
 		$synchronization = $this->toSynchronization(synchronization: $synchronization);
@@ -6519,7 +6519,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array|null
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	private function findDestroyedContract(string $synchronizationId, array $originIds): ?array {
 		foreach ($originIds as $originId) {
@@ -6625,7 +6625,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 	 */
 	private function writePurgeLog(
 		array $synchronization,

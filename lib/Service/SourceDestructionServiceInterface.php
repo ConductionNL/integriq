@@ -30,7 +30,7 @@ interface SourceDestructionServiceInterface {
 	 * The outcome when a notice arrives without a user and the synchronization
 	 * has no owner that still exists: nothing is acted on.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public const OUTCOME_NO_OWNER = 'no_owner';
 
@@ -46,7 +46,7 @@ interface SourceDestructionServiceInterface {
 	 *
 	 * @return list<array<string,mixed>> One outcome per synchronization that held the record.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function handleZgwDestroyed(string $sourceId, string $resourceUrl): array;
 
@@ -59,7 +59,7 @@ interface SourceDestructionServiceInterface {
 	 *
 	 * @return array<string,mixed> The outcome.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function handleDestroyed(string $synchronizationId, string $originId, ?string $reference): array;
 
@@ -74,7 +74,7 @@ interface SourceDestructionServiceInterface {
 	 *
 	 * @return array{scheme: string, secret: string, toleranceSeconds: int, header: string}|null
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function signatureConfig(string $synchronizationId): ?array;
 }
