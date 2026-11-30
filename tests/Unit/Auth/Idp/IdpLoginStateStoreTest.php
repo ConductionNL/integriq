@@ -145,7 +145,10 @@ class IdpLoginStateStoreTest extends TestCase {
 			now: self::NOW
 		);
 
-		$this->assertSame([hash('sha256', 'r-1')], array_keys($cache->entries));
+		$this->assertSame(
+			expected: [hash('sha256', 'r-1'), hash('sha256', 'relay' . "\0" . 'n')],
+			actual: array_keys($cache->entries)
+		);
 		$this->assertSame(
 			[
 				'nonce' => 'n',
@@ -232,5 +235,53 @@ class IdpLoginStateStoreTest extends TestCase {
 			'The login state is unreadable, so it is refused.',
 			fn () => $store->consume(requestId: 'r-1', signingKey: self::KEY, now: self::NOW)
 		);
+	}
+
+	/**
+	 * The relay state names the organisation a login was started for, without
+	 * using the state up; it answers nothing once the state is consumed, for
+	 * another key, another relay or after the state expired.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 */
+	public function testTheRelayNamesTheOrganisationUntilTheStateIsUsed(): void {
+		$cache = new FakeMemcache();
+		$store = new IdpLoginStateStore(cacheFactory: $this->factory(cache: $cache));
+		$store->store(
+			requestId: 'r-1',
+			state: ['nonce' => 'nonce-1', 'organisation' => 'gemeente-x', 'provider' => 'digid'],
+			signingKey: self::KEY,
+			now: self::NOW
+		);
+
+		$this->assertSame(
+			expected: 'gemeente-x',
+			actual: $store->organisationFor(relay: ' nonce-1 ', signingKey: self::KEY, now: self::NOW)
+		);
+		$this->assertSame(
+			expected: 'gemeente-x',
+			actual: $store->organisationFor(relay: 'nonce-1', signingKey: self::KEY, now: (self::NOW + 1)),
+			message: 'Reading the relay used the state up.'
+		);
+
+		$misses = [
+			['nonce-2', self::KEY, self::NOW],
+			['', self::KEY, self::NOW],
+			['nonce-1', 'another-key-0123456789abcdef', self::NOW],
+			['nonce-1', self::KEY, (self::NOW + 300)],
+		];
+		foreach ($misses as [$relay, $key, $now]) {
+			$this->assertSame(expected: '', actual: $store->organisationFor(relay: $relay, signingKey: $key, now: $now));
+		}
+
+		$consumed = $store->consume(requestId: 'r-1', signingKey: self::KEY, now: self::NOW);
+		$this->assertSame(expected: 'gemeente-x', actual: $consumed['organisation']);
+		$this->assertSame(expected: '', actual: $store->organisationFor(relay: 'nonce-1', signingKey: self::KEY, now: self::NOW));
+		$this->assertSame(expected: [], actual: $cache->entries);
+
+		$cacheless = new IdpLoginStateStore(cacheFactory: $this->factory(cache: null));
+		$this->assertSame(expected: '', actual: $cacheless->organisationFor(relay: 'nonce-1', signingKey: self::KEY));
 	}
 }

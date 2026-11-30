@@ -34,9 +34,11 @@ use OCA\Integriq\Auth\Idp\IdpBrokerConfig;
 use OCA\Integriq\Auth\Idp\IdpConsumerSecretResolver;
 use OCA\Integriq\Auth\Idp\IdpLoginService;
 use OCA\Integriq\Auth\Idp\IdpLoginStateStore;
+use OCA\Integriq\Auth\Idp\IdpReadiness;
 use OCA\Integriq\Auth\Idp\IdpRegistration;
 use OCA\Integriq\Auth\Idp\IdpRegistrationService;
 use OCA\Integriq\Auth\Idp\IdpSecretSeam;
+use OCA\Integriq\Auth\Idp\LogGovernmentIdpAdapter;
 use OCA\Integriq\Auth\Idp\SubjectEnvelopeService;
 use OCA\Integriq\Auth\Idp\SubjectPseudonymService;
 use OCA\Integriq\Auth\Idp\TrustLevelMapper;
@@ -856,8 +858,13 @@ class IdpBrowserLoginTest extends TestCase {
 				);
 			}
 
-			// The state is consumed and the assertion id burnt; no code is stored on top.
-			$this->assertCount(count($codesBefore), $this->cache->entries, $level . ': a code was issued.');
+			// The state is consumed (with its relay entry) and the assertion id
+			// burnt; no code is stored on top.
+			$this->assertCount(
+				expectedCount: 1,
+				haystack: array_diff_key($this->cache->entries, $codesBefore),
+				message: $level . ': a code was issued.'
+			);
 		}
 	}//end testEveryLevelBelowTheFloorIsRefusedWithTheWayBack()
 
@@ -966,4 +973,136 @@ class IdpBrowserLoginTest extends TestCase {
 		return $secrets;
 
 	}//end secrets()
+
+	/**
+	 * The login service with nothing live bound: the adapter comes from the
+	 * organisation's own ready registration (a saml-sp registration for
+	 * gemeente-x whose kind builds $adapter).
+	 *
+	 * @param GovernmentIdpAdapterInterface $adapter The adapter the registration's kind builds.
+	 *
+	 * @return IdpLoginService The service.
+	 */
+	private function serviceThroughRegistration(GovernmentIdpAdapterInterface $adapter): IdpLoginService {
+		$registrations = $this->createMock(originalClassName: IdpRegistrationService::class);
+		$registrations->method('find')->willReturnCallback(
+			static function (string $organisation, string $provider): ?IdpRegistration {
+				if ($organisation !== 'gemeente-x' || $provider !== 'digid') {
+					return null;
+				}
+
+				return new IdpRegistration(
+					id: 'reg-digid',
+					data: [
+						'organisation' => $organisation,
+						'provider' => $provider,
+						'kind' => 'saml-sp',
+						'enabled' => true,
+						'spEntityId' => self::ENTITY_ID,
+						'pseudonymisation' => 'hmac',
+						'credentials' => ['salt' => 'cred-salt'],
+					]
+				);
+			}
+		);
+		$registrations->method('readiness')->willReturn(new IdpReadiness(status: IdpReadiness::READY));
+
+		$factory = $this->cacheFactory();
+		$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+		return new IdpLoginService(
+			config: $this->config(),
+			adapters: new IdpAdapterRegistry(
+				boundAdapter: new LogGovernmentIdpAdapter(logger: $logger),
+				logger: $logger,
+				registrations: $registrations,
+				kindAdapters: ['saml-sp' => static fn (IdpRegistration $registration): GovernmentIdpAdapterInterface => $adapter]
+			),
+			states: new IdpLoginStateStore(cacheFactory: $factory),
+			assertionGuard: new AssertionGuard(replayGuard: new EnvelopeReplayGuard(cacheFactory: $factory)),
+			trustMapper: new TrustLevelMapper(),
+			pseudonyms: new SubjectPseudonymService(),
+			exchange: $this->exchange(),
+			logger: $logger,
+			registrations: $registrations,
+			secrets: $this->secrets()
+		);
+	}//end serviceThroughRegistration()
+
+	/**
+	 * With nothing live bound, the login starts and finishes through the
+	 * organisation's own registration: the relay state the identity provider
+	 * hands back picks that registration's adapter for the callback.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 */
+	public function testALoginRunsThroughTheOrganisationsOwnRegistration(): void {
+		$adapter = $this->digid();
+		$service = $this->serviceThroughRegistration(adapter: $adapter);
+
+		$toIdp = $service->start(provider: 'digid', params: $this->startParams());
+		$this->assertStringStartsWith(prefix: 'https://idp.example.nl/sso', string: $toIdp);
+		$this->assertCount(expectedCount: 1, haystack: $adapter->begun);
+		$relay = (string)$adapter->begun[0]['relayState'];
+
+		foreach (['RelayState', 'state'] as $name) {
+			if ($name === 'state') {
+				// A fresh assertion id: the first one is burnt by the replay guard.
+				$adapter->assertion['id'] = '_b' . bin2hex(random_bytes(8));
+				$service->start(provider: 'digid', params: $this->startParams());
+				$relay = (string)$adapter->begun[1]['relayState'];
+			}
+
+			$back = $service->callback(provider: 'digid', callback: ['inResponseTo' => $adapter->lastRequestId, $name => $relay]);
+
+			$query = $this->queryOf(url: $back);
+			$this->assertArrayNotHasKey(key: 'error', array: $query, message: 'A ' . $name . ' callback was refused.');
+			$this->assertSame(expected: 'portal-relay-42', actual: $query['relayState']);
+			$this->assertNotSame(expected: '', actual: (string)($query['code'] ?? ''));
+		}
+	}//end testALoginRunsThroughTheOrganisationsOwnRegistration()
+
+	/**
+	 * With nothing live bound, a start for an organisation without a
+	 * registration reaches no identity provider, and a callback without a
+	 * relay state, or with the relay of another login, earns no code.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 */
+	public function testARegistrationLoginNeedsItsOwnRelay(): void {
+		$adapter = $this->digid();
+		$service = $this->serviceThroughRegistration(adapter: $adapter);
+
+		try {
+			$service->start(provider: 'digid', params: $this->startParams(overrides: ['organisation' => 'gemeente-y']));
+			$this->fail(message: 'A start for an organisation without a registration was not refused.');
+		} catch (IdpAssertionException $exception) {
+			$this->assertSame(expected: [], actual: $adapter->begun);
+		}
+
+		$service->start(provider: 'digid', params: $this->startParams());
+		$first = $adapter->lastRequestId;
+		$service->start(provider: 'digid', params: $this->startParams());
+
+		try {
+			$service->callback(provider: 'digid', callback: ['inResponseTo' => $first]);
+			$this->fail(message: 'A callback without a relay state reached a live adapter.');
+		} catch (IdpAssertionException $exception) {
+			$this->assertNotSame(expected: '', actual: $exception->getMessage());
+		}
+
+		$back = $service->callback(
+			provider: 'digid',
+			callback: ['inResponseTo' => $first, 'RelayState' => (string)$adapter->begun[1]['relayState']]
+		);
+
+		$this->assertStringStartsWith(prefix: self::RETURN_URL . '?', string: $back);
+		$query = $this->queryOf(url: $back);
+		$this->assertSame(expected: IdpLoginService::ERROR_LOGIN_FAILED, actual: $query['error']);
+		$this->assertSame(expected: 'portal-relay-42', actual: $query['relayState']);
+		$this->assertArrayNotHasKey(key: 'code', array: $query);
+	}//end testARegistrationLoginNeedsItsOwnRelay()
 }//end class

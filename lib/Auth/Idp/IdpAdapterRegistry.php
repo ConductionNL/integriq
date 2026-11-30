@@ -139,4 +139,39 @@ class IdpAdapterRegistry {
 
 	}//end forRegistration()
 
+	/**
+	 * The adapter a browser login starts and finishes through.
+	 *
+	 * A live adapter the container binds for this provider answers every
+	 * organisation (one identity provider for the whole instance). Otherwise
+	 * the organisation's own registration decides (forRegistration), and a
+	 * login whose organisation is not known gets the Log adapter, which
+	 * refuses.
+	 *
+	 * @param string $organisation The organisation the login is for; '' when not known.
+	 * @param string $provider     The provider id.
+	 *
+	 * @return GovernmentIdpAdapterInterface The adapter.
+	 *
+	 * @throws IdpAssertionException When the provider is not one this broker knows.
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 */
+	public function forLogin(string $organisation, string $provider): GovernmentIdpAdapterInterface {
+		if (in_array($provider, self::PROVIDERS, true) === false) {
+			throw new IdpAssertionException(message: 'Unknown identity provider, so no login starts.');
+		}
+
+		if ($this->boundAdapter->getProviderId() === $provider && $this->boundAdapter->isConfigured() === true) {
+			return $this->boundAdapter;
+		}
+
+		if ($organisation === '') {
+			return new LogGovernmentIdpAdapter(logger: $this->logger, providerId: $provider);
+		}
+
+		return $this->forRegistration(organisation: $organisation, provider: $provider);
+
+	}//end forLogin()
+
 }//end class
