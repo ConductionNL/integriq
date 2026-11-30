@@ -35,6 +35,9 @@ function daysAgo(days: number, hour: number): string {
 	return date.toISOString().replace('.000Z', '+00:00')
 }
 
+// A cookie-session API call without this header fails Nextcloud's CSRF check (412).
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
 test.describe('connection run summary', () => {
 	// @e2e connection-run-monitoring::an-administrator-reads-last-weeks-pulls
 	test('the source page shows its pulls per day', async ({ page, request }) => {
@@ -113,10 +116,13 @@ test.describe('connection run summary', () => {
 		page,
 		request,
 	}) => {
-		await createObject(request, 'connection_alert', {
+		// A name of this run's own: alerts from earlier runs stay open on the
+		// instance, so a fixed name matched several rows (strict-mode red).
+		const subjectName = `E2E KVK ${Date.now()}`
+		const alertId = await createObject(request, 'connection_alert', {
 			subjectType: 'source',
 			subject: 'e2e-source',
-			subjectName: 'E2E KVK',
+			subjectName,
 			rule: 'failedCalls',
 			count: 11,
 			threshold: 10,
@@ -125,7 +131,13 @@ test.describe('connection run summary', () => {
 			openedAt: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
 		})
 
-		await page.goto('/index.php/apps/integriq/connection-alerts')
-		await expect(page.getByText('E2E KVK')).toBeVisible()
+		try {
+			await page.goto('/index.php/apps/integriq/connection-alerts')
+			await expect(page.getByText(subjectName)).toBeVisible()
+		} finally {
+			await request.delete(`${OBJECTS}/connection_alert/${alertId}`, {
+				failOnStatusCode: false,
+			})
+		}
 	})
 })
