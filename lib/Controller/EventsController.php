@@ -69,8 +69,8 @@ class EventsController extends Controller {
 	/**
 	 * The action that may name the user an event-triggered flow runs as.
 	 *
-	 * Absent from the seeded matrix on purpose: ActionAuthService then allows
-	 * administrators only (decision 30 Nov 2026, retire-integriq-flow-schema 3.2).
+	 * Seeded admin-only in lib/actions.seed.json (decision 30 Nov 2026,
+	 * retire-integriq-flow-schema 3.2): an administrator names the user.
 	 *
 	 * @var string
 	 */
@@ -633,8 +633,7 @@ class EventsController extends Controller {
 	 * naming one is an administrator's act (decision 30 Nov 2026,
 	 * retire-integriq-flow-schema 3.2, option (b)): anyone else could make a
 	 * flow act as another person. The check is the action
-	 * `event.subscription-run-as`, which is not in the seeded matrix and so
-	 * falls back to admin-only (ActionAuthService's default). A body without
+	 * `event.subscription-run-as`, seeded admin-only. A body without
 	 * `action.runAs` passes.
 	 *
 	 * @param IUser $user The authenticated caller.
