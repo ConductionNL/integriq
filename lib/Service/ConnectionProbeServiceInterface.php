@@ -47,6 +47,18 @@ interface ConnectionProbeServiceInterface {
 	public function probeDue(int $limit = self::PROBE_LIMIT): int;
 
 	/**
+	 * Probe one app's linked, switched-on connections now, then re-resolve all of its rows.
+	 *
+	 * @param string $app   The declaring app.
+	 * @param int    $limit The most probes to make.
+	 *
+	 * @return int The number of rows probed.
+	 *
+	 * @spec openspec/changes/connections-check-all-for-an-app/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 */
+	public function probeApp(string $app, int $limit = self::PROBE_LIMIT): int;
+
+	/**
 	 * Probe one row's source, write `lastProbe`, resolve and save.
 	 *
 	 * An open circuit breaker is recorded as an error without a call.
