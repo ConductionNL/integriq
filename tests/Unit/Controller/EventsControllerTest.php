@@ -467,6 +467,32 @@ class EventsControllerTest extends TestCase {
 	// -----------------------------------------------------------------------
 
 	/**
+	 * The dead-letter list asks for the newest failures first, so the one an
+	 * operator came for is on the first page however many older ones wait.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-dead-letter-ui-in-the-events-section-req-dlr-006
+	 */
+	public function testDeadLetterIndexListsTheNewestFailuresFirst(): void {
+		$this->request->method('getParam')->willReturnCallback(static fn ($key, $default = null) => $default);
+
+		$captured = null;
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			function (array $config) use (&$captured) {
+				$captured = $config;
+				return ['results' => [], 'total' => 0];
+			}
+		);
+
+		$this->controller->deadLetterIndex();
+
+		$this->assertSame(['created' => 'DESC'], $captured['sort']);
+		$this->assertSame(['failed', 'abandoned'], $captured['filters']['status']);
+		$this->assertSame(50, $captured['limit']);
+	}//end testDeadLetterIndexListsTheNewestFailuresFirst()
+
+	/**
 	 * The wire contract: the event and its messages come back together, and
 	 * the message query is narrowed to THAT event.
 	 *
