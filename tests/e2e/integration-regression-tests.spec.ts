@@ -293,7 +293,9 @@ async function openSelect(select: Locator): Promise<void> {
 		if ((await input.getAttribute('aria-expanded')) !== 'true') {
 			await input.click()
 		}
-		await expect(input).toHaveAttribute('aria-expanded', 'true', { timeout: 2_000 })
+		await expect(input).toHaveAttribute('aria-expanded', 'true', {
+			timeout: 2_000,
+		})
 	}).toPass({ timeout: 15_000 })
 }
 

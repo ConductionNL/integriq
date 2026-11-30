@@ -35,7 +35,10 @@ test.describe('connector catalogue', () => {
 				failOnStatusCode: false,
 				headers: { 'OCS-APIRequest': 'true' },
 			})
-			expect(resp.status(), `removing the instantiated source: ${await resp.text()}`).toBeLessThan(300)
+			expect(
+				resp.status(),
+				`removing the instantiated source: ${await resp.text()}`,
+			).toBeLessThan(300)
 		}
 	})
 
@@ -89,7 +92,8 @@ test.describe('connector catalogue', () => {
 		// until it lands rather than once.
 		const salesforceSources = async () =>
 			(await listObjects(request, 'source')).filter(
-				(source) => source.name === 'Salesforce' && !before.has(idOf(source)),
+				(source) =>
+					source.name === 'Salesforce' && !before.has(idOf(source)),
 			)
 		await expect.poll(async () => (await salesforceSources()).length).toBe(1)
 		const created = await salesforceSources()

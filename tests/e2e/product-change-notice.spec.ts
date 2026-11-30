@@ -312,7 +312,9 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 		expect(notice.message, 'and the sunset date').toContain(SUNSET_DAY)
 		expect(notice.sentAt, 'and records when it was sent').toBeTruthy()
 
-		dispatchNotificationsFor(String(notice.id ?? notice.uuid ?? notice['@self']?.id))
+		dispatchNotificationsFor(
+			String(notice.id ?? notice.uuid ?? notice['@self']?.id),
+		)
 
 		// The developer's own notifications list names the product and the date.
 		const developer = await asAccount(DEVELOPER)

@@ -197,7 +197,9 @@ test.describe('REQ-006: Export a configuration from the UI', () => {
 			if ((await combobox.getAttribute('aria-expanded')) !== 'true') {
 				await combobox.click()
 			}
-			await expect(combobox).toHaveAttribute('aria-expanded', 'true', { timeout: 2_000 })
+			await expect(combobox).toHaveAttribute('aria-expanded', 'true', {
+				timeout: 2_000,
+			})
 		}).toPass({ timeout: 15_000 })
 		await page.getByRole('option').first().click()
 
