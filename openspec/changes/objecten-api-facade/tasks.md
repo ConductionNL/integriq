@@ -178,11 +178,14 @@
 ## Verification
 
 - [x] `openspec validate objecten-api-facade --strict` passes
-- [ ] PHPUnit run in the container, exit code read rather than the summary line
+- [x] PHPUnit run in the container, exit code read rather than the summary line
+  > 2026-11-30 (help-integriq-1), sandbox on integriq development 9ba49ac6: `vendor/bin/phpunit` exit 0 (11472 tests, 8 skipped); the facade's own tests (`--filter 'Objecten|Objecttype'`) exit 0, 193 tests.
 - [x] The geometry search query plan read against a seeded register, not assumed
   > 2026-11-29: read live, see task 3 (full index scan on PRIMARY, 8 ms SQL, ~0.8 s render at 4,013 rows).
 
 ## Cross-repo follow-ups
 
-- [ ] Tell dossiq to declare its `caseObject` types as objecttypes and delete the controller answering today; the task sits in dossiq's `competitor-parity-2026-09`
+- [x] Tell dossiq to declare its `caseObject` types as objecttypes and delete the controller answering today; the task sits in dossiq's `competitor-parity-2026-09`
+  > 2026-11-30: dossiq's proposal named the half but its tasks.md had no task; added as task 27 of `competitor-parity-2026-09` (dossiq#7515, merged), pointing at `lib/Settings/objecttypes.json` and `docs/features/objecten-api.md`.
 - [ ] Re-point register row 12.3 at this change; the openregister lane already moved the owner
+  > 2026-11-30: not done here. `procest/_gaps/gap-register.md` is not on ConductionNL/market-intelligence `main`; it lives only on that repo's unmerged `gap-register` / `chore/parity-index-*` branches, which belong to the parity lane. The row's new owner is recorded in dossiq's `competitor-parity-2026-09` proposal ("12.3 moved owner again"); re-point the row when the register lands on main.
