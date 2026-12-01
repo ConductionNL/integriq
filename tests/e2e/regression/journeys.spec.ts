@@ -126,7 +126,7 @@ async function createViaUi(
 	schemaTitle: string,
 	name: string,
 	extraFields: Record<string, string> = {},
-	selectFields: Record<string, string> = {},
+	selectFields: Record<string, string | string[]> = {},
 ): Promise<string> {
 	// Locate and click the Add button. CnActionsBar renders the primary
 	// action as `<NcButton type="primary">Add {schemaTitle}</NcButton>`
@@ -225,7 +225,12 @@ async function createViaUi(
 		// screen reader reads "OpenCon nector" — but it belongs to the
 		// component library, not to this app's journey test. The full name is
 		// intact in the wrapper's `title`.)
-		const want = value.replace(/\s+/g, '').toLowerCase()
+		// A value may list several names for one option: the integriq register
+		// is titled "OpenConnector" when the app's repair step creates it and
+		// "OpenConnector Register" (the import's info.title) when the CI seed's
+		// configuration import does, and either is the same register.
+		const names = Array.isArray(value) ? value : [value]
+		const wants = names.map((v) => v.replace(/\s+/g, '').toLowerCase())
 		const options = page.getByRole('option')
 		await expect(
 			options.first(),
@@ -233,12 +238,12 @@ async function createViaUi(
 		).toBeVisible({ timeout: 10_000 })
 
 		const offered = await options.allTextContents()
-		const index = offered.findIndex(
-			(t) => t.replace(/\s+/g, '').toLowerCase() === want,
+		const index = offered.findIndex((t) =>
+			wants.includes(t.replace(/\s+/g, '').toLowerCase()),
 		)
 		expect(
 			index,
-			`"${value}" must be offered as an option for "${fieldLabel}" — offered: ${offered.map((t) => t.trim()).join(' | ')}`,
+			`"${names.join('" or "')}" must be offered as an option for "${fieldLabel}" — offered: ${offered.map((t) => t.trim()).join(' | ')}`,
 		).toBeGreaterThanOrEqual(0)
 		await options.nth(index).click()
 	}
@@ -960,7 +965,7 @@ test.describe('UI journey J4 — visually create an Endpoint; assert row in list
 			},
 			{
 				'HTTP Method': 'GET',
-				Register: 'OpenConnector',
+				Register: ['OpenConnector', 'OpenConnector Register'],
 				Schema: 'Endpoint',
 			},
 		)
