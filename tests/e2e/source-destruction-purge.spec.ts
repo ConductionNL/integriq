@@ -433,7 +433,9 @@ test.describe('synchronisation-source-destruction-purge: a full run', () => {
 		// PATCH: only the canned records change; a PUT needs the whole source.
 		const res = await request.patch(`${OR_OBJECTS}/source/${sourceId}`, {
 			headers: await adminHeaders(request),
-			data: { configuration: { mock: true, mockResponse: { results: records } } },
+			data: {
+				configuration: { mock: true, mockResponse: { results: records } },
+			},
 		})
 		expect(res.status()).toBeLessThan(300)
 	}
@@ -445,7 +447,9 @@ test.describe('synchronisation-source-destruction-purge: a full run', () => {
 	 * @param request The admin request context.
 	 * @return The run's answer.
 	 */
-	async function runOnce(request: APIRequestContext): Promise<Record<string, any>> {
+	async function runOnce(
+		request: APIRequestContext,
+	): Promise<Record<string, any>> {
 		const res = await request.post(`${API}/synchronizations/${syncId}/run`, {
 			headers: await adminHeaders(request),
 		})
@@ -465,9 +469,12 @@ test.describe('synchronisation-source-destruction-purge: a full run', () => {
 		request: APIRequestContext,
 		originId: string,
 	): Promise<Record<string, any> | undefined> {
-		const res = await request.get(`${API}/synchronizations/contracts/${syncId}`, {
-			headers: await adminHeaders(request),
-		})
+		const res = await request.get(
+			`${API}/synchronizations/contracts/${syncId}`,
+			{
+				headers: await adminHeaders(request),
+			},
+		)
 		expect(res.status()).toBe(200)
 		const rows = ((await res.json()).results ?? []) as Array<Record<string, any>>
 		return rows.find((row) => String(row.originId) === originId)
@@ -537,7 +544,10 @@ test.describe('synchronisation-source-destruction-purge: a full run', () => {
 		const headers = await adminHeaders(req)
 
 		const first = await runOnce(req)
-		expect(first.result?.objects?.purged ?? 0, 'the first run purges nothing').toBe(0)
+		expect(
+			first.result?.objects?.purged ?? 0,
+			'the first run purges nothing',
+		).toBe(0)
 		const gone = await contractFor(req, vanished)
 		const stays = await contractFor(req, kept)
 		expect(gone?.targetId, 'the first run wrote the object').toBeTruthy()
@@ -551,20 +561,30 @@ test.describe('synchronisation-source-destruction-purge: a full run', () => {
 			headers,
 			data: { name: `besluit-${RUN_STAMP}.pdf`, content: pdf },
 		})
-		expect(attached.status(), (await attached.text()).slice(0, 300)).toBeLessThan(300)
+		expect(
+			attached.status(),
+			(await attached.text()).slice(0, 300),
+		).toBeLessThan(300)
 		const fileId = String((await attached.json()).id)
 		const listed = await req.get(`${objectPath}/files`, { headers })
 		expect(listed.status()).toBe(200)
-		expect(JSON.stringify(await listed.json())).toContain(`besluit-${RUN_STAMP}.pdf`)
+		expect(JSON.stringify(await listed.json())).toContain(
+			`besluit-${RUN_STAMP}.pdf`,
+		)
 		expect(
-			(await req.get(`${OR_API}/files/${fileId}/objects`, { headers })).status(),
+			(
+				await req.get(`${OR_API}/files/${fileId}/objects`, { headers })
+			).status(),
 			'Nextcloud Files holds the PDF before the purge',
 		).toBe(200)
 
 		// The source stops listing the document; a complete full run follows.
 		await listAtSource(req, [{ id: kept, titel: 'Besluit dat blijft' }])
 		const second = await runOnce(req)
-		expect(second.result?.objects?.purged, JSON.stringify(second.result?.objects ?? {})).toBe(1)
+		expect(
+			second.result?.objects?.purged,
+			JSON.stringify(second.result?.objects ?? {}),
+		).toBe(1)
 		expect(second.result?.objects?.purgeRefusals ?? []).toEqual([])
 
 		// The object is gone, not soft-deleted, and so is its PDF.
@@ -573,7 +593,9 @@ test.describe('synchronisation-source-destruction-purge: a full run', () => {
 			(await req.get(`${objectPath}?_deleted=true`, { headers })).status(),
 		).not.toBe(200)
 		expect(
-			(await req.get(`${OR_API}/files/${fileId}/objects`, { headers })).status(),
+			(
+				await req.get(`${OR_API}/files/${fileId}/objects`, { headers })
+			).status(),
 			'the PDF is gone from Nextcloud Files',
 		).not.toBe(200)
 
