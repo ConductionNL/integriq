@@ -544,6 +544,107 @@ function flowLogsLink(item) {
 }
 
 /**
+ * Status derivation for an OpenRegister flow-engine flow_run.
+ *
+ * Distinct from `flowStatus()`: OpenRegister's `FlowRun` (lib/Db/FlowRun.php)
+ * is a different entity than integriq's own flow_run, with its own status
+ * vocabulary — `queued` and `running` are real in-flight states (confirmed
+ * directly against a live run), not failures, and `awaiting_consent` is its
+ * own suspend-like state distinct from `suspended`.
+ *
+ * @param {object|null} payload The returned FlowRun.
+ * @return {{type: string, text: string}} Banner type and text.
+ */
+function openRegisterFlowStatus(payload) {
+	if (payload === null || payload === undefined) {
+		return {
+			type: 'warning',
+			text: t('integriq', 'The run returned no result.'),
+		}
+	}
+
+	const status = String(payload.status || '')
+
+	if (status === 'completed') {
+		return {
+			type: 'success',
+			text: t('integriq', 'The flow completed successfully.'),
+		}
+	}
+
+	if (status === 'queued' || status === 'running') {
+		return {
+			type: 'info',
+			text: t('integriq', 'The flow is running — check back for its result.'),
+		}
+	}
+
+	if (status === 'suspended' || status === 'awaiting_consent') {
+		return {
+			type: 'warning',
+			text: t(
+				'integriq',
+				'The flow is waiting on an approval step and has not finished yet.',
+			),
+		}
+	}
+
+	return {
+		type: 'error',
+		text: t('integriq', 'The flow did not complete.'),
+	}
+}
+
+/**
+ * Section list for an OpenRegister flow-engine flow_run.
+ *
+ * Field names match `FlowRun::jsonSerialize()` (lib/Db/FlowRun.php), not
+ * integriq's own flow_run — `triggeredBy`/`created`/`updated`, not
+ * `triggerSource`/`startedAt`/`finishedAt`.
+ *
+ * @param {object|null} payload The returned FlowRun.
+ * @return {Array<object>} Render sections.
+ */
+function openRegisterFlowSections(payload) {
+	if (payload === null || payload === undefined) {
+		return []
+	}
+
+	return [
+		{
+			id: 'run',
+			title: t('integriq', 'Run'),
+			kind: 'meta',
+			value: [
+				{ label: t('integriq', 'Status'), value: payload.status || '—' },
+				{
+					label: t('integriq', 'Triggered by'),
+					value: payload.triggeredBy || '—',
+				},
+				{
+					label: t('integriq', 'Started'),
+					value: payload.created || '—',
+				},
+				{
+					label: t('integriq', 'Updated'),
+					value: payload.updated || '—',
+				},
+			],
+		},
+	]
+}
+
+/**
+ * Where "View full log" goes for an OpenRegister flow-engine flow.
+ *
+ * @param {object} item The flow row.
+ * @return {object|null} A router location, or null without an id.
+ */
+function openRegisterFlowLogsLink(item) {
+	return logsLocation('view-flow-runs', rowId(item))
+}
+
+/**
  * Recover a flow_run payload from a failed request.
  *
  * `FlowsController::run()` maps a `failed`/`stopped`/`dead_letter` flow_run to
@@ -744,6 +845,26 @@ function buildDescriptors() {
 			status: flowStatus,
 			sections: flowSections,
 			logsLink: flowLogsLink,
+			payloadFromError: flowPayloadFromError,
+		},
+
+		// The Flows table's rows are OpenRegister flow-engine flows
+		// (oc_openregister_flows), not integriq's own `flow` objects —
+		// `useFlowStore.js` already lists and runs them via
+		// /apps/openregister/api/flows. This descriptor is what the
+		// shared "Force run" row action (runFlowHandler) actually needs;
+		// 'flow/run' above targets a different, unrelated entity.
+		'openregister-flow/run': {
+			title: t('integriq', 'Run flow'),
+			runLabel: t('integriq', 'Run'),
+			options: [],
+			request: (item) => ({
+				url: `/apps/openregister/api/flows/${rowId(item)}/run`,
+				body: {},
+			}),
+			status: openRegisterFlowStatus,
+			sections: openRegisterFlowSections,
+			logsLink: openRegisterFlowLogsLink,
 			payloadFromError: flowPayloadFromError,
 		},
 	}
