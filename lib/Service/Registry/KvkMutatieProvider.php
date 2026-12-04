@@ -51,6 +51,14 @@ class KvkMutatieProvider extends AbstractSourceSubscriptionProvider implements M
 			'rechtsvorm' => 'legalForm',
 			'adres' => 'address',
 			'bezoekadres' => 'address',
+			'adres.straatnaam' => 'address.streetName',
+			'adres.huisnummer' => 'address.houseNumber',
+			'adres.postcode' => 'address.postcode',
+			'adres.plaats' => 'address.place',
+			'bezoekadres.straatnaam' => 'address.streetName',
+			'bezoekadres.huisnummer' => 'address.houseNumber',
+			'bezoekadres.postcode' => 'address.postcode',
+			'bezoekadres.plaats' => 'address.place',
 		],
 	];
 
@@ -89,7 +97,7 @@ class KvkMutatieProvider extends AbstractSourceSubscriptionProvider implements M
 		$outcome = $this->callSource(
 			endpoint: '/abonnementen',
 			method: 'POST',
-			config: ['body' => ['kvkNummer' => $identity]]
+			config: ['json' => ['kvkNummer' => $identity]]
 		);
 
 		if ($outcome['error'] !== '') {
