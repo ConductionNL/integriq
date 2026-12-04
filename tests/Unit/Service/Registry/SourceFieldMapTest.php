@@ -81,8 +81,16 @@ class SourceFieldMapTest extends TestCase {
 		$this->assertSame(
 			[
 				'naam' => 'name',
+				'naam.voornamen' => 'name.givenNames',
+				'naam.voorvoegsel' => 'name.namePrefix',
+				'naam.geslachtsnaam' => 'name.surname',
 				'geboorte' => 'birth',
+				'geboorte.datum' => 'birth.date',
 				'verblijfplaats' => 'residence',
+				'verblijfplaats.straat' => 'residence.street',
+				'verblijfplaats.huisnummer' => 'residence.houseNumber',
+				'verblijfplaats.postcode' => 'residence.postcode',
+				'verblijfplaats.woonplaats' => 'residence.city',
 				'geheimhoudingPersoonsgegevens' => 'indicatieGeheim',
 			],
 			$this->brp()->fieldMapFor('brpPerson')
@@ -138,8 +146,8 @@ class SourceFieldMapTest extends TestCase {
 			[
 				'identity' => '999993653',
 				'properties' => [
-					'name' => ['geslachtsnaam' => 'Jansen'],
-					'residence' => ['straat' => 'Nieuwstraat'],
+					'name' => ['surname' => 'Jansen'],
+					'residence' => ['street' => 'Nieuwstraat'],
 				],
 				'eventReference' => 'vi-42',
 			],
@@ -148,6 +156,35 @@ class SourceFieldMapTest extends TestCase {
 		// The original is left alone: the next target maps from the source names.
 		$this->assertArrayHasKey('naam', $change->getProperties());
 	}//end testAMappedChangeRenamesAndDropsUnlistedFields()
+
+	/**
+	 * Inside a block with dotted entries only the listed inner fields are
+	 * kept, under the schema's names; a block without them goes out whole.
+	 *
+	 * @return void
+	 */
+	public function testInnerFieldsAreMappedAndUnlistedOnesDropped(): void {
+		$change = new SubscriptionChange(
+			'69599084',
+			[
+				'handelsnaam' => 'Bakkerij De Korenaar',
+				'adres' => ['straatnaam' => 'Oudegracht', 'huisnummer' => 101, 'plaats' => 'Utrecht', 'land' => 'NL'],
+			],
+			'mut-7'
+		);
+
+		$mapped = $change->mappedTo($this->kvk()->fieldMapFor('kvkCompany') ?? []);
+		$this->assertSame(
+			[
+				'tradeName' => 'Bakkerij De Korenaar',
+				'address' => ['streetName' => 'Oudegracht', 'houseNumber' => 101, 'place' => 'Utrecht'],
+			],
+			$mapped->getProperties()
+		);
+
+		$whole = new SubscriptionChange('1', ['adres' => ['straat' => 'X']], 'r');
+		$this->assertSame(['address' => ['straat' => 'X']], $whole->mappedTo(['adres' => 'address'])->getProperties());
+	}//end testInnerFieldsAreMappedAndUnlistedOnesDropped()
 
 	/**
 	 * A change that keeps nothing after mapping is empty, so it posts nothing.
