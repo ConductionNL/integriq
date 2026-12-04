@@ -4966,6 +4966,123 @@
       "description": "openspec/changes/archive/2026-11-20-events-async-api-products (REQ-AAPI-002, REQ-AAPI-003, REQ-AAPI-004). Hermetic: seeds its own product (one channel, a tier of 2 requests per 60 s), a JWT consumer and a product subscription, and deletes them at the end. The tier budget is shared by the channel routes: the pull and the refused subscribe spend it, the next pull is 429. That endpoints and channels share the one counter is pinned by PHPUnit on ProductPolicyService.",
       "item": [
         {
+          "name": "Probe: shared cache, step 1 (OpenRegister's own MCP server hands out a session)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Some checks below need a cache that every PHP worker shares (memcache.distributed).",
+                  "// This probe asks OpenRegister, not integriq: open a session on OpenRegister's own MCP server ...",
+                  "pm.collectionVariables.set('probeMcpSession', pm.response.headers.get('Mcp-Session-Id') || '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "MCP-Protocol-Version",
+                "value": "2025-06-18"
+              }
+            ],
+            "url": "{{base_url}}/index.php/apps/openregister/api/mcp",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"initialize\", \"params\": {\"protocolVersion\": \"2025-06-18\", \"capabilities\": {}, \"clientInfo\": {\"name\": \"newman-probe\", \"version\": \"1\"}}}"
+            }
+          }
+        },
+        {
+          "name": "Probe: shared cache, step 2 (the next request still knows that session)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// ... and use it on the next request. OpenRegister keeps MCP sessions in the distributed cache, so an",
+                  "// 'Invalid or expired session' here means this instance has no shared cache (CI's php -S has none):",
+                  "// the checks marked 'needs a shared cache' are then skipped, not failed. Any other answer runs them.",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { body = {}; }",
+                  "const noSharedCache = body.error !== undefined && body.error.code === -32000 && /session/i.test(String(body.error.message));",
+                  "pm.collectionVariables.set('sharedCache', noSharedCache ? 'false' : 'true');",
+                  "if (noSharedCache) {",
+                  "    console.log('No shared cache on this instance (OpenRegister lost its own MCP session between requests): checks that need one are skipped.');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "MCP-Protocol-Version",
+                "value": "2025-06-18"
+              },
+              {
+                "key": "Mcp-Session-Id",
+                "value": "{{probeMcpSession}}"
+              }
+            ],
+            "url": "{{base_url}}/index.php/apps/openregister/api/mcp",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"tools/list\"}"
+            }
+          }
+        },
+        {
           "name": "POST api_product with a publications channel and a 2-request tier",
           "request": {
             "method": "POST",
@@ -5460,9 +5577,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('429', () => pm.response.to.have.status(429));",
-                  "pm.test('rate_limited', () => pm.expect(pm.response.json().error).to.eql('rate_limited'));",
-                  "pm.test('Retry-After', () => pm.expect(pm.response.headers.has('Retry-After')).to.eql(true));"
+                  "const shared = pm.collectionVariables.get('sharedCache') !== 'false'; // needs a shared cache, see the probe",
+                  "(shared ? pm.test : pm.test.skip)('429', () => pm.response.to.have.status(429));",
+                  "(shared ? pm.test : pm.test.skip)('rate_limited', () => pm.expect(pm.response.json().error).to.eql('rate_limited'));",
+                  "(shared ? pm.test : pm.test.skip)('Retry-After', () => pm.expect(pm.response.headers.has('Retry-After')).to.eql(true));"
                 ]
               }
             }
@@ -5839,9 +5957,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const shared = pm.collectionVariables.get('sharedCache') !== 'false'; // needs a shared cache, see the probe",
                   "// OpenRegister refuses a jti it has seen before (replay).",
-                  "pm.test('401', () => pm.response.to.have.status(401));",
-                  "pm.test('an error is named', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                  "(shared ? pm.test : pm.test.skip)('401', () => pm.response.to.have.status(401));",
+                  "(shared ? pm.test : pm.test.skip)('an error is named', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
                 ]
               }
             }
