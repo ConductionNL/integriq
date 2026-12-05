@@ -85,6 +85,17 @@ final class ScriptRule {
 	}//end __construct()
 
 	/**
+	 * Whether the runner ExApp is there to run a script (REQ-GTP-006).
+	 *
+	 * @return bool Whether script rules can run on this instance.
+	 *
+	 * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
+	 */
+	public function isAvailable(): bool {
+		return $this->runner->isAvailable();
+	}//end isAvailable()
+
+	/**
 	 * The instance ceilings an administrator set, or the defaults (design A-3).
 	 *
 	 * @return array{timeoutMs: int, memoryMb: int}

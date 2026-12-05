@@ -26,6 +26,7 @@ namespace OCA\Integriq\Service;
 
 use OCA\Integriq\Service\Script\ScriptRule;
 use OCA\Integriq\Service\Script\ScriptRunFailedException;
+use OCA\Integriq\Service\Script\ScriptRunnerInterface;
 use Adbar\Dot;
 use DateTime;
 use Exception;
@@ -5803,15 +5804,34 @@ class EndpointService implements EndpointServiceInterface {
 			'body'    => $data['body'] ?? null,
 		];
 
+		$started = microtime(true);
 		try {
 			$result = $this->scriptRule->run(source: $source, request: $request, timeoutMs: $timeoutMs, memoryMb: $memoryMb);
 		} catch (ScriptRunFailedException $e) {
+			$this->recordScriptRun(
+				context: $context,
+				name: $name,
+				run: [
+					'statusCode' => Http::STATUS_INTERNAL_SERVER_ERROR,
+					'message'    => $e->getMessage(),
+					'durationMs' => (int)round((microtime(true) - $started) * 1000),
+					'sourceHash' => hash('sha256', $source),
+					'logs'       => [],
+				]
+			);
 			throw new Exception(sprintf("The script rule '%s' failed: %s", $name, $e->getMessage()), 0, $e);
 		}
 
-		$this->logger->info(
-			'[EndpointService] script rule ran',
-			['rule' => $name, 'durationMs' => $result['durationMs'], 'sourceHash' => $result['sourceHash'], 'logs' => $result['logs']]
+		$this->recordScriptRun(
+			context: $context,
+			name: $name,
+			run: [
+				'statusCode' => Http::STATUS_OK,
+				'message'    => sprintf("Script rule '%s' ran", $name),
+				'durationMs' => (int)$result['durationMs'],
+				'sourceHash' => $result['sourceHash'],
+				'logs'       => $result['logs'],
+			]
 		);
 
 		$data['parameters'] = $result['request']['query'];
@@ -5820,6 +5840,56 @@ class EndpointService implements EndpointServiceInterface {
 
 		return $data;
 	}//end processScriptRule()
+
+	/**
+	 * Leave a call log row for one script run: duration, outcome, source hash
+	 * and the script's log lines (REQ-GTP-004). Best-effort: a logging failure
+	 * never changes the request's outcome.
+	 *
+	 * @param EndpointRuleDispatch $context The rule being dispatched.
+	 * @param string               $name    The rule's name.
+	 * @param array                $run     `{statusCode, message, durationMs, sourceHash, logs}`.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
+	 */
+	private function recordScriptRun(EndpointRuleDispatch $context, string $name, array $run): void {
+		if ($context->dryRun === true) {
+			return;
+		}
+
+		try {
+			// System write, unscoped: the call_log schema is admin-only (REQ-OCD-012); the caller is not.
+			$this->orObjectService->saveObject(
+				object: [
+					'statusCode'    => (int)$run['statusCode'],
+					'statusMessage' => mb_substr((string)$run['message'], 0, 1000),
+					'direction'     => 'outbound',
+					'kind'          => 'triggered',
+					'target'        => ScriptRunnerInterface::APP_ID,
+					'durationMs'    => (int)$run['durationMs'],
+					'request'       => [
+						'rule'       => (string)$context->rule->getUuid(),
+						'name'       => $name,
+						'timing'     => $context->timing,
+						'endpoint'   => (string)$context->endpoint->getUuid(),
+						'sourceHash' => (string)$run['sourceHash'],
+					],
+					'response'      => [
+						'status' => (int)$run['statusCode'],
+						'logs'   => array_slice(array_map('strval', (array)$run['logs']), 0, 100),
+					],
+					'created'       => (new DateTime())->format('c'),
+				] + $this->organisationSelf(object: $context->endpoint),
+				options: RegisterSave::options(register: 'integriq', schema: 'call_log'),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable $e) {
+			$this->logger->warning('integriq: failed to record script rule call_log: '.$e->getMessage());
+		}
+	}//end recordScriptRun()
 
 	/**
 	 * Downloads a file based upon configuration
