@@ -15,4 +15,5 @@ Kind: code. Size M. Cross-repo: nextcloud-vue first.
 - **files**: `src/manifest.json`, `package-lock.json`, the S3 and database adapters
 - [x] Implement (entries for `data-infra-s3` and the database adapter; capabilities and auth modes read from the entry)
   - `src/manifest.json` declares `data-infra-s3` and `data-infra-database`; both adapters read `getCapabilities()` / `getAuthModes()` through `Service/Adapter/ConnectorManifest`, no PHP constant. `tests/validate-manifest.js` names `connectors[<id>]: missing required field "<field>"`.
-- [ ] Test (`npm run check:manifest`; PHPUnit on the adapters reading the entry)
+- [x] Test (`npm run check:manifest`; PHPUnit on the adapters reading the entry)
+  - 5 Dec 2026 (keepiq overflow): lock on `@conduction/nextcloud-vue` 2.312.0-dev.20 (schema 2.229.0). `npm run check:manifest` PASS; with `authModes` removed from `data-infra-s3` it exits 1 with `connectors[data-infra-s3]: missing required field "authModes"`. `ConnectorManifestTest` 5/5 (the S3 adapter's capabilities follow an injected manifest), `tests/Unit/Service/Adapter` 221/221. webpack build OK, vitest 2682/2682 on the new lock.
