@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
@@ -37,7 +38,8 @@ use Twig\Loader\ArrayLoader;
  * the defaults of the installed OpenRegister's Mapping entity.
  *
  * Regenerate the golden file on the code it must describe with
- * EXECUTE_MAPPING_GOLDEN=1.
+ * EXECUTE_MAPPING_GOLDEN=1. The answers are OpenRegister's engine's (flow-parity
+ * consolidation.md D-1: its error text names the mapping as "... and message: ...").
  */
 class MappingServiceExecuteGoldenTest extends TestCase {
 
@@ -100,8 +102,8 @@ class MappingServiceExecuteGoldenTest extends TestCase {
 	 * @return void
 	 */
 	public function testEveryCaseMatchesTheGoldenFile(): void {
-		$service = new MappingService(
-			new ArrayLoader([]),
+		$service = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),

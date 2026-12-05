@@ -74,7 +74,7 @@
     },
     "twig-error": {
         "throws": "Exception",
-        "message": "Error for mapping: golden, key: bad, value: {{ naam | nosuchfilter }} and with message thrown: Unknown \"nosuchfilter\" filter in \"__string_template__5b7df7729eef59df3e10ec28e5ab371c\" at line 1."
+        "message": "Error for mapping: golden, key: bad, value: {{ naam | nosuchfilter }} and message: Unknown \"nosuchfilter\" filter in \"__string_template__5b7df7729eef59df3e10ec28e5ab371c\" at line 1."
     },
     "nested-target": {
         "return": {

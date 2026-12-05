@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use JWadhams\JsonLogic;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
@@ -120,8 +121,8 @@ final class CourseMarketplaceSetsTest extends TestCase {
 	 * @return MappingService The service.
 	 */
 	private function mappingService(): MappingService {
-		return new MappingService(
-			new ArrayLoader([]),
+		return OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),

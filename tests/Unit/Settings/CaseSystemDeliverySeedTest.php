@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\CaseSystem\CallServiceCaseSystemTransport;
 use OCA\Integriq\Service\CaseSystem\ZgwDocumentDelivery;
 use OCA\Integriq\Service\MappingService;
@@ -105,8 +106,8 @@ class CaseSystemDeliverySeedTest extends TestCase {
 	 * @return MappingService
 	 */
 	private function mappingService(): MappingService {
-		return new MappingService(
-			new ArrayLoader([]),
+		return OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),
