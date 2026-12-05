@@ -5779,14 +5779,19 @@ class EndpointService implements EndpointServiceInterface {
 
 		$timeoutMs = (int)($config['timeoutMs'] ?? ScriptRule::DEFAULT_TIMEOUT_MS);
 		$memoryMb = (int)($config['memoryMb'] ?? ScriptRule::DEFAULT_MEMORY_MB);
+		if ($this->scriptRule === null) {
+			throw new Exception(sprintf("The script rule '%s' was not run: the script runtime is not wired.", $name));
+		}
+
+		$ceilings = $this->scriptRule->ceilings();
 		$refusal = ScriptRule::refuseLimits(
 			timeoutMs: $timeoutMs,
 			memoryMb: $memoryMb,
-			ceilingTimeout: ScriptRule::CEILING_TIMEOUT_MS,
-			ceilingMemory: ScriptRule::CEILING_MEMORY_MB
+			ceilingTimeout: $ceilings['timeoutMs'],
+			ceilingMemory: $ceilings['memoryMb']
 		);
-		if ($refusal !== null || $this->scriptRule === null) {
-			throw new Exception(sprintf("The script rule '%s' was not run: %s", $name, $refusal ?? 'the script runtime is not wired.'));
+		if ($refusal !== null) {
+			throw new Exception(sprintf("The script rule '%s' was not run: %s", $name, $refusal));
 		}
 
 		$request = [

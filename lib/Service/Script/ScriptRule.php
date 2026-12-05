@@ -26,10 +26,22 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Script;
 
+use OCP\IAppConfig;
+
 /**
  * The script rule's contract across the runner boundary (design A-2, A-3).
  */
 final class ScriptRule {
+	/**
+	 * App config key of the instance ceiling for time.
+	 */
+	public const SETTING_MAX_TIMEOUT = 'script_max_timeout_ms';
+
+	/**
+	 * App config key of the instance ceiling for memory.
+	 */
+	public const SETTING_MAX_MEMORY = 'script_max_memory_mb';
+
 	/**
 	 * Default wall clock per run, in milliseconds.
 	 */
@@ -63,12 +75,32 @@ final class ScriptRule {
 	/**
 	 * Constructor.
 	 *
-	 * @param ScriptRunnerInterface $runner The runner ExApp.
+	 * @param ScriptRunnerInterface $runner    The runner ExApp.
+	 * @param IAppConfig|null       $appConfig The instance ceilings; defaults without it.
 	 */
 	public function __construct(
 		private readonly ScriptRunnerInterface $runner,
+		private readonly ?IAppConfig $appConfig=null,
 	) {
 	}//end __construct()
+
+	/**
+	 * The instance ceilings an administrator set, or the defaults (design A-3).
+	 *
+	 * @return array{timeoutMs: int, memoryMb: int}
+	 *
+	 * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-a-script-that-exceeds-a-limit-fails-the-request-req-gtp-005
+	 */
+	public function ceilings(): array {
+		$timeout = (int)($this->appConfig?->getValueInt('integriq', self::SETTING_MAX_TIMEOUT, self::CEILING_TIMEOUT_MS) ?? self::CEILING_TIMEOUT_MS);
+		$memory = (int)($this->appConfig?->getValueInt('integriq', self::SETTING_MAX_MEMORY, self::CEILING_MEMORY_MB) ?? self::CEILING_MEMORY_MB);
+
+		return [
+			'timeoutMs' => ($timeout > 0 ? $timeout : self::CEILING_TIMEOUT_MS),
+			'memoryMb'  => ($memory > 0 ? $memory : self::CEILING_MEMORY_MB),
+		];
+
+	}//end ceilings()
 
 	/**
 	 * Refuse limits above the instance ceilings (design A-3).

@@ -108,6 +108,18 @@ class ScriptRuleTest extends TestCase {
 		(new ScriptRule($runner))->run('return item', $this->request());
 	}
 
+	public function testTheCeilingsComeFromTheSettingsOrTheDefaults(): void {
+		$runner = $this->runner(fn (array $item) => $item);
+		$this->assertSame(['timeoutMs' => 5000, 'memoryMb' => 64], (new ScriptRule($runner))->ceilings());
+
+		$config = $this->createMock(\OCP\IAppConfig::class);
+		$config->method('getValueInt')->willReturnMap([
+			['integriq', ScriptRule::SETTING_MAX_TIMEOUT, 5000, false, 2000],
+			['integriq', ScriptRule::SETTING_MAX_MEMORY, 64, false, 0],
+		]);
+		$this->assertSame(['timeoutMs' => 2000, 'memoryMb' => 64], (new ScriptRule($runner, $config))->ceilings());
+	}
+
 	public function testLimitsAboveTheCeilingAreRefusedNamingIt(): void {
 		$this->assertNull(ScriptRule::refuseLimits(1000, 32, 5000, 64));
 		$this->assertStringContainsString('5000 ms', (string)ScriptRule::refuseLimits(6000, 32, 5000, 64));
