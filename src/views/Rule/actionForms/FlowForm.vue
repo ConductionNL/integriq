@@ -35,7 +35,7 @@
 
 <script>
 import { NcSelect } from '@nextcloud/vue'
-import { fetchOpenRegisterCollection } from './shared.js'
+import { fetchEngineFlows } from './shared.js'
 
 let flowFormUid = 0
 
@@ -72,7 +72,7 @@ export default {
 	/** @spec openspec/specs/rule-editor-ui/spec.md#requirement-an-administrator-can-start-a-flow-from-an-endpoint-rule-req-aft-001 */
 	async mounted() {
 		this.loading = true
-		this.options = await fetchOpenRegisterCollection('flow')
+		this.options = await fetchEngineFlows()
 		this.loading = false
 	},
 
