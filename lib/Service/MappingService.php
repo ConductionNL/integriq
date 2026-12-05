@@ -47,7 +47,6 @@ namespace OCA\Integriq\Service;
 use Adbar\Dot;
 use Exception;
 use InvalidArgumentException;
-use OCA\Integriq\Service\Format\MappingOutput;
 use OCA\Integriq\Twig\MappingExtension;
 use OCA\Integriq\Twig\MappingRuntimeLoader;
 use OCA\OpenRegister\Db\Mapping as OrMapping;
@@ -831,29 +830,4 @@ class MappingService implements MappingServiceInterface {
 
 	}//end getMappings()
 
-	/**
-	 * A mapping result in the output format the mapping declares.
-	 *
-	 * JSON, the default, returns a null body: the caller keeps the array. XML
-	 * and CSV return the rendered text and its content type.
-	 *
-	 * @param OrMapping|ObjectEntity|array $mapping The mapping; an OpenRegister mapping entity carries no output format and is JSON.
-	 * @param array                        $result  The mapping result.
-	 *
-	 * @return array{format: string, contentType: string, body: string|null}
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-mapping-declares-its-output-format-req-mfl-002
-	 */
-	public function renderOutput(OrMapping|ObjectEntity|array $mapping, array $result): array {
-		$fields = $mapping;
-		if ($mapping instanceof ObjectEntity) {
-			$fields = $mapping->getObject();
-		}
-
-		if ($mapping instanceof OrMapping) {
-			$fields = $mapping->jsonSerialize();
-		}
-
-		return (new MappingOutput())->render(mapping: (array)$fields, result: $result);
-	}//end renderOutput()
 }//end class
