@@ -190,6 +190,36 @@
       }
     ]
   },
+  "connectors": [
+    {
+      "id": "data-infra-s3",
+      "category": "data-infra",
+      "subCategory": "objectstore",
+      "adapterClass": "OCA\\Integriq\\Service\\Adapter\\DataInfra\\S3Adapter",
+      "label": "S3-compatible storage with an API key (not AWS S3)",
+      "icon": "Database",
+      "authModes": ["apiKey"],
+      "capabilities": ["object-read", "object-write", "object-list"],
+      "rateLimits": { "requestsPerSecond": null, "burst": null, "dailyQuota": null },
+      "pollingMode": "pull",
+      "schemaDiscovery": "none",
+      "documentationUrl": "https://docs.aws.amazon.com/AmazonS3/latest/API/Welcome.html"
+    },
+    {
+      "id": "data-infra-database",
+      "category": "data-infra",
+      "subCategory": "rdbms",
+      "adapterClass": "OCA\\Integriq\\Service\\Adapter\\DataInfra\\DatabaseAdapter",
+      "label": "Relational database (PostgreSQL, MySQL, MariaDB, SQL Server)",
+      "icon": "DatabaseOutline",
+      "authModes": ["basicAuth"],
+      "capabilities": ["read", "write", "schema-discover", "query"],
+      "rateLimits": { "requestsPerSecond": null, "burst": null, "dailyQuota": null },
+      "pollingMode": "pull",
+      "schemaDiscovery": "introspection",
+      "documentationUrl": "https://www.doctrine-project.org/projects/doctrine-dbal/en/current/reference/configuration.html"
+    }
+  ],
   "menu": [
     {
       "id": "Dashboard",

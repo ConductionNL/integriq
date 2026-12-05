@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Adapter\DataInfra;
 
 use OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider;
+use OCA\Integriq\Service\Adapter\ConnectorManifest;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionFactoryInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionSettings;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseSourceException;
@@ -90,6 +91,13 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	public const MAX_DESCRIBED_TABLES = 500;
 
 	/**
+	 * The manifest entry this adapter reads its capabilities and auth modes from.
+	 *
+	 * @var ConnectorManifest
+	 */
+	private readonly ConnectorManifest $connectorManifest;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param CredentialBrokerService            $credentialBroker OpenRegister's credential broker.
@@ -98,6 +106,7 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 * @param IL10N                              $l10n             Translator for the label.
 	 * @param DatabaseConnectionFactoryInterface $connections      Opens the connections.
 	 * @param BrokeredCallService                $credentials      Resolves the source's credential reference.
+	 * @param ConnectorManifest|null             $connectorManifest The manifest entries; the app's own manifest when null.
 	 */
 	public function __construct(
 		CredentialBrokerService $credentialBroker,
@@ -106,7 +115,9 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 		private readonly IL10N $l10n,
 		private readonly DatabaseConnectionFactoryInterface $connections,
 		private readonly BrokeredCallService $credentials,
+		?ConnectorManifest $connectorManifest = null,
 	) {
+		$this->connectorManifest = ($connectorManifest ?? new ConnectorManifest());
 		parent::__construct(credentialBroker: $credentialBroker, appConfig: $appConfig, logger: $logger);
 	}//end __construct()
 
@@ -162,8 +173,19 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function getCapabilities(): array {
-		return ['read', 'write', 'schema-discover', 'query'];
+		return $this->connectorManifest->capabilities(id: $this->getId());
 	}//end getCapabilities()
+
+	/**
+	 * How the adapter authenticates, as its manifest entry declares (REQ-DIC-002).
+	 *
+	 * @return array<int,string>
+	 *
+	 * @spec openspec/changes/data-infra-connector-manifest-entries/tasks.md#task-2
+	 */
+	public function getAuthModes(): array {
+		return $this->connectorManifest->authModes(id: $this->getId());
+	}//end getAuthModes()
 
 	/**
 	 * Credentials are per source, so the adapter is usable once this server

@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Adapter\DataInfra;
 
 use OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider;
+use OCA\Integriq\Service\Adapter\ConnectorManifest;
 use OCA\Integriq\Util\SafeXmlParser;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
@@ -64,19 +65,29 @@ use RuntimeException;
  */
 class S3Adapter extends AbstractCategoryAdapterProvider {
 	/**
+	 * The manifest entry this adapter reads its capabilities and auth modes from.
+	 *
+	 * @var ConnectorManifest
+	 */
+	private readonly ConnectorManifest $connectorManifest;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param \OCA\OpenRegister\Service\Credential\CredentialBrokerService $credentialBroker OR's credential broker.
 	 * @param \OCP\IAppConfig $appConfig App config.
 	 * @param \Psr\Log\LoggerInterface $logger Logger.
 	 * @param IL10N $l10n Translator for labels.
+	 * @param ConnectorManifest|null $connectorManifest The manifest entries; the app's own manifest when null.
 	 */
 	public function __construct(
 		\OCA\OpenRegister\Service\Credential\CredentialBrokerService $credentialBroker,
 		\OCP\IAppConfig $appConfig,
 		\Psr\Log\LoggerInterface $logger,
 		private readonly IL10N $l10n,
+		?ConnectorManifest $connectorManifest = null,
 	) {
+		$this->connectorManifest = ($connectorManifest ?? new ConnectorManifest());
 		parent::__construct(credentialBroker: $credentialBroker, appConfig: $appConfig, logger: $logger);
 
 	}//end __construct()
@@ -135,8 +146,19 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 */
 	public function getCapabilities(): array {
-		return ['object-read', 'object-write', 'object-list'];
+		return $this->connectorManifest->capabilities(id: $this->getId());
 	}//end getCapabilities()
+
+	/**
+	 * How the adapter authenticates, as its manifest entry declares (REQ-DIC-002).
+	 *
+	 * @return array<int,string>
+	 *
+	 * @spec openspec/changes/data-infra-connector-manifest-entries/tasks.md#task-2
+	 */
+	public function getAuthModes(): array {
+		return $this->connectorManifest->authModes(id: $this->getId());
+	}//end getAuthModes()
 
 	/**
 	 * List objects in a bucket under an optional key prefix.
