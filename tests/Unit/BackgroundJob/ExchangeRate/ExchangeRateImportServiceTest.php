@@ -214,6 +214,31 @@ class ExchangeRateImportServiceTest extends TestCase {
 	}//end seedDailyRates()
 
 	/**
+	 * The rates are stored once, under one organisation, and every signed-in account reads them: the read
+	 * rule carries the crossOrganisation marker (openregister rbac-cross-organisation-is-explicit), so a
+	 * caller in another organisation still finds the rate. Writes stay with the admin group.
+	 *
+	 * @return void
+	 */
+	public function testEverySignedInAccountReadsTheRatesInEveryOrganisation(): void {
+		$fragment = json_decode(
+			json: (string) file_get_contents(filename: __DIR__ . '/../../../../lib/Settings/register.d/ecb-exchange-rates-source.json'),
+			associative: true
+		);
+
+		$this->assertSame(
+			expected: [
+				'create' => [],
+				'read'   => [['group' => 'authenticated', 'crossOrganisation' => true]],
+				'update' => [],
+				'delete' => [],
+			],
+			actual: $fragment['components']['schemas']['exchange_rate']['authorization']
+		);
+
+	}//end testEverySignedInAccountReadsTheRatesInEveryOrganisation()
+
+	/**
 	 * Scenario "the daily run stores Friday's rates": two runs, one rate per
 	 * currency for the date and one published event.
 	 *

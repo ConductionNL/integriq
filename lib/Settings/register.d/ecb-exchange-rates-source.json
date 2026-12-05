@@ -1,5 +1,5 @@
 {
-  "$comment": "ADR-037 register fragment (openspec/changes/sources-ecb-exchange-rates). Declares the `exchange_rate` schema in register `integriq` and seeds the credential-free `ecb-eurofxref-daily` source for the euro foreign exchange reference rates of the European Central Bank. The rates are stored by OCA\\Integriq\\BackgroundJob\\ExchangeRateSyncJob through ExchangeRateImportService, not by a seeded mapping and synchronization: the ECB file carries the date on the parent `Cube time` element and the rate on each child `Cube currency`, so a per-item synchronization never sees the date of the item it maps (design.md D1). Any app reads the rates as OpenRegister objects: GET /apps/openregister/api/objects/integriq/exchange_rate?currency=USD&rateDate=2026-10-30. Authorization: any signed-in account reads; create, update and delete are EMPTY lists, which leaves them to the `admin` group (a non-empty block denies every action it does not grant, see 99-event-create-lockdown.json). The import writes in system context (`_rbac: false`).",
+  "$comment": "ADR-037 register fragment (openspec/changes/sources-ecb-exchange-rates). Declares the `exchange_rate` schema in register `integriq` and seeds the credential-free `ecb-eurofxref-daily` source for the euro foreign exchange reference rates of the European Central Bank. The rates are stored by OCA\\Integriq\\BackgroundJob\\ExchangeRateSyncJob through ExchangeRateImportService, not by a seeded mapping and synchronization: the ECB file carries the date on the parent `Cube time` element and the rate on each child `Cube currency`, so a per-item synchronization never sees the date of the item it maps (design.md D1). Any app reads the rates as OpenRegister objects: GET /apps/openregister/api/objects/integriq/exchange_rate?currency=USD&rateDate=2026-10-30. Authorization: any signed-in account reads, in every organisation: the rates are stored once, so the read rule carries `crossOrganisation: true` (openregister rbac-cross-organisation-is-explicit; without it a caller outside the importing organisation reads nothing); create, update and delete are EMPTY lists, which leaves them to the `admin` group (a non-empty block denies every action it does not grant, see 99-event-create-lockdown.json). The import writes in system context (`_rbac: false`).",
   "components": {
     "registers": {
       "integriq": {
@@ -18,7 +18,7 @@
         "type": "object",
         "authorization": {
           "create": [],
-          "read": ["authenticated"],
+          "read": [{ "group": "authenticated", "crossOrganisation": true }],
           "update": [],
           "delete": []
         },
