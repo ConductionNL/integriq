@@ -44,11 +44,19 @@ After a verified callback, integriq MUST issue an envelope with `provider` `yivi
 - **THEN** integriq refuses on its own page with "U heeft niet alle gevraagde gegevens gedeeld" and issues no code
 - @e2e exclude backend refusal; covered by PHPUnit
 
-### Requirement: The assurance floor applies to the government providers, a Yivi login carries its registration's trust (REQ-YIVI-004)
+### Requirement: The assurance floor applies to every provider, a Yivi login carries its registration's trust (REQ-YIVI-004)
 
-Integriq MUST keep the substantial floor of REQ-IDPC-006 for `digid`, `eherkenning` and `eidas`. For `yivi` it MUST set the envelope's trust from the registration's `yiviTrust`, and the consuming app's own minimum trust MUST decide what the resident may open.
+Integriq MUST keep the substantial floor of REQ-IDPC-006 for every provider, `yivi` included. For `yivi` the level the floor is checked against MUST be the registration's `yiviTrust` (absent means `low`), and the envelope MUST carry that trust. A `yivi` registration whose `yiviTrust` is below the floor or unknown MUST NOT be ready (REQ-IDPC-007), and its readiness MUST name `yiviTrust` as the reason.
 
-#### Scenario: a Yivi login reaches a low-trust form
-- **WHEN** a Yivi login with `yiviTrust` `low` completes
-- **THEN** the envelope carries `trust` `low`, and a DigiD login at Basis for the same organisation is still refused
+#### Scenario: a Yivi login at low trust is refused
+- **WHEN** a Yivi login completes on a registration with `yiviTrust` `low`
+- **THEN** no code is issued and the browser goes back with `error=assurance_below_floor`, as a DigiD login at Basis for the same organisation does
+
+#### Scenario: a Yivi registration at substantial trust logs in
+- **WHEN** a Yivi login completes on a registration with `yiviTrust` `substantial`
+- **THEN** the envelope carries `trust` `substantial`
+
+#### Scenario: a Yivi registration below the floor is not ready
+- **WHEN** the screen reads the readiness of a `yivi` registration with `yiviTrust` `low` or without it
+- **THEN** the status is incomplete with the reason `Below the floor: yiviTrust.`
 - @e2e exclude backend trust mapping; covered by PHPUnit

@@ -58,8 +58,11 @@ class TrustLevelFloorTest extends TestCase {
 	 */
 	public function testEachLevelLandsOnItsSideOfTheFloor(): void {
 		$mapper = new TrustLevelMapper();
-		$below = [['digid', 'Basis'], ['digid', 'Midden'], ['eherkenning', 'EH2'], ['eherkenning', 'EH2+'], ['eidas', 'low']];
-		$above = [['digid', 'Substantieel'], ['digid', 'Hoog'], ['eherkenning', 'EH3'], ['eherkenning', 'EH4'], ['eidas', 'substantial'], ['eidas', 'high']];
+		$below = [['digid', 'Basis'], ['digid', 'Midden'], ['eherkenning', 'EH2'], ['eherkenning', 'EH2+'], ['eidas', 'low'], ['yivi', 'low']];
+		$above = [
+			['digid', 'Substantieel'], ['digid', 'Hoog'], ['eherkenning', 'EH3'], ['eherkenning', 'EH4'], ['eidas', 'substantial'], ['eidas', 'high'],
+			['yivi', 'substantial'], ['yivi', 'high'],
+		];
 
 		foreach ($below as [$provider, $level]) {
 			$this->assertFalse($mapper->meetsFloor($mapper->map($provider, $level)), $provider . ' ' . $level);
@@ -101,6 +104,8 @@ class TrustLevelFloorTest extends TestCase {
 		$this->assertSame('DigiD Substantieel', $mapper->floorLabel('digid'));
 		$this->assertSame('EH3', $mapper->floorLabel(' eHerkenning '));
 		$this->assertSame('eIDAS substantial', $mapper->floorLabel('eidas'));
+		$this->assertSame('Yivi substantial', $mapper->floorLabel('yivi'));
+		$this->assertSame('Yivi low', $mapper->levelLabel('yivi', 'low'));
 		$this->assertSame('substantial', $mapper->floorLabel('unknown'));
 	}//end testLevelsAndTheFloorHaveTheirSchemeNames()
 

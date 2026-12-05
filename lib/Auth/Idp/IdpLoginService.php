@@ -484,7 +484,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * The trust the assertion carries, when it meets the trust the login asked for.
 	 *
 	 * The identity provider's own spellings are read through the registration's
-	 * `assuranceMapping`.
+	 * `assuranceMapping`. A Yivi login's level is the registration's `yiviTrust`.
 	 *
 	 * @param IdpLoginCallback $login        The login being finished.
 	 * @param IdpRegistration  $registration The organisation's registration.
@@ -495,10 +495,18 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * @throws IdpAssertionException When the assurance level is below the trust asked for.
 	 *
 	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-every-provider-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
 	private function sufficientTrust(IdpLoginCallback $login, IdpRegistration $registration): string {
 		$level = (string)($login->assertion['assuranceLevel'] ?? '');
 		$aliases = $registration->stringMap(key: 'assuranceMapping');
+		if ($login->provider === TrustLevelMapper::PROVIDER_YIVI) {
+			// A disclosure has no assurance level: the registration says what
+			// it is worth, and the floor below still applies (design D5).
+			$level = $registration->yiviTrust();
+			$aliases = [];
+		}
+
 		$trust = $this->trustMapper->map(provider: $login->provider, level: $level, aliases: $aliases);
 		if ($this->trustMapper->meetsFloor(trust: $trust) === false) {
 			throw new IdpAssuranceBelowFloorException(

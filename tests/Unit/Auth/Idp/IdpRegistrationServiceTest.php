@@ -248,6 +248,22 @@ class IdpRegistrationServiceTest extends TestCase {
 
 
 	/**
+	 * A Yivi registration whose trust stays below the floor is not ready, and says why (design D5).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-every-provider-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	public function testAYiviRegistrationBelowTheFloorIsNotReady(): void {
+		$below = ['status' => 'incomplete', 'reasons' => ['Below the floor: yiviTrust.']];
+		$this->assertSame($below, $this->readiness(self::oidc(['provider' => 'yivi']))->toArray());
+		$this->assertSame($below, $this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'low']))->toArray());
+		$this->assertSame($below, $this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'medium']))->toArray());
+		$this->assertSame('ready', $this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'substantial']))->status);
+	}//end testAYiviRegistrationBelowTheFloorIsNotReady()
+
+
+	/**
 	 * Disabled and incomplete are answered before any secret is read.
 	 *
 	 * @return void
