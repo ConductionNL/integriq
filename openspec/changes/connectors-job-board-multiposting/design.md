@@ -18,7 +18,7 @@ Alternative considered: one step per board behind a switch node. Rejected: a new
 
 | Template | Direction | Credential |
 |---|---|---|
-| `jobboard-werk-nl` | push to the UWV employer vacancy service | UWV credential by `credentialRef` |
+| `jobboard-werk-nl` | not shipped (5 Dec 2026): UWV publishes no employer posting interface | none |
 | `jobboard-linkedin` | push through LinkedIn's job posting API for partners | OAuth client by `credentialRef` |
 | `jobboard-indeed` | feed pulled by Indeed | none; the feed URL is registered with Indeed |
 
