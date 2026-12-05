@@ -224,6 +224,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *                                                         token-protected endpoint (REQ-TOKV-004);
 	 *                                                         without it the 401 carries no challenge.
 	 * @param ConnectAccountPrompt|null $connectPrompt The connect prompt; built from the URL generator when not injected.
+	 * @param VngQuery|null             $vngQuery      VNG filter translation and expand; built from the OpenRegister object service when not injected.
 	 *
 	 * @return void
 	 */
@@ -260,7 +261,9 @@ class EndpointService implements EndpointServiceInterface {
 		private readonly ?ClientCertificateReader $certificateReader = null,
 		private readonly ?ProtectedResourceMetadata $resourceMetadata = null,
 		?ConnectAccountPrompt $connectPrompt = null,
+		?VngQuery $vngQuery = null,
 	) {
+		$this->vngQuery = ($vngQuery ?? new VngQuery(objectService: $orObjectService));
 		$this->connectPrompt = ($connectPrompt ?? new ConnectAccountPrompt(urlGenerator: $urlGenerator));
 		$this->productPolicy = $productPolicyService;
 		$this->upstreamRouter = $upstreamRouter;
@@ -418,6 +421,13 @@ class EndpointService implements EndpointServiceInterface {
 	 * @var ConnectAccountPrompt
 	 */
 	private readonly ConnectAccountPrompt $connectPrompt;
+
+	/**
+	 * VNG list-query semantics: filter operators and `expand=`.
+	 *
+	 * @var VngQuery
+	 */
+	private readonly VngQuery $vngQuery;
 
 	/**
 	 * Routes an endpoint with several targets; built from this service's own collaborators when not injected.
@@ -2812,7 +2822,7 @@ class EndpointService implements EndpointServiceInterface {
 
 		$lookupFilters = array_filter($parameters, fn ($key) => str_starts_with($key, '_') === false, ARRAY_FILTER_USE_KEY);
 		$systemFilters = array_diff_key($parameters, $lookupFilters);
-		$context->parameters = array_merge($systemFilters, $this->mappingService->translateVngFilterOperators(filters: $lookupFilters));
+		$context->parameters = array_merge($systemFilters, $this->vngQuery->translateVngFilterOperators(filters: $lookupFilters));
 
 		return $expand;
 	}//end translateVngParameters()
@@ -2834,14 +2844,14 @@ class EndpointService implements EndpointServiceInterface {
 
 		if (isset($objects['results']) === true && is_array($objects['results']) === true) {
 			$objects['results'] = array_map(
-				fn (array $result) => $this->mappingService->expandRelations(data: $result, expand: $expand),
+				fn (array $result) => $this->vngQuery->expandRelations(data: $result, expand: $expand),
 				$objects['results']
 			);
 			return $objects;
 		}
 
 		if (is_array($objects) === true && isset($objects['error']) === false) {
-			return $this->mappingService->expandRelations(data: $objects, expand: $expand);
+			return $this->vngQuery->expandRelations(data: $objects, expand: $expand);
 		}
 
 		return $objects;
