@@ -431,6 +431,84 @@
         "scope2": false,
         "scope3": false
     },
+    "OCA\\Integriq\\Flow\\FilePartsCreateNode": {
+        "getId": "openconnector.fileparts-create",
+        "getDisplayName": "t(Create file parts)",
+        "getDescription": "t(Runs a configured file-parts rule against every record: the object's upload is split into parts, and each part is stored.)",
+        "getIcon": "file-multiple",
+        "configKeys": [
+            "rule",
+            "register",
+            "schema",
+            "objectIdPath",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(File-parts rule)",
+                "type": "select",
+                "help": "t(The configured rule saying where the size and file name are, and the schema of the parts.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            },
+            {
+                "key": "register",
+                "label": "t(Register)",
+                "type": "text",
+                "help": "t(The register of the object the file belongs to.)",
+                "required": true
+            },
+            {
+                "key": "schema",
+                "label": "t(Schema)",
+                "type": "text",
+                "help": "t(The schema of the object the file belongs to.)",
+                "required": true
+            },
+            {
+                "key": "objectIdPath",
+                "label": "t(Object id path)",
+                "type": "text",
+                "help": "t(Dot-path to the object's id on each record. Defaults to \"id\".)"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
+    "OCA\\Integriq\\Flow\\FilePartUploadNode": {
+        "getId": "openconnector.filepart-upload",
+        "getDisplayName": "t(Upload file part)",
+        "getDescription": "t(Runs a configured file-part upload rule against every record: the part's data is written into its file.)",
+        "getIcon": "file-upload",
+        "configKeys": [
+            "rule",
+            "objectIdPath",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(File-part upload rule)",
+                "type": "select",
+                "help": "t(The configured rule, with the mappings a part goes through.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            },
+            {
+                "key": "objectIdPath",
+                "label": "t(Part id path)",
+                "type": "text",
+                "help": "t(Dot-path to the part object's id on each record. Defaults to \"id\".)"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
     "OCA\\Integriq\\Flow\\SourceCallNode": {
         "getId": "openconnector.source-call",
         "getDisplayName": "t(Call a source)",

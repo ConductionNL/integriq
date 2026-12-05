@@ -34,6 +34,8 @@ use OCA\Integriq\Flow\DownloadNode;
 use OCA\Integriq\Flow\EventEmitNode;
 use OCA\Integriq\Flow\ExtendExternalInputNode;
 use OCA\Integriq\Flow\FetchFileNode;
+use OCA\Integriq\Flow\FilePartsCreateNode;
+use OCA\Integriq\Flow\FilePartUploadNode;
 use OCA\Integriq\Flow\SourceCallNode;
 use OCA\Integriq\Flow\SourcePaginateNode;
 use OCA\Integriq\Flow\SynchronizationRunNode;
@@ -58,6 +60,8 @@ use ReflectionNamedType;
  * @covers \OCA\Integriq\Flow\DownloadNode
  * @covers \OCA\Integriq\Flow\ExtendExternalInputNode
  * @covers \OCA\Integriq\Flow\FetchFileNode
+ * @covers \OCA\Integriq\Flow\FilePartsCreateNode
+ * @covers \OCA\Integriq\Flow\FilePartUploadNode
  * @covers \OCA\Integriq\Flow\SourceCallNode
  * @covers \OCA\Integriq\Flow\SourcePaginateNode
  * @covers \OCA\Integriq\Flow\SynchronizationRunNode
@@ -79,6 +83,8 @@ class PaletteMetadataGoldenTest extends TestCase {
 		EventEmitNode::class,
 		ExtendExternalInputNode::class,
 		FetchFileNode::class,
+		FilePartsCreateNode::class,
+		FilePartUploadNode::class,
 		SourceCallNode::class,
 		SourcePaginateNode::class,
 		SynchronizationRunNode::class,

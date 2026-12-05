@@ -99,6 +99,20 @@ final class FlowNodeIds {
 	public const FETCH_FILE = 'openconnector.fetch-file';
 
 	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\FilePartsCreateNode}.
+	 *
+	 * @var string
+	 */
+	public const FILEPARTS_CREATE = 'openconnector.fileparts-create';
+
+	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\FilePartUploadNode}.
+	 *
+	 * @var string
+	 */
+	public const FILEPART_UPLOAD = 'openconnector.filepart-upload';
+
+	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\SourceCallNode}.
 	 *
 	 * @var string

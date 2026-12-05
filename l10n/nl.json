@@ -3708,7 +3708,27 @@
         "Rule \"%1$s\" is of type \"%2$s\", not download.": "Regel \"%1$s\" is van het type \"%2$s\", niet download.",
         "The record has no object id at \"%1$s\".": "Het record heeft geen object-id op \"%1$s\".",
         "Object \"%1$s\" was not found.": "Object \"%1$s\" is niet gevonden.",
-        "Download rule \"%1$s\" failed: %2$s": "Downloadregel \"%1$s\" is mislukt: %2$s"
+        "Download rule \"%1$s\" failed: %2$s": "Downloadregel \"%1$s\" is mislukt: %2$s",
+        "Rule \"%1$s\" was not found.": "Regel \"%1$s\" is niet gevonden.",
+        "Rule \"%1$s\" is of type \"%2$s\", not %3$s.": "Regel \"%1$s\" is van het type \"%2$s\", niet %3$s.",
+        "This step needs a rule to run: set \"rule\" to a configured %1$s rule.": "Deze stap heeft een regel nodig: zet \"rule\" op een ingestelde %1$s-regel.",
+        "Rule \"%1$s\" has no %2$s configuration.": "Regel \"%1$s\" heeft geen %2$s-configuratie.",
+        "Rule \"%1$s\" failed: %2$s": "Regel \"%1$s\" is mislukt: %2$s",
+        "Create file parts": "Bestandsdelen maken",
+        "Runs a configured file-parts rule against every record: the object's upload is split into parts, and each part is stored.": "Voert een ingestelde regel voor bestandsdelen uit op elk record: de upload van het object wordt in delen gesplitst en elk deel wordt opgeslagen.",
+        "File-parts rule": "Regel voor bestandsdelen",
+        "The configured rule saying where the size and file name are, and the schema of the parts.": "De ingestelde regel die zegt waar de grootte en de bestandsnaam staan, en welk schema de delen hebben.",
+        "The register of the object the file belongs to.": "Het register van het object waar het bestand bij hoort.",
+        "The schema of the object the file belongs to.": "Het schema van het object waar het bestand bij hoort.",
+        "A file-parts step needs the \"register\" and \"schema\" of the object the file belongs to.": "Een stap voor bestandsdelen heeft het \"register\" en \"schema\" nodig van het object waar het bestand bij hoort.",
+        "A file part was refused.": "Een bestandsdeel is geweigerd.",
+        "Upload file part": "Bestandsdeel uploaden",
+        "Runs a configured file-part upload rule against every record: the part's data is written into its file.": "Voert een ingestelde uploadregel voor bestandsdelen uit op elk record: de gegevens van het deel worden in het bestand geschreven.",
+        "File-part upload rule": "Uploadregel voor bestandsdelen",
+        "The configured rule, with the mappings a part goes through.": "De ingestelde regel, met de mappings waar een deel doorheen gaat.",
+        "Part id path": "Pad naar de id van het deel",
+        "Dot-path to the part object's id on each record. Defaults to \"id\".": "Puntpad naar de id van het deelobject op elk record. Standaard \"id\".",
+        "File part \"%1$s\" could not be written.": "Bestandsdeel \"%1$s\" kon niet worden geschreven."
     },
     "plurals": {}
 }
