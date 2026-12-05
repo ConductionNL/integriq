@@ -176,6 +176,7 @@
             "synchronization",
             "idPosition",
             "hashPosition",
+            "hashMapping",
             "output",
             "onError"
         ],
@@ -199,6 +200,13 @@
                 "label": "t(Hash path)",
                 "type": "text",
                 "help": "t(Dot-path to the value the change hash is computed over. Leave empty to hash the whole item.)"
+            },
+            {
+                "key": "hashMapping",
+                "label": "t(Hash mapping)",
+                "type": "select",
+                "help": "t(Optional. A mapping applied before the hash, such as the synchronization's hash mapping. Leave empty to hash the value as it is.)",
+                "optionsFrom": "/apps/openregister/api/objects/integriq/mapping"
             },
             {
                 "key": "output",
