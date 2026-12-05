@@ -3751,7 +3751,16 @@
         "Gives every record its own address and links to its related records, on the endpoint you choose.": "Geeft elk record een eigen adres en links naar de records die erbij horen, op het endpoint dat je kiest.",
         "The endpoint that serves these records; the links point at it.": "Het endpoint dat deze records aanbiedt; de links wijzen ernaar.",
         "A links step needs the endpoint that serves the records: set \"endpoint\".": "Een stap voor links heeft het endpoint nodig dat de records aanbiedt: zet \"endpoint\".",
-        "Endpoint \"%1$s\" was not found.": "Endpoint \"%1$s\" is niet gevonden."
+        "Endpoint \"%1$s\" was not found.": "Endpoint \"%1$s\" is niet gevonden.",
+        "Script": "Script",
+        "Time limit (ms)": "Tijdslimiet (ms)",
+        "Memory limit (MB)": "Geheugenlimiet (MB)",
+        "The script gets the request as item (method, path, query, headers and body) and returns it. It has no network and never sees credentials.": "Het script krijgt het verzoek als item (methode, pad, query, headers en body) en geeft het terug. Het heeft geen netwerk en ziet nooit inloggegevens.",
+        "A script rule needs the %s app, and it is not installed, not enabled or not answering.": "Een scriptregel heeft de app %s nodig, en die is niet geïnstalleerd, niet ingeschakeld of geeft geen antwoord.",
+        "A script rule needs a script.": "Een scriptregel heeft een script nodig.",
+        "The time limit of %1$s ms is above this instance's ceiling of %2$s ms.": "De tijdslimiet van %1$s ms ligt boven het plafond van deze installatie van %2$s ms.",
+        "The memory limit of %1$s MB is above this instance's ceiling of %2$s MB.": "De geheugenlimiet van %1$s MB ligt boven het plafond van deze installatie van %2$s MB.",
+        "A script needs a time limit of at least 1 ms and a memory limit of at least 8 MB.": "Een script heeft een tijdslimiet van minstens 1 ms en een geheugenlimiet van minstens 8 MB nodig."
     },
     "plurals": {}
 }

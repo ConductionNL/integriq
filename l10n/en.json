@@ -5082,7 +5082,16 @@
         "Trust substantial": "Trust substantial",
         "Trust high": "Trust high",
         "This approval paused a flow of the old flow runner, which no longer exists. Reject it, then run the flow again.": "This approval paused a flow of the old flow runner, which no longer exists. Reject it, then run the flow again.",
-        "OpenRegister's flow engine is not available": "OpenRegister's flow engine is not available"
+        "OpenRegister's flow engine is not available": "OpenRegister's flow engine is not available",
+        "Script": "Script",
+        "Time limit (ms)": "Time limit (ms)",
+        "Memory limit (MB)": "Memory limit (MB)",
+        "The script gets the request as item (method, path, query, headers and body) and returns it. It has no network and never sees credentials.": "The script gets the request as item (method, path, query, headers and body) and returns it. It has no network and never sees credentials.",
+        "A script rule needs the %s app, and it is not installed, not enabled or not answering.": "A script rule needs the %s app, and it is not installed, not enabled or not answering.",
+        "A script rule needs a script.": "A script rule needs a script.",
+        "The time limit of %1$s ms is above this instance's ceiling of %2$s ms.": "The time limit of %1$s ms is above this instance's ceiling of %2$s ms.",
+        "The memory limit of %1$s MB is above this instance's ceiling of %2$s MB.": "The memory limit of %1$s MB is above this instance's ceiling of %2$s MB.",
+        "A script needs a time limit of at least 1 ms and a memory limit of at least 8 MB.": "A script needs a time limit of at least 1 ms and a memory limit of at least 8 MB."
     },
     "plurals": {}
 }

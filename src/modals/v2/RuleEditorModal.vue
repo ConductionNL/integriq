@@ -404,12 +404,12 @@ import confirmSave from '../../mixins/confirmSave.js'
 import namedEditorDialog from '../../mixins/namedEditorDialog.js'
 import {
 	ACTION_OPTIONS,
-	ACTION_TYPES,
 	DEFAULT_ERROR_CONFIG,
 	emptyRootGroup,
 	emptyRuleDraft,
 	flowRuleMissingFlow,
 	normaliseConditions,
+	offeredActionTypes,
 	serializeRuleConditions,
 	TIMING_OPTIONS,
 } from '../../views/Rule/ruleDraft.js'
@@ -580,7 +580,7 @@ export default {
 
 		/** @spec exclude static option list — presentation only */
 		typeOptions() {
-			return ACTION_TYPES.map((entry) => ({
+			return offeredActionTypes().map((entry) => ({
 				id: entry.id,
 				label: this.t('integriq', entry.label),
 			}))

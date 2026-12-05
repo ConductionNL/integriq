@@ -296,6 +296,7 @@
 	"context.registerEventListener(OCA\\Integriq\\Event\\LearningMaterialRequestedEvent, OCA\\Integriq\\EventListener\\LearningMaterialRequestedListener, int)",
 	"context.registerEventListener(OCA\\Integriq\\Event\\TrainingCompanyLookupRequestedEvent, OCA\\Integriq\\EventListener\\TrainingCompanyLookupRequestedListener, int)",
 	"context.registerEventListener(OCP\\AppFramework\\Http\\Events\\BeforeTemplateRenderedEvent, OCA\\Integriq\\EventListener\\WalkthroughStateListener, int)",
+	"context.registerEventListener(OCP\\AppFramework\\Http\\Events\\BeforeTemplateRenderedEvent, OCA\\Integriq\\EventListener\\ScriptRuntimeStateListener, int)",
 	"context.registerServiceAlias(OCA\\Integriq\\Sources\\Roster\\RosterTargetConfigurationInterface, OCA\\Integriq\\Sources\\Roster\\RosterTargetConfiguration)",
 	"context.registerServiceAlias(OCA\\Integriq\\Sources\\Roster\\RosterDeliveryServiceInterface, OCA\\Integriq\\Sources\\Roster\\RosterDeliveryService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Sources\\Swv\\DossierHandoffAdapterInterface, OCA\\Integriq\\Sources\\Swv\\SwvHandoffSourceAdapter)",
@@ -371,6 +372,8 @@
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectDeletedEvent, OCA\\Integriq\\EventListener\\ApiProductInventoryListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectCreatingEvent, OCA\\Integriq\\EventListener\\ProductChannelSlugGuardListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectUpdatingEvent, OCA\\Integriq\\EventListener\\ProductChannelSlugGuardListener, int)",
+	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectCreatingEvent, OCA\\Integriq\\EventListener\\ScriptRuleGuardListener, int)",
+	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectUpdatingEvent, OCA\\Integriq\\EventListener\\ScriptRuleGuardListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectCreatingEvent, OCA\\Integriq\\EventListener\\SubscriptionSigningDefaultListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectUpdatingEvent, OCA\\Integriq\\EventListener\\SubscriptionSigningDefaultListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectCreatingEvent, OCA\\Integriq\\EventListener\\SmsSourceCallbackListener, int)",
@@ -425,5 +428,6 @@
 	"context.registerService(OCA\\Integriq\\Controller\\MetricsController, closure, bool)",
 	"context.registerService(OCA\\OpenRegister\\AppHost\\Service\\GenericActionAuthService, closure, bool)",
 	"context.registerCapability(OCA\\Integriq\\AppInfo\\Capabilities)",
+	"context.registerServiceAlias(OCA\\Integriq\\Service\\Script\\ScriptRunnerInterface, OCA\\Integriq\\Service\\Script\\ScriptRunnerClient)",
 	"context.registerServiceAlias(OCA\\OpenRegister\\Contract\\RegisterSlugResolverInterface, OCA\\OpenRegister\\Service\\RegisterSlugResolver)"
 ]

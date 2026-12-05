@@ -19,6 +19,7 @@ use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\Script\ScriptRule;
 use OCA\Integriq\Service\Script\ScriptRunnerInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
@@ -34,10 +35,11 @@ class EndpointServiceScriptRuleTest extends TestCase {
 	 *
 	 * @return EndpointService
 	 */
-	private function service(?ScriptRule $scriptRule): EndpointService {
+	private function service(?ScriptRule $scriptRule, ?ORObjectService $objects=null): EndpointService {
 		$reflection = new ReflectionClass(EndpointService::class);
 		$service = $reflection->newInstanceWithoutConstructor();
 		$reflection->getProperty('scriptRule')->setValue($service, $scriptRule);
+		$reflection->getProperty('orObjectService')->setValue($service, $objects ?? $this->createMock(ORObjectService::class));
 		$reflection->getProperty('logger')->setValue($service, $this->createMock(LoggerInterface::class));
 		return $service;
 	}
@@ -78,8 +80,12 @@ class EndpointServiceScriptRuleTest extends TestCase {
 	private function dispatch(EndpointService $service, array $config, array $data): array {
 		$rule = $this->createMock(ObjectEntity::class);
 		$rule->method('getObject')->willReturn(['name' => 'shout', 'type' => 'script', 'configuration' => $config]);
+		$rule->method('getUuid')->willReturn('rule-1');
+		$endpoint = new ObjectEntity();
+		$endpoint->setUuid('endpoint-1');
 		$context = new EndpointRuleDispatch();
 		$context->rule = $rule;
+		$context->endpoint = $endpoint;
 		$context->timing = 'before';
 		$method = (new ReflectionClass(EndpointService::class))->getMethod('processScriptRule');
 		return $method->invoke($service, $context, $data);
@@ -116,5 +122,55 @@ class EndpointServiceScriptRuleTest extends TestCase {
 		$this->expectException(Exception::class);
 		$this->expectExceptionMessage('has no source');
 		$this->dispatch($this->service(new ScriptRule($this->runner())), [], ['body' => []]);
+	}
+
+	public function testEachRunLeavesACallLogRow(): void {
+		$rows = [];
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->method('saveObject')->willReturnCallback(
+			function (...$args) use (&$rows) {
+				$rows[] = ($args['object'] ?? $args[0]);
+				return new ObjectEntity();
+			}
+		);
+		$this->dispatch($this->service(new ScriptRule($this->runner()), $objects), ['source' => 'return item'], ['body' => ['naam' => 'x']]);
+
+		$this->assertCount(1, $rows);
+		$this->assertSame(200, $rows[0]['statusCode']);
+		$this->assertSame('flow-code-runner', $rows[0]['target']);
+		$this->assertSame(2, $rows[0]['durationMs']);
+		$this->assertSame(hash('sha256', 'return item'), $rows[0]['request']['sourceHash']);
+		$this->assertSame('rule-1', $rows[0]['request']['rule']);
+		$this->assertSame('endpoint-1', $rows[0]['request']['endpoint']);
+	}
+
+	public function testAFailedRunLeavesAFailedCallLogRow(): void {
+		$rows = [];
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->method('saveObject')->willReturnCallback(
+			function (...$args) use (&$rows) {
+				$rows[] = ($args['object'] ?? $args[0]);
+				return new ObjectEntity();
+			}
+		);
+		$failing = new class implements ScriptRunnerInterface {
+			public function isAvailable(): bool {
+				return true;
+			}
+
+			public function run(array $request): array {
+				throw new \OCA\Integriq\Service\Script\ScriptRunFailedException('The script failed: code ran longer than 200 ms');
+			}
+		};
+		try {
+			$this->dispatch($this->service(new ScriptRule($failing), $objects), ['source' => 'while(true){}', 'timeoutMs' => 200], ['body' => []]);
+			$this->fail('The run should fail.');
+		} catch (Exception $e) {
+			$this->assertStringContainsString('longer than 200 ms', $e->getMessage());
+		}
+
+		$this->assertCount(1, $rows);
+		$this->assertSame(500, $rows[0]['statusCode']);
+		$this->assertStringContainsString('longer than 200 ms', $rows[0]['statusMessage']);
 	}
 }
