@@ -106,8 +106,8 @@ class ConnectorManifestTest extends TestCase {
 	public function testReadsCapabilitiesAndAuthModesFromTheEntry(): void {
 		$manifest = new ConnectorManifest(manifestPath: $this->path);
 
-		self::assertSame(['object-read'], $manifest->capabilities(id: 'data-infra-s3'));
-		self::assertSame(['aws-sigv4'], $manifest->authModes(id: 'data-infra-s3'));
+		self::assertSame(expected: ['object-read'], actual: $manifest->capabilities(id: 'data-infra-s3'));
+		self::assertSame(expected: ['aws-sigv4'], actual: $manifest->authModes(id: 'data-infra-s3'));
 	}//end testReadsCapabilitiesAndAuthModesFromTheEntry()
 
 	/**
@@ -118,8 +118,8 @@ class ConnectorManifestTest extends TestCase {
 	public function testAnUndeclaredIdHasNothing(): void {
 		$manifest = new ConnectorManifest(manifestPath: $this->path);
 
-		self::assertNull($manifest->entry(id: 'data-infra-database'));
-		self::assertSame([], $manifest->capabilities(id: 'data-infra-database'));
+		self::assertNull(actual: $manifest->entry(id: 'data-infra-database'));
+		self::assertSame(expected: [], actual: $manifest->capabilities(id: 'data-infra-database'));
 	}//end testAnUndeclaredIdHasNothing()
 
 	/**
@@ -130,7 +130,7 @@ class ConnectorManifestTest extends TestCase {
 	public function testAMissingManifestYieldsNothing(): void {
 		$manifest = new ConnectorManifest(manifestPath: $this->path . '.absent');
 
-		self::assertSame([], $manifest->authModes(id: 'data-infra-s3'));
+		self::assertSame(expected: [], actual: $manifest->authModes(id: 'data-infra-s3'));
 	}//end testAMissingManifestYieldsNothing()
 
 	/**
@@ -140,15 +140,15 @@ class ConnectorManifestTest extends TestCase {
 	 */
 	public function testTheS3AdapterReadsItsEntry(): void {
 		$adapter = new S3Adapter(
-			credentialBroker: $this->createMock(CredentialBrokerService::class),
-			appConfig: $this->createMock(IAppConfig::class),
-			logger: $this->createMock(LoggerInterface::class),
-			l10n: $this->createMock(IL10N::class),
-			connectorManifest: new ConnectorManifest(manifestPath: $this->path),
+			credentialBroker: $this->createMock(originalClassName: CredentialBrokerService::class),
+			appConfig: $this->createMock(originalClassName: IAppConfig::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			l10n: $this->createMock(originalClassName: IL10N::class),
 		);
+		$adapter = $adapter->withConnectorManifest(connectorManifest: new ConnectorManifest(manifestPath: $this->path));
 
-		self::assertSame(['object-read'], $adapter->getCapabilities());
-		self::assertSame(['aws-sigv4'], $adapter->getAuthModes());
+		self::assertSame(expected: ['object-read'], actual: $adapter->getCapabilities());
+		self::assertSame(expected: ['aws-sigv4'], actual: $adapter->getAuthModes());
 	}//end testTheS3AdapterReadsItsEntry()
 
 	/**
@@ -162,25 +162,46 @@ class ConnectorManifestTest extends TestCase {
 
 		foreach (['data-infra-s3' => S3Adapter::class, 'data-infra-database' => DatabaseAdapter::class] as $id => $class) {
 			$entry = $manifest->entry(id: $id);
-			self::assertIsArray($entry, $id);
+			self::assertIsArray(actual: $entry, message: $id);
 			foreach (self::REQUIRED as $field) {
-				self::assertArrayHasKey($field, $entry, $id . ' misses ' . $field);
+				self::assertArrayHasKey(key: $field, array: $entry, message: $id . ' misses ' . $field);
 			}
 
-			self::assertSame($class, $entry['adapterClass']);
-			self::assertSame('data-infra', $entry['category']);
-			self::assertNotSame([], $entry['authModes']);
+			self::assertSame(expected: $class, actual: $entry['adapterClass']);
+			self::assertSame(expected: 'data-infra', actual: $entry['category']);
+			self::assertNotSame(expected: [], actual: $entry['authModes']);
 		}
 
 		$database = new DatabaseAdapter(
-			credentialBroker: $this->createMock(CredentialBrokerService::class),
-			appConfig: $this->createMock(IAppConfig::class),
-			logger: $this->createMock(LoggerInterface::class),
-			l10n: $this->createMock(IL10N::class),
-			connections: $this->createMock(DatabaseConnectionFactoryInterface::class),
-			credentials: $this->createMock(BrokeredCallService::class),
+			credentialBroker: $this->createMock(originalClassName: CredentialBrokerService::class),
+			appConfig: $this->createMock(originalClassName: IAppConfig::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			l10n: $this->createMock(originalClassName: IL10N::class),
+			connections: $this->createMock(originalClassName: DatabaseConnectionFactoryInterface::class),
+			credentials: $this->createMock(originalClassName: BrokeredCallService::class),
 		);
-		self::assertSame('data-infra-database', $database->getId());
-		self::assertSame(['basicAuth'], $database->getAuthModes());
+		self::assertSame(expected: 'data-infra-database', actual: $database->getId());
+		self::assertSame(expected: ['basicAuth'], actual: $database->getAuthModes());
 	}//end testTheAppManifestDeclaresBothAdapters()
+
+	/**
+	 * The database adapter swapped onto a manifest without its entry declares nothing, and the original keeps its own.
+	 *
+	 * @return void
+	 */
+	public function testWithConnectorManifestReturnsACopy(): void {
+		$database = new DatabaseAdapter(
+			credentialBroker: $this->createMock(originalClassName: CredentialBrokerService::class),
+			appConfig: $this->createMock(originalClassName: IAppConfig::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			l10n: $this->createMock(originalClassName: IL10N::class),
+			connections: $this->createMock(originalClassName: DatabaseConnectionFactoryInterface::class),
+			credentials: $this->createMock(originalClassName: BrokeredCallService::class),
+		);
+		$copy = $database->withConnectorManifest(connectorManifest: new ConnectorManifest(manifestPath: $this->path));
+
+		self::assertNotSame(expected: $database, actual: $copy);
+		self::assertSame(expected: [], actual: $copy->getCapabilities());
+		self::assertSame(expected: ['basicAuth'], actual: $database->getAuthModes());
+	}//end testWithConnectorManifestReturnsACopy()
 }//end class

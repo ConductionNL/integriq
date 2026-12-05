@@ -69,7 +69,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @var ConnectorManifest
 	 */
-	private readonly ConnectorManifest $connectorManifest;
+	private ConnectorManifest $connectorManifest;
 
 	/**
 	 * Constructor.
@@ -78,19 +78,32 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 * @param \OCP\IAppConfig $appConfig App config.
 	 * @param \Psr\Log\LoggerInterface $logger Logger.
 	 * @param IL10N $l10n Translator for labels.
-	 * @param ConnectorManifest|null $connectorManifest The manifest entries; the app's own manifest when null.
 	 */
 	public function __construct(
 		\OCA\OpenRegister\Service\Credential\CredentialBrokerService $credentialBroker,
 		\OCP\IAppConfig $appConfig,
 		\Psr\Log\LoggerInterface $logger,
 		private readonly IL10N $l10n,
-		?ConnectorManifest $connectorManifest = null,
 	) {
-		$this->connectorManifest = ($connectorManifest ?? new ConnectorManifest());
+		$this->connectorManifest = new ConnectorManifest();
 		parent::__construct(credentialBroker: $credentialBroker, appConfig: $appConfig, logger: $logger);
 
 	}//end __construct()
+
+	/**
+	 * A copy of this adapter that reads its entry from another manifest.
+	 *
+	 * @param ConnectorManifest $connectorManifest The manifest entries to read from.
+	 *
+	 * @return static
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-each-registered-adapter-shall-declare-its-connector-manifest-entry-per-adr-024-with-a-fixed-minimum-field-set-req-dic-002
+	 */
+	public function withConnectorManifest(ConnectorManifest $connectorManifest): static {
+		$copy = clone $this;
+		$copy->connectorManifest = $connectorManifest;
+		return $copy;
+	}//end withConnectorManifest()
 
 	/**
 	 * {@inheritDoc}
