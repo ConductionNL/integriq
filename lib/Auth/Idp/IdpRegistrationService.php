@@ -28,6 +28,7 @@ namespace OCA\Integriq\Auth\Idp;
 
 namespace OCA\Integriq\Auth\Idp;
 
+use OCA\Integriq\Exception\IdpAssertionException;
 use OCA\Integriq\Exception\IdpRegistrationConflictException;
 use OCA\Integriq\Exception\IdpSecretRefusedException;
 use OCA\Integriq\Service\Helper\RegisterSave;
@@ -207,8 +208,9 @@ class IdpRegistrationService {
 	/**
 	 * Whether a registration can serve logins, and why not (design D6).
 	 *
-	 * Checked in order: disabled, incomplete, Keepiq missing, a required
-	 * secret missing, the broker flag off. Reasons name properties and
+	 * Checked in order: disabled, incomplete (an unknown Yivi trust
+	 * included), Keepiq missing, a required secret missing, the broker flag
+	 * off. Reasons name properties and
 	 * credential roles, never values.
 	 *
 	 * @param IdpRegistration $registration The registration.
@@ -222,12 +224,9 @@ class IdpRegistrationService {
 			return new IdpReadiness(status: IdpReadiness::DISABLED, reasons: ['The registration is not enabled.']);
 		}
 
-		$missing = $registration->missingProperties();
-		if ($missing !== []) {
-			return new IdpReadiness(
-				status: IdpReadiness::INCOMPLETE,
-				reasons: array_map(static fn (string $key): string => 'Missing: ' . $key . '.', $missing)
-			);
+		$incomplete = self::incomplete(registration: $registration);
+		if ($incomplete !== null) {
+			return $incomplete;
 		}
 
 		if ($this->appManager->isEnabledForAnyone(IdpSecretSeam::KEEPIQ_APP_ID) === false) {
@@ -263,6 +262,34 @@ class IdpRegistrationService {
 		return new IdpReadiness(status: IdpReadiness::READY);
 
 	}//end readiness()
+
+	/**
+	 * Incomplete readiness for a registration missing a required property or
+	 * carrying a Yivi trust the mapper does not know; null when complete.
+	 *
+	 * @param IdpRegistration $registration The registration.
+	 *
+	 * @return IdpReadiness|null
+	 *
+	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	private static function incomplete(IdpRegistration $registration): ?IdpReadiness {
+		$reasons = array_map(static fn (string $key): string => 'Missing: ' . $key . '.', $registration->missingProperties());
+		if ($reasons === [] && $registration->provider() === TrustLevelMapper::PROVIDER_YIVI) {
+			try {
+				(new TrustLevelMapper())->map(provider: TrustLevelMapper::PROVIDER_YIVI, level: $registration->yiviTrust());
+			} catch (IdpAssertionException) {
+				$reasons = ['Unknown value: yiviTrust.'];
+			}
+		}
+
+		if ($reasons === []) {
+			return null;
+		}
+
+		return new IdpReadiness(status: IdpReadiness::INCOMPLETE, reasons: $reasons);
+
+	}//end incomplete()
 
 	/**
 	 * A registration from an OpenRegister object, or null for anything else.

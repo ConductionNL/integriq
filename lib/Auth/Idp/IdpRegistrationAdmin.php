@@ -108,8 +108,32 @@ final class IdpRegistrationAdmin implements IdpRegistrationAdminInterface {
 			'enabled' => $registration->isEnabled(),
 			'status' => $readiness['status'],
 			'reasons' => $readiness['reasons'],
+			'trust' => self::trust(registration: $registration),
 			'metadataUrl' => $this->metadata->metadataUrl(registration: $registration),
 		];
 
 	}//end row()
+
+	/**
+	 * The trust a login through this registration carries, as the screen shows it.
+	 *
+	 * A Yivi login carries the registration's `yiviTrust`; a government
+	 * provider's login is held to the floor, shown by the scheme's own name.
+	 *
+	 * @param IdpRegistration $registration The registration.
+	 *
+	 * @return array{level: string, floor: bool, label: string}
+	 *
+	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	private static function trust(IdpRegistration $registration): array {
+		$mapper = new TrustLevelMapper();
+		$provider = $registration->provider();
+		if ($mapper->floorApplies(provider: $provider) === false) {
+			return ['level' => $registration->yiviTrust(), 'floor' => false, 'label' => ''];
+		}
+
+		return ['level' => TrustLevelMapper::FLOOR, 'floor' => true, 'label' => $mapper->floorLabel(provider: $provider)];
+
+	}//end trust()
 }//end class

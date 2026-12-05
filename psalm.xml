@@ -27,6 +27,9 @@
         <file name="tests/stubs/OCA/OpenRegister/Service/AuthorizationService.php" />
         <file name="tests/stubs/OCA/OpenRegister/Service/Consumer/ConsumerSource.php" />
         <file name="tests/stubs/OCA/OpenRegister/Service/Consumer/ConsumerIdentity.php" />
+        <!-- platform-connector-set-sharing: the shareable configuration type contract and its event. -->
+        <file name="tests/stubs/OCA/OpenRegister/Service/Config/IShareableConfigType.php" />
+        <file name="tests/stubs/OCA/OpenRegister/Service/Config/RegisterShareableConfigTypesEvent.php" />
         <file name="tests/stubs/OCA/OpenRegister/Service/Consumer/ConsumerAuthorization.php" />
         <file name="tests/stubs/OCA/OpenRegister/Service/Consumer/ResolvedConsumer.php" />
     </stubs>

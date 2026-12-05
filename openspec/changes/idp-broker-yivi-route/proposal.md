@@ -32,6 +32,8 @@ What integriq has, once `portal-idp-broker-config` lands: two adapter kinds behi
 
 Decision 94 made substantial the floor for every login, and `portal-idp-broker-config` makes it "a constant, not a setting" (REQ-IDPC-006). A Yivi disclosure of self-issued or municipality-issued attributes has no eIDAS level, and refusing it below substantial refuses every Yivi login. This change applies the floor to `digid`, `eherkenning` and `eidas` only, and lets a Yivi login through at its registration's `yiviTrust`, so portaliq's `minTrust` per form decides what a Yivi resident may open. Ruben confirms this reading or keeps the floor for Yivi too, in which case Yivi ships disabled.
 
+Settled 5 Dec 2026 by board zuiddrecht/IqManageConnections, which draws this reading (a Yivi registration at low trust is ready, and the text says a Yivi login carries the registration's trust, not DigiD's floor). Boards are canon, so the change follows it.
+
 ## Out of scope
 
 - Running a Yivi server or an OIDC bridge.

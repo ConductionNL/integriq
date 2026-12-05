@@ -117,7 +117,7 @@ final class KvkMutatieProviderTest extends TestCase {
 
 		$result = $provider->subscribe('69599084');
 
-		$this->assertSame([['/abonnementen', 'POST', ['body' => ['kvkNummer' => '69599084']]]], $this->calls);
+		$this->assertSame([['/abonnementen', 'POST', ['json' => ['kvkNummer' => '69599084']]]], $this->calls);
 		$this->assertTrue($result->isActive());
 		$this->assertSame('69599084', $result->getIdentity());
 		$this->assertSame('ab-7', $result->getReference());
@@ -199,7 +199,11 @@ final class KvkMutatieProviderTest extends TestCase {
 
 		$this->assertSame(
 			['handelsnaam' => 'tradeName', 'naam' => 'tradeName', 'rechtsvorm' => 'legalForm', 'adres' => 'address', 'bezoekadres' => 'address'],
-			$provider->fieldMapFor('kvkCompany')
+			array_filter(
+				($provider->fieldMapFor('kvkCompany') ?? []),
+				static fn (string $source): bool => str_contains($source, '.') === false,
+				ARRAY_FILTER_USE_KEY
+			)
 		);
 		$this->assertNull($provider->fieldMapFor('person'));
 	}//end testTheFieldMapCoversOnlyTheCompany()

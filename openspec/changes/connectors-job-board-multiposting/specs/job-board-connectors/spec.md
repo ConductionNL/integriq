@@ -18,12 +18,18 @@ The `openconnector.source-call` and `openconnector.apply-mapping` nodes MUST acc
 - THEN that item is an error item saying "no source configured" with the name, and the other boards are posted
 - @e2e exclude flow node behaviour; covered by PHPUnit
 
-### Requirement: werk.nl, LinkedIn and Indeed are job board templates (REQ-JBC-002)
+### Requirement: LinkedIn and Indeed are job board templates (REQ-JBC-002)
 
-Integriq MUST ship dormant templates for werk.nl, LinkedIn and Indeed with credentials by broker reference, and a mapping per board from humaniq's `Vacancy`. For a board that pulls vacancies, integriq MUST publish a feed listing only published vacancies whose channels include that board, without applicant data.
+Integriq MUST ship dormant templates for LinkedIn and Indeed with credentials by broker reference, and a mapping per board from humaniq's `Vacancy`. werk.nl is not shipped: UWV publishes no employer posting interface or format to build or record against, and a board without a source is an error item under `onError: continue` (REQ-JBC-001), so a flow that names `werk-nl` still posts to the other boards. For a board that pulls vacancies, integriq MUST publish a feed listing only published vacancies whose channels include that board, without applicant data.
 
 #### Scenario: Indeed reads the feed
 - GIVEN two published vacancies, one listing `indeed` in its channels
 - WHEN Indeed requests `/api/endpoint/jobfeeds/indeed.xml`
 - THEN the feed lists that one vacancy and nothing else
 - @e2e exclude public feed without a screen; covered by Newman
+
+#### Scenario: werk.nl has no template
+- GIVEN a vacancy whose channels list `werk-nl` and `linkedin`
+- WHEN the posting step runs with `onError: continue`
+- THEN the werk.nl item is an error item naming the missing source and the LinkedIn item is posted
+- @e2e exclude flow node behaviour; covered by PHPUnit
