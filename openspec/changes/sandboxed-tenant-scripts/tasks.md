@@ -1,9 +1,10 @@
 # Tasks: sandboxed-tenant-scripts
 
 ### Task 1: Design the isolated runtime
-- [ ] Answer the five questions in design.md, with a measured start-up
+- [x] Answer the five questions in design.md, with a measured start-up
       cost for the chosen runtime, and write the spec delta (a new
       requirement in rule-pipeline beside REQ-GTP-003).
+  > 2026-12-05 (or-x2): design.md "Answers": the runtime is OpenRegister's `flow-code-runner` ExApp (isolated-vm, one isolate per call), reached through AppAPI like OpenRegister does. Measured on openregister main: 5.6 ms first call, 2.5 ms median (p95 3.0 ms); a loop stops at its 200 ms limit, a 16 MB allocation overrun fails at 54 ms, no `fetch` without egress. New type `script`, `javascript` stays refused. Spec delta `specs/rule-pipeline/spec.md`: REQ-GTP-004 (runs in the runner, no credentials, no network, call log), REQ-GTP-005 (limits), REQ-GTP-006 (absent runner), REQ-GTP-007 (the request as data, no credentials).
 
 ### Task 2: The script rule and its runtime
 - [ ] Implement the rule type, the sidecar client and the limits.
