@@ -234,8 +234,9 @@ class RegistrySubscriptionPollJobTest extends TestCase {
 	}//end recordingClient()
 
 	/**
-	 * A dossiq person moves house: the post carries `residence` and `name`,
-	 * never the BRP's own field names (REQ-RSC-004).
+	 * A dossiq person moves house: the post carries `residence` and `name`
+	 * with dossiq's inner names (`street`, `surname`), never the BRP's own
+	 * field names (REQ-RSC-004; inner names since integriq#4307).
 	 *
 	 * @return void
 	 */
@@ -257,7 +258,7 @@ class RegistrySubscriptionPollJobTest extends TestCase {
 
 		$this->assertSame(1, $count);
 		$this->assertSame(
-			[['identity' => '999993653', 'properties' => ['residence' => ['straat' => 'Nieuwstraat'], 'name' => ['geslachtsnaam' => 'Jansen']], 'eventReference' => 'vi-42']],
+			[['identity' => '999993653', 'properties' => ['residence' => ['street' => 'Nieuwstraat'], 'name' => ['surname' => 'Jansen']], 'eventReference' => 'vi-42']],
 			$posted
 		);
 	}//end testAChangeIsPostedInTheTargetSchemasNames()
@@ -285,7 +286,7 @@ class RegistrySubscriptionPollJobTest extends TestCase {
 		);
 
 		$this->assertSame(2, $count);
-		$this->assertSame(['residence' => ['straat' => 'Nieuwstraat']], $posted[0]['properties']);
+		$this->assertSame(['residence' => ['street' => 'Nieuwstraat']], $posted[0]['properties']);
 		$this->assertSame(['verblijfplaats' => ['straat' => 'Nieuwstraat']], $posted[1]['properties']);
 	}//end testOnePostPerTargetSchema()
 
