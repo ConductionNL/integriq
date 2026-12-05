@@ -578,6 +578,7 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 		)['config'];
 
 		$this->assertSame('tender-hash', $config['hashMapping']);
+		$this->assertSame($synchronization['sourceTargetMapping'], $config['mapping']);
 		$this->assertSame('source', $config['hashPosition']);
 		$this->nodesUnderTest()[ContractMatchNode::NODE_ID]->validateConfig(config: $config);
 

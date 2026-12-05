@@ -672,6 +672,12 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 			$contractConfig['hashMapping'] = $hashMapping;
 		}
 
+		// An edited target mapping re-maps unchanged objects, as the legacy skip test does.
+		$targetMapping = trim((string)($synchronization['sourceTargetMapping'] ?? ''));
+		if ($mapping !== null && $targetMapping !== '') {
+			$contractConfig['mapping'] = $targetMapping;
+		}
+
 		return [
 			[
 				'id' => 'contract',
