@@ -31,6 +31,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Flow;
 
 use Exception;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowItems;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
@@ -49,6 +50,13 @@ use UnexpectedValueException;
  * @spec openspec/specs/rule-pipeline/spec.md
  */
 abstract class RuleItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
+
+	/**
+	 * The rule of the page being run, for rule classes that take the entity.
+	 *
+	 * @var ObjectEntity|null
+	 */
+	protected ?ObjectEntity $rule = null;
 
 	/**
 	 * Constructor.
@@ -152,11 +160,11 @@ abstract class RuleItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 		$this->validateConfig(config: $call->config);
 
 		$ruleRef = trim((string)$call->config['rule']);
-		$rule = $this->rules->resolve(ruleRef: $ruleRef, type: $this->ruleType(), kind: $this->kind());
-		$ruleConfig = (array)($rule['configuration'][$this->ruleType()] ?? []);
-		if ($ruleConfig === []) {
+		$this->rule = $this->rules->find(ruleRef: $ruleRef, type: $this->ruleType(), kind: $this->kind());
+		$ruleConfig = (array)($this->rule->getObject()['configuration'][$this->configurationKey()] ?? []);
+		if ($ruleConfig === [] && $this->requiresConfiguration() === true) {
 			throw new FlowNodeException(
-				message: $this->l10n->t('Rule "%1$s" has no %2$s configuration.', [$ruleRef, $this->ruleType()]),
+				message: $this->l10n->t('Rule "%1$s" has no %2$s configuration.', [$ruleRef, $this->configurationKey()]),
 				details: ['kind' => $this->kind(), 'rule' => $ruleRef]
 			);
 		}
@@ -201,6 +209,28 @@ abstract class RuleItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 		return $outputList;
 
 	}//end execute()
+
+	/**
+	 * Where the rule keeps its configuration: under its type unless the rule says otherwise.
+	 *
+	 * @return string The configuration key.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	protected function configurationKey(): string {
+		return $this->ruleType();
+	}//end configurationKey()
+
+	/**
+	 * Whether a rule without configuration is refused. Rules with usable defaults say no.
+	 *
+	 * @return boolean Whether configuration is required.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	protected function requiresConfiguration(): bool {
+		return true;
+	}//end requiresConfiguration()
 
 	/**
 	 * The object id on a record, at the step's `objectIdPath` (default `id`).

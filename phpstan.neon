@@ -95,6 +95,10 @@ parameters:
         - lib/Flow/RuleItemNode.php
         - lib/Flow/FilePartsCreateNode.php
         - lib/Flow/FilePartUploadNode.php
+        # 6.11: the gateway-rule nodes on the same base, same remedy.
+        - lib/Flow/CompositeFanoutNode.php
+        - lib/Flow/ReferenceNumberNode.php
+        - lib/Flow/AvgBsnPolicyNode.php
         # SynchronizationLogActions is the run-log helper the flow nodes above
         # share. Every one of its users is excluded, so PHPStan sees a trait
         # that is "used zero times and is not analysed" — which it refuses to

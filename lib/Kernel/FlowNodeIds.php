@@ -50,6 +50,20 @@ final class FlowNodeIds {
 	public const APPROVAL_REQUEST = 'openconnector.approval-request';
 
 	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\AvgBsnPolicyNode}.
+	 *
+	 * @var string
+	 */
+	public const AVG_BSN_POLICY = 'openconnector.avg-bsn-policy';
+
+	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\CompositeFanoutNode}.
+	 *
+	 * @var string
+	 */
+	public const COMPOSITE_FANOUT = 'openconnector.composite-fanout';
+
+	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\ContractCommitNode}.
 	 *
 	 * @var string
@@ -111,6 +125,13 @@ final class FlowNodeIds {
 	 * @var string
 	 */
 	public const FILEPART_UPLOAD = 'openconnector.filepart-upload';
+
+	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\ReferenceNumberNode}.
+	 *
+	 * @var string
+	 */
+	public const REFERENCE_NUMBER = 'openconnector.reference-number';
 
 	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\SourceCallNode}.
