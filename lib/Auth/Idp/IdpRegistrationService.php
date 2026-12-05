@@ -224,18 +224,9 @@ class IdpRegistrationService {
 			return new IdpReadiness(status: IdpReadiness::DISABLED, reasons: ['The registration is not enabled.']);
 		}
 
-		$missing = $registration->missingProperties();
-		if ($missing !== []) {
-			return new IdpReadiness(
-				status: IdpReadiness::INCOMPLETE,
-				reasons: array_map(static fn (string $key): string => 'Missing: ' . $key . '.', $missing)
-			);
-		}
-
-		if ($registration->provider() === TrustLevelMapper::PROVIDER_YIVI
-			&& $this->knownTrust(trust: $registration->yiviTrust()) === false
-		) {
-			return new IdpReadiness(status: IdpReadiness::INCOMPLETE, reasons: ['Unknown value: yiviTrust.']);
+		$incomplete = self::incomplete(registration: $registration);
+		if ($incomplete !== null) {
+			return $incomplete;
 		}
 
 		if ($this->appManager->isEnabledForAnyone(IdpSecretSeam::KEEPIQ_APP_ID) === false) {
@@ -273,24 +264,32 @@ class IdpRegistrationService {
 	}//end readiness()
 
 	/**
-	 * Whether a Yivi registration's trust is one the mapper knows, so a login could carry it.
+	 * Incomplete readiness for a registration missing a required property or
+	 * carrying a Yivi trust the mapper does not know; null when complete.
 	 *
-	 * @param string $trust The registration's `yiviTrust`.
+	 * @param IdpRegistration $registration The registration.
 	 *
-	 * @return bool False for a value the trust mapper refuses.
+	 * @return IdpReadiness|null
 	 *
 	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
-	private function knownTrust(string $trust): bool {
-		try {
-			(new TrustLevelMapper())->map(provider: TrustLevelMapper::PROVIDER_YIVI, level: $trust);
-		} catch (IdpAssertionException) {
-			return false;
+	private static function incomplete(IdpRegistration $registration): ?IdpReadiness {
+		$reasons = array_map(static fn (string $key): string => 'Missing: ' . $key . '.', $registration->missingProperties());
+		if ($reasons === [] && $registration->provider() === TrustLevelMapper::PROVIDER_YIVI) {
+			try {
+				(new TrustLevelMapper())->map(provider: TrustLevelMapper::PROVIDER_YIVI, level: $registration->yiviTrust());
+			} catch (IdpAssertionException) {
+				$reasons = ['Unknown value: yiviTrust.'];
+			}
 		}
 
-		return true;
+		if ($reasons === []) {
+			return null;
+		}
 
-	}//end knownTrust()
+		return new IdpReadiness(status: IdpReadiness::INCOMPLETE, reasons: $reasons);
+
+	}//end incomplete()
 
 	/**
 	 * A registration from an OpenRegister object, or null for anything else.

@@ -5075,7 +5075,12 @@
         "When the record was ended because the source no longer carries it": "When the record was ended because the source no longer carries it",
         "Dead Letter Entry": "Dead Letter Entry",
         "The dead-letter entry this call landed in when it used up its retries": "The dead-letter entry this call landed in when it used up its retries",
-        "The call this row replays. A replay is a row of its own, so the call it replays stays as it was": "The call this row replays. A replay is a row of its own, so the call it replays stays as it was"
+        "The call this row replays. A replay is a row of its own, so the call it replays stays as it was": "The call this row replays. A replay is a row of its own, so the call it replays stays as it was",
+        "Trust": "Trust",
+        "{level} and higher": "{level} and higher",
+        "Trust low": "Trust low",
+        "Trust substantial": "Trust substantial",
+        "Trust high": "Trust high"
     },
     "plurals": {}
 }
