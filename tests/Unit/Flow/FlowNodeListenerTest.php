@@ -24,6 +24,8 @@ namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\ApplyMappingNode;
 use OCA\Integriq\Flow\ApprovalRequestNode;
+use OCA\Integriq\Flow\AvgBsnPolicyNode;
+use OCA\Integriq\Flow\CompositeFanoutNode;
 use OCA\Integriq\Flow\ContractCommitNode;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\ContractSweepNode;
@@ -34,6 +36,10 @@ use OCA\Integriq\Flow\FetchFileNode;
 use OCA\Integriq\Flow\FilePartsCreateNode;
 use OCA\Integriq\Flow\FilePartUploadNode;
 use OCA\Integriq\Flow\FlowRuleLookup;
+use OCA\Integriq\Flow\ReferenceNumberNode;
+use OCA\Integriq\Rule\AvgBsnPolicyRule;
+use OCA\Integriq\Rule\CompositeFanoutRule;
+use OCA\Integriq\Rule\ReferenceNumberRule;
 use OCA\Integriq\Flow\FlowNodeListener;
 use OCA\Integriq\Flow\FlowOwner;
 use OCA\Integriq\Flow\SourceCallNode;
@@ -200,6 +206,27 @@ class FlowNodeListenerTest extends TestCase {
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
+			compositeFanoutNode: new CompositeFanoutNode(
+				compositeFanout: $this->createMock(CompositeFanoutRule::class),
+				rules: $this->createMock(FlowRuleLookup::class),
+				l10n: $l10n,
+				urlGenerator: $urlGenerator,
+				logger: $this->createMock(LoggerInterface::class)
+			),
+			referenceNumberNode: new ReferenceNumberNode(
+				referenceNumber: $this->createMock(ReferenceNumberRule::class),
+				rules: $this->createMock(FlowRuleLookup::class),
+				l10n: $l10n,
+				urlGenerator: $urlGenerator,
+				logger: $this->createMock(LoggerInterface::class)
+			),
+			avgBsnPolicyNode: new AvgBsnPolicyNode(
+				avgBsnPolicy: $this->createMock(AvgBsnPolicyRule::class),
+				rules: $this->createMock(FlowRuleLookup::class),
+				l10n: $l10n,
+				urlGenerator: $urlGenerator,
+				logger: $this->createMock(LoggerInterface::class)
+			),
 			approvalRequestNode: new ApprovalRequestNode(
 				approvalService: $this->createMock(ApprovalService::class),
 				l10n: $l10n,
@@ -240,9 +267,12 @@ class FlowNodeListenerTest extends TestCase {
 		$this->assertArrayHasKey('openconnector.download', $nodes);
 		$this->assertArrayHasKey('openconnector.fileparts-create', $nodes);
 		$this->assertArrayHasKey('openconnector.filepart-upload', $nodes);
+		$this->assertArrayHasKey('openconnector.composite-fanout', $nodes);
+		$this->assertArrayHasKey('openconnector.reference-number', $nodes);
+		$this->assertArrayHasKey('openconnector.avg-bsn-policy', $nodes);
 		$this->assertArrayHasKey('openconnector.approval-request', $nodes);
 		$this->assertArrayHasKey('openconnector.event-emit', $nodes);
-		$this->assertCount(14, $nodes);
+		$this->assertCount(17, $nodes);
 
 		foreach ($nodes as $node) {
 			$this->assertNotSame('', $node->getDisplayName());

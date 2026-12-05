@@ -3681,7 +3681,23 @@ OC.L10N.register(
         "The configured rule, with the mappings a part goes through.": "De ingestelde regel, met de mappings waar een deel doorheen gaat.",
         "Part id path": "Pad naar de id van het deel",
         "Dot-path to the part object's id on each record. Defaults to \"id\".": "Puntpad naar de id van het deelobject op elk record. Standaard \"id\".",
-        "File part \"%1$s\" could not be written.": "Bestandsdeel \"%1$s\" kon niet worden geschreven."
+        "File part \"%1$s\" could not be written.": "Bestandsdeel \"%1$s\" kon niet worden geschreven.",
+        "Create parent and children": "Hoofdobject en onderdelen aanmaken",
+        "Runs a configured composite rule against every record: a parent object and its children are created together, and every write is undone when one child fails.": "Voert een ingestelde samengestelde regel uit op elk record: een hoofdobject en de onderdelen worden samen aangemaakt, en alles wordt teruggedraaid als één onderdeel mislukt.",
+        "Composite rule": "Samengestelde regel",
+        "The configured rule naming the parent and child schemas.": "De ingestelde regel die de schema's van het hoofdobject en de onderdelen noemt.",
+        "Stamp reference number": "Referentienummer toekennen",
+        "Runs a configured reference-number rule against every record: a new reference is generated and written to the record.": "Voert een ingestelde regel voor referentienummers uit op elk record: er wordt een nieuw referentienummer gemaakt en op het record gezet.",
+        "Reference-number rule": "Regel voor referentienummers",
+        "The configured rule naming the field and, optionally, the scheme of the reference.": "De ingestelde regel die het veld noemt en, als je wilt, het patroon van het referentienummer.",
+        "Protect citizen service numbers": "Burgerservicenummers beschermen",
+        "Runs a configured BSN policy rule against every record: before storage a citizen service number is hashed, after it any raw number left is removed.": "Voert een ingestelde BSN-regel uit op elk record: vóór opslag wordt een burgerservicenummer gehasht, daarna wordt een overgebleven onversleuteld nummer verwijderd.",
+        "BSN policy rule": "BSN-regel",
+        "The configured rule saying where the number and its kind are on the record.": "De ingestelde regel die zegt waar het nummer en de soort ervan op het record staan.",
+        "Before storage hashes the number; after removes any raw number from an outgoing record.": "Vóór opslag hasht het nummer; daarna verwijdert een onversleuteld nummer uit een uitgaand record.",
+        "Before storage": "Vóór opslag",
+        "After, on the way out": "Daarna, bij het versturen",
+        "The \"timing\" of a BSN policy step must be \"before\" or \"after\".": "De \"timing\" van een BSN-stap moet \"before\" of \"after\" zijn."
     },
     "nplurals=2; plural=(n != 1);"
 )

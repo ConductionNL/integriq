@@ -509,6 +509,95 @@
         "scope2": false,
         "scope3": false
     },
+    "OCA\\Integriq\\Flow\\AvgBsnPolicyNode": {
+        "getId": "openconnector.avg-bsn-policy",
+        "getDisplayName": "t(Protect citizen service numbers)",
+        "getDescription": "t(Runs a configured BSN policy rule against every record: before storage a citizen service number is hashed, after it any raw number left is removed.)",
+        "getIcon": "shield-account",
+        "configKeys": [
+            "rule",
+            "timing",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(BSN policy rule)",
+                "type": "select",
+                "help": "t(The configured rule saying where the number and its kind are on the record.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            },
+            {
+                "key": "timing",
+                "label": "t(When)",
+                "type": "select",
+                "help": "t(Before storage hashes the number; after removes any raw number from an outgoing record.)",
+                "options": [
+                    {
+                        "value": "before",
+                        "label": "t(Before storage)"
+                    },
+                    {
+                        "value": "after",
+                        "label": "t(After, on the way out)"
+                    }
+                ]
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
+    "OCA\\Integriq\\Flow\\CompositeFanoutNode": {
+        "getId": "openconnector.composite-fanout",
+        "getDisplayName": "t(Create parent and children)",
+        "getDescription": "t(Runs a configured composite rule against every record: a parent object and its children are created together, and every write is undone when one child fails.)",
+        "getIcon": "source-branch",
+        "configKeys": [
+            "rule",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(Composite rule)",
+                "type": "select",
+                "help": "t(The configured rule naming the parent and child schemas.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
+    "OCA\\Integriq\\Flow\\ReferenceNumberNode": {
+        "getId": "openconnector.reference-number",
+        "getDisplayName": "t(Stamp reference number)",
+        "getDescription": "t(Runs a configured reference-number rule against every record: a new reference is generated and written to the record.)",
+        "getIcon": "pound",
+        "configKeys": [
+            "rule",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(Reference-number rule)",
+                "type": "select",
+                "help": "t(The configured rule naming the field and, optionally, the scheme of the reference.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
     "OCA\\Integriq\\Flow\\SourceCallNode": {
         "getId": "openconnector.source-call",
         "getDisplayName": "t(Call a source)",

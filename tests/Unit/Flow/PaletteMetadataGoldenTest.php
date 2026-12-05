@@ -27,6 +27,8 @@ namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\ApplyMappingNode;
 use OCA\Integriq\Flow\ApprovalRequestNode;
+use OCA\Integriq\Flow\AvgBsnPolicyNode;
+use OCA\Integriq\Flow\CompositeFanoutNode;
 use OCA\Integriq\Flow\ContractCommitNode;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\ContractSweepNode;
@@ -36,6 +38,7 @@ use OCA\Integriq\Flow\ExtendExternalInputNode;
 use OCA\Integriq\Flow\FetchFileNode;
 use OCA\Integriq\Flow\FilePartsCreateNode;
 use OCA\Integriq\Flow\FilePartUploadNode;
+use OCA\Integriq\Flow\ReferenceNumberNode;
 use OCA\Integriq\Flow\SourceCallNode;
 use OCA\Integriq\Flow\SourcePaginateNode;
 use OCA\Integriq\Flow\SynchronizationRunNode;
@@ -60,6 +63,9 @@ use ReflectionNamedType;
  * @covers \OCA\Integriq\Flow\DownloadNode
  * @covers \OCA\Integriq\Flow\ExtendExternalInputNode
  * @covers \OCA\Integriq\Flow\FetchFileNode
+ * @covers \OCA\Integriq\Flow\AvgBsnPolicyNode
+ * @covers \OCA\Integriq\Flow\CompositeFanoutNode
+ * @covers \OCA\Integriq\Flow\ReferenceNumberNode
  * @covers \OCA\Integriq\Flow\FilePartsCreateNode
  * @covers \OCA\Integriq\Flow\FilePartUploadNode
  * @covers \OCA\Integriq\Flow\SourceCallNode
@@ -85,6 +91,9 @@ class PaletteMetadataGoldenTest extends TestCase {
 		FetchFileNode::class,
 		FilePartsCreateNode::class,
 		FilePartUploadNode::class,
+		AvgBsnPolicyNode::class,
+		CompositeFanoutNode::class,
+		ReferenceNumberNode::class,
 		SourceCallNode::class,
 		SourcePaginateNode::class,
 		SynchronizationRunNode::class,

@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
@@ -66,6 +67,24 @@ class FlowRuleLookup {
 	 * @spec openspec/specs/rule-pipeline/spec.md
 	 */
 	public function resolve(string $ruleRef, string $type, string $kind): array {
+		return $this->find(ruleRef: $ruleRef, type: $type, kind: $kind)->getObject();
+
+	}//end resolve()
+
+	/**
+	 * The rule itself, for rule classes that take the entity.
+	 *
+	 * @param string $ruleRef The rule's uuid or slug.
+	 * @param string $type The rule type the step runs.
+	 * @param string $kind The failure kind the step reports.
+	 *
+	 * @return ObjectEntity The rule.
+	 *
+	 * @throws FlowNodeException When it is missing or of another type.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	public function find(string $ruleRef, string $type, string $kind): ObjectEntity {
 		try {
 			$rule = $this->objects->find(
 				id: $ruleRef,
@@ -91,7 +110,7 @@ class FlowRuleLookup {
 			);
 		}
 
-		return $data;
+		return $rule;
 
-	}//end resolve()
+	}//end find()
 }//end class
