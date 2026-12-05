@@ -197,7 +197,7 @@
       "subCategory": "objectstore",
       "adapterClass": "OCA\\Integriq\\Service\\Adapter\\DataInfra\\S3Adapter",
       "label": "S3-compatible storage with an API key (not AWS S3)",
-      "icon": "Database",
+      "icon": "Cloud",
       "authModes": ["apiKey"],
       "capabilities": ["object-read", "object-write", "object-list"],
       "rateLimits": { "requestsPerSecond": null, "burst": null, "dailyQuota": null },

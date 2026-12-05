@@ -26,7 +26,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Adapter\DataInfra;
 
 use OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider;
-use OCA\Integriq\Service\Adapter\ConnectorManifest;
+use OCA\Integriq\Service\Adapter\ReadsConnectorManifest;
 use OCA\Integriq\Util\SafeXmlParser;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
@@ -64,12 +64,7 @@ use RuntimeException;
  * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
  */
 class S3Adapter extends AbstractCategoryAdapterProvider {
-	/**
-	 * The manifest entry this adapter reads its capabilities and auth modes from.
-	 *
-	 * @var ConnectorManifest
-	 */
-	private ConnectorManifest $connectorManifest;
+	use ReadsConnectorManifest;
 
 	/**
 	 * Constructor.
@@ -85,25 +80,9 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 		\Psr\Log\LoggerInterface $logger,
 		private readonly IL10N $l10n,
 	) {
-		$this->connectorManifest = new ConnectorManifest();
 		parent::__construct(credentialBroker: $credentialBroker, appConfig: $appConfig, logger: $logger);
 
 	}//end __construct()
-
-	/**
-	 * A copy of this adapter that reads its entry from another manifest.
-	 *
-	 * @param ConnectorManifest $connectorManifest The manifest entries to read from.
-	 *
-	 * @return static
-	 *
-	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-each-registered-adapter-shall-declare-its-connector-manifest-entry-per-adr-024-with-a-fixed-minimum-field-set-req-dic-002
-	 */
-	public function withConnectorManifest(ConnectorManifest $connectorManifest): static {
-		$copy = clone $this;
-		$copy->connectorManifest = $connectorManifest;
-		return $copy;
-	}//end withConnectorManifest()
 
 	/**
 	 * {@inheritDoc}
@@ -159,19 +138,8 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 */
 	public function getCapabilities(): array {
-		return $this->connectorManifest->capabilities(id: $this->getId());
+		return $this->connectorManifest()->capabilities(id: $this->getId());
 	}//end getCapabilities()
-
-	/**
-	 * How the adapter authenticates, as its manifest entry declares (REQ-DIC-002).
-	 *
-	 * @return array<int,string>
-	 *
-	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-each-registered-adapter-shall-declare-its-connector-manifest-entry-per-adr-024-with-a-fixed-minimum-field-set-req-dic-002
-	 */
-	public function getAuthModes(): array {
-		return $this->connectorManifest->authModes(id: $this->getId());
-	}//end getAuthModes()
 
 	/**
 	 * List objects in a bucket under an optional key prefix.

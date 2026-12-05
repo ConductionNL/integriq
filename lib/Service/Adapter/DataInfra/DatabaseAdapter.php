@@ -27,7 +27,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Adapter\DataInfra;
 
 use OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider;
-use OCA\Integriq\Service\Adapter\ConnectorManifest;
+use OCA\Integriq\Service\Adapter\ReadsConnectorManifest;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionFactoryInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionSettings;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseSourceException;
@@ -90,12 +90,7 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 */
 	public const MAX_DESCRIBED_TABLES = 500;
 
-	/**
-	 * The manifest entry this adapter reads its capabilities and auth modes from.
-	 *
-	 * @var ConnectorManifest
-	 */
-	private ConnectorManifest $connectorManifest;
+	use ReadsConnectorManifest;
 
 	/**
 	 * Constructor.
@@ -115,24 +110,8 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 		private readonly DatabaseConnectionFactoryInterface $connections,
 		private readonly BrokeredCallService $credentials,
 	) {
-		$this->connectorManifest = new ConnectorManifest();
 		parent::__construct(credentialBroker: $credentialBroker, appConfig: $appConfig, logger: $logger);
 	}//end __construct()
-
-	/**
-	 * A copy of this adapter that reads its entry from another manifest.
-	 *
-	 * @param ConnectorManifest $connectorManifest The manifest entries to read from.
-	 *
-	 * @return static
-	 *
-	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-each-registered-adapter-shall-declare-its-connector-manifest-entry-per-adr-024-with-a-fixed-minimum-field-set-req-dic-002
-	 */
-	public function withConnectorManifest(ConnectorManifest $connectorManifest): static {
-		$copy = clone $this;
-		$copy->connectorManifest = $connectorManifest;
-		return $copy;
-	}//end withConnectorManifest()
 
 	/**
 	 * The adapter's id in the integration registry.
@@ -186,19 +165,8 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function getCapabilities(): array {
-		return $this->connectorManifest->capabilities(id: $this->getId());
+		return $this->connectorManifest()->capabilities(id: $this->getId());
 	}//end getCapabilities()
-
-	/**
-	 * How the adapter authenticates, as its manifest entry declares (REQ-DIC-002).
-	 *
-	 * @return array<int,string>
-	 *
-	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-each-registered-adapter-shall-declare-its-connector-manifest-entry-per-adr-024-with-a-fixed-minimum-field-set-req-dic-002
-	 */
-	public function getAuthModes(): array {
-		return $this->connectorManifest->authModes(id: $this->getId());
-	}//end getAuthModes()
 
 	/**
 	 * Credentials are per source, so the adapter is usable once this server
