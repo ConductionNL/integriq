@@ -16,7 +16,7 @@
   assurance mappings it shows the list of attributes a service may ask for.
 
   @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
-  @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+  @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
 -->
 <template>
 	<NcModal
@@ -379,7 +379,7 @@ export default {
 		/**
 		 * Whether the chosen provider discloses attributes (Yivi).
 		 *
-		 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+		 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
 		 */
 		attributeLogin() {
 			return isAttributeProvider(this.draft.provider)
@@ -446,7 +446,7 @@ export default {
 		 * @param {string} key The draft key.
 		 * @param {object|null} option The picked option.
 		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
-		 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+		 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
 		 */
 		set(key, option) {
 			this.draft[key] = option ? option.id : ''

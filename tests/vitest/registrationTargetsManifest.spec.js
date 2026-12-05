@@ -5,7 +5,7 @@
  * The registration targets page asks an administrator the settings of the
  * chosen kind only, and keeps the sources and settings out of the table.
  *
- * Spec coverage: openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md
+ * Spec coverage: openspec/specs/submission-registration/spec.md
  */
 
 import { buildManifest } from '@conduction/nextcloud-vue/src/utils/buildManifest.js'

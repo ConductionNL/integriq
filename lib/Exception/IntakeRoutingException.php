@@ -20,7 +20,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+ * @spec openspec/specs/intake-channels/spec.md
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use Exception;
 /**
  * Thrown when a routing rule or submission mapping cannot be accepted.
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+ * @spec openspec/specs/intake-channels/spec.md
  */
 class IntakeRoutingException extends Exception {
 }//end class

@@ -17,7 +17,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
  * not be saved with the SAML kind: no SAML adapter can serve it, so the
  * registration would look configured and never log anyone in.
  *
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
  */
 class IdpRegistrationSaveCheck {
 
@@ -98,7 +98,7 @@ class IdpRegistrationSaveCheck {
 	 *
 	 * @return array{code: string, message: string, status: int}|null The errors.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
 	 */
 	public function refusal(array $data, ?string $register, ?string $schema): ?array {
 		if ($this->isRegistration(register: $register, schema: $schema) === false) {

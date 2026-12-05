@@ -21,7 +21,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+ * @spec openspec/specs/intake-channels/spec.md
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use Throwable;
 /**
  * Receives messaging traffic and answers on the same channel.
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-reply-goes-back-over-the-channel-it-arrived-on-req-ic-005
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-reply-goes-back-over-the-channel-it-arrived-on-req-ic-005
  */
 class MessagingChannelAdapter implements IntakeChannelAdapterInterface {
 

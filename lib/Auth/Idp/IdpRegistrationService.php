@@ -271,7 +271,7 @@ class IdpRegistrationService {
 	 *
 	 * @return IdpReadiness|null
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
 	private static function incomplete(IdpRegistration $registration): ?IdpReadiness {
 		$reasons = array_map(static fn (string $key): string => 'Missing: ' . $key . '.', $registration->missingProperties());

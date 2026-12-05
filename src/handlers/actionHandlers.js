@@ -232,7 +232,7 @@ export function addEndpointRuleHandler({ item }) {
  * maps a sample hand-over and stops before the first write.
  *
  * @param {{ item: object }} ctx Row-action context from CnIndexPage.
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
  */
 export function testRegistrationTargetHandler({ item }) {
 	modalBus.emit(EVENT_OPEN_REGISTRATION_TEST, { target: item })

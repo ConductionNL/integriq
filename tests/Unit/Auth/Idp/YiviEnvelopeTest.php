@@ -19,7 +19,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -61,7 +61,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests the attribute half of a Yivi callback.
  *
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
  */
 class YiviEnvelopeTest extends TestCase {
 
@@ -337,7 +337,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function testTheResidentSharesWhatTheFormAsked(): void {
 		$back = $this->roundTrip(
@@ -376,7 +376,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function testTheResidentSharesLessThanAsked(): void {
 		foreach ([['fullname' => 'Sanne de Vries'], ['fullname' => 'Sanne de Vries', 'email' => '  '], ['fullname' => 'S', 'email' => ['x']]] as $claims) {
@@ -404,7 +404,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function testABsnAttributeIsPseudonymisedUnlessThePassOnIsSet(): void {
 		$factory = new AttributeEnvelopeFactory(pseudonyms: new SubjectPseudonymService());
@@ -434,7 +434,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function testTheSubjectIsAStablePseudonymOfTheDisclosure(): void {
 		$factory = new AttributeEnvelopeFactory(pseudonyms: new SubjectPseudonymService());
@@ -463,7 +463,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function testAnEmptyStateOrAWithdrawnAttributeIsRefused(): void {
 		$factory = new AttributeEnvelopeFactory(pseudonyms: new SubjectPseudonymService());
@@ -487,7 +487,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function testOnlyAnAttributeEnvelopeCarriesAttributes(): void {
 		$digid = (new SubjectEnvelope(
@@ -515,7 +515,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
 	public function testAYiviLoginCarriesItsRegistrationsTrust(): void {
 		$low = $this->registration(overrides: ['yiviTrust' => 'low']);
@@ -553,7 +553,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
 	public function testAnAbsentYiviTrustIsLow(): void {
 		$registration = new IdpRegistration(id: 'reg-yivi', data: ['provider' => 'yivi']);

@@ -12,7 +12,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -35,7 +35,7 @@ use SensitiveParameter;
  * manager for discovery and platform-aware binding (design D1). The timeout is
  * applied to connecting and, per platform, to every statement.
  *
- * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
  */
 class DbalDatabaseConnectionFactory implements DatabaseConnectionFactoryInterface {
 
@@ -55,7 +55,7 @@ class DbalDatabaseConnectionFactory implements DatabaseConnectionFactoryInterfac
 	 *
 	 * @return bool True when the extension is loaded.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function driverAvailable(string $driver): bool {
 		$extension = (self::EXTENSIONS[$driver] ?? null);
@@ -72,7 +72,7 @@ class DbalDatabaseConnectionFactory implements DatabaseConnectionFactoryInterfac
 	 *
 	 * @throws DatabaseSourceException When the database cannot be reached or refuses the account.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 *
 	 * DriverManager::getConnection() is DBAL's only way to build a connection.
 	 *

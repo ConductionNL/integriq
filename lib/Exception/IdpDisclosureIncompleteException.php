@@ -23,7 +23,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ namespace OCA\Integriq\Exception;
 /**
  * Thrown when a requested attribute is missing from the identity provider's answer.
  *
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
  */
 class IdpDisclosureIncompleteException extends IdpAssertionException {
 
@@ -42,7 +42,7 @@ class IdpDisclosureIncompleteException extends IdpAssertionException {
 	 *
 	 * @param string $returnUrl Where the page's one action leads, with `error` and `relayState`; empty until known.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function __construct(
 		private readonly string $returnUrl = '',
@@ -56,7 +56,7 @@ class IdpDisclosureIncompleteException extends IdpAssertionException {
 	 *
 	 * @return string The consumer's return address with `error=attributes_not_disclosed` and the relay state.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function getReturnUrl(): string {
 		return $this->returnUrl;
@@ -70,7 +70,7 @@ class IdpDisclosureIncompleteException extends IdpAssertionException {
 	 *
 	 * @return self The refusal.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function withReturnUrl(string $returnUrl): self {
 		return new self(returnUrl: $returnUrl);

@@ -12,7 +12,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -42,7 +42,7 @@ use Throwable;
  * Both are for administrators only. A test run reads; a write statement is
  * never run from here.
  *
- * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
  */
 class DatabaseSourceController extends Controller {
 
@@ -87,7 +87,7 @@ class DatabaseSourceController extends Controller {
 	 *
 	 * @return JSONResponse `{tables, durationMs}`, or `{error}`.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function schema(string $id): JSONResponse {
@@ -105,7 +105,7 @@ class DatabaseSourceController extends Controller {
 	 *
 	 * @return JSONResponse `{statement, rows, rowCount, more, durationMs}`, or `{error}`.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#scenario-an-administrator-connects-a-back-office-database
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-an-administrator-connects-a-back-office-database
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function testStatement(string $id, string $name): JSONResponse {

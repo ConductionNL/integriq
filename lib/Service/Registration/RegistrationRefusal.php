@@ -14,7 +14,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -32,7 +32,7 @@ use RuntimeException;
  * Thrown inside integriq only; RegistrationService turns it into the answer
  * on the command, so the calling app never sees an exception.
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  */
 class RegistrationRefusal extends RuntimeException {
 
@@ -56,7 +56,7 @@ class RegistrationRefusal extends RuntimeException {
 	 * @param string   $message   What went wrong, for the caller's log.
 	 * @param int|null $status    The outside HTTP status, when an outside system answered.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function __construct(
 		private readonly string $reason,
@@ -84,7 +84,7 @@ class RegistrationRefusal extends RuntimeException {
 	 *
 	 * @return self This refusal, now carrying the steps.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function withSteps(array $steps): self {
 		$this->steps = $steps;
@@ -96,7 +96,7 @@ class RegistrationRefusal extends RuntimeException {
 	 *
 	 * @return array<int,array<string,mixed>>|null The steps, or null when the leg named none.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function getSteps(): ?array {
 		return $this->steps;
@@ -113,7 +113,7 @@ class RegistrationRefusal extends RuntimeException {
 	 *
 	 * @return self
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public static function fromStatus(int $status, string $detail): self {
 		if ($status >= 500 || $status === 429 || $status === 0) {
@@ -138,7 +138,7 @@ class RegistrationRefusal extends RuntimeException {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function getReason(): string {
 		return $this->reason;
@@ -149,7 +149,7 @@ class RegistrationRefusal extends RuntimeException {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function isRetryable(): bool {
 		return $this->retryable;
@@ -160,7 +160,7 @@ class RegistrationRefusal extends RuntimeException {
 	 *
 	 * @return array{ok:false,code:string,retryable:bool,message:string,status:int|null}
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function toAnswer(): array {
 		return ['ok' => false, 'code' => $this->reason, 'retryable' => $this->retryable, 'message' => $this->getMessage(), 'status' => $this->status];

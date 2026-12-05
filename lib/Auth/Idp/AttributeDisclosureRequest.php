@@ -21,7 +21,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use OCA\Integriq\Exception\IdpAssertionException;
 /**
  * The checked list of attributes one login asks for.
  *
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
  */
 final class AttributeDisclosureRequest {
 
@@ -59,7 +59,7 @@ final class AttributeDisclosureRequest {
 	 *
 	 * @throws IdpAssertionException When the list is empty, too long, or names an attribute the registration does not allow.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	public function __construct(IdpRegistration $registration, string $requested) {
 		$ids = self::idsOf(requested: $requested);
@@ -92,7 +92,7 @@ final class AttributeDisclosureRequest {
 	 *
 	 * @return string The ids, comma-separated, in the order asked.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	public function stateValue(): string {
 		return implode(',', array_keys($this->claims));
@@ -104,7 +104,7 @@ final class AttributeDisclosureRequest {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	public function claimNames(): array {
 		return array_values(array_unique(array_values($this->claims)));

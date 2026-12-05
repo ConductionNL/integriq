@@ -193,7 +193,7 @@ final class IdpRegistration {
 	 *
 	 * @return array<string, array{claim: string, carriesBsn: bool}>
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	public function attributeAllowlist(): array {
 		$entries = ($this->data['yiviAttributes'] ?? []);
@@ -225,7 +225,7 @@ final class IdpRegistration {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function passesBsnToConsumer(): bool {
 		return ($this->data['yiviBsnToConsumer'] ?? false) === true;
@@ -240,7 +240,7 @@ final class IdpRegistration {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
 	public function yiviTrust(): string {
 		$trust = strtolower(self::scalarText(value: ($this->data['yiviTrust'] ?? null)));

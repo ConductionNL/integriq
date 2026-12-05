@@ -30,7 +30,7 @@ use ZipArchive;
  *
  * @covers \OCA\Integriq\Service\Synchronization\ZipArchiveMembers
  *
- * @spec openspec/changes/native-data-gathering-provider/tasks.md
+ * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
  */
 class ZipArchiveMembersTest extends TestCase {
 

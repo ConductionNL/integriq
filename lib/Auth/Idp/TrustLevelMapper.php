@@ -101,7 +101,7 @@ class TrustLevelMapper {
 	 *
 	 * @var string
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
 	 */
 	public const PROVIDER_YIVI = 'yivi';
 
@@ -268,7 +268,7 @@ class TrustLevelMapper {
 	 *
 	 * @return boolean True when the floor applies.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
 	public function floorApplies(string $provider): bool {
 		return strtolower(trim($provider)) !== self::PROVIDER_YIVI;

@@ -42,7 +42,7 @@ use Twig\Loader\ArrayLoader;
  * An eForms notice converts to an array the Mapping can read, and maps onto
  * the spectr tender schema's formats.
  *
- * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+ * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
  */
 class EstoniaRhrConnectorFragmentTest extends TestCase {
 

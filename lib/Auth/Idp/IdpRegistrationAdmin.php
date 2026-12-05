@@ -124,7 +124,7 @@ final class IdpRegistrationAdmin implements IdpRegistrationAdminInterface {
 	 *
 	 * @return array{level: string, floor: bool, label: string}
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
 	private static function trust(IdpRegistration $registration): array {
 		$mapper = new TrustLevelMapper();

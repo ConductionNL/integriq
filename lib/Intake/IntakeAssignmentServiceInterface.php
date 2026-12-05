@@ -41,7 +41,7 @@ interface IntakeAssignmentServiceInterface {
 	 * @throws IntakeChannelException When the message is unknown.
 	 * @throws IntakeRoutingException When no case is named, or the message cannot be assigned in its state.
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 	 */
 	public function assign(string $messageUuid, array $assignment): array;
 }//end interface

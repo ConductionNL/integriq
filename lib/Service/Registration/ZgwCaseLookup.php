@@ -14,7 +14,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+ * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -35,7 +35,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
  * Used by the ZGW leg when no step records the case, so a hand-over whose
  * record was lost does not create the case a second time.
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+ * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
  */
 final class ZgwCaseLookup {
 
@@ -59,7 +59,7 @@ final class ZgwCaseLookup {
 	 * @param CallServiceCaseSystemTransport $transport Sends to the target's Zaken API.
 	 * @param ITimeFactory                   $time      Today, for a hand-over without a submission time.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function __construct(
 		private readonly CallServiceCaseSystemTransport $transport,
@@ -83,7 +83,7 @@ final class ZgwCaseLookup {
 	 *
 	 * @throws RegistrationRefusal When the Zaken API cannot be asked.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function existingCase(array $settings, array $handover): ?array {
 		$reference = (string)($handover['reference'] ?? '');
@@ -125,7 +125,7 @@ final class ZgwCaseLookup {
 	 *
 	 * @return array{step:string,url:string,reference:string,found:true}|null The zaak step, or null when no case carries it.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private static function caseIn(array $results, string $reference, string $bron): ?array {
 		foreach ($results as $case) {
@@ -144,7 +144,7 @@ final class ZgwCaseLookup {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private static function nextAddress(array $answer): string {
 		if (is_string($answer['next'] ?? null) === true) {
@@ -161,7 +161,7 @@ final class ZgwCaseLookup {
 	 *
 	 * @return string The date, Y-m-d; thirty days back when the hand-over names no submission time.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private function lookupSince(array $handover): string {
 		$submitted = (string)($handover['submittedAt'] ?? '');
@@ -181,7 +181,7 @@ final class ZgwCaseLookup {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private static function carriesReference(array $case, string $reference, string $bron): bool {
 		if (is_string($case['url'] ?? null) === false || $case['url'] === '') {
@@ -210,7 +210,7 @@ final class ZgwCaseLookup {
 	 *
 	 * @throws RegistrationRefusal When the Zaken API cannot be asked.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function needsInitiator(array $settings, array $zaak): bool {
 		if (($zaak['found'] ?? false) !== true) {
@@ -234,7 +234,7 @@ final class ZgwCaseLookup {
 	 *
 	 * @throws RegistrationRefusal When the target names no roltype and the Catalogi API gives none.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function initiatorRoltype(array $settings): string {
 		$roltype = trim((string)($settings['initiatorRoltype'] ?? ''));
@@ -284,7 +284,7 @@ final class ZgwCaseLookup {
 	 *
 	 * @throws RegistrationRefusal When the Zaken API cannot be asked.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private function hasInitiator(array $settings, string $zaak): bool {
 		$answer = $this->get(
@@ -307,7 +307,7 @@ final class ZgwCaseLookup {
 	 *
 	 * @throws RegistrationRefusal When the call fails.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private function get(string $source, string $address, array $options): array {
 		try {

@@ -22,7 +22,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use OCA\Integriq\Exception\IdpDisclosureIncompleteException;
 /**
  * Reads the requested attributes from an answer and mints their envelope.
  *
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
  */
 class AttributeEnvelopeFactory {
 
@@ -66,7 +66,7 @@ class AttributeEnvelopeFactory {
 	 * @throws IdpDisclosureIncompleteException When a requested attribute is missing from the answer.
 	 * @throws IdpAssertionException When the state asked for nothing, or for an attribute the registration no longer allows.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function disclosed(IdpRegistration $registration, string $requested, array $assertion): array {
 		$ids = array_values(array_filter(array_map('trim', explode(',', $requested)), static fn (string $id): bool => $id !== ''));
@@ -118,7 +118,7 @@ class AttributeEnvelopeFactory {
 	 *
 	 * @throws IdpAssertionException When the salt or the organisation is unusable.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function envelope(IdpRegistration $registration, IdpLoginCallback $login, string $audience, string $salt): SubjectEnvelope {
 		$organisation = strtolower($registration->organisation());
