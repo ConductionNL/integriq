@@ -212,7 +212,7 @@ class FlowNodeListenerTest extends TestCase {
 		$this->assertArrayHasKey('openconnector.extend-external-input', $nodes);
 		$this->assertArrayHasKey('openconnector.approval-request', $nodes);
 		$this->assertArrayHasKey('openconnector.event-emit', $nodes);
-		$this->assertCount(10, $nodes);
+		$this->assertCount(11, $nodes);
 
 		foreach ($nodes as $node) {
 			$this->assertNotSame('', $node->getDisplayName());

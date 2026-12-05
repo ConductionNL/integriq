@@ -3640,7 +3640,15 @@ OC.L10N.register(
         "Pseudonym": "Pseudoniem",
         "KvK number": "KvK-nummer",
         "Branch number": "Vestigingsnummer",
-        "eIDAS person identifier": "eIDAS-persoonsidentificatie"
+        "eIDAS person identifier": "eIDAS-persoonsidentificatie",
+        "Extend with external objects": "Aanvullen met externe objecten",
+        "Runs a configured extend-external-input rule against every record: the objects behind the URLs it names are fetched, checked and added to the record.": "Voert een ingestelde regel voor aanvullen met externe invoer uit op elk record: de objecten achter de URL's die de regel noemt worden opgehaald, gecontroleerd en aan het record toegevoegd.",
+        "Extend-external-input rule": "Regel voor aanvullen met externe invoer",
+        "The configured rule naming which fields hold URLs, and the schema to check each object against.": "De ingestelde regel die zegt welke velden URL's bevatten, en tegen welk schema elk object wordt gecontroleerd.",
+        "An extend-external-input step needs a rule to run: set \"rule\" to a configured extend-external-input rule.": "Een stap voor aanvullen met externe invoer heeft een regel nodig: zet \"rule\" op een ingestelde regel voor aanvullen met externe invoer.",
+        "Extend-external-input rule \"%1$s\" was not found.": "Regel voor aanvullen met externe invoer \"%1$s\" is niet gevonden.",
+        "Rule \"%1$s\" is of type \"%2$s\", not extend_external_input.": "Regel \"%1$s\" is van het type \"%2$s\", niet extend_external_input.",
+        "Extend-external-input rule \"%1$s\" failed: %2$s": "Regel voor aanvullen met externe invoer \"%1$s\" is mislukt: %2$s"
     },
     "nplurals=2; plural=(n != 1);"
 )
