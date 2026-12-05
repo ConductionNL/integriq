@@ -45,6 +45,15 @@
  * `mapHashObject()` does, so a contract written by either engine compares
  * equal in the other.
  *
+ * WHY `mapping` EXISTS
+ * --------------------
+ * An edited target mapping must re-map objects whose source did not change,
+ * so a contract last checked before the mapping's `updated` decides `update`,
+ * as the legacy `contractIsCurrent()` does. The legacy test also compares the
+ * synchronization's own `updated`; that one is left out on purpose: fetching a
+ * page saves the synchronization's cursor, so it would be newer than every
+ * contract on every run and nothing could ever skip.
+ *
  * @category Flow
  * @package  OCA\Integriq\Flow
  *
@@ -163,6 +172,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			'idPosition',
 			'hashPosition',
 			'hashMapping',
+			'mapping',
 			'output',
 			'onError',
 		];
@@ -209,6 +219,15 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 				'optionsFrom' => '/apps/openregister/api/objects/integriq/mapping',
 			],
 			[
+				'key' => 'mapping',
+				'label' => $this->l10n->t('Target mapping'),
+				'type' => 'select',
+				'help' => $this->l10n->t(
+					'Optional. The mapping that writes the target. When it was edited after a contract was last checked, that object is mapped again.'
+				),
+				'optionsFrom' => '/apps/openregister/api/objects/integriq/mapping',
+			],
+			[
 				'key' => 'output',
 				'label' => $this->l10n->t('Output key'),
 				'type' => 'text',
@@ -236,6 +255,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		$this->assertOptionalPath(config: $config, key: 'idPosition');
 		$this->assertOptionalPath(config: $config, key: 'hashPosition');
 		$this->assertOptionalPath(config: $config, key: 'hashMapping');
+		$this->assertOptionalPath(config: $config, key: 'mapping');
 
 		if (array_key_exists('output', $config) === true) {
 			FlowConfigGuard::assertOutputKeyAllowed(outputKey: (string)$config['output'], l10n: $this->l10n);
@@ -298,7 +318,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		$hashPosition = trim((string)($config['hashPosition'] ?? ''));
 		$outputKey = $this->pathOrDefault(config: $config, key: 'output', default: self::DEFAULT_OUTPUT_KEY);
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
-		$hashMapping = $this->resolveHashMapping(config: $config, stepId: $stepId);
+		$hashMapping = $this->resolveMappingKey(config: $config, key: 'hashMapping', stepId: $stepId);
+		$targetMapping = $this->resolveMappingKey(config: $config, key: 'mapping', stepId: $stepId);
 		$indexed = array_values($items);
 
 		// PASS 1 — read every item's origin id. An item without one is decided
@@ -329,7 +350,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 					originId: $originId,
 					contract: ($contracts[$originId] ?? null),
 					hashPosition: $hashPosition,
-					hashMapping: $hashMapping
+					hashMapping: $hashMapping,
+					targetMapping: $targetMapping
 				);
 			}
 
@@ -438,6 +460,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @param array|null $contract The contract payload, or null when there is none.
 	 * @param string $hashPosition Dot-path feeding the hash, or empty for the whole record.
 	 * @param ObjectEntity|null $hashMapping The mapping run before the hash, or null.
+	 * @param ObjectEntity|null $targetMapping The mapping that writes the target, or null.
 	 *
 	 * @return array<string, mixed> The decision block.
 	 *
@@ -448,7 +471,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		string $originId,
 		?array $contract,
 		string $hashPosition,
-		?ObjectEntity $hashMapping=null
+		?ObjectEntity $hashMapping=null,
+		?ObjectEntity $targetMapping=null
 	): array {
 		$hashInput = $json;
 		if ($hashPosition !== '') {
@@ -472,7 +496,9 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		}
 
 		$decision['outcome'] = 'update';
-		if ($this->isUnchanged(contract: $contract, originHash: $originHash) === true) {
+		if ($this->isUnchanged(contract: $contract, originHash: $originHash) === true
+			&& $this->mappingUnchangedSince(mapping: $targetMapping, contract: $contract) === true
+		) {
 			$decision['outcome'] = 'skip';
 		}
 
@@ -511,6 +537,30 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	}//end isUnchanged()
 
 	/**
+	 * Whether the target mapping was not edited after the contract was last checked.
+	 *
+	 * A mapping or contract without a readable moment counts as unchanged, as in
+	 * the legacy `mappingUnchangedSince()`: nothing says it changed, and it must
+	 * not pin the object to the update path forever.
+	 *
+	 * @param ObjectEntity|null $mapping The target mapping, or null.
+	 * @param array $contract The contract payload.
+	 *
+	 * @return boolean Whether the mapping is unchanged since the last check.
+	 *
+	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 */
+	private function mappingUnchangedSince(?ObjectEntity $mapping, array $contract): bool {
+		$updated = $mapping?->getUpdated();
+		$lastChecked = strtotime((string)($contract['sourceLastChecked'] ?? ''));
+		if ($updated === null || $lastChecked === false) {
+			return true;
+		}
+
+		return $updated->getTimestamp() < $lastChecked;
+	}//end mappingUnchangedSince()
+
+	/**
 	 * Recursively key-sort a value, so key order cannot influence the hash.
 	 *
 	 * Mirrors `SynchronizationService::sortNestedArray()` exactly — a contract
@@ -538,12 +588,13 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	}//end sortNested()
 
 	/**
-	 * Resolve the step's `hashMapping` once per page, or null when it has none.
+	 * Resolve one of the step's mapping references once per page, or null when unset.
 	 *
 	 * A mapping that does not resolve fails the step: hashing the raw record
 	 * instead would stamp `update` on every unchanged row.
 	 *
 	 * @param array $config The step's authored configuration.
+	 * @param string $key The config key: `hashMapping` or `mapping`.
 	 * @param string $stepId The step id, for the failure message.
 	 *
 	 * @return ObjectEntity|null The mapping.
@@ -552,8 +603,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @spec openspec/changes/flow-native-synchronization/design.md
 	 */
-	private function resolveHashMapping(array $config, string $stepId): ?ObjectEntity {
-		$reference = trim((string)($config['hashMapping'] ?? ''));
+	private function resolveMappingKey(array $config, string $key, string $stepId): ?ObjectEntity {
+		$reference = trim((string)($config[$key] ?? ''));
 		if ($reference === '') {
 			return null;
 		}
@@ -563,7 +614,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			$mapping = $this->mappingService?->findMapping(reference: $reference);
 		} catch (Throwable $exception) {
 			$this->logger->warning(
-				'[openconnector.contract] The hash mapping lookup failed.',
+				'[openconnector.contract] The mapping lookup failed.',
 				['step' => $stepId, 'mapping' => $reference, 'exception' => $exception->getMessage()]
 			);
 		}
@@ -571,7 +622,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		if ($mapping === null) {
 			throw new FlowNodeException(
 				message: $this->l10n->t(
-					'The hash mapping "%1$s" of step "%2$s" could not be found. No decisions were stamped.',
+					'The mapping "%1$s" of step "%2$s" could not be found. No decisions were stamped.',
 					[$reference, $stepId]
 				),
 				details: ['kind' => 'contract', 'mapping' => $reference]
@@ -579,7 +630,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		}
 
 		return $mapping;
-	}//end resolveHashMapping()
+	}//end resolveMappingKey()
 
 	/**
 	 * Read an optional dot-path config value, falling back to its default.

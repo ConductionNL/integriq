@@ -153,7 +153,7 @@ class ContractMatchNodeTest extends TestCase {
 	 */
 	public function testConfigVocabularyIsPinned(): void {
 		$this->assertSame(
-			['synchronization', 'idPosition', 'hashPosition', 'hashMapping', 'output', 'onError'],
+			['synchronization', 'idPosition', 'hashPosition', 'hashMapping', 'mapping', 'output', 'onError'],
 			$this->node->configKeys()
 		);
 
@@ -582,6 +582,53 @@ class ContractMatchNodeTest extends TestCase {
 		$this->assertSame($this->hashOf(['id' => 'o-2', 'x' => 2]), $out[1]['json']['contract']['originHash']);
 
 	}//end testHashMappingHashesTheMappedValue()
+
+	/**
+	 * An edited target mapping re-maps an unchanged object: a contract last
+	 * checked before the mapping's `updated` decides `update`, one checked
+	 * after it still skips.
+	 *
+	 * @return void
+	 */
+	public function testAnEditedTargetMappingForcesAnUpdate(): void {
+		$this->givenOwner();
+
+		$mapping = new ObjectEntity();
+		$mapping->setUpdated(new \DateTime('2026-12-05T12:00:00+00:00'));
+		$mappings = $this->createMock(MappingServiceInterface::class);
+		$mappings->method('findMapping')->with('tender-map')->willReturn($mapping);
+
+		$contract = static function (string $origin, string $checked): array {
+			return [
+				'uuid' => 'c-' . $origin,
+				'originId' => $origin,
+				'targetId' => 't-' . $origin,
+				'targetHash' => 'th',
+				'sourceLastChecked' => $checked,
+			];
+		};
+		$before = $contract('o-1', '2026-12-05T11:00:00+00:00');
+		$after = $contract('o-2', '2026-12-05T13:00:00+00:00');
+		$before['originHash'] = $this->hashOf(['id' => 'o-1']);
+		$after['originHash'] = $this->hashOf(['id' => 'o-2']);
+
+		$this->contractService->method('findAllObjects')->willReturn(
+			[
+				$this->contractObject(uuid: 'c-o-1', payload: $before),
+				$this->contractObject(uuid: 'c-o-2', payload: $after),
+			]
+		);
+
+		$out = $this->nodeWith(mappingService: $mappings)->execute(new FlowNodeCall(
+			[['json' => ['id' => 'o-1']], ['json' => ['id' => 'o-2']]],
+			['synchronization' => 'demo-sync', 'mapping' => 'tender-map'],
+			$this->context()
+		));
+
+		$this->assertSame('update', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('skip', $out[1]['json']['contract']['outcome']);
+
+	}//end testAnEditedTargetMappingForcesAnUpdate()
 
 	/**
 	 * A hash mapping that does not resolve fails the step instead of hashing
