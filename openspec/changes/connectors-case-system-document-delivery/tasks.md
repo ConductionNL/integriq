@@ -108,6 +108,14 @@ Kind: code. Size M. Half for filinq `generate-store-in-case-system` and `zgw-doc
       `SynchronizationZgwDocumentPushTest` (5, two for `fileIdField`). Owed: the end-to-end run;
       filinq has not built `caseSystemDelivery` or `externalDocument` yet (filinq development
       f0fa284c), and the delivery's file field is unnamed (for-ruben note).
+      5 Dec 2026 (keepiq overflow): filinq development 15168b9 now writes `caseSystemDelivery`
+      1.0.1 (`CaseSystemDeliveryService::deliver()`): the document fields under `metadata`, the
+      file in `fileId`, the outcome in `externalUrl` / `errorMessage`. The seed read none of that
+      (top-level fields, first attached file, `resultExternalId` / `writeBackError`), so a real
+      delivery would have pushed an empty create with no file. Seed aligned (mapping reads
+      `metadata.*` and emits `fileId`, `zgwDocument.fileIdField: fileId`, write-back into
+      `externalUrl` / `errorMessage`); `CaseSystemDeliverySeedTest` now uses filinq's real shape
+      (6/6, 2 red on the old seed). The end-to-end run with filinq and Open Zaak is still owed.
 
 ## Verification
 - [x] `openspec validate connectors-case-system-document-delivery --strict` passes (REQ-CSD-002 split: the create-once rule is REQ-CSD-003)
