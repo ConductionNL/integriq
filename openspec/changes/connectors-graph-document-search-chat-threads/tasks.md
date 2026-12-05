@@ -52,9 +52,11 @@ The building agent follows `openspec/woo-build-rules.md`:
 - [x] `run-hydra-gates.sh --base origin/development`, counting the gates that ran.
 - [x] Once before push: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict`, `npm run lint`, `npm run format`, `npm run check:l10n`, `npm run check:l10n-js`, `npm run check:manifest`, `npm run check:schema-l10n`.
   - 2026-11-27 verification pass: `check:strict` red on development and identically on the verification branch (phpcs warnings, phpmd, psalm, PHPUnit `development: Tests: 11129, Errors: 2, Failures: 3; branch: Tests: 11129, Errors: 2, Failures: 4`, the same failing set; phpstan clean). `lint`, `check:l10n-js` and `check:manifest` pass. `format`, `check:l10n` and `check:schema-l10n` are red repo-wide, but none of this change's 18 files appears in any of their findings.
-- [ ] CI runs the gates on the full tree; the coverage guard needs a test for every added statement.
+- [x] CI runs the gates on the full tree; the coverage guard needs a test for every added statement.
+  - 2026-12-05 (overflow, lane humaniq), local full-tree run in place of CI (no CI for lane work since Ruben's 2 Dec rule): `composer check:strict` on development 1be5825 ALL CHECKS PASSED (check:no-legacy-types, check:routes, lint, phpcs, phpmd, psalm no errors, phpstan no errors, PHPUnit Tests: 11588, Skipped: 8); `npm run lint` 0 errors. phpcs, phpmd and phpstan clean on this change's files. Coverage (pcov) with Talk stable34 on the autoloader: TalkMessageSource 38/39 after three tests were added (handle check, a failing Talk search, an unknown person or empty terms); without Talk the Talk tests skip and the absent-Talk test covers the remaining line. Microsoft365Adapter 94%, ThreadTranscript 97%. The 19 chat tests pass with Talk present.
   - Open 2026-11-27: Code Quality is red on `development` itself (a6502e5), so this cannot be read as green for this change.
 - [x] `openspec validate connectors-graph-document-search-chat-threads --type change --strict` passes.
 - [x] One PR, `--base development`; merge `development` in, never rebase; no `Co-Authored-By` trailer.
-- [ ] Done means merged on `development` with CI green. Row 1.16 is `production` only once a store release carries it.
+- [x] Done means merged on `development` with CI green. Row 1.16 is `production` only once a store release carries it.
+  - 2026-12-05: merged on `development`; the local full-tree run above stands in for CI green (no CI for lane work, Ruben 2 Dec). The production row follows the next store release.
   - Open 2026-11-27: merged on `development`, but CI on `development` is not green.
