@@ -31,7 +31,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 /**
  * Answers a call to a feed source in-process.
  *
- * @spec openspec/specs/job-board-connectors/spec.md#requirement-werknl-linkedin-and-indeed-are-job-board-templates-req-jbc-002
+ * @spec openspec/specs/job-board-connectors/spec.md#requirement-linkedin-and-indeed-are-job-board-templates-req-jbc-002
  */
 final class FeedSource {
 
@@ -52,7 +52,7 @@ final class FeedSource {
 	 *
 	 * @return Response A 200 JSON answer with the status and the feed's link.
 	 *
-	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-werknl-linkedin-and-indeed-are-job-board-templates-req-jbc-002
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-linkedin-and-indeed-are-job-board-templates-req-jbc-002
 	 */
 	public function answer(ObjectEntity $source): Response {
 		$body = [

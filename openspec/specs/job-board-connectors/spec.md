@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change connectors-job-board-multiposting. Update Purpose after archive.
+A vacancy published in humaniq reaches the job boards through integriq: LinkedIn and Indeed ship as job board templates with their mappings, a flow step resolves its source and mapping per item so one flow serves every board, and a board that pulls instead of taking a push reads a job feed.
 
 ## Requirements
 
