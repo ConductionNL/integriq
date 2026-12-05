@@ -30,6 +30,7 @@ use OCA\Integriq\Flow\ApprovalRequestNode;
 use OCA\Integriq\Flow\ContractCommitNode;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\ContractSweepNode;
+use OCA\Integriq\Flow\DownloadNode;
 use OCA\Integriq\Flow\EventEmitNode;
 use OCA\Integriq\Flow\ExtendExternalInputNode;
 use OCA\Integriq\Flow\FetchFileNode;
@@ -54,6 +55,7 @@ use ReflectionNamedType;
  * @covers \OCA\Integriq\Flow\ContractMatchNode
  * @covers \OCA\Integriq\Flow\ContractSweepNode
  * @covers \OCA\Integriq\Flow\EventEmitNode
+ * @covers \OCA\Integriq\Flow\DownloadNode
  * @covers \OCA\Integriq\Flow\ExtendExternalInputNode
  * @covers \OCA\Integriq\Flow\FetchFileNode
  * @covers \OCA\Integriq\Flow\SourceCallNode
@@ -73,6 +75,7 @@ class PaletteMetadataGoldenTest extends TestCase {
 		ContractCommitNode::class,
 		ContractMatchNode::class,
 		ContractSweepNode::class,
+		DownloadNode::class,
 		EventEmitNode::class,
 		ExtendExternalInputNode::class,
 		FetchFileNode::class,

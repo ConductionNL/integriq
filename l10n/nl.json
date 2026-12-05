@@ -3695,7 +3695,20 @@
         "An extend-external-input step needs a rule to run: set \"rule\" to a configured extend-external-input rule.": "Een stap voor aanvullen met externe invoer heeft een regel nodig: zet \"rule\" op een ingestelde regel voor aanvullen met externe invoer.",
         "Extend-external-input rule \"%1$s\" was not found.": "Regel voor aanvullen met externe invoer \"%1$s\" is niet gevonden.",
         "Rule \"%1$s\" is of type \"%2$s\", not extend_external_input.": "Regel \"%1$s\" is van het type \"%2$s\", niet extend_external_input.",
-        "Extend-external-input rule \"%1$s\" failed: %2$s": "Regel voor aanvullen met externe invoer \"%1$s\" is mislukt: %2$s"
+        "Extend-external-input rule \"%1$s\" failed: %2$s": "Regel voor aanvullen met externe invoer \"%1$s\" is mislukt: %2$s",
+        "Download file": "Bestand downloaden",
+        "Runs a configured download rule against every record and attaches the object's file to the record, so a later step can send or store it.": "Voert een ingestelde downloadregel uit op elk record en voegt het bestand van het object aan het record toe, zodat een volgende stap het kan versturen of opslaan.",
+        "Download rule": "Downloadregel",
+        "The configured rule saying which file of the object to take.": "De ingestelde regel die zegt welk bestand van het object wordt genomen.",
+        "Dot-path to the object's id on each record. Defaults to \"id\".": "Puntpad naar de id van het object op elk record. Standaard \"id\".",
+        "Attach as": "Toevoegen als",
+        "The name the file is attached under on the record. Defaults to \"data\".": "De naam waaronder het bestand aan het record wordt toegevoegd. Standaard \"data\".",
+        "A download step needs a rule to run: set \"rule\" to a configured download rule.": "Een downloadstap heeft een regel nodig: zet \"rule\" op een ingestelde downloadregel.",
+        "Download rule \"%1$s\" was not found.": "Downloadregel \"%1$s\" is niet gevonden.",
+        "Rule \"%1$s\" is of type \"%2$s\", not download.": "Regel \"%1$s\" is van het type \"%2$s\", niet download.",
+        "The record has no object id at \"%1$s\".": "Het record heeft geen object-id op \"%1$s\".",
+        "Object \"%1$s\" was not found.": "Object \"%1$s\" is niet gevonden.",
+        "Download rule \"%1$s\" failed: %2$s": "Downloadregel \"%1$s\" is mislukt: %2$s"
     },
     "plurals": {}
 }
