@@ -95,9 +95,9 @@ class TrustLevelMapper {
 	 * The Yivi provider id: an attribute login, reached over an OIDC bridge.
 	 *
 	 * A Yivi disclosure carries no assurance level of its own: its level is
-	 * the registration's `yiviTrust`, and the floor applies to it like to
-	 * every other provider (design D5, decided 5 Dec 2026), so a registration
-	 * below the floor logs nobody in.
+	 * the registration's `yiviTrust`, and the floor of the government
+	 * providers does not apply to it (design D5, as board IqManageConnections
+	 * draws it): the consumer's own minimum trust decides what it may open.
 	 *
 	 * @var string
 	 *
@@ -241,7 +241,6 @@ class TrustLevelMapper {
 		self::PROVIDER_DIGID => 'substantieel',
 		self::PROVIDER_EHERKENNING => 'eh3',
 		self::PROVIDER_EIDAS => 'substantial',
-		self::PROVIDER_YIVI => 'substantial',
 	];
 
 	/**
@@ -260,6 +259,21 @@ class TrustLevelMapper {
 		return strtolower(trim((string)($aliases[$level] ?? $aliases[$levelKey] ?? $levelKey)));
 
 	}//end canonicalLevel()
+
+	/**
+	 * Whether a provider's logins are held to the floor: the government
+	 * providers are, an attribute login (Yivi) is not.
+	 *
+	 * @param string $provider The provider id.
+	 *
+	 * @return boolean True when the floor applies.
+	 *
+	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	public function floorApplies(string $provider): bool {
+		return strtolower(trim($provider)) !== self::PROVIDER_YIVI;
+
+	}//end floorApplies()
 
 	/**
 	 * Whether a trust level is at or above the floor.

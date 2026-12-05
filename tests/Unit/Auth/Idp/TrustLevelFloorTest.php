@@ -104,7 +104,10 @@ class TrustLevelFloorTest extends TestCase {
 		$this->assertSame('DigiD Substantieel', $mapper->floorLabel('digid'));
 		$this->assertSame('EH3', $mapper->floorLabel(' eHerkenning '));
 		$this->assertSame('eIDAS substantial', $mapper->floorLabel('eidas'));
-		$this->assertSame('Yivi substantial', $mapper->floorLabel('yivi'));
+		$this->assertTrue($mapper->floorApplies('digid'));
+		$this->assertTrue($mapper->floorApplies(' eHerkenning '));
+		$this->assertTrue($mapper->floorApplies('eidas'));
+		$this->assertFalse($mapper->floorApplies(' Yivi '));
 		$this->assertSame('Yivi low', $mapper->levelLabel('yivi', 'low'));
 		$this->assertSame('substantial', $mapper->floorLabel('unknown'));
 	}//end testLevelsAndTheFloorHaveTheirSchemeNames()

@@ -248,19 +248,23 @@ class IdpRegistrationServiceTest extends TestCase {
 
 
 	/**
-	 * A Yivi registration whose trust stays below the floor is not ready, and says why (design D5).
+	 * A Yivi registration is ready at any trust the mapper knows, low included
+	 * (board IqManageConnections: 'Vertrouwen laag', 'Klaar'); an unknown
+	 * trust is incomplete and says so (design D5).
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-every-provider-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
-	public function testAYiviRegistrationBelowTheFloorIsNotReady(): void {
-		$below = ['status' => 'incomplete', 'reasons' => ['Below the floor: yiviTrust.']];
-		$this->assertSame($below, $this->readiness(self::oidc(['provider' => 'yivi']))->toArray());
-		$this->assertSame($below, $this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'low']))->toArray());
-		$this->assertSame($below, $this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'medium']))->toArray());
+	public function testAYiviRegistrationIsReadyAtItsOwnTrust(): void {
+		$this->assertSame('ready', $this->readiness(self::oidc(['provider' => 'yivi']))->status);
+		$this->assertSame('ready', $this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'low']))->status);
 		$this->assertSame('ready', $this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'substantial']))->status);
-	}//end testAYiviRegistrationBelowTheFloorIsNotReady()
+		$this->assertSame(
+			['status' => 'incomplete', 'reasons' => ['Unknown value: yiviTrust.']],
+			$this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'medium']))->toArray()
+		);
+	}//end testAYiviRegistrationIsReadyAtItsOwnTrust()
 
 
 	/**

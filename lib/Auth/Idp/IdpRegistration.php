@@ -240,7 +240,7 @@ final class IdpRegistration {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-every-provider-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
 	public function yiviTrust(): string {
 		$trust = strtolower(self::scalarText(value: ($this->data['yiviTrust'] ?? null)));
