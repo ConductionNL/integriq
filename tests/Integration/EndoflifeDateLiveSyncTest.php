@@ -36,6 +36,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Integration;
 
 use GuzzleHttp\Client as GuzzleClient;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use GuzzleHttp\Exception\GuzzleException;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\MappingService;
@@ -362,8 +363,8 @@ class EndoflifeDateLiveSyncTest extends TestCase {
 		$loader = new ArrayLoader([]);
 		$fileService = $this->createMock(FileService::class);
 		$ocObjectService = $this->createMock(ObjectService::class);
-		$mappingService = new MappingService(
-			$loader,
+		$mappingService = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$callService,
 			$fileService,
 			$ocObjectService,

@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Adapter;
 
 use InvalidArgumentException;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\Adapter\DocumentCms\SharePointPublicationSet;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\MappingService;
@@ -82,8 +83,8 @@ class SharePointPublicationSetTest extends TestCase {
 	 * @return MappingService
 	 */
 	private function mappingService(): MappingService {
-		return new MappingService(
-			new ArrayLoader([]),
+		return OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),
