@@ -71,6 +71,13 @@ final class FlowNodeIds {
 	public const CONTRACT_SWEEP = 'openconnector.contract-sweep';
 
 	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\DownloadNode}.
+	 *
+	 * @var string
+	 */
+	public const DOWNLOAD = 'openconnector.download';
+
+	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\EventEmitNode}.
 	 *
 	 * @var string

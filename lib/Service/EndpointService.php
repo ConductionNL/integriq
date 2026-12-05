@@ -5852,58 +5852,13 @@ class EndpointService implements EndpointServiceInterface {
 
 		$object = $this->objectService->getOpenRegisters()->getMapper('objectEntity')->find(identifier: $objectId);
 
-		if (isset($data['parameters']['filename']) === true) {
-			$filename = $data['parameters']['filename'];
-		}
+		$file = (new DownloadRuleFile(files: $this->orFileService))->find(
+			object: $object,
+			config: $config,
+			parameters: (array)($data['parameters'] ?? [])
+		);
 
-		if (isset($config['filenamePosition']) === true) {
-			$dot = new Dot($object->jsonSerialize());
-			$filename = $dot->get($config['filenamePosition']);
-		}
-
-		$files = $this->orFileService->getFiles(object: $object, sharedFilesOnly: false);
-
-		// Try to get filename from object its files (only works when object has 1 file).
-		if (isset($filename) === false && count($object->getFiles()) === 1) {
-			$filename = $object->getFiles()[0]['title'];
-		}
-
-		// Try to get filename from files found with fileservice (only works when object has 1 file).
-		if (isset($filename) === false && count($files) === 1) {
-			$filename = $files[0]->getName();
-		}
-
-		if (isset($filename) === false) {
-			throw new Exception('File could not be determined');
-		}
-
-		if (isset($data['parameters']['version']) === true) {
-			/*
-			 * @var File $file
-			 */
-
-			// OpenRegister beta FileService::getFile() has no version argument yet.
-			$file = $this->orFileService->getFile(object: $object, file: $filename);
-		} elseif (isset($data['parameters']['versie']) === true) {
-			/*
-			 * @var File $file
-			 *
-			 * @TODO: This can be nicer by mapping, but let's first get something sure.
-			 */
-
-			// OpenRegister beta FileService::getFile() has no versie argument yet.
-			$file = $this->orFileService->getFile(object: $object, file: $filename);
-		} else {
-			/*
-			 * @var File $file
-			 */
-
-			$file = $this->orFileService->getFile(object: $object, file: $filename);
-		}//end if
-
-		$response = new DataDownloadResponse(data: $file->getContent(), filename: $file->getName(), contentType: $file->getMimeType());
-
-		return $response;
+		return new DataDownloadResponse(data: $file->getContent(), filename: $file->getName(), contentType: $file->getMimeType());
 	}//end processDownloadRule()
 
 	/**

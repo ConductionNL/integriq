@@ -285,6 +285,44 @@
         "scope2": false,
         "scope3": false
     },
+    "OCA\\Integriq\\Flow\\DownloadNode": {
+        "getId": "openconnector.download",
+        "getDisplayName": "t(Download file)",
+        "getDescription": "t(Runs a configured download rule against every record and attaches the object's file to the record, so a later step can send or store it.)",
+        "getIcon": "download",
+        "configKeys": [
+            "rule",
+            "objectIdPath",
+            "binaryProperty",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(Download rule)",
+                "type": "select",
+                "help": "t(The configured rule saying which file of the object to take.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            },
+            {
+                "key": "objectIdPath",
+                "label": "t(Object id path)",
+                "type": "text",
+                "help": "t(Dot-path to the object's id on each record. Defaults to \"id\".)"
+            },
+            {
+                "key": "binaryProperty",
+                "label": "t(Attach as)",
+                "type": "text",
+                "help": "t(The name the file is attached under on the record. Defaults to \"data\".)"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
     "OCA\\Integriq\\Flow\\EventEmitNode": {
         "getId": "openconnector.event-emit",
         "getDisplayName": "t(Emit an event)",
