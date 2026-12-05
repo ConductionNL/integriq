@@ -4114,10 +4114,10 @@
       ]
     },
     {
-      "bom-ref": "web-token/jwt-library-4.3.0.0",
+      "bom-ref": "web-token/jwt-library-4.3.1.0",
       "type": "library",
       "name": "jwt-library",
-      "version": "4.3.0",
+      "version": "4.3.1",
       "group": "web-token",
       "description": "JWT library",
       "author": "Florent Morselli, All contributors",
@@ -4128,17 +4128,17 @@
           }
         }
       ],
-      "purl": "pkg:composer/web-token/jwt-library@4.3.0",
+      "purl": "pkg:composer/web-token/jwt-library@4.3.1",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://api.github.com/repos/web-token/jwt-library/zipball/62e5cad9675b9147522ad8d09e1addbea0887708",
-          "comment": "dist reference: 62e5cad9675b9147522ad8d09e1addbea0887708"
+          "url": "https://api.github.com/repos/web-token/jwt-library/zipball/f04599474d46d782106b9656f3d4a89aa8868794",
+          "comment": "dist reference: f04599474d46d782106b9656f3d4a89aa8868794"
         },
         {
           "type": "vcs",
           "url": "https://github.com/web-token/jwt-library.git",
-          "comment": "source reference: 62e5cad9675b9147522ad8d09e1addbea0887708"
+          "comment": "source reference: f04599474d46d782106b9656f3d4a89aa8868794"
         },
         {
           "type": "website",
@@ -4147,18 +4147,18 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/web-token/jwt-library/tree/4.3.0",
+          "url": "https://github.com/web-token/jwt-library/tree/4.3.1",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
       "properties": [
         {
           "name": "cdx:composer:package:distReference",
-          "value": "62e5cad9675b9147522ad8d09e1addbea0887708"
+          "value": "f04599474d46d782106b9656f3d4a89aa8868794"
         },
         {
           "name": "cdx:composer:package:sourceReference",
-          "value": "62e5cad9675b9147522ad8d09e1addbea0887708"
+          "value": "f04599474d46d782106b9656f3d4a89aa8868794"
         },
         {
           "name": "cdx:composer:package:type",
@@ -4167,10 +4167,10 @@
       ]
     },
     {
-      "bom-ref": "web-token/jwt-rsa15-4.3.0.0",
+      "bom-ref": "web-token/jwt-rsa15-4.3.1.0",
       "type": "library",
       "name": "jwt-rsa15",
-      "version": "4.3.0",
+      "version": "4.3.1",
       "group": "web-token",
       "description": "The RSA1_5 key encryption algorithm for the JWT Framework.",
       "author": "Florent Morselli, All contributors",
@@ -4181,7 +4181,7 @@
           }
         }
       ],
-      "purl": "pkg:composer/web-token/jwt-rsa15@4.3.0",
+      "purl": "pkg:composer/web-token/jwt-rsa15@4.3.1",
       "externalReferences": [
         {
           "type": "distribution",
@@ -4200,7 +4200,7 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/web-token/jwt-rsa15/tree/4.3.0",
+          "url": "https://github.com/web-token/jwt-rsa15/tree/4.3.1",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
@@ -4220,10 +4220,10 @@
       ]
     },
     {
-      "bom-ref": "web-token/jwt-unsecured-4.3.0.0",
+      "bom-ref": "web-token/jwt-unsecured-4.3.1.0",
       "type": "library",
       "name": "jwt-unsecured",
-      "version": "4.3.0",
+      "version": "4.3.1",
       "group": "web-token",
       "description": "Unsecured JWS (the \"none\" algorithm) for the JWT Framework.",
       "author": "Florent Morselli, All contributors",
@@ -4234,7 +4234,7 @@
           }
         }
       ],
-      "purl": "pkg:composer/web-token/jwt-unsecured@4.3.0",
+      "purl": "pkg:composer/web-token/jwt-unsecured@4.3.1",
       "externalReferences": [
         {
           "type": "distribution",
@@ -4253,7 +4253,7 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/web-token/jwt-unsecured/tree/4.3.0",
+          "url": "https://github.com/web-token/jwt-unsecured/tree/4.3.1",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
@@ -29425,26 +29425,26 @@
       ]
     },
     {
-      "ref": "web-token/jwt-library-4.3.0.0",
+      "ref": "web-token/jwt-library-4.3.1.0",
       "dependsOn": [
         "brick/math-1.0.0.0",
         "psr/clock-1.0.0.0",
         "spomky-labs/pki-framework-1.6.3.0",
         "symfony/deprecation-contracts-3.8.1.0",
-        "web-token/jwt-rsa15-4.3.0.0",
-        "web-token/jwt-unsecured-4.3.0.0"
+        "web-token/jwt-rsa15-4.3.1.0",
+        "web-token/jwt-unsecured-4.3.1.0"
       ]
     },
     {
-      "ref": "web-token/jwt-rsa15-4.3.0.0",
+      "ref": "web-token/jwt-rsa15-4.3.1.0",
       "dependsOn": [
-        "web-token/jwt-library-4.3.0.0"
+        "web-token/jwt-library-4.3.1.0"
       ]
     },
     {
-      "ref": "web-token/jwt-unsecured-4.3.0.0",
+      "ref": "web-token/jwt-unsecured-4.3.1.0",
       "dependsOn": [
-        "web-token/jwt-library-4.3.0.0"
+        "web-token/jwt-library-4.3.1.0"
       ]
     },
     {
@@ -29475,7 +29475,7 @@
         "symfony/var-exporter-7.4.22.0",
         "symfony/yaml-6.4.50.0",
         "twig/twig-3.31.1.0",
-        "web-token/jwt-library-4.3.0.0"
+        "web-token/jwt-library-4.3.1.0"
       ]
     }
   ]
