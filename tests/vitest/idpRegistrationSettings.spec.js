@@ -35,6 +35,7 @@ import {
 	payloadFromDraft,
 	requiredRoles,
 	statusText,
+	trustText,
 } from '@/views/admin/idpRegistration.js'
 
 const { get, post, put, del } = vi.hoisted(() => ({
@@ -286,6 +287,13 @@ describe('the registration helpers', () => {
 		expect(statusText('ready', [])).toBe('Ready')
 		expect(checkLabel('credential:salt')).toBe('Salt credential')
 		expect(checkLabel('metadata')).toBe('Identity provider metadata')
+	})
+
+	it('words the trust: a Yivi registration its own, a government provider the floor', () => {
+		expect(trustText({ level: 'low', floor: false, label: '' })).toBe('Trust low')
+		expect(trustText({ level: 'substantial', floor: false, label: '' })).toBe('Trust substantial')
+		expect(trustText({ level: 'substantial', floor: true, label: 'EH3' })).toBe('EH3 and higher')
+		expect(trustText(undefined)).toBe('')
 	})
 })
 
