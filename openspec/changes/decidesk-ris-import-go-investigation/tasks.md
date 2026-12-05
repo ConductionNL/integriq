@@ -10,6 +10,8 @@
 - [ ] 1.4 Capture sample payloads and the source field names per object type so Twig mappings can be written.
 - [ ] 1.5 Determine whether GO exposes individual votes (stemmen) or only aggregate tallies.
 
+> 2026-12-05, lane integriq-1, desk research (public web only): GO (GemeenteOplossingen) and iBabs (MSI Communication) publish no public API documentation for meetings, decisions or votes. Found: GO's stemgedrag module records the vote per faction and per council member per agenda item (filled through the GO meeting app, by the clerk, or from voting devices), so individual votes exist in the product; whether an API serves them is not public. Both suppliers implement Open Raadsinformatie (ORI), whose information model carries STEMMING and individual stemmen, so ORI is a likely read path that needs no vendor key. OpenConnector's iBabs notes name `api.ibabs.eu` with an API key and say besluit polling needs iBabs API access. BLOCKED for 1.1 to 1.5: vendor API access (a municipality's GO account or GO's own documentation), which a lane cannot obtain. NOTE in the coordinator queue. Section 2 stays deferred until section 1 is answered.
+
 ## 2. Build (deferred — only after section 1 is answered)
 
 - [ ] 2.1 Add a GO Source under `configurations/decidesk-ris-import/` with empty credential placeholders (ADR-003).
