@@ -8,3 +8,4 @@
 - [x] A protocol-relative `//host` start is not an empty segment; golden case.
 - [x] Rig check on Nextcloud 35: two runs against a mock source with one empty document id → one object per case, zero `//download` requests at the source, the warning in nextcloud.log.
 - [ ] After the release on a WOO environment: a sync over the case with the empty document id leaves one object and no 500 in the call log.
+  - Blocked (5 Dec 2026, lane integriq-1): needs a store release carrying the fix and access to the WOO environment whose case has the empty document id (external).
