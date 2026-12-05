@@ -51,4 +51,5 @@ Kind: code. Size M. Half for humaniq `hiring-multiposting` (row humaniq `hir-mul
 ## Verification
 - [x] `openspec validate connectors-job-board-multiposting --strict` passes
   - OpenSpec 2.1.1, 2026-11-21: the change validates ("is valid") under `--strict`.
-- [ ] `composer check:strict` once before push; PHPUnit and Newman exit codes read
+- [x] `composer check:strict` once before push; PHPUnit and Newman exit codes read
+  - 2026-12-05 (overflow, lane humaniq): `composer check:strict` on development 1be5825 ALL CHECKS PASSED (psalm and phpstan no errors, PHPUnit Tests: 11588, Skipped: 8, exit 0). Newman `integriq-job-board-feed` live on NC 34.0.6 + PostgreSQL 16.14, OpenRegister main 1dfd1764, humaniq development 1f0747e: 7 requests, 13/13 assertions, exit 0.
