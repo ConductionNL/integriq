@@ -49,12 +49,10 @@ use OCA\OpenRegister\Db\Mapping as OrMapping;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\MappingServiceInterface as OrMappingEngine;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use RuntimeException;
-use Twig\Loader\ArrayLoader;
 
 /**
  * MappingService — Twig-driven payload transformer.
@@ -91,29 +89,14 @@ class MappingService implements MappingServiceInterface {
 	 * Evaluation is OpenRegister's (one mapping engine, flow-parity task 1.5). The
 	 * Twig functions that need Integriq's services (callSource, uuidFor, the file
 	 * reads, the contract id lookups, lookup) reach that engine through
-	 * {@see \OCA\Integriq\Twig\MappingFunctionRegistrationListener}, so the
-	 * loader, call, file, object and contract services are no longer used here.
-	 * They stay in the signature so existing wiring keeps constructing it.
+	 * {@see \OCA\Integriq\Twig\MappingFunctionRegistrationListener}.
 	 *
-	 * @param ArrayLoader $loader Unused since evaluation moved to OpenRegister.
-	 * @param CallService $callService Unused since evaluation moved to OpenRegister.
-	 * @param FileService $fileService Unused since evaluation moved to OpenRegister.
-	 * @param ObjectService $objectService Unused since evaluation moved to OpenRegister.
-	 * @param OrObjectService $orObjectService The OpenRegister object service (mapping lookup).
-	 * @param SynchronizationContractService $synchronizationContractService Unused since evaluation moved to OpenRegister.
-	 * @param MappingLookup|null $lookup Unused since evaluation moved to OpenRegister.
-	 * @param OrMappingEngine|null $engine OpenRegister's mapping engine; null only where OpenRegister is absent, and then every evaluation fails naming it.
-	 *
-	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) Kept for existing wiring, see above.
+	 * @param OrObjectService      $orObjectService The OpenRegister object service (mapping lookup).
+	 * @param OrMappingEngine|null $engine          OpenRegister's mapping engine; null only without
+	 *                                              OpenRegister, and then every evaluation fails naming it.
 	 */
 	public function __construct(
-		ArrayLoader $loader,
-		CallService $callService,
-		FileService $fileService,
-		ObjectService $objectService,
 		private readonly OrObjectService $orObjectService,
-		SynchronizationContractService $synchronizationContractService,
-		?MappingLookup $lookup = null,
 		private readonly ?OrMappingEngine $engine = null,
 	) {
 

@@ -40,7 +40,6 @@ use OCP\ICacheFactory;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use Twig\Loader\ArrayLoader;
 use Twig\TwigFunction;
 
 /**
@@ -150,16 +149,7 @@ final class OpenRegisterMappingEngine {
 			events: $dispatcher,
 		);
 
-		$service = new MappingService(
-			new ArrayLoader([]),
-			$callService,
-			$fileService,
-			$objectService,
-			$orObjectService,
-			$synchronizationContractService,
-			$lookup,
-			engine: $engine,
-		);
+		$service = new MappingService(orObjectService: $orObjectService, engine: $engine);
 
 		return $service;
 	}//end mappingService()
