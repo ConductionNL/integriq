@@ -41,8 +41,9 @@ object, portaliq, wave 2. The channel half waits on nothing.
 - **files**: `docs/`, Dutch and English strings, the catalogue entries, this change's row in `competitor-parity-2026-09`
 - [x] Tell dossiq that `case.intakeChannel` can be written from the channel that delivered the message, beside the form's own channel from buildiq's `forms-per-case-type`
   > 2026-11-26: handed over in the lanes' handoff log (builders-idle.md, live-integriq-1, "FOR b-dossiq"), naming the integriq side it builds on.
-- [ ] Ask the portaliq lane, cluster 51, for the form definition a submission mapping names, and agree what happens when it is missing
+- [x] Ask the portaliq lane, cluster 51, for the form definition a submission mapping names, and agree what happens when it is missing
   > 2026-11-26: asked (COORDINATOR-QUEUE.md, live-integriq-1) with three options and a recommendation: hold the submission unmapped and visible as 'form definition missing', write no case. Open until the portaliq lane answers.
+  > 2026-12-05, DECISION (lane integriq-1, the recommended and most conservative option; no answer came in nine days): option (a). A submission whose form no mapping or routing rule covers is held in the reviewable inbox with its reason and no case is written; nothing is guessed and nothing is lost. That is what `IntakeRoutingService` already does for every message that matches no rule (task 2, "an unmatched message held with its reason"), so no code changes; REQ-IC-003 gains the scenario. Recorded in the coordinator queue for the portaliq lanes.
 - [x] Record C-intake-4 as belonging to the Nextcloud platform programme under D9, and C-intake-12 and C-tasks-and-phases-31 as a product decision with documented passers only under D21
 - [x] Test (`tests/e2e/intake-channels.spec.ts`, `openspec validate intake-channels-beyond-mail --type change --strict`)
 
