@@ -39,6 +39,8 @@ trait ReadsConnectorManifest {
 	 * The adapter id, which is also its manifest entry id.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-each-registered-adapter-shall-declare-its-connector-manifest-entry-per-adr-024-with-a-fixed-minimum-field-set-req-dic-002
 	 */
 	abstract public function getId(): string;
 
