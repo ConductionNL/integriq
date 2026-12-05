@@ -598,6 +598,29 @@
         "scope2": false,
         "scope3": false
     },
+    "OCA\\Integriq\\Flow\\SelfUrlHalNode": {
+        "getId": "openconnector.selfurl-hal",
+        "getDisplayName": "t(Add links)",
+        "getDescription": "t(Gives every record its own address and links to its related records, on the endpoint you choose.)",
+        "getIcon": "link",
+        "configKeys": [
+            "endpoint"
+        ],
+        "configForm": [
+            {
+                "key": "endpoint",
+                "label": "t(Endpoint)",
+                "type": "select",
+                "help": "t(The endpoint that serves these records; the links point at it.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/endpoint"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
     "OCA\\Integriq\\Flow\\SourceCallNode": {
         "getId": "openconnector.source-call",
         "getDisplayName": "t(Call a source)",

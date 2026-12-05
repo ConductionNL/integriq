@@ -134,6 +134,13 @@ final class FlowNodeIds {
 	public const REFERENCE_NUMBER = 'openconnector.reference-number';
 
 	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\SelfUrlHalNode}.
+	 *
+	 * @var string
+	 */
+	public const SELFURL_HAL = 'openconnector.selfurl-hal';
+
+	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\SourceCallNode}.
 	 *
 	 * @var string

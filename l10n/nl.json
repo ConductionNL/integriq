@@ -3744,7 +3744,12 @@
         "Before storage hashes the number; after removes any raw number from an outgoing record.": "Vóór opslag hasht het nummer; daarna verwijdert een onversleuteld nummer uit een uitgaand record.",
         "Before storage": "Vóór opslag",
         "After, on the way out": "Daarna, bij het versturen",
-        "The \"timing\" of a BSN policy step must be \"before\" or \"after\".": "De \"timing\" van een BSN-stap moet \"before\" of \"after\" zijn."
+        "The \"timing\" of a BSN policy step must be \"before\" or \"after\".": "De \"timing\" van een BSN-stap moet \"before\" of \"after\" zijn.",
+        "Add links": "Links toevoegen",
+        "Gives every record its own address and links to its related records, on the endpoint you choose.": "Geeft elk record een eigen adres en links naar de records die erbij horen, op het endpoint dat je kiest.",
+        "The endpoint that serves these records; the links point at it.": "Het endpoint dat deze records aanbiedt; de links wijzen ernaar.",
+        "A links step needs the endpoint that serves the records: set \"endpoint\".": "Een stap voor links heeft het endpoint nodig dat de records aanbiedt: zet \"endpoint\".",
+        "Endpoint \"%1$s\" was not found.": "Endpoint \"%1$s\" is niet gevonden."
     },
     "plurals": {}
 }
