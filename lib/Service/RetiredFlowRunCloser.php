@@ -37,6 +37,9 @@ use Psr\Log\LoggerInterface;
 /**
  * Closes a `flow_run` of the retired runner when its approval is rejected.
  *
+ * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave::options() is the shared
+ * stateless builder every register write in integriq goes through.
+ *
  * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 class RetiredFlowRunCloser {

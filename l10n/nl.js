@@ -3640,7 +3640,9 @@ OC.L10N.register(
         "Pseudonym": "Pseudoniem",
         "KvK number": "KvK-nummer",
         "Branch number": "Vestigingsnummer",
-        "eIDAS person identifier": "eIDAS-persoonsidentificatie"
+        "eIDAS person identifier": "eIDAS-persoonsidentificatie",
+        "This approval paused a flow of the old flow runner, which no longer exists. Reject it, then run the flow again.": "Deze goedkeuring hield een flow van de oude flow-runner aan, die niet meer bestaat. Wijs haar af en start de flow opnieuw.",
+        "OpenRegister's flow engine is not available": "De flow-engine van OpenRegister is niet beschikbaar"
     },
     "nplurals=2; plural=(n != 1);"
 )
