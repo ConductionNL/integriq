@@ -24,6 +24,8 @@
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Script\ScriptRule;
+use OCA\Integriq\Service\Script\ScriptRunFailedException;
 use Adbar\Dot;
 use DateTime;
 use Exception;
@@ -197,6 +199,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *                                   (`ORObjectService`), so a string lookup hid a dependency that was
 	 *                                   never optional in the first place.
 	 * @param ORFileService $orFileService OpenRegister file service, injected for the same reason.
+	 * @param ScriptRule|null $scriptRule Runs a `script` rule in the flow-code-runner ExApp (REQ-GTP-004).
 	 * @param ExecutionTraceService|null $executionTraceService Assembles/persists the per-execution trace
 	 *                                                          (execution-trace REQ-001/REQ-004).
 	 *                                                          Nullable + defaulted so pre-existing
@@ -262,6 +265,7 @@ class EndpointService implements EndpointServiceInterface {
 		private readonly ?ProtectedResourceMetadata $resourceMetadata = null,
 		?ConnectAccountPrompt $connectPrompt = null,
 		?VngQuery $vngQuery = null,
+		private readonly ?ScriptRule $scriptRule = null,
 	) {
 		$this->vngQuery = ($vngQuery ?? new VngQuery(objectService: $orObjectService));
 		$this->connectPrompt = ($connectPrompt ?? new ConnectAccountPrompt(urlGenerator: $urlGenerator));
@@ -4237,6 +4241,7 @@ class EndpointService implements EndpointServiceInterface {
 				dryRun: $context->dryRun
 			),
 			'javascript' => fn () => $this->processJavaScriptRule(rule: $rule, data: $data),
+			'script' => fn () => $this->processScriptRule(context: $context, data: $data),
 			'fileparts_create' => fn () => $this->processFilePartRule(context: $context, data: $data),
 			'filepart_upload' => fn () => $this->processFilePartUploadRule(context: $context, data: $data),
 			'download' => fn () => $this->processDownloadRule(context: $context, data: $data),
@@ -5746,6 +5751,70 @@ class EndpointService implements EndpointServiceInterface {
 			)
 		);
 	}//end processJavaScriptRule()
+
+	/**
+	 * Run a `script` rule in the flow-code-runner ExApp, never in this process.
+	 *
+	 * The script sees the request parts as data without credential headers and
+	 * may change only the parameters (its `query`), the headers and the body;
+	 * a run over its limits or without the runner fails the request.
+	 *
+	 * @param EndpointRuleDispatch $context The rule being dispatched.
+	 * @param array                $data    The pipeline data.
+	 *
+	 * @return array The pipeline data with the parts the script changed.
+	 *
+	 * @throws Exception When the rule has no source, its limits exceed the ceilings, or the run fails.
+	 *
+	 * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
+	 */
+	private function processScriptRule(EndpointRuleDispatch $context, array $data): array {
+		$rule = $context->rule;
+		$config = (array)($rule->getObject()['configuration'] ?? []);
+		$source = trim((string)($config['source'] ?? ''));
+		$name = (string)($rule->getObject()['name'] ?? $rule->getUuid());
+		if ($source === '') {
+			throw new Exception(sprintf("The script rule '%s' has no source.", $name));
+		}
+
+		$timeoutMs = (int)($config['timeoutMs'] ?? ScriptRule::DEFAULT_TIMEOUT_MS);
+		$memoryMb = (int)($config['memoryMb'] ?? ScriptRule::DEFAULT_MEMORY_MB);
+		$refusal = ScriptRule::refuseLimits(
+			timeoutMs: $timeoutMs,
+			memoryMb: $memoryMb,
+			ceilingTimeout: ScriptRule::CEILING_TIMEOUT_MS,
+			ceilingMemory: ScriptRule::CEILING_MEMORY_MB
+		);
+		if ($refusal !== null || $this->scriptRule === null) {
+			throw new Exception(sprintf("The script rule '%s' was not run: %s", $name, $refusal ?? 'the script runtime is not wired.'));
+		}
+
+		$request = [
+			'timing'  => $context->timing,
+			'method'  => (string)($data['method'] ?? ''),
+			'path'    => (string)($data['path'] ?? ''),
+			'query'   => (array)($data['parameters'] ?? []),
+			'headers' => (array)($data['headers'] ?? []),
+			'body'    => $data['body'] ?? null,
+		];
+
+		try {
+			$result = $this->scriptRule->run(source: $source, request: $request, timeoutMs: $timeoutMs, memoryMb: $memoryMb);
+		} catch (ScriptRunFailedException $e) {
+			throw new Exception(sprintf("The script rule '%s' failed: %s", $name, $e->getMessage()), 0, $e);
+		}
+
+		$this->logger->info(
+			'[EndpointService] script rule ran',
+			['rule' => $name, 'durationMs' => $result['durationMs'], 'sourceHash' => $result['sourceHash'], 'logs' => $result['logs']]
+		);
+
+		$data['parameters'] = $result['request']['query'];
+		$data['headers'] = $result['request']['headers'];
+		$data['body'] = $result['request']['body'];
+
+		return $data;
+	}//end processScriptRule()
 
 	/**
 	 * Downloads a file based upon configuration

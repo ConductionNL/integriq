@@ -1898,8 +1898,8 @@
           },
           "type": {
             "type": "string",
-            "description": "What the rule does when it runs. Integriq runs no scripts, so JavaScript is not a choice.",
-            "enum": ["error", "mapping", "synchronization", "authentication", "download", "upload", "locking", "fetch_file", "write_file", "fileparts_create", "filepart_upload", "save_object", "extend_input", "extend_external_input", "webhook_signature", "approval", "flow", "audit_trail", "override", "custom", "composite_fanout", "referentienummer", "avg_bsn_policy", "selfurl_hal"],
+            "description": "What the rule does when it runs. A script runs only in the flow-code-runner ExApp; the old JavaScript type is not a choice.",
+            "enum": ["error", "mapping", "synchronization", "authentication", "download", "upload", "locking", "fetch_file", "write_file", "fileparts_create", "filepart_upload", "save_object", "extend_input", "extend_external_input", "webhook_signature", "approval", "flow", "audit_trail", "override", "custom", "composite_fanout", "referentienummer", "avg_bsn_policy", "selfurl_hal", "script"],
             "title": "Type"
           },
           "configuration": {

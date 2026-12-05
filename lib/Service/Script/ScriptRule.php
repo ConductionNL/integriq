@@ -46,6 +46,16 @@ final class ScriptRule {
 	public const MAX_OUTPUT_BYTES = 1048576;
 
 	/**
+	 * Instance ceiling for a rule's time limit, in milliseconds.
+	 */
+	public const CEILING_TIMEOUT_MS = 5000;
+
+	/**
+	 * Instance ceiling for a rule's memory limit, in megabytes.
+	 */
+	public const CEILING_MEMORY_MB = 64;
+
+	/**
 	 * Headers that carry a credential: never sent to a script, never taken back.
 	 */
 	public const CREDENTIAL_HEADERS = ['authorization', 'cookie', 'set-cookie', 'proxy-authorization', 'x-api-key'];
