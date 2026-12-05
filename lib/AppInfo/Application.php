@@ -664,10 +664,10 @@ class Application extends App implements IBootstrap {
 	 */
 	private function registerMappingFunctions(IEventDispatcher $dispatcher): void {
 		// Same shape, same reasoning, for mapping: the transformation engine is
-		// OpenRegister's, but three Twig functions need services only this app
-		// has — callSource (CallService) and the two synchronisation-contract
-		// id lookups. Contributing them keeps the dependency pointing the right
-		// way; OpenRegister must load on an instance without Integriq.
+		// OpenRegister's, but some Twig functions need services only this app
+		// has (callSource, uuidFor, the file reads, the contract id lookups,
+		// lookup/lookupAll). Contributing them keeps the dependency pointing the
+		// right way; OpenRegister must load on an instance without Integriq.
 		$dispatcher->addServiceListener(
 			eventName: \OCA\OpenRegister\Service\RegisterMappingFunctionsEvent::class,
 			className: \OCA\Integriq\Twig\MappingFunctionRegistrationListener::class

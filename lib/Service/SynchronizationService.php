@@ -25,6 +25,7 @@
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Format\MappingOutput;
 use Adbar\Dot;
 use DateTime;
 use DateTimeImmutable;
@@ -11375,7 +11376,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $config;
 		}
 
-		$rendered = $this->mappingService->renderOutput(mapping: $mapping, result: $config['json']);
+		$rendered = (new MappingOutput())->render(mapping: $mapping->getObject(), result: $config['json']);
 		if (($rendered['body'] ?? null) === null) {
 			return $config;
 		}

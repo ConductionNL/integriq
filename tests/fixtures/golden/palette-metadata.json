@@ -285,6 +285,44 @@
         "scope2": false,
         "scope3": false
     },
+    "OCA\\Integriq\\Flow\\DownloadNode": {
+        "getId": "openconnector.download",
+        "getDisplayName": "t(Download file)",
+        "getDescription": "t(Runs a configured download rule against every record and attaches the object's file to the record, so a later step can send or store it.)",
+        "getIcon": "download",
+        "configKeys": [
+            "rule",
+            "objectIdPath",
+            "binaryProperty",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(Download rule)",
+                "type": "select",
+                "help": "t(The configured rule saying which file of the object to take.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            },
+            {
+                "key": "objectIdPath",
+                "label": "t(Object id path)",
+                "type": "text",
+                "help": "t(Dot-path to the object's id on each record. Defaults to \"id\".)"
+            },
+            {
+                "key": "binaryProperty",
+                "label": "t(Attach as)",
+                "type": "text",
+                "help": "t(The name the file is attached under on the record. Defaults to \"data\".)"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
     "OCA\\Integriq\\Flow\\EventEmitNode": {
         "getId": "openconnector.event-emit",
         "getDisplayName": "t(Emit an event)",
@@ -330,6 +368,30 @@
         "scope2": false,
         "scope3": false
     },
+    "OCA\\Integriq\\Flow\\ExtendExternalInputNode": {
+        "getId": "openconnector.extend-external-input",
+        "getDisplayName": "t(Extend with external objects)",
+        "getDescription": "t(Runs a configured extend-external-input rule against every record: the objects behind the URLs it names are fetched, checked and added to the record.)",
+        "getIcon": "link-variant",
+        "configKeys": [
+            "rule",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(Extend-external-input rule)",
+                "type": "select",
+                "help": "t(The configured rule naming which fields hold URLs, and the schema to check each object against.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
     "OCA\\Integriq\\Flow\\FetchFileNode": {
         "getId": "openconnector.fetch-file",
         "getDisplayName": "t(Fetch files)",
@@ -362,6 +424,196 @@
                 "type": "select",
                 "help": "t(Recorded so the run log can link back. It does not change what is fetched.)",
                 "optionsFrom": "/apps/openregister/api/objects/integriq/synchronization"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
+    "OCA\\Integriq\\Flow\\FilePartsCreateNode": {
+        "getId": "openconnector.fileparts-create",
+        "getDisplayName": "t(Create file parts)",
+        "getDescription": "t(Runs a configured file-parts rule against every record: the object's upload is split into parts, and each part is stored.)",
+        "getIcon": "file-multiple",
+        "configKeys": [
+            "rule",
+            "register",
+            "schema",
+            "objectIdPath",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(File-parts rule)",
+                "type": "select",
+                "help": "t(The configured rule saying where the size and file name are, and the schema of the parts.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            },
+            {
+                "key": "register",
+                "label": "t(Register)",
+                "type": "text",
+                "help": "t(The register of the object the file belongs to.)",
+                "required": true
+            },
+            {
+                "key": "schema",
+                "label": "t(Schema)",
+                "type": "text",
+                "help": "t(The schema of the object the file belongs to.)",
+                "required": true
+            },
+            {
+                "key": "objectIdPath",
+                "label": "t(Object id path)",
+                "type": "text",
+                "help": "t(Dot-path to the object's id on each record. Defaults to \"id\".)"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
+    "OCA\\Integriq\\Flow\\FilePartUploadNode": {
+        "getId": "openconnector.filepart-upload",
+        "getDisplayName": "t(Upload file part)",
+        "getDescription": "t(Runs a configured file-part upload rule against every record: the part's data is written into its file.)",
+        "getIcon": "file-upload",
+        "configKeys": [
+            "rule",
+            "objectIdPath",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(File-part upload rule)",
+                "type": "select",
+                "help": "t(The configured rule, with the mappings a part goes through.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            },
+            {
+                "key": "objectIdPath",
+                "label": "t(Part id path)",
+                "type": "text",
+                "help": "t(Dot-path to the part object's id on each record. Defaults to \"id\".)"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
+    "OCA\\Integriq\\Flow\\AvgBsnPolicyNode": {
+        "getId": "openconnector.avg-bsn-policy",
+        "getDisplayName": "t(Protect citizen service numbers)",
+        "getDescription": "t(Runs a configured BSN policy rule against every record: before storage a citizen service number is hashed, after it any raw number left is removed.)",
+        "getIcon": "shield-account",
+        "configKeys": [
+            "rule",
+            "timing",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(BSN policy rule)",
+                "type": "select",
+                "help": "t(The configured rule saying where the number and its kind are on the record.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            },
+            {
+                "key": "timing",
+                "label": "t(When)",
+                "type": "select",
+                "help": "t(Before storage hashes the number; after removes any raw number from an outgoing record.)",
+                "options": [
+                    {
+                        "value": "before",
+                        "label": "t(Before storage)"
+                    },
+                    {
+                        "value": "after",
+                        "label": "t(After, on the way out)"
+                    }
+                ]
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
+    "OCA\\Integriq\\Flow\\CompositeFanoutNode": {
+        "getId": "openconnector.composite-fanout",
+        "getDisplayName": "t(Create parent and children)",
+        "getDescription": "t(Runs a configured composite rule against every record: a parent object and its children are created together, and every write is undone when one child fails.)",
+        "getIcon": "source-branch",
+        "configKeys": [
+            "rule",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(Composite rule)",
+                "type": "select",
+                "help": "t(The configured rule naming the parent and child schemas.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
+    "OCA\\Integriq\\Flow\\ReferenceNumberNode": {
+        "getId": "openconnector.reference-number",
+        "getDisplayName": "t(Stamp reference number)",
+        "getDescription": "t(Runs a configured reference-number rule against every record: a new reference is generated and written to the record.)",
+        "getIcon": "pound",
+        "configKeys": [
+            "rule",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(Reference-number rule)",
+                "type": "select",
+                "help": "t(The configured rule naming the field and, optionally, the scheme of the reference.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
+    "OCA\\Integriq\\Flow\\SelfUrlHalNode": {
+        "getId": "openconnector.selfurl-hal",
+        "getDisplayName": "t(Add links)",
+        "getDescription": "t(Gives every record its own address and links to its related records, on the endpoint you choose.)",
+        "getIcon": "link",
+        "configKeys": [
+            "endpoint"
+        ],
+        "configForm": [
+            {
+                "key": "endpoint",
+                "label": "t(Endpoint)",
+                "type": "select",
+                "help": "t(The endpoint that serves these records; the links point at it.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/endpoint"
             }
         ],
         "scope0": true,

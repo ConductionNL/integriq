@@ -224,6 +224,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *                                                         token-protected endpoint (REQ-TOKV-004);
 	 *                                                         without it the 401 carries no challenge.
 	 * @param ConnectAccountPrompt|null $connectPrompt The connect prompt; built from the URL generator when not injected.
+	 * @param VngQuery|null             $vngQuery      VNG filter translation and expand; built from the OpenRegister object service when not injected.
 	 *
 	 * @return void
 	 */
@@ -260,7 +261,9 @@ class EndpointService implements EndpointServiceInterface {
 		private readonly ?ClientCertificateReader $certificateReader = null,
 		private readonly ?ProtectedResourceMetadata $resourceMetadata = null,
 		?ConnectAccountPrompt $connectPrompt = null,
+		?VngQuery $vngQuery = null,
 	) {
+		$this->vngQuery = ($vngQuery ?? new VngQuery(objectService: $orObjectService));
 		$this->connectPrompt = ($connectPrompt ?? new ConnectAccountPrompt(urlGenerator: $urlGenerator));
 		$this->productPolicy = $productPolicyService;
 		$this->upstreamRouter = $upstreamRouter;
@@ -418,6 +421,13 @@ class EndpointService implements EndpointServiceInterface {
 	 * @var ConnectAccountPrompt
 	 */
 	private readonly ConnectAccountPrompt $connectPrompt;
+
+	/**
+	 * VNG list-query semantics: filter operators and `expand=`.
+	 *
+	 * @var VngQuery
+	 */
+	private readonly VngQuery $vngQuery;
 
 	/**
 	 * Routes an endpoint with several targets; built from this service's own collaborators when not injected.
@@ -2812,7 +2822,7 @@ class EndpointService implements EndpointServiceInterface {
 
 		$lookupFilters = array_filter($parameters, fn ($key) => str_starts_with($key, '_') === false, ARRAY_FILTER_USE_KEY);
 		$systemFilters = array_diff_key($parameters, $lookupFilters);
-		$context->parameters = array_merge($systemFilters, $this->mappingService->translateVngFilterOperators(filters: $lookupFilters));
+		$context->parameters = array_merge($systemFilters, $this->vngQuery->translateVngFilterOperators(filters: $lookupFilters));
 
 		return $expand;
 	}//end translateVngParameters()
@@ -2834,14 +2844,14 @@ class EndpointService implements EndpointServiceInterface {
 
 		if (isset($objects['results']) === true && is_array($objects['results']) === true) {
 			$objects['results'] = array_map(
-				fn (array $result) => $this->mappingService->expandRelations(data: $result, expand: $expand),
+				fn (array $result) => $this->vngQuery->expandRelations(data: $result, expand: $expand),
 				$objects['results']
 			);
 			return $objects;
 		}
 
 		if (is_array($objects) === true && isset($objects['error']) === false) {
-			return $this->mappingService->expandRelations(data: $objects, expand: $expand);
+			return $this->vngQuery->expandRelations(data: $objects, expand: $expand);
 		}
 
 		return $objects;
@@ -5657,81 +5667,14 @@ class EndpointService implements EndpointServiceInterface {
 		$registerId = $targetId[0];
 		$superSchemaId = $targetId[1];
 
-		$sizeLocation = $config['sizeLocation'];
-		$schemaId = $config['schemaId'];
-		$filenameLocation = $config['filenameLocation'] ?? 'filename';
-		$filePartLocation = $config['filePartLocation'] ?? 'fileParts';
-
-		$mapping = null;
-		if (isset($config['mappingId']) === true) {
-			$mapping = $this->mappingService->getMapping($config['mappingId']);
-		}
-
-		$openRegister = $this->objectService->getOpenRegisters();
-		$openRegister->setRegister($registerId);
-		$openRegister->setSchema($superSchemaId);
-
-		$object = $openRegister->find(id: $objectId);
-		// $location = $object->getFolder();
-		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
-		$location = $fileService->getObjectFolder($object)->getPath();
-
-		$dataDot = new Dot($data);
-		$size = $dataDot[$sizeLocation];
-		$filename = $dataDot[$filenameLocation];
-
-		$fileParts = $this->storageService->createUpload($location, $filename, $size, $objectId);
-
-		$fileParts = array_map(
-			function ($filePart) use ($mapping, $registerId, $schemaId, $openRegister) {
-
-				if ($mapping !== null) {
-					$formatted = $this->mappingService->executeMapping(mapping: $mapping, input: $filePart);
-				} else {
-					$formatted = $filePart;
-				}
-
-				try {
-					$options = RegisterSave::options(register: $registerId, schema: $schemaId, uuid: $formatted['id']);
-					$object = $this->objectService->getOpenRegisters()->saveObject(object: $formatted, options: $options);
-					return $this->replaceInternalReferences(mapper: $openRegister, object: $object);
-				} catch (ValidationException $exception) {
-					return $this->objectService->getOpenRegisters()->handleValidationException($exception);
-				}
-
-			},
-			$fileParts
+		return $this->filePartRules()->createParts(
+			config: $config,
+			data: $data,
+			objectId: $objectId,
+			registerId: $registerId,
+			superSchemaId: $superSchemaId,
+			present: fn ($mapper, ObjectEntity $object): array => $this->replaceInternalReferences(mapper: $mapper, object: $object)
 		);
-
-		$errors = array_filter(
-			$fileParts,
-			function ($part) {
-				if ($part instanceof JSONResponse) {
-					return true;
-				}
-			}
-		);
-
-		if (count($errors) > 0) {
-			return array_shift($errors);
-		}
-
-		$dataDot[$filePartLocation] = $fileParts;
-
-		$filepartIds = array_map(
-			function ($filePart) {
-				return $filePart['id'];
-			},
-			$fileParts
-		);
-
-		$saveObject = clone $dataDot;
-		$saveObject[$filePartLocation] = $filepartIds;
-
-		$target = new ObjectFindTarget(register: $registerId, schema: $schemaId);
-		$openRegister->saveObject(object: $saveObject->jsonSerialize(), options: new ObjectSaveOptions(target: $target));
-
-		return $dataDot->jsonSerialize();
 	}//end processFilePartRule()
 
 	/**
@@ -5759,36 +5702,24 @@ class EndpointService implements EndpointServiceInterface {
 
 		$config = $ruleConfig['filepart_upload'];
 
-		$mappedData = $data;
-
-		if (isset($config['mappingId']) === true) {
-			$mapping = $this->mappingService->getMapping($config['mappingId']);
-			$mappedData = $this->mappingService->executeMapping(mapping: $mapping, input: $mappedData);
-		}
-
-		$mappedData['successful'] = $this->storageService->writePart(
-			partId: $mappedData['order'],
-			partUuid: $mappedData['id'],
-			data: $mappedData['data']
-		);
-
-		unset($data['data']);
-
-		if (isset($config['mappingOutId']) === true) {
-			$mappedData = $this->mappingService->executeMapping(
-				mapping: $this->mappingService->getMapping(mappingId: $config['mappingOutId']),
-				input: $mappedData
-			);
-		}
-
-		$object = $this->objectService->getOpenRegisters()->getMapper('objectEntity')->find($context->objectId);
-		$object->setObject($mappedData);
-		$this->objectService->getOpenRegisters()->getMapper('objectEntity')->update($object);
-
-		$data['body'] = $mappedData;
-
-		return $data;
+		return $this->filePartRules()->uploadPart(config: $config, data: $data, objectId: $context->objectId);
 	}//end processFilePartUploadRule()
+
+	/**
+	 * The fileparts_create / filepart_upload work, shared with their flow nodes.
+	 *
+	 * @return FilePartRules The rules.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function filePartRules(): FilePartRules {
+		return new FilePartRules(
+			objectService: $this->objectService,
+			mappingService: $this->mappingService,
+			storageService: $this->storageService,
+			containerInterface: $this->containerInterface
+		);
+	}//end filePartRules()
 
 	/**
 	 * Refuse a JavaScript rule. Integriq runs no scripts: tenant-written code
@@ -5842,58 +5773,13 @@ class EndpointService implements EndpointServiceInterface {
 
 		$object = $this->objectService->getOpenRegisters()->getMapper('objectEntity')->find(identifier: $objectId);
 
-		if (isset($data['parameters']['filename']) === true) {
-			$filename = $data['parameters']['filename'];
-		}
+		$file = (new DownloadRuleFile(files: $this->orFileService))->find(
+			object: $object,
+			config: $config,
+			parameters: (array)($data['parameters'] ?? [])
+		);
 
-		if (isset($config['filenamePosition']) === true) {
-			$dot = new Dot($object->jsonSerialize());
-			$filename = $dot->get($config['filenamePosition']);
-		}
-
-		$files = $this->orFileService->getFiles(object: $object, sharedFilesOnly: false);
-
-		// Try to get filename from object its files (only works when object has 1 file).
-		if (isset($filename) === false && count($object->getFiles()) === 1) {
-			$filename = $object->getFiles()[0]['title'];
-		}
-
-		// Try to get filename from files found with fileservice (only works when object has 1 file).
-		if (isset($filename) === false && count($files) === 1) {
-			$filename = $files[0]->getName();
-		}
-
-		if (isset($filename) === false) {
-			throw new Exception('File could not be determined');
-		}
-
-		if (isset($data['parameters']['version']) === true) {
-			/*
-			 * @var File $file
-			 */
-
-			// OpenRegister beta FileService::getFile() has no version argument yet.
-			$file = $this->orFileService->getFile(object: $object, file: $filename);
-		} elseif (isset($data['parameters']['versie']) === true) {
-			/*
-			 * @var File $file
-			 *
-			 * @TODO: This can be nicer by mapping, but let's first get something sure.
-			 */
-
-			// OpenRegister beta FileService::getFile() has no versie argument yet.
-			$file = $this->orFileService->getFile(object: $object, file: $filename);
-		} else {
-			/*
-			 * @var File $file
-			 */
-
-			$file = $this->orFileService->getFile(object: $object, file: $filename);
-		}//end if
-
-		$response = new DataDownloadResponse(data: $file->getContent(), filename: $file->getName(), contentType: $file->getMimeType());
-
-		return $response;
+		return new DataDownloadResponse(data: $file->getContent(), filename: $file->getName(), contentType: $file->getMimeType());
 	}//end processDownloadRule()
 
 	/**
