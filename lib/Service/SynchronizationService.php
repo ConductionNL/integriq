@@ -10691,6 +10691,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * offset` without one has told us how to count but not what to count in.
 	 * Guessing a size would be worse than the pre-existing behaviour.
 	 *
+	 * A page-indexed source that counts from 0 (TenderNed's `page`) declares
+	 * `pageOffset: -1`: the engine's 1-based counter is shifted before it is
+	 * sent, so the second call asks for the source's second page instead of
+	 * skipping it. Absent, the offset is 0 and nothing changes.
+	 *
 	 * @param array $sourceConfig The source configuration.
 	 * @param int $currentPage The 1-based page the crawl is on.
 	 *
@@ -10701,7 +10706,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function paginationValueFor(array $sourceConfig, int $currentPage): int {
 		$mode = strtolower(trim((string)($sourceConfig['paginationMode'] ?? 'page')));
 		if ($mode !== 'offset') {
-			return $currentPage;
+			if (isset($sourceConfig['pageOffset']) === false) {
+				return $currentPage;
+			}
+
+			return max(0, $currentPage + (int)$sourceConfig['pageOffset']);
 		}
 
 		$pageSize = $this->resolvePageSize(sourceConfig: $sourceConfig);

@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Adapter\DataInfra;
 
 use OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider;
+use OCA\Integriq\Service\Adapter\ReadsConnectorManifest;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionFactoryInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionSettings;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseSourceException;
@@ -88,6 +89,8 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 * The most tables and views schema discovery describes.
 	 */
 	public const MAX_DESCRIBED_TABLES = 500;
+
+	use ReadsConnectorManifest;
 
 	/**
 	 * Constructor.
@@ -162,7 +165,7 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function getCapabilities(): array {
-		return ['read', 'write', 'schema-discover', 'query'];
+		return $this->connectorManifest()->capabilities(id: $this->getId());
 	}//end getCapabilities()
 
 	/**

@@ -51,5 +51,6 @@ Kind: code. Size M. Halves for shillinq `receivables-payment-links` and `receiva
 
 ## Verification
 - [x] `openspec validate messaging-payment-command-settlements-and-point-of-sale --strict` passes
-- [ ] `composer check:strict` once before push; PHPUnit and Newman exit codes read
+- [x] `composer check:strict` once before push; PHPUnit and Newman exit codes read
+  > 2026-12-05, live (NC 34.0.6, PostgreSQL 16.16, OpenRegister main 2.2.0-dev.71, development 1be58255): `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict` exit 0 on the full tree (phpcs, phpmd, psalm, phpstan clean; PHPUnit 11588 tests, 8 skipped, 0 failures); `npm run lint` exit 0 (0 errors, 117 warnings). Newman `integriq-payment-terminals.postman_collection.json` exit 0, 8 requests, 11/11 assertions.
 - [ ] A shillinq developer confirms the event and field names against `receivables-payment-links` and `receivables-provider-payouts`
