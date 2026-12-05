@@ -25,6 +25,7 @@ D21 and D6. Waits on nothing.
 - [x] Implement (message schemas, catalogue entries, delivery over the shared transport rather than a client per adapter)
 - [x] Test (a valid send, an invalid message refused before transmission, and a refusal from the other side recorded as a replayable failed delivery)
 - [ ] Seeded mock-mode sources per `source-management`, once the statutory endpoints are known.
+  - Blocked (5 Dec 2026, lane integriq-1): the CORV (Justid) and GGK (Inlichtingenbureau) endpoints are not public; a seeded source would guess its location.
 
 ### Task 4: Wmebv obligations declared per route
 - **spec_ref**: `openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#requirement-an-electronic-route-declares-the-wmebv-obligations-it-meets-req-sg-004`
