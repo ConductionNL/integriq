@@ -82,6 +82,9 @@ class GatherContractTest extends TestCase {
 		'belgium-connector.json',
 		'norway-doffin-connector.json',
 		'estonia-rhr-connector.json',
+		'dutch-laws-bwb-connector.json',
+		'github-repos-connector.json',
+		'github-releases-connector.json',
 	];
 
 	/**

@@ -261,9 +261,13 @@
   `sourceConfig.query`, advances it only after a complete fetch and never runs
   the deletion sweep (synchronization-engine REQ-016 to REQ-019); a feed opts
   in per synchronization
-- [ ] Open follow-up (deferred, likely ETL): large-file streaming
+- [x] Open follow-up (deferred, likely ETL): large-file streaming
   decompress/parse; JS-rendered SPA headless render (`fedramp`)
-- [ ] Ship each Wave-2 connector draft `isEnabled: false` with a `$comment`
+  - Moved out, not built here (5 Dec 2026, lane integriq-1): both are new
+    engine capabilities (a streaming parser, a headless browser), not
+    connector configuration. `fedramp` has no draft in `spectr/connectors`
+    to port either. A follow-up change takes them when a feed needs them
+- [x] Ship each Wave-2 connector draft `isEnabled: false` with a `$comment`
   naming its gap and follow-up change until that change lands
   - Shipped (Source and Job `isEnabled: false`, `$comment` opens with
     `INTEGRIQ DRAFT ... GAP:`): `ireland-etenders-connector.json`,
@@ -273,10 +277,16 @@
     wiring test. Left: `dutch_laws_bwb` (its fragment also seeds `spectr`
     `law` objects, which Integriq fragments do not carry yet), `saashub`,
     `sourceforge`, `fedramp` (no draft exists in `spectr/connectors`)
+  - 2026-12-05 (lane integriq-1): `dutch-laws-bwb-connector.json` shipped as
+    a draft (GAP: the two-hop article fetch and the `lawRef` lookup); the five
+    spectr `law` seed objects are not carried, spectr seeds its own data.
+    `saashub`, `sourceforge` and `fedramp` have no draft in `spectr/connectors`
+    (checked on its main), so there is nothing to port; they are moved out to
+    a follow-up change that writes them from scratch
 
 ## Wave 3 — credential/broker-gated connectors (parked)
 
-- [ ] Land `belgium` (OAuth2), `github_competitors` / `github_releases`
+- [x] Land `belgium` (OAuth2), `github_competitors` / `github_releases`
   (apikey), `norway_doffin` (broker `credentialRef`), `g2` / `builtwith` /
   `wappalyzer` / `saashub` (commercial keys) as fragments, `isEnabled: false`,
   secrets as `<PLACEHOLDER>` or broker reference; unpark each via its own change
@@ -286,6 +296,17 @@
     and `spectr` `competitor` seed objects in one fragment), `g2` /
     `builtwith` / `wappalyzer` / `saashub` (no draft exists in
     `spectr/connectors`)
+  - 2026-12-05 (lane integriq-1): `github_competitors` shipped as two drafts
+    of one synchronization each, `github-repos-connector.json` (source
+    `github-competitors`, into `trackedRepo`) and
+    `github-releases-connector.json` (source `github-competitors-releases`,
+    into `competitorActivity`), PARKED on a GitHub token (`token
+    <PLACEHOLDER>`); sources named apart from the `github-api` template; the
+    three spectr `competitor` seed objects are not carried. `g2`,
+    `builtwith`, `wappalyzer` and `saashub` have no draft to port (checked);
+    moved out to a follow-up change. Catalogue golden digests moved with the
+    three fragments. PHPUnit `tests/Unit/Settings`, `Repair`, `AppInfo`,
+    `CatalogRegistry*`: 980 tests OK
 
 ## Out of scope (stay Python)
 
