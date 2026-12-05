@@ -8,6 +8,7 @@
 
 ### Task 2: The script rule and its runtime
 - [ ] Implement the rule type, the sidecar client and the limits.
+  > 2026-12-05 (or-x2), part built: `lib/Service/Script/ScriptRule.php` (credential headers stripped, no egress, takes back query/headers/body and status on an after rule, limits refused above the ceilings, 1 MB answer cap, source hash for the call log), `ScriptRunnerClient` (AppAPI to `flow-code-runner`, cached health probe) aliased to `ScriptRunnerInterface` in `Application`. Left: the `script` handler in `EndpointService::dispatchEndpointRule()` with the call log entry, `script` in the register's rule `type` enum, and the two ceiling settings.
 - [ ] Test: a script that loops, allocates or reaches for the network
       fails within its ceiling; a well-behaved script reshapes the answer.
 
