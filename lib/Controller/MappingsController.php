@@ -23,6 +23,7 @@
 
 namespace OCA\Integriq\Controller;
 
+use OCA\Integriq\Service\Format\MappingOutput;
 use Exception;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\Helper\RegisterSave;
@@ -247,7 +248,7 @@ class MappingsController extends Controller {
 	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-mapping-declares-its-output-format-req-mfl-002
 	 */
 	private function renderedOutput(array $mapping, array $resultObject): array {
-		$rendered = $this->mappingService->renderOutput(mapping: $mapping, result: $resultObject);
+		$rendered = (new MappingOutput())->render(mapping: $mapping, result: $resultObject);
 		if (($rendered['body'] ?? null) === null) {
 			return [];
 		}
