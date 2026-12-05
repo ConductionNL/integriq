@@ -27,11 +27,19 @@ namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\ApplyMappingNode;
 use OCA\Integriq\Flow\ApprovalRequestNode;
+use OCA\Integriq\Flow\AvgBsnPolicyNode;
+use OCA\Integriq\Flow\CompositeFanoutNode;
 use OCA\Integriq\Flow\ContractCommitNode;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\ContractSweepNode;
+use OCA\Integriq\Flow\DownloadNode;
 use OCA\Integriq\Flow\EventEmitNode;
+use OCA\Integriq\Flow\ExtendExternalInputNode;
 use OCA\Integriq\Flow\FetchFileNode;
+use OCA\Integriq\Flow\FilePartsCreateNode;
+use OCA\Integriq\Flow\FilePartUploadNode;
+use OCA\Integriq\Flow\ReferenceNumberNode;
+use OCA\Integriq\Flow\SelfUrlHalNode;
 use OCA\Integriq\Flow\SourceCallNode;
 use OCA\Integriq\Flow\SourcePaginateNode;
 use OCA\Integriq\Flow\SynchronizationRunNode;
@@ -53,7 +61,15 @@ use ReflectionNamedType;
  * @covers \OCA\Integriq\Flow\ContractMatchNode
  * @covers \OCA\Integriq\Flow\ContractSweepNode
  * @covers \OCA\Integriq\Flow\EventEmitNode
+ * @covers \OCA\Integriq\Flow\DownloadNode
+ * @covers \OCA\Integriq\Flow\ExtendExternalInputNode
  * @covers \OCA\Integriq\Flow\FetchFileNode
+ * @covers \OCA\Integriq\Flow\AvgBsnPolicyNode
+ * @covers \OCA\Integriq\Flow\CompositeFanoutNode
+ * @covers \OCA\Integriq\Flow\ReferenceNumberNode
+ * @covers \OCA\Integriq\Flow\SelfUrlHalNode
+ * @covers \OCA\Integriq\Flow\FilePartsCreateNode
+ * @covers \OCA\Integriq\Flow\FilePartUploadNode
  * @covers \OCA\Integriq\Flow\SourceCallNode
  * @covers \OCA\Integriq\Flow\SourcePaginateNode
  * @covers \OCA\Integriq\Flow\SynchronizationRunNode
@@ -71,8 +87,16 @@ class PaletteMetadataGoldenTest extends TestCase {
 		ContractCommitNode::class,
 		ContractMatchNode::class,
 		ContractSweepNode::class,
+		DownloadNode::class,
 		EventEmitNode::class,
+		ExtendExternalInputNode::class,
 		FetchFileNode::class,
+		FilePartsCreateNode::class,
+		FilePartUploadNode::class,
+		AvgBsnPolicyNode::class,
+		CompositeFanoutNode::class,
+		ReferenceNumberNode::class,
+		SelfUrlHalNode::class,
 		SourceCallNode::class,
 		SourcePaginateNode::class,
 		SynchronizationRunNode::class,

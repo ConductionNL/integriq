@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
  */
 
 declare(strict_types=1);
@@ -213,7 +213,7 @@ class CatalogiOpenRegisterAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
 	 */
 	public function testWooCategoriesAreReadFromTheSeededScheme(): void {
 		$this->concepts = ['https://identifier.overheid.nl/tooi/def/thes/kern/c_1' => ['prefLabel' => 'besluiten']];
@@ -234,7 +234,7 @@ class CatalogiOpenRegisterAccessTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
 	 */
 	public function testALanguageMapLabelReadsDutchFirst(): void {
 		$this->concepts = [

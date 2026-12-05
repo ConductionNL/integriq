@@ -91,7 +91,9 @@ the adapter without reading PHP:
 Per ADR-031, the manifest entry IS the contract — there MUST
 NOT be a duplicate PHP constant repeating the same shape. The
 manifest validator MUST reject entries missing any required
-field.
+field. The app manifest schema of `@conduction/nextcloud-vue`
+MUST allow the `connectors[]` block, so the manifest check
+validates it instead of refusing it.
 
 #### Scenario: Reviewer confirms manifest entry is the single source of truth
 
@@ -108,8 +110,8 @@ field.
 - **GIVEN** a `connectors[]` entry omitting `authModes`
 - **WHEN** `npm run check:manifest` runs
 - **THEN** it MUST exit non-zero, naming the offending entry's
-- @e2e exclude a static or manifest-shape assertion, not a DOM behaviour
   `id` and the missing field.
+- @e2e exclude a static or manifest-shape assertion, not a DOM behaviour
 
 ### Requirement: Adapter credentials SHALL live in integriq `Source` records — never on consuming-app records (REQ-DIC-003)
 

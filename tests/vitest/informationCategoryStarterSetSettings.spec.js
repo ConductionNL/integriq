@@ -5,7 +5,7 @@
  * The Woo starter set button on the admin page: it posts once and shows the
  * counts, or says why it refused.
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

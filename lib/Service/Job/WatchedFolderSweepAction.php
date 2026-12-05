@@ -27,7 +27,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 
 declare(strict_types=1);
@@ -66,7 +66,7 @@ class WatchedFolderSweepAction {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $arguments is the job action signature JobService calls.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/tasks.md#task-6-the-listener-the-job-and-the-sweep
+	 * @spec openspec/changes/archive/2026-12-05-sources-sftp-adapter-watched-folder/tasks.md#task-6-the-listener-the-job-and-the-sweep
 	 */
 	public function run(array $arguments = []): array {
 		$result  = $this->watchedFolders->sweep();
