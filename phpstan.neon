@@ -22,6 +22,10 @@ parameters:
         - tests/stubs/OCA/OpenRegister/Service/AuthorizationService.php
         - tests/stubs/OCA/OpenRegister/Service/Consumer/ConsumerSource.php
         - tests/stubs/OCA/OpenRegister/Service/Consumer/ResolvedConsumer.php
+        # platform-connector-set-sharing: OpenRegister's shareable configuration
+        # type contract and its registration event (openregister main 3d8046ac).
+        - tests/stubs/OCA/OpenRegister/Service/Config/IShareableConfigType.php
+        - tests/stubs/OCA/OpenRegister/Service/Config/RegisterShareableConfigTypesEvent.php
     # App-specific only. The base already sets level, paths, bootstrapFiles,
     # excludePaths, scanDirectories and every fleet-wide ignore.
     excludePaths:
