@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-only-an-authorised-client-reads-and-concept-types-stay-hidden-req-zcs-002
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-only-an-authorised-client-reads-and-concept-types-stay-hidden-req-zcs-002
  */
 
 declare(strict_types=1);

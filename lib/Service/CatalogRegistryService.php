@@ -213,7 +213,7 @@ class CatalogRegistryService implements CatalogRegistryServiceInterface {
 	 *
 	 * @var array<string,mixed>
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	private const CATALOGI_DESCRIPTOR = [
 		'slug' => 'adapter:catalogi-api',

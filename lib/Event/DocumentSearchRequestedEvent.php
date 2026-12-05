@@ -70,7 +70,7 @@ class DocumentSearchRequestedEvent extends DocumentConnectionRequestEvent {
 	 * @param array<int,string> $platforms     `microsoft-365` (or `microsoft-teams`), `nextcloud-talk`; empty for both.
 	 *
 	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function __construct(
 		string $sourceApp,
@@ -146,7 +146,7 @@ class DocumentSearchRequestedEvent extends DocumentConnectionRequestEvent {
 	 *
 	 * @return array<int,string> The platforms; empty for both.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function getPlatforms(): array {
 		return $this->platforms;
@@ -159,7 +159,7 @@ class DocumentSearchRequestedEvent extends DocumentConnectionRequestEvent {
 	 *
 	 * @return bool True when it is searched.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function wantsPlatform(string $platform): bool {
 		if ($this->platforms === []) {

@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use Throwable;
  * file id and the synchronization id (design D6). It is not a TimedJob: the
  * schedule of the sweep is the platform's (REQ-DIC-005).
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 class WatchedFileIngestJob extends QueuedJob {
 
@@ -60,7 +60,7 @@ class WatchedFileIngestJob extends QueuedJob {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite is integriq's static elevation guard; there is no instance API.
 	 */

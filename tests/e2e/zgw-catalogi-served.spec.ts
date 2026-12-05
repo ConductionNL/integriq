@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md
+ * Spec coverage: openspec/specs/zgw-catalogi-facade/spec.md
  * (REQ-ZCS-003, the Woo starter set; the Playwright half of task 5 in that
  * change's tasks.md).
  *

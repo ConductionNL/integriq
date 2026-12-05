@@ -310,7 +310,7 @@ describe('the file pickup kinds in the synchronization editor', () => {
 /**
  * The settings WatchedFolder reads (sources-sftp-adapter-watched-folder Task 5).
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 describe('a watched Nextcloud folder', () => {
 	/**

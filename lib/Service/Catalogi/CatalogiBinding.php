@@ -23,7 +23,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ namespace OCA\Integriq\Service\Catalogi;
  * One resolved binding, and the mapping of a stored document type onto the
  * Catalogi resource.
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
  */
 final class CatalogiBinding {
 
@@ -96,7 +96,7 @@ final class CatalogiBinding {
 	 *
 	 * @return self|null Null without a binding, or when its schema does not resolve.
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	public static function resolve(array $rows, callable $schemaExists): ?self {
 		foreach ($rows as $row) {
@@ -117,7 +117,7 @@ final class CatalogiBinding {
 	 *
 	 * @return self|null
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	public static function fromObject(array $row): ?self {
 		$uuid = trim((string)($row['publishedUuid'] ?? ''));
@@ -160,7 +160,7 @@ final class CatalogiBinding {
 	 *                              `informatieobjectcategorie`, `informatieobjectcategorieUri`,
 	 *                              `concept` (bool), `identificatie`, `beginGeldigheid` (date or null).
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	public function mapType(array $object): array {
 		$begin = trim((string)$this->read(object: $object, field: 'beginGeldigheid'));
@@ -188,7 +188,7 @@ final class CatalogiBinding {
 	 *
 	 * @return array<string, mixed> Stored field => value.
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
 	 */
 	public function storedFrom(array $resource): array {
 		$stored = [];
@@ -216,7 +216,7 @@ final class CatalogiBinding {
 	 *
 	 * @return array{scopes: array<int, string>, concepts: bool}|null
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-only-an-authorised-client-reads-and-concept-types-stay-hidden-req-zcs-002
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-only-an-authorised-client-reads-and-concept-types-stay-hidden-req-zcs-002
 	 */
 	public function clientFor(string $clientId): ?array {
 		if (trim($clientId) === '') {
