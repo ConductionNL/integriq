@@ -28,6 +28,7 @@ namespace OCA\Integriq\Auth\Idp;
 
 namespace OCA\Integriq\Auth\Idp;
 
+use OCA\Integriq\Exception\IdpAssertionException;
 use OCA\Integriq\Exception\IdpRegistrationConflictException;
 use OCA\Integriq\Exception\IdpSecretRefusedException;
 use OCA\Integriq\Service\Helper\RegisterSave;
@@ -207,8 +208,9 @@ class IdpRegistrationService {
 	/**
 	 * Whether a registration can serve logins, and why not (design D6).
 	 *
-	 * Checked in order: disabled, incomplete, Keepiq missing, a required
-	 * secret missing, the broker flag off. Reasons name properties and
+	 * Checked in order: disabled, incomplete (a Yivi trust below the floor
+	 * included), Keepiq missing, a required secret missing, the broker flag
+	 * off. Reasons name properties and
 	 * credential roles, never values.
 	 *
 	 * @param IdpRegistration $registration The registration.
@@ -228,6 +230,12 @@ class IdpRegistrationService {
 				status: IdpReadiness::INCOMPLETE,
 				reasons: array_map(static fn (string $key): string => 'Missing: ' . $key . '.', $missing)
 			);
+		}
+
+		if ($registration->provider() === TrustLevelMapper::PROVIDER_YIVI
+			&& $this->belowFloor(trust: $registration->yiviTrust()) === true
+		) {
+			return new IdpReadiness(status: IdpReadiness::INCOMPLETE, reasons: ['Below the floor: yiviTrust.']);
 		}
 
 		if ($this->appManager->isEnabledForAnyone(IdpSecretSeam::KEEPIQ_APP_ID) === false) {
@@ -263,6 +271,27 @@ class IdpRegistrationService {
 		return new IdpReadiness(status: IdpReadiness::READY);
 
 	}//end readiness()
+
+	/**
+	 * Whether a Yivi registration's trust stays under the floor, so no Yivi login could pass it.
+	 *
+	 * @param string $trust The registration's `yiviTrust`.
+	 *
+	 * @return bool True when the trust is unknown or below the floor.
+	 *
+	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-every-provider-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	private function belowFloor(string $trust): bool {
+		$mapper = new TrustLevelMapper();
+		try {
+			$mapped = $mapper->map(provider: TrustLevelMapper::PROVIDER_YIVI, level: $trust);
+		} catch (IdpAssertionException) {
+			return true;
+		}
+
+		return $mapper->meetsFloor(trust: $mapped) === false;
+
+	}//end belowFloor()
 
 	/**
 	 * A registration from an OpenRegister object, or null for anything else.

@@ -8,9 +8,9 @@
  *
  * The login service, the state store, the OIDC Relying Party adapter, the
  * envelope service and the factory are the real classes; the issuer is the
- * OIDC stub. The trust of a Yivi login waits on design D5 of the change, so
- * the round trips use a mapper that gives Yivi `substantial`; the last test
- * shows the real mapper keeps a Yivi callback fail-closed until then.
+ * OIDC stub, and the trust mapper is the real one: a Yivi login carries its
+ * registration's `yiviTrust` (design D5), `substantial` in the round trips,
+ * and a registration below the floor logs nobody in.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Auth\Idp
@@ -48,6 +48,7 @@ use OCA\Integriq\Auth\Idp\SubjectEnvelopeService;
 use OCA\Integriq\Auth\Idp\SubjectPseudonymService;
 use OCA\Integriq\Auth\Idp\TrustLevelMapper;
 use OCA\Integriq\Exception\IdpAssertionException;
+use OCA\Integriq\Exception\IdpAssuranceBelowFloorException;
 use OCA\Integriq\Exception\IdpDisclosureIncompleteException;
 use OCA\Integriq\Tests\Fixtures\Idp\OidcStubIssuer;
 use OCP\Http\Client\IClient;
@@ -160,6 +161,7 @@ class YiviEnvelopeTest extends TestCase {
 					'clientAuth' => 'client_secret_basic',
 					'pseudonymisation' => 'hmac',
 					'credentials' => ['clientSecret' => 'cred-secret', 'salt' => 'cred-salt'],
+					'yiviTrust' => 'substantial',
 					'yiviAttributes' => [
 						['id' => self::FULLNAME, 'claim' => 'fullname', 'label' => 'Naam', 'carriesBsn' => false],
 						['id' => self::EMAIL, 'claim' => 'email', 'label' => 'E-mail', 'carriesBsn' => false],
@@ -236,29 +238,12 @@ class YiviEnvelopeTest extends TestCase {
 	}//end config()
 
 	/**
-	 * A trust mapper that gives a Yivi login `substantial`, standing in for the D5 decision.
+	 * The real trust mapper: Yivi takes the registration's `yiviTrust`, under the floor.
 	 *
 	 * @return TrustLevelMapper The mapper.
 	 */
 	private function decidedTrust(): TrustLevelMapper {
-		return new class extends TrustLevelMapper {
-			/**
-			 * Yivi maps to substantial; every other provider as the real table says.
-			 *
-			 * @param string               $provider The provider.
-			 * @param string               $level    The level.
-			 * @param array<string,string> $aliases  The aliases.
-			 *
-			 * @return string The trust.
-			 */
-			public function map(string $provider, string $level, array $aliases = []): string {
-				if ($provider === TrustLevelMapper::PROVIDER_YIVI) {
-					return TrustLevelMapper::TRUST_SUBSTANTIAL;
-				}
-
-				return parent::map(provider: $provider, level: $level, aliases: $aliases);
-			}
-		};
+		return new TrustLevelMapper();
 	}//end decidedTrust()
 
 	/**
@@ -524,20 +509,50 @@ class YiviEnvelopeTest extends TestCase {
 	}//end testOnlyAnAttributeEnvelopeCarriesAttributes()
 
 	/**
-	 * With the real trust mapper a Yivi login still issues no code: its trust waits on D5.
+	 * A registration whose `yiviTrust` is below the floor issues no code: the
+	 * login ends on the floor refusal, as a DigiD Basis login does.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-every-provider-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
-	public function testWithoutATrustMappingAYiviLoginStaysFailClosed(): void {
+	public function testAYiviRegistrationBelowTheFloorIssuesNoCode(): void {
+		try {
+			$this->roundTrip(
+				service: $this->service(registration: $this->registration(overrides: ['yiviTrust' => 'low']), trust: new TrustLevelMapper()),
+				asked: self::EMAIL,
+				claims: ['email' => 'sanne@example.nl']
+			);
+			$this->fail(message: 'A Yivi login at low was let through.');
+		} catch (IdpAssuranceBelowFloorException $refusal) {
+			$this->assertSame(
+				expected: self::RETURN_URL . '?error=assurance_below_floor&relayState=portal-relay-42',
+				actual: $refusal->getReturnUrl()
+			);
+		}
+
+		$this->assertSame(expected: [], actual: $this->issued);
+
+		// A trust the mapper does not know is refused too, fail-closed.
 		$back = $this->roundTrip(
-			service: $this->service(registration: $this->registration(), trust: new TrustLevelMapper()),
+			service: $this->service(registration: $this->registration(overrides: ['yiviTrust' => 'medium']), trust: new TrustLevelMapper()),
 			asked: self::EMAIL,
 			claims: ['email' => 'sanne@example.nl']
 		);
-
 		$this->assertSame(expected: self::RETURN_URL . '?error=login_failed&relayState=portal-relay-42', actual: $back);
 		$this->assertSame(expected: [], actual: $this->issued);
-	}//end testWithoutATrustMappingAYiviLoginStaysFailClosed()
+	}//end testAYiviRegistrationBelowTheFloorIssuesNoCode()
+
+	/**
+	 * Absent `yiviTrust` is `low`, the schema default, and so below the floor.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-every-provider-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	public function testAnAbsentYiviTrustIsLow(): void {
+		$registration = new IdpRegistration(id: 'reg-yivi', data: ['provider' => 'yivi']);
+		$this->assertSame(expected: 'low', actual: $registration->yiviTrust());
+		$this->assertSame(expected: 'high', actual: $this->registration(overrides: ['yiviTrust' => ' High '])->yiviTrust());
+	}//end testAnAbsentYiviTrustIsLow()
 }//end class
