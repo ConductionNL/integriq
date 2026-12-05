@@ -95,7 +95,7 @@ function unmount(el) {
 registerIntegration({
 	id: 'sync-contract',
 	label: 'Synced from',
-	icon: 'SyncOutline',
+	icon: 'CloudSyncOutline',
 	group: 'workflow',
 	order: 50,
 	requiredApp: 'integriq',

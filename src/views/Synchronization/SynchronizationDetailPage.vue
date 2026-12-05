@@ -43,7 +43,7 @@
 	<CnDetailPage
 		:title="title"
 		:description="description"
-		icon="SyncOutline"
+		icon="CloudSyncOutline"
 		:loading="loading"
 		:error="hasError"
 		:errorMessage="errorMessage"
