@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
@@ -66,8 +67,8 @@ class MappingServiceTest extends TestCase {
 		$objectService = $this->createMock(ObjectService::class);
 		$synchronizationContractService = $this->createMock(SynchronizationContractService::class);
 
-		$this->service = new MappingService(
-			$loader,
+		$this->service = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$callService,
 			$fileService,
 			$objectService,

@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use Adbar\Dot;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\CatalogRegistryService;
 use OCA\Integriq\Service\MappingService;
@@ -160,8 +161,8 @@ final class WebshopOrderSetsTest extends TestCase {
 	 * @return array<string, mixed> The WebshopOrder.
 	 */
 	private function map(string $shop, array $order): array {
-		$service = new MappingService(
-			new ArrayLoader([]),
+		$service = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),

@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use Adbar\Dot;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use Exception;
 use JWadhams\JsonLogic;
 use OCA\Integriq\Service\CallService;
@@ -173,8 +174,8 @@ final class HrLearnerProfilesSetTest extends TestCase {
 	 * @return array<string, mixed> The mapped profile.
 	 */
 	private function map(string $slug, array $input, bool $allowed = true): array {
-		$service = new MappingService(
-			loader: new ArrayLoader(templates: []),
+		$service = OpenRegisterMappingEngine::mappingService(
+			test: $this,
 			callService: $this->createMock(originalClassName: CallService::class),
 			fileService: $this->createMock(originalClassName: FileService::class),
 			objectService: $this->createMock(originalClassName: ObjectService::class),

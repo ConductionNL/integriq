@@ -1,0 +1,292 @@
+<?php
+
+/**
+ * OpenRegister's real mapping engine, for Integriq's unit tests.
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @category Test
+ * @package  OCA\Integriq\Tests\Support
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @link https://conduction.nl
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Tests\Support;
+
+use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\MappingLookup;
+use OCA\Integriq\Service\MappingService;
+use OCA\Integriq\Service\ObjectService;
+use OCA\Integriq\Service\SynchronizationContractService;
+use OCA\Integriq\Twig\MappingListRuntime;
+use OCA\Integriq\Twig\MappingRuntime;
+use OCA\Integriq\Twig\MappingFunctionRegistrationListener;
+use OCA\OpenRegister\Db\MappingMapperInterface;
+use OCA\OpenRegister\Service\FileService;
+use OCA\OpenRegister\Service\MappingService as OrMappingService;
+use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCA\OpenRegister\Service\RegisterMappingFunctionsEvent;
+use OCP\EventDispatcher\Event;
+use OCP\EventDispatcher\IEventDispatcher;
+use OCP\ICache;
+use OCP\ICacheFactory;
+use PHPUnit\Framework\Assert;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use Twig\Loader\ArrayLoader;
+use Twig\TwigFunction;
+
+/**
+ * Builds Integriq's MappingService on OpenRegister's real engine.
+ *
+ * Integriq evaluates no mapping itself (flow-parity task 1.5): its service
+ * resolves the mapping and hands it to OpenRegister's MappingService. A test
+ * of a shipped connector set must therefore run that engine, not a stub of it,
+ * or it proves nothing about what the set renders.
+ *
+ * The engine's classes are loaded from an OpenRegister checkout:
+ * `INTEGRIQ_OPENREGISTER_SRC`, else `../openregister` next to this app (the
+ * apps directory of a server, or a workspace). Where OpenRegister is installed
+ * its own autoloader already serves them. Without either the test is skipped,
+ * naming the variable.
+ *
+ * Integriq's own Twig functions reach the engine as in production: through
+ * RegisterMappingFunctionsEvent, with the same names the registration
+ * listener contributes, bound to the services the test passes in.
+ */
+final class OpenRegisterMappingEngine {
+
+	/**
+	 * The OpenRegister classes the engine needs, served from the checkout.
+	 *
+	 * Everything else under `OCA\OpenRegister\` stays with the test stubs.
+	 *
+	 * @var array<int, string>
+	 */
+	private const ENGINE_CLASSES = [
+		'Service\\MappingService',
+		'Service\\MappingServiceInterface',
+		'Service\\MappingRun',
+		'Service\\MappingKeyRewrite',
+		'Service\\MappingTwigSandbox',
+		'Twig\\MappingExtension',
+		'Twig\\MappingRuntime',
+		'Twig\\MappingRuntimeLoader',
+		'Twig\\MappingTwigInstaller',
+		'Twig\\MappingTwigInstallerInterface',
+		'Db\\MappingMapperInterface',
+		'Kernel\\Contracts\\Core\\TwigFunctionsInstallerInterface',
+	];
+
+	/**
+	 * Whether the class loader was registered.
+	 *
+	 * @var bool
+	 */
+	private static bool $registered = false;
+
+	/**
+	 * Integriq's MappingService on OpenRegister's engine.
+	 *
+	 * @param TestCase                            $test                           The running test (for mocks).
+	 * @param CallService|null                    $callService                    Behind `callSource`.
+	 * @param FileService|null                    $fileService                    Behind `getFiles` / `getFileContents`.
+	 * @param ObjectService|null                  $objectService                  Integriq's object service.
+	 * @param OrObjectService|null                $orObjectService                The mapping lookup.
+	 * @param SynchronizationContractService|null $synchronizationContractService Behind the contract id lookups.
+	 * @param MappingLookup|null                  $lookup                         Behind `lookup` / `lookupAll`; null refuses them.
+	 *
+	 * @return MappingService The service.
+	 */
+	public static function mappingService(
+		TestCase $test,
+		?CallService $callService = null,
+		?FileService $fileService = null,
+		?ObjectService $objectService = null,
+		?OrObjectService $orObjectService = null,
+		?SynchronizationContractService $synchronizationContractService = null,
+		?MappingLookup $lookup = null,
+	): MappingService {
+		self::requireEngine();
+
+		$callService                    ??= $test->getMockBuilder(CallService::class)->disableOriginalConstructor()->getMock();
+		$fileService                    ??= $test->getMockBuilder(FileService::class)->disableOriginalConstructor()->getMock();
+		$objectService                  ??= $test->getMockBuilder(ObjectService::class)->disableOriginalConstructor()->getMock();
+		$orObjectService                ??= $test->getMockBuilder(OrObjectService::class)->disableOriginalConstructor()->getMock();
+		$synchronizationContractService ??= $test->getMockBuilder(SynchronizationContractService::class)->disableOriginalConstructor()->getMock();
+
+		$service    = null;
+		$dispatcher = self::dispatcher(
+			contribute: static function (RegisterMappingFunctionsEvent $event) use (&$service, $callService, $fileService, $objectService, $synchronizationContractService, $lookup): void {
+				$runtime = new MappingRuntime(
+					mappingService: $service,
+					callService: $callService,
+					fileService: $fileService,
+					objectService: $objectService,
+					synchronizationContractService: $synchronizationContractService,
+					lookup: $lookup,
+				);
+				foreach (MappingFunctionRegistrationListener::RUNTIME_FUNCTIONS as $name) {
+					$event->registerFunction(new TwigFunction(name: $name, callable: [$runtime, $name]));
+				}
+
+				$event->registerFunction(
+					new TwigFunction(name: 'lookupAll', callable: [new MappingListRuntime(lookup: $lookup), 'lookupAll'])
+				);
+			}
+		);
+
+		$engine = new OrMappingService(
+			mappingMapper: $test->getMockBuilder(MappingMapperInterface::class)->getMock(),
+			cacheFactory: self::noCache($test),
+			logger: new NullLogger(),
+			events: $dispatcher,
+		);
+
+		$service = new MappingService(
+			new ArrayLoader([]),
+			$callService,
+			$fileService,
+			$objectService,
+			$orObjectService,
+			$synchronizationContractService,
+			$lookup,
+			engine: $engine,
+		);
+
+		return $service;
+	}//end mappingService()
+
+	/**
+	 * Load the engine from the OpenRegister checkout, or skip the test.
+	 *
+	 * @return void
+	 */
+	public static function requireEngine(): void {
+		$source = self::source();
+		if (self::$registered === false && $source !== null) {
+			spl_autoload_register(
+				static function (string $class) use ($source): void {
+					$prefix = 'OCA\\OpenRegister\\';
+					if (str_starts_with($class, $prefix) === false) {
+						return;
+					}
+
+					$relative = substr($class, strlen($prefix));
+					if (in_array($relative, self::ENGINE_CLASSES, true) === false) {
+						return;
+					}
+
+					$file = $source.'/lib/'.str_replace('\\', '/', $relative).'.php';
+					if (is_file($file) === true) {
+						require_once $file;
+					}
+				},
+				true,
+				true
+			);
+			self::$registered = true;
+		}
+
+		if (class_exists(OrMappingService::class) === false) {
+			Assert::markTestSkipped(
+				'OpenRegister\'s mapping engine is needed: set INTEGRIQ_OPENREGISTER_SRC to an OpenRegister checkout.'
+			);
+		}
+	}//end requireEngine()
+
+	/**
+	 * The OpenRegister checkout, or null when none is found.
+	 *
+	 * @return string|null The checkout root.
+	 */
+	private static function source(): ?string {
+		$candidates = [getenv('INTEGRIQ_OPENREGISTER_SRC'), dirname(__DIR__, 3).'/openregister'];
+		foreach ($candidates as $candidate) {
+			if (is_string($candidate) === true && is_file($candidate.'/lib/Service/MappingService.php') === true) {
+				return $candidate;
+			}
+		}
+
+		return null;
+	}//end source()
+
+	/**
+	 * A dispatcher that answers RegisterMappingFunctionsEvent and nothing else.
+	 *
+	 * @param callable $contribute Registers the functions on the event.
+	 *
+	 * @return IEventDispatcher The dispatcher.
+	 */
+	private static function dispatcher(callable $contribute): IEventDispatcher {
+		return new class($contribute) implements IEventDispatcher {
+			/**
+			 * The contributing callback.
+			 *
+			 * @var callable
+			 */
+			private $contribute;
+
+			/**
+			 * Set up with the contributing callback.
+			 *
+			 * @param callable $contribute Registers the functions on the event.
+			 */
+			public function __construct(callable $contribute) {
+				$this->contribute = $contribute;
+			}
+
+			/** @inheritDoc */
+			public function addListener(string $eventName, callable $listener, int $priority = 0): void {
+			}
+
+			/** @inheritDoc */
+			public function removeListener(string $eventName, callable $listener): void {
+			}
+
+			/** @inheritDoc */
+			public function addServiceListener(string $eventName, string $className, int $priority = 0): void {
+			}
+
+			/** @inheritDoc */
+			public function hasListeners(string $eventName): bool {
+				return $eventName === RegisterMappingFunctionsEvent::class;
+			}
+
+			/** @inheritDoc */
+			public function dispatch(string $eventName, Event $event): void {
+				$this->dispatchTyped($event);
+			}
+
+			/** @inheritDoc */
+			public function dispatchTyped(Event $event): void {
+				if ($event instanceof RegisterMappingFunctionsEvent) {
+					($this->contribute)($event);
+				}
+			}
+		};
+	}//end dispatcher()
+
+	/**
+	 * A cache factory without a cache, so every run evaluates afresh.
+	 *
+	 * @param TestCase $test The running test (for mocks).
+	 *
+	 * @return ICacheFactory The factory.
+	 */
+	private static function noCache(TestCase $test): ICacheFactory {
+		$cache   = $test->getMockBuilder(ICache::class)->getMock();
+		$factory = $test->getMockBuilder(ICacheFactory::class)->getMock();
+		$factory->method('createDistributed')->willReturn($cache);
+		$factory->method('createLocal')->willReturn($cache);
+
+		return $factory;
+	}//end noCache()
+}//end class

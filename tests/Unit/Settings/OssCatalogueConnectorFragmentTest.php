@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
@@ -108,8 +109,8 @@ class OssCatalogueConnectorFragmentTest extends TestCase {
 	 * @return MappingService
 	 */
 	private function mappingService(): MappingService {
-		return new MappingService(
-			loader: new ArrayLoader(templates: []),
+		return OpenRegisterMappingEngine::mappingService(
+			test: $this,
 			callService: $this->createMock(originalClassName: CallService::class),
 			fileService: $this->createMock(originalClassName: FileService::class),
 			objectService: $this->createMock(originalClassName: ObjectService::class),

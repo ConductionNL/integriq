@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Rod;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\Rod\RodEnvelopeTranslator;
@@ -46,8 +47,8 @@ final class RodSeededMappingTest extends TestCase {
 	 * @return MappingService
 	 */
 	private function mappingService(): MappingService {
-		return new MappingService(
-			new ArrayLoader([]),
+		return OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),

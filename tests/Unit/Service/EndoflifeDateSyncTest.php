@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationLogService;
@@ -412,8 +413,8 @@ class EndoflifeDateSyncTest extends TestCase {
 		$loader = new ArrayLoader([]);
 		$fileService = $this->createMock(FileService::class);
 		$ocObjectService = $this->createMock(ObjectService::class);
-		$mappingService = new MappingService(
-			$loader,
+		$mappingService = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->callService,
 			$fileService,
 			$ocObjectService,
