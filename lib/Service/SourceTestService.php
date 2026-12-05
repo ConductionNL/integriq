@@ -54,7 +54,7 @@ class SourceTestService implements SourceTestServiceInterface {
 	 * @param LoggerInterface $logger Logs a failed call.
 	 * @param NextcloudFolderFiles|null $folderFiles Tests a folder in Nextcloud Files, which has no HTTP call.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function __construct(
 		private readonly CallService $callService,
@@ -79,7 +79,7 @@ class SourceTestService implements SourceTestServiceInterface {
 	 * @return array{outcome:string,result:?array,statusCode:?int,statusMessage:string,error:string}
 	 *
 	 * @spec openspec/specs/connection-registry/spec.md#requirement-the-health-job-probes-linked-sources-every-hour-req-conn-005
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function run(ObjectEntity $source, string $endpoint = '', string $method = 'GET', array $config = []): array {
 		$object = $source->getObject();
@@ -127,7 +127,7 @@ class SourceTestService implements SourceTestServiceInterface {
 	 *
 	 * @return array{outcome:string,result:?array,statusCode:?int,statusMessage:string,error:string}
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	private function folderOutcome(array $test): array {
 		if ($test['ok'] === false) {

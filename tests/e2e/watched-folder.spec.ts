@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md
+ * Spec coverage: openspec/specs/data-infra-connectors/spec.md
  * (REQ-SFTP-003, a folder in Nextcloud Files is a watched source; the scenario
  * "a file dropped in the folder becomes a draft publication").
  *

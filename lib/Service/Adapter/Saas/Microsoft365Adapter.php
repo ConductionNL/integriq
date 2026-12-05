@@ -456,7 +456,7 @@ class Microsoft365Adapter extends AbstractCategoryAdapterProvider implements Doc
 	 * @return array<string,mixed>|null `{fileName, mimeType, content, thread}`, `{error}`, or null
 	 *         for a handle that names no Teams message.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
 	 */
 	public function fetchThread(string $handle, string $userId, int $context): ?array {
 		if ($this->threads->isTeamsHandle(handle: $handle) === false) {

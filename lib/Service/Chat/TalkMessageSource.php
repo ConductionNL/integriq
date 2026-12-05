@@ -26,7 +26,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Throwable;
 /**
  * Talk as a document search source: hits and threads, always as the person who asks.
  *
- * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
  */
 class TalkMessageSource implements TalkMessageSourceInterface {
 
@@ -127,7 +127,7 @@ class TalkMessageSource implements TalkMessageSourceInterface {
 	 *
 	 * @return bool True when Talk can be searched.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function isAvailable(): bool {
 		foreach ([self::SEARCH_CLASS, self::MANAGER_CLASS, self::PARTICIPANTS_CLASS] as $class) {
@@ -157,7 +157,7 @@ class TalkMessageSource implements TalkMessageSourceInterface {
 	 *
 	 * @return bool True for a Talk handle.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function isTalkHandle(string $handle): bool {
 		return str_starts_with($handle, self::HANDLE_PREFIX);
@@ -170,7 +170,7 @@ class TalkMessageSource implements TalkMessageSourceInterface {
 	 *
 	 * @return array{hits: array<int,array<string,mixed>>, moreCount: int, notices: array<int,string>} REQ-DCC-004 hits.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function search(DocumentSearchRequestedEvent $search): array {
 		if ($this->isAvailable() === false) {
@@ -237,7 +237,7 @@ class TalkMessageSource implements TalkMessageSourceInterface {
 	 * @return array<string,mixed>|null `{fileName, mimeType, content, thread}`, `{error}`, or null when the
 	 *         handle names no message of that conversation.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function fetch(string $handle, string $userId, int $context): ?array {
 		if (preg_match('/^chatMessage:talk:([A-Za-z0-9]+):([0-9]+)$/', $handle, $match) !== 1) {

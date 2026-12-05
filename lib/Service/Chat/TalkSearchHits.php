@@ -19,7 +19,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use JsonSerializable;
  * Each entry's attributes give the conversation token, the message id, the
  * author and the time; the period is applied to that time.
  *
- * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
  */
 class TalkSearchHits {
 
@@ -45,7 +45,7 @@ class TalkSearchHits {
 	 *
 	 * @return array<int,array<string,mixed>> The hits, in Talk's order.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function fromEntries(array $entries, ?string $from, ?string $to): array {
 		$start = $this->dayStart(day: $from, offsetDays: 0, unbounded: PHP_INT_MIN);

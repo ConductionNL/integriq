@@ -54,7 +54,7 @@ import { NcButton } from '@nextcloud/vue'
  * Admin button that runs the Woo starter set and shows how many document
  * types it created and how many categories already had one.
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
  */
 export default {
 	name: 'InformationCategoryStarterSetSettings',
@@ -75,7 +75,7 @@ export default {
 		/**
 		 * Run the starter set once and show its counts or why it refused.
 		 *
-		 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
+		 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
 		 */
 		async run() {
 			this.running = true
@@ -101,7 +101,7 @@ export default {
 		 *
 		 * @param {string|undefined} code The problem code the server answered.
 		 * @return {string} The translated message.
-		 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
+		 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
 		 */
 		refusal(code) {
 			if (code === 'tooi-scheme-missing') {
