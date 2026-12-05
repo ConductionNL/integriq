@@ -44,4 +44,5 @@ Kind: code. Size M. Half for dossiq `woo-requests-gather-documents-from-sources`
 ## Verification
 - [x] `openspec validate connectors-graph-document-search --strict` passes
   - OpenSpec 2.1.1, 2026-11-23: valid under `--strict`.
-- [ ] `composer check:strict` once before push; PHPUnit exit code read
+- [x] `composer check:strict` once before push; PHPUnit exit code read
+  - 5 Dec 2026, lane integriq-1 TESTING: `composer check:strict` on development (1be58255): routes, lint, phpcs, phpmd, psalm, phpstan clean; PHPUnit 11588 tests, exit 0.
