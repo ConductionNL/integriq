@@ -5667,81 +5667,14 @@ class EndpointService implements EndpointServiceInterface {
 		$registerId = $targetId[0];
 		$superSchemaId = $targetId[1];
 
-		$sizeLocation = $config['sizeLocation'];
-		$schemaId = $config['schemaId'];
-		$filenameLocation = $config['filenameLocation'] ?? 'filename';
-		$filePartLocation = $config['filePartLocation'] ?? 'fileParts';
-
-		$mapping = null;
-		if (isset($config['mappingId']) === true) {
-			$mapping = $this->mappingService->getMapping($config['mappingId']);
-		}
-
-		$openRegister = $this->objectService->getOpenRegisters();
-		$openRegister->setRegister($registerId);
-		$openRegister->setSchema($superSchemaId);
-
-		$object = $openRegister->find(id: $objectId);
-		// $location = $object->getFolder();
-		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
-		$location = $fileService->getObjectFolder($object)->getPath();
-
-		$dataDot = new Dot($data);
-		$size = $dataDot[$sizeLocation];
-		$filename = $dataDot[$filenameLocation];
-
-		$fileParts = $this->storageService->createUpload($location, $filename, $size, $objectId);
-
-		$fileParts = array_map(
-			function ($filePart) use ($mapping, $registerId, $schemaId, $openRegister) {
-
-				if ($mapping !== null) {
-					$formatted = $this->mappingService->executeMapping(mapping: $mapping, input: $filePart);
-				} else {
-					$formatted = $filePart;
-				}
-
-				try {
-					$options = RegisterSave::options(register: $registerId, schema: $schemaId, uuid: $formatted['id']);
-					$object = $this->objectService->getOpenRegisters()->saveObject(object: $formatted, options: $options);
-					return $this->replaceInternalReferences(mapper: $openRegister, object: $object);
-				} catch (ValidationException $exception) {
-					return $this->objectService->getOpenRegisters()->handleValidationException($exception);
-				}
-
-			},
-			$fileParts
+		return $this->filePartRules()->createParts(
+			config: $config,
+			data: $data,
+			objectId: $objectId,
+			registerId: $registerId,
+			superSchemaId: $superSchemaId,
+			present: fn ($mapper, ObjectEntity $object): array => $this->replaceInternalReferences(mapper: $mapper, object: $object)
 		);
-
-		$errors = array_filter(
-			$fileParts,
-			function ($part) {
-				if ($part instanceof JSONResponse) {
-					return true;
-				}
-			}
-		);
-
-		if (count($errors) > 0) {
-			return array_shift($errors);
-		}
-
-		$dataDot[$filePartLocation] = $fileParts;
-
-		$filepartIds = array_map(
-			function ($filePart) {
-				return $filePart['id'];
-			},
-			$fileParts
-		);
-
-		$saveObject = clone $dataDot;
-		$saveObject[$filePartLocation] = $filepartIds;
-
-		$target = new ObjectFindTarget(register: $registerId, schema: $schemaId);
-		$openRegister->saveObject(object: $saveObject->jsonSerialize(), options: new ObjectSaveOptions(target: $target));
-
-		return $dataDot->jsonSerialize();
 	}//end processFilePartRule()
 
 	/**
@@ -5769,36 +5702,24 @@ class EndpointService implements EndpointServiceInterface {
 
 		$config = $ruleConfig['filepart_upload'];
 
-		$mappedData = $data;
-
-		if (isset($config['mappingId']) === true) {
-			$mapping = $this->mappingService->getMapping($config['mappingId']);
-			$mappedData = $this->mappingService->executeMapping(mapping: $mapping, input: $mappedData);
-		}
-
-		$mappedData['successful'] = $this->storageService->writePart(
-			partId: $mappedData['order'],
-			partUuid: $mappedData['id'],
-			data: $mappedData['data']
-		);
-
-		unset($data['data']);
-
-		if (isset($config['mappingOutId']) === true) {
-			$mappedData = $this->mappingService->executeMapping(
-				mapping: $this->mappingService->getMapping(mappingId: $config['mappingOutId']),
-				input: $mappedData
-			);
-		}
-
-		$object = $this->objectService->getOpenRegisters()->getMapper('objectEntity')->find($context->objectId);
-		$object->setObject($mappedData);
-		$this->objectService->getOpenRegisters()->getMapper('objectEntity')->update($object);
-
-		$data['body'] = $mappedData;
-
-		return $data;
+		return $this->filePartRules()->uploadPart(config: $config, data: $data, objectId: $context->objectId);
 	}//end processFilePartUploadRule()
+
+	/**
+	 * The fileparts_create / filepart_upload work, shared with their flow nodes.
+	 *
+	 * @return FilePartRules The rules.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function filePartRules(): FilePartRules {
+		return new FilePartRules(
+			objectService: $this->objectService,
+			mappingService: $this->mappingService,
+			storageService: $this->storageService,
+			containerInterface: $this->containerInterface
+		);
+	}//end filePartRules()
 
 	/**
 	 * Refuse a JavaScript rule. Integriq runs no scripts: tenant-written code

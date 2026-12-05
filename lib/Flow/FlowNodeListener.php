@@ -71,6 +71,8 @@ class FlowNodeListener implements IEventListener {
 	 * @param FetchFileNode $fetchFileNode The fetch-file rule node.
 	 * @param ExtendExternalInputNode $extendExternalInputNode The extend-external-input rule node.
 	 * @param DownloadNode $downloadNode The download rule node.
+	 * @param FilePartsCreateNode $filePartsCreateNode The fileparts_create rule node.
+	 * @param FilePartUploadNode $filePartUploadNode The filepart_upload rule node.
 	 * @param ApprovalRequestNode $approvalRequestNode The HITL approval step (retire-integriq-flow-schema).
 	 * @param EventEmitNode $eventEmitNode The CloudEvent emit step (retire-integriq-flow-schema).
 	 */
@@ -85,6 +87,8 @@ class FlowNodeListener implements IEventListener {
 		private readonly FetchFileNode $fetchFileNode,
 		private readonly ExtendExternalInputNode $extendExternalInputNode,
 		private readonly DownloadNode $downloadNode,
+		private readonly FilePartsCreateNode $filePartsCreateNode,
+		private readonly FilePartUploadNode $filePartUploadNode,
 		private readonly ApprovalRequestNode $approvalRequestNode,
 		private readonly EventEmitNode $eventEmitNode,
 	) {
@@ -119,6 +123,8 @@ class FlowNodeListener implements IEventListener {
 		$event->registerNode(node: $this->fetchFileNode);
 		$event->registerNode(node: $this->extendExternalInputNode);
 		$event->registerNode(node: $this->downloadNode);
+		$event->registerNode(node: $this->filePartsCreateNode);
+		$event->registerNode(node: $this->filePartUploadNode);
 		$event->registerNode(node: $this->approvalRequestNode);
 		$event->registerNode(node: $this->eventEmitNode);
 
