@@ -38,7 +38,8 @@ use Twig\Loader\ArrayLoader;
  * the defaults of the installed OpenRegister's Mapping entity.
  *
  * Regenerate the golden file on the code it must describe with
- * EXECUTE_MAPPING_GOLDEN=1.
+ * EXECUTE_MAPPING_GOLDEN=1. The answers are OpenRegister's engine's (flow-parity
+ * consolidation.md D-1: its error text names the mapping as "... and message: ...").
  */
 class MappingServiceExecuteGoldenTest extends TestCase {
 
