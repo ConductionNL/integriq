@@ -40,12 +40,14 @@ Kind: code. Size S to M. Halves for shillinq `sales-einvoice-exchange` (rows shi
   - GIVEN the docs page for Peppol WHEN a developer reads it THEN it names the accepted `payloadFileUri` forms and the inbound event fields
 - [x] Implement
   - `docs/features/peppol.md` names both accepted `payloadFileUri` forms and the inbound event fields (`payloadReference`, `payloadFileId`, `payloadFileName`); the schema strings are in `l10n/en.json` and `l10n/nl.json`. No seeded inbound document: a seed cannot carry its file, so the seed import stays with the test box.
-- [ ] Test (docs build; seed import on a dev instance)
+- [x] Test (docs build; seed import on a dev instance)
+  > 2026-12-05, live (NC 34.0.6, PostgreSQL 16.16, OpenRegister main 2.2.0-dev.71, development 1be58255): `npm run build` in `docs/` exit 0 (all 10 AI-baseline checks pass); `docs/features/peppol/` is built and names `payloadFileName`. `docs/package-lock.json` was out of sync with `package.json` after #1809, so `npm ci` refused; the lock is regenerated in this PR. The seed import ran on `app:enable`: schemas `peppol_transmission` and `peppol_inbound_document` exist on the instance.
 
 ## Verification
 - [x] `openspec validate peppol-readable-payloads-and-scoped-consumer --strict` passes
   - OpenSpec 2.1.1, 2026-11-23: valid under `--strict`.
-- [ ] `composer check:strict` once before push; PHPUnit and Newman exit codes read
+- [x] `composer check:strict` once before push; PHPUnit and Newman exit codes read
+  > 2026-12-05, live (NC 34.0.6, PostgreSQL 16.16, OpenRegister main 2.2.0-dev.71, development 1be58255): `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict` exit 0 on the full tree (phpcs, phpmd, psalm, phpstan clean; PHPUnit 11588 tests, 8 skipped, 0 failures); `npm run lint` exit 0 (0 errors, 117 warnings). Newman `integriq-peppol-inbound` exit 0 (14 requests, 25/25 assertions) and `integriq-peppol-outbound-scope` exit 0 (11 requests, 14/14 assertions).
 - [ ] shillinq `sales-einvoice-exchange` task 1.3 run against this branch on a dev instance
 
 Built: Tasks 1 and 2 landed earlier (#2237 scopes the consumer on resolved ids through `ListenerSchemaResolver`; #2240 submits the UBL content, with the Files-fixture and recorded-access-point tests). Task 3 adds `fetchInboundDocument()` to both providers, stores the UBL as a file on a `peppol_inbound_document` (written in system context; read like `event`), and announces it with `payloadReference`, `payloadFileId` and `payloadFileName`; a failed fetch leaves the record `fetch-failed` and a redelivery retries it. Task 4: `docs/features/peppol.md` and the schema strings in `l10n/en.json` / `nl.json`. Left open: the live check of #1222 (Task 1 test), the Newman run for the signed webhook (Task 3 test), the seed of a stored inbound document (a seed cannot carry its file), and the verification section, which needs a dev instance.
