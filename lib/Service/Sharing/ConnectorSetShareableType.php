@@ -36,6 +36,7 @@ use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\ConfigurationImportPreviewServiceInterface;
 use OCA\Integriq\Service\ConfigurationServiceInterface;
 use OCA\OpenRegister\Service\Config\IShareableConfigType;
+use OCP\IUser;
 use OCP\IUserSession;
 use RuntimeException;
 
@@ -120,7 +121,7 @@ class ConnectorSetShareableType implements IShareableConfigType {
 	 * @spec openspec/changes/platform-connector-set-sharing/specs/configuration-export-import/spec.md#requirement-credentials-never-travel-with-a-shared-set-req-cshr-003
 	 */
 	public function serialise(array $selection): array {
-		$this->requireAction(action: 'configuration.export');
+		$this->actionAuth->requireAction(user: $this->signedInUser(), action: 'configuration.export');
 
 		$configurationId = (string)($selection['configuration'] ?? '');
 		if ($configurationId === '') {
@@ -148,7 +149,7 @@ class ConnectorSetShareableType implements IShareableConfigType {
 	 * @spec openspec/changes/platform-connector-set-sharing/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
 	 */
 	public function deserialise(array $bundle): array {
-		$this->requireAction(action: 'configuration.import');
+		$this->actionAuth->requireAction(user: $this->signedInUser(), action: 'configuration.import');
 
 		if (($bundle['type'] ?? self::TYPE_ID) !== self::TYPE_ID) {
 			throw new InvalidArgumentException('The bundle is not a connector set');
@@ -170,20 +171,18 @@ class ConnectorSetShareableType implements IShareableConfigType {
 	}//end deserialise()
 
 	/**
-	 * Refuse unless the session user may run the action.
+	 * The signed-in user, the one the action gate judges.
 	 *
-	 * @param string $action The ADR-023 action.
-	 *
-	 * @return void
+	 * @return IUser The user.
 	 *
 	 * @throws RuntimeException When nobody is signed in.
 	 */
-	private function requireAction(string $action): void {
+	private function signedInUser(): IUser {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
 			throw new RuntimeException('Sharing a connector set needs a signed-in user');
 		}
 
-		$this->actionAuth->requireAction(user: $user, action: $action);
-	}//end requireAction()
+		return $user;
+	}//end signedInUser()
 }//end class
