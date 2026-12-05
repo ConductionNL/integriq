@@ -181,7 +181,7 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return array<int,string>
 	 *
-	 * @spec openspec/changes/data-infra-connector-manifest-entries/tasks.md#task-2
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-each-registered-adapter-shall-declare-its-connector-manifest-entry-per-adr-024-with-a-fixed-minimum-field-set-req-dic-002
 	 */
 	public function getAuthModes(): array {
 		return $this->connectorManifest->authModes(id: $this->getId());

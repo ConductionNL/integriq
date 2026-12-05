@@ -26,7 +26,7 @@ namespace OCA\Integriq\Service\Adapter;
  * Per ADR-031 the manifest entry is the contract: an adapter reads its
  * capabilities and auth modes from here, never from a PHP constant.
  *
- * @spec openspec/changes/data-infra-connector-manifest-entries/tasks.md#task-2
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-each-registered-adapter-shall-declare-its-connector-manifest-entry-per-adr-024-with-a-fixed-minimum-field-set-req-dic-002
  */
 class ConnectorManifest {
 
@@ -54,7 +54,7 @@ class ConnectorManifest {
 	 *
 	 * @return array<string,mixed>|null
 	 *
-	 * @spec openspec/changes/data-infra-connector-manifest-entries/tasks.md#task-2
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-each-registered-adapter-shall-declare-its-connector-manifest-entry-per-adr-024-with-a-fixed-minimum-field-set-req-dic-002
 	 */
 	public function entry(string $id): ?array {
 		return ($this->entries()[$id] ?? null);
@@ -67,7 +67,7 @@ class ConnectorManifest {
 	 *
 	 * @return array<int,string>
 	 *
-	 * @spec openspec/changes/data-infra-connector-manifest-entries/tasks.md#task-2
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-each-registered-adapter-shall-declare-its-connector-manifest-entry-per-adr-024-with-a-fixed-minimum-field-set-req-dic-002
 	 */
 	public function capabilities(string $id): array {
 		return $this->stringList(id: $id, field: 'capabilities');
@@ -80,7 +80,7 @@ class ConnectorManifest {
 	 *
 	 * @return array<int,string>
 	 *
-	 * @spec openspec/changes/data-infra-connector-manifest-entries/tasks.md#task-2
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-each-registered-adapter-shall-declare-its-connector-manifest-entry-per-adr-024-with-a-fixed-minimum-field-set-req-dic-002
 	 */
 	public function authModes(string $id): array {
 		return $this->stringList(id: $id, field: 'authModes');
