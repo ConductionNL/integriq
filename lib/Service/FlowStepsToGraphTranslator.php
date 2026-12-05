@@ -27,8 +27,8 @@
  * REFUSED with one sentence per feature (the `EntityNotMigratableException`
  * shape `JobToFlowGenerator` established), never migrated approximately: an
  * approximate flow runs, does something subtly different, and nobody is told.
- * Duplicate `order` values are refused exactly as `FlowRunnerService::run()`
- * refuses them today, rather than emitting a graph with one of the two nodes
+ * Duplicate `order` values are refused exactly as the retired step-list
+ * runner refused them, rather than emitting a graph with one of the two nodes
  * silently missing.
  *
  * @category Service
@@ -303,7 +303,7 @@ class FlowStepsToGraphTranslator {
 			$order = (int)($step['order'] ?? 0);
 			if (isset($seen[$order]) === true) {
 				$reasons[] = sprintf(
-					'Duplicate step order %d — FlowRunnerService::run() rejects this flow today, and a graph would silently lose one of the two nodes.',
+					'Duplicate step order %d: the retired step-list runner rejected this flow, and a graph would silently lose one of the two nodes.',
 					$order
 				);
 			}
