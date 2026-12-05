@@ -52,21 +52,28 @@ class CaseSystemDeliverySeedTest extends TestCase {
 	private const TYPE = 'https://open-zaak.example.nl/catalogi/api/v1/informatieobjecttypen/9b2c7d1e-3f4a-4b5c-8d6e-7f8091a2b3c4';
 
 	/**
-	 * A caseSystemDelivery as filinq writes it (generate-store-in-case-system D2, D6).
+	 * A caseSystemDelivery as filinq writes it (CaseSystemDeliveryService::deliver(), schema
+	 * caseSystemDelivery 1.0.1): the document fields under metadata, the file in fileId.
 	 */
 	private const DELIVERY = [
-		'deliveryStatus' => 'ready_for_writeback',
-		'titel' => 'Arbeidsovereenkomst R&D',
-		'bestandsnaam' => 'arbeidsovereenkomst.pdf',
-		'formaat' => 'application/pdf',
-		'taal' => 'dut',
-		'creatiedatum' => '2026-10-04T09:30:00+02:00',
-		'auteur' => 'Jan de Vries',
-		'informatieobjecttype' => self::TYPE,
-		'vertrouwelijkheidaanduiding' => 'vertrouwelijk',
-		'bronorganisatie' => '002220647',
-		'zaakUrl' => self::ZAAK,
+		'generatedDocumentId' => 'c1d2e3f4-0000-4000-8000-000000000001',
+		'destinationId' => 'destination-1',
 		'sourceId' => 'bridge-source-1',
+		'fileId' => 4242,
+		'metadata' => [
+			'titel' => 'Arbeidsovereenkomst R&D',
+			'bestandsnaam' => 'arbeidsovereenkomst.pdf',
+			'formaat' => 'application/pdf',
+			'taal' => 'dut',
+			'creatiedatum' => '2026-10-04T09:30:00+02:00',
+			'auteur' => 'Jan de Vries',
+			'informatieobjecttype' => self::TYPE,
+			'vertrouwelijkheidaanduiding' => 'vertrouwelijk',
+			'bronorganisatie' => '002220647',
+		],
+		'deliveryStatus' => 'ready_for_writeback',
+		'generatedBy' => 'jan',
+		'zaakUrl' => self::ZAAK,
 	];
 
 	/**
@@ -235,6 +242,11 @@ class CaseSystemDeliverySeedTest extends TestCase {
 		$this->assertSame(self::ZAAK, $document['zaakUrl']);
 		$this->assertSame('Arbeidsovereenkomst R&D', $document['titel']);
 		$this->assertSame('2026-10-04', $document['creatiedatum']);
+		$this->assertSame('arbeidsovereenkomst.pdf', $document['bestandsnaam']);
+		$this->assertSame('4242', $document['fileId']);
+
+		$synchronization = self::seeds()['synchronization']['filinq-case-system-delivery'];
+		$this->assertSame('fileId', $synchronization['targetConfig']['zgwDocument']['fileIdField']);
 
 		$body = $this->createBody(document: $document);
 		$this->assertSame([], self::createErrors(body: $body));
@@ -242,6 +254,7 @@ class CaseSystemDeliverySeedTest extends TestCase {
 		$this->assertSame('vertrouwelijk', $body['vertrouwelijkheidaanduiding']);
 		$this->assertSame(5, $body['bestandsomvang']);
 		$this->assertArrayNotHasKey('zaakUrl', $body);
+		$this->assertArrayNotHasKey('fileId', $body);
 	}//end testADeliveryMapsOntoAValidDocumentCreate()
 
 	/**
@@ -251,7 +264,7 @@ class CaseSystemDeliverySeedTest extends TestCase {
 	 */
 	public function testADeliveryWithoutACaseHasNoCaseUrl(): void {
 		$input = self::DELIVERY;
-		unset($input['zaakUrl'], $input['creatiedatum']);
+		unset($input['zaakUrl'], $input['metadata']['creatiedatum']);
 
 		$document = $this->map(slug: 'case-system-delivery-to-zgw-document', input: $input);
 
@@ -293,11 +306,13 @@ class CaseSystemDeliverySeedTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnlyAnObjectReadyForWriteBackIsPushed(): void {
+		// The outcome fields are the source schema's own: caseSystemDelivery has externalUrl and
+		// errorMessage, externalDocument has resultExternalId and writeBackError.
 		$cases = [
-			'filinq-case-system-delivery' => ['deliveryStatus', self::DELIVERY],
-			'filinq-redacted-writeback' => ['processingStatus', self::EXTERNAL],
+			'filinq-case-system-delivery' => ['deliveryStatus', self::DELIVERY, 'externalUrl', 'errorMessage'],
+			'filinq-redacted-writeback' => ['processingStatus', self::EXTERNAL, 'resultExternalId', 'writeBackError'],
 		];
-		foreach ($cases as $slug => [$field, $object]) {
+		foreach ($cases as $slug => [$field, $object, $urlField, $errorField]) {
 			$synchronization = self::seeds()['synchronization'][$slug];
 			$conditions      = $synchronization['conditions'];
 
@@ -306,10 +321,16 @@ class CaseSystemDeliverySeedTest extends TestCase {
 				$this->assertFalse(self::conditionsHold(conditions: $conditions, object: [$field => $state] + $object), $slug . ' ' . $state);
 			}
 
-			$this->assertSame('written_back', $synchronization['writeBack']['onSuccess'][$field], $slug);
-			$this->assertSame('{{ response.url }}', $synchronization['writeBack']['onSuccess']['resultExternalId'], $slug);
-			$this->assertSame('writeback_failed', $synchronization['writeBack']['onFailure'][$field], $slug);
-			$this->assertSame('{{ error.message }}', $synchronization['writeBack']['onFailure']['writeBackError'], $slug);
+			$this->assertSame(
+				[$field => 'written_back', $urlField => '{{ response.url }}'],
+				$synchronization['writeBack']['onSuccess'],
+				$slug
+			);
+			$this->assertSame(
+				[$field => 'writeback_failed', $errorField => '{{ error.message }}'],
+				$synchronization['writeBack']['onFailure'],
+				$slug
+			);
 		}
 	}//end testOnlyAnObjectReadyForWriteBackIsPushed()
 }//end class

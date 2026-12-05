@@ -1,5 +1,5 @@
 {
-  "$comment": "ADR-037 register fragment (connectors-case-system-document-delivery, Task 4, design D4 and D5). Seeds the two push synchronizations that turn a filinq delivery into a new document in the case system, and their mappings. Both ship unbound (no source schema) and point at the dormant ZGW set sources zgw-set-documenten and zgw-set-zaken (zgw-consumer-sets.json, isEnabled false), so nothing runs until an administrator links them. The slugs object-to-zgw-document and zgw-documenten-push already belong to the zgw-documenten set (pass-through write-back of edits to documents that came from the case system), so this change seeds its own. Field names follow filinq development: caseSystemDelivery (change generate-store-in-case-system D6, deliveryStatus) and externalDocument (change zgw-document-bridge, processingStatus, resultFileRef, resultExternalId, writeBackError).",
+  "$comment": "ADR-037 register fragment (connectors-case-system-document-delivery, Task 4, design D4 and D5). Seeds the two push synchronizations that turn a filinq delivery into a new document in the case system, and their mappings. Both ship unbound (no source schema) and point at the dormant ZGW set sources zgw-set-documenten and zgw-set-zaken (zgw-consumer-sets.json, isEnabled false), so nothing runs until an administrator links them. The slugs object-to-zgw-document and zgw-documenten-push already belong to the zgw-documenten set (pass-through write-back of edits to documents that came from the case system), so this change seeds its own. Field names follow filinq development: caseSystemDelivery (change generate-store-in-case-system D6: the document fields under metadata, the file in fileId, the outcome in deliveryStatus, externalUrl and errorMessage) and externalDocument (change zgw-document-bridge, processingStatus, resultFileRef, resultExternalId, writeBackError).",
   "components": {
     "objects": [
       {
@@ -10,17 +10,18 @@
         },
         "name": "filinq delivery to a Documenten API document",
         "slug": "case-system-delivery-to-zgw-document",
-        "description": "Maps a filinq caseSystemDelivery onto the EnkelvoudigInformatieObject the Documenten API creates: bronorganisatie, creatiedatum, titel, auteur, taal, formaat, bestandsnaam, informatieobjecttype and vertrouwelijkheidaanduiding, plus zaakUrl for the case relation. A field the delivery does not carry stays empty and is left out of the request. Used by the synchronization filinq-case-system-delivery.",
+        "description": "Maps a filinq caseSystemDelivery onto the EnkelvoudigInformatieObject the Documenten API creates: bronorganisatie, creatiedatum, titel, auteur, taal, formaat, bestandsnaam, informatieobjecttype and vertrouwelijkheidaanduiding from the delivery's metadata, fileId for the file, plus zaakUrl for the case relation. A field the delivery does not carry stays empty and is left out of the request. Used by the synchronization filinq-case-system-delivery.",
         "mapping": {
-          "bronorganisatie": "{{ bronorganisatie|default('')|raw }}",
-          "creatiedatum": "{% if creatiedatum is not empty %}{{ creatiedatum|date('Y-m-d') }}{% endif %}",
-          "titel": "{{ titel|default('')|raw }}",
-          "auteur": "{{ auteur|default('')|raw }}",
-          "taal": "{{ taal|default('')|raw }}",
-          "formaat": "{{ formaat|default('')|raw }}",
-          "bestandsnaam": "{{ bestandsnaam|default('')|raw }}",
-          "informatieobjecttype": "{{ informatieobjecttype|default('')|raw }}",
-          "vertrouwelijkheidaanduiding": "{{ vertrouwelijkheidaanduiding|default('')|raw }}",
+          "bronorganisatie": "{{ metadata.bronorganisatie|default('')|raw }}",
+          "creatiedatum": "{% if metadata.creatiedatum|default('') is not empty %}{{ metadata.creatiedatum|date('Y-m-d') }}{% endif %}",
+          "titel": "{{ metadata.titel|default('')|raw }}",
+          "auteur": "{{ metadata.auteur|default('')|raw }}",
+          "taal": "{{ metadata.taal|default('')|raw }}",
+          "formaat": "{{ metadata.formaat|default('')|raw }}",
+          "bestandsnaam": "{{ metadata.bestandsnaam|default('')|raw }}",
+          "informatieobjecttype": "{{ metadata.informatieobjecttype|default('')|raw }}",
+          "vertrouwelijkheidaanduiding": "{{ metadata.vertrouwelijkheidaanduiding|default('')|raw }}",
+          "fileId": "{{ fileId|default('')|raw }}",
           "zaakUrl": "{{ zaakUrl|default('')|raw }}"
         },
         "unset": [],
@@ -64,7 +65,7 @@
         },
         "name": "filinq deliveries to the case system",
         "slug": "filinq-case-system-delivery",
-        "description": "Creates a new document in the case system for each filinq caseSystemDelivery in ready_for_writeback, relates it to the case when the delivery has a zaakUrl, and writes written_back with the document url, or writeback_failed with the case system's message, onto the delivery. It never updates a document it created. Disabled until an administrator links it: choose filinq's caseSystemDelivery schema as the source, set up and enable the Documenten API and Zaken API sources (zgw-set-documenten, zgw-set-zaken). The file is the first file attached to the delivery.",
+        "description": "Creates a new document in the case system for each filinq caseSystemDelivery in ready_for_writeback, relates it to the case when the delivery has a zaakUrl, and writes written_back with the document url in externalUrl, or writeback_failed with the case system's message in errorMessage, onto the delivery. It never updates a document it created. Disabled until an administrator links it: choose filinq's caseSystemDelivery schema as the source, set up and enable the Documenten API and Zaken API sources (zgw-set-documenten, zgw-set-zaken). The file is the Nextcloud file in the delivery's fileId.",
         "sourceId": "",
         "sourceType": "register/schema",
         "sourceTargetMapping": "case-system-delivery-to-zgw-document",
@@ -74,7 +75,8 @@
           "endpoint": "/enkelvoudiginformatieobjecten",
           "zgwDocument": {
             "zakenSource": "zgw-set-zaken",
-            "zaakUrlField": "zaakUrl"
+            "zaakUrlField": "zaakUrl",
+            "fileIdField": "fileId"
           }
         },
         "conditions": [
@@ -90,11 +92,11 @@
         "writeBack": {
           "onSuccess": {
             "deliveryStatus": "written_back",
-            "resultExternalId": "{{ response.url }}"
+            "externalUrl": "{{ response.url }}"
           },
           "onFailure": {
             "deliveryStatus": "writeback_failed",
-            "writeBackError": "{{ error.message }}"
+            "errorMessage": "{{ error.message }}"
           }
         },
         "version": "1.0.0"
