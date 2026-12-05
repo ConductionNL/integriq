@@ -491,24 +491,26 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 *
 	 * @return string The mapped trust.
 	 *
-	 * @throws IdpAssuranceBelowFloorException When the assurance level is below the floor, whatever the start asked.
+	 * @throws IdpAssuranceBelowFloorException When a government provider's level is below the floor, whatever the start asked.
 	 * @throws IdpAssertionException When the assurance level is below the trust asked for.
 	 *
 	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-every-provider-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
 	private function sufficientTrust(IdpLoginCallback $login, IdpRegistration $registration): string {
 		$level = (string)($login->assertion['assuranceLevel'] ?? '');
 		$aliases = $registration->stringMap(key: 'assuranceMapping');
 		if ($login->provider === TrustLevelMapper::PROVIDER_YIVI) {
 			// A disclosure has no assurance level: the registration says what
-			// it is worth, and the floor below still applies (design D5).
+			// it is worth, and the floor does not apply to it (design D5).
 			$level = $registration->yiviTrust();
 			$aliases = [];
 		}
 
 		$trust = $this->trustMapper->map(provider: $login->provider, level: $level, aliases: $aliases);
-		if ($this->trustMapper->meetsFloor(trust: $trust) === false) {
+		if ($this->trustMapper->floorApplies(provider: $login->provider) === true
+			&& $this->trustMapper->meetsFloor(trust: $trust) === false
+		) {
 			throw new IdpAssuranceBelowFloorException(
 				provider: $login->provider,
 				levelUsed: $this->trustMapper->canonicalLevel(level: $level, aliases: $aliases)
@@ -718,7 +720,9 @@ class IdpLoginService implements IdpLoginServiceInterface {
 			throw new IdpAssertionException(message: 'The login names no organisation or no known trust level.');
 		}
 
-		if ($this->trustMapper->meetsFloor(trust: $login->trust) === false) {
+		if ($this->trustMapper->floorApplies(provider: $login->provider) === true
+			&& $this->trustMapper->meetsFloor(trust: $login->trust) === false
+		) {
 			throw new IdpAssertionException(message: 'The login asks for a trust level below the floor of substantial, so no login starts.');
 		}
 

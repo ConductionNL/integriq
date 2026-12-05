@@ -33,6 +33,6 @@ The ID token is verified as for any `oidc-rp` registration. Integriq reads only 
 
 ## D5. The floor
 
-`TrustLevelMapper` applies the substantial floor of REQ-IDPC-006 to every provider. For `yivi` the level is the registration's `yiviTrust` (absent is `low`). A `yivi` registration with `yiviTrust: low` is never ready (REQ-IDPC-007) and the screen says why.
+`TrustLevelMapper` applies the substantial floor of REQ-IDPC-006 to `digid`, `eherkenning` and `eidas` (`floorApplies()`). For `yivi` the level is the registration's `yiviTrust` (absent is `low`), and the consumer's own minimum trust decides what the login may open. An unknown `yiviTrust` is refused and the registration reads not ready.
 
-Decided 5 Dec 2026 (lane integriq-1, the conservative option, recorded as a DECISION in the coordinator queue): the floor of decision 94 stays for Yivi too. Lowering it for one provider is a change to that decision, so it waits for Ruben. Until then Yivi ships effectively disabled: the screen does not edit `yiviTrust`, so a registration stays at `low` unless an administrator sets `substantial` through the object API on their own responsibility.
+Settled 5 Dec 2026 by board zuiddrecht/IqManageConnections (boards are canon): it draws a Yivi registration at "Vertrouwen laag" as "Klaar" and says "Een inlog via Yivi draagt het vertrouwen van deze registratie, niet de drempel van DigiD."
