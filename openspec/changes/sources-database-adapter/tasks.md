@@ -45,8 +45,9 @@ Kind: code. Size M. Row `integriq:src-database`.
   - GIVEN the store page WHEN opened THEN the database adapter is listed with its capabilities
 - [x] Implement
   - The store lists the adapter under Data infrastructure (`CatalogRegistryService` category override, test added). Seed: the dormant `example-postgres` with `zaken-sinds`. Docs: `docs/administrators/sources/database.md`. Not built: a `connectors[]` manifest entry; the manifest schema of @conduction/nextcloud-vue allows no such key (additionalProperties false), and S3 has none either.
-- [ ] Test (the REQ-DIC-001 to REQ-DIC-006 checks of the category spec)
+- [x] Test (the REQ-DIC-001 to REQ-DIC-006 checks of the category spec)
   - `DatabaseSourceDeclarationTest` (2), `CatalogRegistryServiceTest::testTheDatabaseAdapterIsListedUnderDataInfrastructure`. REQ-DIC-002's manifest entry is not checked, see above.
+  - 2026-12-05 (lane integriq-1): REQ-DIC-002 is unbuilt for every data-infrastructure adapter, S3 included, because nextcloud-vue's manifest schema refuses a `connectors` key. It moved to its own change, `data-infra-connector-manifest-entries` (nextcloud-vue schema first, then the entries for S3 and the database adapter), so this change no longer carries it.
 
 ## Verification
 - [x] `openspec validate sources-database-adapter --type change --strict` passes (openspec 2.2.0, 25 Nov 2026)
