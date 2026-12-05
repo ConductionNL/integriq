@@ -419,6 +419,7 @@
 	"dispatcher.addServiceListener(OCA\\DAV\\Events\\CachedCalendarObjectDeletedEvent, OCA\\Integriq\\EventListener\\NextcloudCalendarEventListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Service\\Flow\\RegisterFlowNodesEvent, OCA\\Integriq\\Flow\\FlowNodeListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Service\\RegisterMappingFunctionsEvent, OCA\\Integriq\\Twig\\MappingFunctionRegistrationListener, int)",
+	"dispatcher.addServiceListener(OCA\\OpenRegister\\Service\\Config\\RegisterShareableConfigTypesEvent, OCA\\Integriq\\Service\\Sharing\\ConnectorSetShareListener, int)",
 	"dispatcher.addServiceListener(OCA\\Integriq\\Event\\SpanExportRequestedEvent, OCA\\Integriq\\Listener\\SpanExportRequestedListener, int)",
 	"dispatcher.addListener(OCP\\AppFramework\\Http\\Events\\BeforeTemplateRenderedEvent, closure, int)",
 	"context.registerService(OCA\\Integriq\\Controller\\HealthController, closure, bool)",

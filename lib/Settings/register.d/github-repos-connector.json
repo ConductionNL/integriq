@@ -1,0 +1,96 @@
+{
+  "$comment": "INTEGRIQ DRAFT (native-data-gathering-provider, ported from spectr/connectors' github_competitors.json, split in two fragments of one synchronization each, with sources named apart from the `github-api` template of github-source.json): Source and Job ship isEnabled false. PARKED (Wave 3): a GitHub token (apikey); the Authorization header ships as `token <PLACEHOLDER>` and is supplied through the credential broker by the change that unparks it. GAP: `competitorRef` is a required uuid of a spectr `competitor` object, filled from the run's `data` (`sourceConfig.useDataAsRequestBody: false`), so a scheduled run without that data maps nothing useful. Not carried over: the three spectr `competitor` seed objects (Loomio, Decidim, OpenProject); spectr seeds its own data. This fragment: repository health into spectr `trackedRepo`. ORIGINAL SPECTR NOTE: Phase-2 wave-1 OpenConnector ingestion config for the GitHub competitor set, covering BOTH concurrentie-analyse/scripts/sync/sync_competitor_github.py (repo health metrics -> spectr `trackedRepo`) and sync_github_releases.py (release/changelog history -> spectr `competitorActivity`) - one file, same 'same feed family' treatment dutch_laws_bwb.json already gives law+lawArticle, since both scripts hit the identical `api.github.com` REST v3 surface with the identical token-based auth. NOT LIVE-VERIFIED THROUGH OPENCONNECTOR (per task scope: GitHub needs a real token, skip live, mark draft) - however, every field path below WAS confirmed against real, live, unauthenticated `api.github.com` responses captured 2026-07-05 (GET /repos/loomio/loomio, /repos/decidim/decidim, /repos/opf/openproject, and /repos/loomio/loomio/releases) - same rigor ted_eu.json/nextcloud_marketplace.json apply (captured real shape, just not run end-to-end through OpenConnector). STRUCTURAL POINT (why this is data-driven, like dutch_laws_bwb.json's lawArticle sync): both target schemas' `competitorRef` property is REQUIRED and typed `format: uuid` - a genuine cross-object reference to a spectr `competitor` object, which GitHub's own API obviously cannot supply (it has no concept of Specter's internal competitor bookkeeping). Likewise the fetch path itself is per-repo (`/repos/{owner}/{repo}`), not a single fixed endpoint. Both problems are solved the same way as bwb-to-spectr-lawarticle: a Twig-templated `sourceConfig.endpoint` (`/repos/{{ data.repoSlug }}[/releases]`) invoked with an explicit `data` object at run time. A MORE PRECISE MECHANISM THAN dutch_laws_bwb.json USES, found by reading SynchronizationService::getAllObjectsFromSource() closely: it merges the invocation's `data` object into every fetched object (`array_merge($object, $data)`) BEFORE mapping runs - but ONLY when `sourceConfig.useDataAsRequestBody` is the literal boolean `false`, not merely absent (the code path is `if (isset($sourceConfig['useDataAsRequestBody'])) {...} else { $useDataAsRequestBody = null; }` followed by a strict `$useDataAsRequestBody === false` check before merging - `null !== false`, so simply omitting the key, which is what dutch_laws_bwb.json's own bwb-to-spectr-lawarticle synchronization does, silently disables the merge). That is very likely WHY dutch_laws_bwb.json's own $comment says `lawRef` 'is left for the caller to inject via... a Rule' rather than via `data` - its sourceConfig never opts into the merge. Both synchronizations below explicitly set `\"useDataAsRequestBody\": false` to opt in, so `data.competitorRef` (passed at invocation alongside `data.repoSlug`) lands as a genuine dot-path-accessible `competitorRef` key on the fetched object and the mapping can take it as a plain, un-Twig'd dot-path - confirmed correct by re-reading the merge code path, not by an OpenConnector-mediated live run. Worth revisiting dutch_laws_bwb.json's lawRef limitation with this same `useDataAsRequestBody: false` opt-in in a future pass - noted here rather than changed there, to keep this batch scoped to the requested sources. Both Jobs ship DISABLED, same reasoning as bwb-lawarticle-sync: a plain scheduled tick cannot supply a per-repo `data.repoSlug`+`data.competitorRef`, so unattended cron operation needs a small wrapper/related-object-trigger this file does not build. THREE spectr `competitor` seed objects are included (Loomio, Decidim, OpenProject) - real, live-confirmed OSS competitors from the script's own KNOWN_REPOS fallback dict - purely so the trackedRepo/competitorActivity synchronizations above have a genuine `competitor` object to reference by uuid once imported (mirrors dutch_laws_bwb.json seeding `law` objects for lawArticle to reference), NOT a claim of exhaustively porting Specter's ~98-row `competitors` table. `sourceRef` on these seeds is a synthetic `seed-<slug>` marker, NOT a real Specter intelligence-db `competitors.id` (unlike the tender sources' sourceRef, which mirrors each API's own natural external id, these three rows were hand-authored for this file, not ETL'd from the DB, so there is no real numeric PK to carry over). MAPPING NOTES: `watchers` maps from GitHub's `subscribers_count`, NOT `watchers_count` - a well-known GitHub REST v3 quirk the Python script itself works around (`watchers_count` is a legacy alias that actually equals `stargazers_count`; `subscribers_count` is the true distinct-watcher count), confirmed live (loomio/loomio: stargazers_count 2558 vs subscribers_count 85 - clearly different numbers). `license` defensively unwraps a possibly-null `license` object (`(no license detected)` repos return `license: null`) via `attribute(license|default({}), 'spdx_id')|default('')`. `eventType` on competitorActivity is hardcoded to the literal `major_release` - the script's own finer classification (feature_shipped vs. major_release, via its `FEATURE_KEYWORDS` regex over the release body) is Specter's downstream text-classification layer, same reasoning tenderned.json already gives for leaving categorySlug/relevance unmapped. `detectedAt` (required) and competitorActivity's own per-record `eventDate` both use self-contained Twig date expressions - `{{ 'now'|date('c') }}` for the ingestion timestamp (this field's own definition is 'when the sync pipeline detected this', i.e. now, not a source field) and a slice of the release's own `published_at` for eventDate - both empirically confirmed rendering correctly inside the actual spectr-spike openconnector build. `sourceRef` on competitorActivity is cast to `string` because GitHub's release `id` is a genuine JSON integer and the schema's sourceRef is typed string.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "github-competitors"
+        },
+        "name": "GitHub REST API v3",
+        "description": "GitHub's REST API v3, used for tracked-competitor repo health metrics and release history. Token-authenticated (60 req/hr unauthenticated vs. 5000 req/hr with a token, per the Python scripts' own comments). DORMANT PLACEHOLDER - paste a real GitHub personal access token onto `configuration.headers.Authorization` and enable the Jobs below (they also need per-call `data`, see $comment) before relying on this. Feeds spectr `trackedRepo` (via github-repo-to-spectr-trackedrepo) and `competitorActivity` (via github-releases-to-spectr-competitoractivity). OPEN ITEM (plan §5.4/§11, carried over from README.md's design notes): a single static token here doesn't cover the Python scripts' own token-ROTATION pool for higher-volume W2 use - multiple Source objects or a small OpenConnector credential-pool enhancement would be needed before this scales past occasional wave-1 spot-checks.",
+        "type": "api",
+        "location": "https://api.github.com",
+        "auth": "apikey",
+        "documentation": "https://docs.github.com/en/rest",
+        "configuration": {
+          "headers": {
+            "Accept": "application/vnd.github.v3+json",
+            "Authorization": "token <PLACEHOLDER>"
+          }
+        },
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "github-repo-to-trackedrepo"
+        },
+        "name": "GitHub Repo to Spectr Tracked Repo",
+        "description": "Maps a raw GET /repos/{owner}/{repo} response onto the spectr `trackedRepo` schema. Mirrors sync_competitor_github.py's fetch_repo_health(). Field paths confirmed live 2026-07-05 against real loomio/loomio, decidim/decidim and opf/openproject responses.",
+        "mapping": {
+          "sourceRef": "full_name",
+          "competitorRef": "competitorRef",
+          "displayName": "{{ (full_name|default(name))|slice(0, 250) }}",
+          "repoSlug": "full_name",
+          "stars": "stargazers_count",
+          "forks": "forks_count",
+          "openIssues": "open_issues_count",
+          "watchers": "subscribers_count",
+          "language": "{{ language|default('') }}",
+          "license": "{{ attribute(license|default({}), 'spdx_id')|default('') }}",
+          "lastPush": "pushed_at",
+          "archived": "archived"
+        },
+        "unset": [],
+        "cast": {},
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "github-repo-to-spectr-trackedrepo"
+        },
+        "name": "GitHub Repo to Spectr Tracked Repo",
+        "description": "DRAFT / NOT LIVE-VERIFIED THROUGH OPENCONNECTOR (real field shapes were captured live outside it - see $comment). Data-driven, per-repo sync: must be invoked with `data.repoSlug` (e.g. 'loomio/loomio') and `data.competitorRef` (the uuid of a spectr `competitor` object, e.g. one of the three seeded above once imported) - a plain scheduled tick has neither, hence the Job below ships disabled. `resultsPosition: '_object'` because /repos/{owner}/{repo} returns one JSON object, not a list. `useDataAsRequestBody: false` is REQUIRED (not merely omittable) for `data.competitorRef` to be merged into the fetched object before mapping - see $comment.",
+        "sourceId": "github-competitors",
+        "sourceType": "api",
+        "sourceTargetMapping": "github-repo-to-trackedrepo",
+        "sourceConfig": {
+          "endpoint": "/repos/{{ data.repoSlug }}",
+          "idPosition": "full_name",
+          "resultsPosition": "_object",
+          "usesPagination": false,
+          "useDataAsRequestBody": false
+        },
+        "targetId": "spectr/trackedRepo",
+        "targetType": "register/schema",
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "job",
+          "slug": "github-repo-sync"
+        },
+        "name": "GitHub Repo Health Sync",
+        "description": "Shipped DISABLED - requires a per-repo `data.repoSlug`+`data.competitorRef` a plain scheduled tick cannot supply (see $comment). Enable only once wired to a per-competitor invocation loop (companion script, or an OC Rule iterating spectr `competitor` objects that carry a `githubUrl`).",
+        "jobClass": "OCA\\Integriq\\Service\\Job\\SynchronizationAction",
+        "arguments": {
+          "synchronizationId": "github-repo-to-spectr-trackedrepo"
+        },
+        "interval": 604800,
+        "isEnabled": false,
+        "singleRun": false,
+        "allowParallelRuns": false,
+        "version": "1.0.0"
+      }
+    ]
+  }
+}

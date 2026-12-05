@@ -46,9 +46,13 @@ After a verified callback, integriq MUST issue an envelope with `provider` `yivi
 
 ### Requirement: The assurance floor applies to the government providers, a Yivi login carries its registration's trust (REQ-YIVI-004)
 
-Integriq MUST keep the substantial floor of REQ-IDPC-006 for `digid`, `eherkenning` and `eidas`. For `yivi` it MUST set the envelope's trust from the registration's `yiviTrust`, and the consuming app's own minimum trust MUST decide what the resident may open.
+Integriq MUST keep the substantial floor of REQ-IDPC-006 for `digid`, `eherkenning` and `eidas`. For `yivi` it MUST set the envelope's trust from the registration's `yiviTrust` (absent means `low`), and the consuming app's own minimum trust MUST decide what the resident may open. A `yivi` registration with a `yiviTrust` the trust mapper does not know MUST NOT be ready, and its readiness MUST name `yiviTrust`.
 
 #### Scenario: a Yivi login reaches a low-trust form
-- **WHEN** a Yivi login with `yiviTrust` `low` completes
+- **WHEN** a Yivi login with `yiviTrust` `low` completes for a form that asks `low`
 - **THEN** the envelope carries `trust` `low`, and a DigiD login at Basis for the same organisation is still refused
+
+#### Scenario: a low-trust Yivi login does not open a substantial form
+- **WHEN** a Yivi login with `yiviTrust` `low` completes for a start that asked `substantial`
+- **THEN** no code is issued
 - @e2e exclude backend trust mapping; covered by PHPUnit

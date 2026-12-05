@@ -565,6 +565,30 @@ export function credentialOptions(data) {
 }
 
 /**
+ * The trust a login through a registration carries, for the table: a Yivi
+ * login its registration's own trust, a government provider the floor by
+ * the scheme's own name (board IqManageConnections, Betrouwbaarheid).
+ *
+ * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+ * @param {{level: string, floor: boolean, label: string}|undefined} trust The row's trust.
+ * @return {string} The text.
+ */
+export function trustText(trust) {
+	if (!trust || typeof trust !== 'object') {
+		return ''
+	}
+	if (trust.floor) {
+		return t('integriq', '{level} and higher', { level: text(trust.label) })
+	}
+	const labels = {
+		low: t('integriq', 'Trust low'),
+		substantial: t('integriq', 'Trust substantial'),
+		high: t('integriq', 'Trust high'),
+	}
+	return labels[trust.level] || text(trust.level)
+}
+
+/**
  * The text of a readiness status and its reasons, for the table.
  *
  * @param {string} status The readiness status.

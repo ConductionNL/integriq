@@ -320,35 +320,23 @@ class StufZdsRegistrationLeg implements RegistrationLeg {
 	/**
 	 * The applicant as the zaak's initiator, or null for an anonymous submission.
 	 *
-	 * The StUF-ZDS message builder names an initiator as a natuurlijk persoon by
-	 * BSN; a KvK applicant is refused rather than sent as somebody else.
+	 * A BSN applicant is a natuurlijk persoon, a KvK applicant a niet-natuurlijk
+	 * persoon by its KvK number.
 	 *
 	 * @param array<string,mixed> $applicant `kind` (bsn or kvk) and `value`.
 	 *
 	 * @return array<string,string>|null
 	 *
-	 * @throws RegistrationRefusal source-unavailable for a KvK applicant.
+	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	private static function initiator(array $applicant): ?array {
 		$kind  = (string)($applicant['kind'] ?? '');
 		$value = trim((string)($applicant['value'] ?? ''));
-		if ($value === '') {
+		if ($value === '' || in_array($kind, ['bsn', 'kvk'], true) === false) {
 			return null;
 		}
 
-		if ($kind === 'kvk') {
-			throw new RegistrationRefusal(
-				reason: RegistrationRefusal::SOURCE_UNAVAILABLE,
-				retryable: false,
-				message: 'A KvK applicant is not sent to a StUF-ZDS target yet.'
-			);
-		}
-
-		if ($kind !== 'bsn') {
-			return null;
-		}
-
-		return ['role' => 'heeftAlsInitiator', 'bsn' => $value];
+		return ['role' => 'heeftAlsInitiator', $kind => $value];
 	}//end initiator()
 
 	/**

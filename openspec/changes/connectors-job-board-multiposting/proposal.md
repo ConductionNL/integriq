@@ -32,7 +32,7 @@ Row in the humaniq matrix: `hir-multiposting`, "Post a vacancy to several job bo
 ## What this change builds
 
 1. A per-item reference for both nodes: `source` and `mapping` may be a template over the item (for example `jobboard-{{ json.channel }}`), resolved and cached per distinct value.
-2. Templates `jobboard-werk-nl`, `jobboard-linkedin` and `jobboard-indeed` with credentials by broker reference, and mappings `jobboard-werk-nl`, `jobboard-linkedin`, `jobboard-indeed` from humaniq's `Vacancy`.
+2. Templates `jobboard-linkedin` and `jobboard-indeed` (werk.nl dropped 5 Dec 2026: UWV publishes no employer posting interface; a follow-up change adds it once one exists) with credentials by broker reference, and mappings `jobboard-werk-nl`, `jobboard-linkedin`, `jobboard-indeed` from humaniq's `Vacancy`.
 3. A published vacancy feed per board that pulls, listing the vacancies whose `channels` include that board, for boards that take a feed instead of a push.
 
 ## Out of scope

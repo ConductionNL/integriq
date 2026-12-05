@@ -1,6 +1,6 @@
 # Tasks: idp-broker-yivi-route
 
-Kind: code. Size M. Row: portaliq `sig-yivi`. Depends on `portal-idp-broker-config`; build after it. D5 of `design.md` waits for Ruben's answer in the proposal's "Needs a decision".
+Kind: code. Size M. Row: portaliq `sig-yivi`. Depends on `portal-idp-broker-config`; build after it. D5 of `design.md` is settled by board IqManageConnections (5 Dec 2026): Yivi carries its registration's trust, the floor stays for the government providers.
 
 ## Task 1: Registration properties and the save rule
 - **spec_ref**: `specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001`
@@ -48,8 +48,10 @@ Kind: code. Size M. Row: portaliq `sig-yivi`. Depends on `portal-idp-broker-conf
 - **files**: `lib/Auth/Idp/TrustLevelMapper.php`, `tests/Unit/Auth/Idp/TrustLevelMapperTest.php`
 - **acceptance_criteria**:
   - GIVEN Ruben's answer to the proposal's decision WHEN the mapper is built THEN it follows that answer, and a DigiD Basis login is refused either way
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  - Settled by board IqManageConnections (5 Dec 2026; an earlier same-day build kept the floor for Yivi, integriq#4308, and is replaced here): `TrustLevelMapper` has a `yivi` row (`low`, `substantial`, `high`, labels `Yivi <level>`) and `floorApplies()`, true for `digid`, `eherkenning` and `eidas` only. `IdpLoginService` reads a Yivi login's level from the registration's `yiviTrust` (`IdpRegistration::yiviTrust()`, absent is `low`) instead of the token's `acr`; the start and the callback check the floor only where it applies, and the trust the start asked for still has to be met. `IdpRegistrationService::readiness()` answers a Yivi registration with an unknown `yiviTrust` as incomplete, `Unknown value: yiviTrust.`; `low` is ready, as the board draws.
+- [x] Test
+  - `YiviEnvelopeTest` runs every round trip on the real mapper: `testAYiviLoginCarriesItsRegistrationsTrust` (a `low` registration gives a `low` envelope for a form asking `low`; no code for a form asking `substantial`; an unknown trust gives `login_failed`), `testAnAbsentYiviTrustIsLow`. `TrustLevelFloorTest`: DigiD Basis below the floor beside `floorApplies()` per provider. `IdpRegistrationServiceTest::testAYiviRegistrationIsReadyAtItsOwnTrust`. PHPUnit filter Idp/Yivi/Trust over `tests/Unit`: 387 tests OK.
 
 ## Task 5: The screen
 - **spec_ref**: `specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001`
