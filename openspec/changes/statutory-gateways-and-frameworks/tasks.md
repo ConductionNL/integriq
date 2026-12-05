@@ -45,6 +45,7 @@ D21 and D6. Waits on nothing.
 - [x] Implement (a named binding resolving to OpenRegister or an external Zaken API, and a reachability test that marks the binding usable only when it answers)
 - [x] Test (a reachable external registry, one that asks for credentials, a wrong base URL, and an empty one)
 - [ ] Routing the ZGW reads and writes through the binding. The binding and its test are here; the call sites move once the external adapter lands.
+  - Blocked (5 Dec 2026, lane integriq-1): the external ZGW adapter this waits on has not landed; integriq serves no Zaken API of its own to route yet.
 
 ### Task 7: The on-premise bridge
 - **spec_ref**: `openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#requirement-an-on-premise-bridge-reaches-a-system-behind-the-firewall-req-sg-007`
