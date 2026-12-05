@@ -337,9 +337,9 @@ class TalkMessageSourceTest extends TestCase {
 		self::assertCount(0, $query->getFilters());
 		self::assertFalse($query->getFilters()->has('term'));
 		self::assertNull($query->getFilters()->get('term'));
-		self::assertSame([], iterator_to_array($query->getFilters()));
-		self::assertSame('', $query->getRoute());
-		self::assertSame([], $query->getRouteParameters());
+		self::assertSame(expected: [], actual: iterator_to_array($query->getFilters()));
+		self::assertSame(expected: '', actual: $query->getRoute());
+		self::assertSame(expected: [], actual: $query->getRouteParameters());
 	}//end testTheQueryCarriesOnlyTermLimitAndCursor()
 
 	/**
@@ -348,8 +348,8 @@ class TalkMessageSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnlyTalkHandlesAreTalkHandles(): void {
-		self::assertTrue($this->source()->isTalkHandle(handle: 'chatMessage:talk:abc123:42'));
-		self::assertFalse($this->source()->isTalkHandle(handle: 'driveItem:d1:i1'));
+		self::assertTrue(condition: $this->source()->isTalkHandle(handle: 'chatMessage:talk:abc123:42'));
+		self::assertFalse(condition: $this->source()->isTalkHandle(handle: 'driveItem:d1:i1'));
 	}//end testOnlyTalkHandlesAreTalkHandles()
 
 	/**
@@ -359,14 +359,14 @@ class TalkMessageSourceTest extends TestCase {
 	 */
 	public function testAFailingTalkSearchGivesANotice(): void {
 		$this->requireTalk();
-		$this->users->method('get')->with('pjansen')->willReturn($this->createMock(IUser::class));
-		$search = $this->createMock(\OCA\Talk\Search\MessageSearch::class);
-		$search->method('search')->willThrowException(new \RuntimeException('Talk is down'));
+		$this->users->method('get')->with('pjansen')->willReturn($this->createMock(originalClassName: IUser::class));
+		$search = $this->createMock(originalClassName: \OCA\Talk\Search\MessageSearch::class);
+		$search->method('search')->willThrowException(new \RuntimeException(message: 'Talk is down'));
 		$this->talk[TalkMessageSource::SEARCH_CLASS] = $search;
 
 		self::assertSame(
-			['hits' => [], 'moreCount' => 0, 'notices' => ['search-failed']],
-			$this->source()->search(search: new DocumentSearchRequestedEvent('dossiq', '', 'pjansen', 'Stationsplein', null, null, [], 10))
+			expected: ['hits' => [], 'moreCount' => 0, 'notices' => ['search-failed']],
+			actual: $this->source()->search(search: $this->searchBy(userId: 'pjansen', terms: 'Stationsplein'))
 		);
 	}//end testAFailingTalkSearchGivesANotice()
 
@@ -377,11 +377,23 @@ class TalkMessageSourceTest extends TestCase {
 	 */
 	public function testAnUnknownPersonOrEmptyTermsAskTalkNothing(): void {
 		$this->requireTalk();
-		$this->users->method('get')->willReturnMap([['ghost', null], ['pjansen', $this->createMock(IUser::class)]]);
+		$this->users->method('get')->willReturnMap([['ghost', null], ['pjansen', $this->createMock(originalClassName: IUser::class)]]);
 		$this->container->expects(self::never())->method('get');
 
 		$empty = ['hits' => [], 'moreCount' => 0, 'notices' => []];
-		self::assertSame($empty, $this->source()->search(search: new DocumentSearchRequestedEvent('dossiq', '', 'ghost', 'Stationsplein', null, null, [], 10)));
-		self::assertSame($empty, $this->source()->search(search: new DocumentSearchRequestedEvent('dossiq', '', 'pjansen', '  ', null, null, [], 10)));
+		self::assertSame(expected: $empty, actual: $this->source()->search(search: $this->searchBy(userId: 'ghost', terms: 'Stationsplein')));
+		self::assertSame(expected: $empty, actual: $this->source()->search(search: $this->searchBy(userId: 'pjansen', terms: '  ')));
 	}//end testAnUnknownPersonOrEmptyTermsAskTalkNothing()
+
+	/**
+	 * A dossiq search by one person for some terms, ten hits at most.
+	 *
+	 * @param string $userId The person searching.
+	 * @param string $terms  The search terms.
+	 *
+	 * @return DocumentSearchRequestedEvent
+	 */
+	private function searchBy(string $userId, string $terms): DocumentSearchRequestedEvent {
+		return new DocumentSearchRequestedEvent(sourceApp: 'dossiq', connectionKey: '', userId: $userId, terms: $terms, limit: 10);
+	}//end searchBy()
 }//end class

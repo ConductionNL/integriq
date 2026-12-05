@@ -43,11 +43,11 @@ class CatalogiProblemTest extends TestCase {
 	 */
 	public function testAProblemAnswersWithItsStatusAndBody(): void {
 		self::assertSame(
-			[
+			expected: [
 				'status' => 405,
 				'body' => ['type' => 'about:blank', 'code' => 'method-not-allowed', 'title' => 'This catalogue is read only.', 'status' => 405],
 			],
-			(new CatalogiProblem(status: 405, code: 'method-not-allowed', title: 'This catalogue is read only.'))->answer()
+			actual: (new CatalogiProblem(status: 405, code: 'method-not-allowed', title: 'This catalogue is read only.'))->answer()
 		);
 	}//end testAProblemAnswersWithItsStatusAndBody()
 
@@ -57,15 +57,15 @@ class CatalogiProblemTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnboundGateRefusesBeforeTheToken(): void {
-		$credentials = $this->createMock(OpenRegisterCredentialBridgeInterface::class);
+		$credentials = $this->createMock(originalClassName: OpenRegisterCredentialBridgeInterface::class);
 		$credentials->expects(self::never())->method(self::anything());
-		$gate = new CatalogiGate(static fn () => null, new CatalogiTokenService($credentials));
+		$gate = new CatalogiGate(bindingReader: static fn () => null, tokens: new CatalogiTokenService(credentials: $credentials));
 
 		$opened = $gate->open(authorization: 'Bearer anything');
 
-		self::assertNull($opened['binding']);
-		self::assertFalse($opened['concepts']);
-		self::assertSame(404, $opened['refusal']['status']);
-		self::assertSame('catalogue-not-configured', $opened['refusal']['body']['code']);
+		self::assertNull(actual: $opened['binding']);
+		self::assertFalse(condition: $opened['concepts']);
+		self::assertSame(expected: 404, actual: $opened['refusal']['status']);
+		self::assertSame(expected: 'catalogue-not-configured', actual: $opened['refusal']['body']['code']);
 	}//end testAnUnboundGateRefusesBeforeTheToken()
 }//end class
