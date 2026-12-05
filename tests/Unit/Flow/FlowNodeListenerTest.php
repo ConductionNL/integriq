@@ -37,6 +37,8 @@ use OCA\Integriq\Flow\FilePartsCreateNode;
 use OCA\Integriq\Flow\FilePartUploadNode;
 use OCA\Integriq\Flow\FlowRuleLookup;
 use OCA\Integriq\Flow\ReferenceNumberNode;
+use OCA\Integriq\Flow\SelfUrlHalNode;
+use OCA\Integriq\Service\EndpointServiceInterface;
 use OCA\Integriq\Rule\AvgBsnPolicyRule;
 use OCA\Integriq\Rule\CompositeFanoutRule;
 use OCA\Integriq\Rule\ReferenceNumberRule;
@@ -227,6 +229,12 @@ class FlowNodeListenerTest extends TestCase {
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
+			selfUrlHalNode: new SelfUrlHalNode(
+				endpoints: $this->createMock(EndpointServiceInterface::class),
+				objects: $this->createMock(OpenRegisterObjectService::class),
+				l10n: $l10n,
+				urlGenerator: $urlGenerator
+			),
 			approvalRequestNode: new ApprovalRequestNode(
 				approvalService: $this->createMock(ApprovalService::class),
 				l10n: $l10n,
@@ -270,9 +278,10 @@ class FlowNodeListenerTest extends TestCase {
 		$this->assertArrayHasKey('openconnector.composite-fanout', $nodes);
 		$this->assertArrayHasKey('openconnector.reference-number', $nodes);
 		$this->assertArrayHasKey('openconnector.avg-bsn-policy', $nodes);
+		$this->assertArrayHasKey('openconnector.selfurl-hal', $nodes);
 		$this->assertArrayHasKey('openconnector.approval-request', $nodes);
 		$this->assertArrayHasKey('openconnector.event-emit', $nodes);
-		$this->assertCount(17, $nodes);
+		$this->assertCount(18, $nodes);
 
 		foreach ($nodes as $node) {
 			$this->assertNotSame('', $node->getDisplayName());

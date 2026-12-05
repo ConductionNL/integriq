@@ -76,6 +76,7 @@ class FlowNodeListener implements IEventListener {
 	 * @param CompositeFanoutNode $compositeFanoutNode The composite_fanout rule node.
 	 * @param ReferenceNumberNode $referenceNumberNode The referentienummer rule node.
 	 * @param AvgBsnPolicyNode $avgBsnPolicyNode The avg_bsn_policy rule node.
+	 * @param SelfUrlHalNode $selfUrlHalNode The self-URL / HAL links node.
 	 * @param ApprovalRequestNode $approvalRequestNode The HITL approval step (retire-integriq-flow-schema).
 	 * @param EventEmitNode $eventEmitNode The CloudEvent emit step (retire-integriq-flow-schema).
 	 */
@@ -95,6 +96,7 @@ class FlowNodeListener implements IEventListener {
 		private readonly CompositeFanoutNode $compositeFanoutNode,
 		private readonly ReferenceNumberNode $referenceNumberNode,
 		private readonly AvgBsnPolicyNode $avgBsnPolicyNode,
+		private readonly SelfUrlHalNode $selfUrlHalNode,
 		private readonly ApprovalRequestNode $approvalRequestNode,
 		private readonly EventEmitNode $eventEmitNode,
 	) {
@@ -134,6 +136,7 @@ class FlowNodeListener implements IEventListener {
 		$event->registerNode(node: $this->compositeFanoutNode);
 		$event->registerNode(node: $this->referenceNumberNode);
 		$event->registerNode(node: $this->avgBsnPolicyNode);
+		$event->registerNode(node: $this->selfUrlHalNode);
 		$event->registerNode(node: $this->approvalRequestNode);
 		$event->registerNode(node: $this->eventEmitNode);
 

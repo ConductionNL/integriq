@@ -99,6 +99,7 @@ parameters:
         - lib/Flow/CompositeFanoutNode.php
         - lib/Flow/ReferenceNumberNode.php
         - lib/Flow/AvgBsnPolicyNode.php
+        - lib/Flow/SelfUrlHalNode.php
         # SynchronizationLogActions is the run-log helper the flow nodes above
         # share. Every one of its users is excluded, so PHPStan sees a trait
         # that is "used zero times and is not analysed" — which it refuses to
