@@ -83,6 +83,10 @@ parameters:
         # remedy.
         - lib/Flow/ApprovalRequestNode.php
         - lib/Flow/EventEmitNode.php
+        # flow-parity-mapping-and-webhooks 6.7: the extend-external-input node
+        # implements the same runtime-only interfaces and builds its output
+        # through FlowItems: same limitation, same remedy.
+        - lib/Flow/ExtendExternalInputNode.php
         # SynchronizationLogActions is the run-log helper the flow nodes above
         # share. Every one of its users is excluded, so PHPStan sees a trait
         # that is "used zero times and is not analysed" — which it refuses to

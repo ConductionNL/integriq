@@ -330,6 +330,30 @@
         "scope2": false,
         "scope3": false
     },
+    "OCA\\Integriq\\Flow\\ExtendExternalInputNode": {
+        "getId": "openconnector.extend-external-input",
+        "getDisplayName": "t(Extend with external objects)",
+        "getDescription": "t(Runs a configured extend-external-input rule against every record: the objects behind the URLs it names are fetched, checked and added to the record.)",
+        "getIcon": "link-variant",
+        "configKeys": [
+            "rule",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "rule",
+                "label": "t(Extend-external-input rule)",
+                "type": "select",
+                "help": "t(The configured rule naming which fields hold URLs, and the schema to check each object against.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/rule"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
     "OCA\\Integriq\\Flow\\FetchFileNode": {
         "getId": "openconnector.fetch-file",
         "getDisplayName": "t(Fetch files)",

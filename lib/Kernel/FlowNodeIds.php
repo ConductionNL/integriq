@@ -78,6 +78,13 @@ final class FlowNodeIds {
 	public const EVENT_EMIT = 'openconnector.event-emit';
 
 	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\ExtendExternalInputNode}.
+	 *
+	 * @var string
+	 */
+	public const EXTEND_EXTERNAL_INPUT = 'openconnector.extend-external-input';
+
+	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\FetchFileNode}.
 	 *
 	 * @var string
