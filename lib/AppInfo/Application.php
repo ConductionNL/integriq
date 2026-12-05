@@ -219,6 +219,13 @@ class Application extends App implements IBootstrap {
 		(new FlowRegistrar())->registerListeners(dispatcher: $dispatcher);
 		$this->registerMappingFunctions(dispatcher: $dispatcher);
 
+		// A connector set as an OpenRegister shareable configuration type
+		// (ADR-022: OpenRegister owns the transport, integriq the document).
+		$dispatcher->addServiceListener(
+			eventName: \OCA\OpenRegister\Service\Config\RegisterShareableConfigTypesEvent::class,
+			className: \OCA\Integriq\Service\Sharing\ConnectorSetShareListener::class
+		);
+
 		// OpenTelemetry span command for other apps (REQ-OTEL-007).
 		(new ObservabilityRegistrar())->registerListeners(dispatcher: $dispatcher);
 
