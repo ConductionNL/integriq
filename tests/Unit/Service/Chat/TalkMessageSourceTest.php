@@ -341,4 +341,47 @@ class TalkMessageSourceTest extends TestCase {
 		self::assertSame('', $query->getRoute());
 		self::assertSame([], $query->getRouteParameters());
 	}//end testTheQueryCarriesOnlyTermLimitAndCursor()
+
+	/**
+	 * Only `chatMessage:talk:` handles are Talk's; a Graph handle is not.
+	 *
+	 * @return void
+	 */
+	public function testOnlyTalkHandlesAreTalkHandles(): void {
+		self::assertTrue($this->source()->isTalkHandle(handle: 'chatMessage:talk:abc123:42'));
+		self::assertFalse($this->source()->isTalkHandle(handle: 'driveItem:d1:i1'));
+	}//end testOnlyTalkHandlesAreTalkHandles()
+
+	/**
+	 * A search Talk throws on comes back empty with the `search-failed` notice.
+	 *
+	 * @return void
+	 */
+	public function testAFailingTalkSearchGivesANotice(): void {
+		$this->requireTalk();
+		$this->users->method('get')->with('pjansen')->willReturn($this->createMock(IUser::class));
+		$search = $this->createMock(\OCA\Talk\Search\MessageSearch::class);
+		$search->method('search')->willThrowException(new \RuntimeException('Talk is down'));
+		$this->talk[TalkMessageSource::SEARCH_CLASS] = $search;
+
+		self::assertSame(
+			['hits' => [], 'moreCount' => 0, 'notices' => ['search-failed']],
+			$this->source()->search(search: new DocumentSearchRequestedEvent('dossiq', '', 'pjansen', 'Stationsplein', null, null, [], 10))
+		);
+	}//end testAFailingTalkSearchGivesANotice()
+
+	/**
+	 * An unknown person or empty terms never reach Talk's search.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownPersonOrEmptyTermsAskTalkNothing(): void {
+		$this->requireTalk();
+		$this->users->method('get')->willReturnMap([['ghost', null], ['pjansen', $this->createMock(IUser::class)]]);
+		$this->container->expects(self::never())->method('get');
+
+		$empty = ['hits' => [], 'moreCount' => 0, 'notices' => []];
+		self::assertSame($empty, $this->source()->search(search: new DocumentSearchRequestedEvent('dossiq', '', 'ghost', 'Stationsplein', null, null, [], 10)));
+		self::assertSame($empty, $this->source()->search(search: new DocumentSearchRequestedEvent('dossiq', '', 'pjansen', '  ', null, null, [], 10)));
+	}//end testAnUnknownPersonOrEmptyTermsAskTalkNothing()
 }//end class
