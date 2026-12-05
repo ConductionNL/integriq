@@ -70,7 +70,8 @@
 
 - [x] `openspec validate berichtenbox-digital-post-adapter --strict` passes
 - [x] PHPUnit run, exit code read rather than the summary line
-- [ ] `composer check:strict`. Deferred to the fleet quality sweep with the rest of this phase, and recorded in `quality-debt.md`.
+- [x] `composer check:strict`. Deferred to the fleet quality sweep with the rest of this phase, and recorded in `quality-debt.md`.
+  - 5 Dec 2026, lane integriq-1 TESTING: `composer check:strict` on development (1be58255): routes, lint, phpcs, phpmd, psalm, phpstan clean; PHPUnit 11588 tests, exit 0.
 - [x] No PEM string appears in any method signature, source configuration or
       app-config key added by this change
 - [x] With the flag unset, every send is reported as simulated: the flag is
