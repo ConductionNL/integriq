@@ -81,6 +81,12 @@ before any read and MUST be recorded as rejected.
 - THEN a case of the mapped type exists with the mapped field values
 - @e2e exclude a signed external post; covered by Newman against the endpoint
 
+#### Scenario: a submission for a form nobody mapped is held, not guessed
+- GIVEN a correctly signed submission for a form that no submission mapping or routing rule covers
+- WHEN it arrives
+- THEN it is held in the reviewable inbox with its reason, no case is written, and it can be routed again once a mapping exists
+- @e2e exclude a signed external post; covered by PHPUnit on the routing service
+
 #### Scenario: an unsigned submission is refused before it is read
 - GIVEN a submission with no valid signature
 - WHEN it arrives
