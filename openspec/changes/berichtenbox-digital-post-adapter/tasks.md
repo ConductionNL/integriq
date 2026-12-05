@@ -62,7 +62,9 @@
 - **acceptance_criteria**:
   - GIVEN real credentials WHEN a letter is sent THEN it appears in the recipient's Berichtenbox and the delivery receipt verifies
 - [ ] Implement (only once all three blockers clear)
+  - Blocked (5 Dec 2026): Logius BBK credentials and a PKIoverheid certificate (procurement), `issueSigningMaterial` in OpenRegister.
 - [ ] Test (against the Logius preproduction environment, not a fixture)
+  - Blocked: as above, plus access to the Logius preproduction environment.
 
 ## Verification
 
@@ -76,12 +78,16 @@
 
 ## Cross-repo follow-ups
 
-- [ ] Record in `absorb-dossiq-deliveries` that its open Berichtenbox item is
+- [x] Record in `absorb-dossiq-deliveries` that its open Berichtenbox item is
       closed by this change, so the repo does not hold two shapes for one
       capability (design D7)
-- [ ] Task 8, the live network leg, stays untouched and still blocked on all
+  - Recorded: the archived `2026-11-12-absorb-dossiq-deliveries/tasks.md` moves the Berichtenbox transport out and names this change as its carrier (decision 399, row nl-berichtenbox). Checked 5 Dec 2026.
+- [x] Task 8, the live network leg, stays untouched and still blocked on all
       three of its blockers
-- [ ] Raise the OpenRegister need for `CredentialBrokerService::issueSigningMaterial`,
+  - Checked 5 Dec 2026: task 8 is unticked and unstarted; the Logius credentials and the PKIoverheid certificate are procurement, and OpenRegister main (3d8046ac) still has no `CredentialBrokerService::issueSigningMaterial`.
+- [x] Raise the OpenRegister need for `CredentialBrokerService::issueSigningMaterial`,
       which blocks Digikoppeling signing as well as this
+  - Raised 5 Dec 2026 as a NOTE for the OpenRegister lanes in the pipeline's coordinator queue (lane integriq-1).
 - [ ] Tell dossiq when a real transport binds, so it can register
       `BerichtenboxReadStatusJob`, which is deliberately unscheduled until then
+  - Blocked: no real transport binds until task 8 clears its three blockers.
