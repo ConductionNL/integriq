@@ -176,6 +176,8 @@
             "synchronization",
             "idPosition",
             "hashPosition",
+            "hashMapping",
+            "mapping",
             "output",
             "onError"
         ],
@@ -199,6 +201,20 @@
                 "label": "t(Hash path)",
                 "type": "text",
                 "help": "t(Dot-path to the value the change hash is computed over. Leave empty to hash the whole item.)"
+            },
+            {
+                "key": "hashMapping",
+                "label": "t(Hash mapping)",
+                "type": "select",
+                "help": "t(Optional. A mapping applied before the hash, such as the synchronization's hash mapping. Leave empty to hash the value as it is.)",
+                "optionsFrom": "/apps/openregister/api/objects/integriq/mapping"
+            },
+            {
+                "key": "mapping",
+                "label": "t(Target mapping)",
+                "type": "select",
+                "help": "t(Optional. The mapping that writes the target. When it was edited after a contract was last checked, that object is mapped again.)",
+                "optionsFrom": "/apps/openregister/api/objects/integriq/mapping"
             },
             {
                 "key": "output",

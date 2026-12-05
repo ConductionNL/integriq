@@ -70,6 +70,7 @@ Kind: code. Size M. Row `learniq:cont-outside-provider-catalogue`. Depends on
   - Form half open, needs a decision: the selection is the synchronizations' `conditions` (design, "Selection and retirement"), not a source setting, so collection, language and text filter fields on `SourceFormFields.vue` would write values nothing reads. Either the fields move to the synchronization form and write `conditions`, or this criterion is rewritten.
   - Not to be built now (build decision 57, 3 Oct 2026). Ruben tied the selection to configuration sharing, which is a research question. The question is open question 7 in `platform-connector-set-sharing`; rewrite this half once it is answered there.
 - [ ] Test (`tests/e2e/course-marketplace.spec.ts`)
+  - Blocked (5 Dec 2026, lane integriq-1, TESTING): the form half it would drive is not built (build decision 57, `platform-connector-set-sharing` Q7), so there is no screen to test yet.
 
 ### Task 7: Tell the provider's tool which course to open
 - **spec_ref**: openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001

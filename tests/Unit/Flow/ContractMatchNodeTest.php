@@ -27,6 +27,7 @@ namespace OCA\Integriq\Tests\Unit\Flow;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\FlowNodeException;
 use OCA\Integriq\Flow\FlowOwner;
+use OCA\Integriq\Service\MappingServiceInterface;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
@@ -69,6 +70,13 @@ class ContractMatchNodeTest extends TestCase {
 	private ContractMatchNode $node;
 
 	/**
+	 * Translations double, kept to rebuild the node with a mapping service.
+	 *
+	 * @var IL10N&MockObject
+	 */
+	private $l10n;
+
+	/**
 	 * Build the node with doubles for everything it delegates to.
 	 *
 	 * @return void
@@ -90,10 +98,24 @@ class ContractMatchNodeTest extends TestCase {
 			}
 		);
 
+		$this->l10n = $l10n;
+		$this->node = $this->nodeWith(mappingService: null);
+
+	}//end setUp()
+
+	/**
+	 * Build the node, optionally with a mapping service for `hashMapping`.
+	 *
+	 * @param MappingServiceInterface|null $mappingService The mapping service double.
+	 *
+	 * @return ContractMatchNode The node.
+	 */
+	private function nodeWith(?MappingServiceInterface $mappingService): ContractMatchNode {
+		$l10n = $this->l10n;
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('imagePath')->willReturn('/apps/integriq/img/flow-synchronization-run.svg');
 
-		$this->node = new ContractMatchNode(
+		return new ContractMatchNode(
 			synchronizationContractService: $this->contractService,
 			flowOwner: new FlowOwner(
 				userManager: $this->userManager,
@@ -102,10 +124,11 @@ class ContractMatchNodeTest extends TestCase {
 			),
 			l10n: $l10n,
 			urlGenerator: $urlGenerator,
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class),
+			mappingService: $mappingService
 		);
 
-	}//end setUp()
+	}//end nodeWith()
 
 	/**
 	 * The palette metadata is present and app-namespaced.
@@ -130,7 +153,7 @@ class ContractMatchNodeTest extends TestCase {
 	 */
 	public function testConfigVocabularyIsPinned(): void {
 		$this->assertSame(
-			['synchronization', 'idPosition', 'hashPosition', 'output', 'onError'],
+			['synchronization', 'idPosition', 'hashPosition', 'hashMapping', 'mapping', 'output', 'onError'],
 			$this->node->configKeys()
 		);
 
@@ -508,6 +531,128 @@ class ContractMatchNodeTest extends TestCase {
 		$this->assertSame($this->hashOf(['x' => 1]), $out[0]['json']['decision']['originHash']);
 
 	}//end testHashPositionScopesTheHash()
+
+	/**
+	 * `hashMapping` hashes the mapping's OUTPUT, as the legacy `mapHashObject()`
+	 * does: a field the mapping drops cannot force an update, and a contract
+	 * whose hash the legacy engine wrote compares equal.
+	 *
+	 * @return void
+	 */
+	public function testHashMappingHashesTheMappedValue(): void {
+		$this->givenOwner();
+
+		$mapping = new ObjectEntity();
+		$mappings = $this->createMock(MappingServiceInterface::class);
+		$mappings->expects($this->once())->method('findMapping')->with('tender-hash')->willReturn($mapping);
+		$mappings->method('executeMapping')->willReturnCallback(
+			static function ($used, array $input) use ($mapping): array {
+				TestCase::assertSame($mapping, $used);
+				unset($input['daysLeft']);
+				return $input;
+			}
+		);
+
+		$this->contractService->method('findAllObjects')->willReturn(
+			[
+				$this->contractObject(
+					uuid: 'c-1',
+					payload: [
+						'uuid' => 'c-1',
+						'originId' => 'o-1',
+						'originHash' => $this->hashOf(['id' => 'o-1', 'x' => 1]),
+						'targetId' => 't-1',
+						'targetHash' => 'th-1',
+					]
+				),
+			]
+		);
+
+		$out = $this->nodeWith(mappingService: $mappings)->execute(new FlowNodeCall(
+			[
+				['json' => ['source' => ['id' => 'o-1', 'x' => 1, 'daysLeft' => 6]]],
+				['json' => ['source' => ['id' => 'o-2', 'x' => 2, 'daysLeft' => 3]]],
+			],
+			['synchronization' => 'demo-sync', 'idPosition' => 'source.id', 'hashPosition' => 'source', 'hashMapping' => 'tender-hash'],
+			$this->context()
+		));
+
+		$this->assertSame('skip', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('create', $out[1]['json']['contract']['outcome']);
+		$this->assertSame($this->hashOf(['id' => 'o-2', 'x' => 2]), $out[1]['json']['contract']['originHash']);
+
+	}//end testHashMappingHashesTheMappedValue()
+
+	/**
+	 * An edited target mapping re-maps an unchanged object: a contract last
+	 * checked before the mapping's `updated` decides `update`, one checked
+	 * after it still skips.
+	 *
+	 * @return void
+	 */
+	public function testAnEditedTargetMappingForcesAnUpdate(): void {
+		$this->givenOwner();
+
+		$mapping = new ObjectEntity();
+		$mapping->setUpdated(new \DateTime('2026-12-05T12:00:00+00:00'));
+		$mappings = $this->createMock(MappingServiceInterface::class);
+		$mappings->method('findMapping')->with('tender-map')->willReturn($mapping);
+
+		$contract = static function (string $origin, string $checked): array {
+			return [
+				'uuid' => 'c-' . $origin,
+				'originId' => $origin,
+				'targetId' => 't-' . $origin,
+				'targetHash' => 'th',
+				'sourceLastChecked' => $checked,
+			];
+		};
+		$before = $contract('o-1', '2026-12-05T11:00:00+00:00');
+		$after = $contract('o-2', '2026-12-05T13:00:00+00:00');
+		$before['originHash'] = $this->hashOf(['id' => 'o-1']);
+		$after['originHash'] = $this->hashOf(['id' => 'o-2']);
+
+		$this->contractService->method('findAllObjects')->willReturn(
+			[
+				$this->contractObject(uuid: 'c-o-1', payload: $before),
+				$this->contractObject(uuid: 'c-o-2', payload: $after),
+			]
+		);
+
+		$out = $this->nodeWith(mappingService: $mappings)->execute(new FlowNodeCall(
+			[['json' => ['id' => 'o-1']], ['json' => ['id' => 'o-2']]],
+			['synchronization' => 'demo-sync', 'mapping' => 'tender-map'],
+			$this->context()
+		));
+
+		$this->assertSame('update', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('skip', $out[1]['json']['contract']['outcome']);
+
+	}//end testAnEditedTargetMappingForcesAnUpdate()
+
+	/**
+	 * A hash mapping that does not resolve fails the step instead of hashing
+	 * the raw record, which would stamp `update` on every unchanged row.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvedHashMappingFailsTheStep(): void {
+		$this->givenOwner();
+
+		$mappings = $this->createMock(MappingServiceInterface::class);
+		$mappings->method('findMapping')->willReturn(null);
+		$this->contractService->expects($this->never())->method('findAllObjects');
+
+		$this->expectException(FlowNodeException::class);
+		$this->expectExceptionMessage('tender-hash');
+
+		$this->nodeWith(mappingService: $mappings)->execute(new FlowNodeCall(
+			[['json' => ['id' => 'o-1']]],
+			['synchronization' => 'demo-sync', 'hashMapping' => 'tender-hash'],
+			$this->context()
+		));
+
+	}//end testAnUnresolvedHashMappingFailsTheStep()
 
 	/**
 	 * A page with no usable ids performs no lookup at all.

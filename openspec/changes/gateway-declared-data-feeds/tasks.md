@@ -53,5 +53,7 @@ Kind: code. Size M. Half for shillinq `reporting-data-delivery` (row shillinq `r
 ## Verification
 - [x] `openspec validate gateway-declared-data-feeds --strict` passes
   - OpenSpec 2.1.1, 2026-11-21: the change validates ("is valid") under `--strict`.
-- [ ] `composer check:strict` once before push; PHPUnit, Newman and Playwright exit codes read
+- [x] `composer check:strict` once before push; PHPUnit, Newman and Playwright exit codes read
+  > 2026-12-05, live (NC 34.0.6, PostgreSQL 16.16, OpenRegister main 2.2.0-dev.71, development 1be58255): `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict` exit 0 on the full tree (phpcs, phpmd, psalm, phpstan clean; PHPUnit 11588 tests, 8 skipped, 0 failures); `npm run lint` exit 0 (0 errors, 117 warnings). Newman `integriq-data-feeds.postman_collection.json` exit 0, 19 requests, 20/20 assertions. Playwright `declared-data-feeds.spec.ts` exit 0, 2/2 passed.
 - [ ] Power BI Desktop (or its OData connector) pulls `ledger-lines` from a dev instance, noted in the PR
+  > Open 2026-12-05: needs Power BI Desktop (Windows, Microsoft account); the sandbox cannot run it. The feed itself answers in Newman above.
