@@ -10,7 +10,7 @@
   dialog when it went through. `sending` keeps it open and its buttons off
   while that runs.
 
-  @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+  @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 -->
 <template>
 	<NcDialog
@@ -86,7 +86,7 @@ export default {
 		 * Whether there is something to send.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+		 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		canSubmit() {
 			return this.value.trim() !== ''
@@ -98,7 +98,7 @@ export default {
 		 * Start empty whenever the dialog opens for another action.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+		 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		kind() {
 			this.value = ''
@@ -112,7 +112,7 @@ export default {
 		 * Hand the value to the row actions.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+		 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		onSubmit() {
 			if (this.canSubmit && !this.sending) {
@@ -124,7 +124,7 @@ export default {
 		 * Ask to close, unless the value is being sent.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+		 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		onClose() {
 			if (!this.sending) {

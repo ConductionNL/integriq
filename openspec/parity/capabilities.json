@@ -1838,9 +1838,9 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/integriq",
-				"evidence": "grep -rniE \"\\bPDO\\b|\\bDBAL\\b\" lib/ (excluding vendor) returns 2 hits, both in lib/Service/Migration/LegacyToRegisterMigrator.php and lib/Repair/RenameDutchColumns.php, internal schema-migration code, unrelated to a 'database' source type; no such type exists in the source.type enum. Specified in openspec/changes/sources-database-adapter/ (OpenSpec pass 2026-09-27).",
+				"evidence": "grep -rniE \"\\bPDO\\b|\\bDBAL\\b\" lib/ (excluding vendor) returns 2 hits, both in lib/Service/Migration/LegacyToRegisterMigrator.php and lib/Repair/RenameDutchColumns.php, internal schema-migration code, unrelated to a 'database' source type; no such type exists in the source.type enum. Specified in openspec/changes/archive/2026-12-05-sources-database-adapter/ (OpenSpec pass 2026-09-27).",
 				"change": "sources-database-adapter",
-				"requirement": "openspec/changes/sources-database-adapter/specs/data-infra-connectors :: A relational database is a source with declared statements (REQ-DBSF-001)"
+				"requirement": "openspec/specs/data-infra-connectors :: A relational database is a source with declared statements (REQ-DBSF-001)"
 			},
 			"reachedOn": "nothing reaches it",
 			"provider": "integriq",
@@ -8886,7 +8886,7 @@
 				"evidence": "Two paths. (1) lib/Intake/Adapter/FormSubmissionAdapter.php CHANNEL_ID 'form-submission' (:48), receive() :88, registered at lib/AppInfo/Application.php:458, reached by machine route appinfo/routes.php:84 intakeChannels#inbound -> IntakeChannelsController.php:125 -> IntakeRoutingService.php:123 route(), shown on IntakeMessages page. (2) Open Formulieren bridge appinfo/routes.php:231 openFormulieren#inbound (HMAC-gated) -> lib/Service/OpenFormulierenIntakeService.php, shown on FormSubmissions page (/messages/form-submissions, logs, schema openformulieren_submission); its handoff route routes.php:233 has no frontend caller (not in frontend-api-paths.txt). Specified in openspec/changes/messaging-intake-routing-rules/ (OpenSpec pass 2026-09-27).",
 				"change": "messaging-intake-routing-rules",
 				"requirement": [
-					"openspec/changes/intake-channels-beyond-mail/specs/intake-channels :: A submission arrives over a signed webhook and maps to a case type (REQ-IC-003)",
+					"openspec/specs/intake-channels :: A submission arrives over a signed webhook and maps to a case type (REQ-IC-003)",
 					"openspec/changes/messaging-intake-routing-rules/specs/intake-channels :: An administrator writes a routing rule on the intake routing page (REQ-IRE-001)"
 				]
 			},
@@ -8928,7 +8928,7 @@
 				"evidence": "lib/Intake/Adapter/PublicSpaceReportAdapter.php CHANNEL_ID 'public-space-report' (:48), receive() :85 with location() :152 and media() :179, reply() refuses by design (:134); registered at lib/AppInfo/Application.php:460. Reached by machine route appinfo/routes.php:84 intakeChannels#inbound -> lib/Controller/IntakeChannelsController.php:125 -> lib/Intake/IntakeRoutingService.php:123 route(); result on IntakeMessages page (src/manifest.d/intake-channels.json). Specified in openspec/changes/messaging-intake-routing-rules/ (OpenSpec pass 2026-09-27).",
 				"change": "messaging-intake-routing-rules",
 				"requirement": [
-					"openspec/changes/intake-channels-beyond-mail/specs/intake-channels :: A public space report carries its location and its media (REQ-IC-004)",
+					"openspec/specs/intake-channels :: A public space report carries its location and its media (REQ-IC-004)",
 					"openspec/changes/messaging-intake-routing-rules/specs/intake-channels :: An administrator writes a routing rule on the intake routing page (REQ-IRE-001)"
 				]
 			},
@@ -9008,10 +9008,10 @@
 				"evidence": "Not built: no page or app calls the reply route, so no handler can answer a sender (task 7 adds the inbox action; decision 389). Code that exists: appinfo/routes.php:96 intakeChannels#reply -> lib/Controller/IntakeChannelsController.php:265 reply() (ActionAuthService 'intake.reply') -> lib/Intake/IntakeReplyService.php:67 reply() -> adapter reply(): TeamsChannelAdapter.php:217 (Bot Framework POST, mock short-circuit :231) and MessagingChannelAdapter.php:151 (POST to replyEndpoint :175, mock returns MOCK-REPLY :166); form and public-space adapters refuse. NO frontend caller: '/api/intake/messages/{id}/reply' absent from frontend-api-paths.txt; IntakeMessages logs page declares no action.",
 				"change": "intake-channels-beyond-mail",
 				"requirement": [
-					"openspec/changes/intake-channels-beyond-mail/specs/intake-channels :: A reply goes back over the channel it arrived on (REQ-IC-005)",
-					"openspec/changes/intake-channels-beyond-mail/specs/intake-channels :: A handler works a message from the shared inbox (REQ-IC-021)"
+					"openspec/specs/intake-channels :: A reply goes back over the channel it arrived on (REQ-IC-005)",
+					"openspec/specs/intake-channels :: A handler works a message from the shared inbox (REQ-IC-021)"
 				],
-				"plan": "openspec/changes/intake-channels-beyond-mail"
+				"plan": "openspec/changes/archive/2026-12-05-intake-channels-beyond-mail"
 			},
 			"reachedOn": "nothing reaches it",
 			"note": "Channel-aware reply code is real for Teams and the generic messaging channel, but no page has a reply button, and it is a staff action with no other caller.",
@@ -9050,11 +9050,11 @@
 				"evidence": "Not built: the inbox is read-only; no route or action assigns a message to a case (task 7, REQ-IC-021; decision 389). Code that exists: IntakeMessages page (/messages/intake, logs, schema intake_message) in src/manifest.d/intake-channels.json lists every channel's messages with status/rule/reason columns, fed by lib/Intake/IntakeRoutingService.php:123 route() via machine route appinfo/routes.php:84. Mail lands on a separate MailMessages page (src/manifest.d/mail-intake.json). No assign action: no route assigns an intake_message to a case (grep -n 'assign' appinfo/routes.php in intake block = 0), and the logs page declares no actions.",
 				"change": "intake-channels-beyond-mail",
 				"requirement": [
-					"openspec/changes/intake-channels-beyond-mail/specs/intake-channels :: A handler works a message from the shared inbox (REQ-IC-021)",
-					"openspec/changes/intake-channels-beyond-mail/specs/intake-channels :: A routing rule maps a channel and a payload onto a case type (REQ-IC-002)",
+					"openspec/specs/intake-channels :: A handler works a message from the shared inbox (REQ-IC-021)",
+					"openspec/specs/intake-channels :: A routing rule maps a channel and a payload onto a case type (REQ-IC-002)",
 					"openspec/changes/messaging-intake-routing-rules/specs/intake-channels :: A held message is routed again on request, with its files (REQ-IRE-003)"
 				],
-				"plan": "openspec/changes/intake-channels-beyond-mail"
+				"plan": "openspec/changes/archive/2026-12-05-intake-channels-beyond-mail"
 			},
 			"reachedOn": "IntakeMessages page (/messages/intake), read-only",
 			"note": "One read-only inbox across the non-mail channels exists, and mail sits on a second page. Staff cannot assign a held message to a case from it; assignment only happens automatically via a routing rule.",
@@ -10497,7 +10497,7 @@
 				"portalsFound": "tenderned, boamp-france, germany-bund, latvia-iub, sweden-avropa, austria-opentender, greece-diavgeia, australia-austender (8 of 8)",
 				"rating_readerRating": "partial",
 				"change": "native-data-gathering-provider",
-				"requirement": "openspec/changes/native-data-gathering-provider/specs/native-data-gathering-provider :: Gathering connectors ship as register.d fragments"
+				"requirement": "openspec/specs/native-data-gathering-provider :: Gathering connectors ship as register.d fragments"
 			},
 			"reachedOn": "/store (catalog_item source-template cards, instantiate via POST /api/catalog/items/{id}/instantiate) and /sources, /synchronizations",
 			"note": "Decided no in integriq on 13 Nov 2026 (decision 410): this connector serves Specter's market-intelligence registers and is tracked there, not in integriq. Every named portal exists as a working keyless HTTP source with a live-verified mapping, but every synchronization targets spectr/tender, a register integriq does not ship, so out of the box the enabled weekly jobs have nowhere to write unless the Specter register is installed. Germany ports only the govdata CKAN path and TenderNed carries a documented 0-based pagination offset bug that skips page 2. Re-rated partial to no by the lane: every one of the eight synchronizations targets spectr/tender (e.g. lib/Settings/register.d/tenderned-connector.json:101) and grep for a spectr register in lib/Settings returns 0, so on a stock install the weekly jobs that ship enabled fetch and then have no register to write to. A declaration that breaks the path is a no, not a partial. It becomes yes on an instance that also carries the Specter register.",
@@ -10661,7 +10661,7 @@
 				"evidence": "Decided no in integriq on 13 Nov 2026 (decision 410): this connector serves Specter's market-intelligence registers and is tracked there, not in integriq. What exists in this repo: lib/Settings/register.d/nextcloud-marketplace-connector.json:8 (source nextcloud-appstore, https://apps.nextcloud.com/api/v1, auth none), :63 (sync, endpoint /apps.json, resultsPosition _root), :77 (targetId spectr/marketplaceApp), :93 (weekly job); tests/Unit/Settings/Wave0GatheringConnectorRegisterFragmentTest.php:54",
 				"rating_readerRating": "partial",
 				"change": "native-data-gathering-provider",
-				"requirement": "openspec/changes/native-data-gathering-provider/specs/native-data-gathering-provider :: Scheduled gather pipeline replaces a Specter ingestion script"
+				"requirement": "openspec/specs/native-data-gathering-provider :: Scheduled gather pipeline replaces a Specter ingestion script"
 			},
 			"reachedOn": "/store (source-template:nextcloud-appstore card) and /sources, /synchronizations",
 			"note": "Decided no in integriq on 13 Nov 2026 (decision 410): this connector serves Specter's market-intelligence registers and is tracked there, not in integriq. The source and mapping read the whole App Store catalog in one keyless call, but the sync writes to spectr/marketplaceApp, a register integriq does not ship, so it only lands anywhere on an instance that has the Specter register. Re-rated partial to no by the lane: the sync targets spectr/marketplaceApp (nextcloud-marketplace-connector.json:77), a register integriq does not ship, so the enabled weekly job has nowhere to write on a stock install.",
@@ -10700,7 +10700,7 @@
 				"evidence": "Decided no in integriq on 13 Nov 2026 (decision 410): this connector serves Specter's market-intelligence registers and is tracked there, not in integriq. What exists in this repo: lib/Settings/register.d/dpg-registry-connector.json:8 (source dpg-registry, https://raw.githubusercontent.com/DPGAlliance/dpg-api/main/docs/dpgs, auth none), :55 (sync, endpoint /index.json), :69 (targetId spectr/marketplaceApp), :85 (weekly job); tests/Unit/Settings/Wave0GatheringConnectorRegisterFragmentTest.php:55",
 				"rating_readerRating": "partial",
 				"change": "native-data-gathering-provider",
-				"requirement": "openspec/changes/native-data-gathering-provider/specs/native-data-gathering-provider :: Gathering connectors ship as register.d fragments"
+				"requirement": "openspec/specs/native-data-gathering-provider :: Gathering connectors ship as register.d fragments"
 			},
 			"reachedOn": "/store (source-template:dpg-registry card) and /sources, /synchronizations",
 			"note": "Decided no in integriq on 13 Nov 2026 (decision 410): this connector serves Specter's market-intelligence registers and is tracked there, not in integriq. Reads the DPG Alliance's GitHub-hosted index.json (the old api.digitalpublicgoods.net is dead), but like the other Specter feeds it writes to spectr/marketplaceApp, which integriq does not ship. Re-rated partial to no by the lane: the sync targets spectr/marketplaceApp (dpg-registry-connector.json:69), a register integriq does not ship, so the enabled weekly job has nowhere to write on a stock install.",
@@ -12619,10 +12619,10 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/integriq",
-				"plan": "openspec/changes/form-submission-registration-targets",
+				"plan": "openspec/changes/archive/2026-12-05-form-submission-registration-targets",
 				"change": "form-submission-registration-targets",
-				"requirement": "openspec/changes/form-submission-registration-targets/specs/submission-registration :: An app registers a submission through one typed command (REQ-SREG-002)",
-				"evidence": "Not built: specified in openspec/changes/form-submission-registration-targets (16/16 tasks open). msg-form-intake covers taking submissions in; registering them outward (ZGW, Objects API, StUF-ZDS, JSON) has no row. No integriq screen named in the impact."
+				"requirement": "openspec/specs/submission-registration :: An app registers a submission through one typed command (REQ-SREG-002)",
+				"evidence": "Not built: specified in openspec/changes/archive/2026-12-05-form-submission-registration-targets (16/16 tasks open). msg-form-intake covers taking submissions in; registering them outward (ZGW, Objects API, StUF-ZDS, JSON) has no row. No integriq screen named in the impact."
 			},
 			"feature": "submission-registration",
 			"featureConfidence": "medium",
@@ -13000,10 +13000,10 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/integriq",
-				"plan": "openspec/changes/idp-broker-yivi-route",
+				"plan": "openspec/changes/archive/2026-12-05-idp-broker-yivi-route",
 				"change": "idp-broker-yivi-route",
-				"requirement": "openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi :: Yivi is a provider on the broker, reached as an OIDC registration (REQ-YIVI-001)",
-				"evidence": "Not built: specified in openspec/changes/idp-broker-yivi-route (10/10 tasks open). No Yivi row; carries an open decision on the assurance floor (REQ-YIVI-004)."
+				"requirement": "openspec/specs/idp-broker-yivi :: Yivi is a provider on the broker, reached as an OIDC registration (REQ-YIVI-001)",
+				"evidence": "Not built: specified in openspec/changes/archive/2026-12-05-idp-broker-yivi-route (10/10 tasks open). No Yivi row; carries an open decision on the assurance floor (REQ-YIVI-004)."
 			},
 			"feature": "idp-broker-yivi",
 			"featureConfidence": "medium",

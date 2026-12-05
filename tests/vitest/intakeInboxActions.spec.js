@@ -8,7 +8,7 @@
  * again. Components run on a plain context; the HTTP client and the toasts are
  * mocked.
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

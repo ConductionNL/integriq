@@ -14,7 +14,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -34,7 +34,7 @@ use OCA\Integriq\Service\MessageValidation\JsonSchemaChecker;
  * When the target carries a JSON Schema the body is checked first, and a body
  * that does not match is refused as mapping-failed without a request.
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  */
 class JsonRegistrationLeg implements RegistrationLeg, RegistrationBodyCheck {
 
@@ -51,7 +51,7 @@ class JsonRegistrationLeg implements RegistrationLeg, RegistrationBodyCheck {
 	 * @param CallServiceCaseSystemTransport $transport Sends on the target's endpoint source.
 	 * @param JsonSchemaChecker              $checker   Checks the body against the target's schema.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function __construct(
 		private readonly CallServiceCaseSystemTransport $transport,
@@ -64,7 +64,7 @@ class JsonRegistrationLeg implements RegistrationLeg, RegistrationBodyCheck {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function kind(): string {
 		return 'json';
@@ -82,7 +82,7 @@ class JsonRegistrationLeg implements RegistrationLeg, RegistrationBodyCheck {
 	 *
 	 * @throws RegistrationRefusal When the body does not match, the source is missing or the endpoint refuses.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function register(array $target, array $mapped, array $handover, array $steps): array {
 		$done = self::earlierPost(steps: $steps);
@@ -120,7 +120,7 @@ class JsonRegistrationLeg implements RegistrationLeg, RegistrationBodyCheck {
 	 *
 	 * @throws RegistrationRefusal mapping-failed.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 	 */
 	public function checkBody(array $target, array $mapped): void {
 		$this->checkSchema(schema: (((array)($target['json'] ?? []))['schema'] ?? null), mapped: $mapped);

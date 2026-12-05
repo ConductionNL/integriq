@@ -39,7 +39,7 @@ namespace OCA\Integriq\Service\Synchronization;
  * flattened in document order. Scalars reached are not objects and are left
  * out.
  *
- * @spec openspec/changes/native-data-gathering-provider/tasks.md
+ * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
  */
 class WildcardResultsPath {
 
@@ -50,7 +50,7 @@ class WildcardResultsPath {
 	 *
 	 * @return bool True when a segment is `*` or `**`.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
 	 */
 	public function isWildcard(string $path): bool {
 		$segments = explode('.', $path);
@@ -66,7 +66,7 @@ class WildcardResultsPath {
 	 *
 	 * @return list<array> The objects.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
 	 */
 	public function objects(array $data, string $path): array {
 		$objects = [];

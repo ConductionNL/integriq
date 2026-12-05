@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/sources-database-adapter
+ * Spec coverage: openspec/changes/archive/2026-12-05-sources-database-adapter
  *   Scenario: an administrator connects a back-office database
  *
  * An administrator opens a database source that declares the read statement

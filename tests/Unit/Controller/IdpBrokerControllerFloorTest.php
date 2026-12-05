@@ -160,7 +160,7 @@ class IdpBrokerControllerFloorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function testAYiviLoginThatSharedLessIsExplained(): void {
 		$back = 'https://portal.example.nl/cb?error=attributes_not_disclosed&relayState=portal-relay-42';

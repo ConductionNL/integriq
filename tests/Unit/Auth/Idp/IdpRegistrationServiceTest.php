@@ -254,7 +254,7 @@ class IdpRegistrationServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
 	public function testAYiviRegistrationIsReadyAtItsOwnTrust(): void {
 		$this->assertSame('ready', $this->readiness(self::oidc(['provider' => 'yivi']))->status);

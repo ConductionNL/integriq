@@ -12,7 +12,7 @@
   panel says whether the source declares write statements, so an
   administrator can tell whether a read-only account is enough.
 
-  @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+  @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 -->
 <template>
 	<section v-if="isDatabase" class="dbSource" data-testid="database-source-panel">
@@ -227,7 +227,7 @@ export default {
 		 * The loaded source object.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+		 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 		 */
 		source() {
 			const ctx = this.cnSectionContext
@@ -239,7 +239,7 @@ export default {
 		 * The source's id for the endpoint URLs.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+		 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 		 */
 		objectId() {
 			const ctx = this.cnSectionContext
@@ -257,7 +257,7 @@ export default {
 		 * Whether this is a database source.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+		 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 		 */
 		isDatabase() {
 			return this.source.type === DATABASE_TYPE
@@ -267,7 +267,7 @@ export default {
 		 * The declared statements.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+		 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 		 */
 		statements() {
 			return Array.isArray(this.source.statements)
@@ -282,7 +282,7 @@ export default {
 		 * Whether any declared statement writes.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+		 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 		 */
 		hasWriteStatements() {
 			return this.statements.some((statement) => statement.kind === 'write')
@@ -292,7 +292,7 @@ export default {
 		 * Where and as whom the source connects.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+		 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 		 */
 		connectionText() {
 			const database = this.source.database || {}
@@ -317,7 +317,7 @@ export default {
 		 *
 		 * @param {object} statement The statement.
 		 * @return {Array<string>}
-		 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+		 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 		 */
 		parametersOf(statement) {
 			const declared = Array.isArray(statement.parameters)
@@ -371,7 +371,7 @@ export default {
 		 *
 		 * @param {string} name The statement's name.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#scenario-an-administrator-connects-a-back-office-database
+		 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-an-administrator-connects-a-back-office-database
 		 */
 		async runTest(name) {
 			this.running = name
@@ -412,7 +412,7 @@ export default {
 		 * List the tables and views with their columns.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+		 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 		 */
 		async discover() {
 			this.discovering = true
@@ -439,7 +439,7 @@ export default {
 		 *
 		 * @param {object} result The test run's result.
 		 * @return {string}
-		 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#scenario-an-administrator-connects-a-back-office-database
+		 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-an-administrator-connects-a-back-office-database
 		 */
 		summaryOf(result) {
 			const values = { count: result.rows.length, duration: result.durationMs }

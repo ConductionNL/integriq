@@ -6,7 +6,7 @@
  * fragment never merges, or the held status has no colour, or the reason
  * column is missing, a message waiting for a human waits where nobody looks.
  *
- * Spec coverage: openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+ * Spec coverage: openspec/specs/intake-channels/spec.md
  */
 
 import { buildManifest } from '@conduction/nextcloud-vue/src/utils/buildManifest.js'

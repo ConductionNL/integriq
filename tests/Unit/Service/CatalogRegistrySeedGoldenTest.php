@@ -136,7 +136,7 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
 	 */
 	public function testTheTedSourceIsListedLikeTheOtherGatheringSources(): void {
 		$entries = array_values(array_filter(

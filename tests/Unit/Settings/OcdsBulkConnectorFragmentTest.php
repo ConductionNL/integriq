@@ -39,7 +39,7 @@ use Twig\Loader\ArrayLoader;
  * The OCDS bulk connectors read a gzipped JSONL export in batches and map a
  * release onto the spectr tender schema, leaving absent fields out.
  *
- * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+ * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
  */
 class OcdsBulkConnectorFragmentTest extends TestCase {
 

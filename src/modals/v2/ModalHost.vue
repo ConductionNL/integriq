@@ -470,13 +470,13 @@ export default {
 
 		/**
 		 * @param {object} payload `{ target }`, the registration target row.
-		 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+		 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 		 */
 		openRegistrationTest(payload) {
 			this.registrationTest = { open: true, target: payload?.target ?? null }
 		},
 
-		/** @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001 */
+		/** @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001 */
 		closeRegistrationTest() {
 			this.registrationTest = { open: false, target: null }
 		},

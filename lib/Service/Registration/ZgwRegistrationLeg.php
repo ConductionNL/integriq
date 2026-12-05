@@ -22,7 +22,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
  * service account; a hand-over with files the leg cannot send is refused
  * before any call rather than registered without them.
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+ * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
  */
 class ZgwRegistrationLeg implements RegistrationLeg {
 
@@ -74,7 +74,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 * @param ZgwDocumentDelivery|null       $documents Creates, uploads and links each informatieobject.
 	 * @param RegistrationFiles|null         $files     Reads the hand-over's files as the calling app.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function __construct(
 		private readonly CallServiceCaseSystemTransport $transport,
@@ -90,7 +90,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function kind(): string {
 		return 'zgw';
@@ -109,7 +109,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @throws RegistrationRefusal When the submission is not registered.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function register(array $target, array $mapped, array $handover, array $steps): array {
 		$settings = self::settingsOf(target: $target);
@@ -144,7 +144,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @throws RegistrationRefusal When a step is refused.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private function registerSteps(ZgwRegistrationRun $run, array $mapped, array $handover, array $files): void {
 		$settings = $run->settings;
@@ -189,7 +189,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @throws RegistrationRefusal When the target is incomplete.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	private static function settingsOf(array $target): array {
 		$zgw      = (array)($target['zgw'] ?? []);
@@ -225,7 +225,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @return list<array{file:array<string,mixed>,pdf:bool}>
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	private static function filesOf(array $handover): array {
 		$files = [];
@@ -251,7 +251,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @throws RegistrationRefusal When the documents cannot be sent.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	private function checkDocuments(array $settings): void {
 		$message = null;
@@ -280,7 +280,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @throws RegistrationRefusal When a file cannot be read or an API refuses a document.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private function addDocuments(ZgwRegistrationRun $run, string $zaak, array $files, array $handover): void {
 		foreach ($files as $entry) {
@@ -319,7 +319,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @return array<string,mixed>
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	private function documentOf(array $settings, array $read, bool $pdf, array $handover): array {
 		$titel = $read['name'];
@@ -355,7 +355,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @return array<string,mixed>
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	private static function casePayload(array $settings, array $mapped, array $handover): array {
 		$case = $mapped + ['omschrijving' => mb_substr((string)($handover['form']['title'] ?? ''), 0, 80)];
@@ -384,7 +384,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @throws RegistrationRefusal When the Zaken API refuses it or cannot be reached.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	private function createCase(array $settings, array $body): array {
 		$today = $this->time->getDateTime()->format('Y-m-d');
@@ -413,7 +413,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @throws RegistrationRefusal When the Zaken API refuses one.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private function addProperties(ZgwRegistrationRun $run, string $zaak): void {
 		foreach ($run->settings['zaakeigenschappen'] as $eigenschap => $value) {
@@ -443,7 +443,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @throws RegistrationRefusal When the source refuses or cannot be reached.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	private function post(string $source, array $call): array {
 		try {
@@ -473,7 +473,7 @@ class ZgwRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @return RegistrationRefusal
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	private static function refusalOf(int $status, mixed $data): RegistrationRefusal {
 		$detail = '';

@@ -14,7 +14,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -40,7 +40,7 @@ use Throwable;
  * leg registers it from the steps an earlier hand-over left. Every failure is
  * an answer with a code and a retryable flag; nothing is thrown to the caller.
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  */
 class RegistrationService {
 
@@ -88,7 +88,7 @@ class RegistrationService {
 	 * @param StufZdsRegistrationLeg|null $stufZds  The stuf-zds leg.
 	 * @param ZgwRegistrationLeg|null     $zgw      The zgw leg.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function __construct(
 		private readonly RegistrationStore $store,
@@ -113,7 +113,7 @@ class RegistrationService {
 	 *
 	 * @return array<string,mixed> {ok: true, externalReference, externalUrl} or {ok: false, code, retryable, message, status}.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function register(string $app, string $target, array $handover): array {
 		try {
@@ -155,7 +155,7 @@ class RegistrationService {
 	 *
 	 * @throws RegistrationRefusal When the submission is not registered.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private function registerOrRefuse(string $app, string $slug, array $handover): array {
 		$target = $this->usableTarget(app: $app, slug: $slug);
@@ -232,7 +232,7 @@ class RegistrationService {
 	 *
 	 * @return array<string,mixed> `ok`, `dry`, `kind` and the `mapped` body, or a refusal answer.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 	 */
 	public function dryRun(string $target, array $handover = []): array {
 		if ($handover === []) {
@@ -264,7 +264,7 @@ class RegistrationService {
 	 *
 	 * @throws RegistrationRefusal When the target is unknown or the hand-over cannot be mapped.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 	 */
 	private function dryMap(string $target, array $handover): array {
 		$found = null;
@@ -333,7 +333,7 @@ class RegistrationService {
 	 *
 	 * @return array<int,string>
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public static function allowedApps(array $target): array {
 		$apps = ($target['allowedApps'] ?? null);

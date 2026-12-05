@@ -45,7 +45,7 @@ use Twig\Loader\ArrayLoader;
  * The catalogue connectors read a markdown list or an HTML listing and write
  * one spectr ossProduct row per catalogue entry, never a competitor row.
  *
- * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+ * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
  */
 class OssCatalogueConnectorFragmentTest extends TestCase {
 

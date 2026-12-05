@@ -175,7 +175,7 @@ class StufZdsMessageBuilder {
 	 *
 	 * @return string The XML.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	private function partyXml(array $party): string {
 		$kvk = trim((string)($party['kvk'] ?? ''));

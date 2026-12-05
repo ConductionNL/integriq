@@ -12,7 +12,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -31,7 +31,7 @@ use Throwable;
  * One open DBAL connection: runs declared statements with bound values, and
  * describes the tables and views.
  *
- * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
  */
 class DbalDatabaseConnection implements DatabaseConnectionInterface {
 
@@ -62,7 +62,7 @@ class DbalDatabaseConnection implements DatabaseConnectionInterface {
 	 *
 	 * @throws DatabaseSourceException When the database refuses the statement.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function fetchRows(string $sql, array $parameters, array $types, int $maxRows): array {
 		try {
@@ -98,7 +98,7 @@ class DbalDatabaseConnection implements DatabaseConnectionInterface {
 	 *
 	 * @throws DatabaseSourceException When the database refuses the statement.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function execute(string $sql, array $parameters, array $types): int {
 		try {
@@ -117,7 +117,7 @@ class DbalDatabaseConnection implements DatabaseConnectionInterface {
 	 *
 	 * @throws DatabaseSourceException When the schema cannot be read.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function describe(int $maxTables): array {
 		try {
@@ -164,7 +164,7 @@ class DbalDatabaseConnection implements DatabaseConnectionInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function close(): void {
 		$this->connection->close();

@@ -63,7 +63,7 @@ class IdpLoginStateStore {
 	 *
 	 * @var array<int,string>
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	public const FIELDS = ['nonce', 'organisation', 'consumer', 'provider', 'trust', 'returnUrl', 'relayState', 'attributes', 'expiresAt'];
 

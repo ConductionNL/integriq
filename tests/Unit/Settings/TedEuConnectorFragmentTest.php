@@ -41,7 +41,7 @@ use Twig\Loader\ArrayLoader;
  * The TED connector pages through its POST body, newest first, and maps a
  * notice onto the spectr tender schema's formats.
  *
- * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+ * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
  */
 class TedEuConnectorFragmentTest extends TestCase {
 
