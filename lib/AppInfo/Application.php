@@ -464,6 +464,10 @@ class Application extends App implements IBootstrap {
 		// registration reaches here. What reaches here is this alias plus
 		// autowiring of the concrete class.
 		$context->registerServiceAlias(
+			\OCA\Integriq\Service\Script\ScriptRunnerInterface::class,
+			\OCA\Integriq\Service\Script\ScriptRunnerClient::class
+		);
+		$context->registerServiceAlias(
 			RegisterSlugResolverInterface::class,
 			'OCA\OpenRegister\Service\RegisterSlugResolver'
 		);
