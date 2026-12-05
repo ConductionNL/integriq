@@ -3688,6 +3688,8 @@
         "KvK number": "KvK-nummer",
         "Branch number": "Vestigingsnummer",
         "eIDAS person identifier": "eIDAS-persoonsidentificatie",
+        "This approval paused a flow of the old flow runner, which no longer exists. Reject it, then run the flow again.": "Deze goedkeuring hield een flow van de oude flow-runner aan, die niet meer bestaat. Wijs haar af en start de flow opnieuw.",
+        "OpenRegister's flow engine is not available": "De flow-engine van OpenRegister is niet beschikbaar",
         "Extend with external objects": "Aanvullen met externe objecten",
         "Runs a configured extend-external-input rule against every record: the objects behind the URLs it names are fetched, checked and added to the record.": "Voert een ingestelde regel voor aanvullen met externe invoer uit op elk record: de objecten achter de URL's die de regel noemt worden opgehaald, gecontroleerd en aan het record toegevoegd.",
         "Extend-external-input rule": "Regel voor aanvullen met externe invoer",

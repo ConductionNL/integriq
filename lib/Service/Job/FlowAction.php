@@ -4,8 +4,7 @@
  * Integriq Flow Action.
  *
  * Cron action that runs a flow on OpenRegister's flow engine, as the job's
- * user (retire-integriq-flow-schema task 3; a legacy integriq `flow` id still
- * runs through `FlowRunnerService` until that is retired). Implements
+ * user (retire-integriq-flow-schema task 3). Implements
  * the same duck-typed `run(array $arguments): array` contract as
  * `SynchronizationAction`/`PingAction` — resolved by
  * `JobService::executeJob()` via `jobClass` on a `job` OR object, no new

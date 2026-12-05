@@ -5080,7 +5080,9 @@
         "{level} and higher": "{level} and higher",
         "Trust low": "Trust low",
         "Trust substantial": "Trust substantial",
-        "Trust high": "Trust high"
+        "Trust high": "Trust high",
+        "This approval paused a flow of the old flow runner, which no longer exists. Reject it, then run the flow again.": "This approval paused a flow of the old flow runner, which no longer exists. Reject it, then run the flow again.",
+        "OpenRegister's flow engine is not available": "OpenRegister's flow engine is not available"
     },
     "plurals": {}
 }

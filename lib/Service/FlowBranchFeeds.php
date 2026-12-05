@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * In `FlowRunnerService` a branch condition reads the result of the last
+ * In the retired step-list runner a branch condition read the result of the last
  * service step that ran before it. Branch and approval steps leave that
  * result alone, so a branch reached through them reads what reached them. On
  * the graph the same holds per path, so this walks every edge into a branch

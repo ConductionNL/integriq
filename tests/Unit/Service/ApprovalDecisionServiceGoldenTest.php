@@ -25,7 +25,7 @@ use OCA\Integriq\Service\ApprovalDecisionService;
 use OCA\Integriq\Service\ApprovalService;
 use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\EngineSignalService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\RetiredFlowRunCloser;
 use OCA\Integriq\Service\Helper\FlowToken;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -36,7 +36,6 @@ use OCP\IRequest;
 use OCP\IUser;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 
 /**
  * Every decision path of ApprovalDecisionService.
@@ -116,20 +115,10 @@ class ApprovalDecisionServiceGoldenTest extends TestCase {
 			}
 		);
 
-		$flows = $this->createMock(FlowRunnerService::class);
-		$flows->method('resumeFromApproval')->willReturnCallback(
-			function (ObjectEntity $approvalRequest) use ($answers) {
-				$this->log[] = ['flows.resumeFromApproval', $approvalRequest->getUuid()];
-				if (($answers['flow'] ?? '') === 'throws') {
-					throw new RuntimeException('flow broke');
-				}
-
-				return $this->entity(['status' => ($answers['flow'] ?? 'completed')], 'flow-run-1');
-			}
-		);
-		$flows->method('stopFromApprovalOutcome')->willReturnCallback(
+		$flows = $this->createMock(RetiredFlowRunCloser::class);
+		$flows->method('closeOnRejection')->willReturnCallback(
 			function (ObjectEntity $approvalRequest) {
-				$this->log[] = ['flows.stopFromApprovalOutcome', $approvalRequest->getUuid()];
+				$this->log[] = ['flows.closeOnRejection', $approvalRequest->getUuid()];
 				return null;
 			}
 		);
@@ -233,33 +222,13 @@ class ApprovalDecisionServiceGoldenTest extends TestCase {
 				null,
 				[300, ['id' => 'obj-1', '_approval' => ['id' => 'done-1', 'status' => 'approved', 'resumedAt' => 'at-1']]],
 			],
-			'flow-completed' => [
+			'flow-retired-runner-is-gone' => [
 				['flowRunId' => 'fr-1'],
 				[],
 				[
-					['flows.resumeFromApproval', 'req-1'],
-					['approvals.completeApproval', 'req-1', 'alice', 'success', 'ok'],
+					['logger.warning', 'ApprovalDecisionService: approve refused, the flow run belongs to the retired flow runner', ['id', 'flowRunId']],
 				],
-				[200, ['status' => 'completed', '_approval' => ['id' => 'done-1', 'status' => 'approved', 'resumedAt' => 'at-1']]],
-			],
-			'flow-dead-letter' => [
-				['flowRunId' => 'fr-1'],
-				['flow' => 'dead_letter'],
-				[
-					['flows.resumeFromApproval', 'req-1'],
-					['approvals.completeApproval', 'req-1', 'alice', 'error', 'ok'],
-				],
-				[200, ['status' => 'dead_letter', '_approval' => ['id' => 'done-1', 'status' => 'approved', 'resumedAt' => 'at-1']]],
-			],
-			'flow-throws' => [
-				['flowRunId' => 'fr-1'],
-				['flow' => 'throws'],
-				[
-					['flows.resumeFromApproval', 'req-1'],
-					['logger.error', 'ApprovalDecisionService: resumed flow run failed: flow broke', ['exception']],
-					['approvals.completeApproval', 'req-1', 'alice', 'error', 'ok'],
-				],
-				[500, ['error' => 'flow broke', '_approval' => ['id' => 'done-1', 'status' => 'approved', 'resumedAt' => 'at-1']]],
+				[410, ['error' => 'This approval paused a flow of the old flow runner, which no longer exists. Reject it, then run the flow again.']],
 			],
 			'engine-signalled' => [
 				['engineRunUuid' => 'run-1'],
@@ -298,10 +267,9 @@ class ApprovalDecisionServiceGoldenTest extends TestCase {
 				['flowRunId' => 'fr-1', 'engineRunUuid' => 'run-1', 'endpointId' => ''],
 				[],
 				[
-					['flows.resumeFromApproval', 'req-1'],
-					['approvals.completeApproval', 'req-1', 'alice', 'success', 'ok'],
+					['logger.warning', 'ApprovalDecisionService: approve refused, the flow run belongs to the retired flow runner', ['id', 'flowRunId']],
 				],
-				[200, ['status' => 'completed', '_approval' => ['id' => 'done-1', 'status' => 'approved', 'resumedAt' => 'at-1']]],
+				[410, ['error' => 'This approval paused a flow of the old flow runner, which no longer exists. Reject it, then run the flow again.']],
 			],
 			'malformed' => [
 				['endpointId' => '', 'flowRunId' => null],
@@ -348,7 +316,7 @@ class ApprovalDecisionServiceGoldenTest extends TestCase {
 		$this->assertSame(
 			[
 				['approvals.reject', 'req-1', 'alice', 'no'],
-				['flows.stopFromApprovalOutcome', 'rejected-1'],
+				['flows.closeOnRejection', 'rejected-1'],
 				['signal.deliver', 'run-1', 'rejected', 'alice', 'no'],
 			],
 			$this->log
