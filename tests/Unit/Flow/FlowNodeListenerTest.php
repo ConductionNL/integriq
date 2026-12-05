@@ -28,6 +28,7 @@ use OCA\Integriq\Flow\ContractCommitNode;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\ContractSweepNode;
 use OCA\Integriq\Flow\EventEmitNode;
+use OCA\Integriq\Flow\ExtendExternalInputNode;
 use OCA\Integriq\Flow\FetchFileNode;
 use OCA\Integriq\Flow\FlowNodeListener;
 use OCA\Integriq\Flow\FlowOwner;
@@ -37,6 +38,7 @@ use OCA\Integriq\Flow\SynchronizationRunNode;
 use OCA\Integriq\Service\ApprovalService;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\ResponseDecoder;
+use OCA\Integriq\Service\RuleService;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationService;
@@ -164,6 +166,13 @@ class FlowNodeListenerTest extends TestCase {
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
+			extendExternalInputNode: new ExtendExternalInputNode(
+				ruleService: $this->createMock(RuleService::class),
+				objects: $this->createMock(OpenRegisterObjectService::class),
+				l10n: $l10n,
+				urlGenerator: $urlGenerator,
+				logger: $this->createMock(LoggerInterface::class)
+			),
 			approvalRequestNode: new ApprovalRequestNode(
 				approvalService: $this->createMock(ApprovalService::class),
 				l10n: $l10n,
@@ -200,6 +209,7 @@ class FlowNodeListenerTest extends TestCase {
 		$this->assertArrayHasKey('openconnector.contract-commit', $nodes);
 		$this->assertArrayHasKey('openconnector.contract-sweep', $nodes);
 		$this->assertArrayHasKey('openconnector.fetch-file', $nodes);
+		$this->assertArrayHasKey('openconnector.extend-external-input', $nodes);
 		$this->assertArrayHasKey('openconnector.approval-request', $nodes);
 		$this->assertArrayHasKey('openconnector.event-emit', $nodes);
 		$this->assertCount(10, $nodes);

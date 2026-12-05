@@ -137,6 +137,30 @@ class RuleServiceExternalInputTest extends TestCase {
 	}//end testAnExistingSourceIsReusedAndTheObjectAdded()
 
 	/**
+	 * A property holding a list of URLs adds one object per URL and is not fetched again as one URL.
+	 *
+	 * Before the fix the list fell through to a second fetch with the array as
+	 * its URL, a TypeError that escaped the rule's own error handling.
+	 *
+	 * @return void
+	 */
+	public function testAListOfUrlsAddsOneObjectPerUrl(): void {
+		$source = ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://api.example.test/zaken/x'], 'src-1');
+		$this->orObjectService->expects($this->exactly(2))->method('findAll')->willReturn(['results' => [$source]]);
+		$this->callService->expects($this->exactly(2))->method('call')->willReturnOnConsecutiveCalls(
+			$this->answer(200, ['id' => 'zaak-1']),
+			$this->answer(200, ['id' => 'zaak-2'])
+		);
+
+		$result = $this->service->extendExternalUrl(
+			rule: $this->rule(['body.zaken']),
+			data: ['body' => ['zaken' => ['https://api.example.test/zaken/1', 'https://api.example.test/zaken/2']]]
+		);
+
+		$this->assertSame(['body' => ['zaken' => [['id' => 'zaak-1'], ['id' => 'zaak-2']]]], $result['extendedParameters']);
+	}//end testAListOfUrlsAddsOneObjectPerUrl()
+
+	/**
 	 * An unknown URL gets a credential-less API source created for it, as the engine.
 	 *
 	 * @return void

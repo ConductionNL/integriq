@@ -246,6 +246,8 @@ class RuleService {
 							$url
 						)
 					);
+					// A list is done; falling through would pass the array as one URL.
+					continue;
 				}
 
 				$extendedParameters->add(

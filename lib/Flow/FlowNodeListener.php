@@ -69,6 +69,7 @@ class FlowNodeListener implements IEventListener {
 	 * @param ContractCommitNode $contractCommitNode The page-level contract-upsert node.
 	 * @param ContractSweepNode $contractSweepNode The guarded stale-object sweep node.
 	 * @param FetchFileNode $fetchFileNode The fetch-file rule node.
+	 * @param ExtendExternalInputNode $extendExternalInputNode The extend-external-input rule node.
 	 * @param ApprovalRequestNode $approvalRequestNode The HITL approval step (retire-integriq-flow-schema).
 	 * @param EventEmitNode $eventEmitNode The CloudEvent emit step (retire-integriq-flow-schema).
 	 */
@@ -81,6 +82,7 @@ class FlowNodeListener implements IEventListener {
 		private readonly ContractCommitNode $contractCommitNode,
 		private readonly ContractSweepNode $contractSweepNode,
 		private readonly FetchFileNode $fetchFileNode,
+		private readonly ExtendExternalInputNode $extendExternalInputNode,
 		private readonly ApprovalRequestNode $approvalRequestNode,
 		private readonly EventEmitNode $eventEmitNode,
 	) {
@@ -113,6 +115,7 @@ class FlowNodeListener implements IEventListener {
 		$event->registerNode(node: $this->contractCommitNode);
 		$event->registerNode(node: $this->contractSweepNode);
 		$event->registerNode(node: $this->fetchFileNode);
+		$event->registerNode(node: $this->extendExternalInputNode);
 		$event->registerNode(node: $this->approvalRequestNode);
 		$event->registerNode(node: $this->eventEmitNode);
 
