@@ -104,7 +104,7 @@
           "endpoint": "/orders.json",
           "query": {
             "status": "any",
-            "updated_at_min": "{{ cursor }}",
+            "updated_at_min": "{{ cursor|default('1970-01-01T00:00:00+00:00') }}",
             "order": "updated_at asc",
             "limit": 250
           },
