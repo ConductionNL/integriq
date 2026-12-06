@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
+ * @spec openspec/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
  */
 
 declare(strict_types=1);
@@ -104,7 +104,7 @@ class ScriptRunnerClient implements ScriptRunnerInterface {
 	 *
 	 * @throws ScriptRunFailedException When the runner is absent, refuses, or the script fails.
 	 *
-	 * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
 	 */
 	public function run(array $request): array {
 		// AppAPI cuts a request at 3 s; the runner stops the code at its limit, so wait that long plus a margin.

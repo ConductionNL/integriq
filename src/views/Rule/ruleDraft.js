@@ -101,7 +101,7 @@ export const ACTION_TYPES = [
  *
  * @return {boolean} True when the runner is there.
  *
- * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
+ * @spec openspec/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
  */
 export function scriptRuntimeAvailable() {
 	try {
@@ -119,7 +119,7 @@ export function scriptRuntimeAvailable() {
  * @param {boolean} scriptRuntime Whether the script runner is available.
  * @return {Array<{id: string, label: string}>} The offered types.
  *
- * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
+ * @spec openspec/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
  */
 export function offeredActionTypes(scriptRuntime = scriptRuntimeAvailable()) {
 	return ACTION_TYPES.filter((entry) => entry.id !== 'script' || scriptRuntime === true)
