@@ -41,6 +41,8 @@ use Throwable;
  */
 class ConsumerUserCheck implements ISetupCheck {
 
+	use SecurityCategory;
+
 	public const OBJECT_SERVICE = 'OCA\OpenRegister\Service\ObjectService';
 
 	/**
@@ -56,17 +58,6 @@ class ConsumerUserCheck implements ISetupCheck {
 		private readonly IL10N $l10n,
 	) {
 	}//end __construct()
-
-	/**
-	 * The category in the administration overview.
-	 *
-	 * @return string The category.
-	 *
-	 * @spec openspec/specs/authorization-jwt/spec.md#requirement-a-consumer-without-a-usable-user-is-named-to-the-administrator-req-009
-	 */
-	public function getCategory(): string {
-		return 'security';
-	}//end getCategory()
 
 	/**
 	 * The name in the administration overview.
