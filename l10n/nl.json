@@ -382,7 +382,14 @@
             "%n item verwerpen?",
             "%n items verwerpen?"
         ],
-        "Discard {count} messages?": "{count} berichten verwerpen?",
+        "Discard %n message?": [
+            "%n bericht verwerpen?",
+            "%n berichten verwerpen?"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "%n bericht verwerpen?",
+            "%n berichten verwerpen?"
+        ],
         "Discarded by {who} at {when}": "Verworpen door {who} op {when}",
         "Dot-path to the id field in each record": "Dot-pad naar het id-veld in elk record",
         "Dot-path to the id field in the API response": "Dot-pad naar het id-veld in het API-antwoord",
@@ -755,7 +762,14 @@
             "%n item nu opnieuw afspelen?",
             "%n items nu opnieuw afspelen?"
         ],
-        "Replay {count} messages now?": "{count} berichten nu opnieuw afspelen?",
+        "Replay %n message now?": [
+            "%n bericht nu opnieuw afspelen?",
+            "%n berichten nu opnieuw afspelen?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "%n bericht nu opnieuw afspelen?",
+            "%n berichten nu opnieuw afspelen?"
+        ],
         "Replayed by {who} at {when}": "Opnieuw afgespeeld door {who} op {when}",
         "Request": "Verzoek",
         "Requester": "Aanvrager",
@@ -1116,7 +1130,14 @@
             "%n item verwerkt",
             "%n items verwerkt"
         ],
-        "{ok} messages processed": "{ok} berichten verwerkt",
+        "%n message processed": [
+            "%n bericht verwerkt",
+            "%n berichten verwerkt"
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n bericht verwerkt",
+            "%n berichten verwerkt"
+        ],
         "{ok} processed, {failed} failed": "{ok} verwerkt, {failed} mislukt",
         "A name is required.": "Een naam is verplicht.",
         "Allowed domains": "Toegestane domeinen",

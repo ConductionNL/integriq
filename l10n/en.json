@@ -659,13 +659,27 @@
         "Webhook signing": "Webhook signing",
         "When a signing secret is set, every delivery to this subscription carries an X-OpenConnector-Signature header receivers can verify.": "When a signing secret is set, every delivery to this subscription carries an X-OpenConnector-Signature header receivers can verify.",
         "{count} selected": "{count} selected",
-        "{ok} messages processed": "{ok} messages processed",
+        "%n message processed": [
+            "%n message processed",
+            "%n messages processed"
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n message processed",
+            "%n messages processed"
+        ],
         "{ok} processed, {failed} failed": "{ok} processed, {failed} failed",
         "Attempt timeline": "Attempt timeline",
         "Attempts: {count}": "Attempts: {count}",
         "Bulk action failed": "Bulk action failed",
         "Confirm": "Confirm",
-        "Discard {count} messages?": "Discard {count} messages?",
+        "Discard %n message?": [
+            "Discard %n message?",
+            "Discard %n messages?"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Discard %n message?",
+            "Discard %n messages?"
+        ],
         "Discard failed": "Discard failed",
         "Discard selected": "Discard selected",
         "Discard this message? It will not be deleted.": "Discard this message? It will not be deleted.",
@@ -681,7 +695,14 @@
         "No dead-lettered event deliveries": "No dead-lettered event deliveries",
         "Payload": "Payload",
         "Replay": "Replay",
-        "Replay {count} messages now?": "Replay {count} messages now?",
+        "Replay %n message now?": [
+            "Replay %n message now?",
+            "Replay %n messages now?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Replay %n message now?",
+            "Replay %n messages now?"
+        ],
         "Replay failed": "Replay failed",
         "Replay selected": "Replay selected",
         "Replay this message now?": "Replay this message now?",
