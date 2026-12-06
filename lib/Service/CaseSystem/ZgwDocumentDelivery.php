@@ -70,14 +70,15 @@ class ZgwDocumentDelivery {
 	 * Create the document, upload its parts, unlock it and relate it to the case.
 	 *
 	 * Settings: `documentenSource` (required), `zakenSource` and `zaakUrl`
-	 * (both needed for the case relation), `inline` (true for a Documenten API
+	 * (both needed for the case relation; `zaakIdentificatie` instead of
+	 * `zaakUrl` looks the case up first), `inline` (true for a Documenten API
 	 * 1.0, which has no parts: the content goes in the create as base64).
 	 * Anything that fails after the create removes the new document again, so
 	 * a retry starts clean instead of leaving a locked, empty object behind.
 	 *
 	 * @param array<string,mixed> $document The delivery's metadata (DOCUMENT_FIELDS).
 	 * @param string              $content  The file's bytes.
-	 * @param array<string,mixed> $settings documentenSource, zakenSource, zaakUrl, inline.
+	 * @param array<string,mixed> $settings documentenSource, zakenSource, zaakUrl or zaakIdentificatie, inline.
 	 *
 	 * @return array{url:string,zaakinformatieobject:?string,document:array<string,mixed>} The document, its case relation, the create answer.
 	 *
@@ -86,7 +87,7 @@ class ZgwDocumentDelivery {
 	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	public function deliver(array $document, string $content, array $settings): array {
-		$run = new DocumentDeliveryRun(document: $document, settings: $settings);
+		$run = new DocumentDeliveryRun(document: $document, settings: $this->withCaseUrl(settings: $settings));
 		$run->content = $content;
 
 		$created = $this->createDocument(run: $run);
@@ -94,6 +95,64 @@ class ZgwDocumentDelivery {
 
 		return ['url' => (string)$created['url'], 'zaakinformatieobject' => $relation, 'document' => $created];
 	}//end deliver()
+
+	/**
+	 * The settings with the case's address, looked up by its identificatie when only that is named.
+	 *
+	 * A delivery that names its case by identificatie (a filinq externalDocument
+	 * carries `zaakIdentificatie`, not the case's url) is resolved through the
+	 * Zaken API before anything is created, so an unknown or ambiguous case is
+	 * refused without leaving a document behind. The read carries the Zaken
+	 * source's own headers: its Accept-Crs is set on the source (zgw-set-zaken
+	 * ships it), and sending it here as well doubles the header, which Open Zaak
+	 * refuses with 406.
+	 *
+	 * @param array<string,mixed> $settings The delivery settings.
+	 *
+	 * @return array<string,mixed> The settings, `zaakUrl` filled when it was looked up.
+	 *
+	 * @throws CaseSystemRefusal When no Zaken source is named, or the identificatie finds no case or more than one.
+	 */
+	private function withCaseUrl(array $settings): array {
+		$identificatie = trim((string)($settings['zaakIdentificatie'] ?? ''));
+		if ((string)($settings['zaakUrl'] ?? '') !== '' || $identificatie === '') {
+			return $settings;
+		}
+
+		$zaken = (string)($settings['zakenSource'] ?? '');
+		if ($zaken === '') {
+			throw new CaseSystemRefusal(status: 409, message: 'The delivery names a case but no Zaken API source (zakenSource).');
+		}
+
+		$data = self::accepted(
+			answer: $this->transport->send(
+				sourceId: $zaken,
+				method: 'GET',
+				address: '/zaken',
+				options: ['query' => ['identificatie' => $identificatie]]
+			),
+			api: 'Zaken API'
+		);
+		$found = (array)$data;
+		if (is_array($data) === true && array_key_exists('results', $data) === true) {
+			$found = (array)$data['results'];
+		}
+
+		if ($found === []) {
+			throw new CaseSystemRefusal(status: 404, message: 'The Zaken API knows no case with identificatie ' . $identificatie . '.');
+		}
+
+		if (count($found) > 1) {
+			throw new CaseSystemRefusal(status: 409, message: 'The Zaken API holds more than one case with identificatie ' . $identificatie . '.');
+		}
+
+		$settings['zaakUrl'] = (string)(((array)reset($found))['url'] ?? '');
+		if ($settings['zaakUrl'] === '') {
+			throw new CaseSystemRefusal(status: 502, message: 'The Zaken API answered case ' . $identificatie . ' without an address.');
+		}
+
+		return $settings;
+	}//end withCaseUrl()
 
 	/**
 	 * Create the document in the Documenten API.

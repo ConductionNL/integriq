@@ -11413,7 +11413,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * `targetConfig.zgwDocument` holds `zakenSource` (the Zaken API source for
 	 * the case relation), `zaakUrlField` (the object field naming the case,
-	 * default `zaakUrl`), `inline` (true for a Documenten API 1.0) and where the
+	 * default `zaakUrl`), `zaakIdentificatieField` (an object field naming the
+	 * case by identificatie, looked up when the url is empty), `inline` (true for a Documenten API 1.0) and where the
 	 * file is: `fileName`, `fileId` or `objectId`, read like `fileUpload`
 	 * (default: the source object's first file). The mapped object is the
 	 * document's metadata. A contract that already holds a target id has its
@@ -11456,6 +11457,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 					'documentenSource' => (string)($synchronization['targetId'] ?? ''),
 					'zakenSource' => (string)($zgw['zakenSource'] ?? ''),
 					'zaakUrl' => (string)($document[(string)($zgw['zaakUrlField'] ?? 'zaakUrl')] ?? ''),
+					'zaakIdentificatie' => $this->zgwCaseIdentificatie(zgw: $zgw, document: $document),
 					'inline' => (($zgw['inline'] ?? false) === true),
 				]
 			);
@@ -11488,6 +11490,23 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $contract;
 	}//end pushZgwDocument()
+
+	/**
+	 * The case identificatie a ZGW document push names, when its config points at a field for it.
+	 *
+	 * @param array $zgw      The `targetConfig.zgwDocument` block.
+	 * @param array $document The mapped document.
+	 *
+	 * @return string The identificatie, '' when no field is configured or it is empty.
+	 */
+	private function zgwCaseIdentificatie(array $zgw, array $document): string {
+		$field = (string)($zgw['zaakIdentificatieField'] ?? '');
+		if ($field === '') {
+			return '';
+		}
+
+		return trim((string)($document[$field] ?? ''));
+	}//end zgwCaseIdentificatie()
 
 	/**
 	 * A value when it holds text, else the fallback.
