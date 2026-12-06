@@ -54,8 +54,8 @@ vi.mock('@nextcloud/vue', async () => {
 				)
 			},
 		}),
-		NcDialog: defineComponent({
-			name: 'NcDialog',
+		CnDialog: defineComponent({
+			name: 'CnDialog',
 			props: ['open', 'name', 'size'],
 			emits: ['update:open'],
 			render() {

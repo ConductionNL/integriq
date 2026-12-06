@@ -38,9 +38,10 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showSuccess: (text) => trace.push(['success', text]),
 }))
 
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: {},
-	NcDialog: {},
+	CnDialog: {},
 	NcNoteCard: {},
 	NcSelect: {},
 	NcTextField: {},

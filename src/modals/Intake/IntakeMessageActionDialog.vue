@@ -13,7 +13,7 @@
   @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="kind !== ''"
 		:name="
 			kind === 'assign'
@@ -49,16 +49,17 @@
 				}}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcTextArea, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcTextArea, NcTextField } from '@nextcloud/vue'
 
 export default {
 	name: 'IntakeMessageActionDialog',
-	components: { NcButton, NcDialog, NcTextArea, NcTextField },
+	components: { NcButton, CnDialog, NcTextArea, NcTextField },
 	props: {
 		/** `assign`, `reply`, or '' when closed. */
 		kind: {

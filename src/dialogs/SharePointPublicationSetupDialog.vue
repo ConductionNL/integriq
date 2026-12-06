@@ -13,7 +13,7 @@
   one source, mapping, rule and synchronization; nothing secret is stored.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('integriq', 'Route SharePoint documents to publications')"
 		size="normal"
@@ -167,17 +167,17 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
@@ -233,7 +233,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,

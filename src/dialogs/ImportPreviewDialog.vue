@@ -17,7 +17,7 @@
        to the Sources page for re-entry (REQ-009)
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('integriq', 'Import configuration')"
 		size="large"
@@ -193,16 +193,16 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcNoteCard,
 } from '@nextcloud/vue'
 import PreviewBucket from '../components/PreviewBucket.vue'
@@ -228,7 +228,7 @@ export default {
 		PreviewBucket,
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 	},
 

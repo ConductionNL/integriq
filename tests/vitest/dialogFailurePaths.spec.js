@@ -21,6 +21,7 @@ vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 const { showSuccess } = vi.hoisted(() => ({ showSuccess: vi.fn() }))
 vi.mock('@nextcloud/dialogs', () => ({ showSuccess, showError: vi.fn() }))
 
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props = []) =>
@@ -39,7 +40,7 @@ vi.mock('@nextcloud/vue', async () => {
 	return {
 		NcButton: stub('NcButton', ['variant', 'disabled']),
 		NcCheckboxRadioSwitch: stub('NcCheckboxRadioSwitch', ['modelValue']),
-		NcDialog: stub('NcDialog', ['open', 'name', 'size']),
+		CnDialog: stub('CnDialog', ['open', 'name', 'size']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
 		NcSelect: stub('NcSelect', [
 			'modelValue',
@@ -334,10 +335,10 @@ describe('registry lookup when the registry does not cooperate', () => {
 
 	it('asks the host to close when the dialog closes or Close is pressed', async () => {
 		const wrapper = await mountPicked()
-		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', true)
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('update:open', true)
 		expect(wrapper.emitted('close')).toBeUndefined()
 
-		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', false)
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('update:open', false)
 		expect(wrapper.emitted('close')).toHaveLength(1)
 	})
 })

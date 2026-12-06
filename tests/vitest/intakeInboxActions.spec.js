@@ -17,11 +17,12 @@ const dialogs = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
 vi.mock('@nextcloud/axios', () => ({ default: axios }))
 vi.mock('@nextcloud/dialogs', () => dialogs)
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
 vi.mock('@nextcloud/vue', () => ({
 	NcActionButton: {},
 	NcActions: {},
 	NcButton: {},
-	NcDialog: {},
+	CnDialog: {},
 	NcTextArea: {},
 	NcTextField: {},
 }))
