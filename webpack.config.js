@@ -128,14 +128,15 @@ webpackConfig.resolve = {
 		// above, and the reason v6 (a vue@2.7 package) had been kept: it still
 		// had a main, so the directory alias worked and nobody noticed a Vue 2
 		// package was being bundled into a Vue 3 app. Point at the explicit
-		// entry file, and alias the one subpath the library imports.
+		// entry file. v8 imports its own CSS and dropped ./style.css, so a
+		// stray import of that subpath gets dist/assets/index.css.
 		'@nextcloud/dialogs$': path.resolve(
 			__dirname,
 			'node_modules/@nextcloud/dialogs/dist/index.mjs',
 		),
 		'@nextcloud/dialogs/style.css$': path.resolve(
 			__dirname,
-			'node_modules/@nextcloud/dialogs/dist/style.css',
+			'node_modules/@nextcloud/dialogs/dist/assets/index.css',
 		),
 		'@nextcloud/axios$': path.resolve(
 			__dirname,
