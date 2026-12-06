@@ -35,7 +35,7 @@ use Throwable;
 /**
  * Answers MappingExecutionRequestedEvent: resolve, check callableBy, run.
  *
- * A mapping can call other mappings and read files (MappingExtension), so it
+ * A mapping can call other mappings and read files (executeMapping, getFiles), so it
  * is not a free function of the instance: only an app the mapping names in
  * `callableBy` may run it. An empty or absent list lets no app in, which is
  * every mapping that existed before this listener.

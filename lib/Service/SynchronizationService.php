@@ -25,6 +25,7 @@
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Format\MappingOutput;
 use Adbar\Dot;
 use DateTime;
 use DateTimeImmutable;
@@ -7668,7 +7669,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws Exception When the synchronization names no statement or the first page fails.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-synchronization-reads-from-a-database-page-by-page-req-dbsf-002
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-synchronization-reads-from-a-database-page-by-page-req-dbsf-002
 	 */
 	public function getAllObjectsFromDatabase(
 		array $synchronization,
@@ -7731,7 +7732,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws Exception When no statement is named.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-synchronization-reads-from-a-database-page-by-page-req-dbsf-002
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-synchronization-reads-from-a-database-page-by-page-req-dbsf-002
 	 */
 	private function databaseReadConfig(array $sourceConfig): array {
 		$statement = trim((string) ($sourceConfig['statement'] ?? ''));
@@ -7771,7 +7772,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws Exception When the synchronization names no write statement or the database fails the write.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	private function updateTargetDatabase(
 		array $synchronizationContract,
@@ -7826,7 +7827,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return string The statement name, or '' when none is named.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	private static function databaseTargetStatement(array $targetConfig, ?string $action): string {
 		if ($action === 'delete') {
@@ -7843,7 +7844,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array The contract.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	private static function withoutDatabaseTarget(array $contract): array {
 		$contract['targetId'] = null;
@@ -9174,7 +9175,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return bool True when the body is to be read as an archive.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
 	 */
 	private function isZipPayload(SourcePage $page): bool {
 		if (is_string($page->body) === false) {
@@ -9205,7 +9206,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array The page with every member's objects, or a failed page.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
 	 */
 	private function readZipPage(SourcePage $page): array {
 		$pattern = $page->source['configuration']['zipMembers'] ?? null;
@@ -10691,6 +10692,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * offset` without one has told us how to count but not what to count in.
 	 * Guessing a size would be worse than the pre-existing behaviour.
 	 *
+	 * A page-indexed source that counts from 0 (TenderNed's `page`) declares
+	 * `pageOffset: -1`: the engine's 1-based counter is shifted before it is
+	 * sent, so the second call asks for the source's second page instead of
+	 * skipping it. Absent, the offset is 0 and nothing changes.
+	 *
 	 * @param array $sourceConfig The source configuration.
 	 * @param int $currentPage The 1-based page the crawl is on.
 	 *
@@ -10701,7 +10707,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function paginationValueFor(array $sourceConfig, int $currentPage): int {
 		$mode = strtolower(trim((string)($sourceConfig['paginationMode'] ?? 'page')));
 		if ($mode !== 'offset') {
-			return $currentPage;
+			if (isset($sourceConfig['pageOffset']) === false) {
+				return $currentPage;
+			}
+
+			return max(0, $currentPage + (int)$sourceConfig['pageOffset']);
 		}
 
 		$pageSize = $this->resolvePageSize(sourceConfig: $sourceConfig);
@@ -10786,7 +10796,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return array An array of items extracted from the response body.
 	 * @throws Exception If the position of objects in the return body cannot be determined.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
 	 */
 	public function getAllObjectsFromArray(array $array, array $synchronization): array {
 		// Get the source configuration from the synchronization object.
@@ -11366,7 +11376,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $config;
 		}
 
-		$rendered = $this->mappingService->renderOutput(mapping: $mapping, result: $config['json']);
+		$rendered = (new MappingOutput())->render(mapping: $mapping->getObject(), result: $config['json']);
 		if (($rendered['body'] ?? null) === null) {
 			return $config;
 		}
@@ -14026,7 +14036,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array The array representation with preserved namespaced attributes.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
 	 */
 	private function xmlToArray(\SimpleXMLElement $xml, ?array $namespaces = null): array {
 		$namespaces ??= $xml->getDocNamespaces(true, true);
@@ -14066,7 +14076,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array<string, string> Attribute name => value; empty when it has none.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
 	 */
 	private function xmlAttributes(\SimpleXMLElement $xml, array $namespaces): array {
 		$attributes = [];
@@ -14098,7 +14108,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array<int, \SimpleXMLElement> One child list per namespace.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
 	 */
 	private function xmlChildLists(\SimpleXMLElement $xml, array $namespaces): array {
 		$childLists = [$xml->children()];
@@ -14121,7 +14131,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array<string, mixed> The element with the child added.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
 	 */
 	private function appendXmlChild(array $result, string $name, array $child): array {
 		if (isset($result[$name]) === false) {

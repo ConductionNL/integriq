@@ -22,6 +22,10 @@ parameters:
         - tests/stubs/OCA/OpenRegister/Service/AuthorizationService.php
         - tests/stubs/OCA/OpenRegister/Service/Consumer/ConsumerSource.php
         - tests/stubs/OCA/OpenRegister/Service/Consumer/ResolvedConsumer.php
+        # platform-connector-set-sharing: OpenRegister's shareable configuration
+        # type contract and its registration event (openregister main 3d8046ac).
+        - tests/stubs/OCA/OpenRegister/Service/Config/IShareableConfigType.php
+        - tests/stubs/OCA/OpenRegister/Service/Config/RegisterShareableConfigTypesEvent.php
     # App-specific only. The base already sets level, paths, bootstrapFiles,
     # excludePaths, scanDirectories and every fleet-wide ignore.
     excludePaths:
@@ -79,6 +83,23 @@ parameters:
         # remedy.
         - lib/Flow/ApprovalRequestNode.php
         - lib/Flow/EventEmitNode.php
+        # flow-parity-mapping-and-webhooks 6.7: the extend-external-input node
+        # implements the same runtime-only interfaces and builds its output
+        # through FlowItems: same limitation, same remedy.
+        - lib/Flow/ExtendExternalInputNode.php
+        # 6.8: the download node, same interfaces, same remedy.
+        - lib/Flow/DownloadNode.php
+        # 6.9: the file-part nodes and their shared rule-per-item base, same
+        # interfaces, same remedy. FlowRuleLookup touches no Flow interface
+        # and stays analysed.
+        - lib/Flow/RuleItemNode.php
+        - lib/Flow/FilePartsCreateNode.php
+        - lib/Flow/FilePartUploadNode.php
+        # 6.11: the gateway-rule nodes on the same base, same remedy.
+        - lib/Flow/CompositeFanoutNode.php
+        - lib/Flow/ReferenceNumberNode.php
+        - lib/Flow/AvgBsnPolicyNode.php
+        - lib/Flow/SelfUrlHalNode.php
         # SynchronizationLogActions is the run-log helper the flow nodes above
         # share. Every one of its users is excluded, so PHPStan sees a trait
         # that is "used zero times and is not analysed" — which it refuses to

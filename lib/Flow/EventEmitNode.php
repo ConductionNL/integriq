@@ -87,7 +87,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 * Constructor.
 	 *
 	 * `EventService` is resolved lazily through the container rather than
-	 * constructor-injected — the same idiom `FlowRunnerService` uses —
+	 * constructor-injected — the same idiom the retired step-list runner used —
 	 * because `EventService`'s delivery path can dispatch flow work of its
 	 * own, and an eager constructor edge from the flow palette into it drags
 	 * the whole delivery graph into every palette build.

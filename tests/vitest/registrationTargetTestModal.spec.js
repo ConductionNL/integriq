@@ -7,7 +7,7 @@
  * a refusal are shown, what a malformed hand-over or a failed request does,
  * and what opening resets.
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

@@ -8,7 +8,7 @@
  *
  * THE TWO DOCUMENTS
  * -----------------
- * `FlowRunnerService` evaluates a branch condition against four FlowToken
+ * The retired step-list runner evaluated a branch condition against four FlowToken
  * slots: `syncInputAmended` and `syncOutputAmended` (both the previous step's
  * result, or the flow's input before any step ran, where `syncOutputAmended`
  * is still empty) and `requestOriginal`/`requestAmended` (the request the run

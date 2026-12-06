@@ -97,7 +97,7 @@ describe('integration', () => {
 		expect(registered[0]).toMatchObject({
 			id: 'sync-contract',
 			label: 'Synced from',
-			icon: 'SyncOutline',
+			icon: 'CloudSyncOutline',
 			group: 'workflow',
 			order: 50,
 			requiredApp: 'integriq',

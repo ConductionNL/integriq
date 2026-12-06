@@ -117,7 +117,7 @@ class SynchronizationContractProvider extends AbstractIntegrationProvider {
 	 * @spec openspec/specs/synchronization-engine/spec.md
 	 */
 	public function getIcon(): string {
-		return 'SyncOutline';
+		return 'CloudSyncOutline';
 	}//end getIcon()
 
 	/**

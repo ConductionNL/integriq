@@ -85,13 +85,8 @@ class SynchronizationSemanticRefusals {
 			);
 		}
 
-		if (trim((string)($synchronization['sourceHashMapping'] ?? '')) !== '') {
-			$reasons[] = $this->l10n->t(
-				'sourceHashMapping: the contract step hashes a dot-path on the item, not the output of a mapping, '
-				. 'so change detection would compare a different value than the stored contract.'
-			);
-		}
-
+		// `sourceHashMapping` is no refusal any more: the contract step runs it
+		// before the hash (`hashMapping`), as the legacy engine does.
 		if (trim((string)($synchronization['targetSourceMapping'] ?? '')) !== '') {
 			$reasons[] = $this->l10n->t(
 				'targetSourceMapping: the reverse (target→source) leg of a bidirectional sync has no decomposed steps.'

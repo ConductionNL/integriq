@@ -57,7 +57,7 @@ class DocumentFetchRequestedEvent extends DocumentConnectionRequestEvent {
 	 * @param int    $context       For a chat hit: messages to read on each side of it, 0 to MAX_CONTEXT.
 	 *
 	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
 	 */
 	public function __construct(
 		string $sourceApp,
@@ -85,7 +85,7 @@ class DocumentFetchRequestedEvent extends DocumentConnectionRequestEvent {
 	 *
 	 * @return int The context size, as the caller asked it.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
 	 */
 	public function getContext(): int {
 		return $this->context;

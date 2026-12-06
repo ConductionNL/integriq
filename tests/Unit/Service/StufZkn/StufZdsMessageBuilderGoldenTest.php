@@ -93,6 +93,7 @@ class StufZdsMessageBuilderGoldenTest extends TestCase {
 		$messages = [
 			'creation-full' => fn () => $builder->caseCreation($case, 'Kapvergunning', $full, 'ZAAK-1', ['includeDocuments' => true]),
 			'creation-bare' => fn () => $builder->caseCreation(['betrokkenen' => []], 'Melding', $bare),
+			'creation-kvk-initiator' => fn () => $builder->caseCreation(['betrokkenen' => [['kvk' => ' 69599084 ', 'role' => 'heeftAlsInitiator', 'bsn' => '999993653']]], 'Melding', $bare),
 			'creation-empty-id' => fn () => $builder->caseCreation($case, 'Melding', $bare, '', ['includeDocuments' => false]),
 			'creation-no-zaaktype' => fn () => $builder->caseCreation($case, '  ', $full),
 			'creation-over-limit' => fn () => $builder->caseCreation($case, 'Melding', $full, null, ['includeDocuments' => true, 'payloadLimitBytes' => 5]),

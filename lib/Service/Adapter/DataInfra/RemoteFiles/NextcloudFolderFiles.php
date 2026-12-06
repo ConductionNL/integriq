@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use OCP\IL10N;
  * for an SFTP or FTPS source. No credential is involved: the folder is read
  * as its owner through `IRootFolder::getUserFolder()`.
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 class NextcloudFolderFiles {
 
@@ -64,7 +64,7 @@ class NextcloudFolderFiles {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function label(): string {
 		return $this->l10n->t('Folder in Nextcloud Files');
@@ -75,7 +75,7 @@ class NextcloudFolderFiles {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function healthMessage(): string {
 		return $this->l10n->t('Each source names its own owner and folder in Nextcloud Files.');
@@ -88,7 +88,7 @@ class NextcloudFolderFiles {
 	 *
 	 * @return bool True for type `nextcloud-folder`.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function handles(array $source): bool {
 		return strtolower((string)($source['type'] ?? '')) === self::SOURCE_TYPE;
@@ -105,7 +105,7 @@ class NextcloudFolderFiles {
 	 *
 	 * @throws RemoteFileException When the path leaves the root, or names no folder.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function folder(array $source, string $path=''): Folder {
 		return $this->folderAt(source: $source, path: $path);
@@ -122,7 +122,7 @@ class NextcloudFolderFiles {
 	 *
 	 * @throws RemoteFileException When the path leaves the root or the folder is missing.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function listFiles(array $source, string $path='', string $pattern='*'): array {
 		$owner    = $this->ownerOf(source: $source);
@@ -164,7 +164,7 @@ class NextcloudFolderFiles {
 	 *
 	 * @throws RemoteFileException When the path leaves the root, or names no file.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function fetch(array $source, string $path): File {
 		$absolute = $this->resolve(source: $source, path: $path);
@@ -188,7 +188,7 @@ class NextcloudFolderFiles {
 	 *
 	 * @return array{ok: bool, message: string} A failed test names the path it could not open.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function test(array $source): array {
 		try {

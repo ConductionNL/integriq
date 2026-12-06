@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\EventListener;
 
 use OCA\Integriq\Event\MappingExecutionRequestedEvent;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\EventListener\MappingExecutionRequestedListener;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\MappingService;
@@ -94,8 +95,8 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 		);
 		$this->orObjectService->method('findAll')->willReturn(['results' => []]);
 
-		$mappingService = new MappingService(
-			new ArrayLoader([]),
+		$mappingService = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),
@@ -288,8 +289,8 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 				return $this->entity(data: self::seededWooMapping());
 			}
 		);
-		$mappingService = new MappingService(
-			loader: new ArrayLoader(templates: []),
+		$mappingService = OpenRegisterMappingEngine::mappingService(
+			test: $this,
 			callService: $this->createMock(originalClassName: CallService::class),
 			fileService: $this->createMock(originalClassName: FileService::class),
 			objectService: $this->createMock(originalClassName: ObjectService::class),
@@ -320,8 +321,8 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 			}
 		);
 		$listener = new MappingExecutionRequestedListener(
-			mappingService: new MappingService(
-				new ArrayLoader([]),
+			mappingService: OpenRegisterMappingEngine::mappingService(
+				$this,
 				$this->createMock(CallService::class),
 				$this->createMock(FileService::class),
 				$this->createMock(ObjectService::class),

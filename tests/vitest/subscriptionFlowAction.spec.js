@@ -11,7 +11,7 @@
  * accepts `action.kind: flow` with `action.flowId`, but the modal only offered
  * webhook, synchronization and job, so no administrator could save a
  * subscription that starts a flow. These tests drive the real component:
- * choosing "Flow" loads the flows from OpenRegister, and picking one writes
+ * choosing "Flow" loads OpenRegister's engine flows (by uuid), and picking one writes
  * exactly `{kind: 'flow', flowId}` through the dialog's updateField.
  *
  * @spec openspec/specs/nextcloud-event-triggers/spec.md#requirement-the-subscription-modal-offers-the-flow-action-kind
@@ -67,7 +67,7 @@ describe('SubscriptionActionFields flow action', () => {
 	beforeEach(() => {
 		get.mockReset()
 		get.mockResolvedValue({
-			data: { results: [{ id: 'flow-1', name: 'Archive new invoices' }] },
+			data: { results: [{ id: 7, uuid: 'flow-1', name: 'Archive new invoices' }] },
 		})
 	})
 
@@ -84,9 +84,9 @@ describe('SubscriptionActionFields flow action', () => {
 
 		expect(get).toHaveBeenCalledTimes(1)
 		expect(get.mock.calls[0][0]).toContain(
-			'/apps/openregister/api/objects/integriq/flow',
+			'/apps/openregister/api/flows',
 		)
-		expect(get.mock.calls[0][1]).toEqual({ params: { _limit: 500 } })
+		expect(get.mock.calls[0][1]).toEqual({ params: { limit: 200 } })
 		expect(wrapper.vm.flowOptions).toEqual([
 			{ id: 'flow-1', label: 'Archive new invoices' },
 		])

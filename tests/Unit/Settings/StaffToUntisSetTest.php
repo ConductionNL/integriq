@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use JWadhams\JsonLogic;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\LookupAllowlist;
 use OCA\Integriq\Service\MappingLookup;
@@ -125,8 +126,8 @@ final class StaffToUntisSetTest extends TestCase {
 			}
 		);
 
-		$service = new MappingService(
-			loader: new ArrayLoader(templates: []),
+		$service = OpenRegisterMappingEngine::mappingService(
+			test: $this,
 			callService: $this->createMock(originalClassName: CallService::class),
 			fileService: $this->createMock(originalClassName: FileService::class),
 			objectService: $this->createMock(originalClassName: ObjectService::class),

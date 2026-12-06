@@ -86,9 +86,10 @@ class StufZdsMessageBuilder {
 	 * The shape is the one StUF-ZKN 3.10 defines and integriq's own provider side
 	 * reads ({@see StufProviderOperationMapper::caseOperation()}): the mutatiesoort
 	 * in `parameters`, the zaaktype under `isVan/gerelateerde` and each person under
-	 * `<role>/gerelateerde/natuurlijkPersoon`.
+	 * `<role>/gerelateerde/natuurlijkPersoon`, or a company by KvK number under
+	 * `<role>/gerelateerde/nietNatuurlijkPersoon`.
 	 *
-	 * @param array       $case                 The case: omschrijving, startdatum, betrokkenen[] (bsn, role), documenten[] (name, mime, bytes).
+	 * @param array       $case                 The case: omschrijving, startdatum, betrokkenen[] (bsn or kvk, role), documenten[] (name, mime, bytes).
 	 * @param string      $zaaktypeOmschrijving The zaaktype the calling app maps the case type to.
 	 * @param array       $routing              Zender, ontvanger and optional wsse (see routing()).
 	 * @param string|null $caseIdentification   A pre-allocated zaak identificatie, or null.
@@ -156,13 +157,38 @@ class StufZdsMessageBuilder {
 
 		foreach ((array)($case['betrokkenen'] ?? []) as $party) {
 			$role = $this->escape(value: (string)($party['role'] ?? 'heeftAlsInitiator'));
-			$xml .= '<zkn:' . $role . '><zkn:gerelateerde><zkn:natuurlijkPersoon stuf:entiteittype="NPS">'
-				. $this->element(name: 'bg:inp.bsn', value: (string)($party['bsn'] ?? ''))
-				. '</zkn:natuurlijkPersoon></zkn:gerelateerde></zkn:' . $role . '>';
+			$xml .= '<zkn:' . $role . '><zkn:gerelateerde>' . $this->partyXml(party: (array)$party)
+				. '</zkn:gerelateerde></zkn:' . $role . '>';
 		}
 
 		return $xml;
 	}//end caseFieldsXml()
+
+	/**
+	 * One betrokkene: a niet-natuurlijk persoon by KvK number, else a natuurlijk persoon by BSN.
+	 *
+	 * A KvK number goes in `bg:inn.nnpId` of a `zkn:nietNatuurlijkPersoon`
+	 * (NNP), the element Open Formulieren's StUF-ZDS plugin sends a KvK
+	 * initiator in against the case systems it is used with.
+	 *
+	 * @param array $party The betrokkene: kvk, or bsn.
+	 *
+	 * @return string The XML.
+	 *
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 */
+	private function partyXml(array $party): string {
+		$kvk = trim((string)($party['kvk'] ?? ''));
+		if ($kvk !== '') {
+			return '<zkn:nietNatuurlijkPersoon stuf:entiteittype="NNP">'
+				. $this->element(name: 'bg:inn.nnpId', value: $kvk)
+				. '</zkn:nietNatuurlijkPersoon>';
+		}
+
+		return '<zkn:natuurlijkPersoon stuf:entiteittype="NPS">'
+			. $this->element(name: 'bg:inp.bsn', value: (string)($party['bsn'] ?? ''))
+			. '</zkn:natuurlijkPersoon>';
+	}//end partyXml()
 
 	/**
 	 * The case's documents as zkn:heeftRelevant, when the options include them.

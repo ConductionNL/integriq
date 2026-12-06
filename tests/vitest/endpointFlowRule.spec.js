@@ -68,7 +68,7 @@ vi.mock('@nextcloud/vue', async () => {
 // main.js installs `t` on app.config.globalProperties; the mounts carry it.
 const global = { mocks: { t: (_app, text) => text } }
 
-const FLOWS = { data: { results: [{ id: 'flow-1', name: 'Melding intake' }] } }
+const FLOWS = { data: { results: [{ id: 3, uuid: 'flow-1', name: 'Melding intake' }] } }
 
 describe('the flow action on an endpoint rule', () => {
 	beforeEach(() => {
@@ -82,15 +82,15 @@ describe('the flow action on an endpoint rule', () => {
 		expect(UNDISPATCHED_ACTION_TYPES).not.toContain('flow')
 	})
 
-	it('loads the flows from OpenRegister into a labelled picker', async () => {
+	it('loads OpenRegister\'s engine flows, by uuid, into a labelled picker', async () => {
 		const wrapper = mount(FlowForm, { props: { id: 'flow-1' }, global })
 		await flushPromises()
 
 		expect(get).toHaveBeenCalledTimes(1)
 		expect(get.mock.calls[0][0]).toContain(
-			'/apps/openregister/api/objects/integriq/flow',
+			'/apps/openregister/api/flows',
 		)
-		expect(get.mock.calls[0][1]).toEqual({ params: { _limit: 500 } })
+		expect(get.mock.calls[0][1]).toEqual({ params: { limit: 200 } })
 		const picker = wrapper.findComponent({ name: 'NcSelect' })
 		expect(picker.props('inputLabel')).toBe('Flow')
 		expect(picker.props('modelValue')).toMatchObject({

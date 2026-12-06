@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
@@ -113,8 +114,8 @@ final class PayrollBureauSetsTest extends TestCase {
 	 * @return array<string, mixed> The mapped delivery.
 	 */
 	private function map(string $bureau, array $input): array {
-		$service = new MappingService(
-			loader: new ArrayLoader(templates: []),
+		$service = OpenRegisterMappingEngine::mappingService(
+			test: $this,
 			callService: $this->createMock(originalClassName: CallService::class),
 			fileService: $this->createMock(originalClassName: FileService::class),
 			objectService: $this->createMock(originalClassName: ObjectService::class),

@@ -50,6 +50,14 @@ The open questions, from section D of the report:
 6. Do we register the resource type and capability in the IETF OCM registries, or keep them Conduction-specific for now?
 7. Course marketplace Task 6: do the selection fields go on the synchronization form and write `conditions`, and are `conditions` receiver-local when a connector set is shared?
 
+## Answers recorded (5 Dec 2026)
+
+Lane integriq-2, under the app-lane rule that a question only Ruben can answer is decided with the most conservative option and logged as a DECISION in the coordinator queue.
+
+- Questions 1 to 6 are about the transport, the directory, the keys and the registries. OpenRegister owns all of them (`store-over-federated-config`, `platform-cloud-federation-provider`), so they are out of scope for this change. They stay open for Ruben on OpenRegister's side.
+- Question 7 is out of scope too: decided item 5 already keeps the course marketplace selection fields unbuilt, so `connectors-course-marketplace` Task 6 is not rewritten.
+- None of these answers changes a requirement here. What integriq can build without them is the shareable type: OpenRegister's `IShareableConfigType` is transport-independent, so the type works whatever transport OpenRegister picks.
+
 ## Scope
 
 - In: the decided requirements above, written so a builder can test them once the transport exists.

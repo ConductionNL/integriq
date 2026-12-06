@@ -193,7 +193,7 @@ final class IdpRegistration {
 	 *
 	 * @return array<string, array{claim: string, carriesBsn: bool}>
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	public function attributeAllowlist(): array {
 		$entries = ($this->data['yiviAttributes'] ?? []);
@@ -225,12 +225,32 @@ final class IdpRegistration {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function passesBsnToConsumer(): bool {
 		return ($this->data['yiviBsnToConsumer'] ?? false) === true;
 
 	}//end passesBsnToConsumer()
+
+	/**
+	 * The trust a Yivi login of this registration carries (`yiviTrust`).
+	 *
+	 * Absent means `low`, the schema's default. Any other value is returned
+	 * as stored, so the trust mapper refuses it, fail-closed.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	public function yiviTrust(): string {
+		$trust = strtolower(self::scalarText(value: ($this->data['yiviTrust'] ?? null)));
+		if ($trust === '') {
+			return 'low';
+		}
+
+		return $trust;
+
+	}//end yiviTrust()
 
 	/**
 	 * A scalar as trimmed text; '' for anything else.

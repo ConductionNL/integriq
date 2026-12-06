@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
@@ -42,7 +43,7 @@ use Twig\Loader\ArrayLoader;
  * An eForms notice converts to an array the Mapping can read, and maps onto
  * the spectr tender schema's formats.
  *
- * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+ * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
  */
 class EstoniaRhrConnectorFragmentTest extends TestCase {
 
@@ -122,8 +123,8 @@ class EstoniaRhrConnectorFragmentTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private function map(array $notice): array {
-		$service = new MappingService(
-			loader: new ArrayLoader(templates: []),
+		$service = OpenRegisterMappingEngine::mappingService(
+			test: $this,
 			callService: $this->createMock(originalClassName: CallService::class),
 			fileService: $this->createMock(originalClassName: FileService::class),
 			objectService: $this->createMock(originalClassName: ObjectService::class),

@@ -8,8 +8,8 @@
  * instance is migrated without an operator remembering to. Safe to repeat by
  * construction: the migration is additive (`steps` stays), idempotent (an
  * object already carrying `nodes` is skipped, never overwritten), and a flow
- * the translator refuses is logged and left running on `FlowRunnerService`
- * exactly as before.
+ * the translator refuses is logged and left exactly as it was, to be
+ * re-modelled by hand in OpenRegister's flow builder.
  *
  * Never throws — an escaping exception here aborts the upgrade, and "one flow
  * could not be translated" is a warning about one flow, not a reason to hold

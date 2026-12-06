@@ -21,7 +21,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use OCP\EventDispatcher\IEventDispatcher;
 /**
  * Links an inbound message to a case a handler picked.
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
  */
 class IntakeAssignmentService implements IntakeAssignmentServiceInterface {
 
@@ -71,7 +71,7 @@ class IntakeAssignmentService implements IntakeAssignmentServiceInterface {
 	 * @param IEventDispatcher $eventDispatcher Dispatches the hand-off to the app that owns the case.
 	 * @param ITimeFactory     $timeFactory     The clock the assignment is stamped with.
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -91,7 +91,7 @@ class IntakeAssignmentService implements IntakeAssignmentServiceInterface {
 	 * @throws IntakeChannelException When the message is unknown.
 	 * @throws IntakeRoutingException When no case is named, or the message cannot be assigned in its state.
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 	 */
 	public function assign(string $messageUuid, array $assignment): array {
 		$caseRef = trim((string)($assignment['caseRef'] ?? ''));

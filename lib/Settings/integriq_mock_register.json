@@ -6007,7 +6007,7 @@
         "icon": "InboxArrowDown",
         "version": "1.2.0",
         "summary": "One message an intake channel delivered, in the normalised shape every consumer reads",
-        "description": "An Intake Message is one message delivered by a channel adapter, normalised so no consuming app contains channel-specific code. A routing rule decides which case type it opens; a message matching no rule is held with its reason rather than dropped or opened as a default case. See openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md.",
+        "description": "An Intake Message is one message delivered by a channel adapter, normalised so no consuming app contains channel-specific code. A routing rule decides which case type it opens; a message matching no rule is held with its reason rather than dropped or opened as a default case. See openspec/specs/intake-channels/spec.md.",
         "authorization": {
           "create": [
             "intakekanalen-intake"
@@ -6211,7 +6211,7 @@
         "icon": "SignDirection",
         "version": "1.0.0",
         "summary": "Maps a channel and an optional condition onto the case type a message opens",
-        "description": "An Intake Routing Rule is the configuration that makes routing changeable without a release: a channel, an optional condition over the normalised message, the case type to open, and the mapping from message to target fields. A mapping naming a field the case type does not have is refused when the rule is saved, not at every submission afterwards. See openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md.",
+        "description": "An Intake Routing Rule is the configuration that makes routing changeable without a release: a channel, an optional condition over the normalised message, the case type to open, and the mapping from message to target fields. A mapping naming a field the case type does not have is refused when the rule is saved, not at every submission afterwards. See openspec/specs/intake-channels/spec.md.",
         "required": [
           "name",
           "channelId",

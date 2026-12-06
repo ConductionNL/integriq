@@ -19,7 +19,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Traversable;
  * searches every conversation the person is in. A date range is applied by
  * the caller afterwards.
  *
- * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
  */
 class IntegriqSearchQuery implements ISearchQuery {
 
@@ -48,7 +48,7 @@ class IntegriqSearchQuery implements ISearchQuery {
 	 * @param int        $limit  At most this many entries.
 	 * @param int|string $cursor Where the previous page ended; 0 for the first page.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function __construct(
 		private readonly string $term,
@@ -62,7 +62,7 @@ class IntegriqSearchQuery implements ISearchQuery {
 	 *
 	 * @return string The term.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function getTerm(): string {
 		return $this->term;
@@ -77,7 +77,7 @@ class IntegriqSearchQuery implements ISearchQuery {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) the interface names it; this query has no filters.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function getFilter(string $name): ?IFilter {
 		return null;
@@ -88,7 +88,7 @@ class IntegriqSearchQuery implements ISearchQuery {
 	 *
 	 * @return IFilterCollection An empty collection.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function getFilters(): IFilterCollection {
 		return new class implements IFilterCollection {
@@ -99,7 +99,7 @@ class IntegriqSearchQuery implements ISearchQuery {
 			 *
 			 * @return bool Always false.
 			 *
-			 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+			 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 			 */
 			public function has(string $name): bool {
 				return false;
@@ -112,7 +112,7 @@ class IntegriqSearchQuery implements ISearchQuery {
 			 *
 			 * @return IFilter|null Always null.
 			 *
-			 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+			 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 			 */
 			public function get(string $name): ?IFilter {
 				return null;
@@ -123,7 +123,7 @@ class IntegriqSearchQuery implements ISearchQuery {
 			 *
 			 * @return Traversable<string, IFilter> Nothing.
 			 *
-			 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+			 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 			 */
 			public function getIterator(): Traversable {
 				return new ArrayIterator([]);
@@ -134,7 +134,7 @@ class IntegriqSearchQuery implements ISearchQuery {
 			 *
 			 * @return int Zero.
 			 *
-			 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+			 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 			 */
 			public function count(): int {
 				return 0;
@@ -147,7 +147,7 @@ class IntegriqSearchQuery implements ISearchQuery {
 	 *
 	 * @return int Newest first.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function getSortOrder(): int {
 		return ISearchQuery::SORT_DATE_DESC;
@@ -158,7 +158,7 @@ class IntegriqSearchQuery implements ISearchQuery {
 	 *
 	 * @return int The limit.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function getLimit(): int {
 		return $this->limit;
@@ -169,7 +169,7 @@ class IntegriqSearchQuery implements ISearchQuery {
 	 *
 	 * @return int|string The cursor.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function getCursor() {
 		return $this->cursor;
@@ -180,7 +180,7 @@ class IntegriqSearchQuery implements ISearchQuery {
 	 *
 	 * @return string Empty: the search runs outside any page.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function getRoute(): string {
 		return '';
@@ -191,7 +191,7 @@ class IntegriqSearchQuery implements ISearchQuery {
 	 *
 	 * @return array<string,string> Empty.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function getRouteParameters(): array {
 		return [];

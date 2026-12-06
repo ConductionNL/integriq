@@ -94,13 +94,14 @@ class TrustLevelMapper {
 	/**
 	 * The Yivi provider id: an attribute login, reached over an OIDC bridge.
 	 *
-	 * Not in the mapping table yet: which trust a Yivi login carries waits on
-	 * the decision in `idp-broker-yivi-route` (design D5), so `map()` refuses
-	 * it, fail-closed, and no Yivi envelope is issued until then.
+	 * A Yivi disclosure carries no assurance level of its own: its level is
+	 * the registration's `yiviTrust`, and the floor of the government
+	 * providers does not apply to it (design D5, as board IqManageConnections
+	 * draws it): the consumer's own minimum trust decides what it may open.
 	 *
 	 * @var string
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
 	 */
 	public const PROVIDER_YIVI = 'yivi';
 
@@ -146,12 +147,17 @@ class TrustLevelMapper {
 			'http://eidas.europa.eu/loa/substantial' => self::TRUST_SUBSTANTIAL,
 			'http://eidas.europa.eu/loa/high' => self::TRUST_HIGH,
 		],
+		self::PROVIDER_YIVI => [
+			'low' => self::TRUST_LOW,
+			'substantial' => self::TRUST_SUBSTANTIAL,
+			'high' => self::TRUST_HIGH,
+		],
 	];
 
 	/**
 	 * Map one provider's assurance level onto a trust level.
 	 *
-	 * @param string $provider `digid`, `eherkenning` or `eidas`.
+	 * @param string $provider `digid`, `eherkenning`, `eidas` or `yivi`.
 	 * @param string $level The assurance level the assertion carried.
 	 * @param array<string,string> $aliases Tenant-configured aliases, `<raw level> => <canonical level>`.
 	 *
@@ -219,6 +225,11 @@ class TrustLevelMapper {
 			'http://eidas.europa.eu/loa/substantial' => 'eIDAS substantial',
 			'http://eidas.europa.eu/loa/high' => 'eIDAS high',
 		],
+		self::PROVIDER_YIVI => [
+			'low' => 'Yivi low',
+			'substantial' => 'Yivi substantial',
+			'high' => 'Yivi high',
+		],
 	];
 
 	/**
@@ -248,6 +259,21 @@ class TrustLevelMapper {
 		return strtolower(trim((string)($aliases[$level] ?? $aliases[$levelKey] ?? $levelKey)));
 
 	}//end canonicalLevel()
+
+	/**
+	 * Whether a provider's logins are held to the floor: the government
+	 * providers are, an attribute login (Yivi) is not.
+	 *
+	 * @param string $provider The provider id.
+	 *
+	 * @return boolean True when the floor applies.
+	 *
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	public function floorApplies(string $provider): bool {
+		return strtolower(trim($provider)) !== self::PROVIDER_YIVI;
+
+	}//end floorApplies()
 
 	/**
 	 * Whether a trust level is at or above the floor.

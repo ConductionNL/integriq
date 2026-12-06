@@ -24,7 +24,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ namespace OCA\Integriq\Service\Catalogi;
 /**
  * Serves the informatieobjecttypen of the bound schema.
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
  */
 class InformatieobjecttypeEndpointHandler {
 
@@ -75,7 +75,7 @@ class InformatieobjecttypeEndpointHandler {
 	 *
 	 * @return array{status: int, body: array<string, mixed>}
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	public function index(string $authorization, string $baseUrl, array $query): array {
 		$gate = $this->gate->open(authorization: $authorization);
@@ -110,7 +110,7 @@ class InformatieobjecttypeEndpointHandler {
 	 *
 	 * @return array{status: int, body: array<string, mixed>}
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	public function show(string $authorization, string $uuid, string $baseUrl, string $status = 'definitief'): array {
 		$gate = $this->gate->open(authorization: $authorization);
@@ -135,7 +135,7 @@ class InformatieobjecttypeEndpointHandler {
 	 *
 	 * @return array{status: int, body: array<string, mixed>}
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	public function write(): array {
 		return (new CatalogiProblem(status: 405, code: 'method-not-allowed', title: 'This catalogue is read only.'))->answer();
@@ -153,7 +153,7 @@ class InformatieobjecttypeEndpointHandler {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	public function definitiveUrls(CatalogiBinding $binding, string $baseUrl): array {
 		$urls = [];
@@ -174,7 +174,7 @@ class InformatieobjecttypeEndpointHandler {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	public function catalogusUrl(CatalogiBinding $binding, string $baseUrl): string {
 		return $baseUrl . '/catalogussen/' . $binding->uuid;
@@ -241,7 +241,7 @@ class InformatieobjecttypeEndpointHandler {
 	 *
 	 * @return array{count: int, next: string|null, previous: string|null, results: list<array<string, mixed>>}
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	public function page(array $items, int $page, string $listUrl, array $query): array {
 		$page = max(1, $page);

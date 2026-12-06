@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\ApplyMappingNode;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Flow\FlowNodeException;
 use OCA\Integriq\Flow\FlowOwner;
 use OCA\Integriq\Service\CallService;
@@ -86,8 +87,8 @@ class ApplyMappingNodeOwnershipTest extends TestCase {
 		parent::setUp();
 
 		$this->orObjectService = $this->createMock(OrObjectService::class);
-		$mappingService = new MappingService(
-			new \Twig\Loader\ArrayLoader([]),
+		$mappingService = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),

@@ -20,7 +20,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+ * @spec openspec/specs/intake-channels/spec.md
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use OCA\Integriq\Intake\ReplyResult;
 /**
  * Receives public space reports.
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-public-space-report-carries-its-location-and-its-media-req-ic-004
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-public-space-report-carries-its-location-and-its-media-req-ic-004
  */
 class PublicSpaceReportAdapter implements IntakeChannelAdapterInterface {
 

@@ -134,7 +134,7 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 	 * @throws IdpAssertionException When there is no state, or the issuer or the cache cannot be used.
 	 *
 	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	public function beginAuthentication(array $context): array {
 		$state = trim((string)($context['relayState'] ?? ''));
@@ -217,7 +217,7 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 	 *
 	 * @return string The JSON request, or '' when no claim is asked for.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	private static function claimsRequest(mixed $claims): string {
 		if (is_array($claims) === false) {
@@ -453,7 +453,7 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	private function normalised(array $claims, string $idToken, string $nonce): array {
 		$mapping = $this->registration->stringMap(key: 'subjectMapping');
@@ -494,7 +494,7 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 	 *
 	 * @return array<string, string>
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	private function disclosed(array $claims): array {
 		$disclosed = [];

@@ -147,7 +147,7 @@ export default {
 				rows: this.rows.map((row) => ({
 					label: row.title || t('integriq', 'Synchronization'),
 					href: row.url || '',
-					icon: 'SyncOutline',
+					icon: 'CloudSyncOutline',
 				})),
 			}
 		},

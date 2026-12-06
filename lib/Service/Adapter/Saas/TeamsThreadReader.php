@@ -20,7 +20,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ namespace OCA\Integriq\Service\Adapter\Saas;
  *   `chatMessage:teams:channel:{teamId}:{channelId}:{rootId}:{messageId}`
  *   `chatMessage:teams:chat:{chatId}:{messageId}`
  *
- * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
  */
 class TeamsThreadReader {
 
@@ -73,7 +73,7 @@ class TeamsThreadReader {
 	 *
 	 * @return bool True for a Teams chat handle.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
 	 */
 	public function isTeamsHandle(string $handle): bool {
 		return str_starts_with($handle, self::HANDLE_PREFIX);
@@ -88,7 +88,7 @@ class TeamsThreadReader {
 	 *
 	 * @return array<string,mixed>|null `['thread' => …]`, `['error' => code]`, or null for an unknown handle or message.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
 	 */
 	public function read(string $handle, int $context, callable $get): ?array {
 		$parts = $this->parse(handle: $handle);

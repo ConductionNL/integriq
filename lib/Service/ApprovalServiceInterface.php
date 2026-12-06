@@ -78,27 +78,6 @@ interface ApprovalServiceInterface {
 	public function announce(ObjectEntity $approvalRequest): ObjectEntity;
 
 	/**
-	 * Suspend a `FlowRunnerService::run()` invocation on an `approval` flow
-	 * step: persist a `pending` `approval_request` carrying `flowRunId`/
-	 * `resumeStepOrder` and a sensitive-header-stripped `FlowToken`
-	 * snapshot, and notify the configured approver group. Mirrors
-	 * {@see suspend()}'s own persistence shape exactly (design.md Decision
-	 * 4) — the only difference is which FK is set (`flowRunId` here vs.
-	 * `endpointId`/`ruleId` there), since a flow step has no `rule` object
-	 * of its own.
-	 *
-	 * @param ObjectEntity $flowRun The in-flight flow_run being suspended.
-	 * @param integer $resumeStepOrder The step `order` to resume at once approved.
-	 * @param array $config The approval step's `config` block (`approverGroup`/`onReject`/`onTimeout`/`ttlSeconds`).
-	 * @param FlowToken $flowToken The in-flight FlowToken at suspension time.
-	 *
-	 * @return ObjectEntity The created, `pending` approval_request.
-	 *
-	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-approval-step-suspends-and-resumes-the-flow-run-req-005
-	 */
-	public function suspendForFlow(ObjectEntity $flowRun, int $resumeStepOrder, array $config, FlowToken $flowToken): ObjectEntity;
-
-	/**
 	 * Suspend an OpenRegister ENGINE flow run on an
 	 * `openconnector.approval-request` step: persist a `pending`
 	 * `approval_request` carrying `engineRunUuid`/`signalNodeId` instead of

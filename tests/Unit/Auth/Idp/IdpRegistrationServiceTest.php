@@ -248,6 +248,26 @@ class IdpRegistrationServiceTest extends TestCase {
 
 
 	/**
+	 * A Yivi registration is ready at any trust the mapper knows, low included
+	 * (board IqManageConnections: 'Vertrouwen laag', 'Klaar'); an unknown
+	 * trust is incomplete and says so (design D5).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	public function testAYiviRegistrationIsReadyAtItsOwnTrust(): void {
+		$this->assertSame('ready', $this->readiness(self::oidc(['provider' => 'yivi']))->status);
+		$this->assertSame('ready', $this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'low']))->status);
+		$this->assertSame('ready', $this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'substantial']))->status);
+		$this->assertSame(
+			['status' => 'incomplete', 'reasons' => ['Unknown value: yiviTrust.']],
+			$this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'medium']))->toArray()
+		);
+	}//end testAYiviRegistrationIsReadyAtItsOwnTrust()
+
+
+	/**
 	 * Disabled and incomplete are answered before any secret is read.
 	 *
 	 * @return void

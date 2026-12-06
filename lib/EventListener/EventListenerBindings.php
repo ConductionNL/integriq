@@ -110,6 +110,8 @@ final class EventListenerBindings {
 		$this->registerRosterAndLaunchListeners(context: $context);
 		// Speed: the SPA page carries the walkthrough preferences the shell reads (filinq#2644).
 		$context->registerEventListener(BeforeTemplateRenderedEvent::class, WalkthroughStateListener::class);
+		// REQ-GTP-006 (sandboxed-tenant-scripts): the rule editor offers `script` only when the runner is there.
+		$context->registerEventListener(BeforeTemplateRenderedEvent::class, ScriptRuntimeStateListener::class);
 	}//end register()
 
 	/**
@@ -370,6 +372,9 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: ApiProductInventoryListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: ProductChannelSlugGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: ProductChannelSlugGuardListener::class);
+		// REQ-GTP-005/006 (sandboxed-tenant-scripts): a script rule the instance cannot run is not stored.
+		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: ScriptRuleGuardListener::class);
+		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: ScriptRuleGuardListener::class);
 		// REQ-SOW-001 (signed-outbound-webhooks): the Webhooks page saves a
 		// subscription through OpenRegister's object API, so the signing
 		// default and the unsigned-needs-a-reason refusal run on its stoppable

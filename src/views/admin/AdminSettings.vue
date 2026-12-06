@@ -18,6 +18,7 @@
 			v-for="section in firstTab.sections"
 			:key="section.component"
 			:name="section.title"
+			:wide="section.wide"
 			:data-section="section.component">
 			<component :is="section.component" />
 		</CnSettingsSection>
@@ -27,6 +28,7 @@
 				v-for="section in tab.sections"
 				:key="section.component"
 				:name="section.title"
+				:wide="section.wide"
 				:data-section="section.component">
 				<component :is="section.component" />
 			</CnSettingsSection>
