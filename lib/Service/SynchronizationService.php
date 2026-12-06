@@ -4338,13 +4338,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		// A full run of a register/schema source pushes its objects out (REQ-RSR-001).
-		if (($synchronization['sourceType'] ?? null) === 'register/schema') {
-			$result = $this->runInternToExternAll(run: $run);
-			if ($ownsTrace === true) {
-				$this->persistOwnedTrace(trace: $trace, status: 'success');
-			}
-
-			return $result;
+		if (self::isFullRegisterRun(synchronization: $synchronization, data: $data, mutationType: $mutationType) === true) {
+			return $this->runInternToExternAll(run: $run, ownsTrace: $ownsTrace);
 		}
 
 		// Handle full extern-to-intern sync.
@@ -4478,13 +4473,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * behaviour, so replaying a register does not delete delivered records whose
 	 * state simply moved on. An object that fails is counted and the run goes on.
 	 *
-	 * @param ExternSyncRun $run The run, without an object.
+	 * @param ExternSyncRun $run       The run, without an object.
+	 * @param bool          $ownsTrace Whether this run minted its trace and so persists it.
 	 *
 	 * @return array The serialized run log.
 	 *
 	 * @spec openspec/changes/register-schema-run-pushes-ready-objects/specs/synchronization-engine/spec.md
 	 */
-	private function runInternToExternAll(ExternSyncRun $run): array {
+	private function runInternToExternAll(ExternSyncRun $run, bool $ownsTrace): array {
 		$log = $this->createRunLog(run: $run, type: 'internToExtern');
 		$synchronization = $run->synchronization;
 		$synchronization['targetConfig']['deleteWhenConditionsFail'] = false;
@@ -4514,9 +4510,27 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$log->setResult(result: $result);
 		$log->setMessage(message: 'Success');
 		$this->synchronizationLogService->persist(log: $log);
+		if ($ownsTrace === true) {
+			$this->persistOwnedTrace(trace: $run->trace, status: 'success');
+		}
 
 		return $log->jsonSerialize();
 	}//end runInternToExternAll()
+
+	/**
+	 * Whether synchronize() was asked to run a register/schema source in full.
+	 *
+	 * A delete or a call with data keeps the extern path it always took.
+	 *
+	 * @param array       $synchronization The synchronization.
+	 * @param array|null  $data            The data synchronize() was given.
+	 * @param string|null $mutationType    The mutation type synchronize() was given.
+	 *
+	 * @return bool True for a register/schema source run without data or mutation.
+	 */
+	private static function isFullRegisterRun(array $synchronization, ?array $data, ?string $mutationType): bool {
+		return ($synchronization['sourceType'] ?? null) === 'register/schema' && $data === null && $mutationType === null;
+	}//end isFullRegisterRun()
 
 	/**
 	 * Push one object of a full register/schema run and name the bucket it lands in.

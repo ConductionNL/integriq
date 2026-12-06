@@ -14,8 +14,9 @@ written before its synchronization existed never went out).
 
 - Run on a `register/schema` synchronization reads every object of that register and
   schema from OpenRegister, in pages, and sends each one through the same intern-to-extern
-  path a save uses (`synchronizeInternToExtern`), under ONE run log and one run-progress
-  record. The run log counts pushed, skipped (conditions do not hold) and failed objects.
+  path a save uses (`synchronizeInternToExtern`), under ONE run log. The run log counts
+  them under `objects`: `found`, `updated` (pushed), `skipped` (conditions do not hold) and
+  `invalid` (failed). A call with data or a mutation type (a delete) keeps its old path.
 - A full run never withdraws. `targetConfig.deleteWhenConditionsFail` stays an on-save
   behaviour: on Run, an object whose conditions do not hold is skipped, not deleted at the
   target. A button that replays a whole register must not remove delivered records whose
