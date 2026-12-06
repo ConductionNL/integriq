@@ -231,7 +231,7 @@ describe('IntakeRouteAgainModal', () => {
 			text: 'Still held: No routing rule matched',
 		})
 		expect(ctx.selected).toEqual(['b'])
-		expect(ctx.summary).toBe('%n messages routed, %n still waiting')
+		expect(ctx.summary).toBe('2 messages routed, 1 still waiting')
 		expect(ctx.$emit).toHaveBeenCalledWith('routed', expect.any(Array))
 	})
 

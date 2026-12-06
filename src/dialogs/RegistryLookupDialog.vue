@@ -153,7 +153,7 @@
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
@@ -249,9 +249,7 @@ export default {
 					},
 				)
 			}
-			return t('integriq', 'Resynced. {count} entries changed.', {
-				count: report.changed ?? 0,
-			})
+			return n('integriq', 'Resynced. %n entry changed.', 'Resynced. %n entries changed.', report.changed ?? 0)
 		},
 	},
 

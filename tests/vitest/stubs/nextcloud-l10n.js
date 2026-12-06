@@ -18,7 +18,8 @@ export function translate(app, text, vars) {
 }
 
 export function translatePlural(app, singular, plural, count, vars) {
-	return interpolate(count === 1 ? singular : plural, { count, ...vars })
+	// Like the library: `%n` is the count.
+	return interpolate(count === 1 ? singular : plural, { count, ...vars }).replace(/%n/g, String(count))
 }
 
 export const t = translate

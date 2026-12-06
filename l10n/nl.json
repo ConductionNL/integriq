@@ -374,7 +374,14 @@
         "Discard selected": "Geselecteerde verwerpen",
         "Discard this item? It will not be deleted.": "Dit item verwerpen? Het wordt niet verwijderd.",
         "Discard this message? It will not be deleted.": "Dit bericht verwerpen? Het wordt niet verwijderd.",
-        "Discard {count} items?": "{count} items verwerpen?",
+        "Discard %n item?": [
+            "%n item verwerpen?",
+            "%n items verwerpen?"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "%n item verwerpen?",
+            "%n items verwerpen?"
+        ],
         "Discard {count} messages?": "{count} berichten verwerpen?",
         "Discarded by {who} at {when}": "Verworpen door {who} op {when}",
         "Dot-path to the id field in each record": "Dot-pad naar het id-veld in elk record",
@@ -740,7 +747,14 @@
         "Replay selected": "Geselecteerde opnieuw afspelen",
         "Replay this item now?": "Dit item nu opnieuw afspelen?",
         "Replay this message now?": "Dit bericht nu opnieuw afspelen?",
-        "Replay {count} items now?": "{count} items nu opnieuw afspelen?",
+        "Replay %n item now?": [
+            "%n item nu opnieuw afspelen?",
+            "%n items nu opnieuw afspelen?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "%n item nu opnieuw afspelen?",
+            "%n items nu opnieuw afspelen?"
+        ],
         "Replay {count} messages now?": "{count} berichten nu opnieuw afspelen?",
         "Replayed by {who} at {when}": "Opnieuw afgespeeld door {who} op {when}",
         "Request": "Verzoek",
@@ -1094,7 +1108,14 @@
         "source (Nextcloud instance)": "bron (Nextcloud-instantie)",
         "type to add path to extend": "typ om een pad toe te voegen om uit te breiden",
         "{count} selected": "{count} geselecteerd",
-        "{ok} items processed": "{ok} items verwerkt",
+        "%n item processed": [
+            "%n item verwerkt",
+            "%n items verwerkt"
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n item verwerkt",
+            "%n items verwerkt"
+        ],
         "{ok} messages processed": "{ok} berichten verwerkt",
         "{ok} processed, {failed} failed": "{ok} verwerkt, {failed} mislukt",
         "A name is required.": "Een naam is verplicht.",
@@ -1852,7 +1873,14 @@
         "Registry": "Register",
         "Registry key {identifier} from {provider}.": "Registersleutel {identifier} uit {provider}.",
         "Resync the list": "De lijst opnieuw ophalen",
-        "Resynced. {count} entries changed.": "Opnieuw opgehaald. {count} items gewijzigd.",
+        "Resynced. %n entry changed.": [
+            "Opnieuw opgehaald. %n item gewijzigd.",
+            "Opnieuw opgehaald. %n items gewijzigd."
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Opnieuw opgehaald. %n item gewijzigd.",
+            "Opnieuw opgehaald. %n items gewijzigd."
+        ],
         "Search": "Zoeken",
         "The lookup failed.": "Het opzoeken is mislukt.",
         "The registry did not answer and nothing was read before.": "Het register gaf geen antwoord en er is eerder niets gelezen.",
@@ -1861,10 +1889,38 @@
         "The resync failed, so the previous list stays in use: {message}": "Het opnieuw ophalen is mislukt, dus de vorige lijst blijft in gebruik: {message}",
         "The resync failed.": "Het opnieuw ophalen is mislukt.",
         "The search failed.": "Het zoeken is mislukt.",
-        "{count} days": "{count} dagen",
-        "{count} hours": "{count} uur",
-        "{count} minutes": "{count} minuten",
-        "{count} seconds": "{count} seconden",
+        "%n day": [
+            "%n dag",
+            "%n dagen"
+        ],
+        "_%n day_::_%n days_": [
+            "%n dag",
+            "%n dagen"
+        ],
+        "%n hour": [
+            "%n uur",
+            "%n uur"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n uur",
+            "%n uur"
+        ],
+        "%n minute": [
+            "%n minuut",
+            "%n minuten"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n minuut",
+            "%n minuten"
+        ],
+        "%n second": [
+            "%n seconde",
+            "%n seconden"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n seconde",
+            "%n seconden"
+        ],
         "Add to the list": "Aan de lijst toevoegen",
         "Added on": "Toegevoegd op",
         "An expression reads env:NAME only when NAME is on this list. Values are never shown or stored here, and every change is logged with your name.": "Een expressie leest env:NAAM alleen als NAAM op deze lijst staat. Waarden worden hier nooit getoond of opgeslagen, en elke wijziging wordt met je naam gelogd.",
