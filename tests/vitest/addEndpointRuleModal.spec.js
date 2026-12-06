@@ -201,7 +201,7 @@ describe('onSave', () => {
 			{ rules: ['7', '8', 'r-9'] },
 		)
 		expect(form).toMatchObject({ success: true, saving: false, error: '' })
-		expect(showSuccess).toHaveBeenCalledWith('Rule(s) added to endpoint.')
+		expect(showSuccess).toHaveBeenCalledWith('1 rule added to the endpoint.')
 	})
 
 	it('does nothing without a picked rule or an endpoint id', async () => {
