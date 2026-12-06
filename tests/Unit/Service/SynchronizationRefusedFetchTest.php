@@ -52,10 +52,10 @@ class SynchronizationRefusedFetchTest extends TestCase {
 	private function close(array $fetchInfo): array {
 		$engine = (new ReflectionClass(SynchronizationService::class))->newInstanceWithoutConstructor();
 
-		$logs = $this->createMock(SynchronizationLogService::class);
+		$logs = $this->createMock(originalClassName: SynchronizationLogService::class);
 		$logs->method('update')->willReturnArgument(0);
 
-		$progress = $this->createMock(SynchronizationRunProgressService::class);
+		$progress = $this->createMock(originalClassName: SynchronizationRunProgressService::class);
 		$progress->method('finish')->willReturnCallback(
 			function (string $status, array $counters=[], ?string $message=null): void {
 				$this->finished[] = ['status' => $status, 'message' => $message];

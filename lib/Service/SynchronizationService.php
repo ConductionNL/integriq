@@ -4703,11 +4703,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return sprintf('Source fetch failed: %s. Nothing was read.', $answer);
 		}
 
+		$unit = 'pages';
+		if ($pagesRead === 1) {
+			$unit = 'page';
+		}
+
 		return sprintf(
 			'Source fetch failed: %s after %d %s. The objects read before it were synchronized; nothing was deleted.',
 			$answer,
 			$pagesRead,
-			($pagesRead === 1) ? 'page' : 'pages'
+			$unit
 		);
 	}//end refusedFetchMessage()
 
