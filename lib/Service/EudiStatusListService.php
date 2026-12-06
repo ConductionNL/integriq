@@ -122,7 +122,9 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 
 		return $this->orObjectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: 'integriq', schema: 'eudi_status_list', uuid: $uuid)
+			options: RegisterSave::options(register: 'integriq', schema: 'eudi_status_list', uuid: $uuid),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 	}//end findOrCreateStatusList()
@@ -164,7 +166,9 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 
 		$this->orObjectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: 'integriq', schema: 'eudi_status_list', uuid: $entity->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'eudi_status_list', uuid: $entity->getUuid()),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		return ['statusListId' => $entity->getUuid(), 'index' => $index];
@@ -205,7 +209,9 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 
 		$this->orObjectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: 'integriq', schema: 'eudi_status_list', uuid: $entity->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'eudi_status_list', uuid: $entity->getUuid()),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		// Re-sign immediately so a verifier fetching the endpoint right
@@ -346,7 +352,9 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 
 		$this->orObjectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: 'integriq', schema: 'eudi_status_list', uuid: $entity->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'eudi_status_list', uuid: $entity->getUuid()),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		return $token;

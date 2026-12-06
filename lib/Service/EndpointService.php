@@ -1948,7 +1948,9 @@ class EndpointService implements EndpointServiceInterface {
 						'schema' => 'api_product',
 					],
 					'limit' => 500,
-				]
+				],
+				_rbac: false,
+				_multitenancy: false
 			);
 		} catch (\Throwable $e) {
 			$this->logger->warning('integriq: failed to resolve api_product for endpoint: ' . $e->getMessage());
@@ -2406,7 +2408,9 @@ class EndpointService implements EndpointServiceInterface {
 						'endpointRegex' => $parsedPath,
 						'method' => 'GET',
 					],
-				]
+				],
+				_rbac: false,
+				_multitenancy: false
 			);
 			$epEntities = $epMatches['results'] ?? $epMatches;
 
@@ -3854,7 +3858,9 @@ class EndpointService implements EndpointServiceInterface {
 					'targetId' => $target,
 					'method' => 'GET',
 				],
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		$endpoints = $epMatches['results'] ?? $epMatches;
 
