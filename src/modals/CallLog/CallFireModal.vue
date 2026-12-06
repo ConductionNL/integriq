@@ -13,16 +13,13 @@
   @spec openspec/specs/outbound-call-log/spec.md#requirement-a-call-can-be-fired-by-hand-req-ocd-003
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="call-fire-title"
+		:name="t('integriq', 'Fire a call by hand')"
+		size="normal"
 		data-testid="call-fire-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<form class="callFire" @submit.prevent="fire(false)">
-			<h2 id="call-fire-title">
-				{{ t('integriq', 'Fire a call by hand') }}
-			</h2>
-
 			<NcSelect
 				inputId="call-fire-source"
 				:inputLabel="t('integriq', 'Source to call')"
@@ -70,32 +67,32 @@
 					JSON.stringify(outcome.request, null, 2)
 				}}</pre>
 			</div>
-
-			<div class="callFire__actions">
-				<NcButton
-					:disabled="!canFire || busy"
-					data-testid="call-fire-dry-run"
-					@click="fire(true)">
-					{{ t('integriq', 'Dry run') }}
-				</NcButton>
-				<NcButton
-					type="submit"
-					variant="primary"
-					:disabled="!canFire || busy"
-					data-testid="call-fire-send">
-					{{ t('integriq', 'Send') }}
-				</NcButton>
-				<NcButton @click="$emit('close')">
-					{{ t('integriq', 'Close') }}
-				</NcButton>
-			</div>
 		</form>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				:disabled="!canFire || busy"
+				data-testid="call-fire-dry-run"
+				@click="fire(true)">
+				{{ t('integriq', 'Dry run') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="!canFire || busy"
+				data-testid="call-fire-send"
+				@click="fire(false)">
+				{{ t('integriq', 'Send') }}
+			</NcButton>
+			<NcButton @click="$emit('close')">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcModal, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
 import {
 	dryRunText,
 	fireCall,
@@ -123,7 +120,7 @@ function sentText(item) {
 export default {
 	name: 'CallFireModal',
 
-	components: { NcButton, NcModal, NcSelect, NcTextArea, NcTextField },
+	components: { CnDialog, NcButton, NcSelect, NcTextArea, NcTextField },
 
 	props: {
 		open: {
@@ -320,7 +317,6 @@ export default {
 
 <style scoped>
 .callFire {
-	padding: calc(var(--default-grid-baseline) * 4);
 	display: flex;
 	flex-direction: column;
 	gap: calc(var(--default-grid-baseline) * 3);
@@ -338,12 +334,5 @@ export default {
 
 .callFire__error {
 	color: var(--color-error-text);
-}
-
-.callFire__actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: calc(var(--default-grid-baseline) * 2);
-	justify-content: flex-end;
 }
 </style>

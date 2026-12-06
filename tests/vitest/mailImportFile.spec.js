@@ -14,7 +14,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const axios = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 
 vi.mock('@nextcloud/axios', () => ({ default: axios }))
-vi.mock('@nextcloud/vue', () => ({ NcButton: {}, NcModal: {}, NcSelect: {} }))
+vi.mock('@conduction/nextcloud-vue', () => ({ CnDialog: {} }))
+vi.mock('@nextcloud/vue', () => ({ NcButton: {}, NcSelect: {} }))
 
 const action = (await import('@/components/intake/MailImportAction.vue')).default
 const modal = (await import('@/modals/ImportMailFileModal.vue')).default
