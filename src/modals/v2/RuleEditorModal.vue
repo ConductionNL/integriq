@@ -85,7 +85,7 @@
   @spec openspec/specs/rule-editor-ui/spec.md
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="dialogTitle"
 		size="large"
@@ -378,14 +378,14 @@
 				:isCreate="isCreate"
 				@click="onSave" />
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcInputField,
 	NcNoteCard,
 	NcSelect,
@@ -442,7 +442,7 @@ export default {
 		EditorIdentityFields,
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcInputField,
 		NcNoteCard,
 		NcSelect,
