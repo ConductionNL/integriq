@@ -307,12 +307,13 @@ class CaseSystemDeliverySeedTest extends TestCase {
 	 */
 	public function testOnlyAnObjectReadyForWriteBackIsPushed(): void {
 		// The outcome fields are the source schema's own: caseSystemDelivery has externalUrl and
-		// errorMessage, externalDocument has resultExternalId and writeBackError.
+		// errorMessage, externalDocument has resultExternalId and writeBackError. A successful
+		// redacted write-back also clears the error a failed attempt left (#4388).
 		$cases = [
-			'filinq-case-system-delivery' => ['deliveryStatus', self::DELIVERY, 'externalUrl', 'errorMessage'],
-			'filinq-redacted-writeback' => ['processingStatus', self::EXTERNAL, 'resultExternalId', 'writeBackError'],
+			'filinq-case-system-delivery' => ['deliveryStatus', self::DELIVERY, 'externalUrl', 'errorMessage', []],
+			'filinq-redacted-writeback' => ['processingStatus', self::EXTERNAL, 'resultExternalId', 'writeBackError', ['writeBackError' => '']],
 		];
-		foreach ($cases as $slug => [$field, $object, $urlField, $errorField]) {
+		foreach ($cases as $slug => [$field, $object, $urlField, $errorField, $clearedOnSuccess]) {
 			$synchronization = self::seeds()['synchronization'][$slug];
 			$conditions      = $synchronization['conditions'];
 
@@ -322,7 +323,7 @@ class CaseSystemDeliverySeedTest extends TestCase {
 			}
 
 			$this->assertSame(
-				[$field => 'written_back', $urlField => '{{ response.url }}'],
+				[$field => 'written_back', $urlField => '{{ response.url }}'] + $clearedOnSuccess,
 				$synchronization['writeBack']['onSuccess'],
 				$slug
 			);
