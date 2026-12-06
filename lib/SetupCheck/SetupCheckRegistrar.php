@@ -64,5 +64,7 @@ final class SetupCheckRegistrar {
 		$context->registerSetupCheck(OpenRegisterEntryPointsCheck::class);
 		$context->registerSetupCheck(DigitalPostAccountCheck::class);
 		$context->registerSetupCheck(BerichtenboxCheck::class);
+		// Names the consumers whose calls would act as nobody.
+		$context->registerSetupCheck(ConsumerUserCheck::class);
 	}//end registerSetupChecks()
 }

@@ -3760,7 +3760,11 @@
         "A script rule needs a script.": "Een scriptregel heeft een script nodig.",
         "The time limit of %1$s ms is above this instance's ceiling of %2$s ms.": "De tijdslimiet van %1$s ms ligt boven het plafond van deze installatie van %2$s ms.",
         "The memory limit of %1$s MB is above this instance's ceiling of %2$s MB.": "De geheugenlimiet van %1$s MB ligt boven het plafond van deze installatie van %2$s MB.",
-        "A script needs a time limit of at least 1 ms and a memory limit of at least 8 MB.": "Een script heeft een tijdslimiet van minstens 1 ms en een geheugenlimiet van minstens 8 MB nodig."
+        "A script needs a time limit of at least 1 ms and a memory limit of at least 8 MB.": "Een script heeft een tijdslimiet van minstens 1 ms en een geheugenlimiet van minstens 8 MB nodig.",
+        "Integriq: API consumers": "Integriq: API-afnemers",
+        "The Integriq API consumers could not be read.": "De API-afnemers van Integriq konden niet worden gelezen.",
+        "Every Integriq API consumer acts as a Nextcloud user.": "Elke API-afnemer van Integriq werkt als een Nextcloud-gebruiker.",
+        "These API consumers have no usable Nextcloud user: %s. Link an enabled user to each, or their calls read nothing once OpenRegister requires a signed-in caller.": "Deze API-afnemers hebben geen bruikbare Nextcloud-gebruiker: %s. Koppel aan elk een actieve gebruiker, anders lezen hun aanroepen niets meer zodra OpenRegister een ingelogde aanroeper vereist."
     },
     "plurals": {}
 }
