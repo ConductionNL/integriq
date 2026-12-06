@@ -39,7 +39,7 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 				return h('div', this.$slots.default?.())
 			},
 		})
-	return { CnTab: stub('CnTab'), CnTabs: stub('CnTabs') }
+	return { CnDialog: (await import('@nextcloud/vue')).CnDialog, CnTab: stub('CnTab'), CnTabs: stub('CnTabs') }
 })
 // The editor's children import more of @nextcloud/vue than it does; any name
 // not listed resolves to a plain stub so the import graph loads.
@@ -55,7 +55,7 @@ vi.mock('@nextcloud/vue', async () => {
 		})
 	const named = {
 		NcButton: stub('NcButton', ['variant', 'disabled', 'title']),
-		NcDialog: stub('NcDialog', ['name', 'size', 'open']),
+		CnDialog: stub('CnDialog', ['name', 'size', 'open']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
 		NcSelect: stub('NcSelect', [
 			'inputId',

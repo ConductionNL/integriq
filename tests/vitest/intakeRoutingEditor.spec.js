@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const axios = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
 const dialogs = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }))
-const library = vi.hoisted(() => ({ dispatchObjectsChanged: vi.fn() }))
+const library = vi.hoisted(() => ({ CnDialog: {}, dispatchObjectsChanged: vi.fn() }))
 
 vi.mock('@nextcloud/axios', () => ({ default: axios }))
 vi.mock('@nextcloud/dialogs', () => dialogs)
@@ -22,7 +22,6 @@ vi.mock('@conduction/nextcloud-vue', () => library)
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: {},
 	NcCheckboxRadioSwitch: {},
-	NcDialog: {},
 	NcLoadingIcon: {},
 	NcNoteCard: {},
 	NcSelect: {},

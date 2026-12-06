@@ -18,6 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const axios = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: axios }))
 
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, tag = 'div') =>
@@ -48,7 +49,7 @@ vi.mock('@nextcloud/vue', async () => {
 	return {
 		NcButton: stub('NcButton', 'button'),
 		NcCheckboxRadioSwitch: stub('NcCheckboxRadioSwitch'),
-		NcDialog: stub('NcDialog'),
+		CnDialog: stub('CnDialog'),
 		NcLoadingIcon: stub('NcLoadingIcon'),
 		NcNoteCard: stub('NcNoteCard'),
 		NcSelect: stub('NcSelect'),
@@ -145,13 +146,13 @@ beforeEach(() => {
 describe('IntakeRuleEditorModal mounted', () => {
 	it('renders nothing while closed', () => {
 		const wrapper = mount(Editor, { props: { show: false } })
-		expect(wrapper.findComponent({ name: 'NcDialog' }).exists()).toBe(false)
+		expect(wrapper.findComponent({ name: 'CnDialog' }).exists()).toBe(false)
 		expect(axios.get).not.toHaveBeenCalled()
 	})
 
 	it('shows an existing rule with its channel, case type, condition and mapping', async () => {
 		const { wrapper } = await open(RULE)
-		expect(wrapper.findComponent({ name: 'NcDialog' }).props('name')).toBe(
+		expect(wrapper.findComponent({ name: 'CnDialog' }).props('name')).toBe(
 			'Edit routing rule',
 		)
 		expect(input(wrapper, 'NcTextField', 'Name *').props('modelValue')).toBe(
@@ -190,7 +191,7 @@ describe('IntakeRuleEditorModal mounted', () => {
 	it('warns when the lists could not be loaded and offers no channels', async () => {
 		answerLists({ '/intake/channels': () => Promise.reject(new Error('down')) })
 		const { wrapper } = await open()
-		expect(wrapper.findComponent({ name: 'NcDialog' }).props('name')).toBe(
+		expect(wrapper.findComponent({ name: 'CnDialog' }).props('name')).toBe(
 			'New routing rule',
 		)
 		expect(wrapper.text()).toContain(
@@ -392,7 +393,7 @@ describe('IntakeRuleEditorModal mounted', () => {
 
 	it('cancels through the dialog and the cancel button, but not while saving', async () => {
 		const { wrapper, close } = await open(RULE)
-		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('closing')
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(close).toHaveBeenCalledTimes(1)
 		await wrapper
 			.findAllComponents({ name: 'NcButton' })

@@ -87,7 +87,7 @@
   @spec openspec/specs/consumer-management/spec.md
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="dialogTitle"
 		size="normal"
@@ -411,15 +411,14 @@
 				:isCreate="isCreate"
 				@click="onSave" />
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { CnJsonViewer } from '@conduction/nextcloud-vue'
+import { CnDialog, CnJsonViewer } from '@conduction/nextcloud-vue'
 import { t } from '@nextcloud/l10n'
 import {
 	NcButton,
-	NcDialog,
 	NcInputField,
 	NcNoteCard,
 	NcSelect,
@@ -553,7 +552,7 @@ export default {
 		EditorSaveButton,
 		CnJsonViewer,
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcInputField,
 		NcNoteCard,
 		NcSelect,
