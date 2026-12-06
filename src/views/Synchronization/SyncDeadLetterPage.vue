@@ -44,12 +44,10 @@
 			:confirming="bulkConfirm"
 			:busy="busy"
 			:replayPrompt="
-				t('integriq', 'Replay {count} items now?', {
-					count: selected.length,
-				})
+				n('integriq', 'Replay %n item now?', 'Replay %n items now?', selected.length)
 			"
 			:discardPrompt="
-				t('integriq', 'Discard {count} items?', { count: selected.length })
+				n('integriq', 'Discard %n item?', 'Discard %n items?', selected.length)
 			"
 			@confirm="(verb) => (bulkConfirm = verb)"
 			@commit="commitBulk" />

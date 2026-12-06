@@ -784,7 +784,14 @@
         "Circuit closed": "Circuit closed",
         "Circuit open": "Circuit open",
         "Cooldown: {seconds}s": "Cooldown: {seconds}s",
-        "Discard {count} items?": "Discard {count} items?",
+        "Discard %n item?": [
+            "Discard %n item?",
+            "Discard %n items?"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Discard %n item?",
+            "Discard %n items?"
+        ],
         "Discard this item? It will not be deleted.": "Discard this item? It will not be deleted.",
         "Failed to load sync dead letters": "Failed to load sync dead letters",
         "Failed to reset circuit breaker": "Failed to reset circuit breaker",
@@ -794,7 +801,14 @@
         "No dead-lettered sync items": "No dead-lettered sync items",
         "OK": "OK",
         "Origin ID": "Origin ID",
-        "Replay {count} items now?": "Replay {count} items now?",
+        "Replay %n item now?": [
+            "Replay %n item now?",
+            "Replay %n items now?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Replay %n item now?",
+            "Replay %n items now?"
+        ],
         "Replay this item now?": "Replay this item now?",
         "Reset breaker": "Reset breaker",
         "Sync dead letter": "Sync dead letter",
@@ -3203,7 +3217,14 @@
         "Registry": "Registry",
         "Registry key {identifier} from {provider}.": "Registry key {identifier} from {provider}.",
         "Resync the list": "Resync the list",
-        "Resynced. {count} entries changed.": "Resynced. {count} entries changed.",
+        "Resynced. %n entry changed.": [
+            "Resynced. %n entry changed.",
+            "Resynced. %n entries changed."
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Resynced. %n entry changed.",
+            "Resynced. %n entries changed."
+        ],
         "Search": "Search",
         "The lookup failed.": "The lookup failed.",
         "The registry did not answer and nothing was read before.": "The registry did not answer and nothing was read before.",
@@ -3212,10 +3233,38 @@
         "The resync failed, so the previous list stays in use: {message}": "The resync failed, so the previous list stays in use: {message}",
         "The resync failed.": "The resync failed.",
         "The search failed.": "The search failed.",
-        "{count} days": "{count} days",
-        "{count} hours": "{count} hours",
-        "{count} minutes": "{count} minutes",
-        "{count} seconds": "{count} seconds",
+        "%n day": [
+            "%n day",
+            "%n days"
+        ],
+        "_%n day_::_%n days_": [
+            "%n day",
+            "%n days"
+        ],
+        "%n hour": [
+            "%n hour",
+            "%n hours"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n hour",
+            "%n hours"
+        ],
+        "%n minute": [
+            "%n minute",
+            "%n minutes"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n minute",
+            "%n minutes"
+        ],
+        "%n second": [
+            "%n second",
+            "%n seconds"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n second",
+            "%n seconds"
+        ],
         "Add to the list": "Add to the list",
         "Added by": "Added by",
         "Added on": "Added on",

@@ -11,6 +11,8 @@
  * @spec openspec/specs/registry-field-source/spec.md#requirement-a-resolved-value-carries-its-provenance-req-rfs-003
  */
 
+import { translatePlural as n } from '@nextcloud/l10n'
+
 /**
  * The list a response carries, whichever of the two shapes it has.
  *
@@ -40,15 +42,15 @@ export function listOf(data) {
 export function ageText(seconds, t) {
 	const age = Math.max(0, Math.round(Number(seconds) || 0))
 	if (age < 60) {
-		return t('integriq', '{count} seconds', { count: age })
+		return n('integriq', '%n second', '%n seconds', age)
 	}
 	if (age < 3600) {
-		return t('integriq', '{count} minutes', { count: Math.round(age / 60) })
+		return n('integriq', '%n minute', '%n minutes', Math.round(age / 60))
 	}
 	if (age < 86400) {
-		return t('integriq', '{count} hours', { count: Math.round(age / 3600) })
+		return n('integriq', '%n hour', '%n hours', Math.round(age / 3600))
 	}
-	return t('integriq', '{count} days', { count: Math.round(age / 86400) })
+	return n('integriq', '%n day', '%n days', Math.round(age / 86400))
 }
 
 /**
