@@ -779,7 +779,14 @@
         "The Source record whose base URL + credential reach the Tables API.": "The Source record whose base URL + credential reach the Tables API.",
         "This table has no columns to map.": "This table has no columns to map.",
         "Value for {column}": "Value for {column}",
-        "{ok} items processed": "{ok} items processed",
+        "%n item processed": [
+            "%n item processed",
+            "%n items processed"
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n item processed",
+            "%n items processed"
+        ],
         "Circuit breaker reset": "Circuit breaker reset",
         "Circuit closed": "Circuit closed",
         "Circuit open": "Circuit open",

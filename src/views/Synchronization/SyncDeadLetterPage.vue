@@ -221,7 +221,7 @@ export default {
 		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-bulk-replay-and-discard-for-sync-item-dead-letters-req-dlr-011
 		 */
 		bulkSuccessText(ok) {
-			return t('integriq', '{ok} items processed', { ok })
+			return n('integriq', '%n item processed', '%n items processed', ok)
 		},
 	},
 }

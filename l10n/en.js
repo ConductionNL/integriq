@@ -25,6 +25,8 @@ OC.L10N.register(
         "Synchronization logs": "Synchronization Logs",
         "Target type": "Target Type",
         "Unknown synchronization": "Unknown Synchronization",
+        "%n item processed": ["%n item processed","%n items processed"],
+        "_%n item processed_::_%n items processed_": ["%n item processed","%n items processed"],
         "Discard %n item?": ["Discard %n item?","Discard %n items?"],
         "_Discard %n item?_::_Discard %n items?_": ["Discard %n item?","Discard %n items?"],
         "Replay %n item now?": ["Replay %n item now?","Replay %n items now?"],
