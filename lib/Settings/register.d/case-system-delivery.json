@@ -50,12 +50,13 @@
           "vertrouwelijkheidaanduiding": "{{ vertrouwelijkheidaanduiding|default('')|raw }}",
           "beschrijving": "Geanonimiseerde kopie van {{ externalId|default('')|raw }}, verwerkt door Filinq op {{ 'now'|date('Y-m-d') }}.",
           "resultFileRef": "{{ resultFileRef|default('')|raw }}",
-          "zaakUrl": "{{ zaakUrl|default('')|raw }}"
+          "zaakUrl": "{{ zaakUrl|default('')|raw }}",
+          "zaakIdentificatie": "{{ zaakIdentificatie|default('')|raw }}"
         },
         "unset": [],
         "cast": {},
         "passThrough": false,
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -109,7 +110,7 @@
         },
         "name": "filinq redacted copies to the case system",
         "slug": "filinq-redacted-writeback",
-        "description": "Creates a new document in the case system for each filinq externalDocument in ready_for_writeback, from the redacted file in resultFileRef, titled with the suffix (geanonimiseerd), and writes written_back with the document url, or writeback_failed with the case system's message, onto the externalDocument. The original document is never updated, versioned or replaced. Disabled until an administrator links it: choose filinq's externalDocument schema as the source, give the mapping redacted-document-to-zgw-document your case system's bronorganisatie, auteur, taal and informatieobjecttype, and set up and enable the Documenten API and Zaken API sources (zgw-set-documenten, zgw-set-zaken). The copy is related to a case only when the object carries a zaakUrl.",
+        "description": "Creates a new document in the case system for each filinq externalDocument in ready_for_writeback, from the redacted file in resultFileRef, titled with the suffix (geanonimiseerd), and writes written_back with the document url, or writeback_failed with the case system's message, onto the externalDocument. The original document is never updated, versioned or replaced. Disabled until an administrator links it: choose filinq's externalDocument schema as the source, give the mapping redacted-document-to-zgw-document your case system's bronorganisatie, auteur, taal and informatieobjecttype, and set up and enable the Documenten API and Zaken API sources (zgw-set-documenten, zgw-set-zaken). The copy is related to a case when the object carries a zaakUrl, or a zaakIdentificatie that the Zaken API resolves to exactly one case (an unknown or ambiguous one is refused before anything is created).",
         "sourceId": "",
         "sourceType": "register/schema",
         "sourceTargetMapping": "redacted-document-to-zgw-document",
@@ -120,6 +121,7 @@
           "zgwDocument": {
             "zakenSource": "zgw-set-zaken",
             "zaakUrlField": "zaakUrl",
+            "zaakIdentificatieField": "zaakIdentificatie",
             "fileIdField": "resultFileRef"
           }
         },
@@ -136,14 +138,15 @@
         "writeBack": {
           "onSuccess": {
             "processingStatus": "written_back",
-            "resultExternalId": "{{ response.url }}"
+            "resultExternalId": "{{ response.url }}",
+            "writeBackError": ""
           },
           "onFailure": {
             "processingStatus": "writeback_failed",
             "writeBackError": "{{ error.message }}"
           }
         },
-        "version": "1.0.0"
+        "version": "1.1.0"
       }
     ]
   }

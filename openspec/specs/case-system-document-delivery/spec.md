@@ -24,13 +24,19 @@ A push synchronization MUST be able to declare fields to set on its source objec
 
 ### Requirement: A filinq delivery becomes a document in the case system (REQ-CSD-002)
 
-For a filinq `caseSystemDelivery` or a redacted `externalDocument` in `ready_for_writeback`, integriq MUST create a document with the delivery's metadata and file in the destination case system, over the ZGW Documenten API or StUF-ZDS as its source declares. Over ZGW it MUST upload the file in parts when the API asks for it and relate the document to the case when `zaakUrl` is set. A redacted copy MUST carry the title suffix "(geanonimiseerd)" and the original's identificatie.
+For a filinq `caseSystemDelivery` or a redacted `externalDocument` in `ready_for_writeback`, integriq MUST create a document with the delivery's metadata and file in the destination case system, over the ZGW Documenten API or StUF-ZDS as its source declares. Over ZGW it MUST upload the file in parts when the API asks for it and relate the document to the case when `zaakUrl` is set. When only a case identificatie is set (a redacted `externalDocument` carries `zaakIdentificatie`), it MUST look the case up in the Zaken API before creating anything, and refuse without creating a document when no case or more than one case answers. A redacted copy MUST carry the title suffix "(geanonimiseerd)" and the original's identificatie.
 
 #### Scenario: an HR letter lands in the case file
 - GIVEN humaniq generated a letter that filinq stored and queued for the Open Zaak source with a `zaakUrl`
 - WHEN the push runs
 - THEN an EnkelvoudigInformatieObject with the letter exists, related to that case, and the delivery reads `written_back` with the informatieobject URL
 - @e2e exclude backend push; covered by PHPUnit against recorded ZGW exchanges and a dev compose run
+
+#### Scenario: a redacted copy finds its case by identificatie
+- GIVEN a redacted `externalDocument` in `ready_for_writeback` whose `zaakIdentificatie` names one case in Open Zaak, and one whose identificatie names no case
+- WHEN the push runs
+- THEN the first becomes a new EnkelvoudigInformatieObject related to that case and reads `written_back`; the second creates no document and reads `writeback_failed` with "knows no case with identificatie"
+- @e2e exclude backend push; covered by PHPUnit against recorded ZGW exchanges and a live Open Zaak run
 
 #### Scenario: an anonymised copy goes back to a StUF-ZDS case system
 - GIVEN a redacted document released for write-back to a StUF-ZDS destination
