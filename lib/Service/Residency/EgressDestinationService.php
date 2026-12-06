@@ -25,7 +25,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+ * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use OCP\IAppConfig;
 /**
  * The destinations page, its verdict and EU-only mode.
  *
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+ * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
  */
 class EgressDestinationService implements EgressDestinationServiceInterface {
 
@@ -115,7 +115,7 @@ class EgressDestinationService implements EgressDestinationServiceInterface {
 	 *
 	 * @return array{destinations: array<int,array<string,mixed>>, verdict: string, counts: array<string,int>, euOnly: bool}
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+	 * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
 	 */
 	public function list(): array {
 		$destinations = $this->sourceDestinations();
@@ -148,7 +148,7 @@ class EgressDestinationService implements EgressDestinationServiceInterface {
 	 * @return array{euOnly: bool, blocking: array<int,array<string,mixed>>} The stored state and,
 	 *     when refused, the destinations that block it.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
+	 * @spec openspec/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
 	 */
 	public function setEuOnly(bool $enabled): array {
 		if ($enabled === true) {
@@ -180,7 +180,7 @@ class EgressDestinationService implements EgressDestinationServiceInterface {
 	 *
 	 * @throws InvalidArgumentException When the country is not a valid code.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+	 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 	 */
 	public function setSourceResidency(string $sourceId, string $country, string $evidence, string $userId): ?array {
 		if (ResidencyZones::isCountry(country: $country) === false) {

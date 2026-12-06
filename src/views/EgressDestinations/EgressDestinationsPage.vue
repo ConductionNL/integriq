@@ -13,7 +13,7 @@
   the EU, and the refusal names them. The page says plainly that calls other
   apps make without integriq are not on it.
 
-  @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+  @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
 -->
 <template>
 	<div class="egressDestinations" data-testid="egress-destinations-page">
@@ -140,7 +140,7 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002 */
+		/** @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002 */
 		columns() {
 			return [
 				{ key: 'name', label: t('integriq', 'Source') },
@@ -152,7 +152,7 @@ export default {
 			]
 		},
 
-		/** @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002 */
+		/** @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002 */
 		verdictLine() {
 			return verdictText(this.verdict, t)
 		},
@@ -174,7 +174,7 @@ export default {
 		 * Read the destinations, the verdict, the counts and the mode.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+		 * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
 		 */
 		async load() {
 			this.loading = true
@@ -207,7 +207,7 @@ export default {
 		 *
 		 * @param {boolean} enabled The wanted state.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
+		 * @spec openspec/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
 		 */
 		async setEuOnly(enabled) {
 			this.saving = true
@@ -235,7 +235,7 @@ export default {
 		 *
 		 * @param {object} row The destination.
 		 * @return {void}
-		 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+		 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 		 */
 		openResidency(row) {
 			modalBus.emit(EVENT_OPEN_SOURCE_RESIDENCY, {
@@ -256,7 +256,7 @@ export default {
 		/**
 		 * @param {string} zone The zone.
 		 * @return {string} Its label.
-		 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+		 * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
 		 */
 		zoneText(zone) {
 			return zoneLabel(zone, t)
@@ -265,7 +265,7 @@ export default {
 		/**
 		 * @param {string} basis `set-by-admin`, `declared-by-app` or empty.
 		 * @return {string} How the residency was established.
-		 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+		 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 		 */
 		basisText(basis) {
 			if (basis === 'set-by-admin') {

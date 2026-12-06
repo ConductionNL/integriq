@@ -41,7 +41,7 @@ interface BodyCapturePolicyInterface {
 	 *
 	 * @var array<int, class-string>
 	 *
-	 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-code-may-keep-bodies-only-for-listed-public-data-callers-req-ocd-010
+	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-code-may-keep-bodies-only-for-listed-public-data-callers-req-ocd-010
 	 */
 	public const LOG_BODY_ALLOWLIST = [
 		// SLO's curriculum (doelen, leerlijnen) is published openly.

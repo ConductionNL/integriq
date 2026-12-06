@@ -10,7 +10,7 @@
   hours and the reason; its refusal is shown as is. Emits `opened` with the
   server's answer, and `close`.
 
-  @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+  @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 -->
 <template>
 	<CnDialog
@@ -103,7 +103,7 @@ export default {
 		 * Whether hours and a reason are filled in.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		canSubmit() {
 			return Number(this.hours) >= 1 && this.reason.trim() !== ''
@@ -117,7 +117,7 @@ export default {
 		 * Open the window on the server, and hand its answer to the parent.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		async submit() {
 			this.busy = true
@@ -142,7 +142,7 @@ export default {
 		/**
 		 * Close the dialog without opening a window.
 		 *
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		close() {
 			this.$emit('close')
@@ -152,7 +152,7 @@ export default {
 		 * NcDialog's own close (Escape, the cross) closes it too.
 		 *
 		 * @param {boolean} value The requested open state.
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		onOpenChanged(value) {
 			if (value === false) {
