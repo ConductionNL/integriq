@@ -17,10 +17,12 @@
     On a failed call the controller returns { error: "<message>" } instead.
 -->
 <template>
-	<NcModal v-if="open" labelId="testSourceModal" size="large" @close="onClose">
+	<CnDialog
+		v-if="open"
+		:name="t('integriq', 'Test connection')"
+		size="large"
+		@closing="onClose">
 		<div class="cn-test-source-modal">
-			<h2>{{ t('integriq', 'Test connection') }}</h2>
-
 			<NcNoteCard v-if="sourceName" type="info">
 				<p>
 					{{
@@ -78,21 +80,6 @@
 						spellcheck="false"
 						:placeholder="t('integriq', 'Request body for POST/PUT')" />
 
-					<div class="cn-test-source-modal__actions">
-						<NcButton @click="onClose">
-							{{ t('integriq', 'Close') }}
-						</NcButton>
-						<NcButton
-							variant="primary"
-							:disabled="running || !canRun"
-							@click="runTest">
-							<template #icon>
-								<NcLoadingIcon v-if="running" :size="20" />
-								<PlayOutlineIcon v-else :size="20" />
-							</template>
-							{{ t('integriq', 'Run test') }}
-						</NcButton>
-					</div>
 				</section>
 
 				<!-- Right: response -->
@@ -163,17 +150,32 @@
 				</section>
 			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="running || !canRun"
+				@click="runTest">
+				<template #icon>
+					<NcLoadingIcon v-if="running" :size="20" />
+					<PlayOutlineIcon v-else :size="20" />
+				</template>
+				{{ t('integriq', 'Run test') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
@@ -184,7 +186,7 @@ export default {
 	name: 'TestSourceModal',
 
 	components: {
-		NcModal,
+		CnDialog,
 		NcButton,
 		NcSelect,
 		NcTextField,
@@ -362,7 +364,6 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	padding: 20px;
 	min-width: 720px;
 	max-width: 1100px;
 }
@@ -430,12 +431,5 @@ export default {
 	font-size: 12px;
 	white-space: pre-wrap;
 	overflow-wrap: break-word;
-}
-
-.cn-test-source-modal__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

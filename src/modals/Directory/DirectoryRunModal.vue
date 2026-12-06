@@ -17,19 +17,12 @@
   @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open && source"
-		labelId="directoryRunModal"
+		:name="mode === 'preview' ? t('integriq', 'Preview run') : t('integriq', 'Run now')"
 		size="normal"
-		@close="onClose">
+		@closing="onClose">
 		<div class="cn-directory-run" data-testid="directory-run-modal">
-			<h2>
-				{{
-					mode === 'preview'
-						? t('integriq', 'Preview run')
-						: t('integriq', 'Run now')
-				}}
-			</h2>
 			<p class="cn-directory-run__subject">{{ subjectName }}</p>
 
 			<NcNoteCard v-if="mode === 'preview'" type="info">
@@ -43,32 +36,32 @@
 			</NcNoteCard>
 
 			<DirectoryRunSummary v-else-if="record" :record="record" />
-
-			<div class="cn-directory-run__actions">
-				<NcButton
-					v-if="record && record.guard"
-					variant="primary"
-					:disabled="busy"
-					data-testid="directory-run-confirm"
-					@click="start({ confirmRemovals: true })">
-					{{ t('integriq', 'Confirm removals') }}
-				</NcButton>
-				<NcButton
-					:disabled="busy"
-					data-testid="directory-run-close"
-					@click="onClose">
-					{{ t('integriq', 'Close') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				v-if="record && record.guard"
+				variant="primary"
+				:disabled="busy"
+				data-testid="directory-run-confirm"
+				@click="start({ confirmRemovals: true })">
+				{{ t('integriq', 'Confirm removals') }}
+			</NcButton>
+			<NcButton
+				:disabled="busy"
+				data-testid="directory-run-close"
+				@click="onClose">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcLoadingIcon, NcModal, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import DirectoryRunSummary from '../../components/DirectoryRunSummary.vue'
 
 export default {
@@ -78,7 +71,7 @@ export default {
 		DirectoryRunSummary,
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 	},
 
@@ -190,18 +183,7 @@ export default {
 </script>
 
 <style scoped>
-.cn-directory-run {
-	padding: 16px;
-}
-
 .cn-directory-run__subject {
 	color: var(--color-text-maxcontrast);
-}
-
-.cn-directory-run__actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	margin-block-start: 12px;
 }
 </style>
