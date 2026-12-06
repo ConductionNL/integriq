@@ -8,9 +8,9 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 
+vi.mock('@conduction/nextcloud-vue', () => ({ CnDialog: {} }))
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: {},
-	NcModal: {},
 	NcSelect: {},
 	NcTextField: {},
 }))

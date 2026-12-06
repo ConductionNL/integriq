@@ -16,14 +16,12 @@
   user can attach several rules in one trip.
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="addEndpointRuleModal"
+		:name="t('integriq', 'Add rule to endpoint')"
 		size="normal"
-		@close="onClose">
+		@closing="onClose">
 		<div class="cn-add-endpoint-rule-modal">
-			<h2>{{ t('integriq', 'Add rule to endpoint') }}</h2>
-
 			<NcNoteCard v-if="endpointName" type="info">
 				<p>
 					{{
@@ -56,41 +54,40 @@
 					:placeholder="t('integriq', 'Pick one or more rules')"
 					inputId="cn-add-endpoint-rule-select" />
 			</form>
-
-			<div class="cn-add-endpoint-rule-modal__actions">
-				<NcButton v-if="!success" @click="onClose">
-					<template #icon>
-						<CancelIcon :size="20" />
-					</template>
-					{{ t('integriq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					v-if="!success"
-					variant="primary"
-					:disabled="!canSave || saving"
-					@click="onSave">
-					<template #icon>
-						<NcLoadingIcon v-if="saving" :size="20" />
-						<ContentSaveOutline v-else :size="20" />
-					</template>
-					{{ t('integriq', 'Save') }}
-				</NcButton>
-				<NcButton v-if="success" @click="onClose">
-					{{ t('integriq', 'Close') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton v-if="!success" @click="onClose">
+				<template #icon>
+					<CancelIcon :size="20" />
+				</template>
+				{{ t('integriq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				v-if="!success"
+				variant="primary"
+				:disabled="!canSave || saving"
+				@click="onSave">
+				<template #icon>
+					<NcLoadingIcon v-if="saving" :size="20" />
+					<ContentSaveOutline v-else :size="20" />
+				</template>
+				{{ t('integriq', 'Save') }}
+			</NcButton>
+			<NcButton v-if="success" @click="onClose">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 } from '@nextcloud/vue'
@@ -101,7 +98,7 @@ export default {
 	name: 'AddEndpointRuleModal',
 
 	components: {
-		NcModal,
+		CnDialog,
 		NcButton,
 		NcSelect,
 		NcLoadingIcon,
@@ -257,15 +254,7 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	padding: 20px;
 	min-width: 480px;
 	max-width: 720px;
-}
-
-.cn-add-endpoint-rule-modal__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

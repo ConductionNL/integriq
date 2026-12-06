@@ -13,10 +13,12 @@
   Closes #835.
 -->
 <template>
-	<NcModal v-if="open" labelId="testMappingModal" size="large" @close="onClose">
+	<CnDialog
+		v-if="open"
+		:name="t('integriq', 'Test mapping')"
+		size="large"
+		@closing="onClose">
 		<div class="cn-test-mapping-modal">
-			<h2>{{ t('integriq', 'Test mapping') }}</h2>
-
 			<NcNoteCard v-if="mappingName" type="info">
 				<p>
 					{{
@@ -45,20 +47,6 @@
 						{{ inputError }}
 					</p>
 
-					<div class="cn-test-mapping-modal__actions">
-						<NcButton @click="onClose">
-							{{ t('integriq', 'Close') }}
-						</NcButton>
-						<NcButton
-							variant="primary"
-							:disabled="!canRun"
-							@click="runTest">
-							<template #icon>
-								<PlayOutlineIcon :size="20" />
-							</template>
-							{{ t('integriq', 'Run test') }}
-						</NcButton>
-					</div>
 				</section>
 
 				<!-- Right: result -->
@@ -73,11 +61,26 @@
 				</section>
 			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="!canRun"
+				@click="runTest">
+				<template #icon>
+					<PlayOutlineIcon :size="20" />
+				</template>
+				{{ t('integriq', 'Run test') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard } from '@nextcloud/vue'
 import PlayOutlineIcon from 'vue-material-design-icons/PlayOutline.vue'
 import MappingResultPanel from '../../components/mapping/MappingResultPanel.vue'
 
@@ -85,7 +88,7 @@ export default {
 	name: 'TestMappingModal',
 
 	components: {
-		NcModal,
+		CnDialog,
 		NcButton,
 		NcNoteCard,
 		MappingResultPanel,
@@ -164,7 +167,6 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	padding: 20px;
 	min-width: 720px;
 	max-width: 1100px;
 }
@@ -198,12 +200,5 @@ export default {
 	color: var(--color-error);
 	font-size: 12px;
 	margin: 0;
-}
-
-.cn-test-mapping-modal__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

@@ -27,7 +27,6 @@ vi.mock('@nextcloud/vue', () => ({
 	NcButton: {},
 	NcCheckboxRadioSwitch: {},
 	NcDialog: {},
-	NcModal: {},
 	NcTextArea: {},
 	NcTextField: {},
 }))

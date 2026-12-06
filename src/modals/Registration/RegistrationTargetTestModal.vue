@@ -10,15 +10,12 @@
   stops before the first write, and the mapped body or the refusal is shown.
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="registrationTargetTestModal"
+		:name="t('integriq', 'Test registration target')"
 		size="large"
-		@close="onClose">
+		@closing="onClose">
 		<div class="cn-registration-test">
-			<h2 id="registrationTargetTestModal">
-				{{ t('integriq', 'Test registration target') }}
-			</h2>
 			<p v-if="title" class="cn-registration-test__subject">
 				{{ title }}
 			</p>
@@ -56,27 +53,27 @@
 				<h3>{{ t('integriq', 'Mapped body') }}</h3>
 				<pre class="cn-registration-test__pre">{{ mappedJson }}</pre>
 			</section>
-
-			<div class="cn-registration-test__actions">
-				<NcButton @click="onClose">
-					{{ t('integriq', 'Close') }}
-				</NcButton>
-				<NcButton variant="primary" :disabled="busy || !slug" @click="run">
-					<template #icon>
-						<NcLoadingIcon v-if="busy" :size="20" />
-					</template>
-					{{ t('integriq', 'Run test') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+			<NcButton variant="primary" :disabled="busy || !slug" @click="run">
+				<template #icon>
+					<NcLoadingIcon v-if="busy" :size="20" />
+				</template>
+				{{ t('integriq', 'Run test') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcLoadingIcon, NcModal, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 
 export default {
 	name: 'RegistrationTargetTestModal',
@@ -84,7 +81,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 	},
 
@@ -259,7 +256,6 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	padding: 20px;
 }
 
 .cn-registration-test__subject {
@@ -293,11 +289,5 @@ export default {
 .cn-registration-test__error {
 	margin: 0;
 	color: var(--color-error);
-}
-
-.cn-registration-test__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
 }
 </style>

@@ -15,10 +15,25 @@ const showError = vi.fn()
 const showSuccess = vi.fn()
 vi.mock('@nextcloud/axios', () => ({ default: { get, patch } }))
 vi.mock('@nextcloud/dialogs', () => ({ showError, showSuccess }))
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { defineComponent, h } = await import('vue')
+	return {
+		CnDialog: defineComponent({
+			name: 'CnDialog',
+			props: ['name', 'size', 'noClose'],
+			emits: ['closing'],
+			render() {
+				return h('div', { class: 'CnDialog' }, [
+					this.$slots.default?.(),
+					this.$slots.actions?.(),
+				])
+			},
+		}),
+	}
+})
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: {},
 	NcLoadingIcon: {},
-	NcModal: {},
 	NcNoteCard: {},
 	NcSelect: {},
 }))

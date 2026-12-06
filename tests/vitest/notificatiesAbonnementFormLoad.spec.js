@@ -24,6 +24,22 @@ vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() 
 
 // The @nextcloud/vue barrel registers its own l10n on import, which the node
 // l10n stub cannot serve; the modal renders its slot, the fields are stubs.
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { defineComponent, h } = await import('vue')
+	return {
+		CnDialog: defineComponent({
+			name: 'CnDialog',
+			props: ['name', 'size', 'noClose'],
+			emits: ['closing'],
+			render() {
+				return h('div', { class: 'CnDialog' }, [
+					this.$slots.default?.(),
+					this.$slots.actions?.(),
+				])
+			},
+		}),
+	}
+})
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name) =>
@@ -33,12 +49,6 @@ vi.mock('@nextcloud/vue', async () => {
 			render: () => h('div', { class: name }),
 		})
 	return {
-		NcModal: defineComponent({
-			name: 'NcModal',
-			render() {
-				return h('div', this.$slots.default?.())
-			},
-		}),
 		NcButton: stub('NcButton'),
 		NcSelect: stub('NcSelect'),
 		NcTextField: stub('NcTextField'),

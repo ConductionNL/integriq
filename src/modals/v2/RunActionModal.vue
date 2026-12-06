@@ -25,13 +25,12 @@
   same reset-on-open watcher, same styling vocabulary.
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open && descriptor"
-		labelId="runActionModal"
+		:name="descriptor.title"
 		size="normal"
-		@close="onClose">
+		@closing="onClose">
 		<div class="cn-run-action">
-			<h2>{{ descriptor.title }}</h2>
 			<p v-if="subjectName" class="cn-run-action__subject">
 				{{ subjectName }}
 			</p>
@@ -192,17 +191,17 @@
 				</div>
 			</template>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 } from '@nextcloud/vue'
 import PlayOutlineIcon from 'vue-material-design-icons/PlayOutline.vue'
@@ -219,7 +218,7 @@ export default {
 	name: 'RunActionModal',
 
 	components: {
-		NcModal,
+		CnDialog,
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
@@ -535,7 +534,6 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	padding: 20px;
 	min-width: 0;
 }
 

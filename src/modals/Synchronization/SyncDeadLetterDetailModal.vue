@@ -18,14 +18,13 @@
   @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-ui-in-the-synchronizations-section-req-dlr-012
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="sync-dead-letter-detail"
+		:name="t('integriq', 'Sync dead letter')"
+		size="normal"
 		data-testid="sync-dead-letter-detail-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="deadLetterDetail">
-			<h2>{{ t('integriq', 'Sync dead letter') }}</h2>
-
 			<div v-if="entry" class="deadLetterDetail__body">
 				<div class="deadLetterDetail__meta">
 					<span class="deadLetterDetail__badge" :class="badgeClass">{{
@@ -91,53 +90,53 @@
 					data-testid="payload-viewer"
 					>{{ prettyPayload }}</pre>
 			</div>
-
-			<div class="deadLetterDetail__actions">
-				<template v-if="confirming">
-					<span class="deadLetterDetail__confirm">
-						{{
-							confirming === 'replay'
-								? t('integriq', 'Replay this item now?')
-								: t(
-										'integriq',
-										'Discard this item? It will not be deleted.',
-									)
-						}}
-					</span>
-					<NcButton variant="primary" :disabled="busy" @click="commit">
-						{{ t('integriq', 'Confirm') }}
-					</NcButton>
-					<NcButton :disabled="busy" @click="confirming = null">
-						{{ t('integriq', 'Cancel') }}
-					</NcButton>
-				</template>
-				<template v-else>
-					<NcButton
-						variant="primary"
-						:disabled="!canAct || busy"
-						@click="confirming = 'replay'">
-						{{ t('integriq', 'Replay') }}
-					</NcButton>
-					<NcButton
-						:disabled="!canAct || busy"
-						@click="confirming = 'discard'">
-						{{ t('integriq', 'Discard') }}
-					</NcButton>
-				</template>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<template v-if="confirming">
+				<span class="deadLetterDetail__confirm">
+					{{
+						confirming === 'replay'
+							? t('integriq', 'Replay this item now?')
+							: t(
+									'integriq',
+									'Discard this item? It will not be deleted.',
+								)
+					}}
+				</span>
+				<NcButton variant="primary" :disabled="busy" @click="commit">
+					{{ t('integriq', 'Confirm') }}
+				</NcButton>
+				<NcButton :disabled="busy" @click="confirming = null">
+					{{ t('integriq', 'Cancel') }}
+				</NcButton>
+			</template>
+			<template v-else>
+				<NcButton
+					variant="primary"
+					:disabled="!canAct || busy"
+					@click="confirming = 'replay'">
+					{{ t('integriq', 'Replay') }}
+				</NcButton>
+				<NcButton
+					:disabled="!canAct || busy"
+					@click="confirming = 'discard'">
+					{{ t('integriq', 'Discard') }}
+				</NcButton>
+			</template>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcModal } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 import deadLetterDetail from '../../mixins/deadLetterDetail.js'
 
 export default {
 	name: 'SyncDeadLetterDetailModal',
 
-	components: { NcModal, NcButton },
+	components: { CnDialog, NcButton },
 
 	mixins: [deadLetterDetail],
 
@@ -219,7 +218,6 @@ export default {
 
 <style scoped>
 .deadLetterDetail {
-	padding: 20px;
 	min-width: 480px;
 }
 
@@ -280,13 +278,6 @@ export default {
 	border-radius: var(--border-radius);
 	font-family: monospace;
 	white-space: pre;
-}
-
-.deadLetterDetail__actions {
-	display: flex;
-	gap: 8px;
-	align-items: center;
-	margin-top: 16px;
 }
 
 .deadLetterDetail__confirm {
