@@ -19,21 +19,13 @@
   @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="idp-registration-modal-title"
+		:name="draft.id ? t('integriq', 'Edit registration') : t('integriq', 'Add registration')"
 		size="large"
 		data-testid="idp-registration-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<form class="idp-registration" @submit.prevent="save">
-			<h2 id="idp-registration-modal-title">
-				{{
-					draft.id
-						? t('integriq', 'Edit registration')
-						: t('integriq', 'Add registration')
-				}}
-			</h2>
-
 			<NcSelect
 				:modelValue="pick(organisations, draft.organisation)"
 				data-testid="idp-registration-organisation"
@@ -263,29 +255,28 @@
 					</li>
 				</ul>
 			</NcNoteCard>
-
-			<div class="idp-registration__actions">
-				<NcButton @click="$emit('close')">
-					{{ t('integriq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					type="submit"
-					:disabled="saving"
-					data-testid="idp-registration-save">
-					{{ saving ? t('integriq', 'Saving…') : t('integriq', 'Save') }}
-				</NcButton>
-			</div>
 		</form>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="$emit('close')">
+				{{ t('integriq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="saving"
+				data-testid="idp-registration-save"
+				@click="save">
+				{{ saving ? t('integriq', 'Saving…') : t('integriq', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
@@ -316,7 +307,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,
@@ -507,7 +498,6 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: calc(var(--default-grid-baseline) * 3);
-	padding: calc(var(--default-grid-baseline) * 5);
 }
 
 .idp-registration__hint {
@@ -517,12 +507,6 @@ export default {
 .idp-registration__line {
 	display: flex;
 	align-items: flex-end;
-	gap: calc(var(--default-grid-baseline) * 2);
-}
-
-.idp-registration__actions {
-	display: flex;
-	justify-content: flex-end;
 	gap: calc(var(--default-grid-baseline) * 2);
 }
 </style>

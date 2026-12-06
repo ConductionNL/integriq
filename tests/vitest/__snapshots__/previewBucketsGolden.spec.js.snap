@@ -63,9 +63,8 @@ exports[`ImportPreviewDialog preview step > renders with entries as recorded 1`]
 `;
 
 exports[`PromotePreviewModal preview step > renders empty as recorded 1`] = `
-"<div class="NcModal">
+"<div class="NcDialog">
   <div class="oc-promote-modal">
-    <h2>Promote configuration</h2>
     <div class="oc-promote-modal__step">
       <p>Promoting Config to Env.</p>
       <div class="oc-promote-modal__buckets">
@@ -82,21 +81,18 @@ exports[`PromotePreviewModal preview step > renders empty as recorded 1`] = `
           <ul></ul>
 </div>
 </div>
-      <div class="oc-promote-modal__actions">
-        <div class="NcButton">Back
-</div>
-        <div class="NcButton"> Confirm promotion
 </div>
 </div>
+  <div class="NcButton">Back
 </div>
+  <div class="NcButton"> Confirm promotion
 </div>
 </div>"
 `;
 
 exports[`PromotePreviewModal preview step > renders with entries as recorded 1`] = `
-"<div class="NcModal">
+"<div class="NcDialog">
   <div class="oc-promote-modal">
-    <h2>Promote configuration</h2>
     <div class="oc-promote-modal__step">
       <p>Promoting Config to Env.</p>
       <div class="oc-promote-modal__buckets">
@@ -120,13 +116,11 @@ exports[`PromotePreviewModal preview step > renders with entries as recorded 1`]
 </ul>
 </div>
 </div>
-      <div class="oc-promote-modal__actions">
-        <div class="NcButton">Back
-</div>
-        <div class="NcButton"> Confirm promotion
 </div>
 </div>
+  <div class="NcButton">Back
 </div>
+  <div class="NcButton"> Confirm promotion
 </div>
 </div>"
 `;
