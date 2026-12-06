@@ -33,13 +33,12 @@ export function listOf(data) {
  * A duration in seconds as a short phrase.
  *
  * @param {number} seconds The age.
- * @param {(app: string, text: string, vars?: object) => string} t The translate function.
  *
- * @return {string} The phrase.
+ * @return {string} The phrase, in the singular for one.
  *
  * @spec openspec/specs/registry-field-source/spec.md#requirement-a-resolved-value-carries-its-provenance-req-rfs-003
  */
-export function ageText(seconds, t) {
+export function ageText(seconds) {
 	const age = Math.max(0, Math.round(Number(seconds) || 0))
 	if (age < 60) {
 		return n('integriq', '%n second', '%n seconds', age)
@@ -73,7 +72,7 @@ function unreachableText(age, t) {
 	return t(
 		'integriq',
 		'The registry did not answer. This is the last value read, {age} ago.',
-		{ age: ageText(age, t) },
+		{ age: ageText(age) },
 	)
 }
 
@@ -89,7 +88,7 @@ function unreachableText(age, t) {
  */
 function cachedText(age, t) {
 	return t('integriq', 'Read from the registry {age} ago.', {
-		age: ageText(age, t),
+		age: ageText(age),
 	})
 }
 

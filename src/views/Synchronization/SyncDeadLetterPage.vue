@@ -121,7 +121,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
@@ -159,6 +159,7 @@ export default {
 	},
 
 	methods: {
+		n,
 		t,
 
 		/**
