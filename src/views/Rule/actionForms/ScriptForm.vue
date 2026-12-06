@@ -59,7 +59,7 @@ export default {
 		 *
 		 * @param {string} key   The limit's key.
 		 * @param {string} raw   The raw text of the number field.
-		 * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-a-script-that-exceeds-a-limit-fails-the-request-req-gtp-005
+		 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-that-exceeds-a-limit-fails-the-request-req-gtp-005
 		 */
 		onNumber(key, raw) {
 			if (raw === '' || raw === null || raw === undefined) {

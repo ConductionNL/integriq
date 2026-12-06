@@ -5767,7 +5767,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @throws Exception When the rule has no source, its limits exceed the ceilings, or the run fails.
 	 *
-	 * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
 	 */
 	private function processScriptRule(EndpointRuleDispatch $context, array $data): array {
 		$rule = $context->rule;
@@ -5852,7 +5852,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
 	 */
 	private function recordScriptRun(EndpointRuleDispatch $context, string $name, array $run): void {
 		if ($context->dryRun === true) {

@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-a-script-sees-the-request-as-data-without-credentials-req-gtp-007
+ * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-sees-the-request-as-data-without-credentials-req-gtp-007
  */
 
 declare(strict_types=1);
@@ -89,7 +89,7 @@ final class ScriptRule {
 	 *
 	 * @return bool Whether script rules can run on this instance.
 	 *
-	 * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
 	 */
 	public function isAvailable(): bool {
 		return $this->runner->isAvailable();
@@ -100,7 +100,7 @@ final class ScriptRule {
 	 *
 	 * @return array{timeoutMs: int, memoryMb: int}
 	 *
-	 * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-a-script-that-exceeds-a-limit-fails-the-request-req-gtp-005
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-that-exceeds-a-limit-fails-the-request-req-gtp-005
 	 */
 	public function ceilings(): array {
 		$timeout = (int)($this->appConfig?->getValueInt('integriq', self::SETTING_MAX_TIMEOUT, self::CEILING_TIMEOUT_MS) ?? self::CEILING_TIMEOUT_MS);
@@ -123,7 +123,7 @@ final class ScriptRule {
 	 *
 	 * @return string|null The refusal, or null when the limits fit.
 	 *
-	 * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-a-script-that-exceeds-a-limit-fails-the-request-req-gtp-005
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-that-exceeds-a-limit-fails-the-request-req-gtp-005
 	 */
 	public static function refuseLimits(int $timeoutMs, int $memoryMb, int $ceilingTimeout, int $ceilingMemory): ?string {
 		if ($timeoutMs < 1 || $memoryMb < 8) {
@@ -154,7 +154,7 @@ final class ScriptRule {
 	 *
 	 * @throws ScriptRunFailedException When the runner is absent or the script fails or answers too much.
 	 *
-	 * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
 	 */
 	public function run(string $source, array $request, int $timeoutMs=self::DEFAULT_TIMEOUT_MS, int $memoryMb=self::DEFAULT_MEMORY_MB): array {
 		if ($this->runner->isAvailable() === false) {

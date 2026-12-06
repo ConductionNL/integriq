@@ -268,7 +268,7 @@ export default {
 			)
 		},
 
-		/** @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004 */
+		/** @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004 */
 		scriptValue() {
 			const { source, timeoutMs, memoryMb } = this.configuration || {}
 			return Object.fromEntries(Object.entries({ source, timeoutMs, memoryMb }).filter(([, v]) => v !== undefined))
@@ -377,7 +377,7 @@ export default {
 		 * Write the script form's source and limits to the root of configuration.
 		 *
 		 * @param {object} value `{source, timeoutMs, memoryMb}`; a missing limit is removed.
-		 * @spec openspec/changes/sandboxed-tenant-scripts/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
+		 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
 		 */
 		onScriptUpdate(value) {
 			const next = { ...(this.configuration || {}) }
