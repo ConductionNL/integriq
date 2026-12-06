@@ -203,6 +203,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private const WRITE_BUFFER_FLUSH_SIZE = 500;
 
 	/**
+	 * Objects read per page when a register/schema source is run in full.
+	 *
+	 * @var int
+	 */
+	private const REGISTER_RUN_PAGE_SIZE = 100;
+
+	/**
 	 * The write-back states a push records on its local object (zgw-connectors-for-dossiq D4).
 	 *
 	 * @var string
@@ -4330,6 +4337,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $contract;
 		}
 
+		// A full run of a register/schema source pushes its objects out (REQ-RSR-001).
+		if (self::isFullRegisterRun(synchronization: $synchronization, data: $data, mutationType: $mutationType) === true) {
+			return $this->runInternToExternAll(run: $run, ownsTrace: $ownsTrace);
+		}
+
 		// Handle full extern-to-intern sync.
 		$run->log = $this->createRunLog(run: $run, type: 'externToIntern');
 		$this->startRunProgress(run: $run, triggeredBy: $triggeredBy);
@@ -4453,6 +4465,115 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $contract;
 	}//end runInternToExtern()
+
+	/**
+	 * Run every object of a register/schema source through the push path, under one run log.
+	 *
+	 * A full run never withdraws: `deleteWhenConditionsFail` stays an on-save
+	 * behaviour, so replaying a register does not delete delivered records whose
+	 * state simply moved on. An object that fails is counted and the run goes on.
+	 *
+	 * @param ExternSyncRun $run       The run, without an object.
+	 * @param bool          $ownsTrace Whether this run minted its trace and so persists it.
+	 *
+	 * @return array The serialized run log.
+	 *
+	 * @spec openspec/changes/register-schema-run-pushes-ready-objects/specs/synchronization-engine/spec.md
+	 */
+	private function runInternToExternAll(ExternSyncRun $run, bool $ownsTrace): array {
+		$log = $this->createRunLog(run: $run, type: 'internToExtern');
+		$synchronization = $run->synchronization;
+		$synchronization['targetConfig']['deleteWhenConditionsFail'] = false;
+		[$register, $schema] = array_pad(explode('/', (string)($synchronization['sourceId'] ?? ''), 2), 2, '');
+
+		$counts = ['found' => 0, 'skipped' => 0, 'updated' => 0, 'invalid' => 0];
+		for ($offset = 0; $register !== '' && $schema !== ''; $offset += self::REGISTER_RUN_PAGE_SIZE) {
+			$matches = $this->orObjectService->findAll(
+				config: ['filters' => ['register' => $register, 'schema' => $schema], 'limit' => self::REGISTER_RUN_PAGE_SIZE, 'offset' => $offset]
+			);
+			$page = array_values(($matches['results'] ?? $matches));
+			foreach ($page as $object) {
+				$counts['found']++;
+				$counts[$this->pushOneOfAFullRun(run: $run, synchronization: $synchronization, object: $object, log: $log)]++;
+			}
+
+			if (count($page) < self::REGISTER_RUN_PAGE_SIZE) {
+				break;
+			}
+		}
+
+		$result = $log->getResult();
+		foreach ($counts as $bucket => $count) {
+			$result['objects'][$bucket] = (($result['objects'][$bucket] ?? 0) + $count);
+		}
+
+		$log->setResult(result: $result);
+		$log->setMessage(message: 'Success');
+		$this->synchronizationLogService->persist(log: $log);
+		if ($ownsTrace === true) {
+			$this->persistOwnedTrace(trace: $run->trace, status: 'success');
+		}
+
+		return $log->jsonSerialize();
+	}//end runInternToExternAll()
+
+	/**
+	 * Whether synchronize() was asked to run a register/schema source in full.
+	 *
+	 * A delete or a call with data keeps the extern path it always took.
+	 *
+	 * @param array       $synchronization The synchronization.
+	 * @param array|null  $data            The data synchronize() was given.
+	 * @param string|null $mutationType    The mutation type synchronize() was given.
+	 *
+	 * @return bool True for a register/schema source run without data or mutation.
+	 */
+	private static function isFullRegisterRun(array $synchronization, ?array $data, ?string $mutationType): bool {
+		return ($synchronization['sourceType'] ?? null) === 'register/schema' && $data === null && $mutationType === null;
+	}//end isFullRegisterRun()
+
+	/**
+	 * Push one object of a full register/schema run and name the bucket it lands in.
+	 *
+	 * @param ExternSyncRun                              $run             The run.
+	 * @param array                                      $synchronization The synchronization, withdraw off.
+	 * @param \OCA\OpenRegister\Db\ObjectEntity|array $object          The object.
+	 * @param SynchronizationRunLog                      $log             The run log.
+	 *
+	 * @return string `updated` when pushed, `skipped` when its conditions do not hold, `invalid` when it failed.
+	 */
+	private function pushOneOfAFullRun(
+		ExternSyncRun $run,
+		array $synchronization,
+		\OCA\OpenRegister\Db\ObjectEntity|array $object,
+		SynchronizationRunLog $log,
+	): string {
+		try {
+			$contract = $this->synchronizeInternToExtern(
+				synchronization: $synchronization,
+				object: $object,
+				log: $log,
+				flowToken: $run->flowToken,
+				isTest: $run->isTest,
+				force: $run->force,
+				mutationType: $run->mutationType,
+				trace: $run->trace,
+			);
+		} catch (\Throwable $exception) {
+			$this->logger->warning(
+				'A register/schema run could not push an object: ' . $exception->getMessage(),
+				['synchronization' => ($synchronization['id'] ?? null), 'exception' => $exception]
+			);
+
+			return 'invalid';
+		}
+
+		if ($contract === null) {
+			return 'skipped';
+		}
+
+		return 'updated';
+	}//end pushOneOfAFullRun()
 
 	/**
 	 * Open the run's progress record before any work.
@@ -7620,7 +7741,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		switch ($type) {
 			case 'register/schema':
-				// @todo: implement
+				// Not an external fetch: synchronize() pushes a register/schema source's objects out (runInternToExternAll).
 				break;
 			case 'api':
 				$objects = $this->getAllObjectsFromApi(
