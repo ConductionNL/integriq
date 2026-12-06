@@ -43,7 +43,7 @@ class ScriptRuleTest extends TestCase {
 
 			public function run(array $request): array {
 				$this->sent = $request;
-				return ['items' => [['json' => ($this->answer)($request['items'][0]['json'])]], 'logs' => ['hi'], 'durationMs' => 3];
+				return ['items' => [($this->answer)($request['items'][0])], 'logs' => ['hi'], 'durationMs' => 3];
 			}
 		};
 	}
@@ -74,7 +74,7 @@ class ScriptRuleTest extends TestCase {
 		(new ScriptRule($runner))->run('return item', $this->request(), 200, 16);
 
 		$sent = $runner->sent;
-		$this->assertSame(['content-type' => 'application/json'], $sent['items'][0]['json']['headers']);
+		$this->assertSame(['content-type' => 'application/json'], $sent['items'][0]['headers']);
 		$this->assertSame(['timeoutMs' => 200, 'memoryMb' => 16, 'egress' => []], $sent['limits']);
 		$this->assertSame('perItem', $sent['mode']);
 	}

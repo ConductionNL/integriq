@@ -59,11 +59,11 @@ class EndpointServiceScriptRuleTest extends TestCase {
 
 			public function run(array $request): array {
 				$this->sent = $request;
-				$item = $request['items'][0]['json'];
+				$item = $request['items'][0];
 				$item['body']['naam'] = strtoupper($item['body']['naam']);
 				$item['headers']['x-script'] = 'yes';
 				$item['query']['extra'] = '1';
-				return ['items' => [['json' => $item]], 'logs' => [], 'durationMs' => 2];
+				return ['items' => [$item], 'logs' => [], 'durationMs' => 2];
 			}
 		};
 	}
@@ -108,7 +108,7 @@ class EndpointServiceScriptRuleTest extends TestCase {
 		$this->assertSame('yes', $out['headers']['x-script']);
 		$this->assertSame('Bearer s', $out['headers']['Authorization']);
 		$this->assertSame(['currentDate' => 'now'], $out['utility']);
-		$this->assertArrayNotHasKey('authorization', $runner->sent['items'][0]['json']['headers']);
+		$this->assertArrayNotHasKey('authorization', $runner->sent['items'][0]['headers']);
 		$this->assertSame([], $runner->sent['limits']['egress']);
 	}
 
