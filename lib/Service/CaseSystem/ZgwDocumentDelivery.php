@@ -22,7 +22,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use Throwable;
 /**
  * Delivers one document to a ZGW Documenten API, in parts when it asks for them.
  *
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
  */
 class ZgwDocumentDelivery {
 
@@ -59,7 +59,7 @@ class ZgwDocumentDelivery {
 	 *
 	 * @param CallServiceCaseSystemTransport $transport Sends each request on a named source.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	public function __construct(
 		private readonly CallServiceCaseSystemTransport $transport,
@@ -83,7 +83,7 @@ class ZgwDocumentDelivery {
 	 *
 	 * @throws CaseSystemRefusal When an API refuses a step; its status and detail.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	public function deliver(array $document, string $content, array $settings): array {
 		$run = new DocumentDeliveryRun(document: $document, settings: $settings);
@@ -169,7 +169,7 @@ class ZgwDocumentDelivery {
 	 *
 	 * @return array<string,mixed>
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	public function createPayload(array $document, string $content, bool $inline): array {
 		$payload = [];
@@ -203,7 +203,7 @@ class ZgwDocumentDelivery {
 	 *
 	 * @throws CaseSystemRefusal When a part or the unlock is refused.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function uploadParts(array $created, DocumentFile $file): void {
 		$parts = self::orderedParts(created: $created);
@@ -319,7 +319,7 @@ class ZgwDocumentDelivery {
 	 *
 	 * @throws CaseSystemRefusal When the Zaken API refuses, or a case is named without a Zaken source.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function relateToCase(DocumentDeliveryRun $run, string $url): ?string {
 		$case = $run->setting(name: 'zaakUrl');
@@ -385,7 +385,7 @@ class ZgwDocumentDelivery {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function removeOrphan(string $documenten, string $url, string $lock = ''): void {
 		try {
@@ -415,7 +415,7 @@ class ZgwDocumentDelivery {
 	 *
 	 * @throws CaseSystemRefusal With the API's status and its ZGW detail.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private static function accepted(array $answer, string $api): mixed {
 		if ($answer['status'] < 300) {

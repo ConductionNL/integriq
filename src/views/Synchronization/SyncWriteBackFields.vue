@@ -123,7 +123,7 @@ export default {
 		 * The two lists, labelled with the schema's own titles.
 		 *
 		 * @return {Array<{id: string, label: string}>}
-		 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+		 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 		 */
 		sides() {
 			return [
@@ -136,7 +136,7 @@ export default {
 		 * The placeholders a value may hold, as one readable list.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+		 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 		 */
 		placeholders() {
 			return WRITE_BACK_PLACEHOLDERS.join(', ')
@@ -150,7 +150,7 @@ export default {
 		 * field name is still empty).
 		 *
 		 * @param {?object} value the new write-back
-		 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+		 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 		 */
 		value(value) {
 			const current = JSON.stringify(writeBackFromRows(this.rows))
@@ -167,7 +167,7 @@ export default {
 		 *
 		 * @param {*} value the stored value
 		 * @return {string}
-		 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+		 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 		 */
 		display(value) {
 			return typeof value === 'string' ? value : JSON.stringify(value ?? '')
@@ -177,7 +177,7 @@ export default {
 		 * Add an empty row to one side.
 		 *
 		 * @param {string} side onSuccess or onFailure
-		 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+		 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 		 */
 		addRow(side) {
 			this.rows = {
@@ -191,7 +191,7 @@ export default {
 		 *
 		 * @param {string} side onSuccess or onFailure
 		 * @param {number} index the row's position
-		 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+		 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 		 */
 		removeRow(side, index) {
 			this.rows = {
@@ -208,7 +208,7 @@ export default {
 		 * @param {number} index the row's position
 		 * @param {string} key field or value
 		 * @param {string} text the typed text
-		 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+		 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 		 */
 		setRow(side, index, key, text) {
 			this.rows = {
@@ -223,7 +223,7 @@ export default {
 		/**
 		 * Emit the stored shape of the current rows.
 		 *
-		 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+		 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 		 */
 		emitValue() {
 			this.$emit('update:value', writeBackFromRows(this.rows))

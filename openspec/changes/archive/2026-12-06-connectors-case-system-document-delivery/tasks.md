@@ -101,7 +101,7 @@ Kind: code. Size M. Half for filinq `generate-store-in-case-system` and `zgw-doc
       back onto `deliveryStatus` / `processingStatus`. `zgwDocument.fileIdField` (new) reads the
       redacted file from `resultFileRef`. Docs `docs/features/case-system-document-delivery.md`.
       Strings: none; seed objects are not translated (check:schema-l10n scans schemas only).
-- [ ] Test (PHPUnit on the seed; an end-to-end run with filinq and Open Zaak on a dev instance, recorded in the PR)
+- [x] Test (PHPUnit on the seed; an end-to-end run with filinq and Open Zaak on a dev instance, recorded in the PR)
       PHPUnit done: `tests/Unit/Settings/CaseSystemDeliverySeedTest.php` (6: seeds unbound on
       dormant sources, accepted by the register, both mappings through the real MappingService
       and validated against Documenten 1.4.2, conditions through the engine's own check) and
@@ -116,6 +116,27 @@ Kind: code. Size M. Half for filinq `generate-store-in-case-system` and `zgw-doc
       `metadata.*` and emits `fileId`, `zgwDocument.fileIdField: fileId`, write-back into
       `externalUrl` / `errorMessage`); `CaseSystemDeliverySeedTest` now uses filinq's real shape
       (6/6, 2 red on the old seed). The end-to-end run with filinq and Open Zaak is still owed.
+      6 Dec 2026, end-to-end live (lane live-5): Nextcloud 34.0.6 on PostgreSQL 16.15 (php -S),
+      OpenRegister main, integriq development c9eab469, filinq development ffe9021, Open Zaak 1.31.0
+      in docker (catalogue with a published case type and document type `Besluit`, case
+      ZAAK-2026-0000000001, an API client `zgw-client` with all authorisations). `zgw-set-documenten`
+      and `zgw-set-zaken` pointed at it, their secrets in the credential broker (allowedApps
+      `openconnector`); `filinq-case-system-delivery` linked to filinq's register and
+      `caseSystemDelivery` schema (the picker stores ids, `28/101` here). filinq generated
+      "Beschikking Kerkstraat 1" as PDF with `output: {mode: files, caseSystem: {...}}` naming the
+      document type, bronorganisatie 002220647 and the case: filinq wrote the delivery
+      `ready_for_writeback` with `fileId` 136. The create event ran the synchronization: Open Zaak
+      holds DOCUMENT-2026-0000000001 (titel, auteur, taal dut, formaat application/pdf,
+      bestandsnaam, 28284 bytes, zaakvertrouwelijk, the document type), its stored file has the
+      same SHA-256 as the Nextcloud file, and a zaakinformatieobject relates it to the case. The
+      delivery reads `written_back` with the document url in `externalUrl`. Saving the delivery
+      again created no second document (REQ-CSD-003). A second generation naming a document type
+      Open Zaak does not know ended `writeback_failed` with "Documenten API answered 400: Ongeldige
+      invoer. informatieobjecttype: Bad URL ..." in `errorMessage`.
+      Seen on the way, not changed here: integriq refuses an HS256 client secret shorter than 32
+      bytes ("Invalid key length") while Open Zaak accepts one, so a short existing secret needs
+      replacing; and the Run button does nothing for a register/schema synchronization (it runs on
+      the source object's create and update events).
 
 ## Verification
 - [x] `openspec validate connectors-case-system-document-delivery --strict` passes (REQ-CSD-002 split: the create-once rule is REQ-CSD-003)
