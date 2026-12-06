@@ -24,6 +24,7 @@ vi.mock('@nextcloud/dialogs', () => ({
 vi.mock('@conduction/nextcloud-vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	return {
+		CnDialog: (await import('@nextcloud/vue')).CnDialog,
 		CnDetailGrid: defineComponent({
 			name: 'CnDetailGrid',
 			props: ['items', 'layout'],
