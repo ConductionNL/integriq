@@ -10,7 +10,7 @@
   @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('integriq', 'Delete registration')"
 		size="small"
@@ -38,12 +38,13 @@
 				{{ busy ? t('integriq', 'Deleting…') : t('integriq', 'Delete') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 
 /**
  * The confirmation before a registration is deleted.
@@ -55,7 +56,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 	},
 
 	props: {

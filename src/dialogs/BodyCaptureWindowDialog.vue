@@ -13,7 +13,7 @@
   @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('integriq', 'Open investigation window')"
 		size="normal"
@@ -58,19 +58,20 @@
 				{{ t('integriq', 'Open window') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcTextField } from '@nextcloud/vue'
 
 export default {
 	name: 'BodyCaptureWindowDialog',
 
-	components: { NcButton, NcDialog, NcNoteCard, NcTextField },
+	components: { NcButton, CnDialog, NcNoteCard, NcTextField },
 
 	props: {
 		/** Whether the dialog is shown. */

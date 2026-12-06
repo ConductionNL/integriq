@@ -62,7 +62,7 @@ vi.mock('@nextcloud/vue', async () => {
 			'type',
 			'disabled',
 		]),
-		NcDialog: stub('NcDialog', ['open', 'name', 'size']),
+		CnDialog: stub('CnDialog', ['open', 'name', 'size']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
 		NcSelect: stub('NcSelect', [
 			'modelValue',
@@ -77,6 +77,7 @@ vi.mock('@nextcloud/vue', async () => {
 vi.mock('@conduction/nextcloud-vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	return {
+		CnDialog: (await import('@nextcloud/vue')).CnDialog,
 		CnDataTable: defineComponent({
 			name: 'CnDataTable',
 			props: ['columns', 'rows', 'loading', 'rowKey', 'emptyText'],

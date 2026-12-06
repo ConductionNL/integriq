@@ -28,3 +28,12 @@ export const n = translatePlural
 export function getLanguage() {
 	return 'en'
 }
+
+/**
+ * Left-to-right, as every test locale is (CnDialog reads it for its header).
+ *
+ * @return {boolean} False.
+ */
+export function isRTL() {
+	return false
+}
