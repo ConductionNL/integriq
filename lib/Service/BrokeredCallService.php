@@ -1483,7 +1483,7 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 * @return string|null The raw body, or null when the request has none.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function deriveBody(array $config, array &$headers): ?string {
 		$body = ($config['body'] ?? null);
@@ -1535,7 +1535,7 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 *
 	 * @return string The encoded body.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private static function multipartBody(array $parts, array &$headers): string {
 		$stream = new MultipartStream(elements: $parts);

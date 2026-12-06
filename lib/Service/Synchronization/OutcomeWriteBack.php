@@ -32,7 +32,7 @@ use Adbar\Dot;
  * that is exactly one placeholder keeps the type of what it reads; any other
  * text is filled as a string. A placeholder that reads nothing becomes empty.
  *
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
  */
 class OutcomeWriteBack {
 
@@ -56,7 +56,7 @@ class OutcomeWriteBack {
 	 *
 	 * @return array<string, mixed> Field name to value.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 	 */
 	public function fields(mixed $writeBack, string $outcome, array $context): array {
 		if (is_array($writeBack) === false || is_array($writeBack[$outcome] ?? null) === false) {
@@ -84,7 +84,7 @@ class OutcomeWriteBack {
 	 *
 	 * @return string The message, at most MAX_MESSAGE characters.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 	 */
 	public function messageFromAnswer(?string $body, ?int $status): string {
 		$decoded = json_decode((string)$body, true);
@@ -106,7 +106,7 @@ class OutcomeWriteBack {
 	 *
 	 * @return string The message, cut.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 	 */
 	public function truncate(string $message): string {
 		return mb_substr($message, 0, self::MAX_MESSAGE);
