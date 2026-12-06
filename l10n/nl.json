@@ -3764,7 +3764,11 @@
         "Integriq: API consumers": "Integriq: API-afnemers",
         "The Integriq API consumers could not be read.": "De API-afnemers van Integriq konden niet worden gelezen.",
         "Every Integriq API consumer acts as a Nextcloud user.": "Elke API-afnemer van Integriq werkt als een Nextcloud-gebruiker.",
-        "These API consumers have no usable Nextcloud user: %s. Link an enabled user to each, or their calls read nothing once OpenRegister requires a signed-in caller.": "Deze API-afnemers hebben geen bruikbare Nextcloud-gebruiker: %s. Koppel aan elk een actieve gebruiker, anders lezen hun aanroepen niets meer zodra OpenRegister een ingelogde aanroeper vereist."
+        "These API consumers have no usable Nextcloud user: %s. Link an enabled user to each, or their calls read nothing once OpenRegister requires a signed-in caller.": "Deze API-afnemers hebben geen bruikbare Nextcloud-gebruiker: %s. Koppel aan elk een actieve gebruiker, anders lezen hun aanroepen niets meer zodra OpenRegister een ingelogde aanroeper vereist.",
+        "Integriq: public endpoints": "Integriq: openbare endpoints",
+        "The Integriq endpoints could not be read.": "De endpoints van Integriq konden niet worden gelezen.",
+        "Every public Integriq endpoint serves a schema with its own read rule.": "Elk openbaar endpoint van Integriq dient een schema met een eigen leesregel.",
+        "These public endpoints serve a schema without a read rule of its own: %s. Give the schema or its register a read rule for the group public, or callers without a credential read nothing once OpenRegister requires a signed-in caller.": "Deze openbare endpoints dienen een schema zonder eigen leesregel: %s. Geef het schema of zijn register een leesregel voor de groep public, anders lezen aanroepers zonder inloggegevens niets meer zodra OpenRegister een ingelogde aanroeper vereist."
     },
     "plurals": {}
 }

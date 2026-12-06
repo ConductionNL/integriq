@@ -5095,7 +5095,11 @@
         "Integriq: API consumers": "Integriq: API consumers",
         "The Integriq API consumers could not be read.": "The Integriq API consumers could not be read.",
         "Every Integriq API consumer acts as a Nextcloud user.": "Every Integriq API consumer acts as a Nextcloud user.",
-        "These API consumers have no usable Nextcloud user: %s. Link an enabled user to each, or their calls read nothing once OpenRegister requires a signed-in caller.": "These API consumers have no usable Nextcloud user: %s. Link an enabled user to each, or their calls read nothing once OpenRegister requires a signed-in caller."
+        "These API consumers have no usable Nextcloud user: %s. Link an enabled user to each, or their calls read nothing once OpenRegister requires a signed-in caller.": "These API consumers have no usable Nextcloud user: %s. Link an enabled user to each, or their calls read nothing once OpenRegister requires a signed-in caller.",
+        "Integriq: public endpoints": "Integriq: public endpoints",
+        "The Integriq endpoints could not be read.": "The Integriq endpoints could not be read.",
+        "Every public Integriq endpoint serves a schema with its own read rule.": "Every public Integriq endpoint serves a schema with its own read rule.",
+        "These public endpoints serve a schema without a read rule of its own: %s. Give the schema or its register a read rule for the group public, or callers without a credential read nothing once OpenRegister requires a signed-in caller.": "These public endpoints serve a schema without a read rule of its own: %s. Give the schema or its register a read rule for the group public, or callers without a credential read nothing once OpenRegister requires a signed-in caller."
     },
     "plurals": {}
 }
