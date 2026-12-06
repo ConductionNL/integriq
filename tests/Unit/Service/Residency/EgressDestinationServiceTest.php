@@ -320,4 +320,45 @@ class EgressDestinationServiceTest extends TestCase {
 		$this->expectException(InvalidArgumentException::class);
 		$service->setSourceResidency(sourceId: 's1', country: 'XX', evidence: '', userId: 'alice');
 	}//end testAnInvalidCountryOrMissingSourceIsNotStored()
+
+	/**
+	 * A search row that is no object is skipped; a residency that is no array
+	 * reads as unknown, a location without a host is listed as written, and a
+	 * stored last call is shown.
+	 *
+	 * @return void
+	 */
+	public function testMalformedRowsAreSkippedAndOddValuesRead(): void {
+		$recent = (new DateTimeImmutable('-1 day'))->format('c');
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('findAll')->willReturnCallback(
+			function (array $config = []) use ($recent): array {
+				if (($config['filters']['schema'] ?? '') === 'source') {
+					$database = [
+						'name' => 'Database',
+						'isEnabled' => true,
+						'location' => '  DB.Internal  ',
+						'residency' => 'NL',
+						'lastCall' => '2026-12-01T10:00:00+00:00',
+					];
+					return ['results' => ['not-an-entity', $this->entity(uuid: 's1', data: $database)]];
+				}
+
+				return ['results' => [42, $this->entity(uuid: 'log-0', data: ['created' => $recent, 'target' => 'https://api.example.com/x'])]];
+			}
+		);
+		$service = new EgressDestinationService(
+			objectService: $objectService,
+			store: $this->createMock(ConnectionStoreInterface::class),
+			appConfig: $this->createMock(IAppConfig::class)
+		);
+
+		$list = $service->list();
+
+		$this->assertSame(expected: ['db.internal', 'api.example.com'], actual: array_column($list['destinations'], 'host'));
+		$this->assertNull($list['destinations'][0]['country']);
+		$this->assertSame(expected: 'unknown', actual: $list['destinations'][0]['zone']);
+		$this->assertSame(expected: '2026-12-01T10:00:00+00:00', actual: $list['destinations'][0]['lastCallAt']);
+		$this->assertSame(expected: $recent, actual: $list['destinations'][1]['lastCallAt']);
+	}//end testMalformedRowsAreSkippedAndOddValuesRead()
 }//end class

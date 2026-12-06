@@ -73,6 +73,20 @@ class BodyCaptureControllerTest extends TestCase {
 	private bool $failSave = false;
 
 	/**
+	 * Whether a user is signed in.
+	 *
+	 * @var boolean
+	 */
+	private bool $signedIn = true;
+
+	/**
+	 * Whether the object service's find answers null instead of the source.
+	 *
+	 * @var boolean
+	 */
+	private bool $findsNothing = false;
+
+	/**
 	 * Build the controller.
 	 *
 	 * @param array<string,mixed> $params The request parameters.
@@ -89,7 +103,7 @@ class BodyCaptureControllerTest extends TestCase {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('beheerder');
 		$session = $this->createMock(IUserSession::class);
-		$session->method('getUser')->willReturn($user);
+		$session->method('getUser')->willReturn($this->signedIn === true ? $user : null);
 
 		$groups = $this->createMock(IGroupManager::class);
 		$groups->method('isAdmin')->with('beheerder')->willReturn($admin);
@@ -97,6 +111,10 @@ class BodyCaptureControllerTest extends TestCase {
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('find')->willReturnCallback(
 			function ($id) {
+				if ($this->findsNothing === true) {
+					return null;
+				}
+
 				$entity = new ObjectEntity();
 				$entity->setUuid((string)$id);
 				$entity->setObject($this->source);
@@ -203,6 +221,32 @@ class BodyCaptureControllerTest extends TestCase {
 		$this->assertSame(400, $this->controller(['reason' => 'onderzoek'])->open(self::SOURCE)->getStatus());
 		$this->assertSame([], $this->saves);
 	}//end testAnEmptyReasonOrNoHoursIsRefused()
+
+	/**
+	 * Nobody signed in: both actions answer 401 and nothing is saved.
+	 *
+	 * @return void
+	 */
+	public function testNobodySignedInIsRefused(): void {
+		$this->signedIn = false;
+
+		$this->assertSame(401, $this->controller(['hours' => 24, 'reason' => 'onderzoek'])->open(self::SOURCE)->getStatus());
+		$this->assertSame(401, $this->controller([])->close(self::SOURCE)->getStatus());
+		$this->assertSame([], $this->saves);
+	}//end testNobodySignedInIsRefused()
+
+	/**
+	 * A find that answers null instead of throwing is a missing source.
+	 *
+	 * @return void
+	 */
+	public function testAFindWithoutAnObjectIsNotFound(): void {
+		$this->findsNothing = true;
+
+		$this->assertSame(404, $this->controller(['hours' => 24, 'reason' => 'onderzoek'])->open(self::SOURCE)->getStatus());
+		$this->assertSame(404, $this->controller([])->close(self::SOURCE)->getStatus());
+		$this->assertSame([], $this->saves);
+	}//end testAFindWithoutAnObjectIsNotFound()
 
 	/**
 	 * A principal who is not an administrator cannot open or close a window.
