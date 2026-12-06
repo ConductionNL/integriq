@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Command\Integration;
 
 use OCA\Integriq\Service\SynchronizationServiceInterface;
+use OCA\Integriq\Service\SystemWrite;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -78,10 +79,17 @@ class SynchronizationRun extends IntegrationCommand {
 	 * The deletion-ratio guard's override is deliberately not offered: it is a
 	 * person's decision on the screen, not a flag in a script.
 	 *
+	 * occ has no user, and OpenRegister refuses the run's own writes (the
+	 * cursor, the contracts) to Anonymous, so the run acts as the system, as
+	 * a scheduled job without a user does. When OpenRegister cannot grant
+	 * that, SystemWrite throws and the command exits 1.
+	 *
 	 * @param InputInterface  $input  The console input.
 	 * @param OutputInterface $output The console output.
 	 *
 	 * @return int 0 when the run completed, 1 when it failed, 2 when not found.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite is integriq's static system-write guard; there is no instance API.
 	 *
 	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
 	 */
@@ -97,10 +105,14 @@ class SynchronizationRun extends IntegrationCommand {
 
 		$test = ($input->getOption('test') === true);
 		try {
-			$result = $this->synchronization->synchronize(
-				synchronization: $synchronization,
-				isTest: $test,
-				force: ($input->getOption('force') === true)
+			$force  = ($input->getOption('force') === true);
+			$result = SystemWrite::run(
+				what: 'an occ synchronization run',
+				operation: fn (): ?array => $this->synchronization->synchronize(
+					synchronization: $synchronization,
+					isTest: $test,
+					force: $force
+				)
 			);
 		} catch (Throwable $e) {
 			$this->printResult(input: $input, output: $output, result: ['passed' => false, 'test' => $test, 'error' => $e->getMessage()]);

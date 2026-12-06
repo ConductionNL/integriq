@@ -32,6 +32,7 @@ use OCA\Integriq\Service\JobServiceInterface;
 use OCA\Integriq\Service\SourceTestServiceInterface;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Service\SystemOperationContext;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -249,6 +250,31 @@ class IntegrationCommandsTest extends TestCase {
 		$this->assertStringContainsString("error: 'source down'", $tester->getDisplay());
 
 	}//end testARunThatThrowsExits1()
+
+	/**
+	 * occ has no user, so the run acts as the system: OpenRegister refuses its cursor write to Anonymous otherwise.
+	 *
+	 * @return void
+	 */
+	public function testARunActsAsTheSystem(): void {
+		$synchronization = self::entity(uuid: 'y-1');
+		$this->resolves(schema: 'synchronization', reference: 'y-1', object: $synchronization);
+		$ranAsSystem = null;
+		$sync        = $this->createMock(originalClassName: SynchronizationServiceInterface::class);
+		$sync->expects($this->once())->method(constraint: 'synchronize')->willReturnCallback(
+			static function () use (&$ranAsSystem): array {
+				$ranAsSystem = SystemOperationContext::isActive();
+				return ['result' => []];
+			}
+		);
+
+		$tester = new CommandTester(command: new SynchronizationRun(lookup: $this->lookup, synchronization: $sync));
+
+		$this->assertSame(expected: IntegrationCommand::EXIT_OK, actual: $tester->execute(input: ['synchronization' => 'y-1']));
+		$this->assertTrue(condition: $ranAsSystem);
+		$this->assertFalse(condition: SystemOperationContext::isActive());
+
+	}//end testARunActsAsTheSystem()
 
 	/**
 	 * A job whose log entry is an error exits 1; one that ran exits 0.
