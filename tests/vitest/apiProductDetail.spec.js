@@ -341,7 +341,7 @@ describe('ApiProductDetail endpoints', () => {
 		expect(
 			wrapper.findComponent({ name: 'NcSelect' }).props('modelValue'),
 		).toEqual([])
-		expect(toast.showSuccess).toHaveBeenCalledWith('Endpoint(s) added')
+		expect(toast.showSuccess).toHaveBeenCalledWith('2 endpoints added')
 	})
 
 	it('removes one endpoint by its id', async () => {

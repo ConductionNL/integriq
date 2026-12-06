@@ -33,7 +33,7 @@
 			</NcNoteCard>
 
 			<NcNoteCard v-if="success" type="success">
-				<p>{{ n('integriq', '%n rule added to the endpoint.', '%n rules added to the endpoint.', selectedRules.length) }}</p>
+				<p>{{ n('integriq', '%n rule added to the endpoint.', '%n rules added to the endpoint.', addedCount) }}</p>
 			</NcNoteCard>
 			<NcNoteCard v-if="error" type="error">
 				<p>{{ error }}</p>
@@ -84,6 +84,7 @@
 import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
+import { translatePlural as n } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
@@ -121,6 +122,7 @@ export default {
 			loadingRules: false,
 			saving: false,
 			success: false,
+			addedCount: 0,
 			error: '',
 		}
 	},
@@ -168,6 +170,8 @@ export default {
 	},
 
 	methods: {
+		n,
+
 		/** @spec openspec/specs/rule-editor-ui/spec.md */
 		onClose() {
 			this.$emit('close')
@@ -178,6 +182,7 @@ export default {
 			this.selectedRules = []
 			this.saving = false
 			this.success = false
+			this.addedCount = 0
 			this.error = ''
 		},
 
@@ -233,8 +238,10 @@ export default {
 					),
 					{ rules: merged },
 				)
+				// Rules the endpoint already had are not counted as added.
+				this.addedCount = merged.length - new Set(this.existingRuleIds).size
 				this.success = true
-				showSuccess(this.n('integriq', '%n rule added to the endpoint.', '%n rules added to the endpoint.', newIds.length))
+				showSuccess(n('integriq', '%n rule added to the endpoint.', '%n rules added to the endpoint.', this.addedCount))
 			} catch (err) {
 				const detail = err?.response?.data?.message || err?.message || ''
 				this.error =

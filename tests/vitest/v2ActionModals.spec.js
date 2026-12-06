@@ -497,7 +497,7 @@ describe('AddEndpointRuleModal', () => {
 			{ rules: ['1', 'r2', '9'] },
 		)
 		expect(wrapper.vm.success).toBe(true)
-		expect(toasts).toEqual([['success', 'Rule(s) added to endpoint.']])
+		expect(toasts).toEqual([['success', '1 rule added to the endpoint.']])
 	})
 
 	it('reports a failed save and saves nothing without a selection or an id', async () => {
