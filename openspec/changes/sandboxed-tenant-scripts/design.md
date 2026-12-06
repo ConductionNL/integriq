@@ -57,13 +57,15 @@ contract), so neither app depends on the other's classes.
 
 One call per rule run, in the runner's `perItem` mode with one item:
 
-- In: `item.json` is `{ timing, method, path, query, headers, body }` for a
+- In: `item` is `{ timing, method, path, query, headers, body }` for a
   `before` rule; an `after` rule also gets `status`. Header names are
   lower-cased. Headers that carry credentials (`authorization`, `cookie`,
   `proxy-authorization`, `x-api-key` and any header the endpoint's
   authentication rule reads) are removed before the call, so a script never
   sees a secret.
-- Out: the script returns the item (or changes it in place). Integriq takes
+- Out: the script returns the item (or changes it in place). The item is the
+  request itself, not a `{json}` wrapper: the runner hands each item to the
+  script unchanged (found live, 6 Dec 2026). Integriq takes
   back `query`, `headers` and `body`, and `status` on an `after` rule.
   Anything else the script set is ignored. A credential header the script
   adds is dropped. `method` and `path` are read-only: routing is decided

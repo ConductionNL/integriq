@@ -171,7 +171,8 @@ final class ScriptRule {
 			[
 				'source' => $source,
 				'mode'   => 'perItem',
-				'items'  => [['json' => $item]],
+				// The runner hands each item to the script as `item` unchanged, so send the request itself, not a {json} wrapper.
+				'items'  => [$item],
 				'limits' => ['timeoutMs' => $timeoutMs, 'memoryMb' => $memoryMb, 'egress' => []],
 			]
 		);
@@ -181,7 +182,7 @@ final class ScriptRule {
 			throw new ScriptRunFailedException('The script returned more than 1 MB.');
 		}
 
-		$out = $answer['items'][0]['json'] ?? null;
+		$out = $answer['items'][0] ?? null;
 		if (is_array($out) === false) {
 			throw new ScriptRunFailedException('The script returned no request.');
 		}
