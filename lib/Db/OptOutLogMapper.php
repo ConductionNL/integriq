@@ -100,6 +100,54 @@ class OptOutLogMapper extends QBMapper implements OptOutLogMapperInterface {
 	}//end findPage()
 
 	/**
+	 * The distinct addresses stored plain: not a hashed key, an email address
+	 * or an E.164 number. The BSN re-key migration filters these.
+	 *
+	 * @return list<string> The addresses.
+	 *
+	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
+	 */
+	public function findPlainAddresses(): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->selectDistinct('address')
+			->from(self::TABLE)
+			->where($qb->expr()->notLike('address', $qb->createNamedParameter('%:%')))
+			->andWhere($qb->expr()->notLike('address', $qb->createNamedParameter('%@%')))
+			->andWhere($qb->expr()->notLike('address', $qb->createNamedParameter('+%')));
+
+		$result = $qb->executeQuery();
+		$addresses = [];
+		while (($row = $result->fetch()) !== false) {
+			$addresses[] = (string)$row['address'];
+		}
+
+		$result->closeCursor();
+
+		return $addresses;
+
+	}//end findPlainAddresses()
+
+	/**
+	 * Rewrite one address on every entry.
+	 *
+	 * @param string $from The stored address.
+	 * @param string $to   The address it becomes.
+	 *
+	 * @return int How many entries changed.
+	 *
+	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
+	 */
+	public function rewriteAddress(string $from, string $to): int {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update(self::TABLE)
+			->set('address', $qb->createNamedParameter($to))
+			->where($qb->expr()->eq('address', $qb->createNamedParameter($from)));
+
+		return $qb->executeStatement();
+
+	}//end rewriteAddress()
+
+	/**
 	 * Delete every row written before a moment.
 	 *
 	 * @param int $before The unix time; rows strictly older go.
