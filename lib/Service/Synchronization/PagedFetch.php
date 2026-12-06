@@ -101,6 +101,13 @@ class PagedFetch {
 	public ?string $failureReason = null;
 
 	/**
+	 * The HTTP status the failed page answered with, or null.
+	 *
+	 * @var integer|null
+	 */
+	public ?int $failureStatus = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param array $source          The data source configuration.
@@ -117,25 +124,27 @@ class PagedFetch {
 	/**
 	 * Stop the fetch before the source was fully read.
 	 *
-	 * @param string $reason Why: `page_fetch_failed`, `max_pages_reached` or `memory_ceiling_reached`.
+	 * @param string   $reason Why: `page_fetch_failed`, `max_pages_reached` or `memory_ceiling_reached`.
+	 * @param int|null $status The HTTP status a failed page answered with.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
 	 */
-	public function markIncomplete(string $reason): void {
+	public function markIncomplete(string $reason, ?int $status=null): void {
 		$this->complete = false;
 		$this->failureReason = $reason;
+		$this->failureStatus = $status;
 	}//end markIncomplete()
 
 	/**
 	 * The fetch's answer: the objects and the fetch-completeness metadata.
 	 *
-	 * @return array{objects: array, complete: bool, failureReason: ?string, pagesFetched: int}
+	 * @return array{objects: array, complete: bool, failureReason: ?string, failureStatus: ?int, pagesFetched: int}
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
 	 */
 	public function result(): array {
-		return ['objects' => $this->objects, 'complete' => $this->complete, 'failureReason' => $this->failureReason, 'pagesFetched' => $this->pageCount];
+		return ['objects' => $this->objects, 'complete' => $this->complete, 'failureReason' => $this->failureReason, 'failureStatus' => $this->failureStatus, 'pagesFetched' => $this->pageCount];
 	}//end result()
 }//end class

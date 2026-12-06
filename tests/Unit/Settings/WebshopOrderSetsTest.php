@@ -444,6 +444,27 @@ final class WebshopOrderSetsTest extends TestCase {
 	}//end testTheFirstWooCommerceRunAsksForEveryOrderWithAValidDate()
 
 	/**
+	 * Shopify's and Lightspeed's first run, before any cursor, send a valid `updated_at_min`.
+	 *
+	 * The engine renders an empty cursor on the first run (REQ-016); an empty
+	 * `updated_at_min=` is the same refused-date shape WooCommerce answered 400 to.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
+	 */
+	public function testTheFirstShopifyAndLightspeedRunsAskForEveryOrderWithAValidDate(): void {
+		foreach (['shopify-shop', 'lightspeed-shop'] as $shop) {
+			$template = $this->seeds(shop: $shop)['synchronization'][$shop . '-orders']['sourceConfig']['query']['updated_at_min'];
+			$twig = new \Twig\Environment(loader: new ArrayLoader(templates: ['q' => $template]));
+
+			$first = $twig->render('q', ['cursor' => '']);
+			$this->assertNotFalse(condition: \DateTimeImmutable::createFromFormat(format: \DateTimeInterface::ATOM, datetime: $first), message: $shop . ': ' . $first);
+			$this->assertSame(expected: '2026-09-14T09:15:40+02:00', actual: $twig->render('q', ['cursor' => '2026-09-14T09:15:40+02:00']), message: $shop);
+		}
+	}//end testTheFirstShopifyAndLightspeedRunsAskForEveryOrderWithAValidDate()
+
+	/**
 	 * Until the channel and administration are filled, the run guard stops the synchronization and names what is missing.
 	 *
 	 * @return void

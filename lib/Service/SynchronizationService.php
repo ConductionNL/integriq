@@ -4636,6 +4636,29 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$run->log->setExecutionTime((int)round((microtime(true) - $startTime) * 1000));
+
+		// A source that refused a page did not answer 'nothing new' (REQ-009).
+		$refusal = self::refusedFetchMessage(fetchInfo: $run->fetchInfo);
+		if ($refusal !== null) {
+			$result = $run->log->getResult();
+			$result['fetch'] = [
+				'complete' => false,
+				'failureReason' => 'page_fetch_failed',
+				'status' => ($run->fetchInfo['failureStatus'] ?? null),
+				'pagesFetched' => (int)($run->fetchInfo['pagesFetched'] ?? 0),
+			];
+			$run->log->setResult($result);
+			$run->log->setMessage($refusal);
+			$run->log = $this->synchronizationLogService->update(log: $run->log);
+			$this->runProgressService?->finish(
+				status: 'failed',
+				counters: $this->progressCountersFromLog(log: $run->log),
+				message: $refusal
+			);
+
+			return 'failed';
+		}
+
 		$run->log->setMessage('Success');
 		$run->log->setExpires($this->calculateExpires(...[$this->successRetention, $this->successRetention]));
 
@@ -4650,6 +4673,43 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return 'success';
 	}//end closeExternRun()
+
+	/**
+	 * The message a run closes with when its source refused a page, or null.
+	 *
+	 * A failed page (non-2xx, or no answer) is not the end of the source: the
+	 * run stopped reading, so it closes as failed with the status the source
+	 * gave, never as a 'Success' that found nothing.
+	 *
+	 * @param array $fetchInfo The run's fetch completeness.
+	 *
+	 * @return string|null The failure message, or null when no page was refused.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
+	 */
+	public static function refusedFetchMessage(array $fetchInfo): ?string {
+		if (($fetchInfo['failureReason'] ?? null) !== 'page_fetch_failed') {
+			return null;
+		}
+
+		$status = ($fetchInfo['failureStatus'] ?? null);
+		$answer = 'the source did not answer';
+		if (is_int($status) === true) {
+			$answer = sprintf('the source answered HTTP %d', $status);
+		}
+
+		$pagesRead = max(0, ((int)($fetchInfo['pagesFetched'] ?? 0) - 1));
+		if ($pagesRead === 0) {
+			return sprintf('Source fetch failed: %s. Nothing was read.', $answer);
+		}
+
+		return sprintf(
+			'Source fetch failed: %s after %d %s. The objects read before it were synchronized; nothing was deleted.',
+			$answer,
+			$pagesRead,
+			($pagesRead === 1) ? 'page' : 'pages'
+		);
+	}//end refusedFetchMessage()
 
 	/**
 	 * The source id a run records: the synchronization's `sourceId` as it is now.
@@ -8134,6 +8194,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			'complete' => $pageResult['complete'],
 			'pagesFetched' => $pageResult['pagesFetched'],
 			'failureReason' => $pageResult['failureReason'],
+			'failureStatus' => ($pageResult['failureStatus'] ?? null),
 			'resumePage' => ($pageResult['resumePage'] ?? null),
 			'sourceVersion' => ($pageResult['sourceVersion'] ?? null),
 		];
@@ -8504,7 +8565,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			// failure) must never be conflated with a natural end of
 			// pagination, so it is checked before the empty page (REQ-009).
 			if (($pageData['failed'] ?? false) === true) {
-				$run->markIncomplete(reason: 'page_fetch_failed');
+				$run->markIncomplete(reason: 'page_fetch_failed', status: ($pageData['statusCode'] ?? null));
 				break;
 			}
 
@@ -8798,14 +8859,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$failed = ($pageData['failed'] ?? false);
 
 		$failureReason = null;
+		$failureStatus = null;
 		if ($failed === true) {
 			$failureReason = 'page_fetch_failed';
+			$failureStatus = ($pageData['statusCode'] ?? null);
 		}
 
 		return [
 			'objects' => $pageData['objects'],
 			'complete' => ($failed === false),
 			'failureReason' => $failureReason,
+			'failureStatus' => $failureStatus,
 			'pagesFetched' => 1,
 		];
 	}//end fetchSinglePage()
