@@ -33,7 +33,7 @@
 			</NcNoteCard>
 
 			<NcNoteCard v-if="success" type="success">
-				<p>{{ t('integriq', 'Rule(s) added to endpoint.') }}</p>
+				<p>{{ n('integriq', '%n rule added to the endpoint.', '%n rules added to the endpoint.', selectedRules.length) }}</p>
 			</NcNoteCard>
 			<NcNoteCard v-if="error" type="error">
 				<p>{{ error }}</p>
@@ -234,7 +234,7 @@ export default {
 					{ rules: merged },
 				)
 				this.success = true
-				showSuccess(t('integriq', 'Rule(s) added to endpoint.'))
+				showSuccess(this.n('integriq', '%n rule added to the endpoint.', '%n rules added to the endpoint.', newIds.length))
 			} catch (err) {
 				const detail = err?.response?.data?.message || err?.message || ''
 				this.error =

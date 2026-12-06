@@ -548,7 +548,14 @@
         "Rule not found": "Rule not found",
         "Rule saved successfully": "Rule saved successfully",
         "Rule successfully added to endpoint": "Rule successfully added to endpoint",
-        "Rule(s) added to endpoint.": "Rule(s) added to endpoint.",
+        "%n rule added to the endpoint.": [
+            "%n rule added to the endpoint.",
+            "%n rules added to the endpoint."
+        ],
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "%n rule added to the endpoint.",
+            "%n rules added to the endpoint."
+        ],
         "Rules applied during each sync pass.": "Rules applied during each sync pass.",
         "Run": "Run",
         "Run job": "Run job",
@@ -764,8 +771,22 @@
         "Synchronization logs with an error, in days": "Synchronization logs with an error, in days",
         "Job logs with an error, in days": "Job logs with an error, in days",
         "Call logs with an error, in days": "Call logs with an error, in days",
-        "Done: {processed} logs read, {updated} given a new expiry.": "Done: {processed} logs read, {updated} given a new expiry.",
-        "Running: {processed} logs read, {updated} given a new expiry.": "Running: {processed} logs read, {updated} given a new expiry.",
+        "Done: {processed} log read, {updated} given a new expiry.": [
+            "Done: {processed} log read, {updated} given a new expiry.",
+            "Done: {processed} logs read, {updated} given a new expiry."
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Done: {processed} log read, {updated} given a new expiry.",
+            "Done: {processed} logs read, {updated} given a new expiry."
+        ],
+        "Running: {processed} log read, {updated} given a new expiry.": [
+            "Running: {processed} log read, {updated} given a new expiry.",
+            "Running: {processed} logs read, {updated} given a new expiry."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "Running: {processed} log read, {updated} given a new expiry.",
+            "Running: {processed} logs read, {updated} given a new expiry."
+        ],
         "Queued: the background job starts with the next cron run.": "Queued: the background job starts with the next cron run.",
         "Apply to existing logs": "Apply to existing logs",
         "Recompute when the logs already stored expire, from when each was written. This runs in the background and can take a while on a large instance.": "Recompute when the logs already stored expire, from when each was written. This runs in the background and can take a while on a large instance.",
@@ -1000,7 +1021,14 @@
         "Approval": "Approval",
         "Back to API Products": "Back to API Products",
         "Deprecated — sunset {date}": "Deprecated — sunset {date}",
-        "Endpoint(s) added": "Endpoint(s) added",
+        "%n endpoint added": [
+            "%n endpoint added",
+            "%n endpoints added"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "%n endpoint added",
+            "%n endpoints added"
+        ],
         "Endpoints": "Endpoints",
         "Error rate": "Error rate",
         "Failed to update API product": "Failed to update API product",

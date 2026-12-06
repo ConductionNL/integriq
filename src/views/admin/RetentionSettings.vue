@@ -82,7 +82,7 @@
 
 <script>
 import axios from '@nextcloud/axios'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcTextField } from '@nextcloud/vue'
 import adminSetting from '../../mixins/adminSetting.js'
@@ -139,15 +139,19 @@ export default {
 						'Queued: the background job starts with the next cron run.',
 					)
 				case 'running':
-					return t(
+					return n(
 						'integriq',
+						'Running: {processed} log read, {updated} given a new expiry.',
 						'Running: {processed} logs read, {updated} given a new expiry.',
+						counts.processed,
 						counts,
 					)
 				case 'done':
-					return t(
+					return n(
 						'integriq',
+						'Done: {processed} log read, {updated} given a new expiry.',
 						'Done: {processed} logs read, {updated} given a new expiry.',
+						counts.processed,
 						counts,
 					)
 				default:
@@ -157,6 +161,7 @@ export default {
 	},
 
 	methods: {
+		n,
 		t,
 
 		/**
