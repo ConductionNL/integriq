@@ -4,6 +4,7 @@
 import {
 	buildManifest,
 	CnPageRenderer,
+	createLeanWebHistory,
 	defaultPageTypes,
 	registerFlowNodeEditor,
 	registerIcons,
@@ -221,7 +222,8 @@ const router = createRouter({
 	// still 404 correctly) and verified live before this line changed: a
 	// never-before-hit deep path returned 200/text-html. This was the only
 	// missing piece.
-	history: createWebHistory(routerBase()),
+	// The lean history saves the scroll position without a forced layout when the page is left.
+	history: createLeanWebHistory(createWebHistory, routerBase()),
 	routes: routesFromManifest(mergedManifest),
 })
 
