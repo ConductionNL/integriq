@@ -491,7 +491,9 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 		try {
 			return $this->objectService->find(
 				id: $abonnementId,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'notificaties_abonnement')
+				options: new ObjectFindOptions(register: 'integriq', schema: 'notificaties_abonnement'),
+				_rbac: false,
+				_multitenancy: false
 			);
 		} catch (Throwable $e) {
 			return null;

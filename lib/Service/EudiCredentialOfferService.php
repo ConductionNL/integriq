@@ -286,7 +286,9 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 
 		$this->orObjectService->saveObject(
 			object: $row,
-			options: $this->offerSaveOptions(uuid: $uuid)
+			options: $this->offerSaveOptions(uuid: $uuid),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		// Hold the plaintext code for exactly one dereference at resolution
@@ -366,7 +368,9 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		$data['offerFetchedAt'] = (new DateTime())->format('c');
 		$this->orObjectService->saveObject(
 			object: $data,
-			options: $this->offerSaveOptions(uuid: $uuid)
+			options: $this->offerSaveOptions(uuid: $uuid),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		$grant = ['pre-authorized_code' => $code];
@@ -445,7 +449,9 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		$offerData['status'] = 'claimed';
 		$this->orObjectService->saveObject(
 			object: $offerData,
-			options: $this->offerSaveOptions(uuid: $entity->getUuid())
+			options: $this->offerSaveOptions(uuid: $entity->getUuid()),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		return $this->openIssuanceSession(session: $session);
@@ -552,7 +558,9 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		$offerData['txCodeFailedAttempts'] = ($attempts + 1);
 		$this->orObjectService->saveObject(
 			object: $offerData,
-			options: $this->offerSaveOptions(uuid: $offer->getUuid())
+			options: $this->offerSaveOptions(uuid: $offer->getUuid()),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		throw new EudiIssuanceException(message: 'Incorrect tx_code', httpStatus: 400, errorCode: 'invalid_grant');
@@ -588,7 +596,9 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 				'credentialConfigurationId' => $session['credentialConfigurationId'],
 				'expiresAt' => $sessionExpires->format('c'),
 			],
-			options: RegisterSave::options(register: 'integriq', schema: 'eudi_issuance_session', uuid: $sessionUuid)
+			options: RegisterSave::options(register: 'integriq', schema: 'eudi_issuance_session', uuid: $sessionUuid),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		return [
@@ -765,7 +775,9 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		$sessionData['consumedAt'] = (new DateTime())->format('c');
 		$this->orObjectService->saveObject(
 			object: $sessionData,
-			options: RegisterSave::options(register: 'integriq', schema: 'eudi_issuance_session', uuid: $session->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'eudi_issuance_session', uuid: $session->getUuid()),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		return ['format' => $format, 'credential' => $credential];
@@ -880,7 +892,9 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		$data['revokedAt'] = (new DateTime())->format('c');
 		$this->orObjectService->saveObject(
 			object: $data,
-			options: $this->offerSaveOptions(uuid: $entity->getUuid())
+			options: $this->offerSaveOptions(uuid: $entity->getUuid()),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		if ($bitFlipped === true) {
