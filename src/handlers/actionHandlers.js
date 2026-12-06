@@ -342,7 +342,7 @@ export function bringApiBehindIntegriqHandler({ item }) {
  * Sources page's "Set residency" row action.
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+ * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
  */
 export function setSourceResidencyHandler({ item }) {
 	modalBus.emit(EVENT_OPEN_SOURCE_RESIDENCY, { source: item })

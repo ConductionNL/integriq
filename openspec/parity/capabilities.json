@@ -12508,12 +12508,11 @@
 			"source": "open-change-triage-2026-11-12",
 			"integriq": "no",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/integriq",
-				"plan": "openspec/changes/connections-declare-data-residency",
-				"change": "connections-declare-data-residency",
-				"requirement": "openspec/changes/connections-declare-data-residency/specs/data-residency :: One page lists every outbound destination with its location (REQ-RES-002)",
-				"evidence": "Not built: specified in openspec/changes/connections-declare-data-residency (20/20 tasks open). No row covers per-destination residency and EU-only egress; plt-eu-hosting (decided-no) is about a hosted offering, not egress."
+				"evidence": "lib/Service/Residency/EgressDestinationService.php list() (:120) answers every enabled source and every call log host of the last 30 days with its country, zone and a verdict; setEuOnly() (:153) refuses EU-only over a gap; setSourceResidency() (:185) records country, basis and evidence. lib/Service/Residency/EgressResidencyPolicy.php refusedCountry() (:90) is what CallService checks before dispatch. Routes appinfo/routes.php:794-796, page src/views/EgressDestinations/EgressDestinationsPage.vue. Archived 6 Dec 2026 (archive/2026-12-06-connections-declare-data-residency); production once a store release carries it.",
+				"spec": "openspec/specs/data-residency",
+				"requirement": "openspec/specs/data-residency :: One page lists every outbound destination with its location (REQ-RES-002)"
 			},
 			"feature": "data-residency",
 			"featureConfidence": "medium",
@@ -12698,12 +12697,11 @@
 			"source": "open-change-triage-2026-11-12",
 			"integriq": "no",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/integriq",
-				"plan": "openspec/changes/outbound-call-log-investigation-window-page-and-allowlist",
-				"change": "outbound-call-log-investigation-window-page-and-allowlist",
-				"requirement": "openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log :: The source page shows the window and says when no body was stored (REQ-OCD-011)",
-				"evidence": "Not built: specified in openspec/changes/outbound-call-log-investigation-window-page-and-allowlist (12/12 tasks open). Part 1 (archive/2026-10-09-outbound-call-log-investigation-window) is recorded on row map-versions, which looks like a mispointing; no row names the investigation window."
+				"evidence": "lib/Controller/BodyCaptureController.php open()/close() (routes appinfo/routes.php:504-505, admin only) set and end a per-source window that lib/Outbound/Call/BodyCapturePolicy.php windowEnd() (:161) and isOpen() (:191) bound by maxHours() and retentionDays(); src/components/BodyCaptureWindow.vue shows it on the source page and src/components/callLog/CallLogDetail.vue says when no body was stored. Archived 6 Dec 2026 (archive/2026-12-06-outbound-call-log-investigation-window-page-and-allowlist); production once a store release carries it.",
+				"spec": "openspec/specs/outbound-call-log",
+				"requirement": "openspec/specs/outbound-call-log :: The source page shows the window and says when no body was stored (REQ-OCD-011)"
 			},
 			"feature": "outbound-call-log",
 			"featureConfidence": "medium",

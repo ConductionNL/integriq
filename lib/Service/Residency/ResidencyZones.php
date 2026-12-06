@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+ * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ namespace OCA\Integriq\Service\Residency;
 /**
  * Country codes and the residency zone of each.
  *
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+ * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
  */
 final class ResidencyZones {
 
@@ -118,7 +118,7 @@ final class ResidencyZones {
 	 *
 	 * @return bool True for a valid code.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+	 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 	 */
 	public static function isCountry(mixed $country): bool {
 		return is_string($country) === true && in_array($country, self::ISO_3166_1, true) === true;
@@ -131,7 +131,7 @@ final class ResidencyZones {
 	 *
 	 * @return string One of the ZONE_ constants.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+	 * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
 	 */
 	public static function zoneOf(?string $country): string {
 		if (self::isCountry(country: $country) === false) {
@@ -156,7 +156,7 @@ final class ResidencyZones {
 	 *
 	 * @return string|null The code, null when absent or invalid.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+	 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 	 */
 	public static function countryOf(mixed $residency): ?string {
 		if (is_array($residency) === false || self::isCountry(country: $residency['country'] ?? null) === false) {

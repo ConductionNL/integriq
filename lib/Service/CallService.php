@@ -2288,7 +2288,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md
+	 * @spec openspec/specs/data-residency/spec.md
 	 */
 	private function guardEgressAndCircuitBreaker(
 		ObjectEntity $source,
@@ -2316,7 +2316,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md
+	 * @spec openspec/specs/data-residency/spec.md
 	 */
 	private function guardEgressResidency(ObjectEntity $source, array $sourceData, ?\DateTime $errorExpires): ?ObjectEntity {
 		$refusedCountry = (new EgressResidencyPolicy(appConfig: $this->appConfig))->refusedCountry(sourceData: $sourceData);

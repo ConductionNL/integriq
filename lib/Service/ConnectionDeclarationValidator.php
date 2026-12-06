@@ -101,7 +101,7 @@ class ConnectionDeclarationValidator {
 	 *
 	 * @var array<string,array{0:bool,1:string}>
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+	 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 	 */
 	private const RESIDENCY_FIELDS = [
 		'country' => [true, 'country'],

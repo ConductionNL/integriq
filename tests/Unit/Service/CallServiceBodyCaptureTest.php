@@ -390,7 +390,7 @@ class CallServiceBodyCaptureTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-code-may-keep-bodies-only-for-listed-public-data-callers-req-ocd-010
+	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-code-may-keep-bodies-only-for-listed-public-data-callers-req-ocd-010
 	 */
 	public function testOnlyAListedCallerKeepsTheBodies(): void {
 		foreach ([true, 1, 'yes', SupplierSourceCall::class, ['x']] as $logBody) {
@@ -411,7 +411,7 @@ class CallServiceBodyCaptureTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-code-may-keep-bodies-only-for-listed-public-data-callers-req-ocd-010
+	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-code-may-keep-bodies-only-for-listed-public-data-callers-req-ocd-010
 	 */
 	public function testOnlyListedCallersPassLogBody(): void {
 		$lib     = dirname(__DIR__, 3) . '/lib';
