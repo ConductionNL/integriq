@@ -41,6 +41,11 @@ use ReflectionMethod;
 final class AnonymousProtocolPathsActWithAppAuthorityTest extends TestCase {
 
 	/**
+	 * The offer service's own save helper: it passes `_rbac: false` itself (its row below proves it).
+	 */
+	private const APP_AUTHORITY_SAVE = 'saveUnscoped';
+
+	/**
 	 * Every method a public route reaches without a user, with the OpenRegister call it makes.
 	 *
 	 * @return array<string, array{class-string, string, string}>
@@ -51,13 +56,14 @@ final class AnonymousProtocolPathsActWithAppAuthorityTest extends TestCase {
 			'public endpoint finds its product' => [EndpointService::class, 'resolveProductForEndpoint', 'findAll'],
 			'public endpoint rewrites references' => [EndpointService::class, 'rewriteExternalReferences', 'findAll'],
 			'public endpoint finds the GET endpoint' => [EndpointService::class, 'findGetEndpointFor', 'findAll'],
-			'wallet resolves an offer' => [EudiCredentialOfferService::class, 'resolveOfferForWallet', 'saveObject'],
-			'wallet exchanges a token' => [EudiCredentialOfferService::class, 'exchangeToken', 'saveObject'],
-			'wallet sends a wrong tx_code' => [EudiCredentialOfferService::class, 'checkTxCode', 'saveObject'],
-			'wallet opens a session' => [EudiCredentialOfferService::class, 'openIssuanceSession', 'saveObject'],
-			'wallet receives a credential' => [EudiCredentialOfferService::class, 'issueCredential', 'saveObject'],
-			'consumer creates an offer' => [EudiCredentialOfferService::class, 'createOffer', 'saveObject'],
-			'consumer revokes an offer' => [EudiCredentialOfferService::class, 'revoke', 'saveObject'],
+			'wallet resolves an offer' => [EudiCredentialOfferService::class, 'resolveOfferForWallet', self::APP_AUTHORITY_SAVE],
+			'wallet exchanges a token' => [EudiCredentialOfferService::class, 'exchangeToken', self::APP_AUTHORITY_SAVE],
+			'wallet sends a wrong tx_code' => [EudiCredentialOfferService::class, 'checkTxCode', self::APP_AUTHORITY_SAVE],
+			'wallet opens a session' => [EudiCredentialOfferService::class, 'openIssuanceSession', self::APP_AUTHORITY_SAVE],
+			'wallet receives a credential' => [EudiCredentialOfferService::class, 'issueCredential', self::APP_AUTHORITY_SAVE],
+			'consumer creates an offer' => [EudiCredentialOfferService::class, 'createOffer', self::APP_AUTHORITY_SAVE],
+			'consumer revokes an offer' => [EudiCredentialOfferService::class, 'revoke', self::APP_AUTHORITY_SAVE],
+			'offer service saves as the app' => [EudiCredentialOfferService::class, self::APP_AUTHORITY_SAVE, 'saveObject'],
 			'status list is created' => [EudiStatusListService::class, 'findOrCreateStatusList', 'saveObject'],
 			'status list assigns an index' => [EudiStatusListService::class, 'assignIndex', 'saveObject'],
 			'status list revokes an index' => [EudiStatusListService::class, 'revokeIndex', 'saveObject'],
@@ -66,7 +72,7 @@ final class AnonymousProtocolPathsActWithAppAuthorityTest extends TestCase {
 	}//end anonymousPaths()
 
 	/**
-	 * Each OpenRegister call in the method passes `_rbac: false`.
+	 * Each OpenRegister call in the method passes `_rbac: false`, or goes through the helper that does.
 	 *
 	 * @param class-string $class  The service.
 	 * @param string       $method The method a public route reaches.
@@ -79,6 +85,10 @@ final class AnonymousProtocolPathsActWithAppAuthorityTest extends TestCase {
 		$calls = self::callsIn(body: self::bodyOf(class: $class, method: $method), call: $call);
 
 		$this->assertNotSame(expected: [], actual: $calls, message: $class . '::' . $method . ' makes no ' . $call . ' call any more; update this list.');
+		if ($call === self::APP_AUTHORITY_SAVE) {
+			return;
+		}
+
 		foreach ($calls as $arguments) {
 			$this->assertMatchesRegularExpression(
 				pattern: '/\b_rbac:\s*false\b/',

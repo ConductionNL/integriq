@@ -40,49 +40,112 @@ final class PublicEndpointSchemaCheckTest extends TestCase {
 	];
 
 	/**
+	 * Build the check over the given endpoints.
+	 *
 	 * @param array<int, array<string, mixed>>|null $endpoints The endpoint objects; null when OpenRegister cannot be asked.
+	 *
+	 * @return PublicEndpointSchemaCheck The check.
 	 */
 	private function check(?array $endpoints): PublicEndpointSchemaCheck {
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		if ($endpoints === null) {
 			$container->method('get')->willThrowException(new RuntimeException('no OpenRegister'));
 		} else {
 			$rows = array_map(static fn (array $data): object => new class($data) {
+				/**
+				 * Hold one endpoint's data.
+				 *
+				 * @param array $data The endpoint data.
+				 */
 				public function __construct(private array $data) {
 				}
 
+				/**
+				 * The endpoint data.
+				 *
+				 * @return array The data.
+				 */
 				public function getObject(): array {
 					return $this->data;
 				}
 
+				/**
+				 * The endpoint uuid.
+				 *
+				 * @return string The uuid.
+				 */
 				public function getUuid(): string {
 					return 'uuid-' . ($this->data['n'] ?? '0');
 				}
 			}, $endpoints);
 			$objects = new class($rows) {
+				/**
+				 * The scope flags of the last findAll call.
+				 *
+				 * @var array
+				 */
 				public array $flags = [];
 
+				/**
+				 * Hold the endpoint rows.
+				 *
+				 * @param array $rows The rows.
+				 */
 				public function __construct(private array $rows) {
 				}
 
+				/**
+				 * List the endpoints and remember the scope flags.
+				 *
+				 * @param array $config        The query.
+				 * @param bool  $_rbac         Whether RBAC applies.
+				 * @param bool  $_multitenancy Whether multitenancy applies.
+				 *
+				 * @return array The result page.
+				 */
 				public function findAll(array $config, bool $_rbac = true, bool $_multitenancy = true): array {
 					$this->flags = ['_rbac' => $_rbac, '_multitenancy' => $_multitenancy];
 					return ['results' => $this->rows];
 				}
 			};
 			$mapper = static fn (array $authorizations): object => new class($authorizations) {
+				/**
+				 * Hold the authorizations by id.
+				 *
+				 * @param array $authorizations The authorizations.
+				 */
 				public function __construct(private array $authorizations) {
 				}
 
+				/**
+				 * Find a schema or register by id.
+				 *
+				 * @param string|int $id            The id.
+				 * @param array|null $_extend       Unused.
+				 * @param bool       $_rbac         Unused.
+				 * @param bool       $_multitenancy Unused.
+				 *
+				 * @return object The schema or register.
+				 */
 				public function find(string|int $id, ?array $_extend = [], bool $_rbac = true, bool $_multitenancy = true): object {
 					if (array_key_exists((string)$id, $this->authorizations) === false) {
 						throw new RuntimeException('not found');
 					}
 
 					return new class($this->authorizations[(string)$id]) {
+						/**
+						 * Hold one authorization.
+						 *
+						 * @param array $authorization The authorization.
+						 */
 						public function __construct(private array $authorization) {
 						}
 
+						/**
+						 * The authorization.
+						 *
+						 * @return array The authorization.
+						 */
 						public function getAuthorization(): array {
 							return $this->authorization;
 						}
@@ -97,28 +160,44 @@ final class PublicEndpointSchemaCheckTest extends TestCase {
 			$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id]);
 		}
 
-		$l10n = $this->createMock(IL10N::class);
+		$l10n = $this->createMock(originalClassName: IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
 
 		return new PublicEndpointSchemaCheck(container: $container, l10n: $l10n);
 	}//end check()
 
+	/**
+	 * A public endpoint on a schema with a public read rule passes.
+	 *
+	 * @return void
+	 */
 	public function testAPublicEndpointOnASchemaWithAPublicReadRulePasses(): void {
-		$result = $this->check([['name' => 'Raadsinformatie', 'isPublic' => true, 'targetType' => 'register/schema', 'targetId' => '10/2']])->run();
+		$result = $this->check(
+			endpoints: [['name' => 'Raadsinformatie', 'isPublic' => true, 'targetType' => 'register/schema', 'targetId' => '10/2']]
+		)->run();
 
-		$this->assertSame(SetupResult::SUCCESS, $result->getSeverity());
-		$this->assertSame('Every public Integriq endpoint serves a schema with its own read rule.', $result->getDescription());
+		$this->assertSame(expected: SetupResult::SUCCESS, actual: $result->getSeverity());
+		$this->assertSame(expected: 'Every public Integriq endpoint serves a schema with its own read rule.', actual: $result->getDescription());
 	}//end testAPublicEndpointOnASchemaWithAPublicReadRulePasses()
 
+	/**
+	 * The register's read rule counts when the schema has none.
+	 *
+	 * @return void
+	 */
 	public function testTheRegistersReadRuleCountsWhenTheSchemaHasNone(): void {
-		$this->assertSame(
-			SetupResult::SUCCESS,
-			$this->check([['name' => 'ORI', 'isPublic' => true, 'targetType' => 'register/schema', 'targetId' => '20/1']])->run()->getSeverity()
-		);
+		$result = $this->check(endpoints: [['name' => 'ORI', 'isPublic' => true, 'targetType' => 'register/schema', 'targetId' => '20/1']])->run();
+
+		$this->assertSame(expected: SetupResult::SUCCESS, actual: $result->getSeverity());
 	}//end testTheRegistersReadRuleCountsWhenTheSchemaHasNone()
 
+	/**
+	 * Each public endpoint that reads under the default is named.
+	 *
+	 * @return void
+	 */
 	public function testEachPublicEndpointThatReadsUnderTheDefaultIsNamed(): void {
-		$result = $this->check([
+		$result = $this->check(endpoints: [
 			['name' => 'Open', 'isPublic' => true, 'targetType' => 'register/schema', 'targetId' => '10/1'],
 			['name' => 'Alleen aanmaken', 'isPublic' => true, 'targetType' => 'register/schema', 'targetId' => '10/3'],
 			['endpoint' => 'api/zonder-naam', 'isPublic' => true, 'targetType' => 'register/schema', 'targetId' => '10/4'],
@@ -127,17 +206,24 @@ final class PublicEndpointSchemaCheckTest extends TestCase {
 			['name' => 'Weg', 'isPublic' => true, 'targetType' => 'register/schema', 'targetId' => '10/99'],
 		])->run();
 
-		$this->assertSame(SetupResult::WARNING, $result->getSeverity());
+		$this->assertSame(expected: SetupResult::WARNING, actual: $result->getSeverity());
 		$this->assertSame(
-			'These public endpoints serve a schema without a read rule of its own: Open, Alleen aanmaken, api/zonder-naam. Give the schema or its register a read rule for the group public, or callers without a credential read nothing once OpenRegister requires a signed-in caller.',
-			$result->getDescription()
+			expected: 'These public endpoints serve a schema without a read rule of its own: Open, Alleen aanmaken, api/zonder-naam. '
+				.'Give the schema or its register a read rule for the group public, or callers without a credential read nothing '
+				.'once OpenRegister requires a signed-in caller.',
+			actual: $result->getDescription()
 		);
 	}//end testEachPublicEndpointThatReadsUnderTheDefaultIsNamed()
 
+	/**
+	 * Endpoints that cannot be read warn.
+	 *
+	 * @return void
+	 */
 	public function testEndpointsThatCannotBeReadWarn(): void {
-		$result = $this->check(null)->run();
+		$result = $this->check(endpoints: null)->run();
 
-		$this->assertSame(SetupResult::WARNING, $result->getSeverity());
-		$this->assertSame('The Integriq endpoints could not be read.', $result->getDescription());
+		$this->assertSame(expected: SetupResult::WARNING, actual: $result->getSeverity());
+		$this->assertSame(expected: 'The Integriq endpoints could not be read.', actual: $result->getDescription());
 	}//end testEndpointsThatCannotBeReadWarn()
 }//end class
