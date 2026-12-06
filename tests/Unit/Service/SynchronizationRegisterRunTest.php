@@ -15,7 +15,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/register-schema-run-pushes-ready-objects/specs/synchronization-engine/spec.md
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-run-on-a-registerschema-synchronization-pushes-the-ready-objects-req-rsr-001
  */
 
 declare(strict_types=1);
@@ -174,7 +174,7 @@ class SynchronizationRegisterRunTest extends TestCase {
 	 *
 	 * @return array<string,mixed> The serialized run log.
 	 */
-	private function runInFull(bool $isTest=false): array {
+	private function runInFull(bool $isTest=false, ?array $data=null): array {
 		$synchronization = [
 			'id' => 'sync-delivery',
 			'sourceType' => 'register/schema',
@@ -185,7 +185,7 @@ class SynchronizationRegisterRunTest extends TestCase {
 			'conditions' => ['==' => [['var' => 'deliveryStatus'], 'ready_for_writeback']],
 		];
 
-		return $this->service()->synchronize(synchronization: $synchronization, isTest: $isTest);
+		return $this->service()->synchronize(synchronization: $synchronization, isTest: $isTest, data: $data);
 	}//end runInFull()
 
 	/**
@@ -260,4 +260,17 @@ class SynchronizationRegisterRunTest extends TestCase {
 		$this->assertCount(1, $this->calls);
 		$this->assertTrue($this->calls[0][2]);
 	}//end testATestRunPassesIsTestDown()
+	/**
+	 * The Run button sends an empty data body; that is still a full run.
+	 *
+	 * @return void
+	 */
+	public function testTheRunButtonsEmptyDataIsAFullRun(): void {
+		$this->objects = [['id' => 'd-1', 'deliveryStatus' => 'ready_for_writeback']];
+
+		$log = $this->runInFull(data: []);
+
+		$this->assertCount(1, $this->calls);
+		$this->assertSame('internToExtern', $log['result']['type']);
+	}//end testTheRunButtonsEmptyDataIsAFullRun()
 }//end class

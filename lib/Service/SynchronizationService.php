@@ -4478,7 +4478,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array The serialized run log.
 	 *
-	 * @spec openspec/changes/register-schema-run-pushes-ready-objects/specs/synchronization-engine/spec.md
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-run-on-a-registerschema-synchronization-pushes-the-ready-objects-req-rsr-001
 	 */
 	private function runInternToExternAll(ExternSyncRun $run, bool $ownsTrace): array {
 		$log = $this->createRunLog(run: $run, type: 'internToExtern');
@@ -4529,7 +4529,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return bool True for a register/schema source run without data or mutation.
 	 */
 	private static function isFullRegisterRun(array $synchronization, ?array $data, ?string $mutationType): bool {
-		return ($synchronization['sourceType'] ?? null) === 'register/schema' && $data === null && $mutationType === null;
+		// The Run button sends `data: []`; an empty body is no data.
+		return ($synchronization['sourceType'] ?? null) === 'register/schema' && ($data === null || $data === []) && $mutationType === null;
 	}//end isFullRegisterRun()
 
 	/**
