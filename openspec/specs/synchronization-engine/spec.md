@@ -550,6 +550,16 @@ incomplete fetch by the caller catching it.
   the caller (so the fetch failure is visible without discarding partial
   results)
 
+#### Scenario: a refused page closes the run as failed, not as a success that found nothing
+
+- GIVEN an `api` source synchronization whose first page answers `400` (for example WooCommerce `rest_invalid_param`)
+- WHEN the run closes
+- THEN the run log message is `Source fetch failed: the source answered HTTP 400. Nothing was read.`, never `Success`
+- AND the run log result carries `fetch` with `complete: false`, `failureReason: page_fetch_failed` and the `status` the source gave
+- AND the run's progress record finishes with status `failed`, so the run list offers Run again
+- AND when pages were read before the refused one, the message names how many and says nothing was deleted
+- AND a fetch stopped by the page cap, or a complete fetch, still closes as `Success`
+
 #### Scenario: a natural end of pagination is marked complete
 
 - GIVEN an `api` source synchronization whose last page returns zero objects
