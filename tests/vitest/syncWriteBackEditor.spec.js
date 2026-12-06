@@ -39,7 +39,7 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 				return h('div', this.$slots.default?.())
 			},
 		})
-	return { CnTab: stub('CnTab'), CnTabs: stub('CnTabs') }
+	return { CnDialog: (await import('@nextcloud/vue')).CnDialog, CnTab: stub('CnTab'), CnTabs: stub('CnTabs') }
 })
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
@@ -57,7 +57,7 @@ vi.mock('@nextcloud/vue', async () => {
 		})
 	const named = {
 		NcButton: stub('NcButton', ['variant', 'disabled', 'title', 'ariaLabel']),
-		NcDialog: stub('NcDialog', ['name', 'size', 'open']),
+		CnDialog: stub('CnDialog', ['name', 'size', 'open']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
 		NcSelect: stub('NcSelect', [
 			'inputId',

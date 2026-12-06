@@ -68,6 +68,7 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 		saveObject: () => Promise.resolve(null),
 	}
 	return {
+		CnDialog: (await import('@nextcloud/vue')).NcDialog,
 		CnDetailPage: stub('CnDetailPage'),
 		CnTabs: stub('CnTabs'),
 		CnTab: stub('CnTab'),

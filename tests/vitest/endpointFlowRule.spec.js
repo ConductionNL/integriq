@@ -30,6 +30,7 @@ vi.mock('@nextcloud/dialogs', () => ({ showSuccess: vi.fn(), showError: vi.fn() 
 // The @nextcloud/vue barrel registers its own l10n on import, which the node
 // l10n stub cannot serve. Each component is stood in by one that keeps the
 // real name and renders its default slot, so the templates still render.
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props = []) =>
@@ -55,7 +56,7 @@ vi.mock('@nextcloud/vue', async () => {
 		NcSelect: stub('NcSelect', selectProps),
 		NcButton: stub('NcButton', ['disabled', 'variant']),
 		NcCheckboxRadioSwitch: stub('NcCheckboxRadioSwitch', ['modelValue']),
-		NcDialog: stub('NcDialog', ['name', 'size', 'noClose']),
+		CnDialog: stub('CnDialog', ['name', 'size', 'noClose']),
 		NcEmptyContent: stub('NcEmptyContent', ['name']),
 		NcInputField: stub('NcInputField', ['modelValue', 'label']),
 		NcLoadingIcon: stub('NcLoadingIcon'),
