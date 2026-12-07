@@ -25,7 +25,6 @@ use OCA\Integriq\Intake\IntakeRoutingServiceInterface;
 use OCA\Integriq\Intake\OfficeDocumentIntake;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\Mail\OutlookAddinManifest;
-use OCA\Integriq\Service\Office\OfficeDocumentAddinManifest;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http;
 use OCP\IConfig;
@@ -69,7 +68,9 @@ final class OfficeAddinControllerTest extends TestCase {
 	private function controller(array $options = []): OfficeAddinController {
 		return new OfficeAddinController(
 			request: $this->createMock(IRequest::class),
-			manifest: $this->manifestBuilder(instanceId: (string)($options['instanceId'] ?? 'oc1abc')),
+			config: $this->config(instanceId: (string)($options['instanceId'] ?? 'oc1abc')),
+			urlGenerator: $this->urls(),
+			l: $this->l10n(),
 		);
 	}
 
@@ -129,17 +130,27 @@ final class OfficeAddinControllerTest extends TestCase {
 	}
 
 	/**
-	 * The manifest builder for an instance.
+	 * The system config of an instance.
 	 *
 	 * @param string $instanceId The instance id.
 	 *
-	 * @return OfficeDocumentAddinManifest
+	 * @return IConfig
 	 */
-	private function manifestBuilder(string $instanceId): OfficeDocumentAddinManifest {
+	private function config(string $instanceId): IConfig {
 		$config = $this->createMock(IConfig::class);
 		$config->method('getSystemValueString')->willReturnCallback(
 			static fn (string $key, string $default = ''): string => $key === 'instanceid' ? $instanceId : $default
 		);
+
+		return $config;
+	}
+
+	/**
+	 * A URL generator for https://cloud.example.org.
+	 *
+	 * @return IURLGenerator
+	 */
+	private function urls(): IURLGenerator {
 		$urls = $this->createMock(IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturnCallback(
 			static fn (string $route): string => $route === 'integriq.officeAddin.pane'
@@ -153,7 +164,7 @@ final class OfficeAddinControllerTest extends TestCase {
 			static fn (string $app, string $image): string => '/custom_apps/' . $app . '/img/' . $image
 		);
 
-		return new OfficeDocumentAddinManifest(config: $config, urlGenerator: $urls, l: $this->l10n());
+		return $urls;
 	}
 
 	/**

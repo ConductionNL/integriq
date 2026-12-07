@@ -34,6 +34,7 @@ use OCA\Integriq\Intake\ChannelCapabilities;
 use OCA\Integriq\Intake\InboundMessage;
 use OCA\Integriq\Intake\IntakeChannelAdapterInterface;
 use OCA\Integriq\Intake\ReplyResult;
+use OCP\IUser;
 
 /**
  * Receives Word and Excel documents sent from the Office task pane.
@@ -156,6 +157,42 @@ class OfficeDocumentAdapter implements IntakeChannelAdapterInterface {
 			]);
 
 	}//end receive()
+
+	/**
+	 * The message for one document a signed-in person sent from the pane.
+	 *
+	 * The same person sending the same bytes again is the same message
+	 * (design D2), so the case app answers the case the first send opened.
+	 *
+	 * @param IUser                $user     The sender.
+	 * @param array<string,string> $document `raw` (the bytes), `title`, `host`, `fileName` and `mime`.
+	 *
+	 * @return InboundMessage The normalised message.
+	 *
+	 * @throws IntakeChannelException When the document names no known application or carries no bytes.
+	 *
+	 * @spec openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#requirement-a-word-or-excel-user-sends-the-open-document-to-intake-from-a-task-pane-req-odi-001
+	 */
+	public function fromDocument(IUser $user, array $document): InboundMessage {
+		$raw = (string)($document['raw'] ?? '');
+
+		return $this->receive(
+			payload: [
+				'documentId' => hash('sha256', $user->getUID() . "\n" . $raw),
+				'title' => trim((string)($document['title'] ?? '')),
+				'host' => (string)($document['host'] ?? ''),
+				'fileName' => (string)($document['fileName'] ?? ''),
+				'mime' => (string)($document['mime'] ?? ''),
+				'contentBase64' => base64_encode($raw),
+				'sender' => [
+					'id' => $user->getUID(),
+					'name' => $user->getDisplayName(),
+					'address' => (string)$user->getEMailAddress(),
+				],
+			]
+		);
+
+	}//end fromDocument()
 
 	/**
 	 * A document sent from Office carries no reply leg.

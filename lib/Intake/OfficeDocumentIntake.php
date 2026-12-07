@@ -5,8 +5,7 @@
  *
  * Takes one document sent from the Word or Excel task pane in: it becomes an
  * `office-document` intake message and is routed by the rules, or held with
- * its file. The same person sending the same bytes again is the same message
- * (design D2), so the case app answers the case the first send opened.
+ * its file.
  *
  * @category Intake
  * @package  OCA\Integriq\Intake
@@ -29,10 +28,11 @@ namespace OCA\Integriq\Intake;
 
 use OCA\Integriq\Exception\IntakeChannelException;
 use OCA\Integriq\Intake\Adapter\OfficeDocumentAdapter;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IUser;
 
 /**
- * Routes a sent Word or Excel document and says what became of it.
+ * Routes a sent Word or Excel document.
  *
  * @spec openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#requirement-a-word-or-excel-user-sends-the-open-document-to-intake-from-a-task-pane-req-odi-001
  */
@@ -57,40 +57,14 @@ class OfficeDocumentIntake {
 	 * @param IUser                $user     The sender.
 	 * @param array<string,string> $document `raw` (the bytes), `title`, `host`, `fileName` and `mime`.
 	 *
-	 * @return array<string,string> `id`, `status` (`routed` or `held`), `targetSchema`, `targetRef` and `reason`.
+	 * @return ObjectEntity The stored `intake_message`: `routed` with its target, or `held` with the reason.
 	 *
 	 * @throws IntakeChannelException When the document names no known application or carries no bytes.
 	 *
 	 * @spec openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#requirement-a-word-or-excel-user-sends-the-open-document-to-intake-from-a-task-pane-req-odi-001
 	 */
-	public function send(IUser $user, array $document): array {
-		$raw = (string)($document['raw'] ?? '');
-		$message = $this->adapter->receive(
-			payload: [
-				'documentId' => hash('sha256', $user->getUID() . "\n" . $raw),
-				'title' => trim((string)($document['title'] ?? '')),
-				'host' => (string)($document['host'] ?? ''),
-				'fileName' => (string)($document['fileName'] ?? ''),
-				'mime' => (string)($document['mime'] ?? ''),
-				'contentBase64' => base64_encode($raw),
-				'sender' => [
-					'id' => $user->getUID(),
-					'name' => $user->getDisplayName(),
-					'address' => (string)$user->getEMailAddress(),
-				],
-			]
-		);
-
-		$entity = $this->routing->route(message: $message);
-		$stored = $entity->getObject();
-
-		return [
-			'id' => (string)$entity->getUuid(),
-			'status' => (string)($stored['status'] ?? ''),
-			'targetSchema' => (string)($stored['targetSchema'] ?? ''),
-			'targetRef' => (string)($stored['targetRef'] ?? ''),
-			'reason' => (string)($stored['reason'] ?? ''),
-		];
+	public function send(IUser $user, array $document): ObjectEntity {
+		return $this->routing->route(message: $this->adapter->fromDocument(user: $user, document: $document));
 
 	}//end send()
 }//end class

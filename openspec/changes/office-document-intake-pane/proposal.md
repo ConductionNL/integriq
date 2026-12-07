@@ -42,8 +42,8 @@ the case it opens carries it.
    the Office on the web hosts only and loading Office.js from Microsoft only.
 3. `OfficeIntakeController`: `POST /api/office-intake/document`, the signed-in
    pane's call. It needs the new ADR-023 action `intake.document` (seeded
-   admin only, area "Mail and intake"); `OfficeDocumentIntake` builds the
-   message and hands it to `IntakeRoutingService::route()`.
+   admin only, area "Mail and intake"); `OfficeDocumentIntake` hands the
+   adapter's message to `IntakeRoutingService::route()`.
 4. `src/office/pane.js`: the Outlook pane's class with a different thing to
    send. It reads the whole document with `getFileAsync` (File 1.1,
    compressed, slice by slice), keeps the credential in its own local storage

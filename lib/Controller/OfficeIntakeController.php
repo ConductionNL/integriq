@@ -116,7 +116,7 @@ class OfficeIntakeController extends Controller {
 		}
 
 		try {
-			$answer = $this->intake->send(
+			$entity = $this->intake->send(
 				user: $user,
 				document: [
 					'raw' => $raw,
@@ -133,7 +133,18 @@ class OfficeIntakeController extends Controller {
 			);
 		}
 
-		return new JSONResponse($answer, Http::STATUS_CREATED);
+		$stored = $entity->getObject();
+
+		return new JSONResponse(
+			[
+				'id' => (string)$entity->getUuid(),
+				'status' => (string)($stored['status'] ?? ''),
+				'targetSchema' => (string)($stored['targetSchema'] ?? ''),
+				'targetRef' => (string)($stored['targetRef'] ?? ''),
+				'reason' => (string)($stored['reason'] ?? ''),
+			],
+			Http::STATUS_CREATED
+		);
 
 	}//end send()
 }//end class

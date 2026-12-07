@@ -16,7 +16,7 @@ Kind: code. Size S. Row dossiq `1.9` (REQ-CRS-25).
 
 ### Task 3: The manifest and the pane
 - **spec_ref**: openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#requirement-a-word-or-excel-user-sends-the-open-document-to-intake-from-a-task-pane-req-odi-001
-- **files**: `lib/Controller/OfficeAddinController.php`, `lib/Service/Office/OfficeDocumentAddinManifest.php`, `templates/office-pane.php`, `src/office/pane.js`, `webpack.config.js`, `css/outlook-pane.css`, `src/views/admin/OutlookAddinSettings.vue`, `l10n/en.json`, `l10n/nl.json`, `l10n/nl.js`, `docs/features/office-add-in.md`
+- **files**: `lib/Controller/OfficeAddinController.php` (manifest and pane policy), `templates/office-pane.php`, `src/office/pane.js`, `webpack.config.js`, `css/outlook-pane.css`, `src/views/admin/OutlookAddinSettings.vue`, `l10n/en.json`, `l10n/nl.json`, `l10n/nl.js`, `docs/features/office-add-in.md`
 - [x] Implement
 - [x] Test (`tests/Unit/Controller/OfficeAddinControllerTest.php`: manifest shape and element order, stable id, frame ancestors; `tests/vitest/officePane.spec.js`)
 
