@@ -141,7 +141,7 @@ class EventServiceTest extends TestCase {
 	 * see flow-orchestration REQ-007c and retire-integriq-flow-schema 3.2 (decision
 	 * 30 Nov 2026, option (b)).
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 *
 	 * @return void
 	 */
@@ -171,7 +171,7 @@ class EventServiceTest extends TestCase {
 	 * A subscription without `action.runAs` hands the runner an empty uid, so
 	 * the runner's refusal (no system context) becomes the delivery failure.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 *
 	 * @return void
 	 */

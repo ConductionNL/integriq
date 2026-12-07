@@ -1,11 +1,4 @@
-# flow-orchestration Specification
-
-## Purpose
-
-Integriq's flows run on OpenRegister's flow engine. Integriq contributes the
-node types that engine lacks; it does not run an engine of its own.
-
-## Requirements
+## ADDED Requirements
 
 ### Requirement: Integriq MUST NOT declare its own flow schema
 

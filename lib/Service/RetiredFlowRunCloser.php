@@ -19,7 +19,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave::options() is the shared
  * stateless builder every register write in integriq goes through.
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 class RetiredFlowRunCloser {
 

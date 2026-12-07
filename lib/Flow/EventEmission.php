@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ namespace OCA\Integriq\Flow;
 /**
  * The values one event-emit step resolves once, and the item being emitted.
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
  */
 final class EventEmission {
 

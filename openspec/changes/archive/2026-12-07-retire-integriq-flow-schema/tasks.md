@@ -59,7 +59,8 @@ arrival.
   > 2026-12-07: recorded in the fragment's `$comment` (also why: `RetiredFlowRunCloser` still stops a legacy run).
 - [x] Bump `info.version`, or the descriptor change never reaches an existing install
   > 2026-12-07: `integriq_register.json` info.version 1.2.3 -> 1.2.4.
-- [ ] `occ openregister:schemas:prune-retired --app integriq --slug flow --apply` on each instance, because the import unions schema ids and never removes one
+- [x] `occ openregister:schemas:prune-retired --app integriq --slug flow --apply` on each instance, because the import unions schema ids and never removes one
+  - 7 Dec 2026, laptop demo host (localhost-1; Ruben's 7 Dec decision: the laptop counts as the demo host; NC 34.0.0 + PostgreSQL 16, OpenRegister main 9b45fde8, integriq development 3d535c8, zuiddrecht example set): 'flow (id=604, app=integriq): 0 object(s), referenced by 1 register(s); unlinked from register id=37 (integriq); DELETED (objects removed=0, table dropped=yes); Pruned=1'. Then `occ maintenance:repair` reimported the register (exit 0).
 - [x] Regenerate `contracts/fleet-schema-slugs.json` in hydra-gates so gate-106's baseline stops recording `flow` as shared
   > 2026-12-07: ConductionNL/.github hydra-gates, `flow` now lists openregister only (scoped edit; a full integriq rescan would also take in ~45 newer integriq slugs, a separate review). gate-106 on the changed fragment: 0 findings; its tests 11/11.
 
@@ -71,4 +72,5 @@ arrival.
   > 2026-11-29 live (sandbox Nextcloud 34.0.6 + MariaDB, OpenRegister main abdb1d7d, integriq development 37e5f145): 2 passed, twice. The first run found a spec red, not an engine one: the approval flow put its branch conditions on the edges, which OpenRegister's engine does not read (conditions belong on the branching node's `exits`, edges name one with `fromExit`), so a rejected run reached both end nodes and stopped on `approved`. The switch now declares an `approved` exit guarded on the decision and `rejected` as the else, and the test also checks the rejection is what the switch received.
 - [x] The migration repair step runs twice with the same result
   > Proven at the service the repair step calls: `FlowGraphMigrationServiceTest::testMigratingTwiceGivesTheSameResult` runs `migrate(apply: true)` twice over one stateful store; the second run writes nothing and the stored graph is unchanged.
-- [ ] `occ openregister:schemas:prune-retired --app integriq --slug flow` reports not-found afterwards, which is the proof the row is gone rather than the descriptor merely edited
+- [x] `occ openregister:schemas:prune-retired --app integriq --slug flow` reports not-found afterwards, which is the proof the row is gone rather than the descriptor merely edited
+  - 7 Dec 2026, laptop demo host (localhost-1; Ruben's 7 Dec decision: the laptop counts as the demo host; NC 34.0.0 + PostgreSQL 16, OpenRegister main 9b45fde8, integriq development 3d535c8, zuiddrecht example set): after the prune and a reimport: 'SKIP "flow": app "integriq" owns no schema with that slug; Pruned=0, skipped=0, not-found=1'.

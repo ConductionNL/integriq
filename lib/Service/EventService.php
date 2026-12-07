@@ -1597,7 +1597,7 @@ class EventService implements EventServiceInterface {
 	 * @return boolean True when the flow run ended in a non-error terminal status.
 	 *
 	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-a-flow-runs-via-cron-endpoint-rule-event-or-manual-trigger-req-007
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function dispatchFlowAction(ActionDelivery $delivery): bool {
 		$flowId = trim((string)($delivery->action['flowId'] ?? ''));

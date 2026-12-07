@@ -30,7 +30,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md
+ * @spec openspec/specs/flow-orchestration/spec.md
  */
 
 declare(strict_types=1);
@@ -63,7 +63,7 @@ use UnexpectedValueException;
  * validates and templates through; instantiating them would add state to
  * say the same thing.
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
  */
 class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
 	use FlowNodePaletteDefaults;
@@ -111,7 +111,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Emit an event');
@@ -122,7 +122,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -136,7 +136,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function configKeys(): array {
 		return ['type', 'source', 'subject', 'output', 'onError'];
@@ -147,7 +147,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function configForm(): array {
 		return [
@@ -189,7 +189,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function validateConfig(array $config): void {
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
@@ -223,7 +223,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @throws FlowNodeException On a failure the `onError` policy does not absorb.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function execute(FlowNodeCall $call): array {
 		// An empty page emits nothing and produces no items — the filter
@@ -254,7 +254,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return EventEmission The step run.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function startEmission(FlowNodeCall $call): EventEmission {
 		$run = new EventEmission(config: $call->config);
@@ -280,7 +280,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @throws FlowNodeException On a failure the `onError` policy does not absorb.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function emitItem(EventServiceInterface $eventService, EventEmission $run): array {
 		$run->json = [];
@@ -304,7 +304,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return array The paired item.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function pairItem(EventEmission $run, array $item): array {
 		if (array_key_exists(FlowItems::PAIRED_ITEM, $item) === false) {
@@ -326,7 +326,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @throws FlowNodeException On a failure the `onError` policy does not absorb.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function emitForItem(EventServiceInterface $eventService, EventEmission $run): array {
 		$json = $run->json;
@@ -348,7 +348,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return array The emit summary.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function emitSummary(EventServiceInterface $eventService, EventEmission $run): array {
 		$messages = $eventService->emitCloudEvent(
@@ -373,7 +373,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return string|null The subject.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function renderSubject(array $config, array $json): ?string {
 		$subject = trim(FlowTemplate::renderString(
@@ -398,7 +398,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @throws FlowNodeException When the `onError` policy does not absorb the failure.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function absorbFailure(EventEmission $run, Throwable $error): array {
 		if ($run->onError !== 'continue') {
@@ -427,7 +427,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return FlowNodeException The step failure.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function emitFailure(EventEmission $run, Throwable $error): FlowNodeException {
 		$type = (string)$run->config['type'];

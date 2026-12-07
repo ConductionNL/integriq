@@ -53,7 +53,7 @@ interface FlowGraphMigrationServiceInterface {
 	 *
 	 * @return array<int, array{id: string, name: string, action: string, reasons: array<int, string>}> One row per flow.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	public function migrate(bool $apply = false): array;
 
@@ -70,7 +70,7 @@ interface FlowGraphMigrationServiceInterface {
 	 *
 	 * @return array<int, array{id: string, name: string, action: string, reasons: array<int, string>}> One row per flow.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	public function rollback(bool $apply = false): array;
 }

@@ -23,7 +23,7 @@
  * @link https://www.Integriq.nl
  *
  * @spec openspec/specs/job-management/spec.md#requirement-flowaction-runs-a-flow-as-a-scheduled-job-req-job-003
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 
 declare(strict_types=1);
@@ -52,7 +52,7 @@ class FlowAction {
 	 *
 	 * @param EngineFlowRunnerInterface $engineFlowRunner Runs the flow on OpenRegister's flow engine.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function __construct(
 		private EngineFlowRunnerInterface $engineFlowRunner,
@@ -78,7 +78,7 @@ class FlowAction {
 	 * @return array `{level, message, stackTrace}`, matching `SynchronizationAction::run()`'s return shape.
 	 *
 	 * @spec openspec/specs/job-management/spec.md#requirement-flowaction-runs-a-flow-as-a-scheduled-job-req-job-003
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function run(array $argument = []): array {
 		$response = [];
@@ -108,7 +108,7 @@ class FlowAction {
 	 *
 	 * @return array The response.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private static function reported(array $answer, string $flowId, array $response): array {
 		$data = (array)($answer['data'] ?? []);

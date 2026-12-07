@@ -10,3 +10,4 @@ Ruben approved both decisions on 2026-10-05.
 - [x] 2.5 Opt-out page reads `GET /api/outbound/opt-outs`; English and Dutch strings
 - [x] 3.1 Live on the throwaway instance (`iur-live/commands.md`)
 - [ ] 4.1 Retire `recipient_opt_out` once the copy has run on every instance (follow-up)
+  - 7 Dec 2026, laptop demo host (localhost-1; Ruben's 7 Dec decision: the laptop counts as the demo host; NC 34.0.0 + PostgreSQL 16, OpenRegister main 9b45fde8, integriq development 3d535c8, zuiddrecht example set): the copy ran: 'MigrateOptOutsToTable: 0 read, 0 copied, 0 already present, 0 skipped (no address)'. Retiring `recipient_opt_out` is handed back to a cloud lane.

@@ -641,7 +641,7 @@ class EventsController extends Controller {
 	 *
 	 * @return JSONResponse|null A 403, or null when the body may be saved.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function refuseRunAsFromNonAdmin(IUser $user, array $data): ?JSONResponse {
 		$action = ($data['action'] ?? null);

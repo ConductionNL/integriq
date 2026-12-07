@@ -216,7 +216,7 @@ class ApprovalDecisionService implements ApprovalDecisionServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function propagateRejection(ApprovalDecisionRun $run): void {
 		if (empty($run->data['flowRunId']) === false) {
@@ -406,7 +406,7 @@ class ApprovalDecisionService implements ApprovalDecisionServiceInterface {
 	 *
 	 * @return JSONResponse The 410 answer.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function approveFlowSuspension(ApprovalDecisionRun $run): JSONResponse {
 		$this->logger->warning(
@@ -436,7 +436,7 @@ class ApprovalDecisionService implements ApprovalDecisionServiceInterface {
 	 *
 	 * @return JSONResponse
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function approveEngineSuspension(ApprovalDecisionRun $run): JSONResponse {
 		$signalled = $this->signalEngineRun(run: $run, decision: 'approved');
@@ -471,7 +471,7 @@ class ApprovalDecisionService implements ApprovalDecisionServiceInterface {
 	 *
 	 * @return boolean True when the signal was delivered.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function signalEngineRun(ApprovalDecisionRun $run, string $decision): bool {
 		if ($this->engineSignal === null) {
