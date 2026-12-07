@@ -139,4 +139,70 @@ class OpenApiDocumentNormaliserTest extends TestCase {
 		$this->expectException(InvalidArgumentException::class);
 		$normaliser->decode(text: 'just a sentence');
 	}//end testJsonAndYamlTextDecode()
+
+	/**
+	 * Text that is neither JSON nor valid YAML is refused with the parser's reason.
+	 *
+	 * @return void
+	 */
+	public function testMalformedYamlIsRefused(): void {
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('The document is neither JSON nor YAML: ');
+
+		(new OpenApiDocumentNormaliser())->decode(text: "openapi: 3.0.0\npaths: [unclosed\n");
+	}//end testMalformedYamlIsRefused()
+
+	/**
+	 * An OpenAPI 3 document without a paths object gets an empty one.
+	 *
+	 * @return void
+	 */
+	public function testOpenApiThreeWithoutPathsGetsAnEmptyPathsObject(): void {
+		$normaliser = new OpenApiDocumentNormaliser();
+
+		$this->assertSame(['openapi' => '3.0.1', 'paths' => []], $normaliser->normalise(document: ['openapi' => '3.0.1']));
+		$this->assertSame(['openapi' => '3.0.1', 'paths' => []], $normaliser->normalise(document: ['openapi' => '3.0.1', 'paths' => 'none']));
+	}//end testOpenApiThreeWithoutPathsGetsAnEmptyPathsObject()
+
+	/**
+	 * Shared parameters move to components (body and form ones dropped), a non-object path item is skipped,
+	 * an empty scheme list falls back to https, and a security definition keeps its description.
+	 *
+	 * @return void
+	 */
+	public function testSwaggerSharedParametersSchemesAndDescriptions(): void {
+		$document = (new OpenApiDocumentNormaliser())->normalise(
+			document: [
+				'swagger' => '2.0',
+				'host' => 'api.example.com',
+				'basePath' => '/v2/',
+				'schemes' => [],
+				'securityDefinitions' => [
+					'key' => ['type' => 'apiKey', 'name' => 'X-Key', 'in' => 'query', 'description' => 'Issued by the portal'],
+				],
+				'parameters' => [
+					'limit' => ['name' => 'limit', 'in' => 'query', 'type' => 'integer'],
+					'payload' => ['name' => 'payload', 'in' => 'body', 'schema' => ['type' => 'object']],
+					'upload' => ['name' => 'upload', 'in' => 'formData', 'type' => 'file'],
+					'broken' => 'not a parameter',
+				],
+				'paths' => [
+					'/broken' => 'not a path item',
+					'/ok' => ['get' => ['responses' => ['200' => ['description' => 'OK']]]],
+				],
+			]
+		);
+
+		$this->assertSame([['url' => 'https://api.example.com/v2']], $document['servers']);
+		$this->assertSame(
+			['type' => 'apiKey', 'name' => 'X-Key', 'in' => 'query', 'description' => 'Issued by the portal'],
+			$document['components']['securitySchemes']['key']
+		);
+		$this->assertSame(['limit'], array_keys($document['components']['parameters']));
+		$this->assertSame(
+			['name' => 'limit', 'in' => 'query', 'schema' => ['type' => 'integer']],
+			$document['components']['parameters']['limit']
+		);
+		$this->assertSame(['/ok'], array_keys($document['paths']));
+	}//end testSwaggerSharedParametersSchemesAndDescriptions()
 }//end class

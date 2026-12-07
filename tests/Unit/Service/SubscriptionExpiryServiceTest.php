@@ -64,6 +64,13 @@ class SubscriptionExpiryServiceTest extends TestCase {
 	private array $saved = [];
 
 	/**
+	 * The logger handed to the service.
+	 *
+	 * @var LoggerInterface&MockObject
+	 */
+	private LoggerInterface&MockObject $logger;
+
+	/**
 	 * An object entity.
 	 *
 	 * @param string               $uuid The uuid.
@@ -89,7 +96,8 @@ class SubscriptionExpiryServiceTest extends TestCase {
 	private function service(array $active): SubscriptionExpiryService {
 		$this->objects = $this->createMock(OrObjectService::class);
 		$this->notices = $this->createMock(ProductChangeNoticeService::class);
-		$logger = $this->createMock(LoggerInterface::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->logger;
 
 		$this->objects->method('findAll')->willReturnCallback(
 			static function (array $config) use ($active): array {
@@ -177,4 +185,68 @@ class SubscriptionExpiryServiceTest extends TestCase {
 		$this->assertSame(['expired' => 0, 'reminded' => 0], $service->sweep(now: new DateTimeImmutable('2026-12-20T08:00:00+00:00')));
 		$this->assertSame([], $this->saved);
 	}//end testAReminderNobodyReceivedIsNotStamped()
+	/**
+	 * A subscription whose end date cannot be parsed is skipped with a warning, and the pass carries on.
+	 *
+	 * @return void
+	 */
+	public function testAnUnparseableEndDateIsSkippedAndLogged(): void {
+		$service = $this->service(active: [
+			self::entity(uuid: 's-bad', data: ['product' => 'p-1', 'status' => 'active', 'expiresAt' => 'not-a-date']),
+			self::entity(uuid: 's-1', data: ['product' => 'p-1', 'status' => 'active', 'expiresAt' => '2026-12-31T23:59:59+00:00']),
+		]);
+		$this->logger->expects($this->atLeastOnce())->method('warning')->with(
+			$this->anything(),
+			$this->callback(static fn (array $context): bool => $context === [] || $context === ['subscription' => 's-bad'])
+		);
+
+		$counts = $service->sweep(now: new DateTimeImmutable('2027-01-02T08:00:00+00:00'));
+
+		$this->assertSame(['expired' => 1, 'reminded' => 0], $counts, 'the bad row is skipped, the good one still expires');
+		$this->assertCount(1, $this->saved);
+	}//end testAnUnparseableEndDateIsSkippedAndLogged()
+
+	/**
+	 * When the subscriptions cannot be read, the pass logs and reports nothing done.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSubscriptionListEndsThePassQuietly(): void {
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->expects($this->once())->method('findAll')->willThrowException(new \RuntimeException('db down'));
+		$objects->expects($this->never())->method('saveObject');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('integriq: subscription expiry pass could not read subscriptions: db down');
+
+		$service = new SubscriptionExpiryService(
+			orObjectService: $objects,
+			notices: $this->createMock(ProductChangeNoticeService::class),
+			policy: new ProductPolicyService(orObjectService: $objects, logger: $logger),
+			logger: $logger
+		);
+
+		$this->assertSame(['expired' => 0, 'reminded' => 0], $service->sweep(now: new DateTimeImmutable('2027-01-02T08:00:00+00:00')));
+	}//end testAnUnreadableSubscriptionListEndsThePassQuietly()
+
+	/**
+	 * A malformed findAll answer (results not a list) is treated as no subscriptions.
+	 *
+	 * @return void
+	 */
+	public function testANonListAnswerIsTreatedAsEmpty(): void {
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->expects($this->once())->method('findAll')->willReturn(['results' => 'nope']);
+		$objects->expects($this->never())->method('saveObject');
+		$logger = $this->createMock(LoggerInterface::class);
+
+		$service = new SubscriptionExpiryService(
+			orObjectService: $objects,
+			notices: $this->createMock(ProductChangeNoticeService::class),
+			policy: new ProductPolicyService(orObjectService: $objects, logger: $logger),
+			logger: $logger
+		);
+
+		$this->assertSame(['expired' => 0, 'reminded' => 0], $service->sweep(now: new DateTimeImmutable('2027-01-02T08:00:00+00:00')));
+	}//end testANonListAnswerIsTreatedAsEmpty()
 }//end class

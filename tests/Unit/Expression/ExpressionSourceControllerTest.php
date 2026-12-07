@@ -208,4 +208,47 @@ class ExpressionSourceControllerTest extends TestCase {
 			'and ask again in its body'
 		);
 	}//end testEveryEndpointCarriesBothGuards()
+	/**
+	 * 🔴 An ordinary user cannot remove a key, and the list is unchanged.
+	 *
+	 * @return void
+	 */
+	public function testAnOrdinaryUserCannotRemoveAKey(): void {
+		$allowlist = $this->allowlist();
+		$allowlist->add(key: 'BRP_BASE_URL', principal: 'beheerder');
+
+		$response = $this->controller(uid: 'anja', isAdmin: false, allowlist: $allowlist)->remove(key: 'BRP_BASE_URL');
+
+		$this->assertSame(403, $response->getStatus());
+		$this->assertArrayHasKey('BRP_BASE_URL', $allowlist->entries());
+	}//end testAnOrdinaryUserCannotRemoveAKey()
+
+	/**
+	 * Removing a key that is not on the list is a 404 naming the key.
+	 *
+	 * @return void
+	 */
+	public function testRemovingAnUnknownKeyIsNotFound(): void {
+		$response = $this->controller(uid: 'beheerder', isAdmin: true, allowlist: $this->allowlist())->remove(key: 'NOPE');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame('"NOPE" is not on the list.', $response->getData()['error']);
+	}//end testRemovingAnUnknownKeyIsNotFound()
+
+	/**
+	 * An administrator removes a key; it leaves the list and the response names it.
+	 *
+	 * @return void
+	 */
+	public function testAnAdministratorRemovesAKey(): void {
+		$allowlist = $this->allowlist();
+		$allowlist->add(key: 'BRP_BASE_URL', principal: 'beheerder');
+		$allowlist->add(key: 'SMTP_HOST', principal: 'beheerder');
+
+		$response = $this->controller(uid: 'beheerder', isAdmin: true, allowlist: $allowlist)->remove(key: 'BRP_BASE_URL');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['key' => 'BRP_BASE_URL'], $response->getData());
+		$this->assertSame(['SMTP_HOST'], array_keys($allowlist->entries()));
+	}//end testAnAdministratorRemovesAKey()
 }//end class

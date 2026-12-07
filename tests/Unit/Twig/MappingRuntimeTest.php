@@ -280,4 +280,44 @@ final class MappingRuntimeTest extends TestCase {
 		$this->assertNull($runtime->getOriginIdByTargetId(targetId: 'target-7'));
 		$this->assertNull($runtime->getOriginIdByTargetId(targetId: 'target-7'));
 	}//end testGetOriginIdByTargetIdWithoutAnOrigin()
+
+	/**
+	 * A runtime built without a lookup refuses lookup(), naming the schema.
+	 *
+	 * @return void
+	 */
+	public function testLookupWithoutAResolverIsRefused(): void {
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('lookup() may not read "gemeenten": lookups are not available here.');
+
+		$this->runtime()->lookup('gemeenten', ['code' => '0363'], 'naam');
+	}//end testLookupWithoutAResolverIsRefused()
+
+	/**
+	 * getFiles() lists the object's files and formats each one, in order.
+	 *
+	 * @return void
+	 */
+	public function testGetFilesFormatsEveryFile(): void {
+		$first = $this->createMock(\OCP\Files\File::class);
+		$second = $this->createMock(\OCP\Files\File::class);
+		$files = $this->createMock(FileService::class);
+		$files->expects($this->once())->method('getFiles')->with('object-1')->willReturn([$first, $second]);
+		$files->expects($this->exactly(2))->method('formatFile')->willReturnCallback(
+			static fn ($file): array => ['name' => ($file === $first ? 'a.pdf' : 'b.pdf')]
+		);
+
+		$runtime = new MappingRuntime($this->mappingService, $this->callService, $files, $this->objectService, $this->contracts);
+
+		$this->assertSame([['name' => 'a.pdf'], ['name' => 'b.pdf']], $runtime->getFiles('object-1'));
+	}//end testGetFilesFormatsEveryFile()
+
+	/**
+	 * getFiles() of an object without files is an empty list.
+	 *
+	 * @return void
+	 */
+	public function testGetFilesOfAnObjectWithoutFilesIsEmpty(): void {
+		$this->assertSame([], $this->runtime()->getFiles('object-1'));
+	}//end testGetFilesOfAnObjectWithoutFilesIsEmpty()
 }//end class
