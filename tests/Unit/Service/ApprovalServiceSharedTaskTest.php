@@ -364,4 +364,73 @@ class ApprovalServiceSharedTaskTest extends TestCase {
 		$this->assertSame('approved', $saved->getObject()['status']);
 
 	}//end testAMissingOrFailingMirrorNeverGatesTheDecision()
+
+	/**
+	 * When the task was created but writing its uuid back onto the record
+	 * fails, the original pending record is returned (no taskUuid) and the
+	 * failed link is logged.
+	 *
+	 * @return void
+	 */
+	public function testAFailedTaskLinkWriteReturnsTheUnlinkedRecord(): void {
+		$objectService = ObjectServiceMockBuilder::make($this);
+		$writes = 0;
+		$objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$writes) {
+				$writes++;
+				if ($writes === 2) {
+					throw new RuntimeException('write refused');
+				}
+
+				$entity = new ObjectEntity();
+				$entity->setUuid('approval-created');
+				$entity->setObject($object);
+
+				return $entity;
+			}
+		);
+		$this->taskService->method('import')->willReturn($this->task('task-9'));
+
+		$warnings = [];
+		$this->logger->method('warning')->willReturnCallback(
+			static function (string $message, array $context = []) use (&$warnings): void {
+				$warnings[] = ['message' => $message, 'context' => $context];
+			}
+		);
+
+		$userSession = $this->createMock(IUserSession::class);
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('rita');
+		$userSession->method('getUser')->willReturn($user);
+		$service = new ApprovalService(
+			$objectService,
+			$userSession,
+			$this->createMock(IGroupManager::class),
+			$this->createMock(INotificationManager::class),
+			$this->createMock(IURLGenerator::class),
+			$this->logger,
+			null,
+			$this->taskService,
+		);
+		$gate = new SynchronizationApprovalGate($objectService, $userSession, $service);
+
+		$record = $gate->suspendForSynchronization(
+			synchronizationId: 'sync-1',
+			approverGroup: 'woo-approvers',
+			onReject: 'error',
+			onTimeout: 'error',
+			ttlSeconds: 60,
+		);
+
+		$this->assertSame(2, $writes);
+		$this->assertSame('approval-created', $record->getUuid());
+		$this->assertArrayNotHasKey('taskUuid', $record->getObject());
+		$linkWarnings = array_values(
+			array_filter($warnings, static fn (array $w): bool => str_contains($w['message'], 'could not link the shared task'))
+		);
+		$this->assertCount(1, $linkWarnings);
+		$this->assertStringContainsString('write refused', $linkWarnings[0]['message']);
+		$this->assertSame('approval-created', $linkWarnings[0]['context']['approvalRequest']);
+
+	}//end testAFailedTaskLinkWriteReturnsTheUnlinkedRecord()
 }//end class

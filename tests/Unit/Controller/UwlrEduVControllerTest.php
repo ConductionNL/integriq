@@ -287,7 +287,78 @@ class UwlrEduVControllerTest extends TestCase {
 
 	}//end testUwlrReportsNotConfiguredCleanly()
 
+	/**
+	 * The Edu-V, Basispoort and Entree endpoints with their service method and log context.
+	 *
+	 * @return array<string, array{0: string, 1: string, 2: string}>
+	 */
+	public static function sendEndpointProvider(): array {
+		return [
+			'edu-v'          => ['eduV', 'sendEduVExport', 'edu-v'],
+			'basispoort'     => ['basispoort', 'syncBasispoort', 'basispoort'],
+			'entree-content' => ['entreeContent', 'syncEntreeContent', 'entree-content'],
+		];
+	}//end sendEndpointProvider()
 
+	/**
+	 * A missing kenmerk is a 400 that names the field, and the service is not called.
+	 *
+	 * @param string $endpoint      The controller method.
+	 * @param string $serviceMethod The service method it delegates to.
+	 *
+	 * @return void
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('sendEndpointProvider')]
+	public function testEachEndpointRequiresKenmerk(string $endpoint, string $serviceMethod): void {
+		$this->request->method('getParams')->willReturn(['kenmerk' => '', 'payload' => []]);
+		$this->uwlrEduVService->expects($this->never())->method($serviceMethod);
 
+		$response = $this->controller->$endpoint();
 
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'missing_fields', 'message' => 'The "kenmerk" field is required'], $response->getData());
+
+	}//end testEachEndpointRequiresKenmerk()
+
+	/**
+	 * A translation failure is a 400 `invalid_export` carrying the reason.
+	 *
+	 * @param string $endpoint      The controller method.
+	 * @param string $serviceMethod The service method it delegates to.
+	 *
+	 * @return void
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('sendEndpointProvider')]
+	public function testEachEndpointMapsATranslationFailureTo400(string $endpoint, string $serviceMethod): void {
+		$this->request->method('getParams')->willReturn(['kenmerk' => 'k1', 'payload' => []]);
+		$this->uwlrEduVService->method($serviceMethod)->willThrowException(new UwlrEduVTranslationException(message: 'eckId is missing'));
+
+		$response = $this->controller->$endpoint();
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'invalid_export', 'message' => 'eckId is missing'], $response->getData());
+
+	}//end testEachEndpointMapsATranslationFailureTo400()
+
+	/**
+	 * A provider failure is a 502 and is logged under the endpoint's own context.
+	 *
+	 * @param string $endpoint      The controller method.
+	 * @param string $serviceMethod The service method it delegates to.
+	 * @param string $context       The log context.
+	 *
+	 * @return void
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('sendEndpointProvider')]
+	public function testEachEndpointMapsAProviderFailureTo502(string $endpoint, string $serviceMethod, string $context): void {
+		$this->request->method('getParams')->willReturn(['kenmerk' => 'k1', 'payload' => []]);
+		$this->uwlrEduVService->method($serviceMethod)->willThrowException(new UwlrEduVProviderException(message: 'upstream timed out'));
+		$this->logger->expects($this->once())->method('warning')->with('[UwlrEduVController] ' . $context . ' failed: upstream timed out');
+
+		$response = $this->controller->$endpoint();
+
+		$this->assertSame(Http::STATUS_BAD_GATEWAY, $response->getStatus());
+		$this->assertSame(['error' => 'uwlr_eduv_send_failed', 'message' => 'upstream timed out'], $response->getData());
+
+	}//end testEachEndpointMapsAProviderFailureTo502()
 }//end class

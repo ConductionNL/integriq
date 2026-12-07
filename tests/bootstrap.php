@@ -206,6 +206,15 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 			if (class_exists('Doctrine\\DBAL\\Query\\Expression\\ExpressionBuilder') === false) {
 				require_once $stubsDir . '/Doctrine/DBAL/Query/Expression/ExpressionBuilder.php';
 			}
+
+			// The connection, schema and type classes the database seam
+			// (DbalDatabaseConnection and its factory) calls, so its unit tests
+			// can drive it over mocks. Types before Schema: Column names Type.
+			if (class_exists('Doctrine\\DBAL\\Connection') === false) {
+				foreach (['Types/TypeRegistry', 'Types/Type', 'Schema/Column', 'Schema/View', 'Schema/AbstractSchemaManager', 'Result', 'Connection', 'DriverManager'] as $dbalStub) {
+					require_once $stubsDir . '/Doctrine/DBAL/' . $dbalStub . '.php';
+				}
+			}
 		}//end if
 
 		// OCA\OpenRegister AppHost stubs — peer app not in vendor. Used by the

@@ -693,4 +693,153 @@ class ConnectionHandoverServiceTest extends TestCase {
 		}
 
 	}//end testNoSecretIsEverLogged()
+
+	/**
+	 * The service over the given object service, with the default broker.
+	 *
+	 * @param MigrationSimulatingObjectService $objects The object service double.
+	 *
+	 * @return ConnectionHandoverService
+	 */
+	private function serviceOver(MigrationSimulatingObjectService $objects): ConnectionHandoverService {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($this->broker);
+
+		return new ConnectionHandoverService(objectService: $objects, container: $container, logger: $this->logger);
+
+	}//end serviceOver()
+
+	/**
+	 * Settings with no usable part are not answered and nothing is looked up.
+	 *
+	 * @return void
+	 */
+	public function testSettingsWithoutAUsablePartAnswerNothing(): void {
+		$this->seedEmptySource();
+
+		$answer = $this->service()->takeOver(
+			sourceSlug: 'brp-haalcentraal',
+			settings: ['baseUrl' => '   ', 'clientSecret' => 42, 'shoeSize' => '42']
+		);
+
+		self::assertSame([], $answer);
+		self::assertSame([], $this->objects->reads, 'No source may be read for an empty handover.');
+		self::assertSame([], $this->objects->saves);
+
+	}//end testSettingsWithoutAUsablePartAnswerNothing()
+
+	/**
+	 * An empty slug finds no source, not even one that carries no slug: every
+	 * given part fails without a lookup.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptySlugFailsEveryGivenPart(): void {
+		$this->seedEmptySource();
+		$this->objects->seed(
+			uuid: 'src-noslug',
+			object: ['name' => 'No slug', 'configuration' => ['authentication' => ['client_id' => '']]],
+			owner: 'admin',
+			organisation: 'org-1'
+		);
+
+		$answer = $this->service()->takeOver(sourceSlug: '', settings: ['clientId' => 'c', 'clientSecret' => 'abc']);
+
+		self::assertSame(['clientId' => 'failed', 'clientSecret' => 'failed'], $answer);
+		self::assertSame([], $this->objects->reads);
+		self::assertSame([], $this->broker->mints);
+		self::assertSame([], $this->objects->saves, 'A source without a slug must never be filled.');
+
+	}//end testAnEmptySlugFailsEveryGivenPart()
+
+	/**
+	 * A failing source lookup fails every given part and is logged secret-free.
+	 *
+	 * @return void
+	 */
+	public function testAFailingLookupFailsEveryGivenPart(): void {
+		$objects = new class extends MigrationSimulatingObjectService {
+
+			/**
+			 * Always fail the listing.
+			 *
+			 * @param array $config        Unused.
+			 * @param bool  $_rbac         Unused.
+			 * @param bool  $_multitenancy Unused.
+			 *
+			 * @return array
+			 */
+			public function findAll(array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
+				throw new RuntimeException('listing down');
+			}
+		};
+
+		$answer = $this->serviceOver($objects)->takeOver(sourceSlug: 'brp-haalcentraal', settings: ['clientSecret' => 'abc']);
+
+		self::assertSame(['clientSecret' => 'failed'], $answer);
+		self::assertSame([], $this->broker->mints);
+		self::assertSame([], $objects->saves);
+		self::assertNotSame([], $this->logger->lines, 'The failed lookup must be logged.');
+		foreach ($this->logger->lines as $line) {
+			self::assertStringNotContainsString('abc', $line);
+		}
+
+	}//end testAFailingLookupFailsEveryGivenPart()
+
+	/**
+	 * A listed source whose raw read finds nothing is treated as not found.
+	 *
+	 * @return void
+	 */
+	public function testAListedSourceThatIsGoneOnTheRawReadFails(): void {
+		$objects = new class extends MigrationSimulatingObjectService {
+
+			/**
+			 * List one source that is not stored.
+			 *
+			 * @param array $config        Unused.
+			 * @param bool  $_rbac         Unused.
+			 * @param bool  $_multitenancy Unused.
+			 *
+			 * @return array
+			 */
+			public function findAll(array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
+				$entity = new ObjectEntity();
+				$entity->setUuid('ghost');
+				$entity->setObject(['slug' => 'brp-haalcentraal']);
+				return ['results' => [$entity]];
+			}
+		};
+
+		$answer = $this->serviceOver($objects)->takeOver(sourceSlug: 'brp-haalcentraal', settings: ['clientId' => 'c']);
+
+		self::assertSame(['clientId' => 'failed'], $answer);
+		self::assertSame('ghost', $objects->reads[0]['uuid']);
+		self::assertFalse($objects->reads[0]['_render'], 'The listed source must be re-read raw.');
+		self::assertSame([], $objects->saves);
+
+	}//end testAListedSourceThatIsGoneOnTheRawReadFails()
+
+	/**
+	 * A failed save revokes only the minted secret; a taken plain part has nothing to revoke.
+	 *
+	 * @return void
+	 */
+	public function testAFailedSaveRevokesOnlyMintedSecrets(): void {
+		$this->seedEmptySource();
+		$this->objects->failSaveForUuid = 'src-brp';
+
+		$answer = $this->service()->takeOver(
+			sourceSlug: 'brp-haalcentraal',
+			settings: ['clientId' => 'c', 'clientSecret' => 'abc']
+		);
+
+		self::assertSame(['clientId' => 'failed', 'clientSecret' => 'failed'], $answer);
+		self::assertSame(
+			[['uuid' => 'cred-1', 'register' => 'credential-broker', 'schema' => 'brokeredcredential']],
+			$this->objects->deletions
+		);
+		self::assertSame('', $this->stored()['configuration']['authentication']['client_id']);
+
+	}//end testAFailedSaveRevokesOnlyMintedSecrets()
 }//end class
