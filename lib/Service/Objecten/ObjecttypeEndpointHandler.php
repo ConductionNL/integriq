@@ -145,6 +145,10 @@ class ObjecttypeEndpointHandler implements ObjecttypeEndpointHandlerInterface {
 	/**
 	 * One objecttype in the standard's shape.
 	 *
+	 * The data classification and plural name are the declaration's own
+	 * (defaulting to "open" and the name), never a constant: a leaf app
+	 * publishing personal data says so in its declaration.
+	 *
 	 * 🔴 THE REGISTER AND SCHEMA NAMES DO NOT GO OUT. They are OpenRegister's
 	 * internal addressing, and a VNG consumer neither expects them nor should
 	 * learn them: the published uuid is the whole of what they address.
@@ -153,6 +157,8 @@ class ObjecttypeEndpointHandler implements ObjecttypeEndpointHandlerInterface {
 	 * @param string               $baseUrl     The API base.
 	 *
 	 * @return array<string, mixed> The objecttype.
+	 *
+	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
 	 */
 	private function render(array $declaration, string $baseUrl): array {
 		$uuid = (string)$declaration['uuid'];
@@ -162,8 +168,8 @@ class ObjecttypeEndpointHandler implements ObjecttypeEndpointHandlerInterface {
 			'url' => $this->urlFor(uuid: $uuid, baseUrl: $baseUrl),
 			'uuid' => $uuid,
 			'name' => (string)$declaration['name'],
-			'namePlural' => (string)$declaration['name'],
-			'dataClassification' => 'open',
+			'namePlural' => (string)($declaration['namePlural'] ?? $declaration['name']),
+			'dataClassification' => (string)($declaration['dataClassification'] ?? ObjecttypeRegistry::DEFAULT_DATA_CLASSIFICATION),
 			'versions' => array_map(
 				fn (string $version): string => ($this->urlFor(uuid: $uuid, baseUrl: $baseUrl) . '/versions/' . $version),
 				$versions
