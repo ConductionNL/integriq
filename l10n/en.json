@@ -5266,7 +5266,13 @@
         "The document is in the intake inbox. No routing rule matched it yet.": "The document is in the intake inbox. No routing rule matched it yet.",
         "This Word or Excel cannot hand over the whole document. Use the web version or a current desktop version.": "This Word or Excel cannot hand over the whole document. Use the web version or a current desktop version.",
         "The document could not be sent to intake.": "The document could not be sent to intake.",
-        "Send a Word or Excel document to intake": "Send a Word or Excel document to intake"
+        "Send a Word or Excel document to intake": "Send a Word or Excel document to intake",
+        "The flow completed successfully.": "The flow completed successfully.",
+        "The flow is running. Check back for its result.": "The flow is running. Check back for its result.",
+        "The flow is waiting on an approval step and has not finished yet.": "The flow is waiting on an approval step and has not finished yet.",
+        "The flow did not complete.": "The flow did not complete.",
+        "Triggered by": "Triggered by",
+        "Run flow": "Run flow"
     },
     "plurals": {}
 }

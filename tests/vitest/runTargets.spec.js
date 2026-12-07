@@ -33,6 +33,7 @@ describe('getRunDescriptor', () => {
 		['synchronization', 'test'],
 		['job', 'run'],
 		['job', 'test'],
+		['openregister-flow', 'run'],
 	])('resolves %s/%s', (target, mode) => {
 		expect(getRunDescriptor(target, mode)).not.toBeNull()
 	})
@@ -40,6 +41,128 @@ describe('getRunDescriptor', () => {
 	it('returns null for an unknown pair rather than throwing', () => {
 		expect(getRunDescriptor('mapping', 'run')).toBeNull()
 		expect(getRunDescriptor('job', 'explode')).toBeNull()
+	})
+})
+
+describe('openregister-flow/run: request routing', () => {
+	const descriptor = getRunDescriptor('openregister-flow', 'run')
+
+	it('posts to the OpenRegister flow-engine endpoint, not an integriq one', () => {
+		const { url, body } = descriptor.request({ id: 'f-1' }, {})
+		expect(url).toBe('/apps/openregister/api/flows/f-1/run')
+		expect(body).toEqual({})
+	})
+
+	it('falls back to the uuid and escapes the id', () => {
+		expect(descriptor.request({ uuid: 'a/b' }, {}).url).toBe(
+			'/apps/openregister/api/flows/a%2Fb/run',
+		)
+	})
+
+	it('declares no options: a manual flow run has nothing to gate', () => {
+		expect(descriptor.options).toEqual([])
+		expect(initialOptionValues(descriptor)).toEqual({})
+	})
+
+	it('has no test mode', () => {
+		expect(getRunDescriptor('openregister-flow', 'test')).toBeNull()
+		expect(getRunDescriptor('flow', 'run')).toBeNull()
+	})
+})
+
+describe('openregister-flow status classification', () => {
+	const { status } = getRunDescriptor('openregister-flow', 'run')
+
+	it('reports completed as success', () => {
+		expect(status({ status: 'completed' })).toEqual({
+			type: 'success',
+			text: 'The flow completed successfully.',
+		})
+	})
+
+	it.each(['queued', 'running'])('reports %s as in progress, not a failure', (state) => {
+		expect(status({ status: state })).toEqual({
+			type: 'info',
+			text: 'The flow is running. Check back for its result.',
+		})
+	})
+
+	it.each(['suspended', 'awaiting_consent'])('reports %s as a wait, not a failure', (state) => {
+		expect(status({ status: state })).toEqual({
+			type: 'warning',
+			text: 'The flow is waiting on an approval step and has not finished yet.',
+		})
+	})
+
+	it.each(['failed', 'stopped', 'dead_letter', 'something-new'])('reports %s as an error', (state) => {
+		expect(status({ status: state })).toEqual({
+			type: 'error',
+			text: 'The flow did not complete.',
+		})
+	})
+
+	it('uses the engine error text when the run carries one', () => {
+		expect(status({ status: 'failed', error: 'Step "write" failed' })).toEqual({
+			type: 'error',
+			text: 'Step "write" failed',
+		})
+	})
+
+	it('reports a missing payload as a warning', () => {
+		expect(status(null)).toEqual({
+			type: 'warning',
+			text: 'The run returned no result.',
+		})
+	})
+})
+
+describe('openregister-flow sections', () => {
+	const { sections } = getRunDescriptor('openregister-flow', 'run')
+
+	it('renders status, triggered by, started and updated from the real FlowRun fields', () => {
+		const run = sections({
+			status: 'completed',
+			triggeredBy: 'admin',
+			created: '2026-11-01T10:00:00+00:00',
+			updated: '2026-11-01T10:00:05+00:00',
+		}).find((section) => section.id === 'run')
+
+		expect(run.value).toEqual([
+			{ label: 'Status', value: 'completed' },
+			{ label: 'Triggered by', value: 'admin' },
+			{ label: 'Started', value: '2026-11-01T10:00:00+00:00' },
+			{ label: 'Updated', value: '2026-11-01T10:00:05+00:00' },
+		])
+	})
+
+	it('shows a dash for a field the run does not carry', () => {
+		const run = sections({ status: 'queued' })[0]
+		expect(run.value.map((row) => row.value)).toEqual(['queued', '—', '—', '—'])
+	})
+
+	it('returns nothing for a null payload', () => {
+		expect(sections(null)).toEqual([])
+	})
+})
+
+describe('openregister-flow payloadFromError: recovering a failed run', () => {
+	const { payloadFromError } = getRunDescriptor('openregister-flow', 'run')
+
+	it('recovers the run when the error body is one', () => {
+		const err = { response: { status: 500, data: { status: 'failed', uuid: 'r-1' } } }
+		expect(payloadFromError(err)).toEqual({ status: 'failed', uuid: 'r-1' })
+	})
+
+	it('returns null for a body that is not a run, so the error text is used', () => {
+		expect(payloadFromError({ response: { data: { error: 'boom' } } })).toBeNull()
+		expect(payloadFromError({ response: { data: 'boom' } })).toBeNull()
+		expect(payloadFromError({ response: { data: null } })).toBeNull()
+		expect(payloadFromError({})).toBeNull()
+	})
+
+	it('is only declared by the flow descriptor', () => {
+		expect(getRunDescriptor('job', 'run').payloadFromError).toBeUndefined()
+		expect(getRunDescriptor('synchronization', 'run').payloadFromError).toBeUndefined()
 	})
 })
 
@@ -364,5 +487,19 @@ describe('logsLink', () => {
 
 	it('returns null for a row with no id, so the modal hides the link', () => {
 		expect(getRunDescriptor('job', 'run').logsLink({})).toBeNull()
+	})
+
+	it('opens a flow on its own page, on the run just started when the answer names it', () => {
+		const { logsLink } = getRunDescriptor('openregister-flow', 'run')
+		expect(logsLink({ id: 'f-1' })).toEqual({
+			name: 'FlowDetail',
+			params: { id: 'f-1' },
+		})
+		expect(logsLink({ id: 'f-1' }, { uuid: 'r-1', status: 'completed' })).toEqual({
+			name: 'FlowDetail',
+			params: { id: 'f-1' },
+			query: { run: 'r-1' },
+		})
+		expect(logsLink({}, { uuid: 'r-1' })).toBeNull()
 	})
 })
