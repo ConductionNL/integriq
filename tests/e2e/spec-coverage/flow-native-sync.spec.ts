@@ -47,7 +47,7 @@
  * nothing — and `contract-sweep` then sees zero synchronised target ids and
  * treats every existing object as a deletion candidate. Preflight cannot catch
  * that: it validates VOCABULARY, not the SHAPE of the item a node is handed.
- * See openspec/changes/flow-native-synchronization/reference-flow.md.
+ * See openspec/changes/archive/2026-12-07-flow-native-synchronization/reference-flow.md.
  *
  * ⚠️ THE SOURCE MUST ANSWER WITHOUT A NEXTCLOUD SESSION. The neighbouring
  * `workflows/synchronization-workflow.spec.ts` fixture points a Source at the
@@ -63,7 +63,7 @@
  * "first candidate that answers 200" probe would pick the wrong one silently.
  *
  * SPEC ANCHORS. The decomposed pipeline's requirement lives in
- * `openspec/changes/flow-native-synchronization/` and has no capability spec
+ * `openspec/changes/archive/2026-12-07-flow-native-synchronization/` and has no capability spec
  * of its own yet, so the `@e2e` anchors below name the EXISTING scenarios this
  * file genuinely covers rather than inventing anchors that resolve to nothing.
  */

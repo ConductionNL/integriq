@@ -26,7 +26,7 @@
  *
  * @version GIT: <git_id>
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use OCP\IL10N;
 /**
  * Refusals about what a synchronization MEANS, as opposed to how it is wired.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 class SynchronizationSemanticRefusals {
 
@@ -71,7 +71,7 @@ class SynchronizationSemanticRefusals {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function refusalsFor(array $synchronization): array {
 		$sourceConfig = (array)($synchronization['sourceConfig'] ?? []);
@@ -121,7 +121,7 @@ class SynchronizationSemanticRefusals {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function sourceConfigRefusals(array $sourceConfig): array {
 		$reasons = [];

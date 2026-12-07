@@ -679,7 +679,7 @@ interface SynchronizationServiceInterface extends SynchronizationLookupInterface
 	 *
 	 * @throws Exception When the rule is missing or is not a `fetch_file` rule.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function runFetchFileRule(string $ruleId, array $data, ?string $objectId = null): array;
 

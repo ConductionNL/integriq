@@ -67,7 +67,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -92,7 +92,7 @@ use UnexpectedValueException;
 /**
  * Bulk-upserts the page's synchronization contracts after the write step.
  *
- * @spec openspec/changes/flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
 class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions, ContractCommitNodeInterface {
 	use FlowNodePaletteDefaults;
@@ -158,7 +158,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Commit contracts');
@@ -169,7 +169,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -183,7 +183,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configKeys(): array {
 		return [
@@ -200,7 +200,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configForm(): array {
 		return [
@@ -254,7 +254,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function validateConfig(array $config): void {
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
@@ -278,7 +278,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 * @throws FlowNodeException On an unattributed run, an uncommittable update
 	 *                           under `onError: stop`, or a failed bulk upsert.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function execute(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -315,7 +315,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 * @throws FlowNodeException When a payload cannot be built under `stop`,
 	 *                           or when the bulk upsert itself fails.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function commitPage(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -416,7 +416,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws FlowNodeException When an `update` decision names no contract uuid.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function contractPayload(
 		array $decision,
@@ -497,7 +497,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return string|null The target hash, or null when there is none to store.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function targetHash(array $json, string $targetHashPosition): ?string {
 		if ($targetHashPosition === '') {
@@ -524,7 +524,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *                           contracts half-persisted must never report
 	 *                           itself committed.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function persistPage(array $payloads, string $reference): void {
 		if ($payloads === []) {
@@ -559,7 +559,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return array The output items.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function stampItems(
 		array $indexed,
@@ -605,7 +605,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return string|null The value, or null when empty.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function nullIfEmpty(string $value): ?string {
 		if ($value === '') {
@@ -624,7 +624,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return string The path to use.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function pathOrDefault(array $config, string $key, string $default): string {
 		$value = trim((string)($config[$key] ?? ''));
@@ -645,7 +645,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws UnexpectedValueException When the value is set but unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function assertOptionalPath(array $config, string $key): void {
 		if (array_key_exists($key, $config) === false) {

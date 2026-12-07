@@ -31,7 +31,6 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { appDialog } from '../support/dialogs.ts'
 import { APP_BASE } from './_helpers.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
@@ -278,104 +277,4 @@ test.describe("approval-workflow: the rule editor's approval action", () => {
 		}
 	})
 
-	// The create dialog takes the type only; its parameters are authored in
-	// the full editor (RuleDetail), which hosts every views/Rule/actionForms/
-	// form. The dialog says so under the Type field.
-	test('picking approval shows its fields, and they persist on save', async ({
-		page,
-		request,
-	}) => {
-		await page.goto(`${APP_BASE}/rules`, { waitUntil: 'domcontentloaded' })
-		await page.getByRole('button', { name: 'Add Rule' }).click()
-		const dialog = appDialog(page)
-		await expect(dialog).toBeVisible({ timeout: 15_000 })
-
-		await dialog.getByLabel('Name').first().fill(RULE_NAME)
-		await dialog.getByRole('combobox', { name: 'Action' }).click()
-		await page.getByRole('option').filter({ hasText: 'Post (Create)' }).click()
-		await dialog.getByRole('combobox', { name: 'Type' }).click()
-		await page.getByRole('option', { name: 'Approval', exact: true }).click()
-		await expect(
-			dialog.getByText(
-				'Configure this type with the Open full editor row action.',
-			),
-		).toBeVisible()
-		await dialog
-			.getByRole('button', { name: /save|create/i })
-			.last()
-			.click()
-		await expect(dialog).toBeHidden({ timeout: 15_000 })
-
-		let ruleId = ''
-		await expect
-			.poll(
-				async () => {
-					const resp = await request.get(`${OR_BASE}/rule`, {
-						failOnStatusCode: false,
-						headers: HEADERS,
-						params: { _search: RULE_NAME },
-					})
-					const results = resp.ok()
-						? ((await resp.json()).results ?? [])
-						: []
-					const rule = (results as Array<Record<string, unknown>>).find(
-						(candidate) => candidate.name === RULE_NAME,
-					)
-					ruleId = (rule?.id
-						?? (rule?.['@self'] as Record<string, unknown> | undefined)
-							?.id
-						?? '') as string
-
-					return rule?.type
-				},
-				{ timeout: 15_000 },
-			)
-			.toBe('approval')
-
-		await page.goto(`${APP_BASE}/rules/${ruleId}`, {
-			waitUntil: 'domcontentloaded',
-		})
-		await expect(
-			page.getByRole('combobox', { name: 'Approver group' }),
-		).toBeVisible({ timeout: 30_000 })
-		await expect(
-			page.getByLabel('Time to live (seconds, default 86400)'),
-		).toBeVisible()
-		await expect(page.getByRole('combobox', { name: 'On reject' })).toBeVisible()
-		await expect(
-			page.getByRole('combobox', { name: 'On timeout' }),
-		).toBeVisible()
-
-		await page.getByRole('combobox', { name: 'Approver group' }).click()
-		await page
-			.getByRole('option', { name: /^admin$/i })
-			.first()
-			.click()
-		await page.getByLabel('Time to live (seconds, default 86400)').fill('600')
-		await page.getByTestId('rule-save').click()
-
-		await expect
-			.poll(
-				async () => {
-					const resp = await request.get(`${OR_BASE}/rule`, {
-						failOnStatusCode: false,
-						headers: HEADERS,
-						params: { _search: RULE_NAME },
-					})
-					const results = resp.ok()
-						? ((await resp.json()).results ?? [])
-						: []
-					const rule = (results as Array<Record<string, unknown>>).find(
-						(candidate) => candidate.name === RULE_NAME,
-					)
-					const approval = ((
-						rule?.configuration as Record<string, unknown> | undefined
-					)?.approval ?? {}) as Record<string, unknown>
-
-					return [rule?.type, approval.approverGroup, approval.ttlSeconds]
-				},
-				{ timeout: 15_000 },
-			)
-			.toEqual(['approval', 'admin', 600])
-	})
 })

@@ -162,7 +162,7 @@ final class FlowNodeSupport {
 	 *
 	 * @throws UnexpectedValueException When the value is not a known policy.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public static function assertOnError(array $config, IL10N $l10n): void {
 		if (array_key_exists('onError', $config) === false) {
@@ -188,7 +188,7 @@ final class FlowNodeSupport {
 	 *
 	 * @return array<string, string> The field definition.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public static function onErrorField(IL10N $l10n): array {
 		return [
@@ -217,7 +217,7 @@ final class FlowNodeSupport {
 	 *
 	 * @throws UnexpectedValueException When the reference is inline or empty.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public static function assertReference(array $config, string $key, IL10N $l10n): void {
 		$reference = ($config[$key] ?? null);

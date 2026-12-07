@@ -47,7 +47,7 @@ interface ContractSweepNodeInterface {
 	 *
 	 * @return string The type identifier.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getId(): string;
 
@@ -56,7 +56,7 @@ interface ContractSweepNodeInterface {
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDisplayName(): string;
 
@@ -65,7 +65,7 @@ interface ContractSweepNodeInterface {
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDescription(): string;
 
@@ -74,7 +74,7 @@ interface ContractSweepNodeInterface {
 	 *
 	 * @return string The icon URL.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getIcon(): string;
 
@@ -85,7 +85,7 @@ interface ContractSweepNodeInterface {
 	 *
 	 * @return boolean Whether it is available.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function isAvailableForScope(int $scope): bool;
 
@@ -94,7 +94,7 @@ interface ContractSweepNodeInterface {
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configKeys(): array;
 
@@ -103,7 +103,7 @@ interface ContractSweepNodeInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configForm(): array;
 
@@ -116,7 +116,7 @@ interface ContractSweepNodeInterface {
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function validateConfig(array $config): void;
 
@@ -129,7 +129,7 @@ interface ContractSweepNodeInterface {
 	 *
 	 * @throws FlowNodeException On an unattributed run or a failed sweep under `stop`.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function execute(FlowNodeCall $call): array;
 }

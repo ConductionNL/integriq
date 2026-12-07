@@ -74,7 +74,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -93,7 +93,7 @@ use OCP\IUserManager;
 /**
  * Renders a Job into a disabled, reviewable trigger-schedule flow document.
  *
- * @spec openspec/changes/flow-native-synchronization/tasks.md#3-migration--deprecation
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#3-migration--deprecation
  */
 class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 
@@ -208,7 +208,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 * @throws EntityNotMigratableException When the job cannot be read, or uses a
 	 *                                      feature the flow vocabulary cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFor(string $reference): array {
 		return $this->generateFrom(
@@ -230,7 +230,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 * @throws EntityNotMigratableException When the job uses a feature the flow
 	 *                                      vocabulary cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFrom(array $job): array {
 		$reasons = $this->refusalsFor(job: $job);
@@ -271,7 +271,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> One sentence per unsupported feature.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function refusalsFor(array $job): array {
 		return array_merge(
@@ -303,7 +303,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function actingIdentityRefusals(): array {
 		$runAs = $this->runAsUid();
@@ -340,7 +340,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function identityRefusals(array $job): array {
 		if ($this->subject->referenceOf(entity: $job) !== '') {
@@ -363,7 +363,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function scheduleRefusals(array $job): array {
 		$cadence = $this->intervalRefusals(job: $job);
@@ -443,7 +443,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function intervalRefusals(array $job): array {
 		$interval = $this->intervalOf(job: $job);
@@ -482,7 +482,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function delayedStartRefusals(array $job): array {
 		if (trim((string)($job['scheduleAfter'] ?? '')) === '') {
@@ -505,7 +505,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function singleRunRefusals(array $job): array {
 		if ($this->isSingleRun(job: $job) === false) {
@@ -527,7 +527,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function runIdentityRefusals(array $job): array {
 		if (trim((string)($job['userId'] ?? '')) === '') {
@@ -550,7 +550,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function actionRefusals(array $job): array {
 		$jobClass = $this->jobClassOf(job: $job);
@@ -581,7 +581,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons; empty for a supported action.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function unsupportedActionRefusals(string $jobClass): array {
 		$nodeless = $this->nodelessActionRefusals(jobClass: $jobClass);
@@ -609,7 +609,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons; empty for any other action.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function nodelessActionRefusals(string $jobClass): array {
 		if ($jobClass === self::ACTION_PING) {
@@ -644,7 +644,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function targetRefusals(array $job, string $jobClass): array {
 		$arguments = $this->argumentsOf(job: $job);
@@ -679,7 +679,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function argumentRefusals(array $job, string $jobClass): array {
 		$unread = array_diff(
@@ -708,7 +708,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The nodes.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function nodesFor(array $job, string $cron): array {
 		return [
@@ -737,7 +737,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<string, mixed> The node.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function actionNodeFor(array $job): array {
 		$arguments = $this->argumentsOf(job: $job);
@@ -783,7 +783,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, array<string, string>> The edges.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function edgesFor(array $nodes): array {
 		return PipelineEdges::chain(nodes: $nodes);
@@ -798,7 +798,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function describe(array $job, string $reference, string $cron): string {
 		if ($this->calendar()->isCalendar(jobData: $job) === true) {
@@ -830,7 +830,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return integer The interval; 0 or less when there is none.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function intervalOf(array $job): int {
 		return $this->cadence->secondsOf(interval: ($job['interval'] ?? null));
@@ -849,7 +849,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return boolean Whether this is a one-shot job.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function isSingleRun(array $job): bool {
 		foreach (['singleRun', 'isSingleRun'] as $key) {
@@ -872,7 +872,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return string The class name; empty when there is none.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function jobClassOf(array $job): string {
 		$jobClass = ltrim(trim((string)($job['jobClass'] ?? '')), '\\');
@@ -887,7 +887,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 *
 	 * @return array<string, mixed> The arguments.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function argumentsOf(array $job): array {
 		$arguments = ($job['arguments'] ?? []);

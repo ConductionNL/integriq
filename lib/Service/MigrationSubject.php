@@ -27,7 +27,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ namespace OCA\Integriq\Service;
 /**
  * Reads the identity of an entity a migration generator was handed.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 final class MigrationSubject {
 
@@ -55,7 +55,7 @@ final class MigrationSubject {
 	 *
 	 * @return array<int, string> The non-empty identifiers.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function identifiersOf(array $entity): array {
 		$identifiers = [];
@@ -81,7 +81,7 @@ final class MigrationSubject {
 	 *
 	 * @return string The uuid, slug or reference; empty when there is none.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function referenceOf(array $entity): string {
 		return ($this->identifiersOf(entity: $entity)[0] ?? '');
@@ -94,7 +94,7 @@ final class MigrationSubject {
 	 *
 	 * @return string The name, falling back to the reference.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function labelOf(array $entity): string {
 		$name = trim((string)($entity['name'] ?? ''));

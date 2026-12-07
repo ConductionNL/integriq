@@ -110,7 +110,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -125,7 +125,7 @@ use Throwable;
 /**
  * Renders a Synchronization into a disabled, reviewable flow document.
  *
- * @spec openspec/changes/flow-native-synchronization/tasks.md#3-migration--deprecation
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#3-migration--deprecation
  */
 class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterface {
 
@@ -266,7 +266,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *                                               resolved, or uses a feature the
 	 *                                               decomposed flow cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFor(string $reference): array {
 		$trimmed = trim($reference);
@@ -304,7 +304,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *                                               feature the decomposed flow
 	 *                                               cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFrom(array $synchronization): array {
 		$reasons = $this->refusalsFor(synchronization: $synchronization);
@@ -346,7 +346,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, string> One sentence per unsupported feature.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function refusalsFor(array $synchronization): array {
 		return array_merge(
@@ -364,7 +364,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function transportRefusals(array $synchronization): array {
 		$reasons = [];
@@ -411,7 +411,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function fieldRefusals(array $synchronization): array {
 		$reference = trim((string)($synchronization['sourceTargetMapping'] ?? ''));
@@ -470,7 +470,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<string, mixed> The `fields` or `payloadFrom` half of the write config.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function payloadConfigFor(?object $mapping, string $written): array {
 		if ($mapping === null) {
@@ -495,7 +495,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, array<string, mixed>> Zero or one node.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function mapNodesFor(string $mappingId): array {
 		if ($mappingId === '') {
@@ -530,7 +530,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<string, string> Property name => item template.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function fieldsFor(object $mapping): array {
 		$properties = [];
@@ -568,7 +568,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, array<string, mixed>> The nodes.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function nodesFor(array $synchronization, string $reference): array {
 		$sourceConfig = (array)($synchronization['sourceConfig'] ?? []);
@@ -649,7 +649,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, array<string, mixed>> The tail of the pipeline.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function writeNodesFor(
 		string $reference,
@@ -759,7 +759,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<string, mixed> The set-fields node.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	/**
 	 * Chain the nodes together, one edge per consecutive pair.
@@ -768,7 +768,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, array<string, string>> The edges.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function edgesFor(array $nodes): array {
 		return PipelineEdges::chain(nodes: $nodes);
@@ -782,7 +782,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function describe(array $synchronization, string $reference): string {
 		return $this->l10n->t(
@@ -803,7 +803,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return string The uuid, slug or reference; empty when there is none.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function referenceOf(array $synchronization): string {
 		foreach (['uuid', 'slug', 'reference', 'id'] as $key) {
@@ -828,7 +828,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return string The name, falling back to the reference.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function labelOf(array $synchronization): string {
 		$name = trim((string)($synchronization['name'] ?? ''));
@@ -846,7 +846,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array{0: string, 1: string} The register and schema; both empty when unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function targetPair(array $synchronization): array {
 		$target = trim((string)($synchronization['targetId'] ?? ''));

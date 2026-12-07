@@ -433,7 +433,7 @@ test.describe('REQ-SPPI-003: the legacy SharePoint Woo template is deprecated', 
 		await expect(warning).toContainText('sharepoint-publications')
 	})
 
-	test('the demo SharePoint to publication synchronization is listed once demo data is installed', async ({
+	test('the demo SharePoint to publication synchronization opens once demo data is installed', async ({
 		page,
 		request,
 	}) => {
@@ -447,17 +447,14 @@ test.describe('REQ-SPPI-003: the legacy SharePoint Woo template is deprecated', 
 			'demo data is not installed on this instance (demo-data-setup-step.spec.ts installs it)',
 		)
 
-		await page.goto('/index.php/apps/integriq/synchronizations', {
+		// The Synchronizations index left on 7 Dec 2026
+		// (flow-native-synchronization 3.4); the synchronization's own page
+		// stays reachable by its address.
+		const id = idOf(demo ?? {})
+		await page.goto(`/index.php/apps/integriq/synchronizations/${id}`, {
 			waitUntil: 'domcontentloaded',
 		})
-		// The index shows 20 rows a page, and its search lives in the "Search and
-		// columns" sidebar: open it when the field is not on screen, then narrow.
 		const name = String(demo?.name ?? '')
-		const search = page.getByPlaceholder('Type to search…')
-		if (!(await search.isVisible({ timeout: 10_000 }).catch(() => false))) {
-			await page.getByRole('button', { name: 'Search and columns' }).click()
-		}
-		await search.fill('SharePoint to publications')
 		await expect(page.getByText(name, { exact: true }).first()).toBeVisible({
 			timeout: 15_000,
 		})
