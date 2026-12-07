@@ -279,6 +279,41 @@ class ContractCommitNodeTest extends TestCase {
 
 	}//end testThePlannedTargetIsKeptWhenNothingWasWritten()
 
+	/**
+	 * An item the write failed on is not committed: its contract stays claimed
+	 * so the next run retries it, and its error reaches the run log unchanged.
+	 *
+	 * @return void
+	 */
+	public function testAnItemAnEarlierStepFailedOnIsNotCommitted(): void {
+		$this->givenOwner();
+
+		$batches = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$batches): array {
+				$batches[] = $contracts;
+				return $contracts;
+			}
+		);
+
+		$error = ['step' => 'write', 'message' => 'invalid object'];
+		$items = $this->node->execute(
+			[
+				['json' => ['contract' => ['outcome' => 'create', 'originId' => 'o-1', 'originHash' => 'h-1', 'contractUuid' => 'c-1', 'targetId' => 't-1'], '__error' => $error]],
+				['json' => ['contract' => ['outcome' => 'create', 'originId' => 'o-2', 'originHash' => 'h-2', 'contractUuid' => 'c-2', 'targetId' => 't-2']]],
+			],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		);
+
+		$this->assertCount(1, $batches[0]);
+		$this->assertSame('c-2', $batches[0][0]['uuid']);
+		$this->assertCount(2, $items);
+		$this->assertSame($error, $items[0]['json']['__error']);
+		$this->assertArrayNotHasKey('committed', $items[0]['json']['contract']);
+
+	}//end testAnItemAnEarlierStepFailedOnIsNotCommitted()
+
 	public function testACreateCommitsTheClaimedContract(): void {
 		$this->givenOwner();
 

@@ -380,13 +380,17 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		foreach ($indexed as $index => $item) {
 			$json = (array)($item['json'] ?? []);
 			$decision = FlowTemplate::lookup(path: $contractPosition, json: $json);
-			$outcome = '';
-			if (is_array($decision) === true) {
-				$outcome = (string)($decision['outcome'] ?? '');
-			}
+			// A scalar or missing decision casts to an array without `outcome`.
+			$outcome = (string)(((array)$decision)['outcome'] ?? '');
 
-			if (in_array($outcome, self::COMMITTABLE_OUTCOMES, true) === false) {
-				// `skip`, `invalid`, or no decision at all: pass through.
+			// An item an earlier step failed on (the write, under onError
+			// `continue`) was never written: committing would record a hash
+			// for an object that does not exist. Its contract stays claimed,
+			// so the next run retries it under the same target id.
+			if (in_array($outcome, self::COMMITTABLE_OUTCOMES, true) === false
+				|| isset($json[FlowNodeSupport::ERROR_KEY]) === true
+			) {
+				// `skip`, `invalid`, no decision, or failed upstream: pass through.
 				$plans[$index] = null;
 				continue;
 			}
