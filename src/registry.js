@@ -48,6 +48,7 @@ import EndpointFormFields from './modals/v2/EndpointFormFields.vue'
 import JobFormFields from './modals/v2/JobFormFields.vue'
 import MappingEditorModal from './modals/v2/MappingEditorModal.vue'
 import RuleEditorModal from './modals/v2/RuleEditorModal.vue'
+import SourceFormDialog from './modals/v2/SourceFormDialog.vue'
 import SourceFormFields from './modals/v2/SourceFormFields.vue'
 import SynchronizationEditorModal from './modals/v2/SynchronizationEditorModal.vue'
 import ApiProductDetail from './views/ApiProducts/ApiProductDetail.vue'
@@ -184,6 +185,11 @@ export default {
 	// (credentialRef) picker backed by OpenRegister's credential broker, and
 	// hide the embedded-secret fields while brokered (integriq#102).
 	SourceFormFields,
+
+	// The Source DETAIL page has only a `form-dialog` slot; this wraps the
+	// same CnFormDialog + SourceFormFields so its Edit button opens the
+	// guided form instead of the full schema form.
+	SourceFormDialog,
 
 	// The Endpoints page wires `form-fields` to EndpointFormFields to restore
 	// the field set the pre-manifest EditEndpoint modal had: Register + Schema
