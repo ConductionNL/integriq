@@ -55,8 +55,11 @@ function rel(p) {
  * $t/$n template variants, via the shared extractor in lib/l10n.js so this
  * script, clean-l10n.js and l10n-ai.js always agree on what "used" means.
  *
- * Both of an n() call's key arguments are recorded: the singular and the plural
- * are each a real catalogue key.
+ * Both of an n() call's key arguments are recorded, plus the key
+ * @nextcloud/l10n translatePlural actually reads the forms from:
+ * `_<singular>_::_<plural>_`. That lookup key is required: without it the
+ * string renders English in every locale (integriq#4405), which is why
+ * tests/l10n/check-l10n.js gates on it too.
  *
  * Returns { found: Map<key, [{file,line}]>, unanalyzable: [{file,line,snippet}] }.
  */
@@ -76,8 +79,12 @@ function extractTCalls(files, app) {
 
 		for (const c of calls) {
 			const line = posToLine(c.index)
-			if (c.fn === 'n' && c.keys.length === 2) pluralOf.set(c.keys[1], c.keys[0])
-			for (const key of c.keys) {
+			const keys = [...c.keys]
+			if (c.fn === 'n' && c.keys.length === 2) {
+				pluralOf.set(c.keys[1], c.keys[0])
+				keys.push(`_${c.keys[0]}_::_${c.keys[1]}_`)
+			}
+			for (const key of keys) {
 				if (!found.has(key)) found.set(key, [])
 				found.get(key).push({ file, line })
 			}
@@ -196,10 +203,12 @@ function main() {
 	const { found, unanalyzable, pluralOf } = extractTCalls(files, app)
 	const usedKeys = new Set(found.keys())
 
-	// A plural source is satisfied by its singular key holding a forms array.
+	// A plural source is never a key of its own: it is satisfied by its forms
+	// array, under the lookup key (required separately, above) or the singular.
 	const satisfiedByPlural = (k) => {
 		const singular = pluralOf.get(k)
-		return singular !== undefined && Array.isArray(translations[singular])
+		return singular !== undefined
+			&& (Array.isArray(translations[`_${singular}_::_${k}_`]) || Array.isArray(translations[singular]))
 	}
 	const missing = [...usedKeys].filter(k => !keys.has(k) && !satisfiedByPlural(k)).sort()
 	// Variable-keyed t() calls are invisible to the scan; those keys are live.
