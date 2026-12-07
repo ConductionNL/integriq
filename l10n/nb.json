@@ -489,7 +489,119 @@
         "What each synchronisation moved, skipped or refused.": "Hva hver synkronisering flyttet, hoppet over eller avviste.",
         "Events published and delivered, with their outcome.": "Publiserte og leverte hendelser, med resultat.",
         "Reports": "Rapporter",
-        "Pick a report to open it.": "Velg en rapport for å åpne den."
+        "Pick a report to open it.": "Velg en rapport for å åpne den.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "%n regel lagt til endepunktet.",
+            "%n regler lagt til endepunktet."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n melding behandlet",
+            "%n meldinger behandlet"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Forkaste %n melding?",
+            "Forkaste %n meldinger?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Sende %n melding på nytt nå?",
+            "Sende %n meldinger på nytt nå?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Ferdig: {processed} logg lest, {updated} fikk ny utløpsdato.",
+            "Ferdig: {processed} logger lest, {updated} fikk ny utløpsdato."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "Pågår: {processed} logg lest, {updated} fikk ny utløpsdato.",
+            "Pågår: {processed} logger lest, {updated} fikk ny utløpsdato."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n element behandlet",
+            "%n elementer behandlet"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Forkaste %n element?",
+            "Forkaste %n elementer?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Sende %n element på nytt nå?",
+            "Sende %n elementer på nytt nå?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "%n endepunkt lagt til",
+            "%n endepunkter lagt til"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Synkronisert på nytt. %n oppføring endret.",
+            "Synkronisert på nytt. %n oppføringer endret."
+        ],
+        "_%n day_::_%n days_": [
+            "%n dag",
+            "%n dager"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n time",
+            "%n timer"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n minutt",
+            "%n minutter"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n sekund",
+            "%n sekunder"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n kall tregere enn 1 s",
+            "%n kall tregere enn 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Importer {count} operasjon",
+            "Importer {count} operasjoner"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "{count} endepunkt kunne ikke opprettes.",
+            "{count} endepunkter kunne ikke opprettes."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "{count} endepunkt opprettet.",
+            "{count} endepunkter opprettet."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "{count} operasjon hoppet over fordi ruten allerede betjenes.",
+            "{count} operasjoner hoppet over fordi rutene allerede betjenes."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "API-produktet kan ikke aktiveres: %n feil mot en designregel er åpen. Rett den, eller unnta den med en begrunnelse.",
+            "API-produktet kan ikke aktiveres: %n feil mot designregler er åpne. Rett dem, eller unnta dem med en begrunnelse."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "%n melding rutet",
+            "%n meldinger rutet"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n venter fortsatt",
+            "%n venter fortsatt"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Rut %n melding på nytt",
+            "Rut %n meldinger på nytt"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Send %n kall på nytt",
+            "Send %n kall på nytt"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} aktivitet kom uten imow-id eller aktivitets-id og kan ikke tilordnes.",
+            "{count} aktiviteter kom uten imow-id eller aktivitets-id og kan ikke tilordnes."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n Berichtenbox-brev har ventet mer enn 24 timer på et resultat fra Logius. Statusen forblir sendt; kontroller ebMS-adapteren og Leveranciersportaal.",
+            "%n Berichtenbox-brev har ventet mer enn 24 timer på et resultat fra Logius. Statusen forblir sendt; kontroller ebMS-adapteren og Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "{count} konto er i denne gruppen.",
+            "{count} kontoer er i denne gruppen."
+        ]
     },
     "plurals": {}
 }
