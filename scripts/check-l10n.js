@@ -212,7 +212,14 @@ function main() {
 		...collectBackendKeys(ROOT),
 		...collectSchemaKeys(ROOT),
 	])
-	const unused = [...keys].filter(k => !usedKeys.has(k) && !dynamic.has(k)).sort()
+	// An n() call is looked up at runtime under '_<singular>_::_<plural>_'
+	// (@nextcloud/l10n translatePlural reads only that key), so that key is
+	// live whenever its singular is used, even though no source text spells it.
+	const pluralLookupIsLive = (k) => {
+		const m = /^_([\s\S]*)_::_[\s\S]*_$/.exec(k)
+		return m !== null && (usedKeys.has(m[1]) || dynamic.has(m[1]))
+	}
+	const unused = [...keys].filter(k => !usedKeys.has(k) && !dynamic.has(k) && !pluralLookupIsLive(k)).sort()
 	const unwrapped = findUnwrapped(vueFiles, keys)
 
 	console.log(`${BOLD}${CYAN}${app} l10n check${RESET}`)
