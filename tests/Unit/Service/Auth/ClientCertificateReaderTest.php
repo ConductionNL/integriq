@@ -29,6 +29,7 @@ use OCA\Integriq\Service\Auth\ClientCertificateReader;
 use OCA\Integriq\Tests\Support\RequestWithServer;
 use OCP\IAppConfig;
 use OCP\IConfig;
+use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
 
 
@@ -175,4 +176,78 @@ final class ClientCertificateReaderTest extends TestCase {
 		$this->assertFalse($reader->isTrustedProxy(address: 'not-an-ip'));
 		$this->assertFalse($this->reader(server: [], proxies: [])->isTrustedProxy(address: '10.0.0.1'));
 	}//end testTrustedProxyRanges()
+
+	/**
+	 * A request that exposes no server variables yields no certificate and never reads a header.
+	 *
+	 * @return void
+	 */
+	public function testARequestWithoutServerVariablesYieldsNothing(): void {
+		$request = $this->createMock(IRequest::class);
+		$request->expects($this->never())->method('getHeader');
+		$config = $this->createMock(IConfig::class);
+		$config->method('getSystemValue')->willReturn(['0.0.0.0/0']);
+
+		$reader = new ClientCertificateReader($request, $config, $this->createMock(IAppConfig::class));
+
+		$this->assertNull($reader->fromRequest());
+	}//end testARequestWithoutServerVariablesYieldsNothing()
+
+	/**
+	 * A trusted proxy that sends no certificate header yields no certificate.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyHeaderFromATrustedProxyYieldsNothing(): void {
+		$this->assertNull($this->reader(server: ['REMOTE_ADDR' => '10.1.2.3'], header: '')->fromRequest());
+	}//end testAnEmptyHeaderFromATrustedProxyYieldsNothing()
+
+	/**
+	 * A blank configured header name falls back to the default header.
+	 *
+	 * @return void
+	 */
+	public function testABlankHeaderNameFallsBackToTheDefault(): void {
+		$pem = ClientCertificateFixtures::pems()['pkio'];
+		$request = $this->createMock(originalClassName: RequestWithServer::class);
+		$request->server = ['REMOTE_ADDR' => '10.1.2.3'];
+		$request->expects($this->once())->method('getHeader')
+			->with(ClientCertificateReader::DEFAULT_HEADER)
+			->willReturn($pem);
+		$config = $this->createMock(IConfig::class);
+		$config->method('getSystemValue')->willReturn(['10.0.0.0/8']);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueString')->willReturn('   ');
+
+		$certificate = (new ClientCertificateReader($request, $config, $appConfig))->fromRequest();
+
+		$this->assertSame(strtolower((string)openssl_x509_fingerprint($pem, 'sha256')), $certificate?->fingerprint);
+	}//end testABlankHeaderNameFallsBackToTheDefault()
+
+	/**
+	 * A trusted_proxies setting that is not a list trusts nobody.
+	 *
+	 * @return void
+	 */
+	public function testANonListTrustedProxiesSettingTrustsNobody(): void {
+		$request = $this->createMock(originalClassName: RequestWithServer::class);
+		$config = $this->createMock(IConfig::class);
+		$config->method('getSystemValue')->with('trusted_proxies', [])->willReturn('10.0.0.0/8');
+
+		$reader = new ClientCertificateReader($request, $config, $this->createMock(IAppConfig::class));
+
+		$this->assertFalse($reader->isTrustedProxy(address: '10.0.0.1'));
+	}//end testANonListTrustedProxiesSettingTrustsNobody()
+
+	/**
+	 * A proxy entry that is not an address, or whose prefix is longer than the address, matches nothing.
+	 *
+	 * @return void
+	 */
+	public function testMalformedProxyEntriesMatchNothing(): void {
+		$this->assertFalse($this->reader(server: [], proxies: ['999.1.1.1'])->isTrustedProxy(address: '10.0.0.1'));
+		$this->assertFalse($this->reader(server: [], proxies: ['10.0.0.1/33'])->isTrustedProxy(address: '10.0.0.1'));
+		$this->assertFalse($this->reader(server: [], proxies: ['2001:db8::1/129'])->isTrustedProxy(address: '2001:db8::1'));
+		$this->assertTrue($this->reader(server: [], proxies: ['10.0.0.1/32'])->isTrustedProxy(address: '10.0.0.1'));
+	}//end testMalformedProxyEntriesMatchNothing()
 }//end class
