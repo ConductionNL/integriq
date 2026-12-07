@@ -174,7 +174,7 @@
 										? original.cursorWatermark
 										: t(
 												'integriq',
-												'(not set — the next run requests an unfiltered fetch)',
+												'(not set; the next run requests an unfiltered fetch)',
 											)
 								}}
 							</span>
@@ -188,7 +188,7 @@
 								:title="
 									t(
 										'integriq',
-										'Clears the stored cursor only. Does not delete data and does not restore deletion detection — switch Sync mode to Full for that.',
+										'Clears the stored cursor only. Does not delete data and does not restore deletion detection. Switch Sync mode to Full for that.',
 									)
 								"
 								@click="resetCursor">
@@ -1144,7 +1144,7 @@ export default {
 			showSuccess(
 				t(
 					'integriq',
-					'Cursor watermark cleared. The next run will request an unfiltered fetch — this does not delete data or restore deletion detection.',
+					'Cursor watermark cleared. The next run will request an unfiltered fetch. This does not delete data or restore deletion detection.',
 				),
 			)
 		},

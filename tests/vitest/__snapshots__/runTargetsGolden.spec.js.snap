@@ -1031,7 +1031,7 @@ exports[`run descriptors golden > job/test renders as recorded 1`] = `
   "initialOptionValues": {
     "forceRun": true,
   },
-  "intro": "This executes the job for real — it is not a dry run. The only difference from a normal run is that the schedule and the enabled flag are ignored.",
+  "intro": "This executes the job for real. It is not a dry run. The only difference from a normal run is that the schedule and the enabled flag are ignored.",
   "logsLink": [
     {
       "name": "JobLogs",
@@ -3375,7 +3375,7 @@ exports[`run descriptors golden > synchronization/run renders as recorded 1`] = 
         "noteType": "warning",
         "rows": [],
         "title": "Deletion guarded",
-        "value": "No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that — set the sync mode to full first.",
+        "value": "No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that. Set the sync mode to full first.",
       },
       {
         "id": "objects",
@@ -3532,7 +3532,7 @@ exports[`run descriptors golden > synchronization/run renders as recorded 1`] = 
           },
         ],
         "title": "Deletion guarded",
-        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below — if the deletions are correct, run again with force deletion.",
+        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.",
       },
       {
         "id": "objects",
@@ -3609,7 +3609,7 @@ exports[`run descriptors golden > synchronization/run renders as recorded 1`] = 
           },
         ],
         "title": "Deletion guarded",
-        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below — if the deletions are correct, run again with force deletion.",
+        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.",
       },
       {
         "id": "objects",
@@ -3686,7 +3686,7 @@ exports[`run descriptors golden > synchronization/run renders as recorded 1`] = 
           },
         ],
         "title": "Deletion guarded",
-        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below — if the deletions are correct, run again with force deletion.",
+        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.",
       },
       {
         "id": "objects",
@@ -3758,7 +3758,7 @@ exports[`run descriptors golden > synchronization/run renders as recorded 1`] = 
         "noteType": "warning",
         "rows": [],
         "title": "Deletion guarded",
-        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below — if the deletions are correct, run again with force deletion.",
+        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.",
       },
       {
         "id": "objects",
@@ -3830,7 +3830,7 @@ exports[`run descriptors golden > synchronization/run renders as recorded 1`] = 
         "noteType": "warning",
         "rows": [],
         "title": "Deletion guarded",
-        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below — if the deletions are correct, run again with force deletion.",
+        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.",
       },
       {
         "id": "objects",
@@ -5363,7 +5363,7 @@ exports[`run descriptors golden > synchronization/test renders as recorded 1`] =
         "noteType": "warning",
         "rows": [],
         "title": "Deletion guarded",
-        "value": "No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that — set the sync mode to full first.",
+        "value": "No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that. Set the sync mode to full first.",
       },
       {
         "id": "objects",
@@ -5520,7 +5520,7 @@ exports[`run descriptors golden > synchronization/test renders as recorded 1`] =
           },
         ],
         "title": "Deletion guarded",
-        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below — if the deletions are correct, run again with force deletion.",
+        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.",
       },
       {
         "id": "objects",
@@ -5597,7 +5597,7 @@ exports[`run descriptors golden > synchronization/test renders as recorded 1`] =
           },
         ],
         "title": "Deletion guarded",
-        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below — if the deletions are correct, run again with force deletion.",
+        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.",
       },
       {
         "id": "objects",
@@ -5674,7 +5674,7 @@ exports[`run descriptors golden > synchronization/test renders as recorded 1`] =
           },
         ],
         "title": "Deletion guarded",
-        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below — if the deletions are correct, run again with force deletion.",
+        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.",
       },
       {
         "id": "objects",
@@ -5746,7 +5746,7 @@ exports[`run descriptors golden > synchronization/test renders as recorded 1`] =
         "noteType": "warning",
         "rows": [],
         "title": "Deletion guarded",
-        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below — if the deletions are correct, run again with force deletion.",
+        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.",
       },
       {
         "id": "objects",
@@ -5818,7 +5818,7 @@ exports[`run descriptors golden > synchronization/test renders as recorded 1`] =
         "noteType": "warning",
         "rows": [],
         "title": "Deletion guarded",
-        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below — if the deletions are correct, run again with force deletion.",
+        "value": "No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.",
       },
       {
         "id": "objects",

@@ -301,7 +301,7 @@
 									{{
 										t(
 											'integriq',
-											'Gate which source records are synchronised. Leave empty to sync everything — raw JSON editing lives in the full editor.',
+											'Gate which source records are synchronised. Leave empty to sync everything. Raw JSON editing lives in the full editor.',
 										)
 									}}
 								</p>
@@ -428,7 +428,7 @@
 					dirty
 						? t(
 								'integriq',
-								'Save first — the dry run tests the saved version',
+								'Save first. The dry run tests the saved version',
 							)
 						: ''
 				"

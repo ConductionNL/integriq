@@ -30,7 +30,7 @@
 					{{
 						t(
 							'integriq',
-							'Select an exported configuration document (JSON). The import is previewed first — nothing is written until you confirm.',
+							'Select an exported configuration document (JSON). The import is previewed first. Nothing is written until you confirm.',
 						)
 					}}
 				</p>
@@ -97,7 +97,7 @@
 						{{
 							t(
 								'integriq',
-								'These slug references do not resolve in this environment and will be imported verbatim — the referencing entity will be broken until fixed manually.',
+								'These slug references do not resolve in this environment and will be imported verbatim. The referencing entity will be broken until fixed manually.',
 							)
 						}}
 					</p>
@@ -158,7 +158,7 @@
 						{{
 							t(
 								'integriq',
-								'Exports always strip credentials — open each imported source and re-enter them.',
+								'Exports always strip credentials. Open each imported source and re-enter them.',
 							)
 						}}
 					</p>

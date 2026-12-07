@@ -155,7 +155,7 @@
 				{{
 					t(
 						'integriq',
-						'Pick a validation schema above — the result is stored against that schema.',
+						'Pick a validation schema above. The result is stored against that schema.',
 					)
 				}}
 			</p>

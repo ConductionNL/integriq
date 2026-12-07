@@ -267,7 +267,7 @@ exports[`MappingRulesEditor rule tables > renders empty as recorded 1`] = `
     <!-- Mapping rules tab -->
     <div class="CnTab"><span class="cn-rules-editor__tab-label">Mapping <span class="cn-rules-editor__tab-count">0</span></span>
       <div class="cn-rules-editor__panel">
-        <p class="cn-rules-editor__help">Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.</p>
+        <p class="cn-rules-editor__help">Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.</p>
         <p class="cn-rules-editor__empty">No mapping rules yet. Add one to start shaping the output.</p>
         <div class="cn-rules-editor__footer"><button class="NcButton"><span aria-hidden="true" class="material-design-icon plus-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"></path></svg></span> Add mapping rule</button></div>
       </div>
@@ -299,7 +299,7 @@ exports[`MappingRulesEditor rule tables > renders saving as recorded 1`] = `
     <!-- Mapping rules tab -->
     <div class="CnTab"><span class="cn-rules-editor__tab-label">Mapping <span class="cn-rules-editor__tab-count">3</span></span>
       <div class="cn-rules-editor__panel">
-        <p class="cn-rules-editor__help">Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.</p>
+        <p class="cn-rules-editor__help">Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.</p>
         <table class="cn-rules-editor__table">
           <thead>
             <tr>
@@ -439,7 +439,7 @@ exports[`MappingRulesEditor rule tables > renders with rules as recorded 1`] = `
     <!-- Mapping rules tab -->
     <div class="CnTab"><span class="cn-rules-editor__tab-label">Mapping <span class="cn-rules-editor__tab-count">3</span></span>
       <div class="cn-rules-editor__panel">
-        <p class="cn-rules-editor__help">Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.</p>
+        <p class="cn-rules-editor__help">Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.</p>
         <table class="cn-rules-editor__table">
           <thead>
             <tr>
