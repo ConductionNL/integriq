@@ -36,6 +36,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ]
         ]
@@ -74,6 +78,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -117,6 +125,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ]
         ]
@@ -154,6 +166,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -203,6 +219,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -274,6 +294,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -339,6 +363,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -411,6 +439,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -496,6 +528,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -575,6 +611,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -660,6 +700,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -723,6 +767,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -812,6 +860,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -854,6 +906,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -939,6 +995,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -1021,6 +1081,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -1098,6 +1162,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -1183,6 +1251,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -1242,6 +1314,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -1324,6 +1400,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -1416,6 +1496,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -1498,6 +1582,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -1540,6 +1628,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -1622,6 +1714,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -1709,6 +1805,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -1844,6 +1944,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -1984,6 +2088,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -2143,6 +2251,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -2255,6 +2367,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -2318,6 +2434,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -2493,6 +2613,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -2609,6 +2733,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -2722,6 +2850,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -2864,6 +2996,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -3012,6 +3148,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -3112,6 +3252,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -3284,6 +3428,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -3463,6 +3611,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -3603,6 +3755,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -3685,6 +3841,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -3810,6 +3970,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -3881,6 +4045,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -3923,6 +4091,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -3975,6 +4147,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -4021,6 +4197,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -4106,6 +4286,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -4152,6 +4336,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -4259,6 +4447,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -4373,6 +4565,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "source.find",
                 "src-1",
                 null
@@ -4416,6 +4612,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -4526,6 +4726,10 @@
             ],
             [
                 "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
+                "container.get",
                 "OCP\\App\\IAppManager"
             ],
             [
@@ -4592,6 +4796,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "container.get",
@@ -4676,6 +4884,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "source.find",
                 "src-1",
                 null
@@ -4752,6 +4964,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "source.find",
@@ -4889,6 +5105,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "source.find",

@@ -39,6 +39,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -144,6 +148,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -222,6 +230,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -294,6 +306,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "or.find",
@@ -370,6 +386,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -433,6 +453,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "or.find",
@@ -530,6 +554,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -618,6 +646,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -687,6 +719,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "or.find",
@@ -767,6 +803,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "or.find",
@@ -850,6 +890,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "or.find",
@@ -948,6 +992,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -1028,6 +1076,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "or.find",
@@ -1139,6 +1191,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -1231,6 +1287,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -1296,6 +1356,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "or.find",
@@ -1405,6 +1469,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -1481,6 +1549,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "or.find",
@@ -1579,6 +1651,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "or.find",
@@ -1700,6 +1776,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -1781,6 +1861,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -1860,6 +1944,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -1913,6 +2001,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "or.find",
@@ -1991,6 +2083,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "or.find",
@@ -2089,6 +2185,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -2180,6 +2280,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "or.find",
@@ -2286,6 +2390,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -2383,6 +2491,10 @@
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
             ],
             [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
+            ],
+            [
                 "or.find",
                 "target-uuid",
                 "integriq",
@@ -2443,6 +2555,10 @@
             [
                 "container.get",
                 "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "container.get",
+                "OCP\\Lock\\ILockingProvider"
             ],
             [
                 "or.find",

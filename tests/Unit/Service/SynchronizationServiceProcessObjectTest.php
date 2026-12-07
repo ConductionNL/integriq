@@ -153,23 +153,48 @@ class SynchronizationServiceProcessObjectTest extends TestCase {
 	}//end runLog()
 
 	/**
-	 * A new contract is created without the run log and an `update` counts as created.
+	 * A new contract is CLAIMED before anything else happens (REQ-021, contract
+	 * first), synchronizeContract() gets that saved contract and the run log, and
+	 * an `update` counts as created.
+	 *
+	 * It used to go in unsaved and without the run log, which is how a failure
+	 * after the target write could lose the mapping and make the next run write
+	 * the object again.
 	 *
 	 * @return void
 	 */
-	public function testANewContractGetsNoRunLogAndCountsAsCreated(): void {
+	public function testANewContractIsClaimedFirstAndCountsAsCreated(): void {
+		$claims = [];
+		$this->orObjectService->method('saveObject')->willReturnCallback(
+			function ($object, ?string $register = null, ?string $schema = null, ?string $uuid = null, ...$rest) use (&$claims) {
+				if ($schema === 'synchronization_contract') {
+					$claims[] = ['object' => $object, 'atContractCall' => count($this->contractCalls)];
+				}
+
+				return ObjectServiceMockBuilder::objectEntity($this, $object, (string)$uuid);
+			}
+		);
 		$service = $this->service(['contract' => ['uuid' => 'c-1', 'targetId' => 't-1'], 'log' => ['uuid' => 'l-1'], 'resultAction' => 'update']);
 
 		$out = $this->process($service, ['id' => 's-1'], ['id' => 'o-1']);
 
-		$this->assertNull($this->contractCalls[0][6]);
-		$this->assertSame(['synchronizationId' => 's-1', 'originId' => 'o-1'], $this->contractCalls[0][0]);
+		$this->assertCount(1, $claims, 'The new contract is saved once, up front');
+		$this->assertSame(0, $claims[0]['atContractCall'], 'before synchronizeContract() maps or writes anything');
+		$this->assertSame('s-1', $claims[0]['object']['synchronizationId']);
+		$this->assertSame('o-1', $claims[0]['object']['originId']);
+		$this->assertSame('s-1', $this->contractCalls[0][0]['synchronizationId']);
+		$this->assertSame('o-1', $this->contractCalls[0][0]['originId']);
+		$this->assertNotEmpty(
+			($this->contractCalls[0][0]['uuid'] ?? $this->contractCalls[0][0]['id'] ?? null),
+			'synchronizeContract() gets the SAVED contract, with its identity'
+		);
+		$this->assertInstanceOf(SynchronizationRunLog::class, $this->contractCalls[0][6]);
 		$this->assertSame(1, $out['result']['objects']['created']);
 		$this->assertSame(['c-1'], $out['result']['contracts']);
 		$this->assertSame(['l-1'], $out['result']['logs']);
 		$this->assertSame('t-1', $out['targetId']);
 		$this->assertSame([['register' => 'integriq', 'schema' => 'synchronization_contract', 'synchronizationId' => 's-1', 'originId' => 'o-1']], $this->contractFilters);
-	}//end testANewContractGetsNoRunLogAndCountsAsCreated()
+	}//end testANewContractIsClaimedFirstAndCountsAsCreated()
 
 	/**
 	 * An existing contract from the index gets the run log and an `update` counts as updated.

@@ -422,6 +422,12 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 			require_once $stubsDir . '/OCA/OpenRegister/Exception/ValidationException.php';
 		}
 
+		// ObjectExistsException — what saveObject(failIfExists: true) throws when
+		// a new synchronization contract's uuid is already claimed (REQ-021).
+		if (class_exists('OCA\\OpenRegister\\Exception\\ObjectExistsException') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Exception/ObjectExistsException.php';
+		}
+
 		// ReferentialIntegrityException and its DeletionAnalysis, copied from
 		// openregister development 98a3469c0f: what a permanent delete throws
 		// when another object restricts it (synchronisation-source-destruction-purge).

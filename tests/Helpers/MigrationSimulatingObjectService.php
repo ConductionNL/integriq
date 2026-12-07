@@ -180,6 +180,7 @@ class MigrationSimulatingObjectService extends OrObjectService {
 		bool $_multitenancy = true,
 		bool $silent = false,
 		bool $_validation = true,
+		bool $failIfExists = false,
 	): ObjectEntity {
 		$data = $object;
 		if ($object instanceof ObjectEntity === true) {

@@ -157,6 +157,17 @@ interface SynchronizationContractServiceInterface {
 	public function persist(array $contract, bool $ensureUuid = false): array;
 
 	/**
+	 * Claim a new contract under its derived uuid; null when it already exists.
+	 *
+	 * @param array $contract The new contract, carrying its derived `uuid`.
+	 *
+	 * @return array|null The created contract, or null when the uuid is taken.
+	 *
+	 * @spec exclude declaration only, the behaviour and its spec live on SynchronizationContractService::claim()
+	 */
+	public function claim(array $contract): ?array;
+
+	/**
 	 * Persist a batch of contract payloads in one bulk write.
 	 *
 	 * Same semantics as {@see persist()} — uuid-keyed upsert, no audit row, no

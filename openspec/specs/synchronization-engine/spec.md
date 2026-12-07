@@ -767,11 +767,28 @@ source object finds more than one `SynchronizationContract` for the same
 
 ### Requirement: The contract is persisted before the after-rules run (REQ-021)
 
-The system SHALL persist the `SynchronizationContract` as soon as the target write
-has established a `targetId`, BEFORE the `after`-timed rules (which fetch files)
-run, and SHALL then update that same contract row — matched on its `uuid`, so no
-second row is created — with the rule outcomes and log references once those rules
-complete.
+A synchronization SHALL NEVER write a target object for a source object that
+already has one. To make that structural rather than reportable:
+
+1. **Contract first.** Before a new source object is mapped or written, the system
+   SHALL claim its `SynchronizationContract` under a uuid derived from
+   `(synchronizationId, originId)`, with an insert that fails when that uuid
+   already exists (OpenRegister `saveObject(failIfExists: true)`). A run that
+   loses the claim SHALL NOT write the object.
+2. **Derived target uuid.** A new target object SHALL be written under a uuid
+   derived from `(synchronizationId, originId)` on every path, so a lost contract
+   leads to an update of the existing object, never a second object.
+3. **Persist right after the write.** The contract SHALL be persisted with its
+   `targetId` immediately after the target write, BEFORE the `after`-timed rules
+   (which fetch files) run, and updated in place (matched on its `uuid`) with the
+   rule outcomes afterwards.
+4. **No buffered writes.** A target write SHALL NOT be deferred to a later batch
+   flush; a contract MAY NOT be recorded while its target write is pending.
+5. **One run at a time.** A full run SHALL hold an exclusive lock per
+   synchronization; an overlapping run SHALL be refused with
+   `already_running` and write nothing. Test runs take no lock.
+6. **Contracts are read across tenants.** Contract lookups SHALL NOT be filtered
+   by multitenancy, so an existing contract is always found.
 
 A contract records ONLY that source object X maps to target object A, so that a
 re-run writes X's changes to A instead of creating a second A. It is NOT a record
@@ -799,7 +816,7 @@ impossible rather than merely reportable.
 
 - GIVEN a synchronization whose `after` rules complete without error
 - WHEN a run creates a new target object
-- THEN the contract is written once before the rules and updated once after them
+- THEN the contract is claimed once before the write and updated after it
 - AND exactly one contract row exists for that `(synchronizationId, originId)`
 
 #### Scenario: an unchanged object still skips without writing a contract
@@ -808,6 +825,36 @@ impossible rather than merely reportable.
 - WHEN a run processes it
 - THEN the run returns `skip` before the target write
 - AND no contract write occurs
+
+#### Scenario: a contract that cannot be saved fails the item, not the run
+
+- GIVEN the target write succeeds but saving its contract throws
+- WHEN the run processes that object
+- THEN the item is reported as `invalid` with a reason naming the target object
+- AND the run continues with the next object
+
+#### Scenario: a concurrently claimed object is skipped
+
+- GIVEN another run claimed the contract for an `originId` less than an hour ago
+  and has not yet recorded its result
+- WHEN this run processes that object
+- THEN it does not write the object and reports a conflict
+- AND the deletion pass keeps the derived target
+- AND a claim older than an hour is taken over
+
+#### Scenario: an overlapping run is refused
+
+- GIVEN a full run of a synchronization is in progress
+- WHEN a second full run of the same synchronization starts
+- THEN it returns `already_running` and writes nothing
+- AND the cron action reports it as a skip, not a failure
+
+#### Scenario: a failed run is visible
+
+- GIVEN a run throws outside per-item isolation
+- THEN a run log is saved with the exception class, message and place
+- AND the run progress and trace are finished as `failed`
+- AND the run lock is released
 
 ### Requirement: Batch-level approval gate before target writes (REQ-015)
 

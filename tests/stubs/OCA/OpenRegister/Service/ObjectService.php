@@ -203,6 +203,7 @@ class ObjectService {
 		bool $_multitenancy = true,
 		bool $silent = false,
 		bool $_validation = true,
+		bool $failIfExists = false,
 	): ObjectEntity {
 		return new ObjectEntity();
 	}

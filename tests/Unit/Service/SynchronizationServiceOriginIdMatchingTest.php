@@ -352,28 +352,19 @@ class SynchronizationServiceOriginIdMatchingTest extends TestCase {
 
 		$first = $this->service->synchronize(synchronization: $this->makeSyncPayload());
 		$this->assertSame(1, $first['result']['objects']['created'], 'First run creates the contract');
-		// ocon#109 made the first run write the SAME contract twice — the identity
-		// mapping straight after updateTarget(), so a throw in the `after` rules
-		// could not lose it, then the rule outcomes at the end of
-		// synchronizeContract().
-		//
-		// The identity write is now skipped when the synchronization has NO
-		// `actions`: there are no `after` rules to throw, so nothing between the
-		// two writes can fail and the first one protects nothing. It cost a full
-		// object save per record — measured at 1,464 writes for 374 records — so
-		// not doing it is the point, not a side effect. A synchronization WITH
-		// actions still writes twice.
-		//
-		// This fixture configures no actions, so ONE write. The invariant that
-		// actually matters is unchanged and asserted below: one contract ROW.
-		$this->assertSame(1, $this->contractSaves, 'No `after` rules, so no separate identity write');
+		// CONTRACT FIRST (REQ-021): the first run writes the SAME contract twice —
+		// once up front, before anything is mapped or written, so the mapping
+		// cannot be lost by whatever fails after it; then straight after the target
+		// write, with the target id and the hashes. Both writes carry one identity,
+		// so the invariant that matters is unchanged: ONE contract ROW.
+		$this->assertSame(2, $this->contractSaves, 'Claimed up front, then recorded after the target write');
 		$this->assertCount(1, $this->contractStore, 'and exactly one contract ROW exists');
 
 		$second = $this->service->synchronize(synchronization: $this->makeSyncPayload());
 
 		// The second run matches the existing contract and returns `skip` before
 		// updateTarget(), so it performs no contract write at all.
-		$this->assertSame(1, $this->contractSaves, 'Second run must NOT persist another contract');
+		$this->assertSame(2, $this->contractSaves, 'Second run must NOT persist another contract');
 		$this->assertCount(1, $this->contractStore, 'Exactly one contract exists after both runs');
 		$this->assertSame(
 			1,
@@ -396,9 +387,9 @@ class SynchronizationServiceOriginIdMatchingTest extends TestCase {
 		$this->service->synchronize(synchronization: $payload);
 		$this->service->synchronize(synchronization: $payload);
 
-		// One write from the first run (no `actions`, so no separate identity
-		// write); the second run skips before updateTarget(). One contract ROW.
-		$this->assertSame(1, $this->contractSaves, 'originId-only lookup must also reuse the existing contract');
+		// Two writes from the first run (the up-front claim, then the record after
+		// the target write); the second run skips before updateTarget(). One ROW.
+		$this->assertSame(2, $this->contractSaves, 'originId-only lookup must also reuse the existing contract');
 		$this->assertCount(1, $this->contractStore);
 	}//end testResyncWithFindContractByOriginIdOnlyMatchesExistingContract()
 
