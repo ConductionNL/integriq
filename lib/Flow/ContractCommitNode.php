@@ -590,12 +590,19 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			$action = 'updated';
 		}
 
-		$targetId = trim((string)($decision['targetId'] ?? ''));
+		// The uuid the object was actually WRITTEN under wins over the one the
+		// decision planned. They are the same once OpenRegister's upsert
+		// inserts under its matched uuid; on an OpenRegister that still picks a
+		// random uuid, recording the planned one would point the contract at
+		// an object that does not exist, and every next run would create one.
+		$targetId = '';
+		$raw = FlowTemplate::lookup(path: $targetIdPosition, json: $json);
+		if (is_scalar($raw) === true) {
+			$targetId = trim((string)$raw);
+		}
+
 		if ($targetId === '') {
-			$raw = FlowTemplate::lookup(path: $targetIdPosition, json: $json);
-			if (is_scalar($raw) === true) {
-				$targetId = trim((string)$raw);
-			}
+			$targetId = trim((string)($decision['targetId'] ?? ''));
 		}
 
 		$payload = [

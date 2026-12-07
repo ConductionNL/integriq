@@ -253,6 +253,32 @@ class ContractCommitNodeTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	/**
+	 * Without a written uuid (the write was skipped) the planned target is kept.
+	 *
+	 * @return void
+	 */
+	public function testThePlannedTargetIsKeptWhenNothingWasWritten(): void {
+		$this->givenOwner();
+
+		$batches = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$batches): array {
+				$batches[] = $contracts;
+				return $contracts;
+			}
+		);
+
+		$this->node->execute(
+			[['json' => ['contract' => ['outcome' => 'update', 'originId' => 'o-1', 'originHash' => 'h-1', 'contractUuid' => 'c-1', 'targetId' => 't-1']]]],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		);
+
+		$this->assertSame('t-1', $batches[0][0]['targetId']);
+
+	}//end testThePlannedTargetIsKeptWhenNothingWasWritten()
+
 	public function testACreateCommitsTheClaimedContract(): void {
 		$this->givenOwner();
 
@@ -271,7 +297,10 @@ class ContractCommitNodeTest extends TestCase {
 		);
 
 		$this->assertSame('c-claimed', $batches[0][0]['uuid']);
-		$this->assertSame('t-1', $batches[0][0]['targetId']);
+		// The uuid the object was written under wins over the planned one, so
+		// an OpenRegister that still inserts under a random uuid cannot leave
+		// the contract pointing at an object that does not exist.
+		$this->assertSame('obj-1', $batches[0][0]['targetId']);
 		$this->assertSame('created', $batches[0][0]['targetLastAction']);
 
 	}//end testACreateCommitsTheClaimedContract()
@@ -396,7 +425,8 @@ class ContractCommitNodeTest extends TestCase {
 
 		$update = $batches[0][1];
 		$this->assertSame('c-2', $update['uuid']);
-		$this->assertSame('t-2', $update['targetId']);
+		// The written uuid wins over the decision's planned target.
+		$this->assertSame('obj-2', $update['targetId']);
 		$this->assertSame('updated', $update['targetLastAction']);
 
 		$this->assertCount(4, $out);
