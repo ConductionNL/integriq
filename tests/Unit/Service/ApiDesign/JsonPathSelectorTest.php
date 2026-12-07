@@ -129,4 +129,8 @@ class JsonPathSelectorTest extends TestCase {
 
 		$this->selector->select(document: self::DOCUMENT, expression: 'paths.*');
 	}//end testASelectorMustStartAtTheRoot()
+
+	public function testAWildcardBelowAScalarSkipsIt(): void {
+		$this->assertSame(['/b/c'], array_column($this->selector->select(document: ['a' => 'text', 'b' => ['c' => 1]], expression: '$.*.*'), 'pointer'));
+	}//end testAWildcardBelowAScalarSkipsIt()
 }//end class
