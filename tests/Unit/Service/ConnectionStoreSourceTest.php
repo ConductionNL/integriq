@@ -24,6 +24,7 @@ use OCA\Integriq\Service\ConnectionStore;
 use OCA\Integriq\Service\SystemWrite;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCP\AppFramework\Db\DoesNotExistException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -250,6 +251,145 @@ class ConnectionStoreSourceTest extends TestCase {
 
 		$this->assertSame(expected: $created, actual: (new ConnectionStore(objectService: $objects))->createSource(['slug' => 'new']));
 	}//end testCreateSourceSavesInTheSourceSchema()
+
+	/**
+	 * readSourceRaw keeps the source passed in when the re-read finds nothing.
+	 *
+	 * @return void
+	 */
+	public function testReadSourceRawKeepsTheSourceGivenWhenNothingIsFound(): void {
+		$objects = $this->objects(methods: ['find']);
+		$objects->expects($this->once())->method('find')->willReturn(null);
+
+		$given = $this->entity(uuid: 's-1', data: ['slug' => 'zgw']);
+		$this->assertSame(expected: $given, actual: (new ConnectionStore(objectService: $objects))->readSourceRaw($given));
+	}//end testReadSourceRawKeepsTheSourceGivenWhenNothingIsFound()
+
+	/**
+	 * findSourceRaw reads the source unrendered and unscoped.
+	 *
+	 * @return void
+	 */
+	public function testFindSourceRawReadsTheUnrenderedSource(): void {
+		$raw = $this->entity(uuid: 's-1', data: ['secret' => 'kept']);
+		$objects = $this->objects(methods: ['find']);
+		$objects->expects($this->once())->method('find')
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+				'id' => 's-1',
+				'register' => 'integriq',
+				'schema' => 'source',
+				'_rbac' => false,
+				'_multitenancy' => false,
+				'_render' => false,
+			]))
+			->willReturn($raw);
+
+		$this->assertSame(expected: $raw, actual: (new ConnectionStore(objectService: $objects))->findSourceRaw('s-1'));
+	}//end testFindSourceRawReadsTheUnrenderedSource()
+
+	/**
+	 * findSourceRaw answers null for a missing source, whether it throws or answers nothing.
+	 *
+	 * @return void
+	 */
+	public function testFindSourceRawIsNullForAMissingSource(): void {
+		$objects = $this->objects(methods: ['find']);
+		$objects->expects($this->exactly(2))->method('find')
+			->willReturnOnConsecutiveCalls($this->throwException(new DoesNotExistException('gone')), null);
+		$store = new ConnectionStore(objectService: $objects);
+
+		$this->assertNull($store->findSourceRaw('s-1'));
+		$this->assertNull($store->findSourceRaw('s-1'));
+	}//end testFindSourceRawIsNullForAMissingSource()
+
+	/**
+	 * updateSource writes the changes over the raw source and merges the configuration key by key.
+	 *
+	 * @return void
+	 */
+	public function testUpdateSourceMergesTheChangesOverTheRawSource(): void {
+		$raw = $this->entity(uuid: 's-1', data: [
+			'slug' => 'zgw',
+			'location' => 'https://old.example',
+			'configuration' => ['apikey' => 'secret', 'timeout' => 10],
+		]);
+		$objects = $this->objects(methods: ['find', 'saveObject']);
+		$objects->expects($this->once())->method('find')->willReturn($raw);
+		$objects->expects($this->once())->method('saveObject')
+			->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
+				'object' => [
+					'slug' => 'zgw',
+					'location' => 'https://new.example',
+					'configuration' => ['apikey' => 'secret', 'timeout' => 30, 'retries' => 2],
+				],
+				'register' => 'integriq',
+				'schema' => 'source',
+				'uuid' => 's-1',
+			]))
+			->willReturn($raw);
+
+		(new ConnectionStore(objectService: $objects))->updateSource(
+			's-1',
+			['location' => 'https://new.example', 'configuration' => ['timeout' => 30, 'retries' => 2]]
+		);
+	}//end testUpdateSourceMergesTheChangesOverTheRawSource()
+
+	/**
+	 * updateSource without a configuration change keeps the stored configuration whole.
+	 *
+	 * @return void
+	 */
+	public function testUpdateSourceWithoutAConfigurationKeepsTheStoredOne(): void {
+		$raw = $this->entity(uuid: 's-1', data: ['slug' => 'zgw', 'configuration' => ['apikey' => 'secret']]);
+		$objects = $this->objects(methods: ['find', 'saveObject']);
+		$objects->method('find')->willReturn($raw);
+		$objects->expects($this->once())->method('saveObject')
+			->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
+				'object' => ['slug' => 'zgw-2', 'configuration' => ['apikey' => 'secret']],
+				'register' => 'integriq',
+				'schema' => 'source',
+				'uuid' => 's-1',
+			]))
+			->willReturn($raw);
+
+		(new ConnectionStore(objectService: $objects))->updateSource('s-1', ['slug' => 'zgw-2']);
+	}//end testUpdateSourceWithoutAConfigurationKeepsTheStoredOne()
+
+	/**
+	 * updateSource refuses a source that does not exist and writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testUpdateSourceRefusesAMissingSource(): void {
+		$objects = $this->objects(methods: ['find', 'saveObject']);
+		$objects->method('find')->willReturn(null);
+		$objects->expects($this->never())->method('saveObject');
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('The source s-404 does not exist');
+
+		(new ConnectionStore(objectService: $objects))->updateSource('s-404', ['slug' => 'x']);
+	}//end testUpdateSourceRefusesAMissingSource()
+
+	/**
+	 * saveSourceResidency writes the residency onto the source and keeps its other fields.
+	 *
+	 * @return void
+	 */
+	public function testSaveSourceResidencyWritesTheResidencyAndKeepsTheRest(): void {
+		$source = $this->entity(uuid: 's-1', data: ['slug' => 'zgw', 'residency' => ['region' => 'old']]);
+		$objects = $this->objects(methods: ['saveObject']);
+		$objects->expects($this->once())->method('saveObject')
+			->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
+				'object' => ['slug' => 'zgw', 'residency' => ['region' => 'EU', 'basis' => 'contract']],
+				'register' => 'integriq',
+				'schema' => 'source',
+				'uuid' => 's-1',
+			]))
+			->willReturn($source);
+
+		(new ConnectionStore(objectService: $objects))->saveSourceResidency($source, ['region' => 'EU', 'basis' => 'contract']);
+	}//end testSaveSourceResidencyWritesTheResidencyAndKeepsTheRest()
 
 	/**
 	 * delete removes the row from the connection schema.
