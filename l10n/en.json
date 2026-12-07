@@ -5232,7 +5232,28 @@
         "_{count} account is in this group._::_{count} accounts are in this group._": [
             "{count} account is in this group.",
             "{count} accounts are in this group."
-        ]
+        ],
+        "People send the mail open in Outlook to intake from the Integriq task pane. Choose the mailbox the mail is filed under, then deploy the add-in manifest through Microsoft 365 centralized deployment.": "People send the mail open in Outlook to intake from the Integriq task pane. Choose the mailbox the mail is filed under, then deploy the add-in manifest through Microsoft 365 centralized deployment.",
+        "Mailbox for mail from Outlook": "Mailbox for mail from Outlook",
+        "No mailbox (the add-in does not send)": "No mailbox (the add-in does not send)",
+        "Download the Outlook add-in manifest": "Download the Outlook add-in manifest",
+        "Outlook add-in": "Outlook add-in",
+        "A mailbox source id holds only letters, digits, dashes and underscores.": "A mailbox source id holds only letters, digits, dashes and underscores.",
+        "Send to intake": "Send to intake",
+        "Send the open mail to Integriq. It links to the case it mentions, or opens a new one.": "Send the open mail to Integriq. It links to the case it mentions, or opens a new one.",
+        "Sign in to Nextcloud": "Sign in to Nextcloud",
+        "Waiting for the sign-in window…": "Waiting for the sign-in window…",
+        "Sign out": "Sign out",
+        "Sending the mail…": "Sending the mail…",
+        "The mail is filed with the case it mentions.": "The mail is filed with the case it mentions.",
+        "The mail opened a new case.": "The mail opened a new case.",
+        "The mail is in the intake inbox. Nobody has picked it up yet.": "The mail is in the intake inbox. Nobody has picked it up yet.",
+        "Open the case": "Open the case",
+        "An administrator has not chosen the mailbox the add-in files mail under yet.": "An administrator has not chosen the mailbox the add-in files mail under yet.",
+        "You may not import mail yet. An administrator must grant you mail import in Integriq.": "You may not import mail yet. An administrator must grant you mail import in Integriq.",
+        "This Outlook cannot hand over the whole mail. Use Outlook on the web or a current Outlook.": "This Outlook cannot hand over the whole mail. Use Outlook on the web or a current Outlook.",
+        "The mail could not be sent to intake.": "The mail could not be sent to intake.",
+        "Send the open mail to Integriq intake.": "Send the open mail to Integriq intake."
     },
     "plurals": {}
 }

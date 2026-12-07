@@ -86,6 +86,13 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'mailIntake#importOptions', 'url' => '/api/mail-intake/import/options', 'verb' => 'GET'],
 		['name' => 'mailIntake#import', 'url' => '/api/mail-intake/import', 'verb' => 'POST'],
 		['name' => 'mailIntake#poll', 'url' => '/api/mail-intake/sources/{id}/poll', 'verb' => 'POST'],
+		// The Outlook add-in (messaging-intake-routing-rules task 6, REQ-IRE-004): the manifest an
+		// administrator deploys, the public task pane it points at (the pane signs in through login
+		// flow v2 and posts to mailIntake#import), and the mailbox source the pane imports under.
+		['name' => 'outlookAddin#manifest', 'url' => '/outlook/manifest.xml', 'verb' => 'GET'],
+		['name' => 'outlookAddin#pane', 'url' => '/outlook/pane', 'verb' => 'GET'],
+		['name' => 'outlookAddin#getSource', 'url' => '/api/admin/outlook-intake-source', 'verb' => 'GET'],
+		['name' => 'outlookAddin#setSource', 'url' => '/api/admin/outlook-intake-source', 'verb' => 'PUT'],
 
 		// Intake channels beyond mail (openspec/changes/archive/2026-12-05-intake-channels-beyond-mail).
 		// The inbound leg is public and gated by a webhook signature verified over
