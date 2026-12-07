@@ -1721,6 +1721,76 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "GET /api/dso/verzoeken/{id} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/integriq/api/dso/verzoeken/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"integriq",
+								"api",
+								"dso",
+								"verzoeken",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/dso/verzoeken/{id} (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id answers 404, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"detail\");",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
@@ -7316,6 +7386,76 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "GET /api/notifynl/messages/{id} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/integriq/api/notifynl/messages/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"integriq",
+								"api",
+								"notifynl",
+								"messages",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/notifynl/messages/{id} (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id answers 404, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"detail\");",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
@@ -8425,6 +8565,76 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/open-formulieren/submissions/{id} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/integriq/api/open-formulieren/submissions/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"integriq",
+								"api",
+								"open-formulieren",
+								"submissions",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/open-formulieren/submissions/{id} (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id answers 404, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"detail\");",
 									"});"
 								]
 							}
@@ -10744,6 +10954,77 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "GET /api/document-generation/sources/{sourceId}/templates (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/integriq/api/document-generation/sources/{{missing_id}}/templates",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"integriq",
+								"api",
+								"document-generation",
+								"sources",
+								"{{missing_id}}",
+								"templates"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/document-generation/sources/{sourceId}/templates (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id answers 404, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"detail\");",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
@@ -13037,6 +13318,77 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/sources/{id}/database/schema (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/integriq/api/sources/{{missing_id}}/database/schema",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"integriq",
+								"api",
+								"sources",
+								"{{missing_id}}",
+								"database",
+								"schema"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/sources/{id}/database/schema (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id answers 404, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"detail\");",
 									"});"
 								]
 							}
