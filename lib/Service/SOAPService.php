@@ -274,7 +274,7 @@ class SOAPService {
 		// block so that an exception inside the call cannot leave the process-
 		// global entity loader open (XXE prevention).
 		libxml_set_external_entity_loader(
-			static function (string $public, string $system): string {
+			static function (?string $public, string $system): string {
 				return $system;
 			}
 		);
