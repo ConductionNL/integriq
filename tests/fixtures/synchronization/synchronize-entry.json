@@ -1060,6 +1060,64 @@
                     "expires": "(set)",
                     "size": 4096
                 }
+            ],
+            [
+                "log.update",
+                {
+                    "id": "(set)",
+                    "uuid": "(set)",
+                    "message": "sourceId of synchronization cannot be empty. Canceling synchronization...",
+                    "synchronizationId": "sync-1",
+                    "result": {
+                        "objects": {
+                            "found": 0,
+                            "skipped": 0,
+                            "created": 0,
+                            "updated": 0,
+                            "deleted": 0,
+                            "invalid": 0
+                        },
+                        "contracts": [],
+                        "logs": [],
+                        "type": "externToIntern",
+                        "timing": {
+                            "stages": [],
+                            "total_ms": "(set)"
+                        }
+                    },
+                    "userId": null,
+                    "sessionId": "",
+                    "test": false,
+                    "force": false,
+                    "executionTime": "(set)",
+                    "created": null,
+                    "expires": "(set)",
+                    "size": 4096
+                }
+            ],
+            [
+                "progress.finish",
+                [
+                    "failed",
+                    {
+                        "found": 0,
+                        "processed": 0,
+                        "created": 0,
+                        "updated": 0,
+                        "deleted": 0,
+                        "invalid": 0
+                    },
+                    "Exception: sourceId of synchronization cannot be empty. Canceling synchronization... (/home/user/integriq/lib/Service/SynchronizationService.php:3174)"
+                ]
+            ],
+            [
+                "trace.persist",
+                {
+                    "entryPoint": "sync",
+                    "entryPointId": "sync-1",
+                    "triggeredBy": "manual"
+                },
+                "failed"
             ]
         ]
     },

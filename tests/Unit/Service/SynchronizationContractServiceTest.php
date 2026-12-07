@@ -114,13 +114,17 @@ class SynchronizationContractServiceTest extends TestCase {
 	}//end testFindAllObjectsUnwrapsResultsAndInjectsScopeFilters()
 
 	/**
-	 * findAllObjects() reads with the caller's rights by default, and unscoped only when asked for a system read.
+	 * findAllObjects() keeps RBAC unless asked for a system read, and never scopes by organisation.
+	 *
+	 * A contract's identity is (synchronizationId, originId): a cron run without an
+	 * active organisation must see the contracts a manual run wrote, or it writes
+	 * every object again (REQ-021).
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
-	public function testFindAllObjectsIsScopedUnlessASystemReadIsAskedFor(): void {
+	public function testFindAllObjectsKeepsRbacUnlessASystemReadAndNeverScopesByOrganisation(): void {
 		$calls = [];
 		$this->orObjectService->method('findAll')->willReturnCallback(
 			function (array $config, bool $rbac = true, bool $multitenancy = true) use (&$calls): array {
@@ -132,8 +136,29 @@ class SynchronizationContractServiceTest extends TestCase {
 		$this->service->findAllObjects(['originId' => 'origin-7']);
 		$this->service->findAllObjects(['originId' => 'origin-7'], systemRead: true);
 
-		$this->assertSame(expected: [[true, true], [false, false]], actual: $calls);
-	}//end testFindAllObjectsIsScopedUnlessASystemReadIsAskedFor()
+		$this->assertSame(expected: [[true, false], [false, false]], actual: $calls);
+	}//end testFindAllObjectsKeepsRbacUnlessASystemReadAndNeverScopesByOrganisation()
+
+	/**
+	 * findObject() reads a contract without the organisation filter.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	public function testFindObjectIsNotScopedByOrganisation(): void {
+		$seen = null;
+		$this->orObjectService->method('find')->willReturnCallback(
+			function ($id, $options = null, bool $rbac = true, bool $multitenancy = true) use (&$seen) {
+				$seen = $multitenancy;
+				return null;
+			}
+		);
+
+		$this->service->findObject('c-1');
+
+		$this->assertFalse($seen);
+	}//end testFindObjectIsNotScopedByOrganisation()
 
 	/**
 	 * find() returns the serialised payload for a single contract.

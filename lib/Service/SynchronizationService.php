@@ -109,6 +109,7 @@ use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\File;
 use OCP\Files\GenericFileException;
 use OCP\IAppConfig;
+use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
@@ -256,6 +257,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @var string
 	 */
 	private const TARGET_UUID_NAMESPACE = '6f9a1f8e-4a2b-5c3d-9e7f-1b2c3d4e5f60';
+
+	/**
+	 * The message a run log carries when the run was refused because one is already running.
+	 *
+	 * @var string
+	 */
+	public const ALREADY_RUNNING = 'already_running';
 
 	/**
 	 * How many source pages may be in flight, and therefore held in memory, at once.
@@ -669,6 +677,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private ?BrokerSigningGuard $signingGuard = null;
 
 	/**
+	 * Holds the run lock of a synchronization, so two full runs never overlap.
+	 *
+	 * @var ILockingProvider|null
+	 */
+	private ?ILockingProvider $lockingProvider = null;
+
+	/**
 	 * Checks source objects and target bodies against their message schemas
 	 * (mapping-message-schema-validation REQ-MSV-003).
 	 *
@@ -1063,7 +1078,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$config = ['filters' => array_merge(['register' => 'integriq', 'schema' => 'synchronization_contract'], $filters)];
-		$matches = $this->orObjectService->findAll(config: $config, _rbac: $systemRead === false, _multitenancy: $systemRead === false);
+		// Never organisation-scoped; see SynchronizationContractService::findAllObjects().
+		$matches = $this->orObjectService->findAll(config: $config, _rbac: $systemRead === false, _multitenancy: false);
 
 		return array_values(($matches['results'] ?? $matches));
 	}//end findAllContractObjects()
@@ -1139,7 +1155,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->orObjectService->find(
 			id: (string)$id,
-			options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization_contract')
+			options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization_contract'),
+			_multitenancy: false // Contract identity is never organisation-scoped; see SynchronizationContractService::findAllObjects().
 		);
 	}//end findContractObject()
 
@@ -4142,7 +4159,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$this->syncItemDeadLetterService->recordFailure(
 				synchronization: $synchronization,
 				payload: $payload,
-				error: $exception->getMessage(),
+				error: $this->describeItemFailure(exception: $exception),
 				originId: $originId,
 			);
 		} catch (\Throwable $captureException) {
@@ -4156,6 +4173,49 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 	}//end captureSyncItemFailure()
+
+	/**
+	 * The locking provider the run lock uses, resolved from the container.
+	 *
+	 * Resolved in the body for the same reason as the progress recorder: a
+	 * bare container mock leaves the run lock off rather than fatal.
+	 *
+	 * @return ILockingProvider|null The provider, or null when the container has none.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function resolveLockingProvider(): ?ILockingProvider {
+		$lockingProvider = $this->containerInterface->get(ILockingProvider::class);
+		if ($lockingProvider instanceof ILockingProvider) {
+			return $lockingProvider;
+		}
+
+		return null;
+	}//end resolveLockingProvider()
+
+	/**
+	 * The reason a dead letter records for a failed item: what, where and why.
+	 *
+	 * The bare message ("Undefined array key 0") does not say which step threw;
+	 * the class, the place and the chain of causes do.
+	 *
+	 * @param \Throwable $exception What the item threw.
+	 *
+	 * @return string The reason.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
+	 */
+	private function describeItemFailure(\Throwable $exception): string {
+		$parts = [];
+		$current = $exception;
+		for ($depth = 0; $current !== null && $depth < 5; $depth++) {
+			$parts[] = get_class($current) . ': ' . $current->getMessage()
+				. ' (' . basename($current->getFile()) . ':' . $current->getLine() . ')';
+			$current = $current->getPrevious();
+		}
+
+		return implode(' <- caused by ', $parts);
+	}//end describeItemFailure()
 
 	/**
 	 * Re-invokes processSynchronizationObject() for a single payload against
@@ -4344,16 +4404,213 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		// Handle full extern-to-intern sync.
 		$run->log = $this->createRunLog(run: $run, type: 'externToIntern');
-		$this->startRunProgress(run: $run, triggeredBy: $triggeredBy);
-		$run->log = $this->synchronizeExternToIntern(run: $run, source: $source);
 
-		$traceStatus = $this->closeExternRun(run: $run, startTime: $startTime);
+		return $this->runExternToIntern(run: $run, source: $source, triggeredBy: $triggeredBy, startTime: $startTime, ownsTrace: $ownsTrace);
+	}//end synchronize()
+
+	/**
+	 * Run a full extern-to-intern synchronization under its run lock, and record it when it throws.
+	 *
+	 * @param ExternSyncRun $run         The run, with its log created.
+	 * @param string|null   $source      The source id synchronize() was given.
+	 * @param string|null   $triggeredBy What started the run, null to read the trace.
+	 * @param float         $startTime   The run's start, from microtime(true).
+	 * @param bool          $ownsTrace   Whether synchronize() minted the trace.
+	 *
+	 * @return array The serialized run log.
+	 *
+	 * @throws \Throwable What the run threw, after it is recorded.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function runExternToIntern(ExternSyncRun $run, ?string $source, ?string $triggeredBy, float $startTime, bool $ownsTrace): array {
+		// ONE FULL RUN AT A TIME per synchronization. Two overlapping runs (a cron
+		// tick and the run button, or a run slower than its interval) both find an
+		// object changed and both write it. A test run writes nothing and a
+		// single-object run (an event, a delete) is not a full run, so neither
+		// takes the lock; a new object is still guarded by its contract claim.
+		$runLockPath = null;
+		if ($run->isTest !== true && ($run->data === null || $run->data === [])) {
+			try {
+				$runLockPath = $this->acquireRunLock(synchronization: $run->synchronization);
+			} catch (LockedException $lockedException) {
+				return $this->refuseOverlappingRun(log: $run->log, ownsTrace: $ownsTrace, trace: $run->trace);
+			}
+		}
+
+		try {
+			$this->startRunProgress(run: $run, triggeredBy: $triggeredBy);
+			$run->log = $this->synchronizeExternToIntern(run: $run, source: $source);
+			$traceStatus = $this->closeExternRun(run: $run, startTime: $startTime);
+		} catch (\Throwable $exception) {
+			// A run that throws used to leave NO trace: the run log is written once,
+			// at the end, so it was never written; the progress record stayed
+			// `running` for ever; the trace was dropped. Record all three, then let
+			// the caller see the exception as before.
+			$this->recordFailedRun(log: $run->log, result: $run->result, exception: $exception, startTime: $startTime);
+			if ($ownsTrace === true) {
+				$this->persistOwnedTrace(trace: $run->trace, status: 'failed');
+			}
+
+			throw $exception;
+		} finally {
+			$this->releaseRunLock(path: $runLockPath);
+		}//end try
+
 		if ($ownsTrace === true) {
-			$this->persistOwnedTrace(trace: $trace, status: $traceStatus);
+			$this->persistOwnedTrace(trace: $run->trace, status: $traceStatus);
 		}
 
 		return $run->log->jsonSerialize();
-	}//end synchronize()
+	}//end runExternToIntern()
+
+	/**
+	 * Take the run lock of a synchronization.
+	 *
+	 * Nextcloud's locking provider is shared by every process (the database, or
+	 * the memcache when one is configured), so a cron worker and a web request
+	 * see the same lock. A process that dies keeps it until the provider's TTL.
+	 *
+	 * @param array $synchronization The synchronization.
+	 *
+	 * @return string|null The lock path to release, or null when no lock was taken.
+	 *
+	 * @throws LockedException When another run of this synchronization holds the lock.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function acquireRunLock(array $synchronization): ?string {
+		$synchronizationId = (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''));
+		// Resolved here, on the first full run, so no other path asks the container for it.
+		$this->lockingProvider ??= $this->resolveLockingProvider();
+		if ($this->lockingProvider === null || $synchronizationId === '') {
+			return null;
+		}
+
+		$path = 'integriq/synchronization-run/' . $synchronizationId;
+		$this->lockingProvider->acquireLock(
+			$path,
+			ILockingProvider::LOCK_EXCLUSIVE,
+			'synchronization ' . ($synchronization['name'] ?? $synchronizationId)
+		);
+
+		return $path;
+	}//end acquireRunLock()
+
+	/**
+	 * Release a run lock taken by acquireRunLock(); never throws.
+	 *
+	 * @param string|null $path The lock path, or null when none was taken.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function releaseRunLock(?string $path): void {
+		if ($path === null || $this->lockingProvider === null) {
+			return;
+		}
+
+		try {
+			$this->lockingProvider->releaseLock($path, ILockingProvider::LOCK_EXCLUSIVE);
+		} catch (\Throwable $exception) {
+			$this->logger->warning(
+				'SynchronizationService: could not release the run lock; it expires with the locking TTL.',
+				['path' => $path, 'exception' => $exception->getMessage()]
+			);
+		}
+	}//end releaseRunLock()
+
+	/**
+	 * Refuse a full run because another run of the same synchronization is busy.
+	 *
+	 * Writes nothing, but leaves a run log saying why, so the refusal is visible.
+	 *
+	 * @param SynchronizationRunLog      $log       The run's in-memory log.
+	 * @param bool                       $ownsTrace Whether this call minted the trace.
+	 * @param ExecutionTraceContext|null $trace     The trace.
+	 *
+	 * @return array The serialized run log.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function refuseOverlappingRun(SynchronizationRunLog $log, bool $ownsTrace, ?ExecutionTraceContext $trace): array {
+		$log->setMessage(self::ALREADY_RUNNING);
+		try {
+			$log = $this->synchronizationLogService->update(log: $log);
+		} catch (\Throwable $exception) {
+			$this->logger->warning(
+				'SynchronizationService: could not store the run log of a refused overlapping run.',
+				['exception' => $exception->getMessage()]
+			);
+		}
+
+		if ($ownsTrace === true && $trace !== null) {
+			$this->persistOwnedTrace(trace: $trace, status: 'short_circuited');
+		}
+
+		return $log->jsonSerialize();
+	}//end refuseOverlappingRun()
+
+	/**
+	 * Record a run that threw: its run log, its progress record and the reason.
+	 *
+	 * Each write is best-effort: recording the failure must never replace the
+	 * exception that caused it.
+	 *
+	 * @param SynchronizationRunLog $log       The run's log.
+	 * @param array                 $result    The run's result so far (counters, contracts).
+	 * @param \Throwable            $exception What the run threw.
+	 * @param float                 $startTime When the run started (microtime).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function recordFailedRun(SynchronizationRunLog $log, array $result, \Throwable $exception, float $startTime): void {
+		$reason = get_class($exception) . ': ' . $exception->getMessage()
+			. ' (' . $exception->getFile() . ':' . $exception->getLine() . ')';
+
+		$this->logger->error(
+			'Synchronization run failed',
+			['synchronizationLogId' => $log->getUuid(), 'reason' => $reason]
+		);
+
+		try {
+			if ($log->isPersisted() === false) {
+				if ($result !== []) {
+					$log->setResult($result);
+				}
+
+				// A refusal the run already recorded (failExternRun()) says more
+				// than the exception it threw to stop; keep it.
+				if (($log->getMessage() ?? '') === '') {
+					$log->setMessage('Failed: ' . $reason);
+				}
+
+				$log->setExecutionTime((int)round((microtime(true) - $startTime) * 1000));
+				$this->synchronizationLogService->update(log: $log);
+			}
+		} catch (\Throwable $logException) {
+			$this->logger->error(
+				'SynchronizationService: could not store the run log of a failed run.',
+				['reason' => $reason, 'exception' => $logException->getMessage()]
+			);
+		}
+
+		try {
+			$this->runProgressService?->finish(
+				status: 'failed',
+				counters: $this->progressCountersFromLog(log: $log),
+				message: mb_substr($reason, 0, 1000)
+			);
+		} catch (\Throwable $progressException) {
+			$this->logger->error(
+				'SynchronizationService: could not close the progress record of a failed run.',
+				['reason' => $reason, 'exception' => $progressException->getMessage()]
+			);
+		}
+	}//end recordFailedRun()
 
 	/**
 	 * Mint the `sync`-entryPoint trace a run owns when no caller supplied one.
@@ -6164,11 +6421,37 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function contractIsCurrent(ContractRun $run, array $contract): bool {
 		return $run->originHash === ($contract['originHash'] ?? null)
-			&& ($run->synchronization['updated'] ?? null) < ($contract['sourceLastChecked'] ?? null)
+			&& $this->synchronizationUnchangedSince(synchronization: $run->synchronization, lastChecked: ($contract['sourceLastChecked'] ?? null)) === true
 			&& $this->mappingUnchangedSince(mapping: $run->mapping, lastChecked: ($contract['sourceLastChecked'] ?? null)) === true
 			&& ($contract['targetId'] ?? null) !== null
 			&& ($contract['targetHash'] ?? null) !== null;
 	}//end contractIsCurrent()
+
+	/**
+	 * Can the synchronization's own configuration be ruled out as a reason to rewrite?
+	 *
+	 * This compared `updated` and `sourceLastChecked` with `<` as raw values, the
+	 * same defect REQ-024 fixed for the mapping: a DateTime against a string, or
+	 * two strings in different formats or zones, does not order, and a false here
+	 * sends every object down the write path on every run. A synchronization that
+	 * carries no `updated` is no reason to rewrite; one that does must be older,
+	 * as a moment in time, than the contract's last check.
+	 *
+	 * @param array $synchronization The synchronization.
+	 * @param mixed $lastChecked     The contract's `sourceLastChecked`.
+	 *
+	 * @return bool True when the synchronization did not change since the last check.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-change-detection-is-independent-of-how-a-timestamp-is-typed-req-024
+	 */
+	private function synchronizationUnchangedSince(array $synchronization, mixed $lastChecked): bool {
+		$updated = ($synchronization['updated'] ?? null);
+		if ($updated === null || $updated === '') {
+			return true;
+		}
+
+		return $this->isBefore(moment: $updated, reference: $lastChecked);
+	}//end synchronizationUnchangedSince()
 
 	/**
 	 * Run the `before` rules of a synchronization on an object.

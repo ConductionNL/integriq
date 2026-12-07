@@ -98,7 +98,8 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 		// and every one of those inserts maintained nine indexes.
 		return $this->orObjectService->find(
 			id: (string)$id,
-			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA, audit: false)
+			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA, audit: false),
+			_multitenancy: false // See findAllObjects(): contract identity is never organisation-scoped.
 		);
 
 	}//end findObject()
@@ -125,7 +126,14 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 				$filters
 			),
 		];
-		$matches = $this->orObjectService->findAll(config: $config, _rbac: $systemRead === false, _multitenancy: $systemRead === false);
+		// Never organisation-scoped: a contract's identity is (synchronizationId,
+		// originId), not the organisation of whoever happened to start the run.
+		// OpenRegister's upsert already looks an existing object up without the
+		// organisation filter, so the read has to as well. Otherwise a cron run
+		// with no active organisation cannot see the contracts a manual run wrote
+		// (or the other way round), treats every object as new, and writes it
+		// again (REQ-021). RBAC stays on unless the caller asked for a system read.
+		$matches = $this->orObjectService->findAll(config: $config, _rbac: $systemRead === false, _multitenancy: false);
 
 		return array_values(($matches['results'] ?? $matches));
 	}//end findAllObjects()
