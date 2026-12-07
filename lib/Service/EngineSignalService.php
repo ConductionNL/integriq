@@ -29,7 +29,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md
+ * @spec openspec/specs/flow-orchestration/spec.md
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use Throwable;
 /**
  * Guarded `FlowRunSignalService::answerByUuid()` delivery for approval decisions.
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
  */
 class EngineSignalService {
 
@@ -88,7 +88,7 @@ class EngineSignalService {
 	 *
 	 * @return boolean True when the signal was delivered.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function deliver(array $data, string $decision, IUser $user, ?string $comment): bool {
 		if (class_exists(self::SIGNAL_SERVICE_CLASS) === false) {

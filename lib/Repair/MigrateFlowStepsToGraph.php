@@ -29,7 +29,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md
+ * @spec openspec/specs/flow-orchestration/spec.md
  */
 
 declare(strict_types=1);
@@ -46,7 +46,7 @@ use Throwable;
 /**
  * Applies the steps-to-graph flow migration on install/upgrade.
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
  */
 class MigrateFlowStepsToGraph implements IRepairStep {
 
@@ -84,7 +84,7 @@ class MigrateFlowStepsToGraph implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	public function run(IOutput $output): void {
 		if (class_exists('OCA\\OpenRegister\\Service\\ObjectService') === false) {
@@ -114,7 +114,7 @@ class MigrateFlowStepsToGraph implements IRepairStep {
 	 *
 	 * @return array<int, array<string, mixed>>|null The per-flow report.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function migrationReport(): ?array {
 		try {
@@ -140,7 +140,7 @@ class MigrateFlowStepsToGraph implements IRepairStep {
 	 *
 	 * @return array{0: int, 1: int} Migrated and refused counts.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function countOutcomes(array $report): array {
 		$migrated = 0;

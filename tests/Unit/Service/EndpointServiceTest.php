@@ -509,7 +509,7 @@ class EndpointServiceTest extends TestCase {
 	 * and returns $data unmodified when the run answers 200 (rule-pipeline
 	 * REQ-RULE-009 / TC-16; retire-integriq-flow-schema 3.2).
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 *
 	 * @return void
 	 */
@@ -651,7 +651,7 @@ class EndpointServiceTest extends TestCase {
 	 * The engine's refusal (no authenticated consumer to run as, not theirs to
 	 * run) is a rule failure carrying the engine's reason; no system context.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 *
 	 * @return void
 	 */

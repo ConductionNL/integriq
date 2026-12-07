@@ -98,7 +98,7 @@ export async function fetchOpenRegisterCollection(
  * @param {number} limit Max rows to load (OpenRegister caps it at 200).
  * @return {Promise<Array<{ id: string, label: string, raw: object }>>}
  *   Resolved options ready for NcSelect.
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 export async function fetchEngineFlows(limit = 200) {
 	try {

@@ -36,7 +36,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md
+ * @spec openspec/specs/flow-orchestration/spec.md
  */
 
 declare(strict_types=1);
@@ -58,7 +58,7 @@ use Throwable;
  * dry-run-by-default contract MigrateInlineSecrets and DedupeContracts
  * already carry (both suppress this rule for the same reason).
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
  */
 class FlowGraphMigrationService implements FlowGraphMigrationServiceInterface {
 
@@ -115,7 +115,7 @@ class FlowGraphMigrationService implements FlowGraphMigrationServiceInterface {
 	 *
 	 * @return array<int, array{id: string, name: string, action: string, reasons: array<int, string>}> One row per flow.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	public function migrate(bool $apply = false): array {
 		$report = [];
@@ -177,7 +177,7 @@ class FlowGraphMigrationService implements FlowGraphMigrationServiceInterface {
 	 *
 	 * @return array<int, array{id: string, name: string, action: string, reasons: array<int, string>}> One row per flow.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	public function rollback(bool $apply = false): array {
 		$report = [];
@@ -238,7 +238,7 @@ class FlowGraphMigrationService implements FlowGraphMigrationServiceInterface {
 	 *
 	 * @return array<int, ObjectEntity> The flow objects.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function liveFlows(): array {
 		try {

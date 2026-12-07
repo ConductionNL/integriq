@@ -252,7 +252,7 @@ class FlowGraphMigrationServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#5-prove-it
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#5-prove-it
 	 */
 	public function testMigratingTwiceGivesTheSameResult(): void {
 		$store = [

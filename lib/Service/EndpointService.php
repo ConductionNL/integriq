@@ -4403,7 +4403,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *                   (no authenticated consumer, not the consumer's flow, unpublished).
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function processFlowRule(ObjectEntity $rule, array $data): array|JSONResponse {
 		$config = $rule->getObject()['configuration'] ?? [];

@@ -86,7 +86,7 @@ class FlowsController extends Controller {
 	 * @return JSONResponse The resulting flow_run, serialized.
 	 *
 	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-a-flow-runs-via-cron-endpoint-rule-event-or-manual-trigger-req-007
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]

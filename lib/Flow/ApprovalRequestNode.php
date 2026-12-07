@@ -48,7 +48,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md
+ * @spec openspec/specs/flow-orchestration/spec.md
  */
 
 declare(strict_types=1);
@@ -84,7 +84,7 @@ use UnexpectedValueException;
  * are the shared static config guards every Integriq node validates
  * through; instantiating them would add state to say the same thing.
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
  */
 class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
 	use FlowNodePaletteDefaults;
@@ -176,7 +176,7 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Ask for approval');
@@ -187,7 +187,7 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -201,7 +201,7 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function configKeys(): array {
 		return [
@@ -220,7 +220,7 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function configForm(): array {
 		return [
@@ -274,7 +274,7 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function validateConfig(array $config): void {
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
@@ -314,7 +314,7 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 	 * @throws FlowStop When the request was rejected under `failOnReject`, or expired (fail closed).
 	 * @throws FlowNodeException When the run cannot be addressed for a later answer.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function execute(FlowNodeCall $call): array {
 		$this->validateConfig(config: $call->config);
@@ -393,7 +393,7 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 	 *
 	 * @throws FlowNodeException When the run has no uuid to answer at.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function openRequest(FlowNodeCall $call, FlowNodeResumeState $resume): void {
 		$record = $this->approvalService->suspendForEngineRun(
@@ -468,7 +468,7 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 	 * @throws FlowSuspension While the record is still pending and unexpired.
 	 * @throws FlowStop When the record expired, was dead-lettered, or was rejected under `failOnReject`.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function answerFromRecord(FlowNodeCall $call, FlowNodeResumeState $resume): array {
 		$requestId = (string)$resume->get(key: 'approvalRequestId', default: '');
@@ -587,7 +587,7 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 	 *
 	 * @return boolean True when expired.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function hasExpired(array $data, FlowNodeResumeState $resume): bool {
 		$expiresAt = trim((string)($data['expiresAt'] ?? $resume->get(key: 'expiresAt', default: '')));
@@ -614,7 +614,7 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 	 *
 	 * @throws FlowStop When rejected and the step asked to fail on rejection.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function applyDecision(FlowNodeCall $call, array $decision): array {
 		$this->refuseRejection(config: $call->config, decision: $decision);
@@ -706,7 +706,7 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 	 *
 	 * @return array<string, mixed>|null The decision payload, or null while unanswered.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function decisionFrom(array $context): ?array {
 		$signal = ($context[self::SIGNAL_CONTEXT_KEY] ?? null);
@@ -729,7 +729,7 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 	 *
 	 * @return DateTime The wake-up time.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function heartbeatAt(array $config): DateTime {
 		$minutes = (int)($config['heartbeatMinutes'] ?? self::DEFAULT_HEARTBEAT_MINUTES);
