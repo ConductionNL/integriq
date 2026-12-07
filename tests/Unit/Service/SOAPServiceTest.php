@@ -194,18 +194,18 @@ XML;
 	 */
 	public function testCallSoapSourceLoadsTheWsdlAndAnswersTheDecodedResult(): void {
 		$response = (new SOAPService(cookieJar: new CookieJar()))->callSoapSource(
-			source: $this->source(['wsdl' => 'https://soap.example.test/echo?wsdl', 'soapVersion' => '1.1', 'permanentWsdl' => false]),
+			source: $this->source(configuration: ['wsdl' => 'https://soap.example.test/echo?wsdl', 'soapVersion' => '1.1', 'permanentWsdl' => false]),
 			soapAction: 'Echo',
 			config: array_merge($this->config(), ['body' => '[{"text":"hallo"}]'])
 		);
 
-		$this->assertSame(200, $response->getStatusCode());
-		$this->assertSame(['result' => 'hallo terug'], json_decode((string)$response->getBody(), true));
-		$this->assertStringContainsString('>hallo</', (string)end($this->history)['request']->getBody());
+		$this->assertSame(expected: 200, actual: $response->getStatusCode());
+		$this->assertSame(expected: ['result' => 'hallo terug'], actual: json_decode(json: (string)$response->getBody(), associative: true));
+		$this->assertStringContainsString(needle: '>hallo</', haystack: (string)end($this->history)['request']->getBody());
 
 		$loader = libxml_get_external_entity_loader();
-		$this->assertIsCallable($loader);
-		$this->assertNull($loader(null, 'file:///etc/hostname', []));
+		$this->assertIsCallable(actual: $loader);
+		$this->assertNull(actual: $loader(null, 'file:///etc/hostname', []));
 	}//end testCallSoapSourceLoadsTheWsdlAndAnswersTheDecodedResult()
 
 	/**
