@@ -36,7 +36,7 @@ interface EngineFlowRunnerInterface {
 	 *
 	 * @return array{status: int, data: array, reason?: string} The HTTP status and the body: the run, or `error`.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function runManually(string $flowId, array $context = []): array;
 
@@ -54,7 +54,7 @@ interface EngineFlowRunnerInterface {
 	 * @return array{status: int, data: array, reason?: string} The HTTP status, the body and, on a
 	 *                                                           failure, the untranslated reason.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function run(string $flowId, string $triggerSource, array $context = [], array $subject = []): array;
 
@@ -72,7 +72,7 @@ interface EngineFlowRunnerInterface {
 	 *
 	 * @return array{status: int, data: array, reason?: string}
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function runAsUser(string $flowId, string $triggerSource, string $runAs, array $subject = []): array;
 }//end interface

@@ -28,7 +28,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use Throwable;
 /**
  * Runs OpenRegister flows through `FlowService::run()`, and answers the run with its HTTP status.
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 class EngineFlowRunner implements EngineFlowRunnerInterface {
 
@@ -95,7 +95,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 * @param IL10N              $l10n       Translates the answers integriq words itself.
 	 * @param ActingUser         $actingUser Runs a flow as the user an administrator named for it.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -113,7 +113,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 *
 	 * @return array{status: int, data: array, reason?: string}
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function runManually(string $flowId, array $context = []): array {
 		return $this->run(flowId: $flowId, triggerSource: self::TRIGGER_MANUAL, context: $context);
@@ -138,7 +138,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 * @return array{status: int, data: array, reason?: string} The HTTP status, the body (the run, or
 	 *                                                           `error`) and, on a failure, the untranslated reason.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function run(string $flowId, string $triggerSource, array $context = [], array $subject = []): array {
 		if (trim($flowId) === '') {
@@ -194,7 +194,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 *
 	 * @return array{status: int, data: array, reason?: string}
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function runAsUser(string $flowId, string $triggerSource, string $runAs, array $subject = []): array {
 		if (trim($runAs) === '') {
@@ -227,7 +227,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 *
 	 * @return array{status: int, data: array}
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function notFound(): array {
 		return ['status' => Http::STATUS_NOT_FOUND, 'data' => ['error' => $this->l10n->t('Flow not found')]];
@@ -241,7 +241,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 *
 	 * @return array{status: int, data: array}
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function finished(array $run): array {
 		$status = Http::STATUS_OK;
@@ -258,7 +258,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 *
 	 * @return object|null
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function flowService(): ?object {
 		if (class_exists(self::FLOW_SERVICE_CLASS) === false) {
@@ -289,7 +289,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 *
 	 * @return integer
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function refusalStatus(Throwable $error): int {
 		foreach (self::REFUSALS as $type => $status) {

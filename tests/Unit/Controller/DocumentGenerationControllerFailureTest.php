@@ -162,6 +162,19 @@ class DocumentGenerationControllerFailureTest extends TestCase {
 
 	}//end testAnyOtherTemplatesFailureIsA500WithoutTheCauseAndIsLogged()
 
+	/**
+	 * An unknown OpenRegister object is not hidden as a 500: it reaches
+	 * ApiContractMiddleware, which answers 404.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownObjectReachesTheMiddleware(): void {
+		$this->provider->method('listTemplates')->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('gone'));
+
+		$this->expectException(\OCP\AppFramework\Db\DoesNotExistException::class);
+		$this->controllerFor(self::source())->templates('source-1');
+	}//end testAnUnknownObjectReachesTheMiddleware()
+
 	public function testTheTemplatesAreListedWithTheProvider(): void {
 		$this->provider->expects($this->once())->method('listTemplates')
 			->with(['provider' => 'smartdocuments'])

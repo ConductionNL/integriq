@@ -23,22 +23,16 @@ revokes them. Per route:
 
 Regenerate both from a probe of a live instance rather than editing them by hand.
 
-### Bugs found (left out until fixed)
+### Bugs found and fixed (7 Dec 2026)
 
-| Route | Answer to a made-up id | Caller |
-|---|---|---|
-| `GET /api/dso/verzoeken/{id}` | 500 | admin |
-| `GET /api/notifynl/messages/{id}` | 500 | admin |
-| `GET /api/open-formulieren/submissions/{id}` | 500 | admin |
-| `GET /api/document-generation/sources/{sourceId}/templates` | 500 | admin |
-| `GET /api/sources/{id}/database/schema` | 500 | admin |
-| `POST /api/dso/verzoeken/{id}/status` | 500 | admin |
-| `POST /api/outbound/messages/{id}/withdraw` | 500 | admin |
-| `POST /api/open-formulieren/submissions/{id}/handoff` | 502 | admin |
-| `POST /api/psd2/connections/{connectionId}/accounts` | 502 | admin |
-| `POST /api/document-generation/sources/{sourceId}/activate` | 500 | admin |
-| `POST /api/sources/{id}/database/statements/{name}/test` | 500 | admin |
-| `POST /api/products/{productId}/design-check` | 500 | admin |
+The 12 admin calls that answered 500/502 to a made-up id now answer 404 and are
+in the collections: `ApiContractMiddleware::afterException` answers an unknown
+OpenRegister object (`DoesNotExistException`) on the API with a 404 problem
+response instead of Nextcloud's HTML 500 page; the catch-alls in the document
+generation and Open Formulieren controllers let it through instead of turning it
+into a 500/502; an unknown PSD2 connection is a missing record (404), not an
+aggregator failure (502). No call in `integriq-api-read` or
+`integriq-api-write-guards` answers 500 on a clean instance.
 
 Also: for a made-up id, `PUT /api/events/subscriptions/{subscriptionId}`,
 `DELETE` on the same path, `POST /api/outbound/messages/{id}/retry` and

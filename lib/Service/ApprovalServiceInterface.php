@@ -98,7 +98,7 @@ interface ApprovalServiceInterface {
 	 *
 	 * @return ObjectEntity The created, `pending` approval_request.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function suspendForEngineRun(
 		string $engineRunUuid,

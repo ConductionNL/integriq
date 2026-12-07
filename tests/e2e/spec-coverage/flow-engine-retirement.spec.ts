@@ -5,7 +5,7 @@
  * retire-integriq-flow-schema, tasks 5.1 and 5.2 — integriq's former step
  * types run on OpenRegister's flow engine, end to end, on real state.
  *
- * Scenarios: openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md
+ * Scenarios: openspec/specs/flow-orchestration/spec.md
  *   - "Every former step type has a node" (the call and mapping halves)
  *   - "An approval step pauses and resumes" (approve edge, reject edge)
  *
