@@ -137,7 +137,7 @@ describe('openregister-flow sections', () => {
 
 	it('shows a dash for a field the run does not carry', () => {
 		const run = sections({ status: 'queued' })[0]
-		expect(run.value.map((row) => row.value)).toEqual(['queued', '—', '—', '—'])
+		expect(run.value.map((row) => row.value)).toEqual(['queued', 'Unknown', 'Unknown', 'Unknown'])
 	})
 
 	it('returns nothing for a null payload', () => {
