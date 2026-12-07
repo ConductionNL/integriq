@@ -27,6 +27,7 @@ namespace OCA\Integriq\Tests\Unit\Intake;
 
 use OCA\Integriq\Intake\Adapter\FormSubmissionAdapter;
 use OCA\Integriq\Intake\Adapter\MessagingChannelAdapter;
+use OCA\Integriq\Intake\Adapter\OfficeDocumentAdapter;
 use OCA\Integriq\Intake\Adapter\PublicSpaceReportAdapter;
 use OCA\Integriq\Intake\Adapter\TeamsChannelAdapter;
 use OCA\Integriq\Intake\IntakeAssignmentService;
@@ -98,6 +99,7 @@ class IntakeBindingsTest extends TestCase {
 		$messaging = $this->adapterMock(class: MessagingChannelAdapter::class, channelId: 'shared');
 		$report = $this->adapterMock(class: PublicSpaceReportAdapter::class, channelId: 'public-space-report');
 		$teams = $this->adapterMock(class: TeamsChannelAdapter::class, channelId: 'teams');
+		$office = $this->adapterMock(class: OfficeDocumentAdapter::class, channelId: 'office-document');
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
 		$services = [
@@ -106,6 +108,7 @@ class IntakeBindingsTest extends TestCase {
 			MessagingChannelAdapter::class => $messaging,
 			PublicSpaceReportAdapter::class => $report,
 			TeamsChannelAdapter::class => $teams,
+			OfficeDocumentAdapter::class => $office,
 			ConnectorExtensionsInterface::class => $this->createMock(ConnectorExtensionsInterface::class),
 		];
 		$container = $this->createMock(ContainerInterface::class);
@@ -117,6 +120,7 @@ class IntakeBindingsTest extends TestCase {
 		$this->assertSame($form, $registry->get('shared'));
 		$this->assertSame($report, $registry->get('public-space-report'));
 		$this->assertSame($teams, $registry->get('teams'));
+		$this->assertSame($office, $registry->get('office-document'));
 	}//end testTheRegistryGetsTheAdaptersInTheirDeclaredOrder()
 
 	/**

@@ -29,6 +29,7 @@ Integriq is an API gateway and integration hub for Nextcloud. It brings enterpri
 | [Logging & Monitoring](logging.md) | Call logs, sync logs, and Prometheus metrics | Implemented |
 | [Payments for other apps](payments.md) | Another app asks for a payment, online or on a terminal, and hears its status and the payout that settled it | Implemented |
 | [Outlook add-in](outlook-add-in.md) | Send the mail open in Outlook to intake from a task pane | Implemented |
+| [Word and Excel add-in](office-add-in.md) | Send the document open in Word or Excel to intake from a task pane | Implemented |
 | [Outbound call log: the investigation window](outbound-call-log.md) | Store a source's call bodies for a bounded time, with a reason, and see why a call has none | Implemented |
 | [Configuration Management](configuration-management.md) | Import/export, configuration groups, slug-based references | Implemented |
 | [StUF Adapter](stuf-adapter.md) | REST/ZGW to StUF-BG/ZKN SOAP translation | Partial |

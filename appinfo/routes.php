@@ -93,6 +93,12 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'outlookAddin#pane', 'url' => '/outlook/pane', 'verb' => 'GET'],
 		['name' => 'outlookAddin#getSource', 'url' => '/api/admin/outlook-intake-source', 'verb' => 'GET'],
 		['name' => 'outlookAddin#setSource', 'url' => '/api/admin/outlook-intake-source', 'verb' => 'PUT'],
+		// The Word and Excel add-in (office-document-intake-pane, REQ-ODI-001): its manifest
+		// (admin), the public task pane, and the call the signed-in pane sends the open
+		// document with, as an `office-document` intake message the routing rules route.
+		['name' => 'officeAddin#manifest', 'url' => '/office/manifest.xml', 'verb' => 'GET'],
+		['name' => 'officeAddin#pane', 'url' => '/office/pane', 'verb' => 'GET'],
+		['name' => 'officeIntake#send', 'url' => '/api/office-intake/document', 'verb' => 'POST'],
 
 		// Intake channels beyond mail (openspec/changes/archive/2026-12-05-intake-channels-beyond-mail).
 		// The inbound leg is public and gated by a webhook signature verified over

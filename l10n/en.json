@@ -5253,7 +5253,20 @@
         "You may not import mail yet. An administrator must grant you mail import in Integriq.": "You may not import mail yet. An administrator must grant you mail import in Integriq.",
         "This Outlook cannot hand over the whole mail. Use Outlook on the web or a current Outlook.": "This Outlook cannot hand over the whole mail. Use Outlook on the web or a current Outlook.",
         "The mail could not be sent to intake.": "The mail could not be sent to intake.",
-        "Send the open mail to Integriq intake.": "Send the open mail to Integriq intake."
+        "Send the open mail to Integriq intake.": "Send the open mail to Integriq intake.",
+        "People send the document open in Word or Excel to intake from the same task pane. The routing rules of the Word or Excel document channel decide which case it opens; a document no rule matches waits in the intake inbox. Sending needs the action \"Send a Word or Excel document to intake\".": "People send the document open in Word or Excel to intake from the same task pane. The routing rules of the Word or Excel document channel decide which case it opens; a document no rule matches waits in the intake inbox. Sending needs the action \"Send a Word or Excel document to intake\".",
+        "Download the Word and Excel add-in manifest": "Download the Word and Excel add-in manifest",
+        "Send the open document to Integriq intake.": "Send the open document to Integriq intake.",
+        "You may not send documents to intake. An administrator must grant you that in Integriq.": "You may not send documents to intake. An administrator must grant you that in Integriq.",
+        "Attach the document as \"file\".": "Attach the document as \"file\".",
+        "Name the application the document comes from: word or excel.": "Name the application the document comes from: word or excel.",
+        "Send the open document to Integriq. A routing rule opens the case it belongs to; otherwise it waits in the intake inbox.": "Send the open document to Integriq. A routing rule opens the case it belongs to; otherwise it waits in the intake inbox.",
+        "Sending the document…": "Sending the document…",
+        "The document opened a case.": "The document opened a case.",
+        "The document is in the intake inbox. No routing rule matched it yet.": "The document is in the intake inbox. No routing rule matched it yet.",
+        "This Word or Excel cannot hand over the whole document. Use the web version or a current desktop version.": "This Word or Excel cannot hand over the whole document. Use the web version or a current desktop version.",
+        "The document could not be sent to intake.": "The document could not be sent to intake.",
+        "Send a Word or Excel document to intake": "Send a Word or Excel document to intake"
     },
     "plurals": {}
 }
