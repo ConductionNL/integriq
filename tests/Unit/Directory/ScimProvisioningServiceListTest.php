@@ -24,6 +24,7 @@ namespace OCA\Integriq\Tests\Unit\Directory;
 use OCA\Integriq\Directory\DirectorySource;
 use OCA\Integriq\Directory\GroupMappingResolver;
 use OCA\Integriq\Directory\OpenWorkReporter;
+use OCA\Integriq\Directory\PrivilegedAccountGuard;
 use OCA\Integriq\Directory\ScimProvisioningService;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IGroup;
@@ -74,7 +75,8 @@ class ScimProvisioningServiceListTest extends TestCase {
 			),
 			logger: $this->createMock(LoggerInterface::class),
 			directorySource: $this->createMock(DirectorySource::class),
-			mappingResolver: $this->createMock(GroupMappingResolver::class)
+			mappingResolver: $this->createMock(GroupMappingResolver::class),
+			accountGuard: $this->createMock(PrivilegedAccountGuard::class)
 		);
 	}//end service()
 
