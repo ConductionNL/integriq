@@ -20,12 +20,15 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\UserController;
+use OCA\Integriq\Service\SecondFactorGate;
 use OCA\Integriq\Service\SecurityService;
+use OCA\Integriq\Service\UserApiOriginPolicy;
 use OCA\Integriq\Service\UserService;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use OCP\IConfig;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
@@ -108,6 +111,8 @@ class UserControllerMeTest extends TestCase {
 		$l10n->method('t')->willReturnArgument(0);
 		$cache = $this->createMock(ICacheFactory::class);
 		$cache->method('createDistributed')->willReturn($this->createMock(ICache::class));
+		$config = $this->createMock(IConfig::class);
+		$config->method('getAppValue')->willReturn('https://client.example.org');
 
 		return new UserController(
 			'integriq',
@@ -117,7 +122,9 @@ class UserControllerMeTest extends TestCase {
 			new SecurityService(cacheFactory: $cache, logger: $this->createMock(LoggerInterface::class)),
 			$this->createMock(LoggerInterface::class),
 			$this->userService,
-			$l10n
+			$l10n,
+			$this->createMock(SecondFactorGate::class),
+			new UserApiOriginPolicy($config)
 		);
 
 	}//end controller()
@@ -131,7 +138,11 @@ class UserControllerMeTest extends TestCase {
 	 */
 	private function meWith(string $authorization): array {
 		$this->request->method('getHeader')->willReturnCallback(
-			static fn (string $name): string => ($name === 'Authorization' ? $authorization : '')
+			static fn (string $name): string => match ($name) {
+				'Authorization' => $authorization,
+				'Origin' => 'https://client.example.org',
+				default => '',
+			}
 		);
 		$response = $this->controller()->me();
 
@@ -169,7 +180,7 @@ class UserControllerMeTest extends TestCase {
 		$this->assertSame(['uid' => 'jan'], $data);
 		$this->assertSame([['jan', 'geheim:met:dubbelepunt']], $this->checked);
 		$this->assertSame('DENY', $headers['X-Frame-Options']);
-		$this->assertSame('http://localhost:3000', $headers['Access-Control-Allow-Origin']);
+		$this->assertSame('https://client.example.org', $headers['Access-Control-Allow-Origin']);
 		$this->assertSame('true', $headers['Access-Control-Allow-Credentials']);
 
 	}//end testValidBasicCredentialsAuthenticate()
