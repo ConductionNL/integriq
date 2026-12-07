@@ -53,11 +53,15 @@ arrival.
 
 > 2026-11-30, per the 29 Nov decision (option (a)): dropping the `flow` schema is NOT done by a lane. It is a runbook step for the instances (no schema prune by a lane), and until then the schema stays registered and unused. The items below therefore stay open for that runbook; the lane builds task 3 only.
 
-- [ ] Remove `flow` from `register.d/visual-flow-orchestration.json` and from the register's schema list
-- [ ] Keep `flow_run` and `flow_run_log`, retired but present, so run history stays readable. Record that decision in the fragment's `$comment`
-- [ ] Bump `info.version`, or the descriptor change never reaches an existing install
+- [x] Remove `flow` from `register.d/visual-flow-orchestration.json` and from the register's schema list
+  > 2026-12-07 (integriq-p1, per TASK-TRIAGE 7 Dec: the descriptor edit is lane work, the prune stays the instance runbook): the `flow` schema body and its entry in the register's schema list are gone; `flow_run.flowId` lost its `$ref` to it (now a plain id kept as history, flow_run 1.0.1); the three `flow` demo objects left `integriq_mock_register.json` (demo 1.0.6); `flow` left the authorization ratchet's KNOWN_OPEN list. `FlowGraphMigrationService` already treats a missing schema as no flows to migrate. PHPUnit unit suite 11754 green.
+- [x] Keep `flow_run` and `flow_run_log`, retired but present, so run history stays readable. Record that decision in the fragment's `$comment`
+  > 2026-12-07: recorded in the fragment's `$comment` (also why: `RetiredFlowRunCloser` still stops a legacy run).
+- [x] Bump `info.version`, or the descriptor change never reaches an existing install
+  > 2026-12-07: `integriq_register.json` info.version 1.2.3 -> 1.2.4.
 - [ ] `occ openregister:schemas:prune-retired --app integriq --slug flow --apply` on each instance, because the import unions schema ids and never removes one
-- [ ] Regenerate `contracts/fleet-schema-slugs.json` in hydra-gates so gate-106's baseline stops recording `flow` as shared
+- [x] Regenerate `contracts/fleet-schema-slugs.json` in hydra-gates so gate-106's baseline stops recording `flow` as shared
+  > 2026-12-07: ConductionNL/.github hydra-gates, `flow` now lists openregister only (scoped edit; a full integriq rescan would also take in ~45 newer integriq slugs, a separate review). gate-106 on the changed fragment: 0 findings; its tests 11/11.
 
 ### 5. Prove it
 

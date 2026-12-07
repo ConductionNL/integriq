@@ -140,7 +140,6 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'event_message',
 		'event_subscription',
 		'execution_trace',
-		'flow',
 		'flow_run',
 		'flow_run_log',
 		'fsc_call',
