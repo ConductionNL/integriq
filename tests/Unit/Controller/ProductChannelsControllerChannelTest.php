@@ -87,6 +87,27 @@ class ProductChannelsControllerChannelTest extends TestCase {
 	private string $status = 'active';
 
 	/**
+	 * The object-service calls that throw (save, delete, events, products, products-scalar).
+	 *
+	 * @var array<int, string>
+	 */
+	private array $failing = [];
+
+	/**
+	 * The free tier's policy.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $tier = ['rateLimit' => ['requests' => 2, 'window' => 60]];
+
+	/**
+	 * Warnings logged by the controller.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $warnings = [];
+
+	/**
 	 * Reset.
 	 *
 	 * @return void
@@ -98,6 +119,9 @@ class ProductChannelsControllerChannelTest extends TestCase {
 		$this->spent = [];
 		$this->deleted = [];
 		$this->status = 'active';
+		$this->failing = [];
+		$this->tier = ['rateLimit' => ['requests' => 2, 'window' => 60]];
+		$this->warnings = [];
 	}//end setUp()
 
 	/**
@@ -221,6 +245,152 @@ class ProductChannelsControllerChannelTest extends TestCase {
 	}//end testOnlyAnOwnSubscriptionCanBeEnded()
 
 	/**
+	 * Without an event service a pull is 503, after the channel was authorised.
+	 *
+	 * @return void
+	 */
+	public function testAPullWithoutAnEventServiceIsUnavailable(): void {
+		$response = $this->controller(withEvents: false)->pull(productSlug: 'woo-publications', channel: 'publications');
+
+		$this->assertSame(503, $response->getStatus());
+		$this->assertSame(['error' => 'unavailable', 'message' => 'The channel cannot be served right now'], $response->getData());
+		$this->assertSame([], $this->eventSubscriptions);
+	}//end testAPullWithoutAnEventServiceIsUnavailable()
+
+	/**
+	 * A pull subscription that cannot be opened is 503 and logged.
+	 *
+	 * @return void
+	 */
+	public function testAPullWhoseSubscriptionCannotBeOpenedIsUnavailable(): void {
+		$this->failing = ['save'];
+
+		$response = $this->controller()->pull(productSlug: 'woo-publications', channel: 'publications');
+
+		$this->assertSame([503, 'unavailable'], [$response->getStatus(), $response->getData()['error']]);
+		$this->assertSame(['integriq: a product channel pull subscription could not be opened: save failed'], $this->warnings);
+	}//end testAPullWhoseSubscriptionCannotBeOpenedIsUnavailable()
+
+	/**
+	 * When the existing subscriptions cannot be read, a pull opens a fresh one rather than failing.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableSubscriptionsAreTreatedAsNone(): void {
+		$this->failing = ['events'];
+		$this->eventSubscriptions = ['own' => ['style' => 'pull', 'productSubscription' => 'ps-1', 'productChannel' => 'publications']];
+
+		$response = $this->controller()->pull(productSlug: 'woo-publications', channel: 'publications');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertCount(2, $this->eventSubscriptions);
+		$this->assertSame(['integriq: product channel subscriptions could not be read: event read failed'], $this->warnings);
+	}//end testUnreadableSubscriptionsAreTreatedAsNone()
+
+	/**
+	 * A tier without a rate limit or quota spends no budget and adds no headers.
+	 *
+	 * @return void
+	 */
+	public function testAnUnlimitedTierSpendsNoBudget(): void {
+		$this->tier = [];
+
+		$response = $this->controller()->pull(productSlug: 'woo-publications', channel: 'publications');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame([], $this->spent);
+		$this->assertSame(['Content-Type' => 'application/json; charset=utf-8'], $this->headersOf(response: $response));
+	}//end testAnUnlimitedTierSpendsNoBudget()
+
+	/**
+	 * Subscribe and unsubscribe answer the channel-access refusal unchanged.
+	 *
+	 * @return void
+	 */
+	public function testSubscribeAndUnsubscribeRefuseAnUnknownChannel(): void {
+		$subscribe = $this->controller(sink: 'https://93.184.216.34/hook')->subscribe(productSlug: 'woo-publications', channel: 'nothing');
+		$unsubscribe = $this->controller()->unsubscribe(productSlug: 'woo-publications', channel: 'nothing', id: 'own');
+
+		foreach ([$subscribe, $unsubscribe] as $response) {
+			$this->assertSame(404, $response->getStatus());
+			$this->assertSame(['error' => 'not_found', 'message' => 'No such channel on this API product'], $response->getData());
+		}
+
+		$this->assertSame([[], []], [$this->eventSubscriptions, $this->deleted]);
+	}//end testSubscribeAndUnsubscribeRefuseAnUnknownChannel()
+
+	/**
+	 * Without an egress guard a sink cannot be vetted, so subscribing is 503.
+	 *
+	 * @return void
+	 */
+	public function testSubscribeWithoutAnEgressGuardIsUnavailable(): void {
+		$response = $this->controller(sink: 'https://93.184.216.34/hook', withGuard: false)->subscribe(productSlug: 'woo-publications', channel: 'publications');
+
+		$this->assertSame([503, 'unavailable'], [$response->getStatus(), $response->getData()['error']]);
+		$this->assertSame([], $this->eventSubscriptions);
+	}//end testSubscribeWithoutAnEgressGuardIsUnavailable()
+
+	/**
+	 * A push subscription that cannot be saved is 503 and logged.
+	 *
+	 * @return void
+	 */
+	public function testAPushSubscriptionThatCannotBeSavedIsUnavailable(): void {
+		$this->failing = ['save'];
+
+		$response = $this->controller(sink: 'https://93.184.216.34/hook')->subscribe(productSlug: 'woo-publications', channel: 'publications');
+
+		$this->assertSame([503, 'unavailable'], [$response->getStatus(), $response->getData()['error']]);
+		$this->assertSame(['integriq: a product channel push subscription could not be saved: save failed'], $this->warnings);
+	}//end testAPushSubscriptionThatCannotBeSavedIsUnavailable()
+
+	/**
+	 * A failed delete is 503 and logged.
+	 *
+	 * @return void
+	 */
+	public function testAFailedUnsubscribeIsUnavailable(): void {
+		$this->failing = ['delete'];
+		$this->eventSubscriptions = ['own' => ['style' => 'push', 'productSubscription' => 'ps-1', 'productChannel' => 'publications']];
+
+		$response = $this->controller()->unsubscribe(productSlug: 'woo-publications', channel: 'publications', id: 'own');
+
+		$this->assertSame([503, 'unavailable'], [$response->getStatus(), $response->getData()['error']]);
+		$this->assertSame(['integriq: a product channel push subscription could not be deleted: delete failed'], $this->warnings);
+	}//end testAFailedUnsubscribeIsUnavailable()
+
+	/**
+	 * Product versions that cannot be read, or come back malformed, mean no such product.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableProductVersionsAreNotFound(): void {
+		$this->failing = ['products'];
+		$this->assertSame(404, $this->controller()->pull(productSlug: 'woo-publications', channel: 'publications')->getStatus());
+		$this->assertSame(['integriq: failed to read api_product versions: product read failed'], $this->warnings);
+
+		$this->failing = ['products-scalar'];
+		$this->assertSame(404, $this->controller()->asyncapi(productSlug: 'woo-publications')->getStatus());
+	}//end testUnreadableProductVersionsAreNotFound()
+
+	/**
+	 * A logger that records warnings.
+	 *
+	 * @return \Psr\Log\LoggerInterface The logger.
+	 */
+	private function logger(): \Psr\Log\LoggerInterface {
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			function (string|\Stringable $message): void {
+				$this->warnings[] = (string)$message;
+			}
+		);
+
+		return $logger;
+	}//end logger()
+
+	/**
 	 * The headers a response was built with, read without a running server.
 	 *
 	 * @param \OCP\AppFramework\Http\JSONResponse $response The response.
@@ -235,11 +405,13 @@ class ProductChannelsControllerChannelTest extends TestCase {
 	/**
 	 * The controller over in-memory rows.
 	 *
-	 * @param string $sink The sink request parameter.
+	 * @param string $sink       The sink request parameter.
+	 * @param bool   $withEvents Whether an event service is wired.
+	 * @param bool   $withGuard  Whether an egress guard is wired.
 	 *
 	 * @return ProductChannelsController The controller.
 	 */
-	private function controller(string $sink = ''): ProductChannelsController {
+	private function controller(string $sink = '', bool $withEvents = true, bool $withGuard = true): ProductChannelsController {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getHeader')->willReturnCallback(static fn (string $name): string => ($name === 'Authorization' ? 'Bearer a.b.c' : ''));
 		$request->method('getParam')->willReturnCallback(static fn (string $key, $default = null) => ($key === 'sink' ? $sink : $default));
@@ -279,10 +451,10 @@ class ProductChannelsControllerChannelTest extends TestCase {
 			policy: new ProductPolicyService(orObjectService: $objects, logger: new NullLogger()),
 			credentials: $credentials,
 			urlGenerator: $this->createMock(IURLGenerator::class),
-			logger: new NullLogger(),
+			logger: $this->logger(),
 			rateLimits: $limits,
-			events: $events,
-			egressGuard: new EgressGuard(),
+			events: ($withEvents === true ? $events : null),
+			egressGuard: ($withGuard === true ? new EgressGuard() : null),
 			signingPolicy: $signing,
 		);
 	}//end controller()
@@ -303,10 +475,22 @@ class ProductChannelsControllerChannelTest extends TestCase {
 		$objects->method('findAll')->willReturnCallback(
 			function (array $config = []) use ($entity): array {
 				$filters = $config['filters'];
+				if ($filters['schema'] === 'api_product' && in_array('products', $this->failing, true) === true) {
+					throw new \RuntimeException('product read failed');
+				}
+
+				if ($filters['schema'] === 'api_product' && in_array('products-scalar', $this->failing, true) === true) {
+					return ['results' => 'not rows'];
+				}
+
+				if ($filters['schema'] === 'event_subscription' && in_array('events', $this->failing, true) === true) {
+					throw new \RuntimeException('event read failed');
+				}
+
 				if ($filters['schema'] === 'api_product') {
 					return ['results' => [$entity('v2', [
 						'productSlug' => 'woo-publications', 'version' => '2.0.0', 'status' => $this->status, 'sunsetDate' => '2026-12-31T00:00:00Z',
-						'tiers' => ['free' => ['rateLimit' => ['requests' => 2, 'window' => 60]]],
+						'tiers' => ['free' => $this->tier],
 						'channels' => [['slug' => 'publications', 'title' => 'Publications', 'types' => ['nl.woo.publication.created', 'nl.woo.publication.updated']]],
 					])]];
 				}
@@ -315,7 +499,7 @@ class ProductChannelsControllerChannelTest extends TestCase {
 					return ['results' => ($this->subscribed === true ? [$entity('ps-1', ['status' => 'active', 'tier' => 'free'])] : [])];
 				}
 
-				$rows = [];
+				$rows = ['not an entity'];
 				foreach ($this->eventSubscriptions as $uuid => $data) {
 					$rows[] = $entity($uuid, $data);
 				}
@@ -325,6 +509,10 @@ class ProductChannelsControllerChannelTest extends TestCase {
 		);
 		$objects->method('saveObject')->willReturnCallback(
 			function ($object) use ($entity): ObjectEntity {
+				if (in_array('save', $this->failing, true) === true) {
+					throw new \RuntimeException('save failed');
+				}
+
 				$uuid = 'es-' . (count($this->eventSubscriptions) + 1);
 				$this->eventSubscriptions[$uuid] = $object;
 				return $entity($uuid, $object);
@@ -333,6 +521,10 @@ class ProductChannelsControllerChannelTest extends TestCase {
 		$objects->method('find')->willReturnCallback(fn ($id): ObjectEntity => $entity((string)$id, ($this->eventSubscriptions[$id] ?? [])));
 		$objects->method('deleteObject')->willReturnCallback(
 			function (ObjectDeletion $deletion): bool {
+				if (in_array('delete', $this->failing, true) === true) {
+					throw new \RuntimeException('delete failed');
+				}
+
 				$uuid = $deletion->uuid;
 				$this->deleted[] = (string)$uuid;
 				return true;
