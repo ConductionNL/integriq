@@ -80,6 +80,13 @@ class PortalControllerTest extends TestCase {
 	private IAppConfig&MockObject $config;
 
 	/**
+	 * The logger.
+	 *
+	 * @var LoggerInterface&MockObject
+	 */
+	private LoggerInterface&MockObject $logger;
+
+	/**
 	 * Request parameters.
 	 *
 	 * @var array<string, mixed>
@@ -107,14 +114,16 @@ class PortalControllerTest extends TestCase {
 	 *
 	 * @param string $uid         The account.
 	 * @param bool   $isDeveloper Whether it is in the developer group.
+	 * @param bool   $signedIn    Whether anyone is signed in at all.
 	 *
 	 * @return PortalController The controller.
 	 */
-	private function controller(string $uid='developer-a', bool $isDeveloper=true): PortalController {
+	private function controller(string $uid='developer-a', bool $isDeveloper=true, bool $signedIn=true): PortalController {
 		$this->objects = $this->createMock(OrObjectService::class);
 		$this->subscriptions = $this->createMock(ProductSubscriptionService::class);
 		$this->groups = $this->createMock(IGroupManager::class);
 		$this->config = $this->createMock(IAppConfig::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->config->method('getValueString')->willReturnCallback(static fn (string $app, string $key, string $default): string => $default);
 		$this->groups->method('isInGroup')->willReturnCallback(
 			static fn (string $user, string $group): bool => $isDeveloper === true && $group === 'integriq-developers'
@@ -126,7 +135,7 @@ class PortalControllerTest extends TestCase {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		$session = $this->createMock(IUserSession::class);
-		$session->method('getUser')->willReturn($user);
+		$session->method('getUser')->willReturn($signedIn === true ? $user : null);
 
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnCallback(static fn (string $text, array $params=[]): string => vsprintf($text, $params));
@@ -140,7 +149,7 @@ class PortalControllerTest extends TestCase {
 			appConfig: $this->config,
 			groupManager: $this->groups,
 			l: $l,
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $this->logger
 		);
 	}//end controller()
 
@@ -375,4 +384,119 @@ class PortalControllerTest extends TestCase {
 
 		$this->assertSame(['results' => []], $controller->products()->getData());
 	}//end testAFailingLookupReadsAsEmpty()
+
+	/**
+	 * Nobody signed in gets 401 and nothing is read.
+	 *
+	 * @return void
+	 */
+	public function testNobodySignedInIsUnauthenticated(): void {
+		$controller = $this->controller(signedIn: false);
+		$this->objects->expects($this->never())->method('findAll');
+		$this->groups->expects($this->never())->method('isInGroup');
+
+		$response = $controller->products();
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		$this->assertSame(['error' => 'Not authenticated'], $response->getData());
+	}//end testNobodySignedInIsUnauthenticated()
+
+	/**
+	 * A failing write is logged and answered with a generic 400, not the storage error.
+	 *
+	 * @return void
+	 */
+	public function testAFailingApplicationWriteIsAGeneric400(): void {
+		$controller = $this->controller();
+		$this->params = ['name' => 'My app'];
+		$this->objects->method('saveObject')->willThrowException(new RuntimeException('db: duplicate key'));
+		$this->logger->expects($this->once())->method('warning')
+			->with('integriq: developer portal could not create an application: db: duplicate key');
+
+		$response = $controller->createApplication();
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'The application could not be created.'], $response->getData());
+	}//end testAFailingApplicationWriteIsAGeneric400()
+
+	/**
+	 * A subscribe failure other than a refused tier is logged and answered with a generic 400.
+	 *
+	 * @return void
+	 */
+	public function testAFailingAccessRequestIsAGeneric400(): void {
+		$controller = $this->controller();
+		$this->params = ['productId' => 'p-1', 'tier' => 'basic'];
+		$this->objects->method('find')->willReturnCallback(
+			static fn (string $id): ObjectEntity => match ($id) {
+				'c-1' => self::entity(uuid: 'c-1', data: ['userId' => 'developer-a', 'ownerKind' => 'developer']),
+				default => self::entity(uuid: 'p-1', data: ['visibility' => 'public']),
+			}
+		);
+		$this->subscriptions->method('subscribe')->willThrowException(new RuntimeException('db down'));
+		$this->logger->expects($this->once())->method('warning')
+			->with('integriq: developer portal access request failed: db down');
+
+		$response = $controller->requestAccess('c-1');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'The access request could not be saved.'], $response->getData());
+	}//end testAFailingAccessRequestIsAGeneric400()
+
+	/**
+	 * A request without a product id never looks the product up and answers 404.
+	 *
+	 * @return void
+	 */
+	public function testARequestWithoutAProductIsNotFound(): void {
+		$controller = $this->controller();
+		$this->objects->expects($this->once())->method('find')
+			->with('c-1')
+			->willReturn(self::entity(uuid: 'c-1', data: ['userId' => 'developer-a', 'ownerKind' => 'developer']));
+		$this->subscriptions->expects($this->never())->method('subscribe');
+
+		$response = $controller->requestAccess('c-1');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame(['error' => 'No such API product'], $response->getData());
+	}//end testARequestWithoutAProductIsNotFound()
+
+	/**
+	 * An application that cannot be found (the lookup throws, or answers no entity) is a 404.
+	 *
+	 * @return void
+	 */
+	public function testAnApplicationThatCannotBeFoundIsNotFound(): void {
+		$controller = $this->controller();
+		$this->params = ['productId' => 'p-1'];
+		$this->objects->method('find')->willReturnCallback(
+			static fn (string $id): ?ObjectEntity => match ($id) {
+				'c-gone' => throw new RuntimeException('no such object'),
+				default => null,
+			}
+		);
+		$this->subscriptions->expects($this->never())->method('subscribe');
+
+		$this->assertSame(['error' => 'No such application'], $controller->requestAccess('c-gone')->getData());
+		$this->assertSame(Http::STATUS_NOT_FOUND, $controller->requestAccess('c-null')->getStatus());
+	}//end testAnApplicationThatCannotBeFoundIsNotFound()
+
+	/**
+	 * A product whose tiers are not a map lists no tiers; a non-list lookup answer reads as empty.
+	 *
+	 * @return void
+	 */
+	public function testMalformedTiersAndLookupAnswersReadAsEmpty(): void {
+		$controller = $this->controller();
+		$this->objects->method('findAll')->willReturnOnConsecutiveCalls(
+			['results' => [self::entity(uuid: 'p-1', data: ['name' => 'Zaken API', 'tiers' => 'basic'])]],
+			['results' => 'not a list']
+		);
+
+		$results = $controller->products()->getData()['results'];
+		$this->assertSame(['Zaken API'], array_column($results, 'name'));
+		$this->assertSame([], $results[0]['tiers']);
+
+		$this->assertSame(['results' => []], $controller->products()->getData());
+	}//end testMalformedTiersAndLookupAnswersReadAsEmpty()
 }//end class
