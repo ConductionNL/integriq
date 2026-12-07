@@ -537,9 +537,9 @@ class EndpointServiceTest extends TestCase {
 
 		$result = $this->processFlowRule(data: ['foo' => 'bar'], authenticated: false);
 
-		$this->assertInstanceOf(\OCP\AppFramework\Http\JSONResponse::class, $result);
-		$this->assertSame(401, $result->getStatus());
-		$this->assertSame('unauthorized', $result->getData()['error']);
+		$this->assertInstanceOf(expected: \OCP\AppFramework\Http\JSONResponse::class, actual: $result);
+		$this->assertSame(expected: 401, actual: $result->getStatus());
+		$this->assertSame(expected: 'unauthorized', actual: $result->getData()['error']);
 	}//end testProcessFlowRuleRefusesAnAnonymousCallWithoutRunning()
 
 	/**
@@ -551,12 +551,11 @@ class EndpointServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testProcessFlowRuleRunsForASessionUser(): void {
-		$user = $this->createMock(\OCP\IUser::class);
-		$session = $this->createMock(\OCP\IUserSession::class);
+		$user = $this->createMock(originalClassName: \OCP\IUser::class);
+		$session = $this->createMock(originalClassName: \OCP\IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$this->container->method('get')->willReturnCallback(
-			static fn (string $id) => ($id === \OCP\IUserSession::class ? $session : null)
-		);
+		// The only container lookup on this path is the user session.
+		$this->container->method('get')->willReturn($session);
 		$this->engineFlowRunner->expects($this->once())
 			->method('run')
 			->willReturn(['status' => 200, 'data' => ['status' => 'completed']]);
@@ -575,7 +574,7 @@ class EndpointServiceTest extends TestCase {
 	 */
 	public function testAnEndpointThatOnlyStartsAFlowAnswersTheRun(): void {
 		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Webhook', 'rules' => ['rule-1']], 'endpoint-1');
-		$request = $this->createMock(\OCP\IRequest::class);
+		$request = $this->createMock(originalClassName: \OCP\IRequest::class);
 		$method = new \ReflectionMethod(EndpointService::class, 'dispatchAfterBeforeRules');
 		$ran = new \ReflectionProperty(EndpointService::class, 'flowRuleRan');
 		$ruleResult = ['body' => ['_parameters' => [], '_method' => 'POST', '_headers' => []]];
@@ -583,16 +582,16 @@ class EndpointServiceTest extends TestCase {
 		$ran->setValue($this->service, false);
 		try {
 			$method->invoke($this->service, $endpoint, $request, '', new \OCA\Integriq\Service\Helper\FlowToken(), $ruleResult, false);
-			$this->fail('An endpoint without a target and without a flow run must still be refused');
+			$this->fail(message: 'An endpoint without a target and without a flow run must still be refused');
 		} catch (\Exception $exception) {
-			$this->assertSame('Endpoint must specify either a schema or source connection', $exception->getMessage());
+			$this->assertSame(expected: 'Endpoint must specify either a schema or source connection', actual: $exception->getMessage());
 		}
 
 		$ran->setValue($this->service, true);
 		$response = $method->invoke($this->service, $endpoint, $request, '', new \OCA\Integriq\Service\Helper\FlowToken(), $ruleResult, false);
 
-		$this->assertSame(200, $response->getStatus());
-		$this->assertSame(['status' => 'completed'], $response->getData());
+		$this->assertSame(expected: 200, actual: $response->getStatus());
+		$this->assertSame(expected: ['status' => 'completed'], actual: $response->getData());
 	}//end testAnEndpointThatOnlyStartsAFlowAnswersTheRun()
 
 	/**
