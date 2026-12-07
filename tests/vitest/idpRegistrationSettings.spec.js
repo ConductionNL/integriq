@@ -17,7 +17,7 @@
  * settings (change idp-broker-yivi-route, task 5).
  *
  * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -35,6 +35,7 @@ import {
 	payloadFromDraft,
 	requiredRoles,
 	statusText,
+	trustText,
 } from '@/views/admin/idpRegistration.js'
 
 const { get, post, put, del } = vi.hoisted(() => ({
@@ -47,6 +48,7 @@ vi.mock('@nextcloud/axios', () => ({ default: { get, post, put, delete: del } })
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 vi.mock('@nextcloud/dialogs', () => ({ showSuccess: vi.fn(), showError: vi.fn() }))
 
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).NcDialog }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props = []) =>
@@ -286,6 +288,13 @@ describe('the registration helpers', () => {
 		expect(statusText('ready', [])).toBe('Ready')
 		expect(checkLabel('credential:salt')).toBe('Salt credential')
 		expect(checkLabel('metadata')).toBe('Identity provider metadata')
+	})
+
+	it('words the trust: a Yivi registration its own, a government provider the floor', () => {
+		expect(trustText({ level: 'low', floor: false, label: '' })).toBe('Trust low')
+		expect(trustText({ level: 'substantial', floor: false, label: '' })).toBe('Trust substantial')
+		expect(trustText({ level: 'substantial', floor: true, label: 'EH3' })).toBe('EH3 and higher')
+		expect(trustText(undefined)).toBe('')
 	})
 })
 

@@ -25,6 +25,7 @@
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Format\MappingOutput;
 use Adbar\Dot;
 use DateTime;
 use DateTimeImmutable;
@@ -200,6 +201,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @var int
 	 */
 	private const WRITE_BUFFER_FLUSH_SIZE = 500;
+
+	/**
+	 * Objects read per page when a register/schema source is run in full.
+	 *
+	 * @var int
+	 */
+	private const REGISTER_RUN_PAGE_SIZE = 100;
 
 	/**
 	 * The write-back states a push records on its local object (zgw-connectors-for-dossiq D4).
@@ -466,14 +474,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * What started a purge, as the contract log names it (REQ-SDP-003): a
 	 * complete full run that no longer saw the record.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 	 */
 	public const PURGE_TRIGGER_FULL_RUN = 'fullRun';
 
 	/**
 	 * What started a purge: a destruction notice from the source.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 	 */
 	public const PURGE_TRIGGER_NOTICE = 'destructionNotice';
 
@@ -1047,7 +1055,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return \OCA\OpenRegister\Db\ObjectEntity[] The OpenRegister contract objects.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	private function findAllContractObjects(array $filters = [], bool $systemRead = false): array {
 		if ($this->synchronizationContractService !== null) {
@@ -4329,6 +4337,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $contract;
 		}
 
+		// A full run of a register/schema source pushes its objects out (REQ-RSR-001).
+		if (self::isFullRegisterRun(synchronization: $synchronization, data: $data, mutationType: $mutationType) === true) {
+			return $this->runInternToExternAll(run: $run, ownsTrace: $ownsTrace);
+		}
+
 		// Handle full extern-to-intern sync.
 		$run->log = $this->createRunLog(run: $run, type: 'externToIntern');
 		$this->startRunProgress(run: $run, triggeredBy: $triggeredBy);
@@ -4454,6 +4467,116 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end runInternToExtern()
 
 	/**
+	 * Run every object of a register/schema source through the push path, under one run log.
+	 *
+	 * A full run never withdraws: `deleteWhenConditionsFail` stays an on-save
+	 * behaviour, so replaying a register does not delete delivered records whose
+	 * state simply moved on. An object that fails is counted and the run goes on.
+	 *
+	 * @param ExternSyncRun $run       The run, without an object.
+	 * @param bool          $ownsTrace Whether this run minted its trace and so persists it.
+	 *
+	 * @return array The serialized run log.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-run-on-a-registerschema-synchronization-pushes-the-ready-objects-req-rsr-001
+	 */
+	private function runInternToExternAll(ExternSyncRun $run, bool $ownsTrace): array {
+		$log = $this->createRunLog(run: $run, type: 'internToExtern');
+		$synchronization = $run->synchronization;
+		$synchronization['targetConfig']['deleteWhenConditionsFail'] = false;
+		[$register, $schema] = array_pad(explode('/', (string)($synchronization['sourceId'] ?? ''), 2), 2, '');
+
+		$counts = ['found' => 0, 'skipped' => 0, 'updated' => 0, 'invalid' => 0];
+		for ($offset = 0; $register !== '' && $schema !== ''; $offset += self::REGISTER_RUN_PAGE_SIZE) {
+			$matches = $this->orObjectService->findAll(
+				config: ['filters' => ['register' => $register, 'schema' => $schema], 'limit' => self::REGISTER_RUN_PAGE_SIZE, 'offset' => $offset]
+			);
+			$page = array_values(($matches['results'] ?? $matches));
+			foreach ($page as $object) {
+				$counts['found']++;
+				$counts[$this->pushOneOfAFullRun(run: $run, synchronization: $synchronization, object: $object, log: $log)]++;
+			}
+
+			if (count($page) < self::REGISTER_RUN_PAGE_SIZE) {
+				break;
+			}
+		}
+
+		$result = $log->getResult();
+		foreach ($counts as $bucket => $count) {
+			$result['objects'][$bucket] = (($result['objects'][$bucket] ?? 0) + $count);
+		}
+
+		$log->setResult(result: $result);
+		$log->setMessage(message: 'Success');
+		$this->synchronizationLogService->persist(log: $log);
+		if ($ownsTrace === true) {
+			$this->persistOwnedTrace(trace: $run->trace, status: 'success');
+		}
+
+		return $log->jsonSerialize();
+	}//end runInternToExternAll()
+
+	/**
+	 * Whether synchronize() was asked to run a register/schema source in full.
+	 *
+	 * A delete or a call with data keeps the extern path it always took.
+	 *
+	 * @param array       $synchronization The synchronization.
+	 * @param array|null  $data            The data synchronize() was given.
+	 * @param string|null $mutationType    The mutation type synchronize() was given.
+	 *
+	 * @return bool True for a register/schema source run without data or mutation.
+	 */
+	private static function isFullRegisterRun(array $synchronization, ?array $data, ?string $mutationType): bool {
+		// The Run button sends `data: []`; an empty body is no data.
+		return ($synchronization['sourceType'] ?? null) === 'register/schema' && ($data === null || $data === []) && $mutationType === null;
+	}//end isFullRegisterRun()
+
+	/**
+	 * Push one object of a full register/schema run and name the bucket it lands in.
+	 *
+	 * @param ExternSyncRun                              $run             The run.
+	 * @param array                                      $synchronization The synchronization, withdraw off.
+	 * @param \OCA\OpenRegister\Db\ObjectEntity|array $object          The object.
+	 * @param SynchronizationRunLog                      $log             The run log.
+	 *
+	 * @return string `updated` when pushed, `skipped` when its conditions do not hold, `invalid` when it failed.
+	 */
+	private function pushOneOfAFullRun(
+		ExternSyncRun $run,
+		array $synchronization,
+		\OCA\OpenRegister\Db\ObjectEntity|array $object,
+		SynchronizationRunLog $log,
+	): string {
+		try {
+			$contract = $this->synchronizeInternToExtern(
+				synchronization: $synchronization,
+				object: $object,
+				log: $log,
+				flowToken: $run->flowToken,
+				isTest: $run->isTest,
+				force: $run->force,
+				mutationType: $run->mutationType,
+				trace: $run->trace,
+			);
+		} catch (\Throwable $exception) {
+			$this->logger->warning(
+				'A register/schema run could not push an object: ' . $exception->getMessage(),
+				['synchronization' => ($synchronization['id'] ?? null), 'exception' => $exception]
+			);
+
+			return 'invalid';
+		}
+
+		if ($contract === null) {
+			return 'skipped';
+		}
+
+		return 'updated';
+	}//end pushOneOfAFullRun()
+
+	/**
 	 * Open the run's progress record before any work.
 	 *
 	 * The run-log is in-memory until the very end and its schema is
@@ -4513,6 +4636,29 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$run->log->setExecutionTime((int)round((microtime(true) - $startTime) * 1000));
+
+		// A source that refused a page did not answer 'nothing new' (REQ-009).
+		$refusal = self::refusedFetchMessage(fetchInfo: $run->fetchInfo);
+		if ($refusal !== null) {
+			$result = $run->log->getResult();
+			$result['fetch'] = [
+				'complete' => false,
+				'failureReason' => 'page_fetch_failed',
+				'status' => ($run->fetchInfo['failureStatus'] ?? null),
+				'pagesFetched' => (int)($run->fetchInfo['pagesFetched'] ?? 0),
+			];
+			$run->log->setResult($result);
+			$run->log->setMessage($refusal);
+			$run->log = $this->synchronizationLogService->update(log: $run->log);
+			$this->runProgressService?->finish(
+				status: 'failed',
+				counters: $this->progressCountersFromLog(log: $run->log),
+				message: $refusal
+			);
+
+			return 'failed';
+		}
+
 		$run->log->setMessage('Success');
 		$run->log->setExpires($this->calculateExpires(...[$this->successRetention, $this->successRetention]));
 
@@ -4527,6 +4673,48 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return 'success';
 	}//end closeExternRun()
+
+	/**
+	 * The message a run closes with when its source refused a page, or null.
+	 *
+	 * A failed page (non-2xx, or no answer) is not the end of the source: the
+	 * run stopped reading, so it closes as failed with the status the source
+	 * gave, never as a 'Success' that found nothing.
+	 *
+	 * @param array $fetchInfo The run's fetch completeness.
+	 *
+	 * @return string|null The failure message, or null when no page was refused.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
+	 */
+	public static function refusedFetchMessage(array $fetchInfo): ?string {
+		if (($fetchInfo['failureReason'] ?? null) !== 'page_fetch_failed') {
+			return null;
+		}
+
+		$status = ($fetchInfo['failureStatus'] ?? null);
+		$answer = 'the source did not answer';
+		if (is_int($status) === true) {
+			$answer = sprintf('the source answered HTTP %d', $status);
+		}
+
+		$pagesRead = max(0, ((int)($fetchInfo['pagesFetched'] ?? 0) - 1));
+		if ($pagesRead === 0) {
+			return sprintf('Source fetch failed: %s. Nothing was read.', $answer);
+		}
+
+		$unit = 'pages';
+		if ($pagesRead === 1) {
+			$unit = 'page';
+		}
+
+		return sprintf(
+			'Source fetch failed: %s after %d %s. The objects read before it were synchronized; nothing was deleted.',
+			$answer,
+			$pagesRead,
+			$unit
+		);
+	}//end refusedFetchMessage()
 
 	/**
 	 * The source id a run records: the synchronization's `sourceId` as it is now.
@@ -6386,8 +6574,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return bool Whether the object was purged.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 	 */
 	private function purgeTarget(
 		array $synchronization,
@@ -6456,7 +6644,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array{outcome: string, synchronizationId: string, originId: string|null, targetId: string|null, reason?: string}
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function applySourceDestruction(array|ObjectEntity $synchronization, array $originIds, ?string $reference): array {
 		$synchronization = $this->toSynchronization(synchronization: $synchronization);
@@ -6519,7 +6707,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array|null
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	private function findDestroyedContract(string $synchronizationId, array $originIds): ?array {
 		foreach ($originIds as $originId) {
@@ -6625,7 +6813,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 	 */
 	private function writePurgeLog(
 		array $synchronization,
@@ -7619,7 +7807,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		switch ($type) {
 			case 'register/schema':
-				// @todo: implement
+				// Not an external fetch: synchronize() pushes a register/schema source's objects out (runInternToExternAll).
 				break;
 			case 'api':
 				$objects = $this->getAllObjectsFromApi(
@@ -7668,7 +7856,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws Exception When the synchronization names no statement or the first page fails.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-synchronization-reads-from-a-database-page-by-page-req-dbsf-002
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-synchronization-reads-from-a-database-page-by-page-req-dbsf-002
 	 */
 	public function getAllObjectsFromDatabase(
 		array $synchronization,
@@ -7731,7 +7919,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws Exception When no statement is named.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-synchronization-reads-from-a-database-page-by-page-req-dbsf-002
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-synchronization-reads-from-a-database-page-by-page-req-dbsf-002
 	 */
 	private function databaseReadConfig(array $sourceConfig): array {
 		$statement = trim((string) ($sourceConfig['statement'] ?? ''));
@@ -7771,7 +7959,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws Exception When the synchronization names no write statement or the database fails the write.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	private function updateTargetDatabase(
 		array $synchronizationContract,
@@ -7826,7 +8014,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return string The statement name, or '' when none is named.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	private static function databaseTargetStatement(array $targetConfig, ?string $action): string {
 		if ($action === 'delete') {
@@ -7843,7 +8031,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array The contract.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	private static function withoutDatabaseTarget(array $contract): array {
 		$contract['targetId'] = null;
@@ -8011,6 +8199,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			'complete' => $pageResult['complete'],
 			'pagesFetched' => $pageResult['pagesFetched'],
 			'failureReason' => $pageResult['failureReason'],
+			'failureStatus' => ($pageResult['failureStatus'] ?? null),
 			'resumePage' => ($pageResult['resumePage'] ?? null),
 			'sourceVersion' => ($pageResult['sourceVersion'] ?? null),
 		];
@@ -8381,7 +8570,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			// failure) must never be conflated with a natural end of
 			// pagination, so it is checked before the empty page (REQ-009).
 			if (($pageData['failed'] ?? false) === true) {
-				$run->markIncomplete(reason: 'page_fetch_failed');
+				$run->markIncomplete(reason: 'page_fetch_failed', status: ($pageData['statusCode'] ?? null));
 				break;
 			}
 
@@ -8675,14 +8864,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$failed = ($pageData['failed'] ?? false);
 
 		$failureReason = null;
+		$failureStatus = null;
 		if ($failed === true) {
 			$failureReason = 'page_fetch_failed';
+			$failureStatus = ($pageData['statusCode'] ?? null);
 		}
 
 		return [
 			'objects' => $pageData['objects'],
 			'complete' => ($failed === false),
 			'failureReason' => $failureReason,
+			'failureStatus' => $failureStatus,
 			'pagesFetched' => 1,
 		];
 	}//end fetchSinglePage()
@@ -9174,7 +9366,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return bool True when the body is to be read as an archive.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
 	 */
 	private function isZipPayload(SourcePage $page): bool {
 		if (is_string($page->body) === false) {
@@ -9205,7 +9397,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array The page with every member's objects, or a failed page.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
 	 */
 	private function readZipPage(SourcePage $page): array {
 		$pattern = $page->source['configuration']['zipMembers'] ?? null;
@@ -10691,6 +10883,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * offset` without one has told us how to count but not what to count in.
 	 * Guessing a size would be worse than the pre-existing behaviour.
 	 *
+	 * A page-indexed source that counts from 0 (TenderNed's `page`) declares
+	 * `pageOffset: -1`: the engine's 1-based counter is shifted before it is
+	 * sent, so the second call asks for the source's second page instead of
+	 * skipping it. Absent, the offset is 0 and nothing changes.
+	 *
 	 * @param array $sourceConfig The source configuration.
 	 * @param int $currentPage The 1-based page the crawl is on.
 	 *
@@ -10701,7 +10898,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function paginationValueFor(array $sourceConfig, int $currentPage): int {
 		$mode = strtolower(trim((string)($sourceConfig['paginationMode'] ?? 'page')));
 		if ($mode !== 'offset') {
-			return $currentPage;
+			if (isset($sourceConfig['pageOffset']) === false) {
+				return $currentPage;
+			}
+
+			return max(0, $currentPage + (int)$sourceConfig['pageOffset']);
 		}
 
 		$pageSize = $this->resolvePageSize(sourceConfig: $sourceConfig);
@@ -10786,7 +10987,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return array An array of items extracted from the response body.
 	 * @throws Exception If the position of objects in the return body cannot be determined.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
 	 */
 	public function getAllObjectsFromArray(array $array, array $synchronization): array {
 		// Get the source configuration from the synchronization object.
@@ -11366,7 +11567,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $config;
 		}
 
-		$rendered = $this->mappingService->renderOutput(mapping: $mapping, result: $config['json']);
+		$rendered = (new MappingOutput())->render(mapping: $mapping->getObject(), result: $config['json']);
 		if (($rendered['body'] ?? null) === null) {
 			return $config;
 		}
@@ -11403,7 +11604,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * `targetConfig.zgwDocument` holds `zakenSource` (the Zaken API source for
 	 * the case relation), `zaakUrlField` (the object field naming the case,
-	 * default `zaakUrl`), `inline` (true for a Documenten API 1.0) and where the
+	 * default `zaakUrl`), `zaakIdentificatieField` (an object field naming the
+	 * case by identificatie, looked up when the url is empty), `inline` (true for a Documenten API 1.0) and where the
 	 * file is: `fileName`, `fileId` or `objectId`, read like `fileUpload`
 	 * (default: the source object's first file). The mapped object is the
 	 * document's metadata. A contract that already holds a target id has its
@@ -11420,7 +11622,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @throws CaseSystemRefusal When an API refuses; the failure is written back first.
 	 * @throws Exception         When the source object has no file to deliver.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function pushZgwDocument(array $synchronization, array $contract, array $targetConfig, ?string $targetId): array {
 		if ($targetId !== null) {
@@ -11446,6 +11648,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 					'documentenSource' => (string)($synchronization['targetId'] ?? ''),
 					'zakenSource' => (string)($zgw['zakenSource'] ?? ''),
 					'zaakUrl' => (string)($document[(string)($zgw['zaakUrlField'] ?? 'zaakUrl')] ?? ''),
+					'zaakIdentificatie' => $this->zgwCaseIdentificatie(zgw: $zgw, document: $document),
 					'inline' => (($zgw['inline'] ?? false) === true),
 				]
 			);
@@ -11480,6 +11683,23 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end pushZgwDocument()
 
 	/**
+	 * The case identificatie a ZGW document push names, when its config points at a field for it.
+	 *
+	 * @param array $zgw      The `targetConfig.zgwDocument` block.
+	 * @param array $document The mapped document.
+	 *
+	 * @return string The identificatie, '' when no field is configured or it is empty.
+	 */
+	private function zgwCaseIdentificatie(array $zgw, array $document): string {
+		$field = (string)($zgw['zaakIdentificatieField'] ?? '');
+		if ($field === '') {
+			return '';
+		}
+
+		return trim((string)($document[$field] ?? ''));
+	}//end zgwCaseIdentificatie()
+
+	/**
 	 * A value when it holds text, else the fallback.
 	 *
 	 * @param mixed  $value    The mapped value.
@@ -11487,7 +11707,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private static function filledOr(mixed $value, string $fallback): string {
 		if (is_scalar($value) === true && trim((string)$value) !== '') {
@@ -11517,7 +11737,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws \Throwable When the delivery fails; the failure is written back first.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function pushStufDocument(array $synchronization, array $contract, array $targetConfig, ?string $targetId): array {
 		if ($targetId !== null) {
@@ -11578,7 +11798,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws DoesNotExistException When the source belongs to another organisation.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function rawSourceObject(array $synchronization, string $id): array {
@@ -11620,7 +11840,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws Exception When no file is found.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function zgwDocumentFile(array $zgw, array $contract, array $document, string $destination='the Documenten API'): array {
 		$field = (string)($zgw['fileIdField'] ?? '');
@@ -11667,7 +11887,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws \Throwable Whatever the call threw, after the failure is written back.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 	 */
 	private function callForPush(array $synchronization, array $contract, callable $call): ObjectEntity {
 		try {
@@ -11692,7 +11912,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return bool True when the answer was a failure.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 	 */
 	private function writeBackOnFailedAnswer(array $synchronization, array $contract, ObjectEntity $callLog): bool {
 		$status = $this->callLogStatusCode(callLog: $callLog);
@@ -11743,7 +11963,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-write-back-can-stamp-the-time-req-hrx-006
 	 */
 	private function writeOutcomeBack(array $synchronization, array $contract, string $outcome, array $context): void {
@@ -14013,57 +14233,37 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Convert SimpleXMLElement to array while preserving namespaced attributes.
 	 *
-	 * @param \SimpleXMLElement $xml The XML element to convert.
+	 * Child elements in a namespace are kept under their local name, the
+	 * namespace prefix stripped (`<cbc:ID>` becomes `ID`, `<dc:creator>`
+	 * becomes `creator`), next to the children in the element's own namespace;
+	 * a local name that occurs in two namespaces collects into one list, like
+	 * any repeated child. Without this, every child of a UBL or eForms notice
+	 * (all `cbc:` and `cac:`) was dropped and the notice became an empty array.
+	 *
+	 * @param \SimpleXMLElement         $xml        The XML element to convert.
+	 * @param array<string, string>|null $namespaces The document's namespaces, prefix => URI; read
+	 *                                               once at the root and handed down.
 	 *
 	 * @return array The array representation with preserved namespaced attributes.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
 	 */
-	private function xmlToArray(\SimpleXMLElement $xml): array {
+	private function xmlToArray(\SimpleXMLElement $xml, ?array $namespaces = null): array {
+		$namespaces ??= $xml->getDocNamespaces(true, true);
 		$result = [];
 
-		// Handle attributes - this preserves namespaced attributes with colons.
-		$attributes = $xml->attributes();
-		if (count($attributes) > 0) {
-			$result['@attributes'] = [];
-			foreach ($attributes as $attrName => $attrValue) {
-				$result['@attributes'][(string)$attrName] = (string)$attrValue;
-			}
+		$attributes = $this->xmlAttributes(xml: $xml, namespaces: $namespaces);
+		if ($attributes !== []) {
+			$result['@attributes'] = $attributes;
 		}
 
-		// Handle namespaced attributes.
-		$namespaces = $xml->getNamespaces(true);
-		foreach ($namespaces as $prefix => $namespace) {
-			$nsAttributes = $xml->attributes($namespace);
-			if (count($nsAttributes) > 0) {
-				if (isset($result['@attributes']) === false) {
-					$result['@attributes'] = [];
-				}
-
-				foreach ($nsAttributes as $attrName => $attrValue) {
-					// Preserve the namespace prefix in the attribute name (with colon).
-					if (empty($prefix) === false) {
-						$nsAttrName = "$prefix:$attrName";
-					} else {
-						$nsAttrName = $attrName;
-					}
-
-					$result['@attributes'][$nsAttrName] = (string)$attrValue;
-				}
-			}
-		}
-
-		// Handle child elements.
-		foreach ($xml->children() as $childName => $child) {
-			$childArray = $this->xmlToArray(xml: $child);
-
-			if (isset($result[$childName]) === true) {
-				// If this child name already exists, convert to or add to array.
-				if (is_array($result[$childName]) === false || isset($result[$childName][0]) === false) {
-					$result[$childName] = [$result[$childName]];
-				}
-
-				$result[$childName][] = $childArray;
-			} else {
-				$result[$childName] = $childArray;
+		foreach ($this->xmlChildLists(xml: $xml, namespaces: $namespaces) as $children) {
+			foreach ($children as $childName => $child) {
+				$result = $this->appendXmlChild(
+					result: $result,
+					name: (string)$childName,
+					child: $this->xmlToArray(xml: $child, namespaces: $namespaces)
+				);
 			}
 		}
 
@@ -14077,6 +14277,87 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $result;
 	}//end xmlToArray()
+
+	/**
+	 * An element's attributes, namespaced ones under `prefix:name`.
+	 *
+	 * @param \SimpleXMLElement    $xml        The element.
+	 * @param array<string, string> $namespaces The document's namespaces, prefix => URI.
+	 *
+	 * @return array<string, string> Attribute name => value; empty when it has none.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 */
+	private function xmlAttributes(\SimpleXMLElement $xml, array $namespaces): array {
+		$attributes = [];
+		foreach ($xml->attributes() as $attrName => $attrValue) {
+			$attributes[(string)$attrName] = (string)$attrValue;
+		}
+
+		foreach ($namespaces as $prefix => $namespace) {
+			foreach ($xml->attributes($namespace) as $attrName => $attrValue) {
+				// Preserve the namespace prefix in the attribute name (with colon).
+				$name = (string)$attrName;
+				if ($prefix !== '') {
+					$name = $prefix . ':' . $name;
+				}
+
+				$attributes[$name] = (string)$attrValue;
+			}
+		}
+
+		return $attributes;
+	}//end xmlAttributes()
+
+	/**
+	 * An element's children: those in its own namespace, then those in every
+	 * other namespace the document declares, each URI once.
+	 *
+	 * @param \SimpleXMLElement    $xml        The element.
+	 * @param array<string, string> $namespaces The document's namespaces, prefix => URI.
+	 *
+	 * @return array<int, \SimpleXMLElement> One child list per namespace.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 */
+	private function xmlChildLists(\SimpleXMLElement $xml, array $namespaces): array {
+		$childLists = [$xml->children()];
+		$ownNamespace = ($namespaces[''] ?? null);
+		foreach (array_unique(array_values($namespaces)) as $namespace) {
+			if ($namespace !== $ownNamespace) {
+				$childLists[] = $xml->children($namespace);
+			}
+		}
+
+		return $childLists;
+	}//end xmlChildLists()
+
+	/**
+	 * Add a converted child under its name; a name seen before collects into a list.
+	 *
+	 * @param array<string, mixed> $result The element converted so far.
+	 * @param string               $name   The child's local name.
+	 * @param array<mixed>         $child  The converted child.
+	 *
+	 * @return array<string, mixed> The element with the child added.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 */
+	private function appendXmlChild(array $result, string $name, array $child): array {
+		if (isset($result[$name]) === false) {
+			$result[$name] = $child;
+			return $result;
+		}
+
+		// If this child name already exists, convert to or add to array.
+		if (is_array($result[$name]) === false || isset($result[$name][0]) === false) {
+			$result[$name] = [$result[$name]];
+		}
+
+		$result[$name][] = $child;
+
+		return $result;
+	}//end appendXmlChild()
 
 	/**
 	 * Process a single object during synchronization.

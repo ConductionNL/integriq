@@ -22,6 +22,7 @@ import {
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: http }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const box = (name) =>
@@ -64,7 +65,7 @@ vi.mock('@nextcloud/vue', async () => {
 				})
 			},
 		}),
-		NcDialog: box('NcDialog'),
+		CnDialog: box('CnDialog'),
 		NcNoteCard: box('NcNoteCard'),
 		NcLoadingIcon: box('NcLoadingIcon'),
 	}

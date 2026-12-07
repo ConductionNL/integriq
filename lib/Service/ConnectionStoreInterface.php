@@ -156,7 +156,7 @@ interface ConnectionStoreInterface {
 	 *
 	 * @return ObjectEntity|null The raw source, or null when it does not exist.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+	 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 	 */
 	public function findSourceRaw(string $uuid): ?ObjectEntity;
 
@@ -168,7 +168,7 @@ interface ConnectionStoreInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+	 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 	 */
 	public function saveSourceResidency(ObjectEntity $source, array $residency): void;
 

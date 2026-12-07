@@ -30,6 +30,7 @@ Kind: code. Size M. Half for dossiq `woo-requests-gather-documents-from-sources`
   - GIVEN dossiq's linked Microsoft 365 connection WHEN it dispatches a search and then a fetch of the file hit THEN it receives the hits and then the file's name, type and content, and integriq keeps no copy
 - [x] Implement (`lib/Event/Document{Search,Fetch}RequestedEvent.php`, their listeners, `Application`)
 - [ ] Test (PHPUnit with the real event classes: done in `tests/Unit/EventListener/DocumentSearchAndFetchListenerTest.php`; the live search against a Microsoft 365 developer tenant is owed, live pass)
+  - Blocked (5 Dec 2026, lane integriq-1): the live search needs a Microsoft 365 developer tenant and its app registration (external credentials).
 
 ### Task 4: Docs
 - **spec_ref**: `openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009`
@@ -43,4 +44,5 @@ Kind: code. Size M. Half for dossiq `woo-requests-gather-documents-from-sources`
 ## Verification
 - [x] `openspec validate connectors-graph-document-search --strict` passes
   - OpenSpec 2.1.1, 2026-11-23: valid under `--strict`.
-- [ ] `composer check:strict` once before push; PHPUnit exit code read
+- [x] `composer check:strict` once before push; PHPUnit exit code read
+  - 5 Dec 2026, lane integriq-1 TESTING: `composer check:strict` on development (1be58255): routes, lint, phpcs, phpmd, psalm, phpstan clean; PHPUnit 11588 tests, exit 0.

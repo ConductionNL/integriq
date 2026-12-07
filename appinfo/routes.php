@@ -87,7 +87,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'mailIntake#import', 'url' => '/api/mail-intake/import', 'verb' => 'POST'],
 		['name' => 'mailIntake#poll', 'url' => '/api/mail-intake/sources/{id}/poll', 'verb' => 'POST'],
 
-		// Intake channels beyond mail (openspec/changes/intake-channels-beyond-mail).
+		// Intake channels beyond mail (openspec/changes/archive/2026-12-05-intake-channels-beyond-mail).
 		// The inbound leg is public and gated by a webhook signature verified over
 		// the raw bytes before the body is read, like peppol#inbound and
 		// notifyNl#inbound. The rule save, the reply and the assign are session calls behind
@@ -785,6 +785,8 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// declared connection and probe it at once. Listing goes through OR's
 		// generic /api/objects/integriq/app_connection (ADR-022).
 		['name' => 'connections#link', 'url' => '/api/connections/{id}/link', 'verb' => 'POST'],
+		// Check all on an app's settings page: probe that app's linked connections now (connections-check-all-for-an-app).
+		['name' => 'connections#probe', 'url' => '/api/connections/probe', 'verb' => 'POST'],
 
 		// Data residency (connections-declare-data-residency): every outbound
 		// destination with where it sits, EU-only mode, and an administrator's

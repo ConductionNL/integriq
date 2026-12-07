@@ -56,13 +56,20 @@ class PdokAddressSchemaTest extends TestCase {
 	}//end testTheMergedRegisterHoldsTheAddressesSchema()
 
 	/**
-	 * Admins alone may create, update and delete an address; every signed-in user may read one.
+	 * Admins alone may create, update and delete an address; every signed-in user may read one, in every
+	 * organisation: an address is PDOK's public data cached once, so the read rule carries the
+	 * crossOrganisation marker (openregister rbac-cross-organisation-is-explicit).
 	 *
 	 * @return void
 	 */
 	public function testOnlyAdminsMayWriteAndSignedInUsersRead(): void {
 		$this->assertSame(
-			expected: ['create' => ['admin'], 'read' => ['authenticated'], 'update' => ['admin'], 'delete' => ['admin']],
+			expected: [
+				'create' => ['admin'],
+				'read'   => [['group' => 'authenticated', 'crossOrganisation' => true]],
+				'update' => ['admin'],
+				'delete' => ['admin'],
+			],
 			actual: $this->mergedDescriptor()['components']['schemas']['addresses']['authorization']
 		);
 	}//end testOnlyAdminsMayWriteAndSignedInUsersRead()

@@ -1,4 +1,4 @@
 # Screens
 
-- IqUitgaand https://identity.conduction.nl/screens/board?id=integriq/IqUitgaand
-- IqBeheerKoppelingen https://identity.conduction.nl/screens/board?id=integriq/IqBeheerKoppelingen
+- IqOutbound https://identity.conduction.nl/screens/board?id=integriq/IqOutbound
+- IqManageConnections https://identity.conduction.nl/screens/board?id=integriq/IqManageConnections

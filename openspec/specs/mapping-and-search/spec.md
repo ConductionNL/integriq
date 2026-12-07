@@ -286,47 +286,6 @@ A mapping MAY list fields to unset. Integriq MUST remove every listed field from
 - THEN the output carries every other field and no `interneNotitie`
 - @e2e exclude mapping engine; covered by PHPUnit on MappingService
 
-## Non-Functional Requirements
-
-- **Internationalization:** Controller error messages MUST be translatable via `IL10N` (ADR-007); Dutch and English are supported. The new REQ-006/007 filter/expand errors are not yet localised (raw English `Exception` messages) — flagged as a follow-up in the archived change's tasks.md.
-- **Performance:** filter translation and bounded `expand=` MUST not add unbounded query fan-out; the depth cap is the guard.
-
-## Acceptance Criteria
-
-- [x] Mapping delegation to OpenRegister with local fallback is exercised
-- [x] All documented cast directives behave as observed
-- [x] Mapping controller endpoints return the documented status codes
-- [x] Filter compilation and facet merging behave as observed
-
-## Notes
-
-- **Delegation/deprecation:** `MappingService` is marked `@deprecated` — the engine has
-  moved to OpenRegister (ADR-022). The local engine is a fallback only. New work should
-  target the OpenRegister mapping engine, not extend this fallback.
-- **Observed-but-suspicious — `SearchService::search()` references undefined properties.**
-  `search()` calls `$this->elasticService`, `$this->directoryService`, and
-  `$this->objectService`, none of which are injected by the constructor (only
-  `IURLGenerator` is). The class carries `@SuppressWarnings(PHPMD.UndefinedVariable)`.
-  As written, `search()` will fatal at runtime the moment `elasticConfig['location']` is
-  non-empty or the directory branch is reached. This REQ documents the *intended* behavior
-  observed from the code shape; the method appears to be dead/broken plumbing carried over
-  from a federated-catalog feature. Flagged for follow-up — do not treat REQ-005's
-  `search()` scenarios as a guarantee of a working runtime path until the missing
-  dependencies are wired. The pure helper methods (filter/sort/facet compilation) are
-  sound and independently testable.
-- **Security — mapping endpoints accept arbitrary user payloads.** `test()` and
-  `saveObject()` are `@NoAdminRequired`; any authenticated user can execute an arbitrary
-  Twig mapping against arbitrary input (`test()`) or persist a mapping object
-  (`saveObject()`). Twig rendering of user-supplied templates is sandboxed by the mapping
-  Twig environment's extension set, but the surface is worth a dedicated review: confirm
-  no `MappingExtension`/`AuthenticationExtension` function exposes SSRF, file read, or
-  credential access to an unprivileged caller. Not an IDOR (no arbitrary stored-object id
-  is dereferenced), but the authorization posture (any authed user) should be confirmed
-  against ADR-023 action-level authorization.
-- **`date` cast is a passthrough of PHP `date()`** — `case 'date': $value = date($value)`
-  treats the mapped *value* as a PHP date format string, not a date to reformat. Observed
-  behavior; likely surprising to mapping authors. Documented as-is.
-
 ### Requirement: A synchronization reads a CSV source response (REQ-MFL-001)
 
 A synchronization whose `sourceConfig.format` is `csv` MUST parse the source
@@ -424,3 +383,44 @@ recorded with the administrator and the time.
 - WHEN they post to `/api/admin/mapping-lookups`
 - THEN the response is 403 and the allowlist is unchanged
 - @e2e exclude an authorization refusal; covered by PHPUnit on the controller
+
+## Non-Functional Requirements
+
+- **Internationalization:** Controller error messages MUST be translatable via `IL10N` (ADR-007); Dutch and English are supported. The new REQ-006/007 filter/expand errors are not yet localised (raw English `Exception` messages) — flagged as a follow-up in the archived change's tasks.md.
+- **Performance:** filter translation and bounded `expand=` MUST not add unbounded query fan-out; the depth cap is the guard.
+
+## Acceptance Criteria
+
+- [x] Mapping delegation to OpenRegister with local fallback is exercised
+- [x] All documented cast directives behave as observed
+- [x] Mapping controller endpoints return the documented status codes
+- [x] Filter compilation and facet merging behave as observed
+
+## Notes
+
+- **Delegation/deprecation:** `MappingService` is marked `@deprecated` — the engine has
+  moved to OpenRegister (ADR-022). The local engine is a fallback only. New work should
+  target the OpenRegister mapping engine, not extend this fallback.
+- **Observed-but-suspicious — `SearchService::search()` references undefined properties.**
+  `search()` calls `$this->elasticService`, `$this->directoryService`, and
+  `$this->objectService`, none of which are injected by the constructor (only
+  `IURLGenerator` is). The class carries `@SuppressWarnings(PHPMD.UndefinedVariable)`.
+  As written, `search()` will fatal at runtime the moment `elasticConfig['location']` is
+  non-empty or the directory branch is reached. This REQ documents the *intended* behavior
+  observed from the code shape; the method appears to be dead/broken plumbing carried over
+  from a federated-catalog feature. Flagged for follow-up — do not treat REQ-005's
+  `search()` scenarios as a guarantee of a working runtime path until the missing
+  dependencies are wired. The pure helper methods (filter/sort/facet compilation) are
+  sound and independently testable.
+- **Security — mapping endpoints accept arbitrary user payloads.** `test()` and
+  `saveObject()` are `@NoAdminRequired`; any authenticated user can execute an arbitrary
+  Twig mapping against arbitrary input (`test()`) or persist a mapping object
+  (`saveObject()`). Twig rendering of user-supplied templates is sandboxed by the mapping
+  Twig environment's extension set, but the surface is worth a dedicated review: confirm
+  no `MappingExtension`/`AuthenticationExtension` function exposes SSRF, file read, or
+  credential access to an unprivileged caller. Not an IDOR (no arbitrary stored-object id
+  is dereferenced), but the authorization posture (any authed user) should be confirmed
+  against ADR-023 action-level authorization.
+- **`date` cast is a passthrough of PHP `date()`** — `case 'date': $value = date($value)`
+  treats the mapped *value* as a PHP date format string, not a date to reformat. Observed
+  behavior; likely surprising to mapping authors. Documented as-is.

@@ -459,7 +459,7 @@
 <script>
 import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
@@ -579,6 +579,7 @@ export default {
 	},
 
 	methods: {
+		n,
 		t,
 		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002 */
 		goBack() {
@@ -761,9 +762,10 @@ export default {
 					...this.selectedEndpoints.map((e) => e.id),
 				]),
 			)
+			const added = this.selectedEndpoints.length
 			await this.saveProductField('endpoints', merged)
 			this.selectedEndpoints = []
-			showSuccess(t('integriq', 'Endpoint(s) added'))
+			showSuccess(n('integriq', '%n endpoint added', '%n endpoints added', added))
 		},
 
 		/**

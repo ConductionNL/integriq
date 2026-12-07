@@ -39,7 +39,7 @@ class Form {
 	 */
 	public function __construct(
 		private int $id,
-		private string $title = '',
+		protected string $title = '',
 	) {
 
 	}//end __construct()
@@ -58,9 +58,24 @@ class Form {
 	 *
 	 * @return string
 	 */
-	public function getTitle(): string {
-		return $this->title;
-	}//end getTitle()
+	/**
+	 * Forms' Form is a Nextcloud Entity: getTitle() and the other column getters are
+	 * `@method`s served by Entity::__call, not declared methods. The stub does the same,
+	 * so code that probes them with method_exists() fails here as it does live.
+	 *
+	 * @param string            $name      The method.
+	 * @param array<int, mixed> $arguments The arguments.
+	 *
+	 * @return mixed The column value.
+	 */
+	public function __call(string $name, array $arguments): mixed {
+		$property = lcfirst(substr($name, 3));
+		if (str_starts_with($name, 'get') === true && $property !== 'id' && property_exists($this, $property) === true) {
+			return $this->$property;
+		}
+
+		throw new \BadFunctionCallException($name . ' is not a valid attribute');
+	}//end __call()
 
 	/**
 	 * Read the form as a plain array (mirrors the real class's `read()`).

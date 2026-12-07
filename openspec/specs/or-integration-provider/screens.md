@@ -1,3 +1,3 @@
 # Screens
 
-- IqGesynchroniseerdVan https://identity.conduction.nl/screens/board?id=integriq/IqGesynchroniseerdVan
+- IqSynchronisedFrom https://identity.conduction.nl/screens/board?id=integriq/IqSynchronisedFrom

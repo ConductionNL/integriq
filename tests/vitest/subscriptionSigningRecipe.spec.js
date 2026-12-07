@@ -19,6 +19,22 @@ vi.mock('@nextcloud/axios', () => ({ default: { post: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { defineComponent, h } = await import('vue')
+	return {
+		CnDialog: defineComponent({
+			name: 'CnDialog',
+			props: ['name', 'size', 'noClose'],
+			emits: ['closing'],
+			render() {
+				return h('div', { class: 'CnDialog' }, [
+					this.$slots.default?.(),
+					this.$slots.actions?.(),
+				])
+			},
+		}),
+	}
+})
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props = []) =>
@@ -36,7 +52,6 @@ vi.mock('@nextcloud/vue', async () => {
 		})
 	return {
 		NcButton: stub('NcButton', ['variant', 'disabled']),
-		NcModal: stub('NcModal', ['labelId']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
 	}
 })

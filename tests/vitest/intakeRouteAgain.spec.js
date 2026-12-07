@@ -20,13 +20,13 @@ const dialogs = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
 vi.mock('@nextcloud/axios', () => ({ default: axios }))
 vi.mock('@nextcloud/dialogs', () => dialogs)
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).NcDialog }))
 vi.mock('@nextcloud/vue', () => ({
 	NcActionButton: {},
 	NcActions: {},
 	NcButton: {},
 	NcCheckboxRadioSwitch: {},
 	NcDialog: {},
-	NcModal: {},
 	NcTextArea: {},
 	NcTextField: {},
 }))
@@ -231,7 +231,7 @@ describe('IntakeRouteAgainModal', () => {
 			text: 'Still held: No routing rule matched',
 		})
 		expect(ctx.selected).toEqual(['b'])
-		expect(ctx.summary).toBe('%n messages routed, %n still waiting')
+		expect(ctx.summary).toBe('2 messages routed, 1 still waiting')
 		expect(ctx.$emit).toHaveBeenCalledWith('routed', expect.any(Array))
 	})
 

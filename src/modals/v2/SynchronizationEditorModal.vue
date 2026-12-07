@@ -74,7 +74,7 @@
   @spec openspec/specs/sync-editor-ui/spec.md
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="dialogTitle"
 		size="large"
@@ -445,16 +445,15 @@
 				:isCreate="isCreate"
 				@click="onSave" />
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { CnTab, CnTabs } from '@conduction/nextcloud-vue'
+import { CnDialog, CnTab, CnTabs } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcSelect,
@@ -502,7 +501,7 @@ export default {
 		CnTab,
 		CnTabs,
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 		NcSelect,
@@ -646,7 +645,7 @@ export default {
 		 * What a destruction notice does (REQ-SDP-002).
 		 *
 		 * @return {Array<{id: string, label: string}>}
-		 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 		 */
 		sourceDestroyedOptions() {
 			return sourceDestroyedOptions()
@@ -656,7 +655,7 @@ export default {
 		 * The declared destruction notice choice, the policy when none is declared.
 		 *
 		 * @return {{id: string, label: string}}
-		 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 		 */
 		selectedSourceDestroyed() {
 			const options = this.sourceDestroyedOptions
@@ -673,7 +672,7 @@ export default {
 		 * Whether this synchronization purges, so the form can say a purge is final.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
 		 */
 		purgeSelected() {
 			return purges(this.draft?.sourceConfig)
@@ -764,7 +763,7 @@ export default {
 		 *
 		 * @param {?object} option the picked option
 		 *
-		 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 		 */
 		onSourceDestroyedChange(option) {
 			const rest = { ...(this.draft.sourceConfig || {}) }
@@ -868,7 +867,7 @@ export default {
 		 *
 		 * @return {object} the payload for `confirm`
 		 *
-		 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+		 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 		 */
 		savePayload() {
 			const { writeBack, ...draft } = this.draft

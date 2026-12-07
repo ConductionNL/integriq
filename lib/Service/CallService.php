@@ -1114,7 +1114,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @return array<string,mixed>
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private static function headersForBody(array $config): array {
 		$headers = (array)($config['headers'] ?? []);
@@ -2288,7 +2288,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md
+	 * @spec openspec/specs/data-residency/spec.md
 	 */
 	private function guardEgressAndCircuitBreaker(
 		ObjectEntity $source,
@@ -2316,7 +2316,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md
+	 * @spec openspec/specs/data-residency/spec.md
 	 */
 	private function guardEgressResidency(ObjectEntity $source, array $sourceData, ?\DateTime $errorExpires): ?ObjectEntity {
 		$refusedCountry = (new EgressResidencyPolicy(appConfig: $this->appConfig))->refusedCountry(sourceData: $sourceData);

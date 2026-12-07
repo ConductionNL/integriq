@@ -490,7 +490,119 @@
         "What each synchronisation moved, skipped or refused.": "Какво премести, пропусна или отказа всяка синхронизация.",
         "Events published and delivered, with their outcome.": "Публикувани и доставени събития с техния резултат.",
         "Reports": "Отчети",
-        "Pick a report to open it.": "Изберете отчет, за да го отворите."
+        "Pick a report to open it.": "Изберете отчет, за да го отворите.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "Към крайната точка е добавено %n правило.",
+            "Към крайната точка са добавени %n правила."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "Обработено е %n съобщение",
+            "Обработени са %n съобщения"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Да се отхвърли ли %n съобщение?",
+            "Да се отхвърлят ли %n съобщения?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Да се изпрати ли повторно %n съобщение сега?",
+            "Да се изпратят ли повторно %n съобщения сега?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Готово: прочетен е {processed} дневник, {updated} с нов срок на валидност.",
+            "Готово: прочетени са {processed} дневника, {updated} с нов срок на валидност."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "В ход: прочетен е {processed} дневник, {updated} с нов срок на валидност.",
+            "В ход: прочетени са {processed} дневника, {updated} с нов срок на валидност."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "Обработен е %n елемент",
+            "Обработени са %n елемента"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Да се отхвърли ли %n елемент?",
+            "Да се отхвърлят ли %n елемента?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Да се изпрати ли повторно %n елемент сега?",
+            "Да се изпратят ли повторно %n елемента сега?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "Добавена е %n крайна точка",
+            "Добавени са %n крайни точки"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Синхронизирано повторно. Променен е %n запис.",
+            "Синхронизирано повторно. Променени са %n записа."
+        ],
+        "_%n day_::_%n days_": [
+            "%n ден",
+            "%n дни"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n час",
+            "%n часа"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n минута",
+            "%n минути"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n секунда",
+            "%n секунди"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n извикване, по-бавно от 1 s",
+            "%n извиквания, по-бавни от 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Импортиране на {count} операция",
+            "Импортиране на {count} операции"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "{count} крайна точка не можа да бъде създадена.",
+            "{count} крайни точки не можаха да бъдат създадени."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "Създадена е {count} крайна точка.",
+            "Създадени са {count} крайни точки."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "Пропусната е {count} операция, защото маршрутът ѝ вече се обслужва.",
+            "Пропуснати са {count} операции, защото маршрутите им вече се обслужват."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "Продуктът API не може да бъде активиран: отворена е %n грешка по правило за дизайн. Поправете я или я освободете с обосновка.",
+            "Продуктът API не може да бъде активиран: отворени са %n грешки по правила за дизайн. Поправете ги или ги освободете с обосновка."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "Пренасочено е %n съобщение",
+            "Пренасочени са %n съобщения"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n все още чака",
+            "%n все още чакат"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Повторно пренасочване на %n съобщение",
+            "Повторно пренасочване на %n съобщения"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Повторно изпращане на %n извикване",
+            "Повторно изпращане на %n извиквания"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} дейност пристигна без imow-id или id на дейност и не може да бъде съпоставена.",
+            "{count} дейности пристигнаха без imow-id или id на дейност и не могат да бъдат съпоставени."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n писмо от Berichtenbox чака резултат от Logius повече от 24 часа. Статусът му остава „изпратено“; проверете адаптера ebMS и Leveranciersportaal.",
+            "%n писма от Berichtenbox чакат резултат от Logius повече от 24 часа. Статусът им остава „изпратено“; проверете адаптера ebMS и Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "В тази група има {count} акаунт.",
+            "В тази група има {count} акаунта."
+        ]
     },
     "plurals": {}
 }

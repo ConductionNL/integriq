@@ -15,7 +15,7 @@
   (slug translation + REQ-005 credential redaction, unchanged).
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('integriq', 'Export configuration')"
 		size="normal"
@@ -67,14 +67,15 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import closableDialog from '../mixins/closableDialog.js'
 import { downloadJson } from './downloadJson.js'
 
@@ -83,7 +84,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 	},

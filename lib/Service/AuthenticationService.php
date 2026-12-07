@@ -441,31 +441,6 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	}//end getRSJWK()
 
 	/**
-	 * Get OCT key for HS (symmetrical) encryption.
-	 *
-	 * The `k` parameter in an oct JWK must be the raw secret encoded as
-	 * base64url (RFC 4648 §5) — NOT base64 with `addslashes` applied.
-	 * `addslashes` would corrupt binary secrets and produce non-standard
-	 * padding, breaking HMAC verification.
-	 *
-	 * @param array $configuration The source configuration.
-	 *
-	 * @return JWK|null
-	 *
-	 * @spec openspec/specs/authentication-twig/spec.md
-	 */
-	private function getHSJWK(array $configuration): ?JWK {
-		// Base64url: replace +/ with -_, strip trailing =.
-		$base64url = rtrim(strtr(base64_encode($configuration['secret']), '+/', '-_'), '=');
-		return new JWK(
-			[
-				'kty' => 'oct',
-				'k' => $base64url,
-			]
-		);
-	}//end getHSJWK()
-
-	/**
 	 * Generates the JWT Payload by rendering the payload before decoding it.
 	 *
 	 * @param array $configuration The source auth configuration.
@@ -494,9 +469,7 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 */
 	private function getJWK(array $configuration): ?JWK {
 		$jwk = null;
-		if (in_array(needle: $configuration['algorithm'], haystack: ['HS256', 'HS512']) === true) {
-			return $this->getHSJWK(configuration: $configuration);
-		} elseif (in_array(needle: $configuration['algorithm'], haystack: ['RS256', 'RS384', 'RS512', 'PS256']) === true) {
+		if (in_array(needle: $configuration['algorithm'], haystack: ['RS256', 'RS384', 'RS512', 'PS256']) === true) {
 			return $this->getRSJWK(configuration: $configuration);
 		}
 
@@ -572,6 +545,15 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		}
 
 		$payload = $this->getJWTPayload(configuration: $configuration);
+
+		if (HmacJwt::handles(algorithm: (string)$configuration['algorithm']) === true) {
+			return HmacJwt::sign(
+				payload: $payload,
+				secret: (string)$configuration['secret'],
+				algorithm: $configuration['algorithm'],
+				x5t: $configuration['x5t'] ?? null
+			);
+		}
 
 		$jwk = $this->getJWK(configuration: $configuration);
 

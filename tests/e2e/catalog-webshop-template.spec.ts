@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/connectors-webshop-orders/specs/webshop-order-connectors/spec.md
+ * Spec coverage: openspec/changes/archive/2026-12-06-connectors-webshop-orders/specs/webshop-order-connectors/spec.md
  * (REQ-WSO-001, a shop platform is a source template; the browser half of
  * task 1 in that change's tasks.md).
  *

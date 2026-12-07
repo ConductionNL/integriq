@@ -660,16 +660,29 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 		string $written,
 		array $synchronization,
 	): array {
+		$contractConfig = [
+			'synchronization' => $reference,
+			'idPosition' => self::KEY_SOURCE . '.' . $idPosition,
+			'hashPosition' => self::KEY_SOURCE,
+			'output' => self::KEY_CONTRACT,
+		];
+		// The legacy engine hashes the hash mapping's output; the step does the same.
+		$hashMapping = trim((string)($synchronization['sourceHashMapping'] ?? ''));
+		if ($hashMapping !== '') {
+			$contractConfig['hashMapping'] = $hashMapping;
+		}
+
+		// An edited target mapping re-maps unchanged objects, as the legacy skip test does.
+		$targetMapping = trim((string)($synchronization['sourceTargetMapping'] ?? ''));
+		if ($mapping !== null && $targetMapping !== '') {
+			$contractConfig['mapping'] = $targetMapping;
+		}
+
 		return [
 			[
 				'id' => 'contract',
 				'type' => FlowNodeIds::CONTRACT_MATCH,
-				'config' => [
-					'synchronization' => $reference,
-					'idPosition' => self::KEY_SOURCE . '.' . $idPosition,
-					'hashPosition' => self::KEY_SOURCE,
-					'output' => self::KEY_CONTRACT,
-				],
+				'config' => $contractConfig,
 			],
 			['id' => 'target-uuid', 'type' => self::NODE_SET_FIELDS, 'config' => ['compute' => [self::KEY_TARGET_UUID => self::RULE_TARGET_UUID]]],
 			[

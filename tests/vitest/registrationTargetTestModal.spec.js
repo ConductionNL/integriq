@@ -7,7 +7,7 @@
  * a refusal are shown, what a malformed hand-over or a failed request does,
  * and what opening resets.
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
  */
 
 import { flushPromises, mount } from '@vue/test-utils'
@@ -17,6 +17,7 @@ const { http } = vi.hoisted(() => ({ http: { post: vi.fn() } }))
 
 vi.mock('@nextcloud/axios', () => ({ default: http }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + path }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name) =>
@@ -31,14 +32,14 @@ vi.mock('@nextcloud/vue', async () => {
 						class: name,
 						'data-disabled': this.disabled ? 'yes' : undefined,
 					},
-					[this.$slots.default?.()],
+					[this.$slots.default?.(), this.$slots.actions?.()],
 				)
 			},
 		})
 	return {
 		NcButton: stub('NcButton'),
 		NcLoadingIcon: stub('NcLoadingIcon'),
-		NcModal: stub('NcModal'),
+		CnDialog: stub('CnDialog'),
 		NcNoteCard: stub('NcNoteCard'),
 	}
 })

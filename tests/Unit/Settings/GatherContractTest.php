@@ -18,7 +18,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * @spec openspec/changes/native-data-gathering-provider/specs/native-data-gathering-provider/spec.md
+ * @spec openspec/specs/native-data-gathering-provider/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The gather contract, the leaf boundary and the flow-reaction seam.
  *
- * @spec openspec/changes/native-data-gathering-provider/specs/native-data-gathering-provider/spec.md#requirement-scheduled-gather-pipeline-replaces-a-specter-ingestion-script
+ * @spec openspec/specs/native-data-gathering-provider/spec.md#requirement-scheduled-gather-pipeline-replaces-a-specter-ingestion-script
  */
 class GatherContractTest extends TestCase {
 
@@ -63,6 +63,10 @@ class GatherContractTest extends TestCase {
 		'slovenia-ocds-connector.json',
 		'romania-seap-connector.json',
 		'croatia-eojn-connector.json',
+		'awesome-selfhosted-connector.json',
+		'openalternative-connector.json',
+		'don-oss-register-connector.json',
+		'wikipedia-comparisons-connector.json',
 	];
 
 	/**
@@ -77,6 +81,10 @@ class GatherContractTest extends TestCase {
 		'italy-anac-connector.json',
 		'belgium-connector.json',
 		'norway-doffin-connector.json',
+		'estonia-rhr-connector.json',
+		'dutch-laws-bwb-connector.json',
+		'github-repos-connector.json',
+		'github-releases-connector.json',
 	];
 
 	/**
@@ -210,7 +218,7 @@ class GatherContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/specs/native-data-gathering-provider/spec.md#requirement-a-connector-blocked-on-an-unbuilt-capability-ships-disabled
+	 * @spec openspec/specs/native-data-gathering-provider/spec.md#requirement-a-connector-blocked-on-an-unbuilt-capability-ships-disabled
 	 */
 	public function testTheConnectorCarriesAComment(string $filename): void {
 		$comment = ($this->fragment($filename)['$comment'] ?? '');
@@ -245,7 +253,7 @@ class GatherContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/specs/native-data-gathering-provider/spec.md#requirement-a-connector-blocked-on-an-unbuilt-capability-ships-disabled
+	 * @spec openspec/specs/native-data-gathering-provider/spec.md#requirement-a-connector-blocked-on-an-unbuilt-capability-ships-disabled
 	 */
 	public function testADraftShipsDisabledWithItsGapNamed(string $filename): void {
 		$fragment = $this->fragment(filename: $filename);
@@ -284,7 +292,7 @@ class GatherContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/specs/native-data-gathering-provider/spec.md#requirement-bulk-ingestion-sources-are-distinct-from-transport-only-leaf-sources
+	 * @spec openspec/specs/native-data-gathering-provider/spec.md#requirement-bulk-ingestion-sources-are-distinct-from-transport-only-leaf-sources
 	 */
 	public function testLeafTransportSourcesCarryNoSynchronizationOrJob(): void {
 		$all = $this->allSynchronizationsAndJobs();
@@ -315,7 +323,7 @@ class GatherContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/specs/native-data-gathering-provider/spec.md#requirement-gathered-objects-react-through-openregister-events
+	 * @spec openspec/specs/native-data-gathering-provider/spec.md#requirement-gathered-objects-react-through-openregister-events
 	 */
 	public function testTheGatherPathDependsOnNoFlowEngine(): void {
 		foreach (self::GATHER_PATH as $file) {

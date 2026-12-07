@@ -470,13 +470,13 @@ export default {
 
 		/**
 		 * @param {object} payload `{ target }`, the registration target row.
-		 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+		 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 		 */
 		openRegistrationTest(payload) {
 			this.registrationTest = { open: true, target: payload?.target ?? null }
 		},
 
-		/** @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001 */
+		/** @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001 */
 		closeRegistrationTest() {
 			this.registrationTest = { open: false, target: null }
 		},
@@ -496,13 +496,13 @@ export default {
 
 		/**
 		 * @param {object} payload `{ source }`, the source to set residency on.
-		 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+		 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 		 */
 		openSourceResidency(payload) {
 			this.sourceResidency = { open: true, source: payload?.source ?? null }
 		},
 
-		/** @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001 */
+		/** @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001 */
 		closeSourceResidency() {
 			this.sourceResidency = { open: false, source: null }
 		},
@@ -511,7 +511,7 @@ export default {
 		 * Tell the page that showed the source that its residency changed.
 		 *
 		 * @param {object} payload `{ source, residency }`.
-		 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+		 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 		 */
 		onSourceResidencySaved(payload) {
 			modalBus.emit(EVENT_SOURCE_RESIDENCY_SAVED, payload)

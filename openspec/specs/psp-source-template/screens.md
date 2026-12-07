@@ -1,3 +1,3 @@
 # Screens
 
-- IqWinkel https://identity.conduction.nl/screens/board?id=integriq/IqWinkel
+- IqMarketplace https://identity.conduction.nl/screens/board?id=integriq/IqMarketplace

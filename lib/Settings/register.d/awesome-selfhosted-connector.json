@@ -1,0 +1,94 @@
+{
+  "$comment": "Wave-1 Integriq gathering connector for awesome-selfhosted, ported from spectr/connectors/awesome_selfhosted.json (native-data-gathering-provider, Wave 1). Reads the raw README.md of github.com/awesome-selfhosted/awesome-selfhosted with the markdown source format (oc#107): one record per `- [Name](url) - description `Tag` `Tag`` list item, as {name, url, description, tags[]}; headings, prose, in-document anchors and link-less items are skipped. Writes spectr/ossProduct, never spectr/competitor (decision 30 Nov 2026: catalogue rows land in their own schema and competitor analysis promotes them by hand). By the list's convention the first tag is the licence, so `license` is the first tag; entries in the README's related-lists section carry no tags and get no licence. Checked 30 Nov 2026 against the live README (331 KB): 1,270 records, the first under Analytics (ANALOG, MIT). One request, no pagination. Live run 30 Nov 2026 (Nextcloud 34.0.6, PostgreSQL 16, OpenRegister main, spectr register 1.1.0): found 1,270, created 1,270, invalid 0, 18 s. The weekly Job ships disabled until the spectr register 1.1.0 is installed on the instance.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "awesome-selfhosted"
+        },
+        "name": "awesome-selfhosted (GitHub README)",
+        "description": "The awesome-selfhosted list as its raw README.md. Public, keyless, markdown.",
+        "type": "api",
+        "location": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted",
+        "auth": "none",
+        "documentation": "https://awesome-selfhosted.net",
+        "configuration": {
+          "format": "markdown",
+          "headers": {
+            "Accept": "text/plain"
+          }
+        },
+        "isEnabled": true,
+        "test": false,
+        "version": "1.1.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "awesome-selfhosted-to-oss-product"
+        },
+        "name": "awesome-selfhosted Entry to Spectr OSS Product",
+        "description": "Maps one parsed list item onto spectr ossProduct.",
+        "mapping": {
+          "sourceRef": "url",
+          "source": "awesome_selfhosted",
+          "name": "name",
+          "displayName": "{{ (name|default('Untitled self-hosted project'))|slice(0, 250) }}",
+          "url": "url",
+          "description": "{{ description|default('') }}",
+          "tags": "tags",
+          "license": "{{ tags|default([])|first|default('') }}"
+        },
+        "unset": [],
+        "cast": {
+          "description": "unsetIfValue==",
+          "license": "unsetIfValue=="
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "awesome-selfhosted-to-spectr-oss-product"
+        },
+        "name": "awesome-selfhosted to Spectr OSS Product",
+        "description": "Weekly gather: the awesome-selfhosted README (one request) -> spectr register, ossProduct schema.",
+        "sourceId": "awesome-selfhosted",
+        "sourceType": "api",
+        "sourceTargetMapping": "awesome-selfhosted-to-oss-product",
+        "sourceConfig": {
+          "endpoint": "/master/README.md",
+          "idPosition": "url",
+          "resultsPosition": "_root",
+          "usesPagination": false
+        },
+        "targetId": "spectr/ossProduct",
+        "targetType": "register/schema",
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "job",
+          "slug": "awesome-selfhosted-weekly-sync"
+        },
+        "name": "awesome-selfhosted Weekly Sync",
+        "description": "Weekly run of the awesome-selfhosted-to-spectr-oss-product synchronization. Ships disabled: an administrator switches it on once the spectr register (1.1.0, with ossProduct) is installed on the instance.",
+        "jobClass": "OCA\\Integriq\\Service\\Job\\SynchronizationAction",
+        "arguments": {
+          "synchronizationId": "awesome-selfhosted-to-spectr-oss-product"
+        },
+        "interval": 604800,
+        "isEnabled": false,
+        "singleRun": false,
+        "allowParallelRuns": false,
+        "version": "1.0.1"
+      }
+    ]
+  }
+}

@@ -107,7 +107,7 @@
           ],
           "endpoint": "/orders",
           "query": {
-            "modified_after": "{{ cursor }}",
+            "modified_after": "{{ cursor|default('1970-01-01T00:00:00') }}",
             "orderby": "modified",
             "order": "asc",
             "per_page": 100,
@@ -125,7 +125,7 @@
         "conditions": [],
         "targetId": "shillinq/WebshopOrder",
         "targetType": "register/schema",
-        "version": "1.0.0"
+        "version": "1.0.1"
       }
     ]
   }

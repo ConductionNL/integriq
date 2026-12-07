@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Adapter\DataInfra;
 
 use OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider;
+use OCA\Integriq\Service\Adapter\ReadsConnectorManifest;
 use OCA\Integriq\Util\SafeXmlParser;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
@@ -63,6 +64,8 @@ use RuntimeException;
  * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
  */
 class S3Adapter extends AbstractCategoryAdapterProvider {
+	use ReadsConnectorManifest;
+
 	/**
 	 * Constructor.
 	 *
@@ -135,7 +138,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 */
 	public function getCapabilities(): array {
-		return ['object-read', 'object-write', 'object-list'];
+		return $this->connectorManifest()->capabilities(id: $this->getId());
 	}//end getCapabilities()
 
 	/**

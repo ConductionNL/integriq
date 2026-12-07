@@ -65,12 +65,14 @@
 		</NcEmptyContent>
 
 		<template v-else>
+			<div class="idp-registrations__scroll">
 			<table class="idp-registrations" data-testid="idp-registrations-table">
 				<thead>
 					<tr>
 						<th scope="col">{{ t('integriq', 'Organisation') }}</th>
 						<th scope="col">{{ t('integriq', 'Provider') }}</th>
 						<th scope="col">{{ t('integriq', 'Protocol') }}</th>
+						<th scope="col">{{ t('integriq', 'Trust') }}</th>
 						<th scope="col">{{ t('integriq', 'Status') }}</th>
 						<th scope="col">{{ t('integriq', 'Metadata URL') }}</th>
 						<th scope="col">{{ t('integriq', 'Actions') }}</th>
@@ -84,6 +86,9 @@
 						<td>{{ organisationName(row) }}</td>
 						<td>{{ labelOf(providers, row.provider) }}</td>
 						<td>{{ labelOf(kinds, row.kind) }}</td>
+						<td data-testid="idp-registration-trust">
+							{{ trustText(row.trust) }}
+						</td>
 						<td>
 							<span data-testid="idp-registration-status">{{
 								statusText(row.status, row.reasons)
@@ -122,7 +127,8 @@
 								{{ t('integriq', 'Copy') }}
 							</NcButton>
 						</td>
-						<td class="idp-registrations__actions">
+						<td>
+							<div class="idp-registrations__actions">
 							<NcButton
 								:disabled="busy === row.id"
 								data-testid="idp-registration-test"
@@ -158,10 +164,12 @@
 								@click="deleting = row">
 								{{ t('integriq', 'Delete') }}
 							</NcButton>
+							</div>
 						</td>
 					</tr>
 				</tbody>
 			</table>
+			</div>
 			<div class="integriq-admin__matrix-actions">
 				<NcButton
 					variant="primary"
@@ -218,6 +226,7 @@ import {
 	REGISTRATIONS_URL,
 	statusText,
 	testUrl,
+	trustText,
 } from './idpRegistration.js'
 
 /**
@@ -270,6 +279,7 @@ export default {
 		t,
 		labelOf,
 		statusText,
+		trustText,
 
 		/**
 		 * Read the overview: the flag, Keepiq and every registration's readiness.
@@ -482,6 +492,15 @@ export default {
 	vertical-align: top;
 }
 
+.idp-registrations__scroll {
+	overflow-x: auto;
+	max-width: 100%;
+}
+
+.idp-registrations__url {
+	max-width: 320px;
+}
+
 .idp-registrations__url code {
 	word-break: break-all;
 }
@@ -490,6 +509,7 @@ export default {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--default-grid-baseline);
+	min-width: 280px;
 }
 
 .idp-registrations__checks {

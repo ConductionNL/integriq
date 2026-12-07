@@ -22,8 +22,8 @@
  *    touch an object whose `steps` are gone, because that object would be
  *    left with no executable shape at all.
  * 3. **A refusal skips one flow, loudly** — a flow the translator cannot
- *    express is reported with its reasons and left exactly as it was. It
- *    keeps running on `FlowRunnerService` until it is re-modelled by hand.
+ *    express is reported with its reasons and left exactly as it was, to be
+ *    re-modelled by hand in OpenRegister's flow builder.
  *
  * @category Service
  * @package  OCA\Integriq\Service
@@ -61,6 +61,22 @@ use Throwable;
  * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
  */
 class FlowGraphMigrationService implements FlowGraphMigrationServiceInterface {
+
+	/**
+	 * OpenRegister register slug holding the legacy flow objects.
+	 *
+	 * Frozen on the old id: OpenRegister matches registers by slug.
+	 *
+	 * @var string
+	 */
+	private const REGISTER = 'integriq';
+
+	/**
+	 * OR schema slug of a legacy flow definition (registered, unused).
+	 *
+	 * @var string
+	 */
+	private const SCHEMA_FLOW = 'flow';
 
 	/**
 	 * Result marker: the flow already carries `nodes` and was left alone.
@@ -211,7 +227,7 @@ class FlowGraphMigrationService implements FlowGraphMigrationServiceInterface {
 	private function saveFlow(array $data, string $uuid): void {
 		$this->orObjectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: FlowRunnerService::REGISTER, schema: FlowRunnerService::SCHEMA_FLOW, uuid: $uuid)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_FLOW, uuid: $uuid)
 		);
 
 	}//end saveFlow()
@@ -230,8 +246,8 @@ class FlowGraphMigrationService implements FlowGraphMigrationServiceInterface {
 			$matches = $this->orObjectService->findAll(
 				config: [
 					'filters' => [
-						'register' => FlowRunnerService::REGISTER,
-						'schema' => FlowRunnerService::SCHEMA_FLOW,
+						'register' => self::REGISTER,
+						'schema' => self::SCHEMA_FLOW,
 					],
 					'limit' => 1000,
 				],

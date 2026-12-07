@@ -1,4 +1,4 @@
 # Screens
 
-- IqBron https://identity.conduction.nl/screens/board?id=integriq/IqBron
-- IqConsumenten https://identity.conduction.nl/screens/board?id=integriq/IqConsumenten
+- IqSource https://identity.conduction.nl/screens/board?id=integriq/IqSource
+- IqConsumers https://identity.conduction.nl/screens/board?id=integriq/IqConsumers

@@ -22,7 +22,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
-use Exception;
 use OCA\OpenRegister\Db\Mapping as OrMapping;
 use OCA\OpenRegister\Db\ObjectEntity;
 use Twig\Error\LoaderError;
@@ -155,78 +154,4 @@ interface MappingServiceInterface {
 	 * @spec openspec/specs/openconnector-direct-or-usage/spec.md
 	 */
 	public function getMappings(): array;
-
-	/**
-	 * Translate VNG list-filter query semantics onto OpenRegister search filters.
-	 *
-	 * Dialect-agnostic search-compiler mechanic (REQ-006). Double-underscore
-	 * lookup keys (`field__icontains`, `field__gte`, ...) are translated to a
-	 * nested `[field => [operator => value]]` OpenRegister filter fragment; a
-	 * bare key with no `__` suffix is passed through as an equality filter.
-	 * The VNG `partijIdentificator__codeSoortObjectId` /
-	 * `partijIdentificator__objectId` pair is folded into a single identity
-	 * filter via {@see translatePartijIdentificatorFilter()} so a `bsn`-typed
-	 * lookup always resolves against the stored hash, never a raw value.
-	 *
-	 * @param array<string, mixed> $filters Raw request filters (already query-string-parsed).
-	 *
-	 * @return array<string, mixed> OpenRegister-shaped search filters.
-	 *
-	 * @throws Exception When a lookup key uses an operator this compiler does not recognise.
-	 *
-	 * @spec openspec/specs/mapping-and-search/spec.md
-	 */
-	public function translateVngFilterOperators(array $filters): array;
-
-	/**
-	 * Fold a `partijIdentificator` codeSoort + objectId pair into one identity filter.
-	 *
-	 * When the identity type is `bsn`, the supplied objectId (expected to be a
-	 * raw BSN from the caller's perspective) is SHA-256-hashed before being
-	 * placed in the filter, matching the AVG BSN policy's storage shape (only
-	 * the hash is ever persisted — see {@see \OCA\Integriq\Rule\AvgBsnPolicyRule}).
-	 * Non-BSN identity types pass through unchanged.
-	 *
-	 * @param string $codeKind The VNG identity type code (e.g. `bsn`, `rsin`, `vestigingsnummer`).
-	 * @param string $objectId The identity value as supplied by the caller.
-	 *
-	 * @return array{codeSoortObjectId: string, objectId: string} The folded identity filter.
-	 *
-	 * @spec openspec/specs/mapping-and-search/spec.md
-	 */
-	public function translatePartyIdentifierFilter(string $codeKind, string $objectId): array;
-
-	/**
-	 * Embed named relations inline (VNG `expand=` semantics), bounded by depth.
-	 *
-	 * Dialect-agnostic search-compiler mechanic (REQ-007). Each entry in
-	 * `$expand` is a dot-path (e.g. `digitaleAdressen` or
-	 * `betrokkene.digitaleAdressen`); the first segment names a key already
-	 * present on `$data` (holding a UUID, or a list of UUIDs) which is
-	 * resolved to the full related object via OpenRegister. Nesting deeper
-	 * than `$maxDepth` stops expanding and the response documents the
-	 * truncation under `_truncatedExpand` rather than fanning out
-	 * unboundedly.
-	 *
-	 * @param array<string, mixed> $data The result (single item) to expand relations on.
-	 * @param array<int, string> $expand Dot-path relation keys requested via `expand=`.
-	 * @param int $maxDepth Maximum expansion depth (default per orchestrator ruling: 2).
-	 *
-	 * @return array<string, mixed> $data with the requested relations embedded inline.
-	 *
-	 * @spec openspec/specs/mapping-and-search/spec.md
-	 */
-	public function expandRelations(array $data, array $expand, int $maxDepth = 2): array;
-
-	/**
-	 * A mapping result in the output format the mapping declares.
-	 *
-	 * @param OrMapping|ObjectEntity|array $mapping The mapping.
-	 * @param array                        $result  The mapping result.
-	 *
-	 * @return array{format: string, contentType: string, body: string|null}
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-mapping-declares-its-output-format-req-mfl-002
-	 */
-	public function renderOutput(OrMapping|ObjectEntity|array $mapping, array $result): array;
 }

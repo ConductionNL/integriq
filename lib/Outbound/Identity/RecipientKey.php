@@ -211,13 +211,22 @@ class RecipientKey implements RecipientKeyInterface {
 
 	/**
 	 * A recipient whose channel is not named: an email address, a phone
-	 * number or an opaque handle.
+	 * number, a BSN or an opaque handle.
+	 *
+	 * A bare nine-digit address is a BSN and is keyed exactly as the
+	 * digital-post channel keys it. Kept raw, an instance-wide opt-out
+	 * recorded without a channel never matched a digital-post send, and the
+	 * BSN sat in the table in the clear.
 	 *
 	 * @param string $address The address.
 	 *
 	 * @return string The key.
 	 */
 	private function guess(string $address): string {
+		if (preg_match('/^\d{9}$/', $address) === 1) {
+			return $this->hashBsn(bsn: $address);
+		}
+
 		if (str_contains($address, '@') === true) {
 			return strtolower($address);
 		}

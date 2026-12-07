@@ -140,7 +140,7 @@ class SynchronizationContractProviderContractTest extends TestCase {
 
 		$this->assertSame('sync-contract', $provider->getId());
 		$this->assertSame('Synced from', $provider->getLabel());
-		$this->assertSame('SyncOutline', $provider->getIcon());
+		$this->assertSame('CloudSyncOutline', $provider->getIcon());
 		$this->assertSame('workflow', $provider->getGroup());
 		$this->assertSame('integriq', $provider->getRequiredApp());
 		$this->assertSame('query-time', $provider->getStorageStrategy());

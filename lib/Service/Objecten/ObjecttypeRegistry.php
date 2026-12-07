@@ -50,6 +50,20 @@ class ObjecttypeRegistry {
 	public const REQUIRED = ['uuid', 'name', 'register', 'schema'];
 
 	/**
+	 * The data classifications the Objecttypen API standard allows.
+	 *
+	 * @var array<int, string>
+	 */
+	public const DATA_CLASSIFICATIONS = ['open', 'intern', 'confidential', 'strictly_confidential'];
+
+	/**
+	 * The classification of a declaration that names none.
+	 *
+	 * @var string
+	 */
+	public const DEFAULT_DATA_CLASSIFICATION = 'open';
+
+	/**
 	 * The declarations, keyed by uuid.
 	 *
 	 * @var array<string, array<string, mixed>>
@@ -101,6 +115,8 @@ class ObjecttypeRegistry {
 			$this->byUuid[$uuid] = [
 				'uuid' => $uuid,
 				'name' => trim((string)$declaration['name']),
+				'namePlural' => $this->namePluralOf(declaration: $declaration),
+				'dataClassification' => $this->dataClassificationOf(declaration: $declaration),
 				'register' => trim((string)$declaration['register']),
 				'schema' => trim((string)$declaration['schema']),
 				'versions' => $this->versionsOf(declaration: $declaration),
@@ -129,6 +145,18 @@ class ObjecttypeRegistry {
 					$key
 				);
 			}
+		}
+
+		$classification = $this->dataClassificationOf(declaration: $declaration);
+		if (in_array($classification, self::DATA_CLASSIFICATIONS, true) === false) {
+			// 🔴 A CLASSIFICATION THAT IS NOT ONE OF THE STANDARD'S IS REFUSED,
+			// not served as "open". A typo in "confidential" must not publish
+			// an objecttype carrying a plate and an address as open data.
+			return sprintf(
+				'an objecttype declaration\'s "dataClassification" must be one of %s, not "%s"',
+				implode(', ', self::DATA_CLASSIFICATIONS),
+				$classification
+			);
 		}
 
 		return null;
@@ -229,6 +257,42 @@ class ObjecttypeRegistry {
 	public function refused(): array {
 		return $this->refused;
 	}//end refused()
+
+	/**
+	 * The declared data classification, or the default when none is declared.
+	 *
+	 * @param array<string, mixed> $declaration The declaration.
+	 *
+	 * @return string The classification, lower-cased; not yet checked against the standard's list.
+	 *
+	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
+	 */
+	private function dataClassificationOf(array $declaration): string {
+		$classification = ($declaration['dataClassification'] ?? null);
+		if (is_string($classification) === false || trim($classification) === '') {
+			return self::DEFAULT_DATA_CLASSIFICATION;
+		}
+
+		return strtolower(trim($classification));
+	}//end dataClassificationOf()
+
+	/**
+	 * The declared plural name, or the name when none is declared.
+	 *
+	 * @param array<string, mixed> $declaration The declaration.
+	 *
+	 * @return string The plural name.
+	 *
+	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
+	 */
+	private function namePluralOf(array $declaration): string {
+		$plural = ($declaration['namePlural'] ?? null);
+		if (is_string($plural) === false || trim($plural) === '') {
+			return trim((string)$declaration['name']);
+		}
+
+		return trim($plural);
+	}//end namePluralOf()
 
 	/**
 	 * The allowed versions of a declaration, as a list of strings.

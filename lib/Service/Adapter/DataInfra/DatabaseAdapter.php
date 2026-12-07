@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Adapter\DataInfra;
 
 use OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider;
+use OCA\Integriq\Service\Adapter\ReadsConnectorManifest;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionFactoryInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionSettings;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseSourceException;
@@ -50,7 +51,7 @@ use Psr\Log\LoggerInterface;
  * Nothing runs that the source does not declare: a statement name the source
  * does not carry is refused before a connection is opened (design D2).
  *
- * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
  */
 class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 
@@ -89,6 +90,8 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 */
 	public const MAX_DESCRIBED_TABLES = 500;
 
+	use ReadsConnectorManifest;
+
 	/**
 	 * Constructor.
 	 *
@@ -115,7 +118,7 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function getId(): string {
 		return 'data-infra-database';
@@ -126,7 +129,7 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function getLabel(): string {
 		return $this->l10n->t('Relational database (PostgreSQL, MySQL, MariaDB, SQL Server)');
@@ -137,7 +140,7 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function getIcon(): string {
 		return 'DatabaseOutline';
@@ -148,7 +151,7 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function getRequiredApp(): ?string {
 		return null;
@@ -159,10 +162,10 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return array<int,string>
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function getCapabilities(): array {
-		return ['read', 'write', 'schema-discover', 'query'];
+		return $this->connectorManifest()->capabilities(id: $this->getId());
 	}//end getCapabilities()
 
 	/**
@@ -171,7 +174,7 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function isEnabled(): bool {
 		return $this->availableDrivers() !== [];
@@ -182,7 +185,7 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return array<string,mixed>
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function health(): array {
 		$drivers = [];
@@ -222,7 +225,7 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @throws DatabaseSourceException When a declaration is unusable or a name repeats.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 *
 	 * DatabaseStatement::fromDeclaration() is the statement's named constructor.
 	 *
@@ -266,8 +269,8 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @throws DatabaseSourceException When the statement is not declared, not a read, or the database fails it.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-synchronization-reads-from-a-database-page-by-page-req-dbsf-002
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-synchronization-reads-from-a-database-page-by-page-req-dbsf-002
 	 */
 	public function read(array $source, string $statement, array $parameters = [], string|int|null $after = null, ?int $limit = null): array {
 		$declared = $this->declared(source: $source, name: $statement, kind: DatabaseStatement::KIND_READ);
@@ -313,7 +316,7 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @throws DatabaseSourceException When the statement is not declared, not a write, or the database fails it.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function write(array $source, string $statement, array $parameters = []): array {
 		$declared = $this->declared(source: $source, name: $statement, kind: DatabaseStatement::KIND_WRITE);
@@ -339,7 +342,7 @@ class DatabaseAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @throws DatabaseSourceException When the database cannot be reached or read.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function discover(array $source): array {
 		$connection = $this->connections->open(settings: $this->settings(source: $source, statement: null));

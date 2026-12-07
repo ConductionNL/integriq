@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+ * Spec coverage: openspec/specs/intake-channels/spec.md
  *
  * Three scenarios drive real screens and the real endpoints: two channels
  * landing on two case types, an unroutable message held with its reason, and

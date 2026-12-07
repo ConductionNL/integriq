@@ -102,6 +102,7 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 			},
 		})
 	return {
+		CnDialog: (await import('@nextcloud/vue')).NcDialog,
 		CnJsonViewer: stub('CnJsonViewer'),
 		CnTab: stub('CnTab'),
 		CnTabs: stub('CnTabs'),

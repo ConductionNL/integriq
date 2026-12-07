@@ -14,7 +14,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -41,7 +41,7 @@ use OCP\IRequest;
  * never the sources, the mapping or the settings that say how a target is
  * reached. The targets themselves stay admin-only in the register.
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
  */
 class RegistrationTargetController extends Controller {
 
@@ -52,7 +52,7 @@ class RegistrationTargetController extends Controller {
 	 * @param RegistrationStoreInterface $store         Reads the targets.
 	 * @param RegistrationService        $registrations Runs the dry run.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 	 */
 	public function __construct(
 		IRequest $request,
@@ -71,7 +71,7 @@ class RegistrationTargetController extends Controller {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) RegistrationService::allowedApps is the one pure rule for who may use a target.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 	 *
 	 * @no-admin-idor-exempt a form designer (not an admin) picks a target; only enabled targets the named app may use are listed, and only
 	 *                       their slug, title and kind.
@@ -110,7 +110,7 @@ class RegistrationTargetController extends Controller {
 	 *
 	 * @return JSONResponse The dry-run answer.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function test(string $slug, array $handover = []): JSONResponse {

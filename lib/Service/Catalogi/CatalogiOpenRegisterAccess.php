@@ -28,7 +28,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Throwable;
 /**
  * OpenRegister, as the Catalogi seams need it.
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
  */
 class CatalogiOpenRegisterAccess {
 
@@ -118,7 +118,7 @@ class CatalogiOpenRegisterAccess {
 	 *
 	 * @return CatalogiBinding|null
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) CatalogiBinding::resolve() is the value object's named constructor.
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) resolve() calls schemaExists with (register, schema); this register is fixed.
@@ -137,7 +137,7 @@ class CatalogiOpenRegisterAccess {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	public function types(CatalogiBinding $binding): array {
 		return $this->rows(register: $binding->register, schema: $binding->schema);
@@ -151,7 +151,7 @@ class CatalogiOpenRegisterAccess {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
 	 */
 	public function createType(CatalogiBinding $binding, array $stored): void {
 		$this->service(name: self::OBJECT_SERVICE)->saveObject(
@@ -165,7 +165,7 @@ class CatalogiOpenRegisterAccess {
 	 *
 	 * @return list<array{uri: string, label: string}>|null
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
 	 */
 	public function wooCategories(): ?array {
 		try {

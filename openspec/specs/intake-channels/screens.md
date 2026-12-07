@@ -1,3 +1,3 @@
 # Screens
 
-- IqInkomend https://identity.conduction.nl/screens/board?id=integriq/IqInkomend
+- IqIncoming https://identity.conduction.nl/screens/board?id=integriq/IqIncoming

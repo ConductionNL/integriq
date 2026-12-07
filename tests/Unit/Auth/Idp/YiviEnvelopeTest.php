@@ -8,9 +8,9 @@
  *
  * The login service, the state store, the OIDC Relying Party adapter, the
  * envelope service and the factory are the real classes; the issuer is the
- * OIDC stub. The trust of a Yivi login waits on design D5 of the change, so
- * the round trips use a mapper that gives Yivi `substantial`; the last test
- * shows the real mapper keeps a Yivi callback fail-closed until then.
+ * OIDC stub, and the trust mapper is the real one: a Yivi login carries its
+ * registration's `yiviTrust` (design D5), `substantial` in the round trips,
+ * and a registration below the floor logs nobody in.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Auth\Idp
@@ -19,7 +19,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -61,7 +61,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests the attribute half of a Yivi callback.
  *
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
  */
 class YiviEnvelopeTest extends TestCase {
 
@@ -160,6 +160,7 @@ class YiviEnvelopeTest extends TestCase {
 					'clientAuth' => 'client_secret_basic',
 					'pseudonymisation' => 'hmac',
 					'credentials' => ['clientSecret' => 'cred-secret', 'salt' => 'cred-salt'],
+					'yiviTrust' => 'substantial',
 					'yiviAttributes' => [
 						['id' => self::FULLNAME, 'claim' => 'fullname', 'label' => 'Naam', 'carriesBsn' => false],
 						['id' => self::EMAIL, 'claim' => 'email', 'label' => 'E-mail', 'carriesBsn' => false],
@@ -236,29 +237,12 @@ class YiviEnvelopeTest extends TestCase {
 	}//end config()
 
 	/**
-	 * A trust mapper that gives a Yivi login `substantial`, standing in for the D5 decision.
+	 * The real trust mapper: Yivi takes the registration's `yiviTrust`, under the floor.
 	 *
 	 * @return TrustLevelMapper The mapper.
 	 */
 	private function decidedTrust(): TrustLevelMapper {
-		return new class extends TrustLevelMapper {
-			/**
-			 * Yivi maps to substantial; every other provider as the real table says.
-			 *
-			 * @param string               $provider The provider.
-			 * @param string               $level    The level.
-			 * @param array<string,string> $aliases  The aliases.
-			 *
-			 * @return string The trust.
-			 */
-			public function map(string $provider, string $level, array $aliases = []): string {
-				if ($provider === TrustLevelMapper::PROVIDER_YIVI) {
-					return TrustLevelMapper::TRUST_SUBSTANTIAL;
-				}
-
-				return parent::map(provider: $provider, level: $level, aliases: $aliases);
-			}
-		};
+		return new TrustLevelMapper();
 	}//end decidedTrust()
 
 	/**
@@ -324,16 +308,17 @@ class YiviEnvelopeTest extends TestCase {
 	 * @param IdpLoginService     $service The service.
 	 * @param string              $asked   The attribute ids, comma-separated.
 	 * @param array<string,mixed> $claims  The claims the bridge puts in the ID token.
+	 * @param string              $trust   The trust the consumer asks for.
 	 *
 	 * @return string Where the callback sends the browser.
 	 */
-	private function roundTrip(IdpLoginService $service, string $asked, array $claims): string {
+	private function roundTrip(IdpLoginService $service, string $asked, array $claims, string $trust = 'substantial'): string {
 		$redirect = $service->start(
 			provider: 'yivi',
 			params: [
 				'organisation' => 'gemeente-x',
 				'consumer' => 'portaliq',
-				'trust' => 'substantial',
+				'trust' => $trust,
 				'returnUrl' => self::RETURN_URL,
 				'relayState' => 'portal-relay-42',
 				'attributes' => $asked,
@@ -352,7 +337,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function testTheResidentSharesWhatTheFormAsked(): void {
 		$back = $this->roundTrip(
@@ -391,7 +376,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function testTheResidentSharesLessThanAsked(): void {
 		foreach ([['fullname' => 'Sanne de Vries'], ['fullname' => 'Sanne de Vries', 'email' => '  '], ['fullname' => 'S', 'email' => ['x']]] as $claims) {
@@ -419,7 +404,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function testABsnAttributeIsPseudonymisedUnlessThePassOnIsSet(): void {
 		$factory = new AttributeEnvelopeFactory(pseudonyms: new SubjectPseudonymService());
@@ -449,7 +434,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function testTheSubjectIsAStablePseudonymOfTheDisclosure(): void {
 		$factory = new AttributeEnvelopeFactory(pseudonyms: new SubjectPseudonymService());
@@ -478,7 +463,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function testAnEmptyStateOrAWithdrawnAttributeIsRefused(): void {
 		$factory = new AttributeEnvelopeFactory(pseudonyms: new SubjectPseudonymService());
@@ -502,7 +487,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function testOnlyAnAttributeEnvelopeCarriesAttributes(): void {
 		$digid = (new SubjectEnvelope(
@@ -524,20 +509,55 @@ class YiviEnvelopeTest extends TestCase {
 	}//end testOnlyAnAttributeEnvelopeCarriesAttributes()
 
 	/**
-	 * With the real trust mapper a Yivi login still issues no code: its trust waits on D5.
+	 * A Yivi registration at `low` logs a resident in at `low` for a form that
+	 * asks `low`, below the government floor; a form that asks `substantial`
+	 * gets no code; an unknown trust is refused, fail-closed.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
-	public function testWithoutATrustMappingAYiviLoginStaysFailClosed(): void {
+	public function testAYiviLoginCarriesItsRegistrationsTrust(): void {
+		$low = $this->registration(overrides: ['yiviTrust' => 'low']);
 		$back = $this->roundTrip(
-			service: $this->service(registration: $this->registration(), trust: new TrustLevelMapper()),
+			service: $this->service(registration: $low, trust: new TrustLevelMapper()),
+			asked: self::EMAIL,
+			claims: ['email' => 'sanne@example.nl'],
+			trust: 'low'
+		);
+		$this->assertStringStartsWith(prefix: self::RETURN_URL . '?code=', string: $back);
+		$this->assertCount(expectedCount: 1, haystack: $this->issued);
+		$this->assertSame(expected: 'low', actual: $this->issued[0]->getTrust());
+
+		$this->issued = [];
+		$back = $this->roundTrip(
+			service: $this->service(registration: $low, trust: new TrustLevelMapper()),
 			asked: self::EMAIL,
 			claims: ['email' => 'sanne@example.nl']
 		);
-
 		$this->assertSame(expected: self::RETURN_URL . '?error=login_failed&relayState=portal-relay-42', actual: $back);
 		$this->assertSame(expected: [], actual: $this->issued);
-	}//end testWithoutATrustMappingAYiviLoginStaysFailClosed()
+
+		$back = $this->roundTrip(
+			service: $this->service(registration: $this->registration(overrides: ['yiviTrust' => 'medium']), trust: new TrustLevelMapper()),
+			asked: self::EMAIL,
+			claims: ['email' => 'sanne@example.nl'],
+			trust: 'low'
+		);
+		$this->assertSame(expected: self::RETURN_URL . '?error=login_failed&relayState=portal-relay-42', actual: $back);
+		$this->assertSame(expected: [], actual: $this->issued);
+	}//end testAYiviLoginCarriesItsRegistrationsTrust()
+
+	/**
+	 * Absent `yiviTrust` is `low`, the schema default.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	public function testAnAbsentYiviTrustIsLow(): void {
+		$registration = new IdpRegistration(id: 'reg-yivi', data: ['provider' => 'yivi']);
+		$this->assertSame(expected: 'low', actual: $registration->yiviTrust());
+		$this->assertSame(expected: 'high', actual: $this->registration(overrides: ['yiviTrust' => ' High '])->yiviTrust());
+	}//end testAnAbsentYiviTrustIsLow()
 }//end class

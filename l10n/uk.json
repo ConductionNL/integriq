@@ -490,7 +490,176 @@
         "What each synchronisation moved, skipped or refused.": "Що кожна синхронізація перемістила, пропустила чи відхилила.",
         "Events published and delivered, with their outcome.": "Опубліковані та доставлені події з результатом.",
         "Reports": "Звіти",
-        "Pick a report to open it.": "Виберіть звіт, щоб відкрити його."
+        "Pick a report to open it.": "Виберіть звіт, щоб відкрити його.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "До кінцевої точки додано %n правило.",
+            "До кінцевої точки додано %n правила.",
+            "До кінцевої точки додано %n правил.",
+            "До кінцевої точки додано %n правила."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "Оброблено %n повідомлення",
+            "Оброблено %n повідомлення",
+            "Оброблено %n повідомлень",
+            "Оброблено %n повідомлення"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Відхилити %n повідомлення?",
+            "Відхилити %n повідомлення?",
+            "Відхилити %n повідомлень?",
+            "Відхилити %n повідомлення?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Повторно надіслати %n повідомлення зараз?",
+            "Повторно надіслати %n повідомлення зараз?",
+            "Повторно надіслати %n повідомлень зараз?",
+            "Повторно надіслати %n повідомлення зараз?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Готово: прочитано {processed} журнал, новий термін зберігання у {updated}.",
+            "Готово: прочитано {processed} журнали, новий термін зберігання у {updated}.",
+            "Готово: прочитано {processed} журналів, новий термін зберігання у {updated}.",
+            "Готово: прочитано {processed} журналу, новий термін зберігання у {updated}."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "Виконується: прочитано {processed} журнал, новий термін зберігання у {updated}.",
+            "Виконується: прочитано {processed} журнали, новий термін зберігання у {updated}.",
+            "Виконується: прочитано {processed} журналів, новий термін зберігання у {updated}.",
+            "Виконується: прочитано {processed} журналу, новий термін зберігання у {updated}."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "Оброблено %n елемент",
+            "Оброблено %n елементи",
+            "Оброблено %n елементів",
+            "Оброблено %n елемента"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Відхилити %n елемент?",
+            "Відхилити %n елементи?",
+            "Відхилити %n елементів?",
+            "Відхилити %n елемента?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Повторно надіслати %n елемент зараз?",
+            "Повторно надіслати %n елементи зараз?",
+            "Повторно надіслати %n елементів зараз?",
+            "Повторно надіслати %n елемента зараз?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "Додано %n кінцеву точку",
+            "Додано %n кінцеві точки",
+            "Додано %n кінцевих точок",
+            "Додано %n кінцевої точки"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Повторно синхронізовано. Змінено %n запис.",
+            "Повторно синхронізовано. Змінено %n записи.",
+            "Повторно синхронізовано. Змінено %n записів.",
+            "Повторно синхронізовано. Змінено %n запису."
+        ],
+        "_%n day_::_%n days_": [
+            "%n день",
+            "%n дні",
+            "%n днів",
+            "%n дня"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n година",
+            "%n години",
+            "%n годин",
+            "%n години"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n хвилина",
+            "%n хвилини",
+            "%n хвилин",
+            "%n хвилини"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n секунда",
+            "%n секунди",
+            "%n секунд",
+            "%n секунди"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n виклик, повільніший за 1 с",
+            "%n виклики, повільніші за 1 с",
+            "%n викликів, повільніших за 1 с",
+            "%n виклику, повільнішого за 1 с"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Імпортувати {count} операцію",
+            "Імпортувати {count} операції",
+            "Імпортувати {count} операцій",
+            "Імпортувати {count} операції"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "Не вдалося створити {count} кінцеву точку.",
+            "Не вдалося створити {count} кінцеві точки.",
+            "Не вдалося створити {count} кінцевих точок.",
+            "Не вдалося створити {count} кінцевої точки."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "Створено {count} кінцеву точку.",
+            "Створено {count} кінцеві точки.",
+            "Створено {count} кінцевих точок.",
+            "Створено {count} кінцевої точки."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "Пропущено {count} операцію, оскільки її маршрут уже обслуговується.",
+            "Пропущено {count} операції, оскільки їхні маршрути вже обслуговуються.",
+            "Пропущено {count} операцій, оскільки їхні маршрути вже обслуговуються.",
+            "Пропущено {count} операції, оскільки їхні маршрути вже обслуговуються."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "Продукт API не можна зробити активним: відкрито %n помилку правил проєктування. Виправте її або зніміть з обґрунтуванням.",
+            "Продукт API не можна зробити активним: відкрито %n помилки правил проєктування. Виправте їх або зніміть з обґрунтуванням.",
+            "Продукт API не можна зробити активним: відкрито %n помилок правил проєктування. Виправте їх або зніміть з обґрунтуванням.",
+            "Продукт API не можна зробити активним: відкрито %n помилки правил проєктування. Виправте їх або зніміть з обґрунтуванням."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "Спрямовано %n повідомлення",
+            "Спрямовано %n повідомлення",
+            "Спрямовано %n повідомлень",
+            "Спрямовано %n повідомлення"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n ще очікує",
+            "%n ще очікують",
+            "%n ще очікують",
+            "%n ще очікують"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Повторно спрямувати %n повідомлення",
+            "Повторно спрямувати %n повідомлення",
+            "Повторно спрямувати %n повідомлень",
+            "Повторно спрямувати %n повідомлення"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Повторно надіслати %n виклик",
+            "Повторно надіслати %n виклики",
+            "Повторно надіслати %n викликів",
+            "Повторно надіслати %n виклику"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} дія надійшла без imow-id або id дії і не може бути зіставлена.",
+            "{count} дії надійшли без imow-id або id дії і не можуть бути зіставлені.",
+            "{count} дій надійшло без imow-id або id дії і не можуть бути зіставлені.",
+            "{count} дії надійшло без imow-id або id дії і не можуть бути зіставлені."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n лист Berichtenbox чекає на результат від Logius понад 24 години. Його статус залишається «надіслано»; перевірте адаптер ebMS і Leveranciersportaal.",
+            "%n листи Berichtenbox чекають на результат від Logius понад 24 години. Їхній статус залишається «надіслано»; перевірте адаптер ebMS і Leveranciersportaal.",
+            "%n листів Berichtenbox чекають на результат від Logius понад 24 години. Їхній статус залишається «надіслано»; перевірте адаптер ebMS і Leveranciersportaal.",
+            "%n листа Berichtenbox чекають на результат від Logius понад 24 години. Їхній статус залишається «надіслано»; перевірте адаптер ebMS і Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "У цій групі {count} обліковий запис.",
+            "У цій групі {count} облікові записи.",
+            "У цій групі {count} облікових записів.",
+            "У цій групі {count} облікового запису."
+        ]
     },
-    "plurals": {}
+    "plurals": {},
+    "pluralForm": "nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % 100 >=11 && n % 100 <=14 )) ? 2: 3);"
 }

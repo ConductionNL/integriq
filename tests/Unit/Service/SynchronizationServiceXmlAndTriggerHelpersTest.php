@@ -75,6 +75,78 @@ class SynchronizationServiceXmlAndTriggerHelpersTest extends TestCase {
 	}//end testXmlBecomesAnArrayWithAttributesRepeatsAndText()
 
 	/**
+	 * Run the private xmlToArray() over an element.
+	 *
+	 * @param SimpleXMLElement $xml The element.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function convert(SimpleXMLElement $xml): array {
+		$reflection = new ReflectionClass(objectOrClass: SynchronizationService::class);
+
+		return $reflection->getMethod(name: 'xmlToArray')->invokeArgs(
+			object: $reflection->newInstanceWithoutConstructor(),
+			args: [$xml]
+		);
+
+	}//end convert()
+
+	/**
+	 * Children in a namespace are kept under their local name: a UBL/eForms
+	 * notice, whose fields are all `cbc:` and `cac:`, no longer becomes an
+	 * empty array (native-data-gathering-provider, estonia_rhr).
+	 *
+	 * @return void
+	 */
+	public function testNamespacedChildrenAreKeptUnderTheirLocalName(): void {
+		$xml = new SimpleXMLElement(
+			data: '<OPEN-DATA><ContractNotice xmlns="urn:oasis:names:specification:ubl:schema:xsd:ContractNotice-2"'
+			. ' xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"'
+			. ' xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2">'
+			. '<cbc:ID schemeName="notice-id">769ee8e9</cbc:ID>'
+			. '<cac:ProcurementProject><cbc:Name languageID="EST">Haigla IT</cbc:Name></cac:ProcurementProject>'
+			. '</ContractNotice></OPEN-DATA>'
+		);
+
+		$this->assertSame(
+			expected: [
+				'ContractNotice' => [
+					'ID' => ['@attributes' => ['schemeName' => 'notice-id'], '#text' => '769ee8e9'],
+					'ProcurementProject' => [
+						'Name' => ['@attributes' => ['languageID' => 'EST'], '#text' => 'Haigla IT'],
+					],
+				],
+			],
+			actual: $this->convert(xml: $xml)
+		);
+
+	}//end testNamespacedChildrenAreKeptUnderTheirLocalName()
+
+	/**
+	 * An RSS item keeps its unprefixed fields as before and gains its
+	 * prefixed ones (`dc:creator` as `creator`); a local name in two
+	 * namespaces collects into one list, like any repeated child.
+	 *
+	 * @return void
+	 */
+	public function testPrefixedRssFieldsJoinTheUnprefixedOnes(): void {
+		$xml = new SimpleXMLElement(
+			data: '<item xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:x="urn:x">'
+			. '<title>Avrop</title><dc:creator>Kammarkollegiet</dc:creator><link>a</link><x:link>b</x:link></item>'
+		);
+
+		$this->assertSame(
+			expected: [
+				'title' => ['#text' => 'Avrop'],
+				'link' => [['#text' => 'a'], ['#text' => 'b']],
+				'creator' => ['#text' => 'Kammarkollegiet'],
+			],
+			actual: $this->convert(xml: $xml)
+		);
+
+	}//end testPrefixedRssFieldsJoinTheUnprefixedOnes()
+
+	/**
 	 * Text beside children is kept under #text.
 	 *
 	 * @return void

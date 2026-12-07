@@ -64,5 +64,9 @@ final class SetupCheckRegistrar {
 		$context->registerSetupCheck(OpenRegisterEntryPointsCheck::class);
 		$context->registerSetupCheck(DigitalPostAccountCheck::class);
 		$context->registerSetupCheck(BerichtenboxCheck::class);
+		// Names the consumers whose calls would act as nobody.
+		$context->registerSetupCheck(ConsumerUserCheck::class);
+		// Names the public endpoints whose anonymous reads rest on OpenRegister's default.
+		$context->registerSetupCheck(PublicEndpointSchemaCheck::class);
 	}//end registerSetupChecks()
 }

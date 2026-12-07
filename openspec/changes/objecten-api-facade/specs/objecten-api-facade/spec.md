@@ -162,6 +162,13 @@ be throttled under ADR-082.
 - THEN the objecttypes are served and dossiq ships no controller for them
 - @e2e exclude declaration reader; covered by PHPUnit
 
+#### Scenario: an objecttype is served with the classification its declaration gives
+- GIVEN a declaration carrying `dataClassification` `intern` and a `namePlural`
+- WHEN a consumer reads the objecttype
+- THEN `dataClassification` is `intern` and `namePlural` is the declared one; a declaration naming neither is served as `open` under its `name`
+- AND a classification outside `open`, `intern`, `confidential`, `strictly_confidential` refuses the declaration with its reason instead of publishing it as `open`
+- @e2e exclude declaration rules; covered by PHPUnit
+
 #### Scenario: a burst is throttled
 - GIVEN a token making more requests than the configured rate allows
 - WHEN the limit is passed

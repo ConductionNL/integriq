@@ -90,6 +90,37 @@ export async function fetchOpenRegisterCollection(
 }
 
 /**
+ * Fetch the flows OpenRegister's engine can run, for a flow picker.
+ *
+ * Integriq's own step-list runner is retired, so a flow is always an
+ * OpenRegister flow, addressed by its uuid (retire-integriq-flow-schema 3.2).
+ *
+ * @param {number} limit Max rows to load (OpenRegister caps it at 200).
+ * @return {Promise<Array<{ id: string, label: string, raw: object }>>}
+ *   Resolved options ready for NcSelect.
+ * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+ */
+export async function fetchEngineFlows(limit = 200) {
+	try {
+		const response = await axios.get(
+			generateUrl('/apps/openregister/api/flows'),
+			{ params: { limit } },
+		)
+		return rowsOf(response.data)
+			.filter((row) => row?.uuid)
+			.map((row) => ({
+				id: String(row.uuid),
+				label: row.name || row.title || String(row.uuid),
+				raw: row,
+			}))
+	} catch (err) {
+		// eslint-disable-next-line no-console
+		console.warn('[actionForms] fetch OpenRegister flows failed', err)
+		return []
+	}
+}
+
+/**
  * Mixin-like default behaviour: every action form uses the same
  * `value` ↔ `update:value` contract, so we centralise the props
  * declaration and the patch helper here. Components spread this into

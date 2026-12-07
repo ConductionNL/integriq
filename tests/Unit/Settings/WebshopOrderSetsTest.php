@@ -21,7 +21,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/connectors-webshop-orders/specs/webshop-order-connectors/spec.md
+ * @spec openspec/changes/archive/2026-12-06-connectors-webshop-orders/specs/webshop-order-connectors/spec.md
  */
 
 declare(strict_types=1);
@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use Adbar\Dot;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\CatalogRegistryService;
 use OCA\Integriq\Service\MappingService;
@@ -160,8 +161,8 @@ final class WebshopOrderSetsTest extends TestCase {
 	 * @return array<string, mixed> The WebshopOrder.
 	 */
 	private function map(string $shop, array $order): array {
-		$service = new MappingService(
-			new ArrayLoader([]),
+		$service = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),
@@ -400,7 +401,11 @@ final class WebshopOrderSetsTest extends TestCase {
 			$sync = $this->seeds(shop: $shop)['synchronization'][$shop . '-orders'];
 
 			$this->assertSame('incremental', $sync['syncMode'], $shop);
-			$this->assertContains('{{ cursor }}', $sync['sourceConfig']['query'], $shop . ' asks for every order on every run.');
+			$asksSinceCursor = array_filter(
+				$sync['sourceConfig']['query'],
+				static fn ($value): bool => is_string($value) === true && str_contains(haystack: $value, needle: '{{ cursor')
+			);
+			$this->assertNotEmpty(actual: $asksSinceCursor, message: $shop . ' asks for every order on every run.');
 			$this->assertNotEmpty($sync['sourceConfig']['cursorField'], $shop);
 			$this->assertArrayNotHasKey('disappearancePolicy', $sync['sourceConfig'], $shop);
 			$this->assertSame('shillinq/WebshopOrder', $sync['targetId'], $shop);
@@ -416,6 +421,48 @@ final class WebshopOrderSetsTest extends TestCase {
 			}
 		}
 	}//end testEachOrderSynchronizationIsIncrementalAndWritesWebshopOrder()
+
+	/**
+	 * WooCommerce's first run, before any cursor, still sends a date WooCommerce accepts.
+	 *
+	 * Live on WooCommerce 11.3.1 (6 Dec 2026): `modified_after=` (empty) is refused with
+	 * 400 `rest_invalid_param` "Invalid date.", so a first run fetched nothing. The engine
+	 * renders an empty cursor on the first run (REQ-016), so the template supplies the default.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-connectors-webshop-orders/tasks.md#task-3-incremental-synchronizations
+	 */
+	public function testTheFirstWooCommerceRunAsksForEveryOrderWithAValidDate(): void {
+		$template = $this->seeds(shop: 'woocommerce-shop')['synchronization']['woocommerce-shop-orders']['sourceConfig']['query']['modified_after'];
+		$twig = new \Twig\Environment(loader: new ArrayLoader(templates: ['q' => $template]));
+
+		$first = $twig->render('q', ['cursor' => '']);
+		$this->assertNotSame(expected: '', actual: $first);
+		$this->assertNotFalse(condition: \DateTimeImmutable::createFromFormat(format: 'Y-m-d\\TH:i:s', datetime: $first), message: $first);
+		$this->assertSame(expected: '2026-09-14T09:15:40', actual: $twig->render('q', ['cursor' => '2026-09-14T09:15:40']));
+	}//end testTheFirstWooCommerceRunAsksForEveryOrderWithAValidDate()
+
+	/**
+	 * Shopify's and Lightspeed's first run, before any cursor, send a valid `updated_at_min`.
+	 *
+	 * The engine renders an empty cursor on the first run (REQ-016); an empty
+	 * `updated_at_min=` is the same refused-date shape WooCommerce answered 400 to.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
+	 */
+	public function testTheFirstShopifyAndLightspeedRunsAskForEveryOrderWithAValidDate(): void {
+		foreach (['shopify-shop', 'lightspeed-shop'] as $shop) {
+			$template = $this->seeds(shop: $shop)['synchronization'][$shop . '-orders']['sourceConfig']['query']['updated_at_min'];
+			$twig = new \Twig\Environment(loader: new ArrayLoader(templates: ['q' => $template]));
+
+			$first = $twig->render('q', ['cursor' => '']);
+			$this->assertNotFalse(condition: \DateTimeImmutable::createFromFormat(format: \DateTimeInterface::ATOM, datetime: $first), message: $shop . ': ' . $first);
+			$this->assertSame(expected: '2026-09-14T09:15:40+02:00', actual: $twig->render('q', ['cursor' => '2026-09-14T09:15:40+02:00']), message: $shop);
+		}
+	}//end testTheFirstShopifyAndLightspeedRunsAskForEveryOrderWithAValidDate()
 
 	/**
 	 * Until the channel and administration are filled, the run guard stops the synchronization and names what is missing.

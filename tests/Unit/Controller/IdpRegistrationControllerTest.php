@@ -127,12 +127,25 @@ class IdpRegistrationControllerTest extends TestCase {
 				'enabled' => true,
 				'status' => 'flag-off',
 				'reasons' => ['The identity provider broker is switched off.'],
+				'trust' => ['level' => 'substantial', 'floor' => true, 'label' => 'DigiD Substantieel'],
 				'metadataUrl' => 'https://nc.example/apps/integriq/api/idp/metadata/org-x/digid',
 			],
 			$data['registrations'][0]
 		);
 		$this->assertSame(['incomplete', ['Missing: issuer.']], [$data['registrations'][1]['status'], $data['registrations'][1]['reasons']]);
+		$this->assertSame(['level' => 'substantial', 'floor' => true, 'label' => 'EH3'], $data['registrations'][1]['trust']);
 		$this->assertStringNotContainsString('cred-signing', json_encode($data));
+	}
+
+	public function testAYiviRowCarriesItsRegistrationsTrust(): void {
+		$this->flag->method('isEnabled')->willReturn(true);
+		$this->apps->method('isEnabledForAnyone')->willReturn(true);
+		$this->registrations->method('all')->willReturn([self::registration('reg-y', ['provider' => 'yivi', 'kind' => 'oidc-rp', 'yiviTrust' => 'low'])]);
+		$this->registrations->method('readiness')->willReturn(new IdpReadiness(status: IdpReadiness::READY));
+
+		$row = $this->controller()->index()->getData()['registrations'][0];
+
+		$this->assertSame(['level' => 'low', 'floor' => false, 'label' => ''], $row['trust']);
 	}
 
 	public function testTheTestActionRunsTheChecksOfTheNamedRegistration(): void {

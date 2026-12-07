@@ -490,7 +490,119 @@
         "What each synchronisation moved, skipped or refused.": "Wat all Synchronisatioun geréckelt, iwwersprongen oder refuséiert huet.",
         "Events published and delivered, with their outcome.": "Publizéiert an zougestallt Evenementer, mat hirem Resultat.",
         "Reports": "Berichter",
-        "Pick a report to open it.": "Wielt e Bericht fir en opzemaachen."
+        "Pick a report to open it.": "Wielt e Bericht fir en opzemaachen.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "%n Regel zum Endpunkt dobäigesat.",
+            "%n Regelen zum Endpunkt dobäigesat."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n Message verschafft",
+            "%n Messagen verschafft"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "%n Message verwerfen?",
+            "%n Messagen verwerfen?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "%n Message elo nei schécken?",
+            "%n Messagen elo nei schécken?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Fäerdeg: {processed} Logbuch gelies, {updated} mat neiem Oflafdatum.",
+            "Fäerdeg: {processed} Logbicher gelies, {updated} mat neiem Oflafdatum."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "Leeft: {processed} Logbuch gelies, {updated} mat neiem Oflafdatum.",
+            "Leeft: {processed} Logbicher gelies, {updated} mat neiem Oflafdatum."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n Element verschafft",
+            "%n Elementer verschafft"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "%n Element verwerfen?",
+            "%n Elementer verwerfen?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "%n Element elo nei schécken?",
+            "%n Elementer elo nei schécken?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "%n Endpunkt dobäigesat",
+            "%n Endpunkten dobäigesat"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Nei synchroniséiert. %n Androung geännert.",
+            "Nei synchroniséiert. %n Androungen geännert."
+        ],
+        "_%n day_::_%n days_": [
+            "%n Dag",
+            "%n Deeg"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n Stonn",
+            "%n Stonnen"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n Minutt",
+            "%n Minutten"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n Sekonn",
+            "%n Sekonnen"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n Opruff méi lues wéi 1 s",
+            "%n Oprufer méi lues wéi 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "{count} Operatioun importéieren",
+            "{count} Operatiounen importéieren"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "{count} Endpunkt konnt net erstallt ginn.",
+            "{count} Endpunkten konnten net erstallt ginn."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "{count} Endpunkt erstallt.",
+            "{count} Endpunkten erstallt."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "{count} Operatioun iwwersprongen, well hir Route scho bedéngt gëtt.",
+            "{count} Operatiounen iwwersprongen, well hir Routen scho bedéngt ginn."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "Den API-Produkt kann net aktivéiert ginn: %n Feeler géint eng Designregel ass op. Behieft de Feeler oder setzt en mat enger Begrënnung aus.",
+            "Den API-Produkt kann net aktivéiert ginn: %n Feeler géint Designregele sinn op. Behieft d'Feeler oder setzt se mat enger Begrënnung aus."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "%n Message weidergeleet",
+            "%n Messagen weidergeleet"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n waart nach",
+            "%n waarden nach"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "%n Message nach eng Kéier weiderleeden",
+            "%n Messagen nach eng Kéier weiderleeden"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "%n Opruff nei schécken",
+            "%n Oprufer nei schécken"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} Aktivitéit koum ouni imow-id oder Aktivitéits-ID un a kann net zougeuerdent ginn.",
+            "{count} Aktivitéite koumen ouni imow-id oder Aktivitéits-ID un a kënnen net zougeuerdent ginn."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n Berichtenbox-Bréif waart zënter méi wéi 24 Stonnen op e Resultat vu Logius. Säi Status bleift „geschéckt“; kontrolléiert den ebMS-Adapter an de Leveranciersportaal.",
+            "%n Berichtenbox-Bréiwer waarden zënter méi wéi 24 Stonnen op e Resultat vu Logius. Hire Status bleift „geschéckt“; kontrolléiert den ebMS-Adapter an de Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "{count} Kont ass an dësem Grupp.",
+            "{count} Konten sinn an dësem Grupp."
+        ]
     },
     "plurals": {}
 }

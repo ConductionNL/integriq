@@ -21,6 +21,22 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showError: (text) => toasts.push(['error', text]),
 	showSuccess: (text) => toasts.push(['success', text]),
 }))
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { defineComponent, h } = await import('vue')
+	return {
+		CnDialog: defineComponent({
+			name: 'CnDialog',
+			props: ['name', 'size', 'noClose'],
+			emits: ['closing'],
+			render() {
+				return h('div', { class: 'CnDialog' }, [
+					this.$slots.default?.(),
+					this.$slots.actions?.(),
+				])
+			},
+		}),
+	}
+})
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name) =>

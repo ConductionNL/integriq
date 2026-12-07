@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ use OCP\ICacheFactory;
  * when the cache entry expires, which is at most a minute after a
  * synchronization changes.
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 class WatchedFolderMap {
 
@@ -76,7 +76,7 @@ class WatchedFolderMap {
 	 *
 	 * @return list<string> The synchronization ids; empty for a folder nobody watches.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function watching(int $folderId): array {
 		$map = $this->cache->get(self::MAP_KEY);
@@ -96,7 +96,7 @@ class WatchedFolderMap {
 	 *
 	 * @return bool True when a job was added.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function queue(int $fileId, string $synchronizationId): bool {
 		return $this->folders->queue(fileId: $fileId, synchronizationId: $synchronizationId);

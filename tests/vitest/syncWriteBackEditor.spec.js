@@ -13,7 +13,7 @@
  * write-back could only be written by hand in JSON. These tests mount the
  * real modal and the real write-back fields and assert what they write.
  *
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
@@ -39,7 +39,7 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 				return h('div', this.$slots.default?.())
 			},
 		})
-	return { CnTab: stub('CnTab'), CnTabs: stub('CnTabs') }
+	return { CnDialog: (await import('@nextcloud/vue')).CnDialog, CnTab: stub('CnTab'), CnTabs: stub('CnTabs') }
 })
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
@@ -57,7 +57,7 @@ vi.mock('@nextcloud/vue', async () => {
 		})
 	const named = {
 		NcButton: stub('NcButton', ['variant', 'disabled', 'title', 'ariaLabel']),
-		NcDialog: stub('NcDialog', ['name', 'size', 'open']),
+		CnDialog: stub('CnDialog', ['name', 'size', 'open']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
 		NcSelect: stub('NcSelect', [
 			'inputId',

@@ -19,7 +19,7 @@ use RuntimeException;
 /**
  * Acting as another user for one piece of work.
  *
- * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
  */
 final class ActingUserTest extends TestCase {
 

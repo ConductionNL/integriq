@@ -490,7 +490,119 @@
         "What each synchronisation moved, skipped or refused.": "Çfarë lëvizi, anashkaloi ose refuzoi çdo sinkronizim.",
         "Events published and delivered, with their outcome.": "Ngjarje të publikuara dhe të dorëzuara, me rezultatin.",
         "Reports": "Raportet",
-        "Pick a report to open it.": "Zgjidhni një raport për ta hapur."
+        "Pick a report to open it.": "Zgjidhni një raport për ta hapur.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "%n rregull u shtua në pikën fundore.",
+            "%n rregulla u shtuan në pikën fundore."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n mesazh u përpunua",
+            "%n mesazhe u përpunuan"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Të hidhet poshtë %n mesazh?",
+            "Të hidhen poshtë %n mesazhe?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Të ridërgohet %n mesazh tani?",
+            "Të ridërgohen %n mesazhe tani?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "U krye: {processed} regjistër u lexua, {updated} me afat të ri skadimi.",
+            "U krye: {processed} regjistra u lexuan, {updated} me afat të ri skadimi."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "Në ekzekutim: {processed} regjistër u lexua, {updated} me afat të ri skadimi.",
+            "Në ekzekutim: {processed} regjistra u lexuan, {updated} me afat të ri skadimi."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n element u përpunua",
+            "%n elemente u përpunuan"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Të hidhet poshtë %n element?",
+            "Të hidhen poshtë %n elemente?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Të ridërgohet %n element tani?",
+            "Të ridërgohen %n elemente tani?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "%n pikë fundore u shtua",
+            "%n pika fundore u shtuan"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "U risinkronizua. %n hyrje u ndryshua.",
+            "U risinkronizua. %n hyrje u ndryshuan."
+        ],
+        "_%n day_::_%n days_": [
+            "%n ditë",
+            "%n ditë"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n orë",
+            "%n orë"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n minutë",
+            "%n minuta"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n sekondë",
+            "%n sekonda"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n thirrje më e ngadaltë se 1 s",
+            "%n thirrje më të ngadalta se 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Importo {count} operacion",
+            "Importo {count} operacione"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "{count} pikë fundore nuk mund të krijohej.",
+            "{count} pika fundore nuk mund të krijoheshin."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "{count} pikë fundore u krijua.",
+            "{count} pika fundore u krijuan."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "{count} operacion u anashkalua, sepse rruga e tij shërbehet tashmë.",
+            "{count} operacione u anashkaluan, sepse rrugët e tyre shërbehen tashmë."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "Produkti API nuk mund të aktivizohet: %n gabim ndaj rregullave të dizajnit është i hapur. Korrigjojeni ose përjashtojeni me një arsyetim.",
+            "Produkti API nuk mund të aktivizohet: %n gabime ndaj rregullave të dizajnit janë të hapura. Korrigjojini ose përjashtojini me një arsyetim."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "%n mesazh u drejtua",
+            "%n mesazhe u drejtuan"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n ende në pritje",
+            "%n ende në pritje"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Ridrejto %n mesazh",
+            "Ridrejto %n mesazhe"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Ridërgo %n thirrje",
+            "Ridërgo %n thirrje"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} aktivitet mbërriti pa imow-id ose ID aktiviteti dhe nuk mund të lidhet.",
+            "{count} aktivitete mbërritën pa imow-id ose ID aktiviteti dhe nuk mund të lidhen."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n letër Berichtenbox ka pritur më shumë se 24 orë për një rezultat nga Logius. Statusi i saj mbetet i dërguar; kontrolloni përshtatësin ebMS dhe Leveranciersportaal.",
+            "%n letra Berichtenbox kanë pritur më shumë se 24 orë për një rezultat nga Logius. Statusi i tyre mbetet i dërguar; kontrolloni përshtatësin ebMS dhe Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "{count} llogari është në këtë grup.",
+            "{count} llogari janë në këtë grup."
+        ]
     },
     "plurals": {}
 }

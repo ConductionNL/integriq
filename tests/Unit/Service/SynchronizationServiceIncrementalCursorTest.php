@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use Exception;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
@@ -99,8 +100,8 @@ class SynchronizationServiceIncrementalCursorTest extends TestCase {
 		// Twig-renders the `{{ cursor }}` context key under test — every
 		// constructor dependency beyond the ArrayLoader is unused by that
 		// one method and is safely stubbed.
-		$mappingService = new MappingService(
-			new ArrayLoader([]),
+		$mappingService = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(OrFileService::class),
 			$this->createMock(ObjectService::class),

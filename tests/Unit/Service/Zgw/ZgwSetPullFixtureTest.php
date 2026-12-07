@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Zgw;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\NotificatiesSubscriberService;
 use OCA\Integriq\Service\ObjectService;
@@ -243,8 +244,8 @@ class ZgwSetPullFixtureTest extends TestCase {
 		);
 
 		$sourceMapping = $this->createMock(ObjectService::class);
-		$mapping       = new MappingService(
-			new ArrayLoader([]),
+		$mapping       = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$calls,
 			$this->createMock(FileService::class),
 			$sourceMapping,

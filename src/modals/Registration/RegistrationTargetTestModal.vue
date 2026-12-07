@@ -10,15 +10,12 @@
   stops before the first write, and the mapped body or the refusal is shown.
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="registrationTargetTestModal"
+		:name="t('integriq', 'Test registration target')"
 		size="large"
-		@close="onClose">
+		@closing="onClose">
 		<div class="cn-registration-test">
-			<h2 id="registrationTargetTestModal">
-				{{ t('integriq', 'Test registration target') }}
-			</h2>
 			<p v-if="title" class="cn-registration-test__subject">
 				{{ title }}
 			</p>
@@ -56,27 +53,27 @@
 				<h3>{{ t('integriq', 'Mapped body') }}</h3>
 				<pre class="cn-registration-test__pre">{{ mappedJson }}</pre>
 			</section>
-
-			<div class="cn-registration-test__actions">
-				<NcButton @click="onClose">
-					{{ t('integriq', 'Close') }}
-				</NcButton>
-				<NcButton variant="primary" :disabled="busy || !slug" @click="run">
-					<template #icon>
-						<NcLoadingIcon v-if="busy" :size="20" />
-					</template>
-					{{ t('integriq', 'Run test') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+			<NcButton variant="primary" :disabled="busy || !slug" @click="run">
+				<template #icon>
+					<NcLoadingIcon v-if="busy" :size="20" />
+				</template>
+				{{ t('integriq', 'Run test') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcLoadingIcon, NcModal, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 
 export default {
 	name: 'RegistrationTargetTestModal',
@@ -84,7 +81,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 	},
 
@@ -112,7 +109,7 @@ export default {
 		 * The target's slug, the key of the test endpoint.
 		 *
 		 * @return {string} The slug, or empty.
-		 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+		 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 		 */
 		slug() {
 			return typeof this.target?.slug === 'string' ? this.target.slug : ''
@@ -122,7 +119,7 @@ export default {
 		 * The target's title, shown under the heading.
 		 *
 		 * @return {string} The title, or empty.
-		 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+		 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 		 */
 		title() {
 			return this.target?.title || this.slug
@@ -132,7 +129,7 @@ export default {
 		 * The refusal of the last run, as code and message.
 		 *
 		 * @return {string} The refusal text, or empty when the run mapped.
-		 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+		 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 		 */
 		refusal() {
 			if (!this.answer || this.answer.ok === true) {
@@ -148,7 +145,7 @@ export default {
 		 * The mapped body of the last run, pretty-printed.
 		 *
 		 * @return {string} The JSON, or empty.
-		 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+		 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 		 */
 		mappedJson() {
 			if (this.answer?.ok !== true) {
@@ -163,7 +160,7 @@ export default {
 		 * Start clean each time the modal opens for a row.
 		 *
 		 * @param {boolean} value Whether the modal is now open.
-		 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+		 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 		 */
 		open(value) {
 			if (value) {
@@ -182,7 +179,7 @@ export default {
 		 * The pasted hand-over, or an empty object for the server's sample.
 		 *
 		 * @return {object|null} The hand-over, or null when it is not a JSON object.
-		 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+		 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 		 */
 		parsedHandover() {
 			if (this.handoverJson.trim() === '') {
@@ -207,7 +204,7 @@ export default {
 		 * Send the dry run and keep its answer.
 		 *
 		 * @return {Promise<void>} Resolves once the answer or the failure is shown.
-		 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+		 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 		 */
 		async run() {
 			if (!this.slug) {
@@ -245,7 +242,7 @@ export default {
 		 * Close the modal.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+		 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 		 */
 		onClose() {
 			this.$emit('close')
@@ -259,7 +256,6 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	padding: 20px;
 }
 
 .cn-registration-test__subject {
@@ -293,11 +289,5 @@ export default {
 .cn-registration-test__error {
 	margin: 0;
 	color: var(--color-error);
-}
-
-.cn-registration-test__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
 }
 </style>

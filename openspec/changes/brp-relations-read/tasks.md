@@ -5,3 +5,4 @@
 - [x] The person read leaves relation fields out.
 - [x] Dossiq's conflict-of-interest check reads relations here (dossiq pull request, paired). Landed on dossiq `development` with its change `brp-client-retired`: `lib/Service/Registry/PersonRelationReader.php` reaches `OCA\Integriq\PropertySource\Provider\BrpRelationReader` by class name and the conflict-of-interest check reads through it.
 - [ ] Live pass against the Haal Centraal proefomgeving, with `relationFields` on a source whose authorisation covers the three fields.
+  - Blocked (5 Dec 2026, lane integriq-1): needs the Haal Centraal proefomgeving with a source authorised for the three relation fields (external credentials, not available in the sandbox).

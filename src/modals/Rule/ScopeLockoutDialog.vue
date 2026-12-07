@@ -7,7 +7,7 @@
   anyway. RuleDetailPage works out the list (scopeLockout.js).
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('integriq', 'Consumers that lose access')"
 		data-testid="rule-scope-lockout"
 		@closing="$emit('cancel')">
@@ -51,11 +51,12 @@
 				{{ t('integriq', 'Save anyway') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 
 /**
  * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/consumer-management/spec.md#requirement-a-consumer-is-limited-to-the-endpoints-and-actions-its-scopes-allow-req-tokv-005
@@ -63,7 +64,7 @@ import { NcButton, NcDialog } from '@nextcloud/vue'
 export default {
 	name: 'ScopeLockoutDialog',
 
-	components: { NcButton, NcDialog },
+	components: { NcButton, CnDialog },
 
 	props: {
 		/** The consumers locked out: `{id, name, missing}`. */

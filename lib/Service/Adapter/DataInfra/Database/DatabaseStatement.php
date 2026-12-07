@@ -12,7 +12,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -31,7 +31,7 @@ namespace OCA\Integriq\Service\Adapter\DataInfra\Database;
  * never SQL. A read with a `pageKey` pages by keyset, so its SQL binds
  * `:after` (the last key of the previous page) and `:limit`.
  *
- * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
  */
 final class DatabaseStatement {
 
@@ -95,7 +95,7 @@ final class DatabaseStatement {
 	 *
 	 * @throws DatabaseSourceException When the declaration could run something it does not declare.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public static function fromDeclaration(array $declaration): self {
 		[$name, $kind] = self::declaredNameAndKind(declaration: $declaration);
@@ -150,7 +150,7 @@ final class DatabaseStatement {
 	 *
 	 * @throws DatabaseSourceException When the name is malformed or the kind is neither read nor write.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	private static function declaredNameAndKind(array $declaration): array {
 		$name = trim((string) ($declaration['name'] ?? ''));
@@ -178,7 +178,7 @@ final class DatabaseStatement {
 	 *
 	 * @throws DatabaseSourceException When there is no SQL, more than one statement or a ? placeholder.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	private static function declaredSql(array $declaration, string $name): array {
 		$sql = trim((string) ($declaration['sql'] ?? ''));
@@ -213,7 +213,7 @@ final class DatabaseStatement {
 	 *
 	 * @throws DatabaseSourceException When a value does not fit its declared type.
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function bind(array $values, string|int|null $after, int $limit): array {
 		$bound = [];
@@ -250,7 +250,7 @@ final class DatabaseStatement {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function isRead(): bool {
 		return $this->kind === self::KIND_READ;

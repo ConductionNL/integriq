@@ -1,3 +1,3 @@
 # Screens
 
-- IqBerichtenverkeer https://identity.conduction.nl/screens/board?id=integriq/IqBerichtenverkeer
+- IqMessageTraffic https://identity.conduction.nl/screens/board?id=integriq/IqMessageTraffic

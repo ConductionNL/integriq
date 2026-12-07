@@ -491,7 +491,9 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 		try {
 			return $this->objectService->find(
 				id: $abonnementId,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'notificaties_abonnement')
+				options: new ObjectFindOptions(register: 'integriq', schema: 'notificaties_abonnement'),
+				_rbac: false,
+				_multitenancy: false
 			);
 		} catch (Throwable $e) {
 			return null;
@@ -565,7 +567,7 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	private function handleDestroyed(string $abonnementId, string $resourceUrl): void {
 		if ($this->sourceDestruction === null || $resourceUrl === '') {

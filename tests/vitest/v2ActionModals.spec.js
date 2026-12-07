@@ -22,6 +22,22 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showError: (text) => toasts.push(['error', text]),
 	showSuccess: (text) => toasts.push(['success', text]),
 }))
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { defineComponent, h } = await import('vue')
+	return {
+		CnDialog: defineComponent({
+			name: 'CnDialog',
+			props: ['name', 'size', 'noClose'],
+			emits: ['closing'],
+			render() {
+				return h('div', { class: 'CnDialog' }, [
+					this.$slots.default?.(),
+					this.$slots.actions?.(),
+				])
+			},
+		}),
+	}
+})
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name) =>
@@ -481,7 +497,7 @@ describe('AddEndpointRuleModal', () => {
 			{ rules: ['1', 'r2', '9'] },
 		)
 		expect(wrapper.vm.success).toBe(true)
-		expect(toasts).toEqual([['success', 'Rule(s) added to endpoint.']])
+		expect(toasts).toEqual([['success', '1 rule added to the endpoint.']])
 	})
 
 	it('reports a failed save and saves nothing without a selection or an id', async () => {

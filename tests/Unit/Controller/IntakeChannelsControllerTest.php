@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+ * @spec openspec/specs/intake-channels/spec.md
  */
 
 declare(strict_types=1);
@@ -58,7 +58,7 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
  * @uses   \OCA\Integriq\Exception\IntakeChannelException
  * @uses   \OCA\Integriq\Exception\IntakeRoutingException
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-submission-arrives-over-a-signed-webhook-and-maps-to-a-case-type-req-ic-003
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-submission-arrives-over-a-signed-webhook-and-maps-to-a-case-type-req-ic-003
  */
 class IntakeChannelsControllerTest extends TestCase {
 
@@ -272,7 +272,7 @@ class IntakeChannelsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+	 * @spec openspec/specs/intake-channels/spec.md
 	 */
 	public function testTheAdapterOnlyEverSeesTheSignedBody(): void {
 		$this->deliveryAllowed();
@@ -325,7 +325,7 @@ class IntakeChannelsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-submission-arrives-over-a-signed-webhook-and-maps-to-a-case-type-req-ic-003
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-submission-arrives-over-a-signed-webhook-and-maps-to-a-case-type-req-ic-003
 	 */
 	public function testAFormEncodedBodyIsDecodedFromTheSignedBytes(): void {
 		$controller = $this->controllerWithRawBody(rawBody: 'messageId=WA-2&text=hallo');

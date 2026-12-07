@@ -1,3 +1,3 @@
 # Screens
 
-- IqNietAfgeleverd https://identity.conduction.nl/screens/board?id=integriq/IqNietAfgeleverd
+- IqNotDelivered https://identity.conduction.nl/screens/board?id=integriq/IqNotDelivered

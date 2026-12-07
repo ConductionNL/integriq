@@ -14,16 +14,13 @@
   @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-a-held-message-is-routed-again-on-request-with-its-files-req-ire-003
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="intake-route-again-title"
+		:name="t('integriq', 'Route held messages again')"
+		size="normal"
 		data-testid="intake-route-again-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="intakeRouteAgain">
-			<h2 id="intake-route-again-title">
-				{{ t('integriq', 'Route held messages again') }}
-			</h2>
-
 			<p v-if="loading">
 				{{ t('integriq', 'Loading the held messages') }}
 			</p>
@@ -69,33 +66,33 @@
 			<p v-if="summary" role="status" data-testid="intake-route-again-summary">
 				{{ summary }}
 			</p>
-
-			<div class="intakeRouteAgain__actions">
-				<NcButton
-					variant="primary"
-					:disabled="selected.length === 0 || busy"
-					data-testid="intake-route-again-send"
-					@click="routeSelected">
-					{{
-						n(
-							'integriq',
-							'Route %n message again',
-							'Route %n messages again',
-							selected.length,
-						)
-					}}
-				</NcButton>
-				<NcButton @click="$emit('close')">
-					{{ t('integriq', 'Close') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				variant="primary"
+				:disabled="selected.length === 0 || busy"
+				data-testid="intake-route-again-send"
+				@click="routeSelected">
+				{{
+					n(
+						'integriq',
+						'Route %n message again',
+						'Route %n messages again',
+						selected.length,
+					)
+				}}
+			</NcButton>
+			<NcButton @click="$emit('close')">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcModal } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch } from '@nextcloud/vue'
 import { describeOutcome } from '../../components/intake/routeAgainOutcome.js'
 import {
 	fetchWaitingMessages,
@@ -107,7 +104,7 @@ import { ruleId } from '../v2/intakeRuleDraft.js'
 export default {
 	name: 'IntakeRouteAgainModal',
 
-	components: { NcButton, NcCheckboxRadioSwitch, NcModal },
+	components: { CnDialog, NcButton, NcCheckboxRadioSwitch },
 
 	props: {
 		/** Whether the dialog is open. */
@@ -288,11 +285,5 @@ export default {
 
 .intakeRouteAgain__error {
 	color: var(--color-error-text, var(--color-error));
-}
-
-.intakeRouteAgain__actions {
-	display: flex;
-	gap: calc(var(--default-grid-baseline) * 2);
-	justify-content: flex-end;
 }
 </style>

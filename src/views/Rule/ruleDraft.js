@@ -19,6 +19,8 @@
  * `serializeRuleConditions()` below.
  */
 
+import { loadState } from '@nextcloud/initial-state'
+
 /**
  * Default empty root-group used when a rule has no conditions yet (or when the
  * persisted value is not a recognisable JsonLogic group node). Centralised so
@@ -61,10 +63,12 @@ export function emptyRootGroup() {
  * landed with automation-endpoint-flow-trigger.) Rules of those types are seeded from configurations, and a rule
  * carrying one keeps it — nothing here rewrites a type that was not picked.
  *
- * `javascript` is not offered either, on purpose: integriq runs no scripts,
- * the register refuses the type, and the runtime fails a rule that still
- * carries it (gateway-endpoint-transform-and-plugins REQ-GTP-003). A plug-in
- * (a `custom` rule) or a flow is the route for your own logic.
+ * `javascript` is not offered either, on purpose: integriq runs no scripts
+ * in Nextcloud, the register refuses the type, and the runtime fails a rule
+ * that still carries it (gateway-endpoint-transform-and-plugins REQ-GTP-003).
+ * `script` is the route for your own logic: it runs in OpenRegister's
+ * flow-code-runner app, and is offered only when that app is there (see
+ * offeredActionTypes()).
  *
  * The reverse gap also exists, in one place — see UNDISPATCHED_ACTION_TYPES.
  */
@@ -86,7 +90,40 @@ export const ACTION_TYPES = [
 	{ id: 'webhook_signature', label: 'Webhook signature' },
 	{ id: 'approval', label: 'Approval' },
 	{ id: 'flow', label: 'Flow' },
+	{ id: 'script', label: 'Script' },
 ]
+
+/**
+ * Whether this instance can run a `script` rule: OpenRegister's
+ * `flow-code-runner` app is installed and answering. The page gets it as the
+ * `script_runtime` initial state; without it the type is not offered
+ * (sandboxed-tenant-scripts REQ-GTP-006).
+ *
+ * @return {boolean} True when the runner is there.
+ *
+ * @spec openspec/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
+ */
+export function scriptRuntimeAvailable() {
+	try {
+		return loadState('integriq', 'script_runtime', false) === true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * The action types to offer: ACTION_TYPES without `script` when the runner is
+ * not there. A rule that already carries `script` keeps it; only the offer
+ * changes.
+ *
+ * @param {boolean} scriptRuntime Whether the script runner is available.
+ * @return {Array<{id: string, label: string}>} The offered types.
+ *
+ * @spec openspec/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
+ */
+export function offeredActionTypes(scriptRuntime = scriptRuntimeAvailable()) {
+	return ACTION_TYPES.filter((entry) => entry.id !== 'script' || scriptRuntime === true)
+}
 
 /**
  * Whether a rule draft is a `flow` rule that names no flow.

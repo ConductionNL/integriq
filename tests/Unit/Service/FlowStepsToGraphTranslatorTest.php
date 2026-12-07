@@ -5,7 +5,7 @@
  *
  * The core semantics under test: step `order` becomes the node id verbatim so
  * branch targets survive translation; a duplicate `order` is refused exactly
- * as `FlowRunnerService::run()` refuses it, never silently collapsed; and
+ * as the retired step-list runner refused it, never silently collapsed; and
  * every legacy step type maps onto a node that actually exists.
  *
  * @category Test

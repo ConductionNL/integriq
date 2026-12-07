@@ -41,7 +41,7 @@ use OCP\IRequest;
 use Psr\Log\LoggerInterface;
 
 /**
- * Admin-only link-and-probe endpoint for connection rows.
+ * Admin-only link-and-probe endpoint for connection rows, and Check all for one app.
  *
  * @spec openspec/specs/connection-registry/spec.md#requirement-add-integration-links-a-source-and-probes-it-at-once-req-conn-007
  */
@@ -114,6 +114,37 @@ class ConnectionsController extends Controller {
 			]
 		);
 	}//end link()
+
+	/**
+	 * Probe one app's linked connections now (Check all on an app's settings
+	 * page) and answer how many were probed. Admin-only and CSRF-protected.
+	 *
+	 * @return JSONResponse `{app, probed}`; an `error` with 400 without an app, 500 when the probe fails.
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 */
+	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
+	public function probe(): JSONResponse {
+		$app = trim((string)$this->request->getParam('app', ''));
+		if ($app === '') {
+			return new JSONResponse(['error' => $this->l10n->t('Name the app whose connections to check.')], Http::STATUS_BAD_REQUEST);
+		}
+
+		try {
+			$probed = $this->probeService->probeApp(app: $app);
+		} catch (\Throwable $e) {
+			$this->logger->error(
+				'Integriq could not check the connections of {declaringApp}: {reason}',
+				['app' => 'integriq', 'declaringApp' => $app, 'reason' => $e->getMessage(), 'exception' => $e]
+			);
+			return new JSONResponse(
+				['error' => $this->l10n->t('The connections could not be checked: %s', [$e->getMessage()])],
+				Http::STATUS_INTERNAL_SERVER_ERROR
+			);
+		}
+
+		return new JSONResponse(['app' => $app, 'probed' => $probed]);
+	}//end probe()
 
 	/**
 	 * Link an existing source when one is given, otherwise the template.

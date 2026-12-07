@@ -13,16 +13,13 @@
   @spec openspec/specs/mail-intake/spec.md#requirement-eml-and-msg-files-import-into-the-same-message-shape-req-mail-002
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="import-mail-file-title"
+		:name="t('integriq', 'Import file (.eml or .msg)')"
+		size="normal"
 		data-testid="import-mail-file-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="importMailFile">
-			<h2 id="import-mail-file-title">
-				{{ t('integriq', 'Import file (.eml or .msg)') }}
-			</h2>
-
 			<NcSelect
 				:modelValue="selectedMailbox"
 				:options="mailboxOptions"
@@ -63,32 +60,32 @@
 			<p v-if="result" role="status" data-testid="import-mail-file-result">
 				{{ result }}
 			</p>
-
-			<div class="importMailFile__actions">
-				<NcButton
-					variant="primary"
-					:disabled="!canImport"
-					data-testid="import-mail-file-send"
-					@click="onImport">
-					{{ t('integriq', 'Import') }}
-				</NcButton>
-				<NcButton @click="$emit('close')">
-					{{ t('integriq', 'Close') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				variant="primary"
+				:disabled="!canImport"
+				data-testid="import-mail-file-send"
+				@click="onImport">
+				{{ t('integriq', 'Import') }}
+			</NcButton>
+			<NcButton @click="$emit('close')">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcModal, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcSelect } from '@nextcloud/vue'
 import { importMailFile, refusalOf } from './v2/intakeRuleApi.js'
 
 export default {
 	name: 'ImportMailFileModal',
 
-	components: { NcButton, NcModal, NcSelect },
+	components: { CnDialog, NcButton, NcSelect },
 
 	props: {
 		/** Whether the dialog is open. */
@@ -251,11 +248,5 @@ export default {
 
 .importMailFile__error {
 	color: var(--color-error-text, var(--color-error));
-}
-
-.importMailFile__actions {
-	display: flex;
-	gap: calc(var(--default-grid-baseline) * 2);
-	justify-content: flex-end;
 }
 </style>

@@ -6,7 +6,7 @@
  * write-backs and editor rows of every shape are converted both ways and
  * compared with tests/vitest/golden/writeBack.json.
  *
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
  */
 import { afterAll, describe, it } from 'vitest'
 import { goldenFile } from './golden/goldenFile.js'

@@ -56,7 +56,7 @@
   @spec openspec/specs/mapping-editor-ui/spec.md
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="dialogTitle"
 		size="large"
@@ -186,11 +186,12 @@
 				:isCreate="isCreate"
 				@click="onSave" />
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard } from '@nextcloud/vue'
 import ArrowRightIcon from 'vue-material-design-icons/ArrowRight.vue'
 import DatabaseArrowLeftOutlineIcon from 'vue-material-design-icons/DatabaseArrowLeftOutline.vue'
 import DatabaseArrowRightOutlineIcon from 'vue-material-design-icons/DatabaseArrowRightOutline.vue'
@@ -212,7 +213,7 @@ export default {
 		EditorSaveButton,
 		EditorIdentityFields,
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 		MappingRulesEditor,
 		MappingResultPanel,

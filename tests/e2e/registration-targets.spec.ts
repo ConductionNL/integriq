@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Spec coverage:
- * openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md
+ * openspec/specs/submission-registration/spec.md
  * (REQ-SREG-001), and tasks.md Task 8, which names this file.
  *
  * An administrator finds Registration targets in the Connections menu

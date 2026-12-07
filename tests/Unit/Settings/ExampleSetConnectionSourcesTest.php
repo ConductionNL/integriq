@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Example data for dossiq's connections page (DqInstellingen): four of
+ * Example data for dossiq's connections page (DqSettings): four of
  * dossiq's connections name the source they read from. StUF-ZKN's status
  * is runtime state the connection check writes, not example data.
  *

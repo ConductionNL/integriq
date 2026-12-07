@@ -2,7 +2,7 @@
 
 /**
  * Integriq's part of the Zuiddrecht example set records the synchronization
- * that brought dossiq's Lindelaan melding in, as IqGesynchroniseerdVan draws
+ * that brought dossiq's Lindelaan melding in, as IqSynchronisedFrom draws
  * the case's provenance: the source, the synchronization, the contract that
  * targets the case, and its recent log, while nothing can run.
  *

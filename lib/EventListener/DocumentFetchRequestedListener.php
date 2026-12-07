@@ -126,7 +126,7 @@ class DocumentFetchRequestedListener implements IEventListener {
 	 *
 	 * @return array<string,mixed>|null The answer, or null when the handle names nothing.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
 	 */
 	private function fetch(DocumentFetchRequestedEvent $event): ?array {
 		$handle = $event->getHandle();

@@ -31,6 +31,7 @@ vi.mock('@nextcloud/axios', () => ({ default: { get, post } }))
 // The @nextcloud/vue barrel registers its own l10n on import, which the node
 // l10n stub cannot serve. Stand-ins keep the real names and the props these
 // components bind, and render their default slot so the text is asserted on.
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props, tag = 'div') =>
@@ -39,11 +40,11 @@ vi.mock('@nextcloud/vue', async () => {
 			props,
 			emits: ['click', 'close', 'update:modelValue'],
 			render() {
-				return h(tag, { class: name }, this.$slots.default?.())
+				return h(tag, { class: name }, this.$slots.actions ? [this.$slots.default?.(), this.$slots.actions()] : this.$slots.default?.())
 			},
 		})
 	return {
-		NcModal: stub('NcModal', ['labelId']),
+		CnDialog: stub('CnDialog', ['name', 'size']),
 		NcButton: stub('NcButton', ['variant', 'disabled', 'type'], 'button'),
 		NcCheckboxRadioSwitch: stub('NcCheckboxRadioSwitch', [
 			'modelValue',

@@ -4,8 +4,8 @@
 
 # edurep-source Specification
 
-Boards (in ConductionNL/design-system, app learniq): `LqOpenLesmateriaal` (search and facets),
-`LqOpenLesmateriaalDetail` (one record), `LqOpenLesmateriaalStaten` (source down), `LqKoppelingen` (the
+Boards (in ConductionNL/design-system, app learniq): `LqOpenLearningMaterial` (search and facets),
+`LqOpenLearningMaterialDetail` (one record), `LqOpenLearningMaterialStates` (source down), `LqIntegrations` (the
 connection). Consumer spec: learniq `open-learning-material`. Decisions 376 and 377 (5 Nov 2026).
 
 ## Purpose
@@ -108,7 +108,7 @@ fixtures. A fixture refresh script MAY exist but MUST NOT run in CI.
   returned
 
 ### Requirement: The source is a connection with health and settings
-The adapter MUST register as a connection that learniq's connections page (`LqKoppelingen`) can show: a
+The adapter MUST register as a connection that learniq's connections page (`LqIntegrations`) can show: a
 health check (one small SRU call, cached 5 minutes) reporting Werkt or Fout with the response time, settings
 for the collections on or off (KlasCement off by default), the default language, and the terms link to
 Kennisnet. A second source (Edusources) MUST be addable as another implementation of the same interface

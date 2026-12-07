@@ -15,7 +15,7 @@
   data-layer admin lock — a 403/409 surfaces here as an error note.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="dialogTitle"
 		size="normal"
@@ -82,11 +82,12 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard } from '@nextcloud/vue'
 import {
 	EVENT_OPEN_SHAREPOINT_PUBLICATION_SETUP,
 	modalBus,
@@ -123,7 +124,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 	},
 

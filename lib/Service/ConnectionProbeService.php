@@ -76,20 +76,66 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 	 * @spec openspec/specs/connection-registry/spec.md#scenario-at-most-25-probes-per-run
 	 */
 	public function probeDue(int $limit = self::PROBE_LIMIT): int {
-		$linked = array_values(
+		return $this->probeRows(rows: $this->linkedRows(app: null), limit: $limit);
+	}//end probeDue()
+
+	/**
+	 * Probe one app's linked, switched-on connections now (Check all on an
+	 * app's settings page), then re-resolve all of that app's rows without a
+	 * stamp, so a row without a source picks up a changed setting too.
+	 *
+	 * @param string $app   The declaring app.
+	 * @param int    $limit The most probes to make.
+	 *
+	 * @return int The number of rows probed.
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 */
+	public function probeApp(string $app, int $limit = self::PROBE_LIMIT): int {
+		$probed = $this->probeRows(rows: $this->linkedRows(app: $app), limit: $limit);
+		$this->registry->refresh(app: $app);
+
+		return $probed;
+	}//end probeApp()
+
+	/**
+	 * The rows with a linked, switched-on source, of one app or of all.
+	 *
+	 * @param string|null $app One app, or null for every app.
+	 *
+	 * @return list<array{uuid:string,data:array<string,mixed>}>
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 */
+	private function linkedRows(?string $app): array {
+		return array_values(
 			array_filter(
-				$this->store->findRows(),
-				fn (array $row): bool => (string)($row['data']['source'] ?? '') !== '' && $this->isSwitchedOff(sourceId: (string)$row['data']['source']) === false
+				$this->store->findRows(app: $app),
+				fn (array $row): bool => ($app === null || ($row['data']['app'] ?? null) === $app)
+					&& (string)($row['data']['source'] ?? '') !== ''
+					&& $this->isSwitchedOff(sourceId: (string)$row['data']['source']) === false
 			)
 		);
+	}//end linkedRows()
 
+	/**
+	 * Probe the rows whose last probe is oldest, at most $limit.
+	 *
+	 * @param list<array{uuid:string,data:array<string,mixed>}> $rows  The linked rows.
+	 * @param int                                               $limit The most probes to make.
+	 *
+	 * @return int The number of rows probed.
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-at-most-25-probes-per-run
+	 */
+	private function probeRows(array $rows, int $limit): int {
 		usort(
-			$linked,
+			$rows,
 			fn (array $left, array $right): int => $this->probedAt(row: $left) <=> $this->probedAt(row: $right)
 		);
 
 		$probed = 0;
-		foreach (array_slice($linked, 0, $limit) as $row) {
+		foreach (array_slice($rows, 0, $limit) as $row) {
 			try {
 				$this->probe(row: $row);
 				$probed++;
@@ -102,7 +148,7 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 		}
 
 		return $probed;
-	}//end probeDue()
+	}//end probeRows()
 
 	/**
 	 * Whether the linked source is switched off (`isEnabled` false), such as an

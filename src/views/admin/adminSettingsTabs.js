@@ -11,10 +11,11 @@ import { translate as t } from '@nextcloud/l10n'
  *
  * @param {string} component The registered section component.
  * @param {string} title The translated section title.
- * @return {{component: string, title: string}} The section.
+ * @param {boolean} [wide] Whether the section spans the whole board grid.
+ * @return {{component: string, title: string, wide: boolean}} The section.
  */
-function section(component, title) {
-	return { component, title }
+function section(component, title, wide = false) {
+	return { component, title, wide }
 }
 
 /**
@@ -96,7 +97,8 @@ function governmentTab() {
 				'BerichtenboxSettings',
 				t('integriq', 'MijnOverheid Berichtenbox'),
 			),
-			section('IdpRegistrationSettings', t('integriq', 'Authenticatie')),
+			// Full width: the registrations table does not fit half the grid (board IqManageConnections).
+			section('IdpRegistrationSettings', t('integriq', 'Authenticatie'), true),
 			section(
 				'InformationCategoryStarterSetSettings',
 				t('integriq', 'Woo starter set'),
@@ -148,7 +150,7 @@ function operationsTabs() {
 /**
  * The tabs of integriq's admin settings page and the sections on each,
  * in the order they are drawn (hydra admin-settings-tabs row 10, boards
- * IqBeheerinstellingen and IqBeheerKoppelingen). A tab id is the URL
+ * IqAdminSettings and IqManageConnections). A tab id is the URL
  * fragment, so an id never changes once shipped. `component` names the
  * section component the admin root registers; `title` is the name of the
  * CnSettingsSection that wraps it.

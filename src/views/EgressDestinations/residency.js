@@ -11,7 +11,7 @@
  * backend validates against; `residency.spec.js` reads that file so the two
  * lists never drift.
  *
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+ * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
  */
 
 /** Every officially assigned ISO 3166-1 alpha-2 code, as the backend accepts. */
@@ -273,7 +273,7 @@ export const COUNTRY_CODES = [
  *
  * @param {string} locale The language to name the countries in.
  * @return {Array<{id: string, label: string}>} The options.
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+ * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
  */
 export function countryOptions(locale) {
 	let names = null
@@ -297,7 +297,7 @@ export function countryOptions(locale) {
  * @param {string} zone `eu`, `eea`, `outside` or `unknown`.
  * @param {(app: string, text: string, vars?: object) => string} t The translate function.
  * @return {string} The label.
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+ * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
  */
 export function zoneLabel(zone, t) {
 	switch (zone) {
@@ -318,7 +318,7 @@ export function zoneLabel(zone, t) {
  * @param {string} verdict `eu-only` or `not-proven`.
  * @param {(app: string, text: string, vars?: object) => string} t The translate function.
  * @return {string} The sentence.
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+ * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
  */
 export function verdictText(verdict, t) {
 	if (verdict === 'eu-only') {
@@ -339,7 +339,7 @@ export function verdictText(verdict, t) {
  * @param {object|undefined} data The 409 answer: `error` and `blocking`.
  * @param {(app: string, text: string, vars?: object) => string} t The translate function.
  * @return {string} The message naming the blocking destinations.
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
+ * @spec openspec/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
  */
 export function blockingText(data, t) {
 	if (typeof data?.error === 'string' && data.error !== '') {

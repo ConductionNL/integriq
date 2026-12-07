@@ -27,6 +27,29 @@ types through `RegisterFlowNodesEvent`.
 - THEN the schema row is deleted and every referencing register is unlinked
 - AND a second run reports the slug as not found
 
+### Requirement: Integriq MUST run every flow on OpenRegister's engine
+
+Integriq has no flow runner of its own. Every path that starts a flow (Run on
+the Flows page, a job, an event subscription, an endpoint rule) hands an
+OpenRegister flow uuid to OpenRegister's flow engine. A flow picker offers
+OpenRegister's flows by uuid.
+
+#### Scenario: An id the engine does not know is not found
+- GIVEN a flow id that OpenRegister's engine does not have
+- WHEN any Integriq path asks to run it
+- THEN the answer is 404 and no other runner is asked
+
+#### Scenario: An OpenRegister without the engine answers unavailable
+- GIVEN an OpenRegister that offers no flow service
+- WHEN any Integriq path asks to run a flow
+- THEN the answer is 503 and names the missing engine
+
+#### Scenario: A run the retired runner paused cannot be approved
+- GIVEN a pending approval_request that carries a `flowRunId` of the retired runner
+- WHEN an approver approves it
+- THEN the answer is 410 and the request stays pending and unchanged
+- AND when the approver rejects it, the old flow_run is stopped
+
 ### Requirement: Integriq MUST contribute a node for every step type it retires
 
 Retiring the step vocabulary without a node for each type leaves a migrated

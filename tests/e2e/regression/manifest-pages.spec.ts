@@ -374,12 +374,32 @@ const IGNORED_CONSOLE_PATTERNS: RegExp[] = [
 	/the server responded with a status of 501/i,
 ]
 
-function attachConsoleSpy(page: Page): { errors: string[]; warnings: string[] } {
+/**
+ * Errors one page answers by design. The browser's "Failed to load resource"
+ * line carries no URL, so these are scoped to the page, not made global.
+ *
+ * DeveloperPortal: /api/portal/products and /api/portal/applications answer
+ * 403 "open to members of the developer group only" to a user outside that
+ * group (PortalController), and the page shows that message. The suite runs
+ * as admin, who is not a member.
+ */
+const PAGE_IGNORED_CONSOLE_PATTERNS: Record<string, RegExp[]> = {
+	DeveloperPortal: [/the server responded with a status of 403/i],
+}
+
+function attachConsoleSpy(
+	page: Page,
+	pageId = '',
+): { errors: string[]; warnings: string[] } {
 	const errors: string[] = []
 	const warnings: string[] = []
+	const ignored = [
+		...IGNORED_CONSOLE_PATTERNS,
+		...(PAGE_IGNORED_CONSOLE_PATTERNS[pageId] ?? []),
+	]
 	page.on('console', (msg: ConsoleMessage) => {
 		const text = msg.text()
-		if (IGNORED_CONSOLE_PATTERNS.some((rx) => rx.test(text))) {
+		if (ignored.some((rx) => rx.test(text))) {
 			return
 		}
 		if (msg.type() === 'error') {
@@ -398,7 +418,7 @@ test.describe('manifest pages — schema-driven render', () => {
 	for (const pg of MANIFEST_PAGES) {
 		const label = pg.component ? `${pg.id} (${pg.component})` : pg.id
 		test(`[${pg.type}] ${label} mounts at ${pg.route}`, async ({ page }) => {
-			const { errors } = attachConsoleSpy(page)
+			const { errors } = attachConsoleSpy(page, pg.id)
 
 			const root = await rootUrl(page)
 			// The in-app router runs in PATH mode (`createWebHistory()`,
