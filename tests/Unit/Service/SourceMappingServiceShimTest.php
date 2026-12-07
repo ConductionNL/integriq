@@ -466,4 +466,38 @@ class SourceMappingServiceShimTest extends TestCase {
 		];
 	}//end rejectedMapperArguments()
 
+	/**
+	 * Scenario: updateObject upserts the `$set` update and returns the re-fetched document.
+	 *
+	 * THEN it POSTs `action/updateOne` with the filter, the update under
+	 * `update.$set`, `upsert: true` and `dataSource`, then re-fetches through
+	 * `action/findOne` on the SAME filter and returns the unwrapped document.
+	 *
+	 * @return void
+	 */
+	public function testUpdateObjectUpsertsTheSetThenRefetchesByTheFilter(): void {
+		$config = $this->configWithResponses(
+			[
+				new GuzzleResponse(200, [], json_encode(['matchedCount' => 1, 'modifiedCount' => 1])),
+				new GuzzleResponse(200, [], json_encode(['document' => ['id' => 'abc', 'status' => 'closed']])),
+			]
+		);
+
+		$result = $this->service()->updateObject(['id' => 'abc'], ['status' => 'closed'], $config);
+
+		$this->assertCount(2, $this->history, 'updateObject makes exactly two calls: update then re-fetch');
+		$this->assertStringEndsWith('action/updateOne', $this->sentPath(0));
+		$this->assertStringEndsWith('action/findOne', $this->sentPath(1));
+
+		$update = $this->sentJson(0);
+		$this->assertSame(['id' => 'abc'], $update['filter']);
+		$this->assertSame(['$set' => ['status' => 'closed']], $update['update']);
+		$this->assertTrue($update['upsert']);
+		$this->assertSame('test-cluster', $update['dataSource']);
+		$this->assertSame('objects', $update['database']);
+		$this->assertSame('json', $update['collection']);
+
+		$this->assertSame(['id' => 'abc'], $this->sentJson(1)['filter']);
+		$this->assertSame(['id' => 'abc', 'status' => 'closed'], $result);
+	}//end testUpdateObjectUpsertsTheSetThenRefetchesByTheFilter()
 }//end class

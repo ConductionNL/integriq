@@ -1016,4 +1016,97 @@ class CallReplayServiceTest extends TestCase {
 
 	}//end testGoldenHandFiredCalls()
 
+	/**
+	 * A replay that throws in a bulk run is reported as a failed, unsent item; the rest still run.
+	 *
+	 * @return void
+	 */
+	public function testABulkReplayReportsAThrowingItemAndGoesOn(): void {
+		$first = $this->failedCall();
+		$second = $this->failedCall();
+		$dispatcher = new class implements CallDispatcherInterface {
+			/**
+			 * The targets sent to.
+			 *
+			 * @var integer
+			 */
+			public int $calls = 0;
+
+			/**
+			 * Throws on the first call, answers 200 after.
+			 *
+			 * @param string $target  The target.
+			 * @param array  $request The request.
+			 *
+			 * @return array The response.
+			 */
+			public function dispatch(string $target, array $request): array {
+				$this->calls++;
+				if ($this->calls === 1) {
+					throw new RuntimeException('dispatcher crashed');
+				}
+
+				return ['statusCode' => 200, 'body' => [], 'headers' => [], 'durationMs' => 1, 'detail' => 'OK'];
+			}
+		};
+
+		$result = $this->service($dispatcher)->replayAll([$first, $second], 'beheerder');
+
+		$this->assertSame(1, $result['succeeded']);
+		$this->assertSame(1, $result['failed']);
+		$this->assertSame(
+			['call' => $first, 'succeeded' => false, 'sent' => false, 'detail' => 'dispatcher crashed'],
+			$result['items'][0]
+		);
+		$this->assertTrue($result['items'][1]['succeeded']);
+	}//end testABulkReplayReportsAThrowingItemAndGoesOn()
+
+	/**
+	 * A dead-letter entry for a failure that said nothing carries the policy's own wording.
+	 *
+	 * @return void
+	 */
+	public function testASilentFailureIsDeadLetteredWithThePolicysWording(): void {
+		$uuid = $this->failedCall(['maxAttempts' => 1]);
+
+		$this->service(new RecordingDispatcher(200, ''))->replay($uuid, 'beheerder');
+
+		$deadLetters = array_values(
+			array_filter($this->records, static fn (array $record): bool => (($record['phase'] ?? '') === 'outbound-call'))
+		);
+		$this->assertCount(1, $deadLetters);
+		$this->assertSame('The call exhausted its retry policy.', $deadLetters[0]['error']);
+		$this->assertSame('', $deadLetters[0]['attempts'][0]['error']);
+	}//end testASilentFailureIsDeadLetteredWithThePolicysWording()
+
+	/**
+	 * A policy of fewer than one attempt counts as one: the first failed replay is dead-lettered.
+	 *
+	 * @return void
+	 */
+	public function testAPolicyBelowOneAttemptCountsAsOne(): void {
+		$uuid = $this->failedCall(['maxAttempts' => -3]);
+
+		$result = $this->service(new RecordingDispatcher(503))->replay($uuid, 'beheerder');
+
+		$this->assertTrue($this->records[$result['replay']]['deadLettered']);
+		$this->assertCount(1, array_filter($this->records, static fn (array $r): bool => (($r['phase'] ?? '') === 'outbound-call')));
+	}//end testAPolicyBelowOneAttemptCountsAsOne()
+
+	/**
+	 * A stored request with values that are not text, and no mask, is replayed as it was.
+	 *
+	 * @return void
+	 */
+	public function testARequestWithNonTextValuesIsReplayed(): void {
+		$uuid = $this->failedCall();
+		unset($this->records[$uuid]['replayRequest']);
+		$this->records[$uuid]['request'] = ['method' => 'GET', 'endpoint' => '/zaken', 'query' => ['page' => 2, 'open' => true, 'filter' => null]];
+		$dispatcher = new RecordingDispatcher(200);
+
+		$result = $this->service($dispatcher)->replay($uuid, 'beheerder');
+
+		$this->assertTrue($result['sent']);
+		$this->assertSame(['page' => 2, 'open' => true, 'filter' => null], $dispatcher->sent[0]['request']['query']);
+	}//end testARequestWithNonTextValuesIsReplayed()
 }//end class

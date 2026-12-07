@@ -113,4 +113,42 @@ class InboundMessageStorageTest extends TestCase {
 		$this->assertNull($message->getLocation());
 		$this->assertNull($message->getReceivedAt());
 	}//end testWrongShapesReadBackAsEmptyAndNoLocation()
+
+	/**
+	 * A message given its files back keeps every other field and re-indexes the file lists.
+	 *
+	 * @return void
+	 */
+	public function testWithFilesReplacesOnlyTheFiles(): void {
+		$original = new InboundMessage(
+			'public-space-report',
+			'MOR-7',
+			['name' => 'Jan'],
+			'Losse stoeptegel',
+			[['name' => 'old.jpg']],
+			['latitude' => 52.09, 'longitude' => 5.12],
+			[['name' => 'old.mp4']],
+			['id' => 'MOR-7'],
+			'2026-09-15T10:00:00+02:00',
+			['category' => 'bestrating'],
+		);
+
+		$copy = $original->withFiles(
+			['x' => ['name' => 'foto.jpg', 'content' => 'JPEGBYTES']],
+			[3 => ['name' => 'clip.mp4', 'content' => 'MP4']],
+		);
+
+		$this->assertNotSame($original, $copy);
+		$this->assertSame([['name' => 'foto.jpg', 'content' => 'JPEGBYTES']], $copy->getAttachments());
+		$this->assertSame([['name' => 'clip.mp4', 'content' => 'MP4']], $copy->getMedia());
+		$this->assertSame([['name' => 'old.jpg']], $original->getAttachments(), 'the original is unchanged');
+		$this->assertSame('public-space-report', $copy->getChannelId());
+		$this->assertSame('MOR-7', $copy->getExternalId());
+		$this->assertSame(['name' => 'Jan'], $copy->getCorrespondent());
+		$this->assertSame('Losse stoeptegel', $copy->getText());
+		$this->assertSame(['latitude' => 52.09, 'longitude' => 5.12], $copy->getLocation());
+		$this->assertSame(['id' => 'MOR-7'], $copy->getRawPayload());
+		$this->assertSame('2026-09-15T10:00:00+02:00', $copy->getReceivedAt());
+		$this->assertSame(['category' => 'bestrating'], $copy->getFields());
+	}//end testWithFilesReplacesOnlyTheFiles()
 }//end class
