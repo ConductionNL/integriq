@@ -26,6 +26,9 @@ namespace OCA\Integriq\Tests\Unit\Service\OpenApi;
 use OCA\Integriq\Service\EndpointTargetResolver;
 use OCA\Integriq\Service\OpenApi\OpenApiDocumentNormaliser;
 use OCA\Integriq\Service\OpenApi\OpenApiPublishService;
+use OCA\Integriq\Service\OpenApi\VendorOperationCopy;
+use OCA\Integriq\Service\OpenApi\SwaggerOperationConverter;
+use OCA\Integriq\Service\Endpoint\UpstreamPathTemplate;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\RegisterMapper;
@@ -38,6 +41,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * Tests for the published OpenAPI documents.
@@ -46,6 +50,9 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(OpenApiDocumentNormaliser::class)]
 #[UsesClass(EndpointTargetResolver::class)]
 #[UsesClass(EndpointService::class)]
+#[UsesClass(VendorOperationCopy::class)]
+#[UsesClass(SwaggerOperationConverter::class)]
+#[UsesClass(UpstreamPathTemplate::class)]
 class OpenApiPublishServiceTest extends TestCase {
 
 	private const LOCATION = 'https://petstore.example.com/v1';
@@ -58,6 +65,20 @@ class OpenApiPublishServiceTest extends TestCase {
 	 * @var array<string,array<int,array<string,mixed>>>
 	 */
 	private array $rows = [];
+
+	/**
+	 * The reads that fail, as `findAll:<schema>` or `find:<schema>`.
+	 *
+	 * @var array<int,string>
+	 */
+	private array $failing = [];
+
+	/**
+	 * The messages logged, as `<level>: <message>`.
+	 *
+	 * @var array<int,string>
+	 */
+	private array $logged = [];
 
 	/**
 	 * Build the default rows: a petstore source, an imported and a register endpoint, an API key rule, two products.
@@ -131,11 +152,21 @@ class OpenApiPublishServiceTest extends TestCase {
 	private function service(): OpenApiPublishService {
 		$objects = $this->createMock(OrObjectService::class);
 		$objects->method('findAll')->willReturnCallback(
-			fn (array $config = []): array => ['results' => array_map(self::entity(...), ($this->rows[$config['filters']['schema']] ?? []))]
+			function (array $config = []): array {
+				if (in_array('findAll:'.$config['filters']['schema'], $this->failing, true) === true) {
+					throw new RuntimeException('database gone');
+				}
+
+				return ['results' => array_map(self::entity(...), ($this->rows[$config['filters']['schema']] ?? []))];
+			}
 		);
 		$objects->method('find')->willReturnCallback(
 			function (mixed $id, ?ObjectFindOptions $options = null): ?ObjectEntity {
 				$schema = $options?->schema;
+				if (in_array('find:'.$schema, $this->failing, true) === true) {
+					throw new RuntimeException('row locked');
+				}
+
 				foreach (($this->rows[$schema] ?? []) as $row) {
 					if ($row['uuid'] === $id) {
 						return self::entity(row: $row);
@@ -218,11 +249,20 @@ class OpenApiPublishServiceTest extends TestCase {
 		$schemas = $this->createMock(SchemaMapper::class);
 		$schemas->method('find')->willReturn($schema);
 
+		$logger = $this->createMock(LoggerInterface::class);
+		foreach (['info', 'warning'] as $level) {
+			$logger->method($level)->willReturnCallback(
+				function (string $message) use ($level): void {
+					$this->logged[] = $level.': '.$message;
+				}
+			);
+		}
+
 		return new OpenApiPublishService(
 			objects: $objects,
 			targets: new EndpointTargetResolver(registerMapper: $registers, schemaMapper: $schemas),
 			schemaMapper: $schemas,
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $logger
 		);
 	}//end service()
 
@@ -363,4 +403,164 @@ class OpenApiPublishServiceTest extends TestCase {
 
 		$this->assertSame(expected: ['/run/besluit/', '/run/besluiten/', '/zaken'], actual: array_keys($document['paths']));
 	}//end testATrailingSlashRouteIsPublishedWithItsSlash()
+
+	/**
+	 * A product with one endpoint per row, published.
+	 *
+	 * @param array<int,string> $endpoints The endpoint uuids or slugs.
+	 *
+	 * @return array<string,mixed> The document.
+	 */
+	private function publish(array $endpoints): array {
+		$product = ['uuid' => 'p', 'name' => 'Edge API', 'visibility' => 'public', 'status' => 'active', 'endpoints' => $endpoints];
+
+		return $this->service()->productDocument(product: self::entity(row: $product), serverUrl: self::SERVER);
+	}//end publish()
+
+	/**
+	 * Register writes take a body and answer one object, as does an item GET; rule types publish their schemes.
+	 *
+	 * @return void
+	 */
+	public function testRegisterWritesItemsAndRuleSchemes(): void {
+		$register = ['targetType' => 'register/schema', 'targetId' => 'zaken-register/zaak'];
+		$this->rows['endpoint'][] = [
+			'uuid' => 'ep-create',
+			'slug' => '',
+			'name' => 'Maak zaak',
+			'description' => 'Maakt een zaak aan.',
+			'endpoint' => 'zaken',
+			'method' => 'POST',
+			'rules' => ['rule-jwt', 'basic-rule', 'rule-zgw', 'rule-hmac', 'rule-limit', 'rule-missing'],
+		] + $register;
+		$this->rows['endpoint'][] = ['uuid' => 'ep-item', 'name' => 'Zaak', 'endpoint' => 'zaken/{{id}}', 'endpointArray' => ['zaken', '{{id}}'], 'method' => 'GET'] + $register;
+		$this->rows['endpoint'][] = ['uuid' => 'ep-weird', 'name' => 'Not a method', 'endpoint' => 'weird', 'method' => 'FETCH'] + $register;
+		$this->rows['rule'] = [
+			['uuid' => 'rule-jwt', 'type' => 'authentication', 'configuration' => ['authentication' => ['type' => 'jwt']]],
+			['uuid' => 'rule-b', 'slug' => 'basic-rule', 'type' => 'authentication', 'configuration' => ['authentication' => ['type' => 'basic']]],
+			['uuid' => 'rule-zgw', 'type' => 'authentication', 'configuration' => ['authentication' => ['type' => 'jwt-zgw']]],
+			['uuid' => 'rule-hmac', 'type' => 'authentication', 'configuration' => ['authentication' => ['type' => 'hmac']]],
+			// Not an authentication rule: its authentication block is never published.
+			['uuid' => 'rule-limit', 'type' => 'rateLimit', 'configuration' => ['authentication' => ['type' => 'oauth']]],
+		];
+
+		$document = $this->publish(endpoints: ['ep-create', 'ep-item', 'ep-weird']);
+		$this->assertValidOpenApi31(document: $document);
+
+		$this->assertSame(['/zaken', '/zaken/{id}'], array_keys($document['paths']));
+		$reference = ['$ref' => '#/components/schemas/register.zaak'];
+
+		$create = $document['paths']['/zaken']['post'];
+		$this->assertSame('ep-create', $create['operationId']);
+		$this->assertSame('Maak zaak', $create['summary']);
+		$this->assertSame('Maakt een zaak aan.', $create['description']);
+		$this->assertSame(['required' => true, 'content' => ['application/json' => ['schema' => $reference]]], $create['requestBody']);
+		$this->assertSame($reference, $create['responses']['200']['content']['application/json']['schema']);
+		$this->assertSame([['bearerJwt' => []], ['basicAuth' => []]], $create['security']);
+		$this->assertSame(['bearerJwt', 'basicAuth'], array_keys($document['components']['securitySchemes']));
+
+		$item = $document['paths']['/zaken/{id}']['get'];
+		$this->assertArrayNotHasKey('requestBody', $item);
+		$this->assertSame($reference, $item['responses']['200']['content']['application/json']['schema']);
+		$this->assertSame([['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']]], $item['parameters']);
+	}//end testRegisterWritesItemsAndRuleSchemes()
+
+	/**
+	 * A register target that does not resolve is logged and published undescribed.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvedRegisterTargetIsUndescribed(): void {
+		$this->rows['endpoint'][] = ['uuid' => 'ep-bad', 'name' => 'Kapot', 'endpoint' => 'kapot', 'method' => 'GET', 'targetType' => 'register/schema', 'targetId' => 'no-schema'];
+
+		$document = $this->publish(endpoints: ['ep-bad']);
+
+		$schema = $document['paths']['/kapot']['get']['responses']['200']['content']['application/json']['schema'];
+		$this->assertSame('Not described: this endpoint carries no schema.', $schema['description']);
+		$this->assertArrayNotHasKey('components', $document);
+		$this->assertCount(1, $this->logged);
+		$this->assertStringStartsWith('info: integriq: no OpenRegister schema for published endpoint Kapot: ', $this->logged[0]);
+	}//end testAnUnresolvedRegisterTargetIsUndescribed()
+
+	/**
+	 * A vendor document stored as JSON text is read; its path parameters are reconciled with the published path.
+	 *
+	 * @return void
+	 */
+	public function testVendorPathParametersFollowThePublishedPath(): void {
+		$vendor = [
+			'openapi' => '3.0.3',
+			'paths' => [
+				'/items/{id}' => [
+					'get' => [
+						'responses' => ['200' => ['description' => 'OK']],
+						'parameters' => [
+							'not-a-parameter',
+							['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'integer']],
+							['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']],
+							['name' => 'gone', 'in' => 'path', 'required' => true],
+							['name' => 'q', 'in' => 'query'],
+						],
+					],
+				],
+			],
+		];
+		$this->rows['source'][] = ['uuid' => 'src-json', 'location' => 'https://items.example/api', 'openApiDocument' => json_encode($vendor)];
+		$this->rows['endpoint'][] = [
+			'uuid' => 'ep-items',
+			'name' => 'Item',
+			'description' => 'One item.',
+			'endpoint' => 'gw/items/{{id}}/{{version}}',
+			'upstreamPath' => 'items/{{id}}',
+			'method' => 'GET',
+			'targetType' => 'api',
+			'targetId' => 'src-json',
+		];
+
+		$operation = $this->publish(endpoints: ['ep-items'])['paths']['/gw/items/{id}/{version}']['get'];
+
+		$this->assertSame('One item.', $operation['description']);
+		$this->assertSame(
+			[
+				['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'integer']],
+				['name' => 'q', 'in' => 'query'],
+				['name' => 'version', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']],
+			],
+			$operation['parameters']
+		);
+	}//end testVendorPathParametersFollowThePublishedPath()
+
+	/**
+	 * Unreadable sources, unreadable vendor documents and unreadable rules are logged; the document is still built.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableSourcesAndRulesAreLogged(): void {
+		$api = ['method' => 'GET', 'targetType' => 'api'];
+		$this->rows['source'][] = ['uuid' => 'src-bad', 'location' => 'https://bad.example', 'openApiDocument' => ['not' => 'openapi']];
+		$this->rows['endpoint'][] = ['uuid' => 'ep-bad-doc', 'name' => 'Bad doc', 'endpoint' => 'bad', 'targetId' => 'src-bad'] + $api;
+		$this->rows['endpoint'][] = ['uuid' => 'ep-no-source', 'name' => 'No source', 'endpoint' => 'none', 'targetId' => ''] + $api;
+
+		$document = $this->publish(endpoints: ['ep-bad-doc', 'ep-no-source']);
+		$this->assertSame(['/bad', '/none'], array_keys($document['paths']));
+		$this->assertSame(
+			['info: integriq: the OpenAPI document of source src-bad cannot be read: The document is not an OpenAPI 3.0, 3.1 or Swagger 2.0 document.'],
+			$this->logged
+		);
+
+		$this->logged = [];
+		$this->failing = ['find:source', 'findAll:rule'];
+		$document = $this->publish(endpoints: ['ep-pet']);
+
+		$pet = $document['paths']['/vendor/pets/{petId}']['get'];
+		$this->assertSame('Not described: this endpoint carries no schema.', $pet['responses']['200']['content']['application/json']['schema']['description']);
+		$this->assertArrayNotHasKey('security', $pet);
+		$this->assertSame(
+			[
+				'warning: integriq: failed to read rule rows for the OpenAPI document: database gone',
+				'info: integriq: source src-1 of a published endpoint cannot be read: row locked',
+			],
+			$this->logged
+		);
+	}//end testUnreadableSourcesAndRulesAreLogged()
 }//end class
