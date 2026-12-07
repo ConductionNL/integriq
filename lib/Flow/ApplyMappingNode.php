@@ -48,7 +48,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -71,7 +71,7 @@ use UnexpectedValueException;
 /**
  * Applies a configured Mapping to every item in the page, in one execution.
  *
- * @spec openspec/changes/flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
 class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, ApplyMappingNodeInterface {
 	use FlowNodePaletteDefaults;
@@ -105,7 +105,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Apply a mapping');
@@ -116,7 +116,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -130,7 +130,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configKeys(): array {
 		return [
@@ -148,7 +148,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configForm(): array {
 		return [
@@ -208,7 +208,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function validateConfig(array $config): void {
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
@@ -240,7 +240,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * @throws FlowNodeException On a failure the `onError` policy does not absorb.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function execute(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -278,7 +278,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * @throws FlowNodeException When a mapping fails and the policy is `stop`.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function mapEachItem(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -364,7 +364,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * @return array The resulting record.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function applyResult(array $json, array $mapped, string $outputKey): array {
 		if ($outputKey === '') {
@@ -513,7 +513,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * @return FlowNodeException The node failure to raise or record.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function asNodeFailure(Throwable $exception, string $reference): FlowNodeException {
 		if ($exception instanceof FlowNodeException) {

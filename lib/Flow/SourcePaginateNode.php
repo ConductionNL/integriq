@@ -81,7 +81,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -106,7 +106,7 @@ use UnexpectedValueException;
 /**
  * Fetches a synchronization's source and emits one flow item per page.
  *
- * @spec openspec/changes/flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
 class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions, SourcePaginateNodeInterface {
 	use FlowNodePaletteDefaults;
@@ -164,7 +164,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Fetch pages from a source');
@@ -175,7 +175,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -195,7 +195,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configKeys(): array {
 		return [
@@ -212,7 +212,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configForm(): array {
 		return [
@@ -272,7 +272,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function validateConfig(array $config): void {
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
@@ -298,7 +298,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws FlowNodeException On a failure the `onError` policy does not absorb.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function execute(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -341,7 +341,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws FlowNodeException When a fetch fails and the policy is `stop`.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function paginateForEachItem(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -430,7 +430,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws FlowNodeException When the synchronization or the fetch fails.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function fetch(string $reference): array {
 		$info = null;
@@ -526,7 +526,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return array<int, array<string, mixed>> The output items.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function itemsFor(
 		array $pages,
@@ -580,7 +580,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return array The resulting record.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function place(array $json, array $payload, string $outputKey): array {
 		if ($outputKey === '') {
@@ -602,7 +602,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws FlowNodeException When the ceiling would be exceeded.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function assertWithinCeiling(int $pageCount, int $maxPages, string $stepId, string $reference): void {
 		if ($pageCount <= $maxPages) {
@@ -643,7 +643,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return array The output item carrying explicit error state.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function errorItem(
 		array $item,
@@ -681,7 +681,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws UnexpectedValueException When the value is not a positive integer.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function assertWholeNumber(array $config, string $key): void {
 		if (array_key_exists($key, $config) === false) {

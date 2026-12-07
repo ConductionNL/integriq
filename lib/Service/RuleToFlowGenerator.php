@@ -75,7 +75,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -91,7 +91,7 @@ use OCP\IL10N;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/flow-native-synchronization/tasks.md#3-migration--deprecation
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#3-migration--deprecation
  */
 class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 
@@ -179,7 +179,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *                                      rule uses a feature the flow vocabulary
 	 *                                      cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFor(string $ruleReference, string $endpointReference): array {
 		$hint = $this->l10n->t(
@@ -209,7 +209,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 * @throws EntityNotMigratableException When the rule uses a feature the flow
 	 *                                      vocabulary cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFrom(array $rule, array $endpoint): array {
 		$reasons = $this->refusalsFor(rule: $rule, endpoint: $endpoint);
@@ -249,7 +249,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> One sentence per unsupported feature.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function refusalsFor(array $rule, array $endpoint): array {
 		return array_merge(
@@ -269,7 +269,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function scopeRefusals(array $rule, array $endpoint): array {
 		return array_merge(
@@ -288,7 +288,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function referenceRefusals(array $rule, array $endpoint): array {
 		$reasons = [];
@@ -317,7 +317,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function listingRefusals(array $rule, array $endpoint): array {
 		if ($this->scope->runsRule(rule: $rule, endpoint: $endpoint) === true) {
@@ -340,7 +340,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function targetRefusals(array $endpoint): array {
 		$targetType = $this->scope->targetTypeOf(endpoint: $endpoint);
@@ -364,7 +364,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function targetPairRefusals(array $endpoint): array {
 		[$register] = $this->scope->targetPairOf(endpoint: $endpoint);
@@ -388,7 +388,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function eventRefusals(array $endpoint): array {
 		if ($this->scope->eventOf(endpoint: $endpoint) !== null) {
@@ -414,7 +414,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function timingRefusals(array $rule): array {
 		$timing = trim((string)($rule['timing'] ?? 'before'));
@@ -439,7 +439,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function conditionRefusals(array $rule): array {
 		$conditions = ($rule['conditions'] ?? null);
@@ -472,7 +472,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function subScopeRefusals(array $operators): array {
 		if ($operators === []) {
@@ -496,7 +496,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function requestPathRefusals(array $paths): array {
 		if ($paths === []) {
@@ -520,7 +520,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function actionRefusals(array $rule): array {
 		$type = trim((string)($rule['type'] ?? ''));
@@ -552,7 +552,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function flowRuleRefusals(array $configuration): array {
 		if (trim((string)($configuration['flow'] ?? '')) !== '') {
@@ -574,7 +574,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function synchronizationRuleRefusals(array $configuration): array {
 		return array_merge(
@@ -592,7 +592,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function unnamedSynchronizationRefusals(array $configuration): array {
 		if ($this->synchronizationOf(configuration: $configuration) !== '') {
@@ -618,7 +618,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function unreadSynchronizationKeyRefusals(array $configuration): array {
 		$block = ($configuration['synchronization'] ?? null);
@@ -648,7 +648,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function testModeRefusals(array $configuration): array {
 		if (filter_var(($configuration['isTest'] ?? false), FILTER_VALIDATE_BOOLEAN) === false) {
@@ -670,7 +670,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function synchronizationConfigRefusals(array $configuration): array {
 		if ((array)($configuration['synchronizationConfig'] ?? []) === []) {
@@ -695,7 +695,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The nodes.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function nodesFor(array $rule, string $event, string $register, string $schema): array {
 		$nodes = [
@@ -732,7 +732,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<string, mixed>|null The switch node.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function gateFor(array $rule): ?array {
 		$conditions = ($rule['conditions'] ?? null);
@@ -768,7 +768,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<string, mixed> The node.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function actionNodeFor(array $rule): array {
 		$configuration = (array)($rule['configuration'] ?? []);
@@ -813,7 +813,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The edges.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function edgesFor(array $nodes): array {
 		$ids = array_column($nodes, 'id');
@@ -853,7 +853,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function describe(array $rule, array $endpoint, string $event): string {
 		return $this->l10n->t(
@@ -883,7 +883,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	 *
 	 * @return string The reference; empty when there is none.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function synchronizationOf(array $configuration): string {
 		$block = ($configuration['synchronization'] ?? null);

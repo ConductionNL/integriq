@@ -23,7 +23,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Throwable;
 /**
  * Resolves and applies the contract step's mappings.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 final class ContractMappings {
 
@@ -72,7 +72,7 @@ final class ContractMappings {
 	 *
 	 * @throws FlowNodeException When the mapping cannot be resolved.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function resolve(array $config, string $key, string $stepId): ?ObjectEntity {
 		$reference = trim((string)($config[$key] ?? ''));
@@ -111,7 +111,7 @@ final class ContractMappings {
 	 *
 	 * @return mixed The value the hash is computed over.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function hashInput(mixed $value, ?ObjectEntity $hashMapping): mixed {
 		if ($hashMapping === null || $this->mappingService === null) {
@@ -133,7 +133,7 @@ final class ContractMappings {
 	 *
 	 * @return boolean Whether the mapping is unchanged since the last check.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function unchangedSince(?ObjectEntity $mapping, array $contract): bool {
 		$updated = $mapping?->getUpdated();

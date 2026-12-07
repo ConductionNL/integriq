@@ -38,7 +38,7 @@ interface JobToFlowGeneratorInterface {
 	 * @throws EntityNotMigratableException When the job cannot be read, or uses a
 	 *                                      feature the flow vocabulary cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFor(string $reference): array;
 
@@ -55,7 +55,7 @@ interface JobToFlowGeneratorInterface {
 	 * @throws EntityNotMigratableException When the job uses a feature the flow
 	 *                                      vocabulary cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFrom(array $job): array;
 
@@ -69,7 +69,7 @@ interface JobToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> One sentence per unsupported feature.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function refusalsFor(array $job): array;
 }

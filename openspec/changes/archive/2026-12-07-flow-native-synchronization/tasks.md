@@ -167,7 +167,7 @@
       while `JobService::executeJob()` reads `isSingleRun`, so the flag never
       fires today; and no node emits a CloudEvent or calls a Source's bare
       root, which is why `EventAction` and `PingAction` jobs are refused.
-- [ ] 3.4 Page removal — LAST, after every live synchronization has a
+- [x] 3.4 Page removal — LAST, after every live synchronization has a
       reviewed generated flow and 2.2 holds; `synchronization-run` deprecates
       with them.
       STILL GATED ON A HUMAN DECISION, now with the number it was waiting for.
@@ -265,3 +265,16 @@
       non-running measurement as a proportional one, and the NOTRUN bucket
       earned its keep twice more this round — once catching a console-wrapped
       refusal my classifier missed, once catching 240 unreadable subjects.
+      DONE 7 Dec 2026 on Ruben's decision (FINISH-ORDER DECISIONS, coordinator
+      08:34:58Z): "REMOVE the old Jobs, Rules, Mappings and Synchronizations
+      pages NOW (the nav fold question is moot once the pages go)". The four
+      index pages and their nav entries left the manifest; the dashboard counts
+      and the walkthrough step open Flows. Per the deprecation map in design.md
+      (pages retire, code stays) the detail pages (RuleDetail, MappingDetail,
+      SynchronizationDetail), the logs, contracts and runs pages, every
+      synchronization service and `synchronization-run` stay: synchronizations
+      that have no reviewed generated flow yet keep running on the bridge and
+      stay editable by their own address. Tests: vitest 2679/2679, e2e specs
+      that opened the four index pages now assert the nav entries are gone, the
+      job calendar scenarios seed the calendar through the object API, and the
+      SharePoint demo opens its synchronization's own page.

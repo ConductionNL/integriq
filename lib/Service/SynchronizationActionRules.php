@@ -34,7 +34,7 @@
  *
  * @version GIT: <git_id>
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ use OCP\IL10N;
  * Judges a synchronization's `actions`, and emits the steps for the ones that
  * have an equivalent.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 class SynchronizationActionRules {
 
@@ -103,7 +103,7 @@ class SynchronizationActionRules {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function refusalsFor(array $synchronization): array {
 		// The semantic refusals are FRONTED here rather than injected into the
@@ -141,7 +141,7 @@ class SynchronizationActionRules {
 	 *
 	 * @return string The refusal sentence, or ''.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function refusalFor(array $rule, string $ruleId): string {
 		$type = trim((string)($rule['type'] ?? ''));
@@ -198,7 +198,7 @@ class SynchronizationActionRules {
 	 *
 	 * @return array<int, array<string, mixed>> The steps, possibly none.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function stepsFor(array $synchronization, string $reference): array {
 		$rules = [];
@@ -236,7 +236,7 @@ class SynchronizationActionRules {
 	 *
 	 * @return array<int, string> The rule references.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function ruleIdsOf(array $synchronization): array {
 		$ids = [];
