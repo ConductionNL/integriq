@@ -187,6 +187,39 @@ XML;
 	}//end testADatasetWithoutADocumentElementOrUnparsableXmlIsNull()
 
 	/**
+	 * A SOAP call loads the WSDL from its local copy (libxml passes a null public id for a file), answers
+	 * with the decoded result, and leaves the entity loader pinned to null afterwards.
+	 *
+	 * @return void
+	 */
+	public function testCallSoapSourceLoadsTheWsdlAndAnswersTheDecodedResult(): void {
+		$response = (new SOAPService(cookieJar: new CookieJar()))->callSoapSource(
+			source: $this->source(configuration: ['wsdl' => 'https://soap.example.test/echo?wsdl', 'soapVersion' => '1.1', 'permanentWsdl' => false]),
+			soapAction: 'Echo',
+			config: array_merge($this->config(), ['body' => '[{"text":"hallo"}]'])
+		);
+
+		$this->assertSame(expected: 200, actual: $response->getStatusCode());
+		$this->assertSame(expected: ['result' => 'hallo terug'], actual: json_decode(json: (string)$response->getBody(), associative: true));
+		$this->assertStringContainsString(needle: '>hallo</', haystack: (string)end($this->history)['request']->getBody());
+
+		$loader = libxml_get_external_entity_loader();
+		$this->assertIsCallable(actual: $loader);
+		$this->assertNull(actual: $loader(null, 'file:///etc/hostname', []));
+	}//end testCallSoapSourceLoadsTheWsdlAndAnswersTheDecodedResult()
+
+	/**
+	 * Start every test from libxml's default entity loader: callSoapSource (here or in an earlier test
+	 * class) leaves it pinned to null, and ext-soap then cannot read the local WSDL copy.
+	 *
+	 * @return void
+	 */
+	protected function setUp(): void {
+		parent::setUp();
+		libxml_set_external_entity_loader(null);
+	}//end setUp()
+
+	/**
 	 * Reset libxml's entity loader to its default, which callSoapSource leaves pinned to null.
 	 *
 	 * @return void
