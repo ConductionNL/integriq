@@ -188,4 +188,29 @@ class PersonalDataMaskerTest extends TestCase {
 	public function testAnEmptyListMasksNothing(): void {
 		$this->assertSame('{"bsn":"1"}', (new PersonalDataMasker(names: []))->maskBody(body: '{"bsn":"1"}'));
 	}//end testAnEmptyListMasksNothing()
+
+	/**
+	 * A JSON body that cannot be written back after masking is returned unchanged,
+	 * never half-masked or empty.
+	 *
+	 * @return void
+	 */
+	public function testJsonThatCannotBeReEncodedIsReturnedUnchanged(): void {
+		// 1e400 decodes to INF, which json_encode() refuses.
+		$body = '{"bsn":"123456782","huge":1e400}';
+
+		$this->assertSame($body, $this->masker->maskJson(body: $body));
+	}//end testJsonThatCannotBeReEncodedIsReturnedUnchanged()
+
+	/**
+	 * An XML body the pattern cannot scan (invalid UTF-8) is returned unchanged.
+	 *
+	 * @return void
+	 */
+	public function testXmlThatCannotBeScannedIsReturnedUnchanged(): void {
+		$body = "<bsn>123\xff</bsn>";
+
+		$this->assertSame($body, $this->masker->maskXml(body: $body));
+		$this->assertSame('<bsn>[afgeschermd]</bsn>', $this->masker->maskXml(body: '<bsn>123</bsn>'));
+	}//end testXmlThatCannotBeScannedIsReturnedUnchanged()
 }//end class

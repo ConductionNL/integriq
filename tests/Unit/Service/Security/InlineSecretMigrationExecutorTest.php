@@ -45,6 +45,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Contract\ObjectFindOptions as PublishedObjectFindOptions;
 
 /**
  * Records every log call so a test can assert no secret was ever handed to it.
@@ -1032,4 +1033,60 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 		$this->assertCount(1, $this->broker->mintCalls, 'Only the field with a provider, an organisation and a live secret is minted.');
 	}//end testGoldenFieldDecisionsCoverEverySkipAndBlockReason()
 
+	/**
+	 * A raw read that throws in the executor (after the plan read it fine) leaves the
+	 * source untouched: nothing minted, nothing saved, logged with the error class only.
+	 *
+	 * @return void
+	 */
+	public function testARawReadThatThrowsInTheExecutorLeavesTheSourceUntouched(): void {
+		$objectService = new class extends MigrationSimulatingObjectService {
+
+			/**
+			 * Throw on the second raw read (the executor's), serve every other read.
+			 *
+			 * @param string|int $id The uuid.
+			 * @param ObjectFindOptions|PublishedObjectFindOptions|null $options The read options.
+			 * @param bool $_rbac Forwarded.
+			 * @param bool $_multitenancy Forwarded.
+			 *
+			 * @return ObjectEntity|null
+			 */
+			public function find(
+				$id,
+				ObjectFindOptions|PublishedObjectFindOptions|null $options = null,
+				bool $_rbac = true,
+				bool $_multitenancy = true
+			): ?ObjectEntity {
+				$entity = parent::find($id, $options, $_rbac, $_multitenancy);
+				if (count($this->reads) === 2) {
+					throw new \DomainException('database gone');
+				}
+
+				return $entity;
+			}
+		};
+		$objectService->seed('src-1', ['name' => 'API source', 'apikey' => self::SECRET], self::OWNER, self::ORG);
+		$executor = new TestableInlineSecretMigrationExecutor(
+			$objectService,
+			new InlineSecretMigrationPlanner($objectService, $this->logger),
+			$this->logger,
+			$this->createMock(ContainerInterface::class)
+		);
+		$executor->brokerInstance = $this->broker;
+		$executor->brokerClassAvailable = true;
+
+		$result = $executor->migrateAll();
+
+		$this->assertSame(0, $result['migrated']);
+		$this->assertTrue($result['sources'][0]['readFailed']);
+		$this->assertSame([], $result['sources'][0]['fields']);
+		$this->assertSame([], $objectService->saves);
+		$this->assertSame(self::SECRET, $objectService->stored['src-1']['object']['apikey']);
+		$this->assertFalse($result['postRun']['clean']);
+		$logged = implode("\n", $this->logger->lines);
+		$this->assertStringContainsString('raw entity read threw', $logged);
+		$this->assertStringContainsString('DomainException', $logged);
+		$this->assertStringNotContainsString(self::SECRET, $logged);
+	}//end testARawReadThatThrowsInTheExecutorLeavesTheSourceUntouched()
 }//end class

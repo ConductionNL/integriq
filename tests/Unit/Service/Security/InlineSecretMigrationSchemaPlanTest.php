@@ -154,4 +154,37 @@ class InlineSecretMigrationSchemaPlanTest extends TestCase {
 		$this->assertSame(expected: 0, actual: $estate['needsReview']);
 		$this->assertTrue(condition: $estate['clean']);
 	}//end testAnEmptyEstateIsClean()
+
+	/**
+	 * An object whose raw body cannot be read is skipped, but still counted as listed.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableObjectIsSkippedInASchemaPlan(): void {
+		$this->objects->stored['id-empty'] = [];
+		$this->objects->stored['id-1'] = ['name' => 'Signer', 'smimePrivateKey' => 'PRIVATE KEY MATERIAL'];
+
+		$plan = $this->planner->planSchema(schema: 'sender_identity');
+
+		$this->assertSame(expected: 2, actual: $plan['totalObjects']);
+		$this->assertSame(expected: ['id-1'], actual: array_column($plan['objects'], 'uuid'));
+		$this->assertSame(expected: 1, actual: $plan['wouldMigrate']);
+	}//end testAnUnreadableObjectIsSkippedInASchemaPlan()
+
+	/**
+	 * A fleet plan leaves out a readable source with no secret field, but counts it.
+	 *
+	 * @return void
+	 */
+	public function testASourceWithoutSecretFieldsIsLeftOutOfTheFleetPlan(): void {
+		$this->objects->stored['src-plain'] = ['name' => 'Plain', 'location' => 'https://example.org'];
+		$this->objects->stored['src-1'] = ['name' => 'Source', 'apikey' => 'inline'];
+
+		$plan = $this->planner->planAll();
+
+		$this->assertSame(expected: 2, actual: $plan['totalSources']);
+		$this->assertSame(expected: ['src-1'], actual: array_column($plan['sources'], 'uuid'));
+		$this->assertSame(expected: 1, actual: $plan['wouldMigrate']);
+		$this->assertFalse(condition: $plan['clean']);
+	}//end testASourceWithoutSecretFieldsIsLeftOutOfTheFleetPlan()
 }//end class
