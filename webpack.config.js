@@ -47,6 +47,13 @@ webpackConfig.entry = {
 		import: path.join(__dirname, 'src', 'settings.js'),
 		filename: appId + '-adminSettings.js',
 	},
+	// The Outlook task pane (messaging-intake-routing-rules task 6): plain
+	// JavaScript for templates/outlook-pane.php, no Vue, so the pane Outlook
+	// frames stays small.
+	outlookPane: {
+		import: path.join(__dirname, 'src', 'outlook', 'pane.js'),
+		filename: appId + '-outlookPane.js',
+	},
 	// NC-core Dashboard API widget entries (jobQueueWidget / recentCallsWidget
 	// / sourceSyncWidget) removed alongside lib/Dashboard/*Widget.php: the
 	// widgets were never registered in appinfo/info.xml or Application.php,
