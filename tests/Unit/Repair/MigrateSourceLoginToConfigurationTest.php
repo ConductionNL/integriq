@@ -18,9 +18,14 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Repair;
 
 use OCA\Integriq\Repair\MigrateSourceLoginToConfiguration;
+use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCP\Migration\IOutput;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use ReflectionMethod;
 
 /**
  * The rules of MigrateSourceLoginToConfiguration::migrate().
@@ -136,4 +141,176 @@ class MigrateSourceLoginToConfigurationTest extends TestCase {
 		$once = $this->step->migrate(source: ['auth' => 'apikey', 'apikey' => 'sleutel-123', 'headers' => ['X-A' => 'b']]);
 		$this->assertNull($this->step->migrate(source: $once), 'a migrated source has nothing left to move');
 	}//end testItIsIdempotentAndLeavesBrokeredKeysAlone()
+
+	/**
+	 * A step whose container hands out the given object service.
+	 *
+	 * @param OrObjectService  $objects The object service.
+	 * @param LoggerInterface  $logger  The logger.
+	 *
+	 * @return MigrateSourceLoginToConfiguration The step.
+	 */
+	private function stepWith(OrObjectService $objects, LoggerInterface $logger): MigrateSourceLoginToConfiguration {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->with(OrObjectService::class)->willReturn($objects);
+
+		return new MigrateSourceLoginToConfiguration($container, $logger);
+	}//end stepWith()
+
+	/**
+	 * A mocked call's arguments by parameter name.
+	 *
+	 * PHPUnit hands a callback the arguments by position, and the order
+	 * differs between OpenRegister and the test stub, so map them by name.
+	 *
+	 * @param string $method The object-service method.
+	 * @param array  $args   The arguments the callback received.
+	 *
+	 * @return array<string, mixed> The arguments keyed by parameter name.
+	 */
+	private static function named(string $method, array $args): array {
+		$named = [];
+		foreach ((new ReflectionMethod(OrObjectService::class, $method))->getParameters() as $parameter) {
+			if (array_key_exists($parameter->getPosition(), $args) === true) {
+				$named[$parameter->getName()] = $args[$parameter->getPosition()];
+			}
+		}
+
+		return $named;
+	}//end named()
+
+	/**
+	 * A stored source, as OpenRegister returns it unrendered.
+	 *
+	 * @param string $uuid   The uuid.
+	 * @param array  $object The source's data.
+	 *
+	 * @return ObjectEntity The entity.
+	 */
+	private function sourceEntity(string $uuid, array $object): ObjectEntity {
+		$entity = new ObjectEntity();
+		$entity->setUuid($uuid);
+		$entity->setObject($object);
+
+		return $entity;
+	}//end sourceEntity()
+
+	/**
+	 * Every listed source is read raw; only one with a login to move is saved, under its own uuid.
+	 *
+	 * @return void
+	 */
+	public function testRunMovesTheLoginOfEverySourceThatHasOne(): void {
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->method('findAll')->willReturn(
+			[
+				$this->sourceEntity('s-1', []),
+				['id' => 's-2'],
+				['uuid' => 's-3'],
+				['name' => 'no id at all'],
+			]
+		);
+		$stored = [
+			's-1' => $this->sourceEntity('s-1', ['id' => 's-1', 'auth' => 'apikey', 'apikey' => 'sleutel', 'authorizationHeader' => 'API-KEY']),
+			's-2' => $this->sourceEntity('s-2', ['id' => 's-2', 'auth' => 'none', 'configuration' => []]),
+			's-3' => null,
+		];
+		$objects->method('find')->willReturnCallback(
+			static fn (...$args) => $stored[self::named('find', $args)['id']]
+		);
+
+		$saved = [];
+		$objects->expects($this->once())->method('saveObject')->willReturnCallback(
+			function (...$args) use (&$saved) {
+				$saved = self::named('saveObject', $args);
+				return $this->createMock(ObjectEntity::class);
+			}
+		);
+
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('info')->with($this->stringContains('1 source(s)'));
+
+		$this->stepWith($objects, $this->createMock(LoggerInterface::class))->run($output);
+
+		$this->assertSame('s-1', $saved['uuid']);
+		$this->assertSame('sleutel', $saved['object']['configuration']['headers']['API-KEY']);
+		$this->assertArrayNotHasKey('id', $saved['object'], 'the id is not written back into the data');
+	}//end testRunMovesTheLoginOfEverySourceThatHasOne()
+
+	/**
+	 * Without OpenRegister the step says so and does nothing.
+	 *
+	 * @return void
+	 */
+	public function testRunSkipsWithoutOpenRegister(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willThrowException(new RuntimeException('not installed'));
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('info')->with($this->stringContains('skipping'));
+
+		(new MigrateSourceLoginToConfiguration($container, $this->createMock(LoggerInterface::class)))->run($output);
+	}//end testRunSkipsWithoutOpenRegister()
+
+	/**
+	 * A source list that cannot be read is logged, secret-free, and nothing is moved.
+	 *
+	 * @return void
+	 */
+	public function testRunLogsAListingFailure(): void {
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->method('findAll')->willThrowException(new RuntimeException('database down'));
+		$objects->expects($this->never())->method('saveObject');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('could not list'),
+			['exceptionClass' => RuntimeException::class]
+		);
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->never())->method('info');
+
+		$this->stepWith($objects, $logger)->run($output);
+	}//end testRunLogsAListingFailure()
+
+	/**
+	 * One source that cannot be saved is logged with its uuid only, and does not stop the others.
+	 *
+	 * @return void
+	 */
+	public function testRunLogsASourceThatCannotBeSaved(): void {
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->method('findAll')->willReturn([['id' => 's-1'], ['id' => 's-2']]);
+		$objects->method('find')->willReturnCallback(
+			fn (...$args) => $this->sourceEntity(
+				self::named('find', $args)['id'],
+				['id' => self::named('find', $args)['id'], 'auth' => 'basic', 'username' => 'u', 'password' => 'geheim']
+			)
+		);
+		$objects->expects($this->exactly(2))->method('saveObject')->willReturnCallback(
+			function (...$args) {
+				if (self::named('saveObject', $args)['uuid'] === 's-1') {
+					throw new RuntimeException('geheim must never reach the log');
+				}
+
+				return $this->createMock(ObjectEntity::class);
+			}
+		);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('could not move'),
+			['uuid' => 's-1', 'exceptionClass' => RuntimeException::class]
+		);
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('info')->with($this->stringContains('1 source(s)'));
+
+		$this->stepWith($objects, $logger)->run($output);
+	}//end testRunLogsASourceThatCannotBeSaved()
+
+	/**
+	 * The step names itself for the repair output.
+	 *
+	 * @return void
+	 */
+	public function testItHasAName(): void {
+		$this->assertStringContainsString('source logins', $this->step->getName());
+	}//end testItHasAName()
 }//end class

@@ -382,7 +382,12 @@ class MigrateSourceLoginToConfiguration implements IRepairStep {
 
 		$uuids = [];
 		foreach ($sources as $source) {
-			$uuid = ($source['id'] ?? ($source['uuid'] ?? null));
+			// An entity is not array-accessible: only read keys from an array.
+			$uuid = null;
+			if (is_array($source) === true) {
+				$uuid = ($source['id'] ?? ($source['uuid'] ?? null));
+			}
+
 			if ($source instanceof ObjectEntity) {
 				$uuid = $source->getUuid();
 			}
