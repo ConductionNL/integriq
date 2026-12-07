@@ -532,4 +532,80 @@ class SourcePacerTest extends TestCase {
 			$refused?->refusalMessage()
 		);
 	}//end testTurnDoesNotWaitForARefusal()
+
+	/**
+	 * A swap that never settles takes the last turn read and writes the due time unconditionally.
+	 *
+	 * @return void
+	 */
+	public function testContentionThatNeverSettlesTakesTheTurnWithoutTheSwap(): void {
+		$cache = $this->memcache(failCas: 1000);
+		$pacer = $this->pacer(cache: $cache);
+		$source = ['pace' => ['maxCalls' => 10, 'perSeconds' => 1]];
+
+		$pacer->acquire(sourceKey: 'kvk', sourceData: $source, live: false);
+		// Stored due: START + 0.1 s; each of the 50 lost swaps moves it a second on.
+		$decision = $pacer->acquire(sourceKey: 'kvk', sourceData: $source, live: false);
+
+		$this->assertFalse($decision->refused);
+		$this->assertSame(49100000, $decision->waitMicros);
+		$this->assertSame(self::START + 49200000, $cache->get('due.kvk'));
+		$this->assertSame(950, $cache->failCas);
+	}//end testContentionThatNeverSettlesTakesTheTurnWithoutTheSwap()
+
+	/**
+	 * A burst that is not a number is a burst of one: spacing starts at the second call.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableBurstIsABurstOfOne(): void {
+		$pacer = $this->pacer(cache: $this->memcache());
+		$source = ['pace' => ['maxCalls' => 10, 'perSeconds' => 1, 'burst' => 'many']];
+
+		$this->assertSame(0, $pacer->acquire(sourceKey: 'kvk', sourceData: $source, live: false)->waitMicros);
+		$this->assertSame(100000, $pacer->acquire(sourceKey: 'kvk', sourceData: $source, live: false)->waitMicros);
+	}//end testAnUnreadableBurstIsABurstOfOne()
+
+	/**
+	 * An unreadable or negative live wait limit falls back to the default of two seconds.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableLiveWaitLimitFallsBackToTheDefault(): void {
+		foreach (['soon', -5] as $limit) {
+			$pacer = $this->pacer(cache: $this->memcache());
+			$source = ['pace' => ['maxCalls' => 1, 'perSeconds' => 3, 'maxLiveWaitMs' => $limit]];
+
+			$pacer->acquire(sourceKey: 'kvk', sourceData: $source, live: true);
+			$refused = $pacer->acquire(sourceKey: 'kvk', sourceData: $source, live: true);
+
+			$this->assertTrue($refused->refused, 'limit ' . $limit);
+			$this->assertSame(3, $refused->retryAfterSeconds);
+		}
+
+		$pacer = $this->pacer(cache: $this->memcache());
+		$source = ['pace' => ['maxCalls' => 1, 'perSeconds' => 1.5, 'maxLiveWaitMs' => 'soon']];
+		$pacer->acquire(sourceKey: 'kvk', sourceData: $source, live: true);
+		$this->assertSame(1500000, $pacer->acquire(sourceKey: 'kvk', sourceData: $source, live: true)->waitMicros);
+	}//end testAnUnreadableLiveWaitLimitFallsBackToTheDefault()
+
+	/**
+	 * An unreadable or negative background wait limit falls back to the default of 900 seconds.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableBackgroundWaitLimitFallsBackToTheDefault(): void {
+		foreach (['later', -1] as $limit) {
+			$pacer = $this->pacer(cache: $this->memcache());
+			$within = ['pace' => ['maxCalls' => 1, 'perSeconds' => 800, 'maxBackgroundWaitSeconds' => $limit]];
+			$pacer->acquire(sourceKey: 'a', sourceData: $within, live: false);
+			$this->assertSame(800000000, $pacer->acquire(sourceKey: 'a', sourceData: $within, live: false)->waitMicros);
+
+			$beyond = ['pace' => ['maxCalls' => 1, 'perSeconds' => 1000, 'maxBackgroundWaitSeconds' => $limit]];
+			$pacer->acquire(sourceKey: 'b', sourceData: $beyond, live: false);
+			$refused = $pacer->acquire(sourceKey: 'b', sourceData: $beyond, live: false);
+			$this->assertTrue($refused->refused);
+			$this->assertSame(1000, $refused->retryAfterSeconds);
+		}
+	}//end testAnUnreadableBackgroundWaitLimitFallsBackToTheDefault()
 }//end class

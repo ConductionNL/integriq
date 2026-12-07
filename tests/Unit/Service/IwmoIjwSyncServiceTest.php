@@ -416,6 +416,70 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	}//end testReceiveRetourUpdatesLinkedCase()
 
 	/**
+	 * A Jw retour whose linked case is gone is recorded under the jw domain, logged, and writes no case.
+	 *
+	 * @return void
+	 */
+	public function testReceiveRetourWithAVanishedLinkedCaseIsLoggedAndSkipped(): void {
+		$this->messages[] = $this->entity(
+			['direction' => 'outbound', 'ref' => 'JW-ref-1', 'caseReference' => 'case-gone', 'caseRegister' => 'procest', 'caseSchema' => 'toewijzing'],
+			'msg-1'
+		);
+		$warnings = [];
+		$this->logger->method('warning')->willReturnCallback(
+			static function (string $message, array $context) use (&$warnings): void {
+				$warnings[] = [$message, $context];
+			}
+		);
+
+		$this->service->receiveReturn(
+			'<Bericht><stuurgegevens><berichtcode>Jw304</berichtcode><kenmerk>JW-ref-1</kenmerk></stuurgegevens>'
+			. '<body><resultaat>akkoord</resultaat></body></Bericht>'
+		);
+
+		$this->assertArrayNotHasKey('toewijzing', $this->saved);
+		$record = $this->saved[IwmoIjwSyncService::SCHEMA_MESSAGE][0]['object'];
+		$this->assertSame('jw', $record['domain']);
+		$this->assertSame('Jw304', $record['berichttype']);
+		$this->assertSame('case-gone', $record['caseReference']);
+		$this->assertNull($record['error']);
+		$this->assertSame(
+			[[
+				'iWMO/iJW retour linked case could not be found; skipped',
+				['caseReference' => 'case-gone', 'caseRegister' => 'procest', 'caseSchema' => 'toewijzing'],
+			]],
+			$warnings
+		);
+	}//end testReceiveRetourWithAVanishedLinkedCaseIsLoggedAndSkipped()
+
+	/**
+	 * An outbound message without (or with a blank) case link records null links and links no case.
+	 *
+	 * @return void
+	 */
+	public function testReceiveRetourForAnUnlinkedOutboundMessageRecordsNullLinks(): void {
+		$this->messages[] = $this->entity(
+			['direction' => 'outbound', 'ref' => 'WMO-ref-2', 'caseReference' => '  ', 'caseRegister' => 'procest'],
+			'msg-2'
+		);
+		$this->objectService->expects($this->never())->method('find');
+		$this->logger->expects($this->once())->method('warning')
+			->with('iWMO/iJW retour kenmerk did not resolve to a linkable case', ['reference' => 'WMO-ref-2']);
+
+		$this->service->receiveReturn(
+			'<Bericht><stuurgegevens><berichtcode>Wmo304</berichtcode><kenmerk>WMO-ref-2</kenmerk></stuurgegevens>'
+			. '<body><resultaat>akkoord</resultaat></body></Bericht>'
+		);
+
+		$record = $this->saved[IwmoIjwSyncService::SCHEMA_MESSAGE][0]['object'];
+		$this->assertSame('wmo', $record['domain']);
+		$this->assertNull($record['caseReference']);
+		$this->assertSame('procest', $record['caseRegister']);
+		$this->assertNull($record['caseSchema']);
+		$this->assertNull($record['error']);
+	}//end testReceiveRetourForAnUnlinkedOutboundMessageRecordsNullLinks()
+
+	/**
 	 * receiveRetour() with an unresolvable kenmerk logs a warning and never crashes or
 	 * writes to any case.
 	 *

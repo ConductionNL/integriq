@@ -79,4 +79,38 @@ class McpRelayStreamTest extends TestCase {
 		$this->expectException(RuntimeException::class);
 		$stream->write('late');
 	}//end testTheStreamIsWriteOnlyAndClosable()
+
+	/**
+	 * The stream never reads, never ends, cannot seek, carries no metadata, and detaching closes it.
+	 *
+	 * @return void
+	 */
+	public function testTheStreamNeitherReadsNorSeeksAndDetachingClosesIt(): void {
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('setOutput')->with('abc');
+		$stream = new McpRelayStream(output: $output, flush: static function (): void {
+		});
+
+		$this->assertSame(3, $stream->write('abc'));
+		$this->assertSame(3, $stream->tell());
+		$this->assertSame('', $stream->read(10));
+		$this->assertFalse($stream->eof());
+		$this->assertSame([], $stream->getMetadata());
+		$this->assertNull($stream->getMetadata('uri'));
+		$stream->rewind();
+		$this->assertSame(3, $stream->tell());
+
+		try {
+			$stream->seek(0);
+			$this->fail('A relay stream must not seek.');
+		} catch (RuntimeException $exception) {
+			$this->assertSame('The relay stream cannot seek.', $exception->getMessage());
+		}
+
+		$this->assertNull($stream->detach());
+		$this->assertFalse($stream->isWritable());
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('The relay stream is closed.');
+		$stream->write('late');
+	}//end testTheStreamNeitherReadsNorSeeksAndDetachingClosesIt()
 }//end class

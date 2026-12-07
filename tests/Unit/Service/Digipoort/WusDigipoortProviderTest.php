@@ -407,6 +407,122 @@ class WusDigipoortProviderTest extends TestCase {
 	}//end testAnAnswerWithoutAKenmerkIsNotADelivery()
 
 	/**
+	 * A fault without a Digipoort foutbeschrijving is described by its faultstring.
+	 *
+	 * @return void
+	 */
+	public function testAFaultWithoutFoutbeschrijvingUsesItsFaultstring(): void {
+		$this->wus->method('buildSignedRequest')->willReturn('<signed/>');
+		$this->transport->method('request')->willReturn(new Response(
+			500,
+			[],
+			'<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault>'
+			. '<faultcode>soap:Server</faultcode><faultstring>Internal error</faultstring></soap:Fault></soap:Body></soap:Envelope>'
+		));
+
+		$this->expectException(DigipoortException::class);
+		$this->expectExceptionMessage('Digipoort refused the request (HTTP 500): Internal error');
+
+		$this->provider->deliver(configuration: self::CONFIGURATION, delivery: $this->delivery());
+	}//end testAFaultWithoutFoutbeschrijvingUsesItsFaultstring()
+
+	/**
+	 * A fault without any description is a plain SOAP fault, even in a 200 answer.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyFaultInASuccessfulAnswerIsStillRefused(): void {
+		$this->wus->method('buildSignedRequest')->willReturn('<signed/>');
+		$this->wus->expects($this->never())->method('verifyResponse');
+		$this->transport->method('request')->willReturn(new Response(
+			200,
+			[],
+			'<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault/></soap:Body></soap:Envelope>'
+		));
+
+		$this->expectException(DigipoortException::class);
+		$this->expectExceptionMessage('Digipoort refused the request (HTTP 200): SOAP fault');
+
+		$this->provider->deliver(configuration: self::CONFIGURATION, delivery: $this->delivery());
+	}//end testAnEmptyFaultInASuccessfulAnswerIsStillRefused()
+
+	/**
+	 * An error status without a fault is refused without a description.
+	 *
+	 * @return void
+	 */
+	public function testAnErrorStatusWithoutAFaultIsRefusedPlainly(): void {
+		$this->wus->method('buildSignedRequest')->willReturn('<signed/>');
+		$this->transport->method('request')->willReturn(new Response(503, [], '<busy/>'));
+
+		$this->expectException(DigipoortException::class);
+		$this->expectExceptionMessage('Digipoort refused the request (HTTP 503).');
+
+		$this->provider->deliver(configuration: self::CONFIGURATION, delivery: $this->delivery());
+	}//end testAnErrorStatusWithoutAFaultIsRefusedPlainly()
+
+	/**
+	 * An answer that is not XML (or empty) is refused before anything is verified.
+	 *
+	 * @return void
+	 */
+	public function testAnAnswerThatIsNotXmlIsRefused(): void {
+		foreach (['', 'Service Unavailable <html'] as $body) {
+			$this->wus->method('buildSignedRequest')->willReturn('<signed/>');
+			$this->wus->expects($this->never())->method('verifyResponse');
+			$transport = $this->createMock(MtlsTransportServiceInterface::class);
+			$transport->method('request')->willReturn(new Response(200, [], $body));
+			$provider = new WusDigipoortProvider($this->createMock(Client::class), $this->wus, $this->mtlsResolver, $transport, $this->egress);
+
+			try {
+				$provider->deliver(configuration: self::CONFIGURATION, delivery: $this->delivery());
+				$this->fail('An answer that is not XML must be refused.');
+			} catch (DigipoortException $exception) {
+				$this->assertSame('Digipoort answered with something that is not XML.', $exception->getMessage());
+			}
+		}
+	}//end testAnAnswerThatIsNotXmlIsRefused()
+
+	/**
+	 * Without a certificate reference the refusal says none is configured.
+	 *
+	 * @return void
+	 */
+	public function testASigningFailureWithoutACertificateRefSaysNoneIsConfigured(): void {
+		$configuration = self::CONFIGURATION;
+		unset($configuration['certificateRef']);
+		$this->wus->expects($this->once())->method('buildSignedRequest')->with('', $this->anything())
+			->willThrowException(new DigikoppelingException(message: 'no signing material'));
+		$this->transport->expects($this->never())->method('request');
+
+		$this->expectException(DigipoortException::class);
+		$this->expectExceptionMessage('The PKIoverheid certificate (none configured) cannot be used to sign the filing: no signing material');
+
+		$this->provider->deliver(configuration: $configuration, delivery: $this->delivery());
+	}//end testASigningFailureWithoutACertificateRefSaysNoneIsConfigured()
+
+	/**
+	 * A configured autorisatieAdres replaces the default in the delivery.
+	 *
+	 * @return void
+	 */
+	public function testAConfiguredAutorisatieAdresIsSent(): void {
+		$configuration = self::CONFIGURATION;
+		$configuration['autorisatieAdres'] = 'https://ausp.example.nl/aanlever';
+		$this->wus->expects($this->once())->method('buildSignedRequest')->with(
+			'pkio-kade-2026',
+			$this->stringContains('<aan:autorisatieAdres>https://ausp.example.nl/aanlever</aan:autorisatieAdres>')
+		)->willReturn('<signed/>');
+		$this->wus->method('verifyResponse')->willReturnArgument(0);
+		$this->transport->method('request')->willReturn(new Response(200, [], self::DELIVERED));
+
+		$this->assertSame(
+			'a6b54e1c-7f5e-4c1e-9f43-2d1e8b1d0a11',
+			$this->provider->deliver(configuration: $configuration, delivery: $this->delivery())
+		);
+	}//end testAConfiguredAutorisatieAdresIsSent()
+
+	/**
 	 * The delivery used throughout.
 	 *
 	 * @return SbrDelivery
