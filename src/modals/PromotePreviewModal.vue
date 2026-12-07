@@ -107,7 +107,7 @@
 						{{
 							t(
 								'integriq',
-								'These Sources authenticate via a credential reference from THIS environment. Supply the equivalent credential name valid on the target — the reference is rewritten, never a secret.',
+								'These Sources authenticate via a credential reference from THIS environment. Supply the equivalent credential name valid on the target. The reference is rewritten, never a secret.',
 							)
 						}}
 					</p>
@@ -125,7 +125,7 @@
 							:placeholder="
 								t(
 									'integriq',
-									'Target credential name (optional — leave blank to send as-is)',
+									'Target credential name (optional; leave blank to send as-is)',
 								)
 							"
 							:data-testid="`promote-rebind-input-${entry.slug}`" />

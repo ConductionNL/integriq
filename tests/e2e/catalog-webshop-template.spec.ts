@@ -209,7 +209,7 @@ test.describe('connectors-webshop-orders: the WooCommerce shop template', () => 
 		await expect(instantiate).toBeEnabled({ timeout: 15_000 })
 		await instantiate.click()
 		await expect(
-			detail.getByText('Source instantiated — find it on the Sources page'),
+			detail.getByText('Source instantiated. Find it on the Sources page'),
 		).toBeVisible({ timeout: 15_000 })
 
 		// The click returns before the source is written, so read until it lands.

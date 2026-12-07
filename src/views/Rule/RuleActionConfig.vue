@@ -109,7 +109,7 @@
 					rawError
 					|| t(
 						'integriq',
-						'No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.',
+						'No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.',
 						{ type: actionType },
 					)
 				}}

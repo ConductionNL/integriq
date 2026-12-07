@@ -223,7 +223,7 @@ function deletionGuardText(reason) {
 	const texts = {
 		incremental_mode: t(
 			'integriq',
-			'No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that — set the sync mode to full first.',
+			'No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that. Set the sync mode to full first.',
 		),
 		fetch_incomplete: t(
 			'integriq',
@@ -231,7 +231,7 @@ function deletionGuardText(reason) {
 		),
 		ratio_threshold_exceeded: t(
 			'integriq',
-			'No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below — if the deletions are correct, run again with force deletion.',
+			'No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.',
 		),
 	}
 	if (Object.hasOwn(texts, reason)) {
@@ -707,7 +707,7 @@ function jobTestDescriptor() {
 		runLabel: t('integriq', 'Force run'),
 		intro: t(
 			'integriq',
-			'This executes the job for real — it is not a dry run. The only difference from a normal run is that the schedule and the enabled flag are ignored.',
+			'This executes the job for real. It is not a dry run. The only difference from a normal run is that the schedule and the enabled flag are ignored.',
 		),
 		options: [forceRun],
 		request: (item) => ({

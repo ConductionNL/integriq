@@ -58,7 +58,7 @@
 						{{
 							t(
 								'integriq',
-								'Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.',
+								'Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.',
 							)
 						}}
 					</p>

@@ -95,7 +95,7 @@
 						{{
 							t(
 								'integriq',
-								'Dry-run preview complete — no writes were performed.',
+								'Dry-run preview complete. No writes were performed.',
 							)
 						}}
 					</p>

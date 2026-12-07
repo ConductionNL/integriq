@@ -200,7 +200,7 @@ describe('ApiProductDetail loading', () => {
 		expect(badge.text()).toBe('deprecated')
 		expect(badge.classes()).toContain('apiProductDetail__badge--deprecated')
 		expect(wrapper.find('.apiProductDetail__sunsetNotice').text()).toBe(
-			'Deprecated — sunset 2027-01-01',
+			'Deprecated, sunset 2027-01-01',
 		)
 	})
 
@@ -213,7 +213,7 @@ describe('ApiProductDetail loading', () => {
 		})
 		const { wrapper } = await mountPage()
 		expect(wrapper.find('.apiProductDetail__sunsetNotice').text()).toBe(
-			'Deprecated — sunset —',
+			'Deprecated, sunset —',
 		)
 	})
 

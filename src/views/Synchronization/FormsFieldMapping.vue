@@ -70,7 +70,7 @@
 				<span
 					v-if="isAmbiguous(question)"
 					class="forms-field-mapping__badge forms-field-mapping__badge--ambiguous">
-					{{ t('integriq', 'ambiguous text — reference by id') }}
+					{{ t('integriq', 'ambiguous text: reference by id') }}
 				</span>
 			</li>
 		</ul>

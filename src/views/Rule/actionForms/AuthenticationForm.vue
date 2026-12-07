@@ -122,7 +122,7 @@
 			{{
 				t(
 					'integriq',
-					'Nextcloud session authorises the logged-in user of the calling browser. The request must carry a valid CSRF request token, so this type is for calls made from inside a Nextcloud page — not for server-to-server clients.',
+					'Nextcloud session authorises the logged-in user of the calling browser. The request must carry a valid CSRF request token, so this type is for calls made from inside a Nextcloud page, not for server-to-server clients.',
 				)
 			}}
 		</span>

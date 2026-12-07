@@ -524,7 +524,7 @@ exports[`SynchronizationDetailPage > resets the cursor with a cleared watermark 
     ],
     [
       "success",
-      "Cursor watermark cleared. The next run will request an unfiltered fetch — this does not delete data or restore deletion detection.",
+      "Cursor watermark cleared. The next run will request an unfiltered fetch. This does not delete data or restore deletion detection.",
     ],
   ],
 }
@@ -618,7 +618,7 @@ exports[`SynchronizationDetailPage > resets the cursor with an answer without a 
     ],
     [
       "success",
-      "Cursor watermark cleared. The next run will request an unfiltered fetch — this does not delete data or restore deletion detection.",
+      "Cursor watermark cleared. The next run will request an unfiltered fetch. This does not delete data or restore deletion detection.",
     ],
   ],
 }

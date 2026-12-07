@@ -189,7 +189,7 @@
 						{{
 							t(
 								'integriq',
-								'The two lists combine as a union — a caller is admitted when it matches an entry in either one, and rejected with HTTP 403 otherwise.',
+								'The two lists combine as a union. A caller is admitted when it matches an entry in either one, and rejected with HTTP 403 otherwise.',
 							)
 						}}
 					</p>
@@ -394,7 +394,7 @@
 					{{
 						t(
 							'integriq',
-							'Both halves of a pair are needed for it to apply — a half-filled rate limit or quota is saved as unlimited. Leave all four empty for no limits at all.',
+							'Both halves of a pair are needed for it to apply. A half-filled rate limit or quota is saved as unlimited. Leave all four empty for no limits at all.',
 						)
 					}}
 				</span>
@@ -666,7 +666,7 @@ export default {
 		 */
 		authorizationTypeOptions() {
 			const labels = {
-				none: t('integriq', 'None — no authentication'),
+				none: t('integriq', 'None (no authentication)'),
 				basic: t('integriq', 'Basic authentication'),
 				bearer: t('integriq', 'Bearer token'),
 				apiKey: t('integriq', 'API key'),
@@ -732,7 +732,7 @@ export default {
 			}
 			return t(
 				'integriq',
-				'Write-only, so it always opens empty — that is not a missing value. Leave it empty to keep the stored credential unchanged.',
+				'Write-only, so it always opens empty. That is not a missing value. Leave it empty to keep the stored credential unchanged.',
 			)
 		},
 

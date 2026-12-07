@@ -41,7 +41,7 @@
 				v-if="product.status === 'deprecated'"
 				class="apiProductDetail__sunsetNotice">
 				{{
-					t('integriq', 'Deprecated — sunset {date}', {
+					t('integriq', 'Deprecated, sunset {date}', {
 						date: product.sunsetDate || '—',
 					})
 				}}

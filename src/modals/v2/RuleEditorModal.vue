@@ -228,7 +228,7 @@
 							{{
 								t(
 									'integriq',
-									'Execution order within the timing slot — lower runs first.',
+									'Execution order within the timing slot. Lower runs first.',
 								)
 							}}
 						</span>
