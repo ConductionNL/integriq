@@ -411,4 +411,129 @@ class DatabaseAdapterTest extends TestCase {
 		$this->expectExceptionMessage('The source declares statement "a" twice.');
 		$this->adapter->statements(source: ['statements' => [['name' => 'a', 'sql' => 'SELECT 1'], ['name' => 'a', 'sql' => 'SELECT 2']]]);
 	}//end testOnlyAWellFormedDatabaseSourceIsServed()
+
+	/**
+	 * The adapter names itself for the catalogue and needs no other app.
+	 *
+	 * @return void
+	 */
+	public function testTheAdapterDescribesItself(): void {
+		$this->build();
+
+		self::assertSame('Relational database (PostgreSQL, MySQL, MariaDB, SQL Server)', $this->adapter->getLabel());
+		self::assertSame('DatabaseOutline', $this->adapter->getIcon());
+		self::assertNull($this->adapter->getRequiredApp());
+	}//end testTheAdapterDescribesItself()
+
+	/**
+	 * Statements that are not a list declare nothing, and a declaration that is not an object is skipped.
+	 *
+	 * @return void
+	 */
+	public function testMalformedDeclarationsAreSkipped(): void {
+		$this->build();
+
+		self::assertSame([], $this->adapter->statements(source: ['statements' => 'SELECT 1']));
+		self::assertSame(['a'], array_keys($this->adapter->statements(source: ['statements' => ['SELECT 1', ['name' => 'a', 'sql' => 'SELECT 1']]])));
+	}//end testMalformedDeclarationsAreSkipped()
+
+	/**
+	 * A full page whose rows lack the page key column is refused, not paged forever.
+	 *
+	 * @return void
+	 */
+	public function testAPageKeyMissingFromTheRowsIsRefused(): void {
+		$this->build();
+		$this->brokerResolves(password: 'pw');
+		$source = self::source(['statements' => [['name' => 'zaken', 'sql' => 'SELECT id FROM zaken WHERE id > :after LIMIT :limit', 'pageKey' => 'nummer']]]);
+
+		$this->expectException(DatabaseSourceException::class);
+		$this->expectExceptionMessage('Statement "zaken" pages on nummer, but its rows carry no nummer column.');
+		$this->adapter->read(source: $source, statement: 'zaken', limit: 10);
+	}//end testAPageKeyMissingFromTheRowsIsRefused()
+
+	/**
+	 * A page key that is not an integer is handed on as a string.
+	 *
+	 * @return void
+	 */
+	public function testANonIntegerPageKeyIsAString(): void {
+		$this->build();
+		$this->brokerResolves(password: 'pw');
+		$source = self::source(['statements' => [['name' => 'zaken', 'sql' => 'SELECT * FROM zaken WHERE id > :after LIMIT :limit', 'pageKey' => 'zaaknummer']]]);
+
+		$page = $this->adapter->read(source: $source, statement: 'zaken', limit: 10);
+
+		self::assertSame('Z-0010', $page['next']);
+	}//end testANonIntegerPageKeyIsAString()
+
+	/**
+	 * The connection settings are checked before anything connects.
+	 *
+	 * @return void
+	 */
+	public function testIncompleteConnectionSettingsAreRefused(): void {
+		$this->build();
+		$refusals = [];
+		foreach ([
+			['database' => 'pgsql://db.example.nl/zaken'],
+			['database' => ['driver' => 'pdo_sqlite', 'host' => 'db.example.nl', 'dbname' => 'zaken']],
+			['database' => ['driver' => 'pdo_pgsql', 'host' => ' ', 'dbname' => 'zaken']],
+			['database' => ['driver' => 'pdo_pgsql', 'host' => 'db.example.nl']],
+		] as $overrides) {
+			try {
+				$this->adapter->discover(source: self::source($overrides));
+				$refusals[] = 'none';
+			} catch (DatabaseSourceException $exception) {
+				$refusals[] = $exception->getMessage();
+			}
+		}
+
+		self::assertSame(
+			[
+				'The source names no supported driver (pdo_pgsql, pdo_mysql, pdo_sqlsrv).',
+				'The source names no supported driver (pdo_pgsql, pdo_mysql, pdo_sqlsrv).',
+				'The source needs a database host and a database name.',
+				'The source needs a database host and a database name.',
+			],
+			$refusals
+		);
+		self::assertSame([], $this->factory->opened);
+	}//end testIncompleteConnectionSettingsAreRefused()
+
+	/**
+	 * The port is the driver's default unless a whole number is set; the timeout is the
+	 * statement's own, else the source's, else the default, capped; the charset is passed on.
+	 *
+	 * @return void
+	 */
+	public function testPortTimeoutAndCharsetDefaults(): void {
+		$this->build();
+		$this->brokerResolves(password: 'pw');
+
+		$this->adapter->discover(source: self::source(['database' => ['driver' => 'pdo_mysql', 'host' => 'db.example.nl', 'dbname' => 'zaken', 'port' => 'drie', 'charset' => ' utf8mb4 ']]));
+		$this->adapter->discover(source: self::source(['database' => ['driver' => 'pdo_mysql', 'host' => 'db.example.nl', 'dbname' => 'zaken', 'timeout' => 9000]]));
+		$this->adapter->read(source: self::source(['statements' => [['name' => 'traag', 'sql' => 'SELECT id FROM zaken', 'timeout' => 45]]]), statement: 'traag');
+
+		[$defaults, $capped, $ownTimeout] = $this->factory->opened;
+		self::assertNull($defaults->port);
+		self::assertSame(DatabaseAdapter::DEFAULT_TIMEOUT, $defaults->timeoutSeconds);
+		self::assertSame('utf8mb4', $defaults->charset);
+		self::assertSame(DatabaseAdapter::MAX_TIMEOUT, $capped->timeoutSeconds);
+		self::assertSame(45, $ownTimeout->timeoutSeconds, "the statement's own timeout wins over the source's 20");
+	}//end testPortTimeoutAndCharsetDefaults()
+
+	/**
+	 * A broker that resolves no string password is refused.
+	 *
+	 * @return void
+	 */
+	public function testABrokerThatResolvesNoPasswordIsRefused(): void {
+		$this->build();
+		$this->credentials->method('hydrateInjectableCredentials')->willReturnArgument(0);
+
+		$this->expectException(DatabaseSourceException::class);
+		$this->expectExceptionMessage('The database password could not be resolved.');
+		$this->adapter->read(source: self::source(), statement: 'zaken-sinds');
+	}//end testABrokerThatResolvesNoPasswordIsRefused()
 }//end class
