@@ -97,6 +97,9 @@ vi.mock('@/views/admin/OpenFormulierenConnectionSettings.vue', () =>
 	sectionStub('OpenFormulierenConnectionSettings'),
 )
 vi.mock('@/views/admin/OtelSettings.vue', () => sectionStub('OtelSettings'))
+vi.mock('@/views/admin/OutlookAddinSettings.vue', () =>
+	sectionStub('OutlookAddinSettings'),
+)
 vi.mock('@/views/admin/PersonalDataFieldsSettings.vue', () =>
 	sectionStub('PersonalDataFieldsSettings'),
 )
@@ -139,7 +142,7 @@ describe('adminSettingsTabs', () => {
 
 	it('puts every section on exactly one tab, each with a title', () => {
 		expect(new Set(COMPONENTS).size).toBe(COMPONENTS.length)
-		expect(COMPONENTS).toHaveLength(17)
+		expect(COMPONENTS).toHaveLength(18)
 		for (const tab of adminSettingsTabs()) {
 			expect(tab.label).not.toBe('')
 			expect(tab.sections.length).toBeGreaterThan(0)

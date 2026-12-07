@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\OutlookAddinController;
+use OCA\Integriq\Service\Mail\OutlookAddinManifest;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IAppConfig;
@@ -88,8 +89,7 @@ final class OutlookAddinControllerTest extends TestCase {
 		return new OutlookAddinController(
 			request: $request,
 			appConfig: $appConfig,
-			config: $config,
-			urlGenerator: $urls,
+			manifest: new OutlookAddinManifest(config: $config, urlGenerator: $urls, l: $l),
 			l: $l,
 		);
 	}
@@ -106,7 +106,7 @@ final class OutlookAddinControllerTest extends TestCase {
 
 		$xml = simplexml_load_string($response->render());
 		$this->assertNotFalse($xml);
-		$xml->registerXPathNamespace('o', OutlookAddinController::MANIFEST_NS);
+		$xml->registerXPathNamespace('o', OutlookAddinManifest::MANIFEST_NS);
 
 		return $xml;
 	}
@@ -154,7 +154,7 @@ final class OutlookAddinControllerTest extends TestCase {
 		$this->assertSame('outlook-pane', $response->getTemplateName());
 		$params = $response->getParams();
 		$this->assertSame('mailbox-7', $params['sourceId']);
-		$this->assertSame(OutlookAddinController::OFFICE_JS_URL, $params['officeJs']);
+		$this->assertSame(OutlookAddinManifest::OFFICE_JS_URL, $params['officeJs']);
 		$this->assertSame(
 			'You may not import mail yet. An administrator must grant you mail import in Integriq.',
 			$params['strings']['notAllowed']

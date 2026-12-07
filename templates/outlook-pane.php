@@ -14,6 +14,7 @@
  */
 
 script('integriq', 'integriq-outlookPane');
+style('integriq', 'outlook-pane');
 ?>
 <main id="integriq-outlook-pane"
 	class="integriq-outlook-pane"

@@ -69,6 +69,7 @@ function connectionsTab() {
 				'OpenFormulierenConnectionSettings',
 				t('integriq', 'Open Formulieren connection'),
 			),
+			section('OutlookAddinSettings', t('integriq', 'Outlook add-in')),
 		],
 	}
 }

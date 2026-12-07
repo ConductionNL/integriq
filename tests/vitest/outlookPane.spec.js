@@ -14,12 +14,12 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import {
-	CREDENTIAL_KEY,
-	Pane,
 	basicAuth,
+	CREDENTIAL_KEY,
 	emlBlob,
 	linkedCaseOf,
 	outcomeOf,
+	Pane,
 	routeUrl,
 } from '../../src/outlook/pane.js'
 

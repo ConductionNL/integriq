@@ -52,6 +52,7 @@ import InformationCategoryStarterSetSettings from './InformationCategoryStarterS
 import MappingLookupSettings from './MappingLookupSettings.vue'
 import OpenFormulierenConnectionSettings from './OpenFormulierenConnectionSettings.vue'
 import OtelSettings from './OtelSettings.vue'
+import OutlookAddinSettings from './OutlookAddinSettings.vue'
 import PersonalDataFieldsSettings from './PersonalDataFieldsSettings.vue'
 import RetentionSettings from './RetentionSettings.vue'
 import WebhookConnectionsSettings from './WebhookConnectionsSettings.vue'
@@ -104,6 +105,7 @@ export default {
 		MappingLookupSettings,
 		OpenFormulierenConnectionSettings,
 		OtelSettings,
+		OutlookAddinSettings,
 		PersonalDataFieldsSettings,
 		RetentionSettings,
 		WebhookConnectionsSettings,

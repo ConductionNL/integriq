@@ -72,6 +72,10 @@
             "description": "Reads and sets the app setting `connection_alert_group`, admin only"
         },
         {
+            "name": "outlook-addin",
+            "description": "The Outlook add-in: the mailbox source its task pane files mail under."
+        },
+        {
             "name": "connection-monitor",
             "description": "Administrators only: the report names a connection's error pattern and certificate state"
         },
@@ -632,6 +636,63 @@
                 "responses": {
                     "200": {
                         "description": "`{group}`, or 400 naming a group that does not exist.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    }
+                }
+            }
+        },
+        "/admin/outlook-intake-source": {
+            "get": {
+                "operationId": "outlook-addin-get-source",
+                "summary": "The mailbox source the Outlook task pane files mail under, empty when none is",
+                "description": "The mailbox source the Outlook task pane files mail under, empty when none is.",
+                "tags": [
+                    "outlook-addin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{sourceId}`.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "operationId": "outlook-addin-set-source",
+                "summary": "Name the mailbox source the Outlook task pane files mail under, or clear it with an empty value",
+                "description": "Name the mailbox source the Outlook task pane files mail under, or clear it with an empty value.",
+                "tags": [
+                    "outlook-addin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{sourceId}`, or 400 for a value that cannot be a source id.",
                         "headers": {
                             "API-Version": {
                                 "$ref": "#/components/headers/API-Version"

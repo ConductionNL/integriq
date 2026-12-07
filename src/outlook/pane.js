@@ -287,7 +287,7 @@ export class Pane {
 			dialog.close()
 			await this.storeCredential(credential)
 			this.say('')
-		} catch (error) {
+		} catch {
 			this.say(this.strings.failed)
 		}
 		this.render()
@@ -383,7 +383,7 @@ export class Pane {
 				return
 			}
 			this.report(await response.json())
-		} catch (error) {
+		} catch {
 			this.say(this.strings.failed)
 		}
 	}
@@ -426,7 +426,7 @@ async function start() {
 		await new Promise((resolve) => window.Office.onReady(resolve))
 		pane.office = window.Office
 		pane.render()
-	} catch (error) {
+	} catch {
 		pane.say(pane.strings.notSupported)
 	}
 }
