@@ -132,7 +132,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 		// organisation filter, so the read has to as well. Otherwise a cron run
 		// with no active organisation cannot see the contracts a manual run wrote
 		// (or the other way round), treats every object as new, and writes it
-		// again (REQ-021). RBAC stays on unless the caller asked for a system read.
+		// again (REQ-027). RBAC stays on unless the caller asked for a system read.
 		$matches = $this->orObjectService->findAll(config: $config, _rbac: $systemRead === false, _multitenancy: false);
 
 		return array_values(($matches['results'] ?? $matches));

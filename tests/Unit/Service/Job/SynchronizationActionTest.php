@@ -76,7 +76,7 @@ class SynchronizationActionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
 	public function testARefusedOverlappingRunIsReportedAsASkip(): void {
 		$service = $this->createMock(SynchronizationService::class);
@@ -94,7 +94,7 @@ class SynchronizationActionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
 	public function testAnErrorFromTheRunIsReportedWithItsClass(): void {
 		$service = $this->createMock(SynchronizationService::class);

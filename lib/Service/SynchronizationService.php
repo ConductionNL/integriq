@@ -259,13 +259,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private const TARGET_UUID_NAMESPACE = '6f9a1f8e-4a2b-5c3d-9e7f-1b2c3d4e5f60';
 
 	/**
-	 * The message a run log carries when the run was refused because one is already running.
-	 *
-	 * @var string
-	 */
-	public const ALREADY_RUNNING = 'already_running';
-
-	/**
 	 * How many source pages may be in flight, and therefore held in memory, at once.
 	 *
 	 * The fan-out originally issued a promise for EVERY remaining page in one go.
@@ -492,6 +485,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 	 */
 	public const PURGE_TRIGGER_NOTICE = 'destructionNotice';
+
+	/**
+	 * The message a run log carries when the run was refused because one is already running.
+	 *
+	 * @var string
+	 */
+	public const ALREADY_RUNNING = 'already_running';
 
 	/**
 	 * Default number of a single object's file downloads allowed in flight at once.
@@ -4182,7 +4182,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return ILockingProvider|null The provider, or null when the container has none.
 	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
 	private function resolveLockingProvider(): ?ILockingProvider {
 		$lockingProvider = $this->containerInterface->get(ILockingProvider::class);
@@ -4421,7 +4421,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws \Throwable What the run threw, after it is recorded.
 	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
 	private function runExternToIntern(ExternSyncRun $run, ?string $source, ?string $triggeredBy, float $startTime, bool $ownsTrace): array {
 		// ONE FULL RUN AT A TIME per synchronization. Two overlapping runs (a cron
@@ -4477,7 +4477,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws LockedException When another run of this synchronization holds the lock.
 	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
 	private function acquireRunLock(array $synchronization): ?string {
 		$synchronizationId = (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''));
@@ -4504,7 +4504,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
 	private function releaseRunLock(?string $path): void {
 		if ($path === null || $this->lockingProvider === null) {
@@ -4532,7 +4532,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array The serialized run log.
 	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
 	private function refuseOverlappingRun(SynchronizationRunLog $log, bool $ownsTrace, ?ExecutionTraceContext $trace): array {
 		$log->setMessage(self::ALREADY_RUNNING);
@@ -4565,7 +4565,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
 	private function recordFailedRun(SynchronizationRunLog $log, array $result, \Throwable $exception, float $startTime): void {
 		$reason = get_class($exception) . ': ' . $exception->getMessage()

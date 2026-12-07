@@ -42,7 +42,7 @@ use ReflectionMethod;
 /**
  * The run lock, the refused overlapping run and the failed-run log.
  *
- * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
  */
 class SynchronizationRunLockTest extends TestCase {
 
