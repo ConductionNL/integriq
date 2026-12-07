@@ -3952,76 +3952,27 @@
     {
       "id": "FlowRuns",
       "route": "/flow-runs",
-      "type": "logs",
+      "type": "index",
       "title": "Flow runs",
-      "_note": "A flow you could draw and never watch. flow_run carries a six-state lifecycle including dead_letter and suspended, and nothing in src/ read it, so a run that failed overnight left no trace a user could reach. This is the flow counterpart of Sync runs and sits beside it in Operations.",
+      "_note": "Ordinary index over the flowRuns NAMED SOURCE, like Flows beside it. It used to be a logs page over the integriq `flow_run` schema, which belongs to the retired integriq flow engine: since the flows moved to OpenRegister's native flow table (see Flows) nothing writes that schema, so every run - the generated synchronization flows included - was invisible here. The source reads OpenRegister's run history for this app's flows (config.app, the same load-bearing \"openconnector\" as Flows and FlowDetail) since the start of the week, and a row click only selects it, so the row actions open the run: on its flow's canvas (/flows/:id?run=), or its full log on OpenRegister's run page.",
       "config": {
-        "register": "integriq",
-        "schema": "flow_run",
-        "sortKey": "startedAt",
-        "sortOrder": "desc",
-        "pagination": {
-          "limit": 50
-        },
-        "rowDetail": true,
-        "fixedLayout": true,
-        "columns": [
+        "entitySource": "flowRuns",
+        "app": "openconnector",
+        "runsRoute": "/flow-runs",
+        "flowsRoute": "/flows",
+        "counters": true,
+        "actions": [
           {
-            "key": "startedAt",
-            "label": "Started",
-            "sortable": true,
-            "width": "16%",
-            "formatter": "datetime"
+            "id": "open-run",
+            "label": "Open run",
+            "icon": "PlayCircleOutline",
+            "handler": "openFlowRunHandler"
           },
           {
-            "key": "flowId",
-            "label": "Flow",
-            "sortable": true,
-            "width": "22%"
-          },
-          {
-            "key": "triggerSource",
-            "label": "Started by",
-            "sortable": true,
-            "width": "16%"
-          },
-          {
-            "key": "status",
-            "label": "Status",
-            "sortable": true,
-            "width": "12%",
-            "widget": "badge",
-            "widgetProps": {
-              "variant": "default",
-              "colorMap": {
-                "failed": "error",
-                "rejected": "error",
-                "abandoned": "error",
-                "conflict": "error",
-                "sent": "info",
-                "queued": "info",
-                "pending": "info",
-                "running": "info",
-                "received": "info",
-                "mapped": "info",
-                "passthrough": "info",
-                "skipped": "info",
-                "delivered": "success",
-                "processed": "success",
-                "accepted": "success",
-                "success": "success",
-                "synced": "success",
-                "completed": "success",
-                "handed_off": "success"
-              }
-            }
-          },
-          {
-            "key": "finishedAt",
-            "label": "Finished",
-            "sortable": true,
-            "width": "16%",
-            "formatter": "datetime"
+            "id": "open-run-log",
+            "label": "Run log",
+            "icon": "TextBoxOutline",
+            "handler": "openFlowRunLogHandler"
           }
         ]
       }
