@@ -1877,7 +1877,7 @@
         "Flow to start": "Te starten flow",
         "Pick the flow this rule starts.": "Kies de flow die deze regel start.",
         "Integriq runs no scripts, so this JavaScript rule fails when it runs. Pick another type, such as Flow.": "Integriq voert geen scripts uit, dus deze JavaScript-regel faalt zodra hij draait. Kies een ander type, zoals Flow.",
-        "What the rule does when it runs. Integriq runs no scripts, so JavaScript is not a choice.": "Wat de regel doet als hij draait. Integriq voert geen scripts uit, dus JavaScript is geen keuze.",
+        "What the rule does when it runs. A script runs only in the flow-code-runner ExApp; the old JavaScript type is not a choice.": "Wat de regel doet als hij draait. Een script draait alleen in de ExApp flow-code-runner; het oude type JavaScript is geen keuze.",
         "Add column": "Kolom toevoegen",
         "Column in the file": "Kolom in het bestand",
         "Count": "Aantal",
