@@ -28,6 +28,7 @@ use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 use OCA\Integriq\Tests\Helpers\RenderBoundarySimulatingObjectService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -2876,4 +2877,304 @@ class CallServiceTest extends TestCase {
 		}
 
 	}//end testANetworkFailureThatIsNotARefusedConnectionIsLoggedAs503()
+
+	/**
+	 * A CallService over the given collaborators, for the private-helper tests below.
+	 *
+	 * @param LoggerInterface $logger        The logger.
+	 * @param string          $insecureFlag  The `allow_insecure_tls` app config value.
+	 * @param BrokeredCallService|null $brokered The brokered-call double.
+	 *
+	 * @return CallService
+	 */
+	private function helperService(LoggerInterface $logger, string $insecureFlag = 'false', ?BrokeredCallService $brokered = null): CallService {
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('hasKey')->willReturn(false);
+		$appConfig->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => $key === 'allow_insecure_tls' ? $insecureFlag : $default
+		);
+		if ($brokered === null) {
+			$brokered = $this->createMock(BrokeredCallService::class);
+			$brokered->method('hasCredentialRef')->willReturn(false);
+		}
+
+		return new CallService(
+			$this->objectService,
+			new ArrayLoader([]),
+			$this->createMock(AuthenticationService::class),
+			$appConfig,
+			$logger,
+			$brokered,
+			new SensitiveFieldRegistry(),
+			new BodyCapturePolicy(appConfig: $appConfig),
+		);
+	}//end helperService()
+
+	/**
+	 * Run a private CallService method.
+	 *
+	 * @param CallService $service The service.
+	 * @param string      $method  The method name.
+	 * @param mixed       ...$args The arguments.
+	 *
+	 * @return mixed
+	 */
+	private function invokePrivate(CallService $service, string $method, mixed ...$args): mixed {
+		return (new \ReflectionMethod(CallService::class, $method))->invoke($service, ...$args);
+	}//end invokePrivate()
+
+	/**
+	 * A zero retention keeps a call log for ever; otherwise the longest retention sets the expiry.
+	 *
+	 * @return void
+	 */
+	public function testCalculateExpiresTakesTheLongestRetentionAndZeroMeansNever(): void {
+		$this->assertNull($this->invokePrivate($this->service, 'calculateExpires', 60000, 0));
+
+		$before = time();
+		$expires = $this->invokePrivate($this->service, 'calculateExpires', 1000, 7200000, 60000);
+		$this->assertInstanceOf(\DateTime::class, $expires);
+		$this->assertGreaterThanOrEqual($before + 7199, $expires->getTimestamp());
+		$this->assertLessThanOrEqual(time() + 7201, $expires->getTimestamp());
+	}//end testCalculateExpiresTakesTheLongestRetentionAndZeroMeansNever()
+
+	/**
+	 * A path value spells booleans as words, refuses null and objects, and percent-encodes the rest.
+	 *
+	 * @return void
+	 */
+	public function testEscapeForPathContextSpellsBooleansAndRefusesNonScalars(): void {
+		$this->assertSame('true', $this->invokePrivate($this->service, 'escapeForPathContext', true));
+		$this->assertSame('false', $this->invokePrivate($this->service, 'escapeForPathContext', false));
+		$this->assertSame('', $this->invokePrivate($this->service, 'escapeForPathContext', null));
+		$this->assertSame('', $this->invokePrivate($this->service, 'escapeForPathContext', new \stdClass()));
+		$this->assertSame('a%2Fb%20c', $this->invokePrivate($this->service, 'escapeForPathContext', 'a/b c'));
+		$this->assertSame(['true', 'x%3F'], $this->invokePrivate($this->service, 'escapeForPathContext', [true, 'x?']));
+	}//end testEscapeForPathContextSpellsBooleansAndRefusesNonScalars()
+
+	/**
+	 * The create, update and destroy method overrides replace their default, and only theirs.
+	 *
+	 * @return void
+	 */
+	public function testDecideMethodHonoursTheOverrideOfEachDefault(): void {
+		$overrides = ['createMethod' => 'PUT', 'updateMethod' => 'POST', 'destroyMethod' => 'POST'];
+
+		$this->assertSame('PUT', $this->invokePrivate($this->service, 'decideMethod', 'POST', $overrides));
+		$this->assertSame('POST', $this->invokePrivate($this->service, 'decideMethod', 'PUT', $overrides));
+		$this->assertSame('POST', $this->invokePrivate($this->service, 'decideMethod', 'PATCH', $overrides));
+		$this->assertSame('POST', $this->invokePrivate($this->service, 'decideMethod', 'DELETE', $overrides));
+
+		$this->assertSame('POST', $this->invokePrivate($this->service, 'decideMethod', 'POST', []));
+		$this->assertSame('PATCH', $this->invokePrivate($this->service, 'decideMethod', 'PATCH', []));
+		$this->assertSame('DELETE', $this->invokePrivate($this->service, 'decideMethod', 'DELETE', []));
+	}//end testDecideMethodHonoursTheOverrideOfEachDefault()
+
+	/**
+	 * verify:false is turned back on for a remote source unless the admin allowed insecure TLS, and an accept list is flattened.
+	 *
+	 * @return void
+	 */
+	public function testNormaliseRequestConfigRefusesVerifyFalseForARemoteSource(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with($this->stringContains('refusing verify:false on non-localhost source'), ['location' => 'https://remote.example/api']);
+		$config = $this->invokePrivate(
+			$this->helperService(logger: $logger),
+			'normaliseRequestConfig',
+			['verify' => false, 'headers' => ['accept' => ['application/json', 'text/xml']]],
+			['location' => 'https://remote.example/api']
+		)['config'];
+
+		$this->assertTrue($config['verify']);
+		$this->assertSame('application/json', $config['headers']['accept']);
+	}//end testNormaliseRequestConfigRefusesVerifyFalseForARemoteSource()
+
+	/**
+	 * verify:false stands for a loopback source and when the admin opted out of TLS checks.
+	 *
+	 * @return void
+	 */
+	public function testNormaliseRequestConfigKeepsVerifyFalseForLoopbackOrWhenAllowed(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+
+		$strict = $this->helperService(logger: $logger);
+		foreach (['localhost', 'localhost:8080/api', 'http://127.0.0.1:9000', 'http://[::1]/x'] as $location) {
+			$config = $this->invokePrivate($strict, 'normaliseRequestConfig', ['verify' => false], ['location' => $location])['config'];
+			$this->assertFalse($config['verify'], $location);
+		}
+
+		$allowed = $this->helperService(logger: $logger, insecureFlag: 'true');
+		$config = $this->invokePrivate($allowed, 'normaliseRequestConfig', ['verify' => false], ['location' => 'https://remote.example'])['config'];
+		$this->assertFalse($config['verify']);
+	}//end testNormaliseRequestConfigKeepsVerifyFalseForLoopbackOrWhenAllowed()
+
+	/**
+	 * Rate-limit counters are capped at a million and an unknown kind is taken as is.
+	 *
+	 * @return void
+	 */
+	public function testClampRateLimitHeaderCapsCountersAndPassesUnknownKinds(): void {
+		$this->assertSame(1000000, $this->invokePrivate($this->service, 'clampRateLimitHeader', '5000000', 'window'));
+		$this->assertSame(60, $this->invokePrivate($this->service, 'clampRateLimitHeader', ['60', '30'], 'window'));
+		$this->assertSame(5000000, $this->invokePrivate($this->service, 'clampRateLimitHeader', 5000000, 'other'));
+		$this->assertNull($this->invokePrivate($this->service, 'clampRateLimitHeader', '-1', 'other'));
+	}//end testClampRateLimitHeaderCapsCountersAndPassesUnknownKinds()
+
+	/**
+	 * A failing bulk write of buffered call logs is logged, and the batch is not written twice.
+	 *
+	 * @return void
+	 */
+	public function testFlushCallLogsLogsAFailedWriteAndEmptiesTheBuffer(): void {
+		$this->objectService->expects($this->once())->method('saveObjects')->willThrowException(new \RuntimeException('db gone'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')
+			->with('CallService: could not flush {count} buffered call logs: {error}', ['count' => 2, 'error' => 'db gone']);
+		$service = $this->helperService(logger: $logger);
+		(new \ReflectionProperty(CallService::class, 'callLogBuffer'))->setValue($service, [['statusCode' => 200], ['statusCode' => 500]]);
+
+		$this->assertSame(2, $service->flushCallLogs());
+		$this->assertSame(0, $service->flushCallLogs());
+	}//end testFlushCallLogsLogsAFailedWriteAndEmptiesTheBuffer()
+
+	/**
+	 * An effective retry policy keeps at least one attempt and the default status codes when given no list.
+	 *
+	 * @return void
+	 */
+	public function testEffectiveRetryPolicyRepairsAttemptsAndStatusCodes(): void {
+		$policy = $this->invokePrivate(
+			$this->service,
+			'resolveEffectiveRetryPolicy',
+			['retryPolicy' => ['maxAttempts' => 0, 'unknown' => 'dropped']],
+			['retryableStatusCodes' => '503']
+		);
+
+		$this->assertSame(1, $policy['maxAttempts']);
+		$this->assertSame([429, 502, 503, 504], $policy['retryableStatusCodes']);
+		$this->assertArrayNotHasKey('unknown', $policy);
+	}//end testEffectiveRetryPolicyRepairsAttemptsAndStatusCodes()
+
+	/**
+	 * Exponential backoff doubles per attempt up to the cap, and jitter stays within a tenth of it.
+	 *
+	 * @return void
+	 */
+	public function testExponentialBackoffIsCappedAndJitteredWithinATenth(): void {
+		$policy = ['baseDelayMs' => 20, 'backoffStrategy' => 'exponential', 'maxDelayMs' => 60, 'jitter' => true];
+
+		$start = microtime(true);
+		// 20 * 2^(4-1) = 160 ms, capped at 60 ms, plus or minus 6 ms of jitter.
+		$this->invokePrivate($this->service, 'sleepRetryBackoff', $policy, 4);
+		$elapsed = (microtime(true) - $start) * 1000;
+
+		$this->assertGreaterThanOrEqual(53, $elapsed);
+		$this->assertLessThan(150, $elapsed);
+	}//end testExponentialBackoffIsCappedAndJitteredWithinATenth()
+
+	/**
+	 * A source whose raw re-read fails is dispatched as passed, with a warning.
+	 *
+	 * @return void
+	 */
+	public function testAFailedRawReReadFallsBackToThePassedSource(): void {
+		$this->objectService->method('find')->willThrowException(new \RuntimeException('register offline'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with(
+				'CallService could not re-resolve source raw for dispatch; using the passed entity. register offline',
+				$this->callback(static fn (array $context): bool => $context['sourceUuid'] === 'source-uuid-retry')
+			);
+		$source = $this->makePlainSource();
+
+		$this->assertSame($source, $this->invokePrivate($this->helperService(logger: $logger), 'resolveSourceForDispatch', $source, false));
+	}//end testAFailedRawReReadFallsBackToThePassedSource()
+
+	/**
+	 * A source whose data cannot be read is not taken for a brokered one.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSourceIsNotBrokered(): void {
+		$brokered = $this->createMock(BrokeredCallService::class);
+		$brokered->expects($this->once())->method('hasCredentialRef')->with([])->willReturn(false);
+		$source = $this->createMock(ObjectEntity::class);
+		$source->method('getObject')->willThrowException(new \RuntimeException('corrupt'));
+
+		$this->assertFalse(
+			$this->invokePrivate($this->helperService(logger: $this->createMock(LoggerInterface::class), brokered: $brokered), 'dispatchesThroughBroker', $source, [])
+		);
+	}//end testAnUnreadableSourceIsNotBrokered()
+
+	/**
+	 * callAsync to a brokered source runs the synchronous brokered call and fulfils with its call log.
+	 *
+	 * @return void
+	 */
+	public function testCallAsyncToABrokeredSourceFulfilsWithTheSynchronousCallLog(): void {
+		$brokered = $this->createMock(BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(true);
+		$brokered->method('prepare')->willReturn(['credentialId' => '00000000-0000-0000-0000-000000000000', 'actingUserId' => null]);
+		$brokered->expects($this->once())->method('dispatch')
+			->with('00000000-0000-0000-0000-000000000000', null, 'POST', 'https://api.example.invalid/v1/items')
+			->willReturn(new Response(201, ['Content-Type' => ['application/json']], '{"id":1}'));
+		$service = $this->buildBrokeredCallService($brokered);
+
+		$promise = $service->callAsync(source: $this->makeBrokeredSource(), endpoint: '/v1/items', method: 'POST');
+
+		$this->assertSame('fulfilled', $promise->getState());
+		$callLog = $promise->wait();
+		$this->assertInstanceOf(ObjectEntity::class, $callLog);
+		$logs = $this->savedCallLogs();
+		$this->assertCount(1, $logs);
+		$this->assertSame(201, $logs[0]['object']['statusCode']);
+	}//end testCallAsyncToABrokeredSourceFulfilsWithTheSynchronousCallLog()
+
+	/**
+	 * An expired rate-limit window is cleared on the source and written back; a live one is left alone.
+	 *
+	 * @return void
+	 */
+	public function testAnExpiredRateLimitWindowIsResetAndSaved(): void {
+		$this->objectService->expects($this->once())->method('saveObject')
+			->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
+				'object' => ['name' => 'retry-source', 'rateLimitReset' => null, 'rateLimitRemaining' => null],
+				'register' => 'integriq',
+				'schema' => 'source',
+				'uuid' => 'source-uuid-retry',
+				'_rbac' => false,
+				'_multitenancy' => false,
+			]))
+			->willReturn(new ObjectEntity());
+		$method = new \ReflectionMethod(CallService::class, 'checkAndResetRateLimit');
+		$source = $this->makePlainSource();
+
+		$expired = ['name' => 'retry-source', 'rateLimitReset' => time() - 10, 'rateLimitRemaining' => 0];
+		$method->invokeArgs($this->service, [$source, &$expired]);
+		$this->assertNull($expired['rateLimitReset']);
+		$this->assertNull($expired['rateLimitRemaining']);
+
+		$live = ['name' => 'retry-source', 'rateLimitReset' => time() + 600, 'rateLimitRemaining' => 0];
+		$method->invokeArgs($this->service, [$source, &$live]);
+		$this->assertSame(0, $live['rateLimitRemaining']);
+	}//end testAnExpiredRateLimitWindowIsResetAndSaved()
+
+	/**
+	 * The certificate snapshot keeps cert, ssl_key and a string verify path, and nothing else.
+	 *
+	 * @return void
+	 */
+	public function testSnapshotCertPathsKeepsOnlyTheCertificateFiles(): void {
+		$this->assertSame(
+			['cert' => '/tmp/c.pem', 'ssl_key' => ['/tmp/k.pem', 'pw'], 'verify' => '/tmp/ca.pem'],
+			$this->invokePrivate(
+				$this->service,
+				'snapshotCertPaths',
+				['cert' => '/tmp/c.pem', 'ssl_key' => ['/tmp/k.pem', 'pw'], 'verify' => '/tmp/ca.pem', 'headers' => ['a' => 'b']]
+			)
+		);
+		$this->assertSame([], $this->invokePrivate($this->service, 'snapshotCertPaths', ['verify' => true]));
+	}//end testSnapshotCertPathsKeepsOnlyTheCertificateFiles()
 }//end class

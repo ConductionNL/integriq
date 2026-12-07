@@ -30,6 +30,9 @@ use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use OCA\OpenRegister\Db\ObjectEntity;
+use OCP\EventDispatcher\IEventDispatcher;
+use OCA\Integriq\Event\DeliveryConcludedEvent;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
@@ -1031,4 +1034,265 @@ class EventServiceTest extends TestCase {
 		$this->assertSame('tx-1', $captured['subject']);
 		$this->assertSame('AP-TX-123', $captured['data']['transmissionId']);
 	}//end testEmitCloudEventPersistsAndProcesses()
+
+	/**
+	 * Run a private EventService method on the service under test.
+	 *
+	 * @param string $method The method name.
+	 * @param mixed  ...$args The arguments.
+	 *
+	 * @return mixed
+	 */
+	private function invokePrivate(string $method, mixed ...$args): mixed {
+		return (new \ReflectionMethod(EventService::class, $method))->invoke($this->service, ...$args);
+	}//end invokePrivate()
+
+	/**
+	 * getSelfSchemaIds logs a schema slug it cannot resolve and still answers the ones it can.
+	 *
+	 * @return void
+	 */
+	public function testGetSelfSchemaIdsSkipsASlugThatFailsToResolve(): void {
+		$row = new ObjectEntity();
+		$row->setSchema('42');
+		$this->objectService->method('findAll')->willReturnCallback(
+			static function (array $config) use ($row): array {
+				if ($config['filters']['schema'] === 'event') {
+					throw new \Exception('db down');
+				}
+
+				return ['results' => [$row, ['not' => 'an entity']]];
+			}
+		);
+		$this->logger->expects($this->once())->method('warning')
+			->with('[EventService] could not resolve own schema id for "event": db down');
+
+		$this->assertSame(['42'], $this->service->getSelfSchemaIds());
+	}//end testGetSelfSchemaIdsSkipsASlugThatFailsToResolve()
+
+	/**
+	 * processEvent logs a failure to read the subscriptions and rethrows it.
+	 *
+	 * @return void
+	 */
+	public function testProcessEventLogsAndRethrowsAFailure(): void {
+		$failure = new \Exception('subscriptions unreadable');
+		$this->objectService->method('findAll')->willThrowException($failure);
+		$this->logger->expects($this->once())->method('error')
+			->with('Failed to process event: subscriptions unreadable', $this->callback(
+				static fn (array $context): bool => $context['exception'] === $failure && is_array($context['event'])
+			));
+
+		$this->expectExceptionObject($failure);
+		$this->service->processEvent(ObjectServiceMockBuilder::objectEntity($this, ['type' => 't'], 'ev-1'));
+	}//end testProcessEventLogsAndRethrowsAFailure()
+
+	/**
+	 * processQueuedEvents skips an event that can no longer be read, and with none left reads no subscriptions.
+	 *
+	 * @return void
+	 */
+	public function testProcessQueuedEventsSkipsAnEventThatIsGone(): void {
+		$this->objectService->method('find')->willThrowException(new \Exception('gone'));
+		$this->objectService->expects($this->never())->method('findAll');
+		$this->logger->expects($this->once())->method('info')
+			->with('[EventService] queued event ev-gone no longer exists; skipped');
+
+		$this->assertSame(0, $this->service->processQueuedEvents(['ev-gone']));
+	}//end testProcessQueuedEventsSkipsAnEventThatIsGone()
+
+	/**
+	 * A subscription matches only an event of one of its types and from its source.
+	 *
+	 * @return void
+	 */
+	public function testSubscriptionMatchesOnTypeAndSource(): void {
+		$event = ObjectServiceMockBuilder::objectEntity($this, ['type' => 'object.created', 'source' => '/register/1'], 'ev-1');
+		$cases = [
+			[['types' => ['object.updated']], false],
+			[['types' => ['object.created'], 'source' => '/register/2'], false],
+			[['types' => ['object.created'], 'source' => '/register/1'], true],
+			[[], true],
+		];
+
+		foreach ($cases as [$subscriptionData, $expected]) {
+			$subscription = ObjectServiceMockBuilder::objectEntity($this, $subscriptionData, 'sub-1');
+			$this->assertSame($expected, $this->invokePrivate('doesEventMatchSubscription', $event, $subscription), json_encode($subscriptionData));
+		}
+	}//end testSubscriptionMatchesOnTypeAndSource()
+
+	/**
+	 * The exact, prefix, suffix and expression filter dialects each reject an event that does not satisfy them.
+	 *
+	 * @return void
+	 */
+	public function testEachFilterDialectRejectsANonMatchingEvent(): void {
+		$event = ['type' => 'object.created', 'source' => '/register/1', 'count' => 3];
+		$cases = [
+			[[['exact' => ['type' => 'object.created']]], true],
+			[[['exact' => ['type' => 'object.updated']]], false],
+			[[['prefix' => ['source' => '/register/']]], true],
+			[[['prefix' => ['source' => '/schema/']]], false],
+			[[['suffix' => ['type' => '.created']]], true],
+			[[['suffix' => ['type' => '.deleted']]], false],
+			[[['expression' => 'count > 2']], true],
+			[[['expression' => 'count > 5']], false],
+			[[['exact' => ['type' => 'object.created']], ['expression' => 'count > 2', 'prefix' => ['source' => '/x']]], false],
+			[[['unknown-dialect' => ['type' => 'nope']]], true],
+		];
+
+		foreach ($cases as [$filters, $expected]) {
+			$this->assertSame($expected, $this->invokePrivate('evaluateFilters', $event, $filters), json_encode($filters));
+		}
+	}//end testEachFilterDialectRejectsANonMatchingEvent()
+
+	/**
+	 * Retry-After is read as delta seconds or as an HTTP date; anything else is ignored.
+	 *
+	 * @return void
+	 */
+	public function testRetryAfterIsReadAsSecondsOrAnHttpDate(): void {
+		$this->assertSame(120, $this->invokePrivate('parseRetryAfter', ' 120 '));
+		$this->assertNull($this->invokePrivate('parseRetryAfter', ''));
+		$this->assertNull($this->invokePrivate('parseRetryAfter', 'not a date at all'));
+		$this->assertSame(0, $this->invokePrivate('parseRetryAfter', gmdate('D, d M Y H:i:s \G\M\T', time() - 3600)));
+
+		$future = $this->invokePrivate('parseRetryAfter', gmdate('D, d M Y H:i:s \G\M\T', time() + 600));
+		$this->assertGreaterThanOrEqual(595, $future);
+		$this->assertLessThanOrEqual(600, $future);
+	}//end testRetryAfterIsReadAsSecondsOrAnHttpDate()
+
+	/**
+	 * A message that names no subscription is not delivered and nothing is looked up.
+	 *
+	 * @return void
+	 */
+	public function testAMessageWithoutASubscriptionIsNotDelivered(): void {
+		$this->objectService->expects($this->never())->method('find');
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$message = ObjectServiceMockBuilder::objectEntity($this, ['payload' => []], 'message-1');
+		$this->assertFalse($this->invokePrivate('attemptDelivery', $message));
+	}//end testAMessageWithoutASubscriptionIsNotDelivered()
+
+	/**
+	 * A mapping action object without an id is not looked up.
+	 *
+	 * @return void
+	 */
+	public function testAMappingActionObjectWithoutAnIdIsNull(): void {
+		$this->objectService->expects($this->never())->method('find');
+
+		$this->assertNull($this->invokePrivate('findMappingActionObject', '', 'source'));
+	}//end testAMappingActionObjectWithoutAnIdIsNull()
+
+	/**
+	 * A listener failing on DeliveryConcludedEvent is logged and does not escape.
+	 *
+	 * @return void
+	 */
+	public function testAFailingDeliveryConcludedListenerIsLogged(): void {
+		$dispatcher = $this->createMock(IEventDispatcher::class);
+		$dispatcher->expects($this->once())->method('dispatchTyped')
+			->with($this->callback(
+				static fn (DeliveryConcludedEvent $event): bool => $event->getSourceApp() === 'dossiq'
+					&& $event->getCorrelationId() === 'corr-1'
+					&& $event->getError() === 'remote said no'
+					&& $event->getAttempts() === 2
+					&& $event->getStatus() === DeliveryConcludedEvent::STATUS_ABANDONED
+			))
+			->willThrowException(new \RuntimeException('listener broke'));
+		$this->logger->expects($this->once())->method('error')
+			->with('DeliveryConcludedEvent dispatch failed: listener broke', $this->callback(
+				static fn (array $context): bool => $context['messageId'] === 'message-1' && $context['sourceApp'] === 'dossiq'
+			));
+
+		$service = new EventService(
+			objectService: $this->objectService,
+			clientService: $this->clientService,
+			logger: $this->logger,
+			signatureService: new WebhookSignatureService($this->logger),
+			synchronizationService: $this->synchronizationService,
+			jobService: $this->jobService,
+			callService: $this->callService,
+			engineFlowRunner: $this->engineFlowRunner,
+			eventDispatcher: $dispatcher,
+		);
+		$messageData = [
+			'error' => 'remote said no',
+			'attempts' => [['at' => 'a'], ['at' => 'b']],
+			'payload' => ['data' => ['delivery' => ['sourceApp' => 'dossiq', 'correlationId' => 'corr-1']]],
+		];
+
+		(new \ReflectionMethod(EventService::class, 'dispatchDeliveryConcluded'))->invoke(
+			$service,
+			ObjectServiceMockBuilder::objectEntity($this, $messageData, 'message-1'),
+			$messageData,
+			DeliveryConcludedEvent::STATUS_ABANDONED,
+			'2026-12-07T10:00:00+00:00'
+		);
+	}//end testAFailingDeliveryConcludedListenerIsLogged()
+
+	/**
+	 * The retry ceiling of a message comes from its subscription, and falls back to the default when it cannot be read.
+	 *
+	 * @return void
+	 */
+	public function testTheRetryCeilingComesFromTheSubscription(): void {
+		$this->objectService->method('find')->willReturnOnConsecutiveCalls(
+			$this->throwException(new \RuntimeException('down')),
+			null,
+			ObjectServiceMockBuilder::objectEntity($this, ['retryPolicy' => ['maxRetries' => 9]], 'sub-1')
+		);
+
+		$this->assertSame(5, $this->invokePrivate('maxRetriesForMessage', []));
+		$this->assertSame(5, $this->invokePrivate('maxRetriesForMessage', ['subscription' => 'sub-1']));
+		$this->assertSame(5, $this->invokePrivate('maxRetriesForMessage', ['subscription' => 'sub-1']));
+		$this->assertSame(9, $this->invokePrivate('maxRetriesForMessage', ['subscription' => 'sub-1']));
+	}//end testTheRetryCeilingComesFromTheSubscription()
+
+	/**
+	 * A failure to abandon an exhausted message is logged and the sweep carries on.
+	 *
+	 * @return void
+	 */
+	public function testAFailureToAbandonAnExhaustedMessageIsLogged(): void {
+		$message = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'failed', 'retryCount' => 7], 'message-1');
+		$this->objectService->method('findAll')->willReturn(['results' => [$message]]);
+		$this->objectService->expects($this->once())->method('saveObject')->willThrowException(new \RuntimeException('disk full'));
+		$this->logger->expects($this->never())->method('warning');
+		$this->logger->expects($this->once())->method('error')
+			->with('Could not abandon exhausted event message "message-1": disk full');
+
+		$this->assertSame(0, $this->service->processRetries());
+	}//end testAFailureToAbandonAnExhaustedMessageIsLogged()
+
+	/**
+	 * pullEvents reads past the cursor, and an empty page answers a null cursor.
+	 *
+	 * @return void
+	 */
+	public function testPullEventsReadsPastTheCursor(): void {
+		$this->objectService->expects($this->once())->method('findAll')
+			->with(
+				[
+					'filters' => [
+						'register' => 'integriq',
+						'schema' => 'event_message',
+						'subscription' => 'sub-1',
+						'status' => 'pending',
+						'id' => ['>' => 'message-9'],
+					],
+					'limit' => 10,
+				],
+				false,
+				false
+			)
+			->willReturn(['results' => []]);
+
+		$this->assertSame(
+			['messages' => [], 'cursor' => null],
+			$this->service->pullEvents(ObjectServiceMockBuilder::objectEntity($this, [], 'sub-1'), 10, 'message-9')
+		);
+	}//end testPullEventsReadsPastTheCursor()
 }//end class
