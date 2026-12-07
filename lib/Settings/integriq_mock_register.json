@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "integriq demo data",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "description": "Demo data covering every schema this app supplies, offered as the first step of the app's setup walkthrough. Generated from the schemas themselves, so every object satisfies the schema that will validate it."
   },
   "x-openregister": {
@@ -9259,105 +9259,6 @@
         "created": "2026-03-03T09:00:00+00:00",
         "updated": "2026-03-03T09:00:00+00:00",
         "expires": "2026-03-03T09:00:00+00:00"
-      },
-      {
-        "@self": {
-          "register": "integriq",
-          "schema": "flow",
-          "slug": "flow-voorbeeld-name-1-1"
-        },
-        "name": "Voorbeeld Name 1",
-        "steps": [
-          {
-            "order": 1,
-            "type": "call",
-            "onError": "stop",
-            "configRef": "00000000-0000-4000-8000-000000000000",
-            "condition": {},
-            "config": {},
-            "branches": [
-              {}
-            ],
-            "defaultNextStepOrder": 1
-          }
-        ],
-        "uuid": "Voorbeeld Uuid 1",
-        "description": "Voorbeeld Description 1",
-        "isEnabled": true,
-        "created": "2026-03-01T09:00:00+00:00",
-        "updated": "2026-03-01T09:00:00+00:00",
-        "nodes": [
-          {}
-        ],
-        "edges": [
-          {}
-        ]
-      },
-      {
-        "@self": {
-          "register": "integriq",
-          "schema": "flow",
-          "slug": "flow-voorbeeld-name-2-2"
-        },
-        "name": "Voorbeeld Name 2",
-        "steps": [
-          {
-            "order": 2,
-            "type": "mapping",
-            "onError": "continue",
-            "configRef": "00000000-0000-4000-8000-000000000001",
-            "condition": {},
-            "config": {},
-            "branches": [
-              {}
-            ],
-            "defaultNextStepOrder": 2
-          }
-        ],
-        "uuid": "Voorbeeld Uuid 2",
-        "description": "Voorbeeld Description 2",
-        "isEnabled": true,
-        "created": "2026-03-02T09:00:00+00:00",
-        "updated": "2026-03-02T09:00:00+00:00",
-        "nodes": [
-          {}
-        ],
-        "edges": [
-          {}
-        ]
-      },
-      {
-        "@self": {
-          "register": "integriq",
-          "schema": "flow",
-          "slug": "flow-voorbeeld-name-3-3"
-        },
-        "name": "Voorbeeld Name 3",
-        "steps": [
-          {
-            "order": 3,
-            "type": "synchronization",
-            "onError": "dead_letter",
-            "configRef": "00000000-0000-4000-8000-000000000002",
-            "condition": {},
-            "config": {},
-            "branches": [
-              {}
-            ],
-            "defaultNextStepOrder": 3
-          }
-        ],
-        "uuid": "Voorbeeld Uuid 3",
-        "description": "Voorbeeld Description 3",
-        "isEnabled": true,
-        "created": "2026-03-03T09:00:00+00:00",
-        "updated": "2026-03-03T09:00:00+00:00",
-        "nodes": [
-          {}
-        ],
-        "edges": [
-          {}
-        ]
       },
       {
         "@self": {
