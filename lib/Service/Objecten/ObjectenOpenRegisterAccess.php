@@ -38,7 +38,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -60,7 +60,7 @@ use Throwable;
 /**
  * OpenRegister, as the facade's seams need it.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 class ObjectenOpenRegisterAccess {
 
@@ -142,7 +142,7 @@ class ObjectenOpenRegisterAccess {
 	 *
 	 * @throws RuntimeException When the principal does not resolve.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
 	 */
 	public function readObjects(string $register, string $schema, string $principal): array {
 		$service = $this->objectService();
@@ -175,7 +175,7 @@ class ObjectenOpenRegisterAccess {
 	 *
 	 * @throws RuntimeException When the principal does not resolve.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
 	 */
 	public function readObjectsPage(string $register, string $schema, string $principal, array $window): array {
 		$service = $this->objectService();
@@ -217,7 +217,7 @@ class ObjectenOpenRegisterAccess {
 	 *
 	 * @throws RuntimeException When the principal does not resolve.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
 	 */
 	public function readObjectById(string $register, string $schema, string $uuid, string $principal): array {
 		$service = $this->objectService();
@@ -241,7 +241,7 @@ class ObjectenOpenRegisterAccess {
 	 *
 	 * @return array<string, mixed> The JSON Schema, empty when the schema cannot be read.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecttypen-api-serves-the-schema-it-stands-for-req-oaf-002
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-the-objecttypen-api-serves-the-schema-it-stands-for-req-oaf-002
 	 */
 	public function readSchema(string $schema): array {
 		try {
@@ -286,7 +286,7 @@ class ObjectenOpenRegisterAccess {
 	 *
 	 * @return array<string, mixed> The stored object.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-write-lands-in-openregister-and-announces-req-oaf-004
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-write-lands-in-openregister-and-announces-req-oaf-004
 	 */
 	public function writeObject(string $register, string $schema, ?string $uuid, array $data, string $principal): array {
 		$service = $this->objectService();
@@ -312,7 +312,7 @@ class ObjectenOpenRegisterAccess {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-write-lands-in-openregister-and-announces-req-oaf-004
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-write-lands-in-openregister-and-announces-req-oaf-004
 	 */
 	public function deleteObject(string $register, string $schema, string $uuid, string $principal): void {
 		$service = $this->objectService();
@@ -340,7 +340,7 @@ class ObjectenOpenRegisterAccess {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-write-lands-in-openregister-and-announces-req-oaf-004
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-write-lands-in-openregister-and-announces-req-oaf-004
 	 */
 	public function announce(array $notification): void {
 		$this->container->get(EventService::class)->emitCloudEvent(
@@ -363,7 +363,7 @@ class ObjectenOpenRegisterAccess {
 	 *
 	 * @return string|null The key.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-token-carries-a-permission-per-objecttype-req-oaf-005
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-token-carries-a-permission-per-objecttype-req-oaf-005
 	 */
 	public function readCredential(string $reference, string $principal = ''): ?string {
 		try {
@@ -399,7 +399,7 @@ class ObjectenOpenRegisterAccess {
 	 *
 	 * @return array<int, array<string, mixed>> The declarations.
 	 *
-	* @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	* @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function declarations(string $schema): array {
 		try {

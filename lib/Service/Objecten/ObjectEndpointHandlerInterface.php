@@ -35,7 +35,7 @@ interface ObjectEndpointHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function index(array $query, string $baseUrl = '', string $principal = ''): array;
 
@@ -49,7 +49,7 @@ interface ObjectEndpointHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function show(string $type, string $uuid, string $baseUrl = '', string $principal = ''): array;
 
@@ -63,7 +63,7 @@ interface ObjectEndpointHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function search(string $type, array $body, string $baseUrl = '', string $principal = ''): array;
 
@@ -79,7 +79,7 @@ interface ObjectEndpointHandlerInterface {
 	 *
 	 * @return float The distance in metres.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function metresBetween(array $a, array $b): float;
 }

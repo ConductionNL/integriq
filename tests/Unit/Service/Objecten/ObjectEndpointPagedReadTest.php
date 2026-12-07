@@ -29,7 +29,7 @@ use RuntimeException;
  * A list with nothing to narrow in PHP, and an ordering OpenRegister can apply if any, reads one page
  * and the total from OpenRegister, and answers exactly what the full read answers.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
+ * @spec openspec/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
  */
 class ObjectEndpointPagedReadTest extends TestCase {
 

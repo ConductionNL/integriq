@@ -27,7 +27,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ namespace OCA\Integriq\Service\Objecten;
 /**
  * Renders the Objecten API's record shape from an OpenRegister object.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 class ObjectRecordTranslator {
 
@@ -82,7 +82,7 @@ class ObjectRecordTranslator {
 	 *
 	 * @return array<string, mixed> The record.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function toRecord(array $object, string $objecttype, string $baseUrl = ''): array {
 		$metadata = ((array)($object[self::METADATA_KEY] ?? []));
@@ -120,7 +120,7 @@ class ObjectRecordTranslator {
 	 *
 	 * @return array<string, mixed> The data.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function dataOf(array $object): array {
 		$data = $object;
@@ -144,7 +144,7 @@ class ObjectRecordTranslator {
 	 *
 	 * @return array<int, string> Field names outside the standard's shape.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function foreignFieldsIn(array $rendered): array {
 		$foreign = [];

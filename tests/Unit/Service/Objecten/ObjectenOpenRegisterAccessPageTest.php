@@ -30,7 +30,7 @@ use RuntimeException;
 /**
  * The paged read pushes the window into OpenRegister and counts in the same principal context.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
+ * @spec openspec/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
  */
 class ObjectenOpenRegisterAccessPageTest extends TestCase {
 

@@ -186,7 +186,7 @@ class CatalogRegistryService implements CatalogRegistryServiceInterface {
 	 *
 	 * @var array<string,mixed>
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
 	 */
 	private const OBJECTEN_DESCRIPTOR = [
 		'slug' => 'adapter:objecten-api',

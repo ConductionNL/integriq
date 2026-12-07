@@ -28,7 +28,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ namespace OCA\Integriq\Service\Objecten;
 /**
  * The declared objecttype mappings, keyed by their published uuid.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 class ObjecttypeRegistry {
 
@@ -88,7 +88,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function load(array $declarations): void {
 		foreach ($declarations as $declaration) {
@@ -131,7 +131,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return string|null The reason.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function refusalFor(mixed $declaration): ?string {
 		if (is_array($declaration) === false) {
@@ -169,7 +169,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return array<string, mixed>|null The declaration.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function find(string $uuid): ?array {
 		return ($this->byUuid[$this->uuidFrom(reference: $uuid)] ?? null);
@@ -189,7 +189,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return string The uuid, or the trimmed reference when it is not an objecttype URL.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function uuidFrom(string $reference): string {
 		$reference = trim($reference);
@@ -210,7 +210,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return array<int, array<string, mixed>> The declarations.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function all(): array {
 		return array_values($this->byUuid);
@@ -232,7 +232,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return bool True when it may be served.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function allowsVersion(string $uuid, string $version): bool {
 		$declaration = $this->find(uuid: $uuid);
@@ -252,7 +252,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return array<int, array{declaration: mixed, reason: string}> The refusals.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function refused(): array {
 		return $this->refused;
@@ -265,7 +265,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return string The classification, lower-cased; not yet checked against the standard's list.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
 	 */
 	private function dataClassificationOf(array $declaration): string {
 		$classification = ($declaration['dataClassification'] ?? null);
@@ -283,7 +283,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return string The plural name.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
 	 */
 	private function namePluralOf(array $declaration): string {
 		$plural = ($declaration['namePlural'] ?? null);

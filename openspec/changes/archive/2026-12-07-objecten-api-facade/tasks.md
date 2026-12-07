@@ -190,5 +190,6 @@
 
 - [x] Tell dossiq to declare its `caseObject` types as objecttypes and delete the controller answering today; the task sits in dossiq's `competitor-parity-2026-09`
   > 2026-11-30: dossiq's proposal named the half but its tasks.md had no task; added as task 27 of `competitor-parity-2026-09` (dossiq#7515, merged), pointing at `lib/Settings/objecttypes.json` and `docs/features/objecten-api.md`.
-- [ ] Re-point register row 12.3 at this change; the openregister lane already moved the owner
+- [x] Re-point register row 12.3 at this change; the openregister lane already moved the owner
   > 2026-11-30: not done here. `procest/_gaps/gap-register.md` is not on ConductionNL/market-intelligence `main`; it lives only on that repo's unmerged `gap-register` / `chore/parity-index-*` branches, which belong to the parity lane. The row's new owner is recorded in dossiq's `competitor-parity-2026-09` proposal ("12.3 moved owner again"); re-point the row when the register lands on main.
+  > 2026-12-07 (integriq-p1): nothing left to re-point. On the newest branch that carries the register, ConductionNL/market-intelligence `chore/parity-index-2026-09-26-owners` (20b21088), row 12.3 already names owner `integriq` and change `integriq/objecten-api-facade` (`procest/_gaps/gap-register.md` line 154, generated from `tools/build-gap-register.py`). The register never reached that repo's `main`; landing those parity branches is the parity lane's call, not this change's.

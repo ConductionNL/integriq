@@ -28,7 +28,7 @@ use RuntimeException;
 /**
  * A read of one object asks OpenRegister for that id only, and answers what the full read answers.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
+ * @spec openspec/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
  */
 class ObjectEndpointShowByIdTest extends TestCase {
 
