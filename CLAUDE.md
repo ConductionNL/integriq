@@ -120,8 +120,15 @@ mutually incompatible rules. Never copy a plural array from one language to
 another. A wrong-length array makes the string render blank at runtime, and it is
 the only l10n defect you cannot see by reading the file.
 
-An `n()` call has two source strings but **one** catalogue key — the singular,
-whose value is the forms array. The plural source is never its own key.
+An `n()` call has two source strings. The gate (`test:l10n`) is satisfied by the
+singular key holding the forms array, but **that is not the key the browser
+reads**: `@nextcloud/l10n` 3 `translatePlural` (and PHP `IL10N::n`) look up only
+`_<singular>_::_<plural>_`. A plural stored only under its bare singular renders
+English in every locale while every check stays green (seven did, fixed in
+#4405). So every `n()` string needs the colon key, holding the forms array, in
+`en.json` and in each locale that translates it. The plural source is never its
+own key. `check:l10n` and `clean:l10n` treat a colon key as live when its
+singular is used.
 
 **Never overwrite an existing real translation.** `l10n-ai.js` refuses without
 `--force`; trust the refusal and investigate. Only replace a real value when it
