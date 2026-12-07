@@ -131,6 +131,13 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	];
 
 	/**
+	 * Commits the page's contracts: in bulk, else one by one.
+	 *
+	 * @var ContractPageWriter
+	 */
+	private readonly ContractPageWriter $pageWriter;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationContractServiceInterface $synchronizationContractService The contract store.
@@ -146,6 +153,7 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
 	) {
+		$this->pageWriter = new ContractPageWriter(contracts: $synchronizationContractService, l10n: $l10n, logger: $logger);
 
 	}//end __construct()
 
@@ -410,7 +418,13 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			$payloads[] = $payload;
 		}//end foreach
 
-		$this->persistPage(payloads: $payloads, reference: $reference);
+		$plans = $this->persistPage(
+			payloads: $payloads,
+			plans: $plans,
+			onError: $onError,
+			stepId: $stepId,
+			reference: $reference
+		);
 
 		$out = $this->stampItems(
 			indexed: $indexed,
@@ -546,7 +560,14 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		string $outcome,
 		string $now,
 	): array {
-		$uuid = (string)Uuid::v4();
+		// A `create` carries the contract the match step claimed before the
+		// write; committing it updates that row. Only a decision from before
+		// claims existed carries none and gets a fresh uuid.
+		$uuid = trim((string)($decision['contractUuid'] ?? ''));
+		if ($uuid === '') {
+			$uuid = (string)Uuid::v4();
+		}
+
 		$action = 'created';
 
 		if ($outcome === 'update') {
@@ -632,37 +653,42 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	}//end targetHash()
 
 	/**
-	 * Persist the page's payloads in ONE bulk call, or raise.
+	 * Persist the page's payloads in ONE bulk call; on failure, one by one.
 	 *
-	 * @param array<int, array> $payloads The contract payloads.
-	 * @param string $reference The authored synchronization reference.
+	 * A failed bulk call used to fail the whole run. The objects were already
+	 * written by then and their contracts are claimed with the target uuid, so
+	 * nothing is duplicated by retrying per contract. Each contract that still
+	 * fails replaces its item's plan with the reason, and the rest of the page
+	 * commits; under `onError: stop` the first such failure is raised.
 	 *
-	 * @return void
+	 * @param array<int, array>                         $payloads  The contract payloads.
+	 * @param array<int, string|FlowNodeException|null> $plans     Per item: the contract uuid, a failure, or null.
+	 * @param string                                    $onError   The step's onError policy.
+	 * @param string                                    $stepId    The step id, for the log.
+	 * @param string                                    $reference The authored synchronization reference.
 	 *
-	 * @throws FlowNodeException When the bulk upsert fails — a page whose
-	 *                           contracts half-persisted must never report
-	 *                           itself committed.
+	 * @return array<int, string|FlowNodeException|null> The plans.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @throws FlowNodeException Under `onError: stop`, the first contract that was not committed.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
 	 */
-	private function persistPage(array $payloads, string $reference): void {
-		if ($payloads === []) {
-			return;
+	private function persistPage(array $payloads, array $plans, string $onError, string $stepId, string $reference): array {
+		$failed = $this->pageWriter->persist(payloads: $payloads, reference: $reference);
+
+		// The items whose committed contract is among the failed ones.
+		$failedPlans = array_intersect(array_filter($plans, 'is_string'), array_map('strval', array_keys($failed)));
+		foreach ($failedPlans as $index => $uuid) {
+			$failure = $failed[$uuid];
+			$this->logBuildFailure(failure: $failure, stepId: $stepId, reference: $reference, index: $index);
+			if ($onError === 'stop') {
+				throw $failure;
+			}
+
+			$plans[$index] = $failure;
 		}
 
-		try {
-			$this->synchronizationContractService->persistBulk($payloads);
-		} catch (Throwable $exception) {
-			throw new FlowNodeException(
-				message: $this->l10n->t(
-					'The bulk contract upsert for synchronization "%1$s" failed: %2$s',
-					[$reference, $exception->getMessage()]
-				),
-				details: ['kind' => 'contract', 'synchronization' => $reference],
-				previous: $exception
-			);
-		}
-
+		return $plans;
 	}//end persistPage()
 
 	/**

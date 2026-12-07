@@ -188,8 +188,10 @@ class ContractCommitNodeTest extends TestCase {
 		$this->contractService->method('persistBulk')
 			->willThrowException(new RuntimeException('database gone'));
 
+		// The bulk call fails, so does the retry of the one contract; under the
+		// default `stop` policy the step raises, naming the source object.
 		$this->expectException(FlowNodeException::class);
-		$this->expectExceptionMessageMatches('/bulk contract upsert/');
+		$this->expectExceptionMessageMatches('/"o-1".*could not be committed: database gone/');
 
 		$this->node->execute(
 			[
@@ -205,6 +207,74 @@ class ContractCommitNodeTest extends TestCase {
 		);
 
 	}//end testFailedBulkUpsertRaises()
+
+	/**
+	 * A failed bulk commit no longer fails the page: the contracts are retried
+	 * one by one, the rest of the page commits, and only the contract that
+	 * still fails is stamped with its reason.
+	 *
+	 * @return void
+	 */
+	public function testAFailedBulkCommitRetriesPerContractAndContinues(): void {
+		$this->givenOwner();
+
+		$calls = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$calls): array {
+				$calls[] = count($contracts);
+				if (count($contracts) > 1 || $contracts[0]['originId'] === 'o-2') {
+					throw new RuntimeException('Incorrect datetime value');
+				}
+
+				return $contracts;
+			}
+		);
+
+		$out = $this->node->execute(
+			[
+				['json' => ['uuid' => 'obj-1', 'contract' => ['outcome' => 'create', 'originId' => 'o-1', 'originHash' => 'h-1', 'contractUuid' => 'c-1']]],
+				['json' => ['uuid' => 'obj-2', 'contract' => ['outcome' => 'create', 'originId' => 'o-2', 'originHash' => 'h-2', 'contractUuid' => 'c-2']]],
+			],
+			['synchronization' => 'demo-sync', 'onError' => 'continue'],
+			$this->context()
+		);
+
+		$this->assertSame([2, 1, 1], $calls);
+		$this->assertTrue($out[0]['json']['contract']['committed']);
+		$this->assertSame('c-1', $out[0]['json']['contract']['contractUuid']);
+		$this->assertArrayNotHasKey('committed', $out[1]['json']['contract']);
+		$this->assertStringContainsString('"o-2"', $out[1]['json'][FlowNodeSupport::ERROR_KEY]['message']);
+		$this->assertStringContainsString('Incorrect datetime value', $out[1]['json'][FlowNodeSupport::ERROR_KEY]['message']);
+
+	}//end testAFailedBulkCommitRetriesPerContractAndContinues()
+
+	/**
+	 * A create commits the contract the match step claimed, not a new one.
+	 *
+	 * @return void
+	 */
+	public function testACreateCommitsTheClaimedContract(): void {
+		$this->givenOwner();
+
+		$batches = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$batches): array {
+				$batches[] = $contracts;
+				return $contracts;
+			}
+		);
+
+		$this->node->execute(
+			[['json' => ['uuid' => 'obj-1', 'contract' => ['outcome' => 'create', 'originId' => 'o-1', 'originHash' => 'h-1', 'contractUuid' => 'c-claimed', 'targetId' => 't-1']]]],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		);
+
+		$this->assertSame('c-claimed', $batches[0][0]['uuid']);
+		$this->assertSame('t-1', $batches[0][0]['targetId']);
+		$this->assertSame('created', $batches[0][0]['targetLastAction']);
+
+	}//end testACreateCommitsTheClaimedContract()
 
 	/**
 	 * Custom positions are honoured, and a create with no written uuid anywhere

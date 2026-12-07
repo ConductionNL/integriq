@@ -13578,9 +13578,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return string The contract uuid.
 	 */
 	private function deriveContractUuid(string $synchronizationId, string $originId): string {
-		return (string)Uuid::v5(
-			Uuid::fromString(self::TARGET_UUID_NAMESPACE),
-			'contract|' . $synchronizationId . '|' . $originId
+		return SynchronizationContractService::deriveContractUuid(
+			synchronizationId: $synchronizationId,
+			originId: $originId
 		);
 	}//end deriveContractUuid()
 
