@@ -42,6 +42,7 @@ use OCA\Integriq\Service\Psd2\RestPsd2AggregatorProvider;
 use OCA\Integriq\Service\Helper\RandomUuid;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -312,14 +313,16 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 	 *
 	 * @return array<int, array<string, string>> The recorded account set.
 	 *
-	 * @throws Psd2ProviderException When the connection is unknown or not active, or the aggregator errors.
+	 * @throws DoesNotExistException When the connection is unknown.
+	 * @throws Psd2ProviderException When the connection is not active, or the aggregator errors.
 	 *
 	 * @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#scenario-re-discovery-is-idempotent
 	 */
 	public function discoverAccounts(string $connectionId): array {
 		$connection = $this->findConnectionById(connectionId: $connectionId);
 		if ($connection === null) {
-			throw new Psd2ProviderException(message: 'Unknown bankfeed connection: ' . $connectionId);
+			// A made-up id is the caller's error, not the aggregator's: the API answers 404.
+			throw new DoesNotExistException(msg: 'Unknown bankfeed connection: ' . $connectionId);
 		}
 
 		$data = $connection->getObject();

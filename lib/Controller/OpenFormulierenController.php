@@ -43,6 +43,7 @@ use OCA\OpenRegister\Exception\FormSubmitRefusedException;
 use OCA\OpenRegister\Exception\HandoffException;
 use OCA\OpenRegister\Exception\NotAuthorizedException;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -167,6 +168,9 @@ class OpenFormulierenController extends Controller {
 			);
 		} catch (FormSubmitRefusedException $refusal) {
 			return $this->refused(refusal: $refusal, submissionMeta: $submissionMeta);
+		} catch (DoesNotExistException $exception) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $exception;
 		} catch (Throwable $exception) {
 			return $this->notStored(submissionMeta: $submissionMeta, reason: $exception->getMessage());
 		}
@@ -309,6 +313,9 @@ class OpenFormulierenController extends Controller {
 		try {
 			$result = $this->intakeService->handoff(submissionUuid: $id);
 			return new JSONResponse($result);
+		} catch (DoesNotExistException $exception) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $exception;
 		} catch (Throwable $exception) {
 			return $this->handoffFailure(exception: $exception);
 		}

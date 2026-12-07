@@ -509,6 +509,21 @@ class BankfeedSyncServiceTest extends TestCase {
 
 	}//end testDiscoverAccountsRequiresActiveConnection()
 
+	/**
+	 * An unknown connection is a missing record (the API answers 404), not an
+	 * aggregator failure (502).
+	 *
+	 * @return void
+	 */
+	public function testDiscoverAccountsOnAnUnknownConnectionIsNotFound(): void {
+		$this->objectService->method('findAll')->willReturn(['results' => [], 'total' => 0]);
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$this->expectException(\OCP\AppFramework\Db\DoesNotExistException::class);
+
+		$this->service->discoverAccounts(connectionId: 'gone');
+	}//end testDiscoverAccountsOnAnUnknownConnectionIsNotFound()
+
 	// ---- scheduled sync (REQ-004) ----------------------------------------------
 
 	/**

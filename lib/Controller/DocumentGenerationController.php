@@ -33,6 +33,7 @@ use OCA\Integriq\Settings\IntegriqAdmin;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\JSONResponse;
@@ -96,6 +97,9 @@ class DocumentGenerationController extends Controller {
 				['error' => $exception->getMessage(), 'unreachable' => $exception->isUnreachable()],
 				Http::STATUS_BAD_REQUEST
 			);
+		} catch (DoesNotExistException $exception) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $exception;
 		} catch (Throwable $exception) {
 			$this->logger->error(
 				'[integriq] the vendor templates could not be listed: ' . $exception->getMessage(),
@@ -147,6 +151,9 @@ class DocumentGenerationController extends Controller {
 				['error' => $exception->getMessage()],
 				Http::STATUS_BAD_REQUEST
 			);
+		} catch (DoesNotExistException $exception) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $exception;
 		} catch (Throwable $exception) {
 			$this->logger->error(
 				'[integriq] a document generation source could not be activated: ' . $exception->getMessage(),
