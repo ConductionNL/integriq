@@ -28,6 +28,7 @@ use OCA\Integriq\Service\Subscriptions\SubscriptionSigningPolicy;
 use OCA\Integriq\Service\WebhookSignatureService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
@@ -126,6 +127,26 @@ class EventsControllerSinkEgressTest extends TestCase {
 		$this->assertSame(400, $response->getStatus());
 		$this->assertStringContainsString('169.254.169.254', (string)$response->getData()['error']);
 	}//end testSubscribeRefusesAMetadataSink()
+
+	/**
+	 * Updating a subscription that does not exist answers 404 and creates nothing.
+	 *
+	 * saveObject() with a uuid upserts, so before this check a PUT on a made-up
+	 * id created a subscription past subscribe()'s checks (found by the Newman
+	 * reach collection: it answered 200).
+	 *
+	 * @return void
+	 */
+	public function testUpdateOfAnUnknownSubscriptionIsNotFoundAndCreatesNothing(): void {
+		$this->request->method('getParams')->willReturn(['status' => 'active']);
+		$this->orObjectService->method('find')->willThrowException(new DoesNotExistException('gone'));
+		$this->orObjectService->expects($this->never())->method('saveObject');
+
+		$response = $this->controller->updateSubscription('00000000-0000-4000-8000-000000000000');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Subscription not found'], $response->getData());
+	}//end testUpdateOfAnUnknownSubscriptionIsNotFoundAndCreatesNothing()
 
 	/**
 	 * A private sink is refused on update, and nothing is saved.

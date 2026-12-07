@@ -277,6 +277,12 @@ class EventsController extends Controller {
 			return $refusal;
 		}
 
+		// An update never creates: saveObject() with a uuid would upsert a new
+		// subscription under any id the caller makes up, past subscribe()'s checks.
+		if ($this->subscriptionExists(subscriptionId: (string)$subscriptionId) === false) {
+			return new JSONResponse(['error' => $this->l->t('Subscription not found')], Http::STATUS_NOT_FOUND);
+		}
+
 		try {
 			// Update subscription.
 			$subscription = $this->orObjectService->saveObject(
@@ -290,6 +296,27 @@ class EventsController extends Controller {
 		}//end try
 
 	}//end updateSubscription()
+
+	/**
+	 * Whether a subscription with this id exists in the register.
+	 *
+	 * @param string $subscriptionId The subscription id.
+	 *
+	 * @return bool
+	 */
+	private function subscriptionExists(string $subscriptionId): bool {
+		try {
+			$found = $this->orObjectService->find(
+				id: $subscriptionId,
+				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
+				_rbac: false
+			);
+		} catch (DoesNotExistException $e) {
+			return false;
+		}
+
+		return $found !== null;
+	}//end subscriptionExists()
 
 	/**
 	 * Delete a subscription.

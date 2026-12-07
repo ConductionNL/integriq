@@ -145,6 +145,25 @@ final class OutboundLogControllerActionsTest extends TestCase {
 	}//end testRetryOfOneMessage()
 
 	/**
+	 * The single-message route answers 404 for a message that does not exist;
+	 * the bulk route keeps reporting it as a failed item.
+	 *
+	 * @return void
+	 */
+	public function testRetryOfAnUnknownMessageIsNotFound(): void {
+		$missing = ['succeeded' => 0, 'failed' => 1, 'items' => [['message' => 'nope', 'retried' => [], 'succeeded' => false, 'detail' => 'gone', 'notFound' => true]]];
+		$this->retries->method('retryAll')->willReturn($missing);
+
+		$single = $this->controller()->retry('nope');
+		$this->assertSame(404, $single->getStatus());
+		$this->assertSame(['error' => 'No such message.'], $single->getData());
+
+		$bulk = $this->controller(['messages' => ['nope']])->retry();
+		$this->assertSame(200, $bulk->getStatus());
+		$this->assertSame($missing, $bulk->getData());
+	}//end testRetryOfAnUnknownMessageIsNotFound()
+
+	/**
 	 * Retrying a batch reads the message ids from the request as strings.
 	 *
 	 * @return void

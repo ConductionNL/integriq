@@ -34,7 +34,10 @@ into a 500/502; an unknown PSD2 connection is a missing record (404), not an
 aggregator failure (502). No call in `integriq-api-read` or
 `integriq-api-write-guards` answers 500 on a clean instance.
 
-Also: for a made-up id, `PUT /api/events/subscriptions/{subscriptionId}`,
-`DELETE` on the same path, `POST /api/outbound/messages/{id}/retry` and
-`POST /api/configurations/{id}/export` answer 200 instead of 404 (the PUT
-upserts; the DELETE then answers 404 on a second call). They are left out.
+For a made-up id, `PUT /api/events/subscriptions/{subscriptionId}` upserted a new
+subscription past `subscribe()`'s checks, the `DELETE` on the same path then answered 200,
+and `POST /api/outbound/messages/{id}/retry` answered 200 with a failed item. All three now
+answer 404 and their admin calls are in `integriq-api-write-guards` (the DELETE runs after the
+PUT, so it also proves the PUT created nothing). `POST /api/configurations/{id}/export` still
+answers 200 with empty components: a configuration id is a tag on the components, not a
+record, so an unused tag is an empty configuration, not a missing one.

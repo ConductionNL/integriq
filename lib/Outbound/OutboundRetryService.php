@@ -34,6 +34,7 @@ namespace OCA\Integriq\Outbound;
 
 use OCA\Integriq\Event\DeliveryRequestedEvent;
 use OCA\Integriq\Service\EventServiceInterface;
+use OCP\AppFramework\Db\DoesNotExistException;
 use Throwable;
 
 /**
@@ -157,7 +158,8 @@ class OutboundRetryService implements OutboundRetryServiceInterface {
 	 * Retry several messages, reporting each one.
 	 *
 	 * No item is silently skipped: a message with nothing to retry says so,
-	 * and a message that fails again says why.
+	 * a message that fails again says why, and one that does not exist carries
+	 * `notFound: true`.
 	 *
 	 * @param array<int,string> $uuids The record uuids.
 	 * @param string $actorUid Who retried them.
@@ -178,6 +180,9 @@ class OutboundRetryService implements OutboundRetryServiceInterface {
 					'succeeded' => false,
 					'detail' => $exception->getMessage(),
 				];
+				if ($exception instanceof DoesNotExistException) {
+					$outcome['notFound'] = true;
+				}
 			}
 
 			$items[] = $outcome;
