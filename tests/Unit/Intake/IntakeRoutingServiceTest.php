@@ -235,7 +235,7 @@ class IntakeRoutingServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/intake-channels/spec.md
+	 * @spec openspec/specs/intake-channels/spec.md
 	 */
 	public function testAnEnabledRuleRoutesWhenTheCallerCannotReadRules(): void {
 		$this->rulesReadableByCaller = false;

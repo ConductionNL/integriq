@@ -21,7 +21,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+ * @spec openspec/specs/outbound-sender-identity/spec.md
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use OCP\IDBConnection;
  *
  * @template-extends QBMapper<OptOut>
  *
- * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+ * @spec openspec/specs/outbound-sender-identity/spec.md
  */
 class OptOutMapper extends QBMapper implements OptOutMapperInterface {
 
@@ -55,7 +55,7 @@ class OptOutMapper extends QBMapper implements OptOutMapperInterface {
 	 *
 	 * @param IDBConnection $db The database connection.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function __construct(IDBConnection $db) {
 		parent::__construct(db: $db, tableName: self::TABLE, entityClass: OptOut::class);
@@ -69,7 +69,7 @@ class OptOutMapper extends QBMapper implements OptOutMapperInterface {
 	 *
 	 * @return list<OptOut> The rows.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function findForAddress(string $address): array {
 		$qb = $this->db->getQueryBuilder();
@@ -184,7 +184,7 @@ class OptOutMapper extends QBMapper implements OptOutMapperInterface {
 	 *
 	 * @return OptOut|null The row.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function findByKey(string $dedupeKey): ?OptOut {
 		$qb = $this->db->getQueryBuilder();
@@ -209,7 +209,7 @@ class OptOutMapper extends QBMapper implements OptOutMapperInterface {
 	 *
 	 * @throws DbException On any database failure other than the row already being there.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function insertIfAbsent(OptOut $optOut): array {
 		$existing = $this->findByKey(dedupeKey: $optOut->getDedupeKey());
@@ -243,7 +243,7 @@ class OptOutMapper extends QBMapper implements OptOutMapperInterface {
 	 *
 	 * @return list<OptOut> The rows.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function findPage(int $limit, int $offset): array {
 		$qb = $this->db->getQueryBuilder();
@@ -263,7 +263,7 @@ class OptOutMapper extends QBMapper implements OptOutMapperInterface {
 	 *
 	 * @return int The count.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function countAll(): int {
 		$qb = $this->db->getQueryBuilder();

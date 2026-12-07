@@ -46,8 +46,6 @@ use OCA\Integriq\Outbound\Identity\OptOutCategories;
 use OCA\Integriq\Outbound\Identity\OptOutCategoriesInterface;
 use OCA\Integriq\Outbound\Identity\OptOutRegistry;
 use OCA\Integriq\Outbound\Identity\OptOutRegistryInterface;
-use OCA\Integriq\Outbound\Identity\OptOutTableMigrator;
-use OCA\Integriq\Outbound\Identity\OptOutTableMigratorInterface;
 use OCA\Integriq\Outbound\Identity\RecipientKey;
 use OCA\Integriq\Outbound\Identity\RecipientKeyInterface;
 use OCA\Integriq\Outbound\Identity\SenderIdentityService;
@@ -88,7 +86,6 @@ final class OutboundBindings {
 		$context->registerServiceAlias(OptOutCategoriesInterface::class, OptOutCategories::class);
 		$context->registerServiceAlias(OutboundSendGateInterface::class, OutboundSendGate::class);
 		$context->registerServiceAlias(DomainAlignmentCheckerInterface::class, DomainAlignmentChecker::class);
-		$context->registerServiceAlias(OptOutTableMigratorInterface::class, OptOutTableMigrator::class);
 		$context->registerServiceAlias(HoldQueueInterface::class, HoldQueue::class);
 		$context->registerServiceAlias(HeldMessageReleaseInterface::class, HeldMessageRelease::class);
 		$context->registerServiceAlias(RecipientKeyInterface::class, RecipientKey::class);

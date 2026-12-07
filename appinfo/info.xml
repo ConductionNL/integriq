@@ -413,11 +413,6 @@
 			     name, and each connection's account in its intake group. Runs
 			     after the two connection migrations. Idempotent. -->
 			<step>OCA\Integriq\Repair\ProvisionIntakeGroups</step>
-			<!-- opt-outs-in-an-app-table-and-routing-rules-read-as-config: copies
-			     the recipient_opt_out objects into integriq_opt_outs, which the
-			     migration Version2Date20261005100000 created. Post-migration only:
-			     a first install has nothing to copy. Idempotent. -->
-			<step>OCA\Integriq\Repair\MigrateOptOutsToTable</step>
 			<!-- publication-regime-mappings-from-decidiq (REQ-WOOM-007): reads the
 			     retired category, body-identifier and delivery-package rows across,
 			     keyed on their uuid. Post-migration only, after the register import:

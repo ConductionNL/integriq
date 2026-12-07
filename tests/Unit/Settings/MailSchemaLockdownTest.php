@@ -39,6 +39,10 @@ class MailSchemaLockdownTest extends TestCase {
 	 * `digitalPostMessage` and `outbound_message` left it on 2026-10-07: they
 	 * grant the digital post account's group now
 	 * (digital-post-service-account-and-log-redaction, same guard).
+	 * `recipient_opt_out` left it on 2026-12-07: retired with the repair step
+	 * that copied it into integriq's own opt-out table
+	 * (opt-outs-in-an-app-table-and-routing-rules-read-as-config task 4.1,
+	 * guarded by RetiredOptOutSchemaTest).
 	 *
 	 * @var array<int,string>
 	 */
@@ -47,7 +51,6 @@ class MailSchemaLockdownTest extends TestCase {
 		'mail_message',
 		'mapping_version',
 		'recipient_key',
-		'recipient_opt_out',
 		'sender_identity',
 	];
 

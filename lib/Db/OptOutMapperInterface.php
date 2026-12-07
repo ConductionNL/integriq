@@ -36,7 +36,7 @@ interface OptOutMapperInterface {
 	 *
 	 * @return list<OptOut> The rows.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function findForAddress(string $address): array;
 
@@ -90,7 +90,7 @@ interface OptOutMapperInterface {
 	 *
 	 * @return OptOut|null The row.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function findByKey(string $dedupeKey): ?OptOut;
 
@@ -103,7 +103,7 @@ interface OptOutMapperInterface {
 	 *
 	 * @throws DbException On any database failure other than the row already being there.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function insertIfAbsent(OptOut $optOut): array;
 
@@ -115,7 +115,7 @@ interface OptOutMapperInterface {
 	 *
 	 * @return list<OptOut> The rows.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function findPage(int $limit, int $offset): array;
 
@@ -124,7 +124,7 @@ interface OptOutMapperInterface {
 	 *
 	 * @return int The count.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function countAll(): int;
 

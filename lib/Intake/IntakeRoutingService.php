@@ -354,7 +354,7 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	 *
 	 * @return array<string,mixed>|null The rule, or null when none matches.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/intake-channels/spec.md
+	 * @spec openspec/specs/intake-channels/spec.md
 	 */
 	public function firstMatchingRule(InboundMessage $message): ?array {
 		$results = $this->readChannelRules(message: $message);

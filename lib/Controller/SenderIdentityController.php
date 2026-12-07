@@ -560,7 +560,7 @@ class SenderIdentityController extends Controller {
 	 *
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	#[NoCSRFRequired]
 	public function optOuts(int $limit = 50, int $offset = 0): JSONResponse {

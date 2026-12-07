@@ -210,7 +210,6 @@
 	"context.registerServiceAlias(OCA\\Integriq\\Outbound\\Identity\\OptOutCategoriesInterface, OCA\\Integriq\\Outbound\\Identity\\OptOutCategories)",
 	"context.registerServiceAlias(OCA\\Integriq\\Outbound\\OutboundSendGateInterface, OCA\\Integriq\\Outbound\\OutboundSendGate)",
 	"context.registerServiceAlias(OCA\\Integriq\\Outbound\\Identity\\DomainAlignmentCheckerInterface, OCA\\Integriq\\Outbound\\Identity\\DomainAlignmentChecker)",
-	"context.registerServiceAlias(OCA\\Integriq\\Outbound\\Identity\\OptOutTableMigratorInterface, OCA\\Integriq\\Outbound\\Identity\\OptOutTableMigrator)",
 	"context.registerServiceAlias(OCA\\Integriq\\Outbound\\Identity\\HoldQueueInterface, OCA\\Integriq\\Outbound\\Identity\\HoldQueue)",
 	"context.registerServiceAlias(OCA\\Integriq\\Outbound\\Identity\\HeldMessageReleaseInterface, OCA\\Integriq\\Outbound\\Identity\\HeldMessageRelease)",
 	"context.registerServiceAlias(OCA\\Integriq\\Outbound\\Identity\\RecipientKeyInterface, OCA\\Integriq\\Outbound\\Identity\\RecipientKey)",
