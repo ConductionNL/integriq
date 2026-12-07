@@ -979,6 +979,8 @@ OC.L10N.register(
         "Open Flows in the menu": "Open Flows in the menu",
         "To": "To",
         "View logs": "View logs",
+        "Open run": "Open run",
+        "Run log": "Run log",
         "Where the automation lives": "Where the automation lives",
         "API Key": "API Key",
         "Action Map": "Action Map",

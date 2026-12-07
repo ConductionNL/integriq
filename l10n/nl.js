@@ -1042,6 +1042,8 @@ OC.L10N.register(
         "Open Flows in the menu": "Open Flows in het menu",
         "To": "Naar",
         "View logs": "Logs bekijken",
+        "Open run": "Run openen",
+        "Run log": "Runlog",
         "Where the automation lives": "Waar de automatisering leeft",
         "Supplier documents": "Leveranciersdocumenten",
         "Incident follow-ups": "Incidentopvolging",

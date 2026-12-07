@@ -69,6 +69,8 @@ import {
 	manageSigningHandler,
 	openConfigurationExportHandler,
 	openConfigurationImportHandler,
+	openFlowRunHandler,
+	openFlowRunLogHandler,
 	openGatewayCatalogueHandler,
 	openLinkSourceHandler,
 	openPromotionHandler,
@@ -91,6 +93,9 @@ export default {
 	// Modal-opening row-action handlers — emit on the shared modal bus,
 	// the App.vue-mounted ModalHost picks up and renders the modal.
 	testSourceHandler,
+	// Flow runs page: open a run on its canvas, or its full log in OpenRegister.
+	openFlowRunHandler,
+	openFlowRunLogHandler,
 	// The four run/test actions all open RunActionModal (REQ-SHELLUI-004), which
 	// owns the POST so the run can be gated behind the force flags the endpoints
 	// accept and the returned run log can be rendered rather than discarded.
