@@ -490,7 +490,148 @@
         "What each synchronisation moved, skipped or refused.": "Ką kiekvienas sinchronizavimas perkėlė, praleido ar atmetė.",
         "Events published and delivered, with their outcome.": "Paskelbti ir pristatyti įvykiai su rezultatu.",
         "Reports": "Ataskaitos",
-        "Pick a report to open it.": "Pasirinkite ataskaitą, kad ją atidarytumėte."
+        "Pick a report to open it.": "Pasirinkite ataskaitą, kad ją atidarytumėte.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "Prie galinio taško pridėta %n taisyklė.",
+            "Prie galinio taško pridėtos %n taisyklės.",
+            "Prie galinio taško pridėta %n taisyklių."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "Apdorotas %n pranešimas",
+            "Apdoroti %n pranešimai",
+            "Apdorota %n pranešimų"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Atmesti %n pranešimą?",
+            "Atmesti %n pranešimus?",
+            "Atmesti %n pranešimų?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Siųsti %n pranešimą pakartotinai dabar?",
+            "Siųsti %n pranešimus pakartotinai dabar?",
+            "Siųsti %n pranešimų pakartotinai dabar?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Atlikta: perskaitytas {processed} žurnalas, {updated} su nauja galiojimo pabaiga.",
+            "Atlikta: perskaityti {processed} žurnalai, {updated} su nauja galiojimo pabaiga.",
+            "Atlikta: perskaityta {processed} žurnalų, {updated} su nauja galiojimo pabaiga."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "Vykdoma: perskaitytas {processed} žurnalas, {updated} su nauja galiojimo pabaiga.",
+            "Vykdoma: perskaityti {processed} žurnalai, {updated} su nauja galiojimo pabaiga.",
+            "Vykdoma: perskaityta {processed} žurnalų, {updated} su nauja galiojimo pabaiga."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "Apdorotas %n elementas",
+            "Apdoroti %n elementai",
+            "Apdorota %n elementų"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Atmesti %n elementą?",
+            "Atmesti %n elementus?",
+            "Atmesti %n elementų?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Siųsti %n elementą pakartotinai dabar?",
+            "Siųsti %n elementus pakartotinai dabar?",
+            "Siųsti %n elementų pakartotinai dabar?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "Pridėtas %n galinis taškas",
+            "Pridėti %n galiniai taškai",
+            "Pridėta %n galinių taškų"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Sinchronizuota iš naujo. Pakeistas %n įrašas.",
+            "Sinchronizuota iš naujo. Pakeisti %n įrašai.",
+            "Sinchronizuota iš naujo. Pakeista %n įrašų."
+        ],
+        "_%n day_::_%n days_": [
+            "%n diena",
+            "%n dienos",
+            "%n dienų"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n valanda",
+            "%n valandos",
+            "%n valandų"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n minutė",
+            "%n minutės",
+            "%n minučių"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n sekundė",
+            "%n sekundės",
+            "%n sekundžių"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n iškvietimas lėtesnis nei 1 s",
+            "%n iškvietimai lėtesni nei 1 s",
+            "%n iškvietimų lėtesnių nei 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Importuoti {count} operaciją",
+            "Importuoti {count} operacijas",
+            "Importuoti {count} operacijų"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "Nepavyko sukurti {count} galinio taško.",
+            "Nepavyko sukurti {count} galinių taškų.",
+            "Nepavyko sukurti {count} galinių taškų."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "Sukurtas {count} galinis taškas.",
+            "Sukurti {count} galiniai taškai.",
+            "Sukurta {count} galinių taškų."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "Praleista {count} operacija, nes jos maršrutas jau aptarnaujamas.",
+            "Praleistos {count} operacijos, nes jų maršrutai jau aptarnaujami.",
+            "Praleista {count} operacijų, nes jų maršrutai jau aptarnaujami."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "API produkto negalima aktyvinti: atvira %n projektavimo taisyklės klaida. Ištaisykite ją arba atleiskite su pagrindimu.",
+            "API produkto negalima aktyvinti: atviros %n projektavimo taisyklių klaidos. Ištaisykite jas arba atleiskite su pagrindimu.",
+            "API produkto negalima aktyvinti: atvira %n projektavimo taisyklių klaidų. Ištaisykite jas arba atleiskite su pagrindimu."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "Nukreiptas %n pranešimas",
+            "Nukreipti %n pranešimai",
+            "Nukreipta %n pranešimų"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n dar laukia",
+            "%n dar laukia",
+            "%n dar laukia"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Nukreipti %n pranešimą iš naujo",
+            "Nukreipti %n pranešimus iš naujo",
+            "Nukreipti %n pranešimų iš naujo"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Siųsti %n iškvietimą pakartotinai",
+            "Siųsti %n iškvietimus pakartotinai",
+            "Siųsti %n iškvietimų pakartotinai"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} veikla gauta be imow-id ar veiklos id ir negali būti susieta.",
+            "{count} veiklos gautos be imow-id ar veiklos id ir negali būti susietos.",
+            "{count} veiklų gauta be imow-id ar veiklos id ir negali būti susietos."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n Berichtenbox laiškas daugiau nei 24 valandas laukia Logius rezultato. Jo būsena lieka išsiųsta; patikrinkite ebMS adapterį ir Leveranciersportaal.",
+            "%n Berichtenbox laiškai daugiau nei 24 valandas laukia Logius rezultato. Jų būsena lieka išsiųsta; patikrinkite ebMS adapterį ir Leveranciersportaal.",
+            "%n Berichtenbox laiškų daugiau nei 24 valandas laukia Logius rezultato. Jų būsena lieka išsiųsta; patikrinkite ebMS adapterį ir Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "Šioje grupėje yra {count} paskyra.",
+            "Šioje grupėje yra {count} paskyros.",
+            "Šioje grupėje yra {count} paskyrų."
+        ]
     },
-    "plurals": {}
+    "plurals": {},
+    "pluralForm": "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && (n%100<10 || n%100>=20) ? 1 : 2);"
 }

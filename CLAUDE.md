@@ -127,7 +127,8 @@ else. An array stored only under the bare singular is never consulted, so the
 string renders English in every locale while it looks translated (integriq#4405
 found seven). Every locale that translates a plural needs the lookup key;
 `npm run test:l10n` fails when `en` lacks one, and `--write` emits it. The bare
-plural source is never its own key.
+plural source is never its own key. `check:l10n` and `clean:l10n` treat a colon
+key as live when its singular is used.
 
 **Never overwrite an existing real translation.** `l10n-ai.js` refuses without
 `--force`; trust the refusal and investigate. Only replace a real value when it
