@@ -26,9 +26,12 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Middleware;
 
+use Exception;
 use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Middleware\Support\ApiPathAliases;
 use OCP\App\IAppManager;
+use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\AppFramework\Middleware;
@@ -142,6 +145,36 @@ class ApiContractMiddleware extends Middleware {
 	public function afterController($controller, $methodName, Response $response): Response {
 		return $this->decorate(response: $response);
 	}//end afterController()
+
+	/**
+	 * Answer an unknown object on the JSON API with 404 instead of a server error.
+	 *
+	 * OpenRegister throws {@see DoesNotExistException} when an id or slug names no
+	 * object. A controller that lets it escape used to answer Nextcloud's HTML 500
+	 * page; a made-up id is the caller's error, so it gets a 404 problem response.
+	 * Every other exception, and any exception outside the API, is rethrown.
+	 *
+	 * @param mixed     $controller The controller that ran.
+	 * @param string    $methodName The method that ran.
+	 * @param Exception $exception  The exception the controller threw.
+	 *
+	 * @return Response The 404 response for an unknown object.
+	 *
+	 * @throws Exception Any exception that is not an unknown object on the API.
+	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The Middleware contract fixes this signature.
+	 *
+	 * @spec openspec/specs/api-contract/spec.md
+	 */
+	public function afterException($controller, $methodName, Exception $exception): Response {
+		if ($exception instanceof DoesNotExistException === false || $this->isApiRequest() === false) {
+			throw $exception;
+		}
+
+		$response = new JSONResponse(data: ['message' => 'The requested object does not exist.'], statusCode: Http::STATUS_NOT_FOUND);
+
+		return $this->decorate(response: $response);
+	}//end afterException()
 
 	/**
 	 * Decorate a response when the request is part of the JSON API.
