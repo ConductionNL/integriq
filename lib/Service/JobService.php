@@ -28,6 +28,7 @@ use DateTimeImmutable;
 use Exception;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\Job\MovedJobClasses;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\BackgroundJob\IJob;
@@ -35,6 +36,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
@@ -116,6 +118,7 @@ class JobService implements JobServiceInterface {
 	 * @param IAppConfig $appConfig App config used to read global retention overrides.
 	 * @param JobCalendarSchedule|null $calendar The calendar calculator for calendar-scheduled jobs.
 	 * @param ITimeFactory|null $timeFactory The clock a calendar job's next slot is measured from.
+	 * @param IGroupManager|null $groupManager Decides whether a job's owner is an administrator.
 	 *
 	 * @psalm-param IJobList $jobList
 	 * @psalm-param ORObjectService $objectService
@@ -134,6 +137,7 @@ class JobService implements JobServiceInterface {
 		IAppConfig $appConfig,
 		?JobCalendarSchedule $calendar = null,
 		?ITimeFactory $timeFactory = null,
+		private readonly ?IGroupManager $groupManager = null,
 	) {
 		$this->calendar = ($calendar ?? new JobCalendarSchedule());
 		$this->timeFactory = $timeFactory;
@@ -414,8 +418,83 @@ class JobService implements JobServiceInterface {
 			return ['run' => false, 'log' => null, 'user' => null];
 		}
 
+		$refusal = $this->refuseUnsafeJob(run: $run);
+		if ($refusal !== null) {
+			return $this->skipJob(run: $run, message: $refusal);
+		}
+
 		return $this->resolveJobUser(run: $run);
 	}//end checkJobMayRun()
+
+	/**
+	 * Why a job must not run at all, or null when it may.
+	 *
+	 * Defence in depth behind the admin-only `job` schema (security review
+	 * #3043, iq-b-f3). `jobClass` is resolved from the container and its
+	 * `run()` called, so it is limited to integriq's own job actions
+	 * (a class in `OCA\Integriq\Service\Job`, or an old name MovedJobClasses
+	 * maps there) instead of any container-resolvable class. And a job runs as
+	 * its `userId`, which every OpenRegister check in the action sees, while a
+	 * scheduled job without one acts as the system; either is honoured only
+	 * when the job's owner is that user or an administrator, or when the job has
+	 * no owner (a job the app seeded itself). Without a group manager the
+	 * administrator question cannot be answered and the job is refused.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return string|null The refusal message for the job log, or null.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function refuseUnsafeJob(JobRun $run): ?string {
+		$jobClass = ($run->jobData['jobClass'] ?? null);
+		if ($this->isJobActionClass(jobClass: $jobClass) === false) {
+			return sprintf('jobClass "%s" is not an integriq job action; skipping job.', json_encode($jobClass));
+		}
+
+		$userId = (string)($run->jobData['userId'] ?? '');
+		$owner = (string)($run->job->getOwner() ?? '');
+		// A scheduled run without userId acts as the system (REQ-JSYS-001).
+		$runAs = $userId;
+		if ($userId === '' && $run->scheduled === true) {
+			$runAs = 'the system';
+		}
+
+		if ($owner === '' || $runAs === '' || ($userId !== '' && $owner === $userId)) {
+			return null;
+		}
+
+		if ($this->groupManager !== null && $this->groupManager->isAdmin($owner) === true) {
+			return null;
+		}
+
+		return sprintf(
+			'Job owner "%s" may not run this job as "%s"; only an administrator may set another user. Skipping job.',
+			$owner,
+			$runAs
+		);
+	}//end refuseUnsafeJob()
+
+	/**
+	 * Whether a stored jobClass names one of integriq's own job actions.
+	 *
+	 * @param mixed $jobClass The stored jobClass.
+	 *
+	 * @return bool True for a class directly in `OCA\Integriq\Service\Job`, also under an old name.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function isJobActionClass(mixed $jobClass): bool {
+		if (is_string($jobClass) === false) {
+			return false;
+		}
+
+		$jobClass = ltrim($jobClass, '\\');
+		$jobClass = (MovedJobClasses::NEW_NAMES[$jobClass] ?? $jobClass);
+
+		return str_starts_with($jobClass, 'OCA\\Integriq\\Service\\Job\\') === true
+			&& str_contains(substr($jobClass, strlen('OCA\\Integriq\\Service\\Job\\')), '\\') === false;
+	}//end isJobActionClass()
 
 	/**
 	 * Resolves the user a due job runs as and keeps it on the run; a
