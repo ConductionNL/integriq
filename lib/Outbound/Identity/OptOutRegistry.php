@@ -552,7 +552,7 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @return OptOut The stored opt-out. Adding the same one twice returns the first.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function add(
 		string $address,
@@ -589,7 +589,7 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @return array{results:list<array<string,mixed>>,total:int} The page.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function page(int $limit = 50, int $offset = 0): array {
 		$rows = array_map(

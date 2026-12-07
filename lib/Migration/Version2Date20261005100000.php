@@ -21,7 +21,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+ * @spec openspec/specs/outbound-sender-identity/spec.md
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use OCP\Migration\SimpleMigrationStep;
 /**
  * Adds `integriq_opt_outs`.
  *
- * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+ * @spec openspec/specs/outbound-sender-identity/spec.md
  */
 class Version2Date20261005100000 extends SimpleMigrationStep {
 
@@ -53,7 +53,7 @@ class Version2Date20261005100000 extends SimpleMigrationStep {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The signature is Nextcloud's.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function changeSchema(IOutput $output, Closure $schemaClosure, array $options): ?ISchemaWrapper {
 		$schema = $schemaClosure();

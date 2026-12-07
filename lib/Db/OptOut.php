@@ -21,7 +21,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+ * @spec openspec/specs/outbound-sender-identity/spec.md
  */
 
 declare(strict_types=1);
@@ -72,7 +72,7 @@ use OCP\AppFramework\Db\Entity;
  * @SuppressWarnings(PHPMD.TooManyFields) -- one field per column of integriq_opt_outs; the consent
  * columns pipelinq's records need (opt-out-before-send design section 4) are part of the row.
  *
- * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+ * @spec openspec/specs/outbound-sender-identity/spec.md
  */
 class OptOut extends Entity implements JsonSerializable {
 
@@ -212,7 +212,7 @@ class OptOut extends Entity implements JsonSerializable {
 	/**
 	 * Declare the column types.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function __construct() {
 		$this->addType(fieldName: 'address', type: 'string');
@@ -315,7 +315,7 @@ class OptOut extends Entity implements JsonSerializable {
 	 *
 	 * @return array<string,mixed>
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function jsonSerialize(): array {
 		return [

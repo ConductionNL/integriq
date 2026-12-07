@@ -55,7 +55,7 @@ interface UnsubscribeTokenServiceInterface {
 	 *
 	 * @return string The token.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function mint(string $address, string $caseRef): string;
 
@@ -83,7 +83,7 @@ interface UnsubscribeTokenServiceInterface {
 	 * @return array{address:string,caseRef:string}|null What it says, or null when it does not
 	 *         verify or has expired. A token that does not verify is not read at all.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function verify(string $token): ?array;
 
@@ -111,7 +111,7 @@ interface UnsubscribeTokenServiceInterface {
 	 *
 	 * @return string|null The link, or null when this category cannot be stopped.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function linkFor(string $address, string $caseRef, string $category, string $baseUrl = ''): ?string;
 
