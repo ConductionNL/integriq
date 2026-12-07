@@ -29,11 +29,15 @@
  *
  * ## Plurals
  *
- * An n() call has TWO source strings but only ONE catalogue key — the singular.
- * The plural lives in that key's value as an array of the locale's nplurals
- * forms. So the plural source is never itself a required key, and --write emits
- * `[singular, plural]` for an n() key rather than a bare string (a string value
- * on a plural key renders blank at runtime).
+ * An n() call has TWO source strings, and @nextcloud/l10n 3 translatePlural
+ * looks it up under ONE combined key: `_<singular>_::_<plural>_`, whose value is
+ * an array of the locale's nplurals forms. That lookup key is the only place
+ * the forms are read from: an array stored under the bare singular alone is
+ * never consulted, so the string renders English in every locale while a
+ * singular-only check stays green (integriq#4405 found seven such plurals).
+ * So for an n() call this gate requires the singular key (as before) AND the
+ * lookup key, and --write emits `[singular, plural]` for both rather than a
+ * bare string (a string value on a plural key renders blank at runtime).
  *
  * Extraction is delegated to scripts/lib/l10n.js (vendored from openregister),
  * which reads real string literals — decoding \u/\x escapes and rejecting
@@ -107,11 +111,21 @@ const appId = process.env.L10N_APP_ID || registeredApp
 // locales while CI stayed green. See SRC_EXTS there.
 const files = walk(srcDir, SRC_EXTS)
 
-// key -> Set of "file:line". Only REAL catalogue keys land here: a t() key, or
-// an n() singular. An n() plural source is recorded in pluralOf instead.
+// key -> Set of "file:line". Only REAL catalogue keys land here: a t() key, an
+// n() singular, or an n() lookup key `_<singular>_::_<plural>_`. A bare n()
+// plural source is never a key of its own.
 const used = new Map()
-// n() singular -> its plural source string, for --write's forms array.
+// n() singular or lookup key -> [singular, plural], for --write's forms array.
 const pluralOf = new Map()
+
+/**
+ * The key @nextcloud/l10n translatePlural reads an n() call's forms from.
+ *
+ * @param {string} singular the n() singular source string
+ * @param {string} plural the n() plural source string
+ * @return {string} `_<singular>_::_<plural>_`
+ */
+const pluralLookupKey = (singular, plural) => `_${singular}_::_${plural}_`
 
 for (const file of files) {
 	const text = fs.readFileSync(file, 'utf8')
@@ -120,14 +134,20 @@ for (const file of files) {
 	for (const c of calls) {
 		const where = `${path.relative(ROOT, file)}:${posToLine(c.index)}`
 		// c.keys is [key] for t(), [singular, plural] for n().
-		const key = c.keys[0]
+		const keys = [c.keys[0]]
 		if (c.fn === 'n' && c.keys.length === 2) {
-			pluralOf.set(key, c.keys[1])
+			const forms = [c.keys[0], c.keys[1]]
+			const lookup = pluralLookupKey(c.keys[0], c.keys[1])
+			pluralOf.set(c.keys[0], forms)
+			pluralOf.set(lookup, forms)
+			keys.push(lookup)
 		}
-		if (!used.has(key)) {
-			used.set(key, new Set())
+		for (const key of keys) {
+			if (!used.has(key)) {
+				used.set(key, new Set())
+			}
+			used.get(key).add(where)
 		}
-		used.get(key).add(where)
 	}
 }
 
@@ -163,7 +183,7 @@ if (WRITE) {
 	for (const { key } of missing) {
 		// A plural key's value must be an array of this locale's nplurals forms;
 		// a bare string there renders blank at runtime.
-		extracted[key] = pluralOf.has(key) ? [key, pluralOf.get(key)] : key
+		extracted[key] = pluralOf.has(key) ? [...pluralOf.get(key)] : key
 	}
 	if (enJsonFile !== enFile && fs.existsSync(enJsonFile)) {
 		// en.json is the source and en.js is generated from it, so the keys go
