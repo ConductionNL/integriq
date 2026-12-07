@@ -534,4 +534,93 @@ class UserControllerTest extends TestCase {
 			);
 		}
 	}
+
+	/**
+	 * Memory held by a test's user-data callback, so the allocation stays live.
+	 *
+	 * @var string|null
+	 */
+	private ?string $ballast = null;
+
+	/**
+	 * Wire a login that authenticates `testuser`, with buildUserDataArray answered by `$build`.
+	 *
+	 * @param callable $build Builds the user data.
+	 *
+	 * @return void
+	 */
+	private function wireSuccessfulLogin(callable $build): void {
+		$this->user->method('getUID')->willReturn('testuser');
+		$this->user->method('isEnabled')->willReturn(true);
+		$this->request->method('getParams')->willReturn(['username' => 'testuser', 'password' => 'ValidPass1!']);
+		$this->request->method('getHeader')->willReturn('');
+		$this->userManager->method('checkPassword')->willReturn($this->user);
+		$this->userSession->method('createSessionToken')->willReturn(null);
+		$this->userSession->method('getUser')->willReturn($this->user);
+		$this->userService->method('buildUserDataArray')->willReturnCallback($build);
+	}
+
+	/**
+	 * Building the user data with more than 10 MB of new memory logs a warning naming the user and the increase.
+	 *
+	 * @return void
+	 */
+	public function testLoginLogsAWarningWhenBuildingUserDataTakesOver10Mb(): void {
+		$warnings = [];
+		$this->logger->method('warning')->willReturnCallback(
+			static function (string $message, array $context = []) use (&$warnings): void {
+				$warnings[] = [$message, $context];
+			}
+		);
+		$this->wireSuccessfulLogin(
+			function (): array {
+				$this->ballast = str_repeat('x', 24 * 1024 * 1024);
+				return ['uid' => 'testuser'];
+			}
+		);
+
+		$response = $this->controller->login();
+		$this->ballast = null;
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['uid' => 'testuser'], $response->getData()['user']);
+		$high = array_values(array_filter($warnings, static fn (array $w): bool => $w[0] === 'High memory usage during login'));
+		$this->assertCount(1, $high);
+		$context = $high[0][1];
+		$this->assertSame('testuser', $context['user']);
+		$this->assertGreaterThan(10 * 1024 * 1024, $context['increase_bytes']);
+		$this->assertSame($context['final_memory'] - $context['initial_memory'], $context['increase_bytes']);
+		$this->assertSame(round($context['increase_bytes'] / (1024 * 1024), 2), $context['increase_mb']);
+	}
+
+	/**
+	 * A small user-data build logs no memory warning.
+	 *
+	 * @return void
+	 */
+	public function testLoginLogsNoMemoryWarningForASmallBuild(): void {
+		$this->logger->expects($this->never())->method('warning');
+		$this->wireSuccessfulLogin(static fn (): array => ['uid' => 'testuser']);
+
+		$this->assertSame(200, $this->controller->login()->getStatus());
+	}
+
+	/**
+	 * With no memory limit (-1) the memory guard never refuses a login.
+	 *
+	 * @return void
+	 */
+	public function testAnUnlimitedMemoryLimitNeverRefusesALogin(): void {
+		$this->wireSuccessfulLogin(static fn (): array => ['uid' => 'testuser']);
+		$previous = ini_get('memory_limit');
+		ini_set('memory_limit', '-1');
+		try {
+			$response = $this->controller->login();
+		} finally {
+			ini_set('memory_limit', (string)$previous);
+		}
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame('Login successful', $response->getData()['message']);
+	}
 }
