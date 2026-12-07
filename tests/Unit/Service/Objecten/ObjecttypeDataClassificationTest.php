@@ -58,7 +58,7 @@ class ObjecttypeDataClassificationTest extends TestCase {
 		$registry->load([$declaration]);
 
 		$answer = (new ObjecttypeEndpointHandler(objecttypes: $registry))->show(uuid: 'aaa', baseUrl: 'https://x.nl/api/v2');
-		$this->assertSame(200, $answer['status']);
+		$this->assertSame(expected: 200, actual: $answer['status']);
 
 		return $answer['body'];
 	}//end served()
@@ -69,10 +69,10 @@ class ObjecttypeDataClassificationTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoClassificationIsServedAsOpen(): void {
-		$body = $this->served($this->declaration());
+		$body = $this->served(declaration: $this->declaration());
 
-		$this->assertSame('open', $body['dataClassification']);
-		$this->assertSame('vergunning', $body['namePlural']);
+		$this->assertSame(expected: 'open', actual: $body['dataClassification']);
+		$this->assertSame(expected: 'vergunning', actual: $body['namePlural']);
 	}//end testNoClassificationIsServedAsOpen()
 
 	/**
@@ -99,10 +99,10 @@ class ObjecttypeDataClassificationTest extends TestCase {
 	 */
 	#[DataProvider('classifications')]
 	public function testTheDeclaredClassificationIsServed(string $declared, string $served): void {
-		$body = $this->served($this->declaration(['dataClassification' => $declared, 'namePlural' => ' vergunningen ']));
+		$body = $this->served(declaration: $this->declaration(extra: ['dataClassification' => $declared, 'namePlural' => ' vergunningen ']));
 
-		$this->assertSame($served, $body['dataClassification']);
-		$this->assertSame('vergunningen', $body['namePlural']);
+		$this->assertSame(expected: $served, actual: $body['dataClassification']);
+		$this->assertSame(expected: 'vergunningen', actual: $body['namePlural']);
 	}//end testTheDeclaredClassificationIsServed()
 
 	/**
@@ -112,13 +112,13 @@ class ObjecttypeDataClassificationTest extends TestCase {
 	 */
 	public function testAnUnknownClassificationIsRefused(): void {
 		$registry = new ObjecttypeRegistry();
-		$registry->load([$this->declaration(['dataClassification' => 'confidentail'])]);
+		$registry->load([$this->declaration(extra: ['dataClassification' => 'confidentail'])]);
 
-		$this->assertSame([], $registry->all());
-		$this->assertNull($registry->find(uuid: 'aaa'));
-		$this->assertCount(1, $registry->refused());
-		$this->assertStringContainsString('"confidentail"', $registry->refused()[0]['reason']);
-		$this->assertStringContainsString('strictly_confidential', $registry->refused()[0]['reason']);
+		$this->assertSame(expected: [], actual: $registry->all());
+		$this->assertNull(actual: $registry->find(uuid: 'aaa'));
+		$this->assertCount(expectedCount: 1, haystack: $registry->refused());
+		$this->assertStringContainsString(needle: '"confidentail"', haystack: $registry->refused()[0]['reason']);
+		$this->assertStringContainsString(needle: 'strictly_confidential', haystack: $registry->refused()[0]['reason']);
 	}//end testAnUnknownClassificationIsRefused()
 
 	/**
@@ -127,9 +127,9 @@ class ObjecttypeDataClassificationTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonStringClassificationAndBlankPluralFallBack(): void {
-		$body = $this->served($this->declaration(['dataClassification' => ['intern'], 'namePlural' => '  ']));
+		$body = $this->served(declaration: $this->declaration(extra: ['dataClassification' => ['intern'], 'namePlural' => '  ']));
 
-		$this->assertSame('open', $body['dataClassification']);
-		$this->assertSame('vergunning', $body['namePlural']);
+		$this->assertSame(expected: 'open', actual: $body['dataClassification']);
+		$this->assertSame(expected: 'vergunning', actual: $body['namePlural']);
 	}//end testANonStringClassificationAndBlankPluralFallBack()
 }//end class
