@@ -490,7 +490,119 @@
         "What each synchronisation moved, skipped or refused.": "Τι μετακίνησε, παρέλειψε ή αρνήθηκε κάθε συγχρονισμός.",
         "Events published and delivered, with their outcome.": "Δημοσιευμένα και παραδοθέντα συμβάντα με το αποτέλεσμά τους.",
         "Reports": "Αναφορές",
-        "Pick a report to open it.": "Επιλέξτε μια αναφορά για να την ανοίξετε."
+        "Pick a report to open it.": "Επιλέξτε μια αναφορά για να την ανοίξετε.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "Προστέθηκε %n κανόνας στο τελικό σημείο.",
+            "Προστέθηκαν %n κανόνες στο τελικό σημείο."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "Επεξεργάστηκε %n μήνυμα",
+            "Επεξεργάστηκαν %n μηνύματα"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Απόρριψη %n μηνύματος;",
+            "Απόρριψη %n μηνυμάτων;"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Επανάληψη αποστολής %n μηνύματος τώρα;",
+            "Επανάληψη αποστολής %n μηνυμάτων τώρα;"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Ολοκληρώθηκε: διαβάστηκε {processed} αρχείο καταγραφής, {updated} με νέα λήξη.",
+            "Ολοκληρώθηκε: διαβάστηκαν {processed} αρχεία καταγραφής, {updated} με νέα λήξη."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "Σε εξέλιξη: διαβάστηκε {processed} αρχείο καταγραφής, {updated} με νέα λήξη.",
+            "Σε εξέλιξη: διαβάστηκαν {processed} αρχεία καταγραφής, {updated} με νέα λήξη."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "Επεξεργάστηκε %n στοιχείο",
+            "Επεξεργάστηκαν %n στοιχεία"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Απόρριψη %n στοιχείου;",
+            "Απόρριψη %n στοιχείων;"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Επανάληψη αποστολής %n στοιχείου τώρα;",
+            "Επανάληψη αποστολής %n στοιχείων τώρα;"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "Προστέθηκε %n τελικό σημείο",
+            "Προστέθηκαν %n τελικά σημεία"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Επανασυγχρονίστηκε. Άλλαξε %n εγγραφή.",
+            "Επανασυγχρονίστηκε. Άλλαξαν %n εγγραφές."
+        ],
+        "_%n day_::_%n days_": [
+            "%n ημέρα",
+            "%n ημέρες"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n ώρα",
+            "%n ώρες"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n λεπτό",
+            "%n λεπτά"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n δευτερόλεπτο",
+            "%n δευτερόλεπτα"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n κλήση πιο αργή από 1 s",
+            "%n κλήσεις πιο αργές από 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Εισαγωγή {count} λειτουργίας",
+            "Εισαγωγή {count} λειτουργιών"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "Δεν ήταν δυνατή η δημιουργία {count} τελικού σημείου.",
+            "Δεν ήταν δυνατή η δημιουργία {count} τελικών σημείων."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "Δημιουργήθηκε {count} τελικό σημείο.",
+            "Δημιουργήθηκαν {count} τελικά σημεία."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "Παραλείφθηκε {count} λειτουργία επειδή η διαδρομή της εξυπηρετείται ήδη.",
+            "Παραλείφθηκαν {count} λειτουργίες επειδή οι διαδρομές τους εξυπηρετούνται ήδη."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "Το προϊόν API δεν μπορεί να ενεργοποιηθεί: υπάρχει %n ανοιχτό σφάλμα κανόνα σχεδίασης. Διορθώστε το ή εξαιρέστε το με αιτιολόγηση.",
+            "Το προϊόν API δεν μπορεί να ενεργοποιηθεί: υπάρχουν %n ανοιχτά σφάλματα κανόνων σχεδίασης. Διορθώστε τα ή εξαιρέστε τα με αιτιολόγηση."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "Δρομολογήθηκε %n μήνυμα",
+            "Δρομολογήθηκαν %n μηνύματα"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n σε αναμονή ακόμη",
+            "%n σε αναμονή ακόμη"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Εκ νέου δρομολόγηση %n μηνύματος",
+            "Εκ νέου δρομολόγηση %n μηνυμάτων"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Επανάληψη %n κλήσης",
+            "Επανάληψη %n κλήσεων"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} δραστηριότητα έφτασε χωρίς imow-id ή id δραστηριότητας και δεν μπορεί να αντιστοιχιστεί.",
+            "{count} δραστηριότητες έφτασαν χωρίς imow-id ή id δραστηριότητας και δεν μπορούν να αντιστοιχιστούν."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n επιστολή Berichtenbox περιμένει πάνω από 24 ώρες αποτέλεσμα από τη Logius. Η κατάστασή της παραμένει «απεστάλη»· ελέγξτε τον προσαρμογέα ebMS και το Leveranciersportaal.",
+            "%n επιστολές Berichtenbox περιμένουν πάνω από 24 ώρες αποτέλεσμα από τη Logius. Η κατάστασή τους παραμένει «απεστάλη»· ελέγξτε τον προσαρμογέα ebMS και το Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "{count} λογαριασμός ανήκει σε αυτή την ομάδα.",
+            "{count} λογαριασμοί ανήκουν σε αυτή την ομάδα."
+        ]
     },
     "plurals": {}
 }
