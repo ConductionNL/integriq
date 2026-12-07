@@ -42,7 +42,6 @@ use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\Mail\OutlookAddinManifest;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCP\AppFramework\Controller;
-use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -67,6 +66,13 @@ class OutlookAddinController extends Controller {
 	 * @var string
 	 */
 	public const SOURCE_KEY = 'outlook_intake_source';
+
+	/**
+	 * HTTP 400, kept local so the class stays within its coupling budget.
+	 *
+	 * @var int
+	 */
+	private const STATUS_BAD_REQUEST = 400;
 
 	/**
 	 * Constructor.
@@ -173,7 +179,7 @@ class OutlookAddinController extends Controller {
 		if (preg_match('/^[A-Za-z0-9_-]{1,64}$/', $sourceId) !== 1) {
 			return new JSONResponse(
 				['error' => $this->l->t('A mailbox source id holds only letters, digits, dashes and underscores.')],
-				Http::STATUS_BAD_REQUEST
+				self::STATUS_BAD_REQUEST
 			);
 		}
 
