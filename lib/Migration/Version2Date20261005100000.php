@@ -6,8 +6,8 @@
  * The unsubscribe link writes an opt-out from a public request with no
  * session. OpenRegister refuses that write and may not be bypassed from a
  * request path (ADR-099 section 9), so opt-outs live in a table this app owns.
- * The repair step MigrateOptOutsToTable copies the existing OpenRegister
- * opt-outs into it.
+ * A repair step copied the existing OpenRegister opt-outs into it; it and
+ * the old `recipient_opt_out` schema were retired one release later.
  *
  * @category Migration
  * @package  OCA\Integriq\Migration

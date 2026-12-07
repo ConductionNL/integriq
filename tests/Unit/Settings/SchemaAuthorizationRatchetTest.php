@@ -73,7 +73,6 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'payment_intent',
 		'peppol_inbound_document',
 		'recipient_key',
-		'recipient_opt_out',
 		'rule',
 		'sender_identity',
 		'source',
@@ -106,7 +105,6 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'mapping_version',
 		'payment_intent',
 		'recipient_key',
-		'recipient_opt_out',
 		'sender_identity',
 	];
 

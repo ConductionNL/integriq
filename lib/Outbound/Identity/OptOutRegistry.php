@@ -15,8 +15,8 @@
  * OpenRegister. The unsubscribe link writes one from a public request with no
  * session, which OpenRegister refuses, and the read that decides whether to
  * send must not be one a permission check can empty (integriq#2114). The
- * `recipient_opt_out` schema is read-only history: MigrateOptOutsToTable copies
- * it into the table and nothing writes it any more.
+ * `recipient_opt_out` schema they were first stored under was copied into the
+ * table by a repair step and retired one release later.
  *
  * @category Outbound
  * @package  OCA\Integriq\Outbound\Identity
@@ -66,14 +66,6 @@ use Throwable;
  * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md
  */
 class OptOutRegistry implements OptOutRegistryInterface {
-
-	/**
-	 * The OpenRegister schema opt-outs were stored under before the table.
-	 * Read-only history: only MigrateOptOutsToTable reads it.
-	 *
-	 * @var string
-	 */
-	public const SCHEMA = 'recipient_opt_out';
 
 	/**
 	 * Every scope.

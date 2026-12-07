@@ -26,11 +26,9 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Outbound;
 
 use OCA\Integriq\Controller\SenderIdentityController;
-use OCA\Integriq\Db\OptOut;
 use OCA\Integriq\Outbound\Identity\DomainAlignmentChecker;
 use OCA\Integriq\Outbound\Identity\HoldQueue;
 use OCA\Integriq\Outbound\Identity\OptOutRegistry;
-use OCA\Integriq\Outbound\Identity\OptOutTableMigrator;
 use OCA\Integriq\Outbound\Identity\SenderIdentityService;
 use OCA\Integriq\Outbound\Identity\UnsubscribeTokenService;
 use OCA\Integriq\Service\ActionAuthService;
@@ -101,7 +99,7 @@ class UnsubscribeLinkTest extends TestCase {
 	private array $readRbac = [];
 
 	/**
-	 * The `recipient_opt_out` objects OpenRegister holds.
+	 * OpenRegister objects the double answers with; empty, so any read of OpenRegister shows up.
 	 *
 	 * @var array<string,array<string,mixed>>
 	 */
@@ -290,38 +288,6 @@ class UnsubscribeLinkTest extends TestCase {
 		$this->assertSame([], $this->readRbac, 'the decision does not read OpenRegister');
 
 	}//end testTheDecisionReadsTheTable()
-
-	/**
-	 * The old opt-outs are copied once, as an engine read, and honoured after.
-	 *
-	 * @return void
-	 */
-	public function testTheOldOptOutsAreCopiedOnce(): void {
-		$this->legacy = [
-			'uuid-piet' => ['address' => 'Piet@Example.org', 'scope' => 'case', 'caseRef' => 'zaak/7', 'source' => 'unsubscribe-link', 'createdAt' => '2026-09-01T10:00:00+00:00'],
-			'uuid-klaas' => ['address' => 'klaas@example.org', 'scope' => 'instance', 'caseRef' => null, 'source' => 'administrator'],
-			'uuid-empty' => ['scope' => 'instance'],
-		];
-		$migrator = new OptOutTableMigrator($this->objectService, $this->table);
-
-		$first = $migrator->migrate();
-		$second = $migrator->migrate();
-
-		$this->assertSame(['read' => 3, 'copied' => 2, 'present' => 0, 'skipped' => 1], $first);
-		$this->assertSame(['read' => 3, 'copied' => 0, 'present' => 2, 'skipped' => 1], $second);
-		$this->assertSame([false, false], $this->readRbac, 'read as the engine, both runs');
-		$this->assertSame(2, $this->table->countAll());
-
-		$piet = $this->table->findByKey(OptOut::keyFor('piet@example.org', 'case', 'zaak/7'));
-		$this->assertNotNull($piet);
-		$this->assertSame('uuid-piet', $piet->getLegacyUuid());
-		$this->assertSame(1788256800, $piet->getCreatedAt());
-
-		$registry = $this->registry();
-		$this->assertFalse($registry->decide('klaas@example.org', 'status-update')['send']);
-		$this->assertFalse($registry->decide('piet@example.org', 'status-update', 'zaak/7')['send']);
-
-	}//end testTheOldOptOutsAreCopiedOnce()
 
 	/**
 	 * The admin list reads the table, newest first.
