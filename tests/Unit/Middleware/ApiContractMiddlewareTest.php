@@ -66,6 +66,45 @@ class ApiContractMiddlewareTest extends TestCase {
 	}//end testApiResponseCarriesTheVersionHeader()
 
 	/**
+	 * An unknown OpenRegister object that escapes a controller on the API is a
+	 * 404 problem response, not Nextcloud's HTML 500 page; outside the API, and
+	 * for any other exception, the exception is rethrown.
+	 *
+	 * @return void
+	 */
+	public function testUnknownObjectOnTheApiIs404AndEverythingElseIsRethrown(): void {
+		$middleware = function (string $path): ApiContractMiddleware {
+			$request = $this->createMock(originalClassName: IRequest::class);
+			$request->method('getPathInfo')->willReturn($path);
+			$request->method('getRequestUri')->willReturn('/index.php'.$path);
+			$appManager = $this->createMock(originalClassName: IAppManager::class);
+			$appManager->method('getAppVersion')->willReturn('1.2.3');
+			return new ApiContractMiddleware(request: $request, appManager: $appManager);
+		};
+
+		$response = $middleware('/apps/integriq/api/v1/things/x')->afterException(
+			controller: null,
+			methodName: 'any',
+			exception: new \OCP\AppFramework\Db\DoesNotExistException('Object x not found')
+		);
+		$this->assertSame(expected: 404, actual: $response->getStatus());
+		$this->assertSame(expected: '1.2.3', actual: $this->headersOf(response: $response)['API-Version']);
+		$this->assertStringNotContainsString(needle: 'Object x', haystack: (string) json_encode($response->getData()));
+
+		foreach ([
+			['/apps/integriq/things/x', new \OCP\AppFramework\Db\DoesNotExistException('x')],
+			['/apps/integriq/api/things/x', new \RuntimeException('boom')],
+		] as [$path, $exception]) {
+			try {
+				$middleware($path)->afterException(controller: null, methodName: 'any', exception: $exception);
+				$this->fail(message: 'Expected the exception to be rethrown for '.$path);
+			} catch (\Exception $caught) {
+				$this->assertSame(expected: $exception, actual: $caught);
+			}
+		}
+	}//end testUnknownObjectOnTheApiIs404AndEverythingElseIsRethrown()
+
+	/**
 	 * A page response outside the API is left alone.
 	 *
 	 * @return void
