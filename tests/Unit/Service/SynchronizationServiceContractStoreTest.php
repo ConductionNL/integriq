@@ -644,36 +644,35 @@ class SynchronizationServiceContractStoreTest extends TestCase {
 	}//end testContractsAreBulkWrittenThroughTheContractService()
 
 	/**
-	 * Before the after-rules a contract with a target is persisted, but only when
-	 * there are after-rules; a failing persist is logged and the contract returned.
+	 * After the target write a contract is always persisted, rules or not (REQ-021),
+	 * and a save that fails fails the item with a reason naming the written target.
+	 *
+	 * It used to be persisted before the after-rules only when there were some, and
+	 * a failing save was only logged, so the next run wrote the object again.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
-	public function testTheContractIsPersistedBeforeAfterRulesOnlyWhenThereAreSome(): void {
+	public function testTheContractIsPersistedAfterTheWriteAndAFailedSaveFailsTheItem(): void {
 		$this->orObjectService->expects($this->exactly(2))->method('saveObject')->willReturnOnConsecutiveCalls(
 			$this->entity(payload: ['persisted' => true]),
 			$this->throwException(new RuntimeException('offline'))
 		);
-		$this->logger->expects($this->once())->method('warning')->with(
-			$this->stringContains('Could not persist the synchronization contract before the after-rules'),
-			['synchronization' => 'S', 'originId' => 'o', 'targetId' => 't', 'exception' => 'offline']
-		);
 		$service = $this->service();
-		$withRules = ['name' => 'S', 'actions' => ['rule-1']];
-		$persist = fn (array $contract, array $synchronization) => $this->call(
-			$service,
-			'persistContractBeforeAfterRules',
-			['contract' => $contract, 'synchronization' => $synchronization]
-		);
+		$finalize = fn (array $contract) => $this->call($service, 'finalizeContract', ['contract' => $contract]);
 
-		$this->assertSame(['originId' => 'o'], $persist(['originId' => 'o'], $withRules));
-		$this->assertSame(['targetId' => 't'], $persist(['targetId' => 't'], ['actions' => []]));
-		$this->assertSame(['persisted' => true], $persist(['originId' => 'o', 'targetId' => 't'], $withRules));
+		$this->assertSame(['persisted' => true], $finalize(['originId' => 'o', 'targetId' => 't']));
 
-		$failed = $persist(['originId' => 'o', 'targetId' => 't', 'uuid' => 'u-1'], $withRules);
-		$this->assertSame(['originId' => 'o', 'targetId' => 't', 'uuid' => 'u-1'], $failed);
+		try {
+			$finalize(['originId' => 'o', 'targetId' => 't', 'uuid' => 'u-1']);
+			$this->fail('A contract that cannot be saved must fail its item');
+		} catch (RuntimeException $exception) {
+			$this->assertStringContainsString('The target object t was written', $exception->getMessage());
+			$this->assertSame('offline', $exception->getPrevious()?->getMessage());
+		}
 
-	}//end testTheContractIsPersistedBeforeAfterRulesOnlyWhenThereAreSome()
+	}//end testTheContractIsPersistedAfterTheWriteAndAFailedSaveFailsTheItem()
 
 	/**
 	 * getSynchronization() without an id returns the first match of the filters,

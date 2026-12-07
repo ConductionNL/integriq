@@ -38,6 +38,7 @@ use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use JWadhams\JsonLogic;
+use LogicException;
 use OCA\Integriq\EventListener\SourceOwnedDeleteGuardListener;
 use OCA\Integriq\Event\SynchronizationDeletionGuardedEvent;
 use OCA\Integriq\Exception\FormsFeatureDisabledException;
@@ -258,6 +259,21 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private const TARGET_UUID_NAMESPACE = '6f9a1f8e-4a2b-5c3d-9e7f-1b2c3d4e5f60';
 
 	/**
+	 * After how long an unfinished contract claim belongs to a run that died.
+	 *
+	 * See claimNewContract(): a fresher unfinished claim is another run writing
+	 * that object right now, so this run leaves it alone.
+	 *
+	 * @var int
+	 */
+	private const CONTRACT_CLAIM_STALE_SECONDS = 3600;
+
+	/**
+	 * The `targetLastAction` of a contract whose target uuid is chosen but not yet written.
+	 */
+	private const TARGET_CLAIMED = 'claimed';
+
+	/**
 	 * How many source pages may be in flight, and therefore held in memory, at once.
 	 *
 	 * The fan-out originally issued a promise for EVERY remaining page in one go.
@@ -361,6 +377,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @var bool
 	 */
 	private bool $lastTargetWriteBuffered = false;
+
+	/**
+	 * The target uuid of each contract this run claimed, by origin id.
+	 *
+	 * The run's contract index is read before the run, so it does not know these.
+	 * An item that fails after its claim must still keep its target out of the
+	 * deletion pass: the object may already have been written.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $claimedTargetIds = [];
 
 	/**
 	 * Milliseconds spent inside flushWriteBuffers() during the current run.
@@ -3450,7 +3477,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$this->targetWriteBuffer = [];
 		$this->contractWriteBuffer = [];
 		$this->writeFlushMs = 0.0;
-		$this->bufferWrites = ($run->isTest === false);
+
+		// NEVER BUFFER. Every object is written on its own, and its contract is
+		// saved straight after that write, inside the per-object try/catch.
+		//
+		// Buffering (perf(sync) 10467d49d) moved both writes out of that boundary:
+		// one throwing flush stopped the run AND dropped the contracts of up to
+		// 500 objects, some of them already written, so the next run found no
+		// contract, wrote them all again, failed on the same row again, and so on
+		// for ever. That broke REQ-021 for every synchronization: an object that
+		// has been written is never written again because its contract was lost.
+		// Correctness over throughput; the buffer code stays only for its
+		// `finally` flush, which is a no-op now.
+		$this->bufferWrites = false;
+		$this->claimedTargetIds = [];
 
 		try {
 			$progressProcessed = 0;
@@ -3592,7 +3632,39 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$this->captureSyncItemFailure(synchronization: $run->synchronization, object: $object, exception: $exception);
 		$run->result = $this->takeValidationFindings(result: $run->result);
+		$this->keepClaimedTargetOfFailedItem(run: $run, object: $object);
 	}//end recordExternItemFailure()
+
+	/**
+	 * Keep the target of a contract this run claimed out of the deletion pass when its item fails.
+	 *
+	 * The run's contract index is read before the loop, so it does not know the
+	 * contracts this run claimed. An item that fails after its claim may already
+	 * have written its object; without this, the same run would read that object
+	 * as gone from the source and delete it (REQ-021).
+	 *
+	 * @param ExternSyncRun $run    The run.
+	 * @param array         $object The failed item.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function keepClaimedTargetOfFailedItem(ExternSyncRun $run, array $object): void {
+		if ($this->claimedTargetIds === []) {
+			return;
+		}
+
+		try {
+			$originId = (string)$this->getOriginId(synchronization: $run->synchronization, object: $object);
+		} catch (\Throwable $exception) {
+			return;
+		}
+
+		if (isset($this->claimedTargetIds[$originId]) === true) {
+			$run->targetIds[] = $this->claimedTargetIds[$originId];
+		}
+	}//end keepClaimedTargetOfFailedItem()
 
 	/**
 	 * Resolves the run's contracts once, in one query, into `_embed.contracts`.
@@ -5930,7 +6002,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$run->sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
 		$run->contractLog = $this->openContractLog(run: $run, synchronizationContract: $synchronizationContract);
 		if ($run->contractLog !== null) {
-			$run->contractLog['synchronizationLogId'] = $log->getId();
+			$run->contractLog['synchronizationLogId'] = $log?->getId();
 		}
 
 		$flowToken->setSyncInputOriginal($object);
@@ -5998,14 +6070,19 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			trace: $run->trace,
 			synchronization: $run->synchronization
 		);
-		$contract = $this->persistContractBeforeAfterRules(contract: $contract, synchronization: $run->synchronization);
+
+		// RECORD THE MAPPING NOW (REQ-021), straight after the target write and
+		// BEFORE the `after` rules, for every synchronization, with or without
+		// rules. This is the only point where "object written" and "contract
+		// says so" can drift apart, so nothing else happens in between. A
+		// contract that cannot be saved fails this item with that reason.
+		$contract = $this->finalizeContract(contract: $contract);
 		$this->runAfterRules(run: $run, contract: $contract);
 
 		$contractLog = $this->closeContractLog(
 			contractLog: $run->contractLog,
 			fields: ['targetResult' => ($contract['targetLastAction'] ?? null)]
 		);
-		$contract = $this->finalizeContract(contract: $contract);
 
 		$resultLog = [];
 		if (empty($contractLog) === false) {
@@ -6225,50 +6302,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end stampTargetSynced()
 
 	/**
-	 * Persist the identity mapping of a contract before its `after` rules run (Ocon#109).
-	 *
-	 * A contract records that source object X maps to target object A, so a re-run writes
-	 * X's changes to A instead of creating a second A. The `after` rules fetch files, and a
-	 * throw there abandons the item before the end-of-run persist; without this write the
-	 * next run finds no contract and creates a duplicate. The write only happens when there
-	 * are `after` rules that could throw: without them it protects nothing and costs a full
-	 * object save per record (measured: 114 s of a 156 s run of 374 records).
-	 *
-	 * @param array      $contract        The synchronization contract, after the target write.
-	 * @param array|null $synchronization The synchronization configuration.
-	 *
-	 * @return array The contract, persisted when that was needed and possible.
-	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
-	 */
-	private function persistContractBeforeAfterRules(array $contract, ?array $synchronization): array {
-		$hasAfterRules = empty($synchronization['actions'] ?? []) === false;
-		if (($contract['targetId'] ?? null) === null || $hasAfterRules === false) {
-			return $contract;
-		}
-
-		$this->assignContractIdentity(contract: $contract);
-
-		try {
-			return $this->persistContract(contract: $contract, ensureUuid: true);
-		} catch (\Throwable $contractException) {
-			// Recording the mapping never breaks a sync; the end-of-run persist is the fallback.
-			$this->logger->warning(
-				'Could not persist the synchronization contract before the after-rules; '
-				. 'a failure in those rules may now re-create this object on the next run.',
-				[
-					'synchronization' => ($synchronization['name'] ?? ($synchronization['uuid'] ?? null)),
-					'originId' => ($contract['originId'] ?? null),
-					'targetId' => ($contract['targetId'] ?? null),
-					'exception' => $contractException->getMessage(),
-				]
-			);
-		}
-
-		return $contract;
-	}//end persistContractBeforeAfterRules()
-
-	/**
 	 * Run the `after` rules of a synchronization that has a register/schema on either side.
 	 *
 	 * @param ContractRun $run      The contract run; its object and its object before mapping go to the rules.
@@ -6305,17 +6338,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Finish a written contract: clear its absence flag, give it an identity and persist it.
 	 *
-	 * Reaching this point means the source carried the record on this run, so
-	 * DisappearanceApplier::markSeen() clears an `absentAtSource` flag or `endedAt` a sweep
-	 * wrote. When the target object is still in the write buffer, the contract joins the
-	 * contract buffer so the same flush writes both, objects first; the uuid is assigned
-	 * now so callers reading `contract.uuid` see the value the flush writes.
+	 * Reaching this point means the target write succeeded and the source carried
+	 * the record on this run, so DisappearanceApplier::markSeen() clears an
+	 * `absentAtSource` flag or `endedAt` a sweep wrote. The contract is saved
+	 * here and now, never buffered (REQ-021): a contract that waits for a later
+	 * flush is a contract a throw can lose, and a lost contract is an object the
+	 * next run writes again.
 	 *
 	 * @param array $contract The synchronization contract.
 	 *
-	 * @return array The contract, persisted or buffered.
+	 * @return array The persisted contract.
 	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-25-synchronization-engine/tasks.md#task-5
+	 * @throws RuntimeException When the contract cannot be saved; the item then fails with that reason.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
 	private function finalizeContract(array $contract): array {
 		$seen = (new DisappearanceApplier())->markSeen(contract: $contract, runAt: gmdate('c'));
@@ -6329,12 +6365,26 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$this->assignContractIdentity(contract: $contract);
 
+		// Guard the invariant, not just the default: a contract saved while its
+		// target still sits in the write buffer would point at an object that may
+		// never be written. processExternObjects() never buffers any more; should
+		// a future change switch buffering back on, fail loudly here.
 		if ($this->lastTargetWriteBuffered === true) {
-			$this->contractWriteBuffer[] = $contract;
-			return $contract;
+			throw new LogicException(
+				'A synchronization contract may not be recorded while its target write is still buffered (REQ-021).'
+			);
 		}
 
-		return $this->persistContract(contract: $contract, ensureUuid: true);
+		try {
+			return $this->persistContract(contract: $contract, ensureUuid: true);
+		} catch (\Throwable $exception) {
+			throw new RuntimeException(
+				'The target object ' . ($contract['targetId'] ?? '(unknown)') . ' was written, but its synchronization '
+				. 'contract could not be saved, so the next run will write it again: ' . $exception->getMessage(),
+				0,
+				$exception
+			);
+		}
 	}//end finalizeContract()
 
 	/**
@@ -6376,10 +6426,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// Every write starts unbuffered; the save branch below opts in.
 		$this->lastTargetWriteBuffered = false;
 
-		// Whether this contract already pointed at a target BEFORE this write.
-		// That, not the state after it, is what distinguishes a create from an
-		// update: `targetId` is assigned from the saved entity during the write.
-		$hadTargetId = (($synchronizationContract['targetId'] ?? null) !== null);
+		// Whether this contract already pointed at a WRITTEN target before this
+		// write. That, not the state after it, is what distinguishes a create from
+		// an update. A claimed contract carries its target uuid before the object
+		// exists (REQ-021), marked `claimed`, so its uuid alone does not count.
+		$hadTargetId = (($synchronizationContract['targetId'] ?? null) !== null
+			&& ($synchronizationContract['targetLastAction'] ?? null) !== self::TARGET_CLAIMED);
 
 		// If we already have an id, we need to get the object and update it.
 		if (isset($synchronizationContract['targetId']) === true) {
@@ -6446,9 +6498,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function saveTargetObject(OpenRegisterTargetWrite $write, ?array &$targetObject): array {
 		$sourceConfig = $write->sourceConfig;
-		if (isset($targetObject['id']) === true && ($write->contract['targetId'] ?? null) === null) {
-			$write->contract['targetId'] = $targetObject['id'];
-		}
+		$this->assignTargetId(write: $write, targetObject: $targetObject);
 
 		$targetObject = $this->replaceRelatedOriginIds(object: $targetObject, config: $sourceConfig['originIdsToReplace'] ?? []);
 		$write->targetObject = $targetObject;
@@ -6484,6 +6534,45 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $write->contract;
 	}//end saveTargetObject()
+
+	/**
+	 * Give the write the uuid its target object is saved under.
+	 *
+	 * A new contract already carries one: it is chosen at random when the
+	 * contract is claimed (see claimNewContract()). A contract without one (its
+	 * target was deleted and the source record came back) gets a random uuid
+	 * here, and the contract is saved with it BEFORE the write, so a contract
+	 * update lost after the write cannot lead to a second object.
+	 *
+	 * @param OpenRegisterTargetWrite $write        The write; its contract gets `targetId`.
+	 * @param array|null              $targetObject The mapped object, whose own `id` wins.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the contract cannot be saved; nothing is written then.
+	 */
+	private function assignTargetId(OpenRegisterTargetWrite $write, ?array $targetObject): void {
+		if (isset($targetObject['id']) === true && ($write->contract['targetId'] ?? null) === null) {
+			$write->contract['targetId'] = $targetObject['id'];
+		}
+
+		if (($write->contract['targetId'] ?? null) !== null && $write->contract['targetId'] !== '') {
+			return;
+		}
+
+		$write->contract['targetId'] = (string)Uuid::v4();
+		try {
+			$saved = $this->persistContract(contract: $write->contract, ensureUuid: true);
+		} catch (\Throwable $exception) {
+			throw new RuntimeException(
+				'The contract could not record its new target uuid before the write, so nothing was written: '.$exception->getMessage(),
+				0,
+				$exception
+			);
+		}
+
+		$write->contract = array_merge($write->contract, $saved);
+	}//end assignTargetId()
 
 	/**
 	 * Write the target object of one write to OpenRegister.
@@ -14407,6 +14496,29 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$item->isNewContract = is_array($contract) === false;
 		if ($item->isNewContract === true) {
 			$contract = ['synchronizationId' => ($synchronization['id'] ?? null), 'originId' => $originId];
+
+			// CONTRACT FIRST (REQ-021): a source object that has no contract yet
+			// gets one BEFORE anything is mapped or written, so whatever fails after
+			// this point, the mapping X -> A can no longer be lost. A test run
+			// writes nothing (REQ-011), so it claims nothing either.
+			if ($request->isTest === false) {
+				$heldTargetId = null;
+				$claimed = $this->claimNewContract(synchronization: $synchronization, contract: $contract, heldTargetId: $heldTargetId);
+				if ($claimed === null) {
+					return $this->skipConcurrentlyClaimedItem(item: $item, object: $object, originId: (string)$originId, targetId: $heldTargetId);
+				}
+
+				// Merged OVER the contract we built, never instead of it: whatever
+				// the save hands back, this object's synchronizationId and originId
+				// stay on the contract, because a contract without them is a lost
+				// mapping all the same.
+				$contract = array_merge($contract, $claimed);
+				if (is_string($contract['targetId'] ?? null) === true && $contract['targetId'] !== '') {
+					$this->claimedTargetIds[(string)$originId] = $contract['targetId'];
+				}
+				// A contract the index missed but an earlier run finished is not new.
+				$item->isNewContract = (($claimed['originHash'] ?? null) === null);
+			}
 		}
 
 		$contractResult = $this->synchronizeContract(
@@ -14416,10 +14528,18 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			object: $object,
 			isTest: $request->isTest,
 			force: $request->force,
-			log: match ($item->isNewContract) { true => null, false => $request->log },
+			log: $request->log,
 			mutationType: $request->mutationType,
 			trace: $request->trace
 		);
+
+		// The synchronizeContract() call RETURNS an Exception for a missing mapping
+		// instead of throwing it. Indexing that as an array failed with "Cannot use object
+		// of type Exception as array", which is what the dead letter then said.
+		// Throw it, so the item is recorded with the real reason.
+		if ($contractResult instanceof \Throwable) {
+			throw $contractResult;
+		}
 
 		$contract = $contractResult['contract'];
 		$this->recordItemResult(item: $item, contractResult: $contractResult);
@@ -14428,6 +14548,160 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return ['result' => $item->result, 'targetId' => ($contract['targetId'] ?? null)];
 	}//end processSynchronizationObject()
+
+	/**
+	 * Claim the contract of a source object that has none yet (REQ-021, contract first).
+	 *
+	 * The contract is created under a uuid derived from (synchronizationId,
+	 * originId) before anything is mapped or written, so the mapping cannot be
+	 * lost by whatever fails afterwards, and two runs that meet the same new
+	 * object end up on one contract row. When the uuid is already taken:
+	 *
+	 * - the contract is finished (it has an `originHash`): an earlier run wrote it
+	 *   and this run's index did not see it; carry on with it as the existing
+	 *   contract, so the hash decides whether anything is written;
+	 * - it is unfinished and its claim is stale: a run died between the claim and
+	 *   the write; take it over;
+	 * - it is unfinished and its claim is fresh: another run is writing this object
+	 *   right now; return null so this run does NOT write it a second time.
+	 *
+	 * @param array       $synchronization The synchronization.
+	 * @param array       $contract        The new contract (synchronizationId, originId).
+	 * @param string|null $heldTargetId    Set to the target uuid of a contract another run holds.
+	 *
+	 * @return array|null The contract to continue with, or null when another run holds it.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function claimNewContract(array $synchronization, array $contract, ?string &$heldTargetId = null): ?array {
+		$synchronizationId = (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''));
+		$originId = (string)($contract['originId'] ?? '');
+
+		$contract['sourceLastChecked'] = (new DateTime())->format(DateTime::ATOM);
+
+		// The target uuid is chosen HERE, at random, and saved with the claim:
+		// the contract knows which object it will point at before that object
+		// exists. A run that dies after the write but before the contract update
+		// leaves a contract that still names the object, so the next run updates
+		// it instead of writing a second one.
+		$contract['targetId'] = (string)Uuid::v4();
+		$contract['targetLastAction'] = self::TARGET_CLAIMED;
+
+		if ($synchronizationId === '' || $originId === '' || $this->synchronizationContractService === null) {
+			// Nothing stable to derive an identity from (or no contract service, as
+			// in a bare unit-test container): still contract first, under a fresh uuid.
+			return $this->persistContract(contract: $contract, ensureUuid: true);
+		}
+
+		$contract['uuid'] = $this->deriveContractUuid(synchronizationId: $synchronizationId, originId: $originId);
+
+		$claimed = $this->synchronizationContractService->claim(contract: $contract);
+		if ($claimed !== null) {
+			return $claimed;
+		}
+
+		$existing = null;
+		try {
+			$existing = $this->findContractObject(id: $contract['uuid']);
+		} catch (DoesNotExistException $exception) {
+			$existing = null;
+		}
+
+		if ($existing === null) {
+			// Taken a moment ago and gone again: nothing safe to continue with.
+			return null;
+		}
+
+		$payload = $existing->jsonSerialize();
+		if (($payload['originHash'] ?? null) !== null || $this->contractClaimIsStale(contract: $payload) === true) {
+			return $payload;
+		}
+
+		$heldTargetId = ($payload['targetId'] ?? null);
+
+		return null;
+	}//end claimNewContract()
+
+	/**
+	 * Whether an unfinished contract's claim is old enough to belong to a run that died.
+	 *
+	 * Processing one object never takes this long, so a claim older than this
+	 * without an `originHash` was not finished by its run and will not be.
+	 *
+	 * @param array $contract The unfinished contract.
+	 *
+	 * @return bool True when it may be taken over.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function contractClaimIsStale(array $contract): bool {
+		$claimedAt = ($contract['sourceLastChecked'] ?? null);
+		if ($claimedAt === null || $claimedAt === '') {
+			return true;
+		}
+
+		$staleBefore = (new DateTime())->modify('-' . self::CONTRACT_CLAIM_STALE_SECONDS . ' seconds');
+
+		return $this->isBefore(moment: $claimedAt, reference: $staleBefore);
+	}//end contractClaimIsStale()
+
+	/**
+	 * Derive a contract's uuid from the synchronization and the source object it maps.
+	 *
+	 * Same synchronization + same originId always yields the same uuid, so two
+	 * runs that create the contract of one object create ONE row. Distinct from
+	 * {@see deriveTargetUuid()} by its `contract|` prefix.
+	 *
+	 * @param string $synchronizationId The synchronization id.
+	 * @param string $originId          The origin id.
+	 *
+	 * @return string The contract uuid.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function deriveContractUuid(string $synchronizationId, string $originId): string {
+		return (string)Uuid::v5(
+			Uuid::fromString(self::TARGET_UUID_NAMESPACE),
+			'contract|' . $synchronizationId . '|' . $originId
+		);
+	}//end deriveContractUuid()
+
+	/**
+	 * Skip a source object whose new contract another run holds, and say so.
+	 *
+	 * Counted as skipped, logged, and listed under `conflicts` in the run log.
+	 * The target uuid the other run's contract names is returned as this run's
+	 * target, so the deletion pass does not read an object the other run is
+	 * writing as gone.
+	 *
+	 * @param ItemRun     $item     The item run.
+	 * @param array       $object   The source object.
+	 * @param string      $originId The origin id.
+	 * @param string|null $targetId The target uuid the held contract names.
+	 *
+	 * @return array{result: array, targetId: string|null} The item outcome.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function skipConcurrentlyClaimedItem(ItemRun $item, array $object, string $originId, ?string $targetId): array {
+		$reason = 'Another run is synchronizing this object right now; skipped so it is not written twice.';
+		$item->result['objects']['skipped']++;
+		$item->result['conflicts'][] = ['originId' => $originId, 'reason' => $reason];
+
+		$this->logger->warning(
+			'Synchronization item skipped: its contract is held by a concurrent run',
+			[
+				'synchronization' => ($item->synchronization['name'] ?? ($item->synchronization['id'] ?? null)),
+				'originId' => $originId,
+			]
+		);
+		$this->addItemStep(item: $item, step: ['status' => 'skipped', 'input' => $object]);
+
+		return [
+			'result' => $item->result,
+			'targetId' => $targetId,
+		];
+	}//end skipConcurrentlyClaimedItem()
 
 	/**
 	 * Screen a source item before its contract is looked up.
