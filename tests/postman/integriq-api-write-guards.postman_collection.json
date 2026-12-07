@@ -4067,6 +4067,83 @@
 					]
 				},
 				{
+					"name": "POST /api/outbound/messages/{id}/retry (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/integriq/api/outbound/messages/{{missing_id}}/retry",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"integriq",
+								"api",
+								"outbound",
+								"messages",
+								"{{missing_id}}",
+								"retry"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/outbound/messages/{id}/retry (admin) on a made-up id answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('the not-found answer names what is missing', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error).to.equal(\"No such message.\");",
+									"    pm.expect(b.status).to.equal(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/outbound/messages/{id}/retry (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -21853,6 +21930,82 @@
 					]
 				},
 				{
+					"name": "PUT /api/events/subscriptions/{subscriptionId} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/integriq/api/events/subscriptions/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"integriq",
+								"api",
+								"events",
+								"subscriptions",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/events/subscriptions/{subscriptionId} (admin) on a made-up id answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('the not-found answer names what is missing', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error).to.equal(\"Subscription not found\");",
+									"    pm.expect(b.status).to.equal(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "PUT /api/events/subscriptions/{subscriptionId} (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -21990,6 +22143,74 @@
 									"    pm.expect(b).to.have.property(\"status\");",
 									"    pm.expect(b).to.have.property(\"detail\");",
 									"    pm.expect(b.status).to.equal(403);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "DELETE /api/events/subscriptions/{subscriptionId} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/integriq/api/events/subscriptions/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"integriq",
+								"api",
+								"events",
+								"subscriptions",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"DELETE /api/events/subscriptions/{subscriptionId} (admin) on a made-up id answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('the not-found answer names what is missing', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error).to.equal(\"Subscription not found\");",
+									"    pm.expect(b.status).to.equal(404);",
 									"});"
 								]
 							}

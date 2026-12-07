@@ -74,7 +74,7 @@ final class OutboundRetryServiceBatchTest extends TestCase {
 		$this->assertSame(0, $result['succeeded']);
 		$this->assertSame(2, $result['failed']);
 		$this->assertSame(
-			['message' => 'gone', 'retried' => [], 'succeeded' => false, 'detail' => 'No outbound message "gone".'],
+			['message' => 'gone', 'retried' => [], 'succeeded' => false, 'detail' => 'No outbound message "gone".', 'notFound' => true],
 			$result['items'][0]
 		);
 		$this->assertSame(

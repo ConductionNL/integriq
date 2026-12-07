@@ -160,6 +160,12 @@ class OutboundLogController extends Controller {
 			return new JSONResponse(['error' => $this->l->t('No such message.')], Http::STATUS_NOT_FOUND);
 		}
 
+		// The single-message route names one resource: a made-up id is not found,
+		// where the bulk route reports it as a failed item.
+		if ($id !== '' && (($result['items'][0]['notFound'] ?? false) === true)) {
+			return new JSONResponse(['error' => $this->l->t('No such message.')], Http::STATUS_NOT_FOUND);
+		}
+
 		return new JSONResponse($result);
 
 	}//end retry()
