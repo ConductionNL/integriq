@@ -135,4 +135,105 @@ class RuleChecksTest extends TestCase {
 		$this->assertSame('has no length', $check->check(value: true, present: true, options: ['min' => 1]));
 		$this->assertSame('length needs min or max', $check->invalidOptions(options: []));
 	}//end testLengthOfTextListsAndObjects()
+
+	public function testEveryCheckIsRegisteredUnderItsOwnName(): void {
+		$this->assertSame('casing', (new CasingCheck())->name());
+		$this->assertSame('enum', (new EnumCheck())->name());
+		$this->assertSame('falsy', (new FalsyCheck())->name());
+		$this->assertSame('length', (new LengthCheck())->name());
+		$this->assertSame('pattern', (new PatternCheck())->name());
+		$this->assertSame('schema', (new SchemaCheck())->name());
+	}//end testEveryCheckIsRegisteredUnderItsOwnName()
+
+	public function testAnAbsentValueIsNotCheckedForCasingOrLength(): void {
+		$this->assertNull((new CasingCheck())->check(value: null, present: false, options: ['type' => 'camel']));
+		$this->assertNull((new LengthCheck())->check(value: null, present: false, options: ['min' => 1]));
+	}//end testAnAbsentValueIsNotCheckedForCasingOrLength()
+
+	public function testUsableOptionsAreAccepted(): void {
+		$this->assertNull((new CasingCheck())->invalidOptions(options: ['type' => 'kebab']));
+		$this->assertNull((new EnumCheck())->invalidOptions(options: ['values' => ['get']]));
+		$this->assertSame('enum needs a non-empty values list', (new EnumCheck())->invalidOptions(options: ['values' => 'get']));
+		$this->assertNull((new TruthyCheck())->invalidOptions(options: ['anything' => 1]));
+		$this->assertNull((new FalsyCheck())->invalidOptions(options: ['anything' => 1]));
+	}//end testUsableOptionsAreAccepted()
+
+	public function testLengthBoundsMustBeNumbers(): void {
+		$check = new LengthCheck();
+
+		$this->assertNull($check->invalidOptions(options: ['min' => 1]));
+		$this->assertNull($check->invalidOptions(options: ['min' => '2', 'max' => 3.5]));
+		$this->assertSame('length min and max are numbers', $check->invalidOptions(options: ['min' => 'one']));
+		$this->assertSame('length min and max are numbers', $check->invalidOptions(options: ['min' => 1, 'max' => [3]]));
+	}//end testLengthBoundsMustBeNumbers()
+
+	public function testAPatternThatIsNotTextIsInvalid(): void {
+		$this->assertSame('pattern notMatch is not a valid regular expression', (new PatternCheck())->invalidOptions(options: ['notMatch' => ['^a']]));
+	}//end testAPatternThatIsNotTextIsInvalid()
+
+	public function testSchemaOptionsRefuseNonObjectMembersAndNestedUnsupportedKeywords(): void {
+		$check = new SchemaCheck();
+
+		$this->assertSame('schema members are objects', $check->invalidOptions(options: ['schema' => ['properties' => ['name' => 'string']]]));
+		$this->assertSame('schema members are objects', $check->invalidOptions(options: ['schema' => ['anyOf' => ['x']]]));
+		$this->assertSame(
+			'schema keyword "format" is not supported',
+			$check->invalidOptions(options: ['schema' => ['properties' => ['a' => ['type' => 'string'], 'b' => ['format' => 'uri']]]])
+		);
+		$this->assertNull($check->invalidOptions(options: ['schema' => ['properties' => ['a' => ['enum' => ['x'], 'pattern' => '^x']], 'anyOf' => [['minLength' => 1]]]]));
+		$this->assertSame('schema keyword "0" is not supported', $check->invalidOptions(options: ['schema' => ['type']]));
+	}//end testSchemaOptionsRefuseNonObjectMembersAndNestedUnsupportedKeywords()
+
+	public function testSchemaEnumAndPattern(): void {
+		$check = new SchemaCheck();
+
+		$this->assertSame('is not an allowed value', $check->check(value: 'c', present: true, options: ['schema' => ['enum' => ['a', 'b']]]));
+		$this->assertNull($check->check(value: 'b', present: true, options: ['schema' => ['enum' => ['a', 'b']]]));
+		$this->assertSame(
+			'does not match ^v\\d at /version',
+			$check->check(value: ['version' => 'x1'], present: true, options: ['schema' => ['properties' => ['version' => ['pattern' => '^v\\d']]]])
+		);
+		$this->assertNull($check->check(value: ['version' => 'v1'], present: true, options: ['schema' => ['properties' => ['version' => ['pattern' => '^v\\d']]]]));
+		$this->assertNull(
+			$check->check(value: ['other' => 1], present: true, options: ['schema' => ['properties' => ['version' => ['type' => 'string']]]]),
+			'a property the value lacks is not checked'
+		);
+		$this->assertNull($check->check(value: 5, present: true, options: ['schema' => ['minLength' => 3, 'pattern' => 'x', 'required' => ['a']]]), 'text and member keywords ignore other values');
+	}//end testSchemaEnumAndPattern()
+
+	/**
+	 * Values against each schema type.
+	 *
+	 * @return array<string, array{0: string, 1: mixed, 2: bool}>
+	 */
+	public static function typedValues(): array {
+		return [
+			'object' => ['object', ['a' => 1], true],
+			'empty object' => ['object', [], true],
+			'list is no object' => ['object', [1], false],
+			'array' => ['array', [1, 2], true],
+			'map is no array' => ['array', ['a' => 1], false],
+			'string' => ['string', 'x', true],
+			'int is no string' => ['string', 1, false],
+			'integer' => ['integer', 3, true],
+			'float is no integer' => ['integer', 3.0, false],
+			'int is a number' => ['number', 3, true],
+			'float is a number' => ['number', 3.5, true],
+			'text is no number' => ['number', '3', false],
+			'boolean' => ['boolean', false, true],
+			'int is no boolean' => ['boolean', 0, false],
+			'null' => ['null', null, true],
+			'empty text is not null' => ['null', '', false],
+			'unknown type' => ['date', '2026-01-01', false],
+		];
+	}//end typedValues()
+
+	/**
+	 * @dataProvider typedValues
+	 */
+	public function testSchemaTypes(string $type, mixed $value, bool $fits): void {
+		$result = (new SchemaCheck())->check(value: $value, present: true, options: ['schema' => ['type' => $type]]);
+
+		$this->assertSame($fits ? null : 'is not of type '.$type, $result);
+	}//end testSchemaTypes()
 }//end class

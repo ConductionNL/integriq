@@ -185,4 +185,15 @@ class ApiDesignRuleServiceTest extends TestCase {
 	public function testARuleSetWithoutRulesIsRefused(): void {
 		$this->assertSame(['The rule set has no rules.'], $this->service->problemsOf(ruleSet: ['name' => 'x', 'version' => '1', 'rules' => []]));
 	}//end testARuleSetWithoutRulesIsRefused()
+
+	public function testARuleThatIsNotAnObjectIsSkippedAndAnUnknownCheckIsAFinding(): void {
+		$rule = ['id' => 'odd', 'severity' => 'warning', 'url' => 'https://x', 'given' => '$.paths', 'then' => ['function' => 'spectral']];
+
+		$findings = $this->service->check(document: ['paths' => []], ruleSets: [self::ruleSet(rules: ['not a rule', $rule])])['findings'];
+
+		$this->assertCount(1, $findings);
+		$this->assertSame('odd', $findings[0]['ruleId']);
+		$this->assertSame('/paths', $findings[0]['path']);
+		$this->assertStringStartsWith('The rule cannot be evaluated: unknown check "spectral"', $findings[0]['message']);
+	}//end testARuleThatIsNotAnObjectIsSkippedAndAnUnknownCheckIsAFinding()
 }//end class
