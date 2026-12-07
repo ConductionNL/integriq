@@ -666,7 +666,7 @@ export default {
 		 */
 		authorizationTypeOptions() {
 			const labels = {
-				none: t('integriq', 'None — no authentication'),
+				none: t('integriq', 'None (no authentication)'),
 				basic: t('integriq', 'Basic authentication'),
 				bearer: t('integriq', 'Bearer token'),
 				apiKey: t('integriq', 'API key'),

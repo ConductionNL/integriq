@@ -104,7 +104,7 @@ import { offersPublicationRoute } from './sharePointSetup.js'
  */
 function doneText(result) {
 	return result?.type === 'source'
-		? t('integriq', 'Source instantiated — find it on the Sources page')
+		? t('integriq', 'Source instantiated. Find it on the Sources page')
 		: t('integriq', 'Feature enabled')
 }
 

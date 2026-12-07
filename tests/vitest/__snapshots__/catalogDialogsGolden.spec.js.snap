@@ -153,7 +153,7 @@ exports[`CatalogItemDetailDialog > runs the primary action with a source as reco
   "liveStatus": {
     "status": "available",
   },
-  "successMessage": "Source instantiated — find it on the Sources page",
+  "successMessage": "Source instantiated. Find it on the Sources page",
 }
 `;
 
