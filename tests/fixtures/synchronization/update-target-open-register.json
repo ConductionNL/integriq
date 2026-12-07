@@ -46,7 +46,8 @@
             "return": {
                 "id": 11,
                 "originId": "o-1",
-                "targetId": "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "targetId": "random-uuid-1",
+                "uuid": "random-uuid-2",
                 "targetLastAction": "create"
             }
         },
@@ -64,12 +65,25 @@
             [
                 "or.saveObject",
                 {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-1",
+                    "uuid": "random-uuid-2"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-2",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
                     "naam": "x",
                     "zaak": "origin-z"
                 },
                 "4",
                 "9",
-                "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "random-uuid-1",
                 false,
                 true
             ]
@@ -184,7 +198,8 @@
             "return": {
                 "id": 11,
                 "originId": "o-1",
-                "targetId": "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "targetId": "random-uuid-3",
+                "uuid": "random-uuid-4",
                 "targetLastAction": "create"
             }
         },
@@ -202,12 +217,25 @@
             [
                 "or.saveObject",
                 {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-3",
+                    "uuid": "random-uuid-4"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-4",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
                     "naam": "x",
                     "zaak": "origin-z"
                 },
                 "4",
                 "9",
-                "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "random-uuid-3",
                 false,
                 true
             ]
@@ -218,7 +246,8 @@
             "return": {
                 "id": 11,
                 "originId": "o-1",
-                "targetId": "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "targetId": "random-uuid-5",
+                "uuid": "random-uuid-6",
                 "targetLastAction": "create"
             }
         },
@@ -239,12 +268,25 @@
             [
                 "or.saveObject",
                 {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-5",
+                    "uuid": "random-uuid-6"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-6",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
                     "naam": "x",
                     "zaak": "origin-z"
                 },
                 "4",
                 "9",
-                "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "random-uuid-5",
                 true,
                 false
             ]
@@ -255,7 +297,8 @@
             "return": {
                 "id": 11,
                 "originId": "o-1",
-                "targetId": "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "targetId": "random-uuid-7",
+                "uuid": "random-uuid-8",
                 "targetLastAction": "create"
             }
         },
@@ -277,12 +320,25 @@
             [
                 "or.saveObject",
                 {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-7",
+                    "uuid": "random-uuid-8"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-8",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
                     "naam": "x",
                     "zaak": "origin-z"
                 },
                 "4",
                 "9",
-                "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "random-uuid-7",
                 false,
                 true
             ]
@@ -293,7 +349,8 @@
             "return": {
                 "id": 11,
                 "originId": "o-1",
-                "targetId": "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "targetId": "random-uuid-9",
+                "uuid": "random-uuid-10",
                 "targetLastAction": "create"
             }
         },
@@ -315,12 +372,25 @@
             [
                 "or.saveObject",
                 {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-9",
+                    "uuid": "random-uuid-10"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-10",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
                     "naam": "x",
                     "zaak": "origin-z"
                 },
                 "4",
                 "9",
-                "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "random-uuid-9",
                 false,
                 true
             ]
@@ -329,7 +399,7 @@
     "save-throws": {
         "outcome": {
             "throws": "RuntimeException",
-            "message": "save failed"
+            "message": "The contract could not record its new target uuid before the write, so nothing was written: save failed"
         },
         "targetObject": {
             "naam": "x",
@@ -345,12 +415,13 @@
             [
                 "or.saveObject",
                 {
-                    "naam": "x",
-                    "zaak": "origin-z"
+                    "originId": "o-1",
+                    "targetId": "random-uuid-11",
+                    "uuid": "random-uuid-12"
                 },
-                "4",
-                "9",
-                "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-12",
                 false,
                 true
             ]
@@ -411,12 +482,13 @@
             "return": {
                 "id": 11,
                 "originId": "o-1",
-                "targetId": "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "targetId": "random-uuid-13",
+                "uuid": "random-uuid-14",
                 "targetLastAction": "create"
             }
         },
         "targetObject": {
-            "rendered": "d40ee5b8-28b7-54e4-842c-740969735d20",
+            "rendered": "random-uuid-13",
             "sub": {
                 "naam": "kind"
             }
@@ -435,17 +507,30 @@
             [
                 "or.saveObject",
                 {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-13",
+                    "uuid": "random-uuid-14"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-14",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
                     "naam": "x"
                 },
                 "4",
                 "9",
-                "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "random-uuid-13",
                 false,
                 true
             ],
             [
                 "or.renderEntity",
-                "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "random-uuid-13",
                 [
                     "all"
                 ]
@@ -457,7 +542,8 @@
             "return": {
                 "id": 11,
                 "originId": "o-1",
-                "targetId": "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "targetId": "random-uuid-15",
+                "uuid": "random-uuid-16",
                 "targetLastAction": "create"
             }
         },
@@ -474,10 +560,10 @@
                 "events": true,
                 "audit": true,
                 "rows": {
-                    "d40ee5b8-28b7-54e4-842c-740969735d20": {
+                    "random-uuid-15": {
                         "naam": "x",
                         "zaak": "origin-z",
-                        "id": "d40ee5b8-28b7-54e4-842c-740969735d20"
+                        "id": "random-uuid-15"
                     }
                 }
             }
@@ -486,6 +572,19 @@
             [
                 "callService.applyConfigDot",
                 []
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-15",
+                    "uuid": "random-uuid-16"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-16",
+                false,
+                true
             ]
         ]
     },
@@ -536,7 +635,8 @@
             "return": {
                 "id": 11,
                 "originId": "o-1",
-                "targetId": "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "targetId": "random-uuid-17",
+                "uuid": "random-uuid-18",
                 "targetLastAction": "update"
             }
         },
@@ -554,10 +654,10 @@
                 "events": true,
                 "audit": true,
                 "rows": {
-                    "d40ee5b8-28b7-54e4-842c-740969735d20": {
+                    "random-uuid-17": {
                         "naam": "x",
                         "zaak": "origin-z",
-                        "id": "d40ee5b8-28b7-54e4-842c-740969735d20"
+                        "id": "random-uuid-17"
                     }
                 }
             }
@@ -566,6 +666,19 @@
             [
                 "callService.applyConfigDot",
                 []
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-17",
+                    "uuid": "random-uuid-18"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-18",
+                false,
+                true
             ]
         ]
     },
@@ -574,7 +687,8 @@
             "return": {
                 "id": 11,
                 "originId": "o-1",
-                "targetId": "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "targetId": "random-uuid-19",
+                "uuid": "random-uuid-20",
                 "targetLastAction": "create"
             }
         },
@@ -592,12 +706,25 @@
             [
                 "or.saveObject",
                 {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-19",
+                    "uuid": "random-uuid-20"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-20",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
                     "naam": "x",
                     "zaak": "origin-z"
                 },
                 "4",
                 "9",
-                "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "random-uuid-19",
                 false,
                 true
             ]
@@ -608,7 +735,8 @@
             "return": {
                 "id": 11,
                 "originId": "o-1",
-                "targetId": "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "targetId": "random-uuid-21",
+                "uuid": "random-uuid-22",
                 "targetLastAction": "create"
             }
         },
@@ -625,10 +753,10 @@
                 "events": true,
                 "audit": true,
                 "rows": {
-                    "d40ee5b8-28b7-54e4-842c-740969735d20": {
+                    "random-uuid-21": {
                         "naam": "x",
                         "zaak": "origin-z",
-                        "id": "d40ee5b8-28b7-54e4-842c-740969735d20"
+                        "id": "random-uuid-21"
                     }
                 }
             }
@@ -637,6 +765,19 @@
             [
                 "callService.applyConfigDot",
                 []
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-21",
+                    "uuid": "random-uuid-22"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-22",
+                false,
+                true
             ]
         ]
     },
@@ -645,12 +786,13 @@
             "return": {
                 "id": 11,
                 "originId": "o-1",
-                "targetId": "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "targetId": "random-uuid-23",
+                "uuid": "random-uuid-24",
                 "targetLastAction": "create"
             }
         },
         "targetObject": {
-            "rendered": "d40ee5b8-28b7-54e4-842c-740969735d20",
+            "rendered": "random-uuid-23",
             "sub": {
                 "naam": "kind"
             }
@@ -669,17 +811,30 @@
             [
                 "or.saveObject",
                 {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-23",
+                    "uuid": "random-uuid-24"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-24",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
                     "naam": "x"
                 },
                 "4",
                 "9",
-                "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "random-uuid-23",
                 false,
                 true
             ],
             [
                 "or.renderEntity",
-                "d40ee5b8-28b7-54e4-842c-740969735d20",
+                "random-uuid-23",
                 [
                     "all"
                 ]

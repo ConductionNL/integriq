@@ -221,6 +221,20 @@ class SynchronizationUpdateTargetTest extends TestCase {
 		}//end foreach
 
 		$encoded = json_encode($actual, (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) . "\n";
+
+		// Random (v4) uuids differ per run; number them by first appearance so the
+		// golden still pins WHICH values are the same uuid.
+		$seen = [];
+		$encoded = preg_replace_callback(
+			'/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/',
+			static function (array $match) use (&$seen): string {
+				$seen[$match[0]] ??= 'random-uuid-' . (count($seen) + 1);
+
+				return $seen[$match[0]];
+			},
+			$encoded
+		);
+
 		if (getenv('UPDATE_TARGET_GOLDEN') === '1') {
 			file_put_contents(self::GOLDEN, $encoded);
 		}

@@ -89,6 +89,20 @@ class SynchronizationContractFirstTest extends TestCase {
 	private array $writes = [];
 
 	/**
+	 * The target uuid each write went to, in order.
+	 *
+	 * @var string[]
+	 */
+	private array $writtenTargetIds = [];
+
+	/**
+	 * The origin id of every target the deletion pass removed, in order.
+	 *
+	 * @var string[]
+	 */
+	private array $deletes = [];
+
+	/**
 	 * Origin ids whose target write throws (once each).
 	 *
 	 * @var array<string, bool>
@@ -161,7 +175,9 @@ class SynchronizationContractFirstTest extends TestCase {
 					}
 				}
 
-				if (isset($object['targetId']) === true && isset($this->failContractSaveFor[$originId]) === true) {
+				// Fails the save AFTER the target write (the claim already carries a targetId).
+				if ($failIfExists === false && isset($this->failContractSaveFor[$originId]) === true) {
+					unset($this->failContractSaveFor[$originId]);
 					throw new \RuntimeException('database went away');
 				}
 
@@ -265,6 +281,13 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->service->method('updateTarget')->willReturnCallback(
 			function (array $synchronizationContract, ...$rest) {
 				$originId = (string)$synchronizationContract['originId'];
+				$action = ($rest['action'] ?? 'save');
+				if ($action !== 'save') {
+					$this->deletes[] = $originId;
+
+					return array_merge($synchronizationContract, ['targetId' => null, 'targetLastAction' => $action]);
+				}
+
 				$this->contractAtWrite[$originId] = $this->findStoredContract($originId);
 
 				if (isset($this->failWriteFor[$originId]) === true) {
@@ -273,8 +296,10 @@ class SynchronizationContractFirstTest extends TestCase {
 				}
 
 				$this->writes[] = $originId;
+				$this->writtenTargetIds[] = (string)($synchronizationContract['targetId'] ?? '');
 
-				return array_merge($synchronizationContract, ['targetId' => 'target-' . $originId, 'targetLastAction' => 'create']);
+				// Like the real write: the object is saved under the uuid the contract names.
+				return array_merge($synchronizationContract, ['targetLastAction' => 'create']);
 			}
 		);
 	}//end setUp()
@@ -380,8 +405,33 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->assertSame($this->contractUuid('o-1'), $this->contractAtWrite['o-1']['uuid']);
 		$this->assertArrayNotHasKey('originHash', $this->contractAtWrite['o-1'], 'Unfinished until the write succeeds');
 		$this->assertCount(1, $this->contractStore, 'One contract row');
-		$this->assertSame('target-o-1', $this->contractStore[$this->contractUuid('o-1')]['targetId']);
+		$targetId = $this->contractAtWrite['o-1']['targetId'] ?? null;
+		$this->assertNotEmpty($targetId, 'The claimed contract already names its target uuid');
+		$this->assertSame([$targetId], $this->writtenTargetIds, 'The object is written under that uuid');
+		$this->assertSame($targetId, $this->contractStore[$this->contractUuid('o-1')]['targetId']);
 	}//end testANewObjectHasItsContractBeforeItIsWritten()
+
+	/**
+	 * A contract update lost after the write does not lead to a second object.
+	 *
+	 * The target uuid is random, but it is saved with the claim BEFORE the
+	 * write, so the next run updates the object the first run wrote.
+	 *
+	 * @return void
+	 */
+	public function testALostContractUpdateDoesNotLeadToASecondObject(): void {
+		$this->source([['id' => 'o-1']]);
+		$this->failContractSaveFor['o-1'] = true;
+
+		$this->service->synchronize(synchronization: $this->synchronization());
+		$this->service->synchronize(synchronization: $this->synchronization());
+
+		$this->assertSame(['o-1', 'o-1'], $this->writes, 'Run two retries the object');
+		$this->assertCount(2, $this->writtenTargetIds);
+		$this->assertSame($this->writtenTargetIds[0], $this->writtenTargetIds[1], 'Both writes go to the SAME object');
+		$this->assertCount(1, $this->contractStore, 'One contract row');
+		$this->assertSame([], $this->deletes, 'Nothing is deleted');
+	}//end testALostContractUpdateDoesNotLeadToASecondObject()
 
 	/**
 	 * One failing object does not stop the run, and no object is ever written twice.
@@ -424,6 +474,7 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->assertSame(1, $result['result']['objects']['invalid']);
 		$this->assertSame(1, $result['result']['objects']['created']);
 		$this->assertSame(['o-1', 'o-2'], $this->writes);
+		$this->assertSame([], $this->deletes, 'The written object is not deleted by the same run');
 		$this->assertTrue($this->loggedContains('was written, but its synchronization contract could not be saved'));
 		$this->assertTrue($this->loggedContains('database went away'));
 	}//end testAContractThatCannotBeSavedFailsTheItemWithItsReason()
@@ -465,6 +516,8 @@ class SynchronizationContractFirstTest extends TestCase {
 				'uuid' => $uuid,
 				'synchronizationId' => self::SYNC_ID,
 				'originId' => 'o-1',
+				// The dead run chose this uuid, and may already have written it.
+				'targetId' => 'target-of-the-dead-run',
 				'sourceLastChecked' => (new \DateTime('-2 hours'))->format(DATE_ATOM),
 			];
 		};
@@ -472,8 +525,9 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->service->synchronize(synchronization: $this->synchronization());
 
 		$this->assertSame(['o-1'], $this->writes);
+		$this->assertSame(['target-of-the-dead-run'], $this->writtenTargetIds, 'The object the dead run chose is reused');
 		$this->assertCount(1, $this->contractStore);
-		$this->assertSame('target-o-1', $this->contractStore[$this->contractUuid('o-1')]['targetId']);
+		$this->assertSame('target-of-the-dead-run', $this->contractStore[$this->contractUuid('o-1')]['targetId']);
 	}//end testAStaleUnfinishedClaimIsTakenOver()
 
 	/**

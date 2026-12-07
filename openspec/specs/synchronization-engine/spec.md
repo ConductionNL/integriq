@@ -775,9 +775,12 @@ already has one. To make that structural rather than reportable:
    `(synchronizationId, originId)`, with an insert that fails when that uuid
    already exists (OpenRegister `saveObject(failIfExists: true)`). A run that
    loses the claim SHALL NOT write the object.
-2. **Derived target uuid.** A new target object SHALL be written under a uuid
-   derived from `(synchronizationId, originId)` on every path, so a lost contract
-   leads to an update of the existing object, never a second object.
+2. **Target uuid known before the write.** The target uuid is random, but it
+   SHALL be chosen when the contract is claimed and saved with it (marked
+   `targetLastAction: claimed`), before the object is written. A contract without
+   a target uuid (its target was deleted and the source record came back) SHALL
+   be saved with a new random uuid before the write. A contract update lost after
+   the write therefore leads to an update of the same object, never a second one.
 3. **Persist right after the write.** The contract SHALL be persisted with its
    `targetId` immediately after the target write, BEFORE the `after`-timed rules
    (which fetch files) run, and updated in place (matched on its `uuid`) with the
@@ -832,6 +835,8 @@ impossible rather than merely reportable.
 - WHEN the run processes that object
 - THEN the item is reported as `invalid` with a reason naming the target object
 - AND the run continues with the next object
+- AND the deletion pass of that run does not delete the written object
+- AND the next run updates that same object, because the claimed contract names it
 
 #### Scenario: a concurrently claimed object is skipped
 
@@ -839,7 +844,7 @@ impossible rather than merely reportable.
   and has not yet recorded its result
 - WHEN this run processes that object
 - THEN it does not write the object and reports a conflict
-- AND the deletion pass keeps the derived target
+- AND the deletion pass keeps the target that run's contract names
 - AND a claim older than an hour is taken over
 
 #### Scenario: an overlapping run is refused
