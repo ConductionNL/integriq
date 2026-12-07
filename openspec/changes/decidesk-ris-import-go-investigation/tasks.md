@@ -14,6 +14,7 @@
 
 ## 2. Build (deferred — only after section 1 is answered)
 
-- [ ] 2.1 Add a GO Source under `configurations/decidesk-ris-import/` with empty credential placeholders (ADR-003).
+- [x] 2.1 Add a GO Source under `configurations/decidesk-ris-import/` with empty credential placeholders (ADR-003).
+  > 2026-12-07 (integriq-p1, TASK-TRIAGE CLOUD): `sources/go-ris-v1.json`, disabled, with `location`, the key header, `organisatieId` and an OAuth2 client all empty. Nothing is guessed: the base URL and auth model stay empty until 1.1/1.2 are answered from GO's documentation, which is why both credential shapes are present. Listed in the bundle README. 2.2 and 2.3 still wait on 1.3 to 1.5.
 - [ ] 2.2 Add GO mappings → decidesk Meeting/AgendaItem/Decision/Vote.
 - [ ] 2.3 Add GO synchronizations with `targetType: register/schema` → `decidesk/<schema>`.
