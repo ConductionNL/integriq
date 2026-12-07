@@ -369,4 +369,45 @@ class FeedRequestHandlerTest extends TestCase {
 		$this->assertSame(['voorbeeld', 'elders'], $this->asked[0]['filters']['administrationId']);
 		$this->assertSame('elders', $this->asked[1]['filters']['administrationId']);
 	}//end testSeveralBoundValues()
+
+	/**
+	 * Stored feedScopes that are not a list or a value bind nothing.
+	 *
+	 * @return void
+	 */
+	public function testMalformedFeedScopesBindNothing(): void {
+		$this->assertSame([], $this->handler->boundScope(feed: self::FEED, consumer: self::consumer('shillinq')));
+		$this->assertSame([], $this->handler->boundScope(feed: self::FEED, consumer: self::consumer(['shillinq' => new \stdClass()])));
+		$this->assertSame(['7'], $this->handler->boundScope(feed: self::FEED, consumer: self::consumer(['shillinq' => [7, ['x'], null]])));
+	}//end testMalformedFeedScopesBindNothing()
+
+	/**
+	 * A fixed filter stored as an object still filters, one that is neither is ignored,
+	 * and rows given as arrays or as anything else are projected onto the selected fields.
+	 *
+	 * @return void
+	 */
+	public function testStoredFilterShapesAndRowShapes(): void {
+		$asked = [];
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('findAll')->willReturnCallback(
+			static function (array $config = []) use (&$asked): array {
+				$asked[] = $config['filters'];
+				return [['id' => 'a', 'amount' => 3, 'iban' => 'NL00'], 'not a row'];
+			}
+		);
+		$handler = new FeedRequestHandler($objectService);
+
+		$objectFilter = self::FEED;
+		$objectFilter['filter'] = (object)['status' => 'posted'];
+		$body = $handler->answer(feed: $objectFilter, bound: ['voorbeeld'], query: ['$select' => 'id,amount'], baseUrl: self::URL)->getData();
+
+		$this->assertSame(['value' => [['id' => 'a', 'amount' => 3], ['id' => null, 'amount' => null]]], $body);
+		$this->assertSame('posted', $asked[0]['status']);
+
+		$noFilter = self::FEED;
+		$noFilter['filter'] = 'posted';
+		$handler->answer(feed: $noFilter, bound: ['voorbeeld'], query: [], baseUrl: self::URL);
+		$this->assertSame(['administrationId' => 'voorbeeld', 'register' => 'shillinq', 'schema' => 'ledger-line'], $asked[1]);
+	}//end testStoredFilterShapesAndRowShapes()
 }//end class
