@@ -146,6 +146,97 @@ class StUFZKNServiceEdgesTest extends TestCase {
 		$this->service->handleZakLv01(soapXml: $this->envelope('<ZKN:zakLv01/>'), stuurgegevens: self::STUURGEGEVENS);
 	}//end testAZakLv01WithoutCriteriaSearchesEverything()
 
+	public function testABodyWithoutAZknNamespaceCarriesNoCaseData(): void {
+		$this->objects->expects($this->never())->method('saveObject');
+
+		$this->assertSame(
+			'Fo03 StUF046: Missing required zaak data in zakLk01.',
+			$this->service->handleZakLk01(
+				soapXml: '<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"><SOAP-ENV:Body><zakLk01/></SOAP-ENV:Body></SOAP-ENV:Envelope>',
+				stuurgegevens: self::STUURGEGEVENS
+			)
+		);
+	}//end testABodyWithoutAZknNamespaceCarriesNoCaseData()
+
+	public function testAZakLv01WithoutZknNamespaceOrZakLv01ElementSearchesEverything(): void {
+		$this->objects->expects($this->exactly(2))->method('findAll')
+			->with(['filters' => ['register' => 'zaken', 'schema' => 'zaak']])
+			->willReturn(['results' => []]);
+		$this->builder->expects($this->exactly(2))->method('buildZakLa01')->with(cases: [], stuurgegevens: self::STUURGEGEVENS)->willReturn('<zakLa01/>');
+
+		$this->service->handleZakLv01(
+			soapXml: '<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"><SOAP-ENV:Body><zakLv01/></SOAP-ENV:Body></SOAP-ENV:Envelope>',
+			stuurgegevens: self::STUURGEGEVENS
+		);
+		$this->service->handleZakLv01(soapXml: $this->envelope('<ZKN:zakLk01/>'), stuurgegevens: self::STUURGEGEVENS);
+	}//end testAZakLv01WithoutZknNamespaceOrZakLv01ElementSearchesEverything()
+
+	public function testWithoutAStufNamespaceNoCrossRefnummerIsAdded(): void {
+		$this->objects->method('findAll')->willReturn(['results' => []]);
+		$this->objects->method('saveObject')->willReturn($this->stored(['zaakidentificatie' => 'ZAAK-9']));
+		$this->builder->expects($this->once())->method('buildBv03')->with(caseIdentification: 'ZAAK-9', stuurgegevens: self::STUURGEGEVENS)->willReturn('<Bv03/>');
+
+		$this->service->handleZakLk01(
+			soapXml: '<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ZKN="urn:zkn"><SOAP-ENV:Body>'
+				. '<ZKN:zakLk01><ZKN:object><ZKN:identificatie>ZAAK-9</ZKN:identificatie><ZKN:zaaktype>melding</ZKN:zaaktype></ZKN:object></ZKN:zakLk01>'
+				. '</SOAP-ENV:Body></SOAP-ENV:Envelope>',
+			stuurgegevens: self::STUURGEGEVENS
+		);
+	}//end testWithoutAStufNamespaceNoCrossRefnummerIsAdded()
+
+	/**
+	 * The referentienummer is echoed as crossRefnummer from the first
+	 * un-namespaced body child that carries StUF stuurgegevens with one.
+	 *
+	 * Only an un-namespaced body child is searched (Body->children() with no
+	 * namespace), so a standard ZKN:zakLk01 with its stuurgegevens inside is
+	 * never echoed; that is reported as a suspected bug, not pinned here.
+	 *
+	 * @return void
+	 */
+	public function testAReferentienummerInAnUnnamespacedBodyChildIsEchoedAsCrossRefnummer(): void {
+		$this->objects->method('findAll')->willReturn(['results' => []]);
+		$this->objects->method('saveObject')->willReturn($this->stored(['zaakidentificatie' => 'ZAAK-1']));
+		$this->builder->expects($this->once())->method('buildBv03')
+			->with(caseIdentification: 'ZAAK-1', stuurgegevens: self::STUURGEGEVENS + ['crossRefnummer' => 'REF-77'])
+			->willReturn('<Bv03/>');
+		$this->builder->expects($this->once())->method('buildZakLa01')
+			->with(cases: [], stuurgegevens: self::STUURGEGEVENS + ['crossRefnummer' => 'REF-77'])
+			->willReturn('<zakLa01/>');
+
+		$preamble = '<other/><meta><StUF:stuurgegevens><StUF:referentienummer></StUF:referentienummer></StUF:stuurgegevens></meta>'
+			. '<meta><StUF:stuurgegevens><StUF:referentienummer>REF-77</StUF:referentienummer></StUF:stuurgegevens></meta>';
+		$open = '<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"'
+			. ' xmlns:StUF="http://www.egem.nl/StUF/StUF0301" xmlns:ZKN="http://www.egem.nl/StUF/sector/zkn/0310"><SOAP-ENV:Body>';
+		$close = '</SOAP-ENV:Body></SOAP-ENV:Envelope>';
+
+		$this->service->handleZakLk01(
+			soapXml: $open . $preamble . '<ZKN:zakLk01><ZKN:object><ZKN:identificatie>ZAAK-1</ZKN:identificatie><ZKN:zaaktype>melding</ZKN:zaaktype></ZKN:object></ZKN:zakLk01>' . $close,
+			stuurgegevens: self::STUURGEGEVENS
+		);
+		$this->service->handleZakLv01(soapXml: $open . $preamble . '<ZKN:zakLv01/>' . $close, stuurgegevens: self::STUURGEGEVENS);
+	}//end testAReferentienummerInAnUnnamespacedBodyChildIsEchoedAsCrossRefnummer()
+
+	/**
+	 * When the namespace the `soap` hint resolves to is not the envelope's
+	 * (an earlier declared namespace also mentions soap), the body is still
+	 * found under the standard SOAP 1.2 envelope namespace.
+	 *
+	 * @return void
+	 */
+	public function testTheBodyIsFoundUnderTheStandardNamespaceWhenTheHintMisleads(): void {
+		$this->objects->expects($this->once())->method('findAll')->willReturn(['results' => []]);
+		$this->builder->expects($this->once())->method('buildZakLa01')->willReturn('<zakLa01/>');
+
+		$answer = $this->service->handleZakLv01(
+			soapXml: '<x:root xmlns:x="urn:soapish-wrapper" xmlns:env="http://www.w3.org/2003/05/soap-envelope">'
+				. '<env:Body><zakLv01/></env:Body></x:root>',
+			stuurgegevens: self::STUURGEGEVENS
+		);
+
+		$this->assertSame('<zakLa01/>', $answer);
+	}//end testTheBodyIsFoundUnderTheStandardNamespaceWhenTheHintMisleads()
+
 	/**
 	 * What OpenRegister answers a save with.
 	 *

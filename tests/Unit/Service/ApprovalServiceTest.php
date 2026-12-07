@@ -724,6 +724,145 @@ class ApprovalServiceTest extends TestCase {
 	}//end testFindMissingThrows404()
 
 	/**
+	 * suspend() with a traced run that continues a caller's W3C trace:
+	 * the snapshot carries traceId, before-phase steps, the inbound otel
+	 * trace id and the parent span id; a failing trace persist is logged
+	 * and never fails the suspension. A token without request headers is
+	 * snapshotted unchanged (nothing to strip).
+	 *
+	 * @return void
+	 */
+	public function testSuspendWithTracedRunCarriesOtelIdsAndSurvivesPersistFailure(): void {
+		$this->stubNotificationChain();
+		$this->groupManager->method('get')->willReturn(null);
+
+		$traceService = $this->createMock(\OCA\Integriq\Service\ExecutionTraceService::class);
+		$logger = $this->createMock(LoggerInterface::class);
+		$service = new ApprovalService(
+			$this->objectService,
+			$this->userSession,
+			$this->groupManager,
+			$this->notificationManager,
+			$this->urlGenerator,
+			$logger,
+			$traceService,
+		);
+
+		$trace = new \OCA\Integriq\Service\Helper\ExecutionTraceContext(
+			entryPoint: 'endpoint',
+			traceId: 'trace-77',
+			priorSteps: [['order' => 1, 'name' => 'before-rule']],
+		);
+		$trace->setOtelTraceId('otel-abc');
+		$trace->setParentSpanId('0123456789abcdef');
+
+		$traceService->expects($this->once())->method('persist')
+			->with($this->identicalTo($trace), 'running')
+			->willThrowException(new \RuntimeException('db down'));
+
+		$warnings = [];
+		$logger->method('warning')->willReturnCallback(
+			function (string $message, array $context = []) use (&$warnings): void {
+				$warnings[] = ['message' => $message, 'context' => $context];
+			}
+		);
+
+		$captured = null;
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$captured) {
+				$captured = $object;
+				return $this->entity($object, 'approval-traced');
+			}
+		);
+
+		$rule = $this->entity(['configuration' => ['approval' => ['approverGroup' => 'woo-approvers']]], 'rule-1');
+		$result = $service->suspend(
+			endpoint: $this->entity([], 'endpoint-1'),
+			rule: $rule,
+			flowToken: new FlowToken(),
+			trace: $trace,
+		);
+
+		$this->assertSame('approval-traced', $result->getUuid());
+		$this->assertSame('trace-77', $captured['snapshot']['traceId']);
+		$this->assertSame([['order' => 1, 'name' => 'before-rule']], $captured['snapshot']['traceSteps']);
+		$this->assertSame('otel-abc', $captured['snapshot']['otelTraceId']);
+		$this->assertSame('0123456789abcdef', $captured['snapshot']['parentSpanId']);
+		$this->assertSame([], $captured['snapshot']['requestOriginal']);
+		$this->assertSame(0, $captured['resumeOrder']);
+		$this->assertSame('error', $captured['onReject']);
+
+		$persistWarnings = array_values(
+			array_filter($warnings, static fn (array $w): bool => str_contains($w['message'], 'running execution_trace'))
+		);
+		$this->assertCount(1, $persistWarnings);
+		$this->assertSame('trace-77', $persistWarnings[0]['context']['traceId']);
+		$this->assertSame('db down', $persistWarnings[0]['context']['exception']);
+
+	}//end testSuspendWithTracedRunCarriesOtelIdsAndSurvivesPersistFailure()
+
+	/**
+	 * notifyApprovers(): one recipient whose notification throws is logged
+	 * and skipped; the remaining members are still notified.
+	 *
+	 * @return void
+	 */
+	public function testNotifyApproversSkipsAPoisonedRecipient(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$service = new ApprovalService(
+			$this->objectService,
+			$this->userSession,
+			$this->groupManager,
+			$this->notificationManager,
+			$this->urlGenerator,
+			$logger,
+		);
+
+		$group = $this->createMock(\OCP\IGroup::class);
+		$group->method('getUsers')->willReturn([$this->mockUser('alice'), $this->mockUser('bob')]);
+		$this->groupManager->method('get')->with('woo-approvers')->willReturn($group);
+
+		$action = $this->createMock(IAction::class);
+		$action->method('setLabel')->willReturnSelf();
+		$action->method('setLink')->willReturnSelf();
+
+		$notifiedUsers = [];
+		$this->notificationManager->method('createNotification')->willReturnCallback(
+			function () use ($action, &$notifiedUsers) {
+				$notification = $this->createMock(INotification::class);
+				foreach (['setApp', 'setDateTime', 'setObject', 'setSubject', 'setLink', 'addAction'] as $method) {
+					$notification->method($method)->willReturnSelf();
+				}
+
+				$notification->method('setUser')->willReturnCallback(
+					function (string $uid) use ($notification, &$notifiedUsers) {
+						if ($uid === 'alice') {
+							throw new \InvalidArgumentException('alice is broken');
+						}
+
+						$notifiedUsers[] = $uid;
+						return $notification;
+					}
+				);
+				$notification->method('createAction')->willReturn($action);
+
+				return $notification;
+			}
+		);
+		$this->notificationManager->expects($this->once())->method('notify');
+
+		$logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('failed to notify approver: alice is broken'),
+			['approverGroup' => 'woo-approvers']
+		);
+
+		$service->notifyApprovers($this->entity(['approverGroup' => 'woo-approvers'], 'approval-poison'));
+
+		$this->assertSame(['bob'], $notifiedUsers);
+
+	}//end testNotifyApproversSkipsAPoisonedRecipient()
+
+	/**
 	 * Build a mock IUser returning the given uid.
 	 *
 	 * @param string $uid The user id.
