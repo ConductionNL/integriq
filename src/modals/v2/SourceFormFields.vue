@@ -499,7 +499,7 @@ export default {
 		 * through the guided sections) and the deprecated login fields.
 		 *
 		 * @return {object[]} The field descriptors.
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		mainFields() {
 			if (!Array.isArray(this.fields)) return []
@@ -514,7 +514,7 @@ export default {
 		 * The schema fields under "Advanced settings", in ADVANCED_FIELDS order.
 		 *
 		 * @return {object[]} The field descriptors.
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		advancedFields() {
 			if (!Array.isArray(this.fields)) return []
@@ -538,7 +538,7 @@ export default {
 		 * Whether the headers and query parameters apply to this source.
 		 *
 		 * @return {boolean} True for a source that makes plain HTTP calls.
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		showsRequestSettings() {
 			return !TYPES_WITHOUT_REQUEST_SETTINGS.includes(
@@ -550,7 +550,7 @@ export default {
 		 * The headers as rows.
 		 *
 		 * @return {Array<{key: string, value: string}>} The rows.
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		headerRows() {
 			return readPairs(this.caseSystemConfiguration, 'headers')
@@ -560,7 +560,7 @@ export default {
 		 * The query parameters as rows.
 		 *
 		 * @return {Array<{key: string, value: string}>} The rows.
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		queryRows() {
 			return readPairs(this.caseSystemConfiguration, 'query')
@@ -1001,7 +1001,7 @@ export default {
 		 * @param {string} group `headers` or `query`.
 		 * @param {Array<{key: string, value: string}>} rows The rows.
 		 * @return {void}
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		onPairs(group, rows) {
 			this.updateField(
@@ -1032,7 +1032,7 @@ export default {
 		 *
 		 * @param {string} raw The textarea text.
 		 * @return {void}
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		onOtherConfiguration(raw) {
 			this.otherConfigurationDraft = raw

@@ -105,7 +105,7 @@ export default {
 		 * @param {Array} rows The stored rows.
 		 * @return {void}
 		 *
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		rows(rows) {
 			const named = this.localRows.filter(
@@ -129,7 +129,7 @@ export default {
 		 * @param {string} name The row name.
 		 * @return {boolean} True for a secret-looking name.
 		 *
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		looksSecret(name) {
 			return SECRET_NAME.test(String(name ?? ''))
@@ -143,7 +143,7 @@ export default {
 		 * @param {string} value The new value.
 		 * @return {void}
 		 *
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		onChange(index, cell, value) {
 			this.localRows[index] = { ...this.localRows[index], [cell]: value }
@@ -155,7 +155,7 @@ export default {
 		 *
 		 * @return {void}
 		 *
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		onAdd() {
 			this.localRows.push({ key: '', value: '' })
@@ -167,7 +167,7 @@ export default {
 		 * @param {number} index The row.
 		 * @return {void}
 		 *
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		onRemove(index) {
 			this.localRows.splice(index, 1)
@@ -179,7 +179,7 @@ export default {
 		 *
 		 * @return {void}
 		 *
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		emitRows() {
 			this.$emit(

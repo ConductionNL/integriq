@@ -255,7 +255,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		selectedMethod() {
 			return this.optionFor(this.methodOptions, this.method)
@@ -294,7 +294,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		authentication() {
 			return asConfiguration(
@@ -303,7 +303,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		basicLogin() {
 			const auth = asConfiguration(this.configuration).auth
@@ -333,7 +333,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		usesKeyPair() {
 			return /^(RS|PS)/.test(String(this.authentication.algorithm ?? ''))
@@ -347,7 +347,7 @@ export default {
 		 * @param {object} configuration The new configuration.
 		 * @return {void}
 		 *
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		configuration(configuration) {
 			const detected = detectLoginMethod(configuration)
@@ -391,7 +391,7 @@ export default {
 		 *
 		 * @param {object|null} option The picked option.
 		 * @return {void}
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		onMethodPick(option) {
 			const method = option?.id ?? 'none'
@@ -409,7 +409,7 @@ export default {
 		 * @param {string} username The username.
 		 * @param {string} password The password.
 		 * @return {void}
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		onBasic(username, password) {
 			this.$emit(
@@ -424,7 +424,7 @@ export default {
 		 * @param {string} key The `authentication` key.
 		 * @param {unknown} value The value.
 		 * @return {void}
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		onAuthentication(key, value) {
 			const next = writeAuthenticationValue(this.configuration, key, value)
@@ -439,7 +439,7 @@ export default {
 		 *
 		 * @param {string} raw The textarea text.
 		 * @return {void}
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		onOther(raw) {
 			this.otherDraft = raw

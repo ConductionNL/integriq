@@ -59,7 +59,7 @@ export default {
 		 *
 		 * @return {string[]} Field keys.
 		 *
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		includeFields() {
 			return [...MAIN_FIELDS, ...ADVANCED_FIELDS, 'configuration']
@@ -76,7 +76,7 @@ export default {
 		 * @param {object} formData The edited source.
 		 * @return {Promise<void>} Resolves once the save has settled.
 		 *
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		async onConfirm(formData) {
 			let result

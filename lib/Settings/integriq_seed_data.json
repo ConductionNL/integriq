@@ -4,11 +4,14 @@
     {
       "@self": { "register": "integriq", "schema": "source", "slug": "example-rest-api" },
       "name": "Example REST API",
-      "description": "Placeholder REST source pointing at example.com. Replace `location` and `apikey` before enabling.",
+      "description": "Placeholder REST source pointing at example.com. Replace `location` and the Authorization header in `configuration` before enabling.",
       "type": "api",
       "location": "https://api.example.com",
-      "auth": "apikey",
-      "apikey": "YOUR_API_KEY_HERE",
+      "configuration": {
+        "headers": {
+          "Authorization": "YOUR_API_KEY_HERE"
+        }
+      },
       "isEnabled": false,
       "test": true,
       "version": "1.0.0"
@@ -19,9 +22,9 @@
       "description": "Placeholder source using HTTP basic authentication. Replace credentials before enabling.",
       "type": "api",
       "location": "https://api.example.org",
-      "auth": "basic",
-      "username": "<placeholder>",
-      "password": "<placeholder>",
+      "configuration": {
+        "auth": ["<placeholder>", "<placeholder>"]
+      },
       "isEnabled": false,
       "test": true,
       "version": "1.0.0"

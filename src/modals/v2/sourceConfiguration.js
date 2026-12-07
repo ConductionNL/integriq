@@ -6,7 +6,8 @@
 // as JSON. Kept out of the .vue component so they are unit-testable in the
 // node-env vitest harness, like sourceCredentialRef.js.
 //
-// The form writes a source's request settings into `configuration`:
+// `configuration` is the only place a source's request settings come from
+// (REQ-SDL-001), and the form writes them there:
 // headers, query parameters, a Basic login (`auth`) and token flows
 // (`authentication`, used from a header through Twig). A configuration
 // may name a header either as a `headers.<name>` key or inside a nested

@@ -1265,10 +1265,10 @@
 				"state": "built",
 				"change": "2026-09-28-sources-declared-basic-and-apikey-auth",
 				"owner": "ConductionNL/integriq",
-				"evidence": "lib/Service/SourceAuthApplier.php apply(), called in CallService after mergeSourceConfiguration(): a source with auth basic sends username and password as the Guzzle auth tuple, a source with auth apikey sends the key in authorizationHeader (Authorization when none is named); an explicit configuration.auth or header wins and a credentialRef source is left to the broker. Tests: CallServiceTest::testADeclaredBasicLoginIsSent, testADeclaredApiKeyIsSentInTheDeclaredHeader (call log holds no key and validates against call_log), testAnApiKeyWithoutAHeaderNameGoesInAuthorization, testAnExplicitLoginAndTheBrokerWin. Built by change sources-declared-basic-and-apikey-auth (archived 2026-09-28).",
-				"requirement": "openspec/specs/http-call-engine :: A source logs in with the login it declares (REQ-SDL-001)"
+				"evidence": "CallService::mergeSourceConfiguration() reads a source's login from configuration only: an API key is a header (configuration.headers), a Basic login is configuration.auth, a token flow is configuration.authentication sent through a Twig header. The guided source form (SourceFormFields, SourceLoginFields) writes exactly those keys. The deprecated top-level fields are not read; lib/Repair/MigrateSourceLoginToConfiguration.php moved their values into configuration. Tests: CallServiceTest::testTheConfigurationLoginIsSent, testTheDeprecatedLoginFieldsAreNotRead, MigrateSourceLoginToConfigurationTest, tests/vitest/sourceConfiguration.spec.js. First built by change sources-declared-basic-and-apikey-auth (archived 2026-09-28), moved into configuration by the port of #4446.",
+				"requirement": "openspec/specs/http-call-engine :: A source sends only what its configuration says (REQ-SDL-001)"
 			},
-			"reachedOn": "/sources/:id edit form: auth basic with username and password, or apikey with a key and a header name; every call to the source carries them",
+			"reachedOn": "/sources/:id Edit source: Login (username and password), or an API key under Headers; every call to the source carries them",
 			"note": "Built 2026-09-28: the guided auth fields on the Source form now take effect at call time. Before, they were dead and a source configured only through them called out unauthenticated.",
 			"provider": "integriq",
 			"providerHow": "read-from-code",

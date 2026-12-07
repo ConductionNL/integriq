@@ -896,31 +896,48 @@ re-derive redaction from the pre-redaction config.
   sites before this change — see `design.md` Decision 5 for why this reuses
   the existing field rather than adding a new column.
 
-### Requirement: A source logs in with the login it declares (REQ-SDL-001)
+### Requirement: A source sends only what its configuration says (REQ-SDL-001)
 
-When a source declares `auth: basic` with a username, integriq MUST send the username and password as HTTP Basic credentials on every call to it. When a source declares `auth: apikey` with a key, integriq MUST send the key in the header the source names in `authorizationHeader`, or in `Authorization` when it names none. The call log MUST NOT hold the password or the key.
+A source's request settings MUST come from `configuration` only: headers
+(`headers.<name>`, or a nested `headers` object), query parameters, an HTTP Basic
+login (`auth: [username, password]`) and, for OAuth, JWT and other token flows,
+`configuration.authentication`, whose token a header uses through Twig
+(`Authorization: Bearer {{ oauthToken(source) }}`). A credential held by the
+OpenRegister credential broker (`configuration.authentication.credentialRef`) MAY
+replace the embedded secret once the broker is usable. The call log MUST NOT hold a
+password or key.
 
-#### Scenario: an administrator sets up a source with a username and password
-- GIVEN a source with `auth` basic, username `koppeling` and a password
+The deprecated top-level fields (`headers`, `auth`, `apikey`, `authorizationHeader`,
+`username`, `password`) MUST NOT be read when a call is built, and the source form
+MUST NOT offer them. Values stored in them are moved into `configuration` once, by a
+repair step (REQ-SDL-002).
+
+#### Scenario: an administrator sets up a source with an API key header
+- GIVEN a source whose configuration has the header `API-KEY` with a key
 - WHEN integriq calls the source
-- THEN the request carries HTTP Basic credentials for `koppeling`, and the call log shows the call with the credentials replaced by a placeholder
+- THEN the request carries the key in `API-KEY`, and the call log does not show it
 - @e2e exclude outbound request shape; covered by PHPUnit on CallService
 
-#### Scenario: an administrator sets up a source with an API key
-- GIVEN a source with `auth` apikey, `authorizationHeader` `X-Api-Key` and a key
+#### Scenario: a deprecated field is ignored
+- GIVEN a source with `auth` apikey and a key in the deprecated `apikey` field, and nothing in configuration
 - WHEN integriq calls the source
-- THEN the request carries the key in `X-Api-Key`, and the call log does not show it
+- THEN the request carries no key
 - @e2e exclude outbound request shape; covered by PHPUnit on CallService
 
-### Requirement: An explicit login and the broker win (REQ-SDL-002)
+### Requirement: Logins in deprecated fields are moved into configuration (REQ-SDL-002)
 
-A source whose `configuration.auth` is set, whose headers already carry the header the key would go in, or that holds a broker `credentialRef`, MUST be called exactly as before this requirement.
+On upgrade, a repair step MUST move what a source holds in the deprecated fields into
+`configuration`, without overwriting anything `configuration` already sets: `headers`
+into `configuration.headers`; `auth: basic` with a username into `configuration.auth`;
+`auth: apikey` with a key into the header named by `authorizationHeader` (or
+`Authorization`). It MUST then clear the moved values, MUST be idempotent, and MUST NOT
+log a secret.
 
-#### Scenario: a source that already works keeps working
-- GIVEN a source that sends its key through a hand-written header `{{ source.apikey }}`
-- WHEN integriq calls the source
-- THEN the request carries that header once, as rendered from the hand-written template
-- @e2e exclude outbound request shape; covered by PHPUnit on CallService
+#### Scenario: an existing API key source keeps working after the upgrade
+- GIVEN a source with `auth` apikey, `authorizationHeader` `X-Api-Key` and a key, and no such header in configuration
+- WHEN the repair step runs
+- THEN `configuration.headers.X-Api-Key` holds the key, the deprecated fields are empty, and a call sends the key
+- @e2e exclude repair step; covered by PHPUnit
 
 ### Requirement: Templated call values are rendered at call time (REQ-SCB-001)
 
