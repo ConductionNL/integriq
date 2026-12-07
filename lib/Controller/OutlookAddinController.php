@@ -43,6 +43,7 @@ use OCA\Integriq\Service\Mail\OutlookAddinManifest;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
@@ -122,6 +123,7 @@ class OutlookAddinController extends Controller {
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 60, period: 60)]
 	public function pane(): TemplateResponse {
 		$response = new TemplateResponse(
 			appName: AppIdentity::APP_ID,
