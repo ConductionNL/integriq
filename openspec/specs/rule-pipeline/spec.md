@@ -561,6 +561,14 @@ rule types already establish.
 - **AND** no flow run starts (buildiq REQ-BQTR-003: a call without the key
   does nothing)
 
+#### Scenario: a consumer's key in the call runs the flow as that consumer
+
+- **GIVEN** a `flow` rule on an endpoint without an `authentication` rule
+- **WHEN** a call carries a consumer's API key or token in its
+  `Authorization` header
+- **THEN** that consumer is resolved and the flow runs
+- **AND** a key no consumer holds is refused with HTTP 401 and no run starts
+
 #### Notes
 
 - This requirement only adds a new entry to the existing `match` dispatch

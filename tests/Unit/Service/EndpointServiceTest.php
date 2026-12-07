@@ -543,6 +543,44 @@ class EndpointServiceTest extends TestCase {
 	}//end testProcessFlowRuleRefusesAnAnonymousCallWithoutRunning()
 
 	/**
+	 * A call carrying a consumer's key in its Authorization header resolves
+	 * that consumer, so the flow runs without a separate authentication rule.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 *
+	 * @return void
+	 */
+	public function testProcessFlowRuleResolvesTheConsumerFromItsKey(): void {
+		$this->container->method('get')->willThrowException(new \RuntimeException('no session'));
+		$this->authService->expects($this->once())->method('authorizeApiKey')->with('key-123', []);
+		$this->engineFlowRunner->expects($this->once())
+			->method('run')
+			->willReturn(['status' => 200, 'data' => ['status' => 'completed']]);
+
+		$data = ['headers' => ['Authorization' => ['key-123']]];
+		$this->assertSame(expected: $data, actual: $this->processFlowRule(data: $data, authenticated: false));
+	}//end testProcessFlowRuleResolvesTheConsumerFromItsKey()
+
+	/**
+	 * A key no consumer holds is refused with a 401 and no run starts.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 *
+	 * @return void
+	 */
+	public function testProcessFlowRuleRefusesAnUnknownKeyWithoutRunning(): void {
+		$this->container->method('get')->willThrowException(new \RuntimeException('no session'));
+		$this->authService->method('authorizeApiKey')
+			->willThrowException(new \OCA\Integriq\Exception\AuthenticationException(message: 'Invalid API key', details: []));
+		$this->engineFlowRunner->expects($this->never())->method('run');
+
+		$result = $this->processFlowRule(data: ['headers' => ['authorization' => 'wrong']], authenticated: false);
+
+		$this->assertSame(expected: 401, actual: $result->getStatus());
+		$this->assertSame(expected: 'Invalid API key', actual: $result->getData()['error']);
+	}//end testProcessFlowRuleRefusesAnUnknownKeyWithoutRunning()
+
+	/**
 	 * A signed-in session user without a resolved consumer may still run the
 	 * flow: the engine decides whether it is theirs to run.
 	 *

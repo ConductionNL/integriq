@@ -4417,11 +4417,9 @@ class EndpointService implements EndpointServiceInterface {
 		// session user, so the flow runs as that consumer (decision 30 Nov 2026,
 		// option (b)). An unauthenticated call has none: it is refused here with a
 		// 401, before the engine is asked, so no run starts (REQ-RULE-009).
-		if ($this->callerHasAccount() === false) {
-			return new JSONResponse(
-				data: ['error' => 'unauthorized', 'details' => 'This endpoint starts a flow and needs an authenticated caller'],
-				statusCode: Http::STATUS_UNAUTHORIZED
-			);
+		$refusal = $this->flowCallerRefusal(data: $data);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
 		$answer = $this->engineFlowRunner->run(flowId: $flowId, triggerSource: 'endpoint', subject: $data);
@@ -4446,24 +4444,84 @@ class EndpointService implements EndpointServiceInterface {
 	}//end processFlowRule()
 
 	/**
-	 * Whether the call runs as an account: a consumer the endpoint's
-	 * authentication resolved, or a signed-in session user.
+	 * The 401 for a call to a `flow` rule that runs as nobody, or null when it
+	 * runs as an account: a consumer the endpoint's authentication resolved, a
+	 * signed-in session user, or the consumer whose key or token the call
+	 * carries in its Authorization header (as a declared feed resolves its
+	 * caller), so a webhook endpoint needs no separate authentication rule.
+	 *
+	 * @param array $data The pipeline data, with the request `headers`.
+	 *
+	 * @return JSONResponse|null The 401, or null to run the flow.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 */
+	private function flowCallerRefusal(array $data): ?JSONResponse {
+		if ($this->authorizationService->getResolvedConsumer() !== null || $this->hasSessionUser() === true) {
+			return null;
+		}
+
+		$header = self::authorizationHeaderOf(headers: (array)($data['headers'] ?? []));
+		if ($header === '') {
+			return new JSONResponse(
+				data: ['error' => 'unauthorized', 'details' => 'This endpoint starts a flow and needs an authenticated caller'],
+				statusCode: Http::STATUS_UNAUTHORIZED
+			);
+		}
+
+		try {
+			if (str_starts_with($header, 'Bearer ') === true && substr_count($header, '.') === 2) {
+				$this->authorizationService->authorizeJwt(authorization: $header);
+				return null;
+			}
+
+			$this->authorizationService->authorizeApiKey(header: $header, keys: []);
+		} catch (AuthenticationException $exception) {
+			return $this->unauthenticated(exception: $exception);
+		}
+
+		return null;
+	}//end flowCallerRefusal()
+
+	/**
+	 * The Authorization header of the pipeline's request headers, whatever its case; '' when absent.
+	 *
+	 * @param array $headers The request headers, a value or a list of values per name.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 */
+	private static function authorizationHeaderOf(array $headers): string {
+		foreach ($headers as $name => $value) {
+			if (strtolower((string)$name) !== 'authorization') {
+				continue;
+			}
+
+			if (is_array($value) === true) {
+				$value = ($value[array_key_first($value)] ?? '');
+			}
+
+			return trim((string)$value);
+		}
+
+		return '';
+	}//end authorizationHeaderOf()
+
+	/**
+	 * Whether a Nextcloud user is signed in for this call.
 	 *
 	 * @return bool False for an anonymous call, or when the session cannot be read.
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
 	 */
-	private function callerHasAccount(): bool {
-		if ($this->authorizationService->getResolvedConsumer() !== null) {
-			return true;
-		}
-
+	private function hasSessionUser(): bool {
 		try {
 			return $this->containerInterface->get(IUserSession::class)->getUser() !== null;
 		} catch (\Throwable) {
 			return false;
 		}
-	}//end callerHasAccount()
+	}//end hasSessionUser()
 
 	/**
 	 * Get a rule by its ID using OR ObjectService
