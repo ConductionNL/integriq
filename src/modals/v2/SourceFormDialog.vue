@@ -58,6 +58,8 @@ export default {
 		 * `configuration`, which the guided sections edit.
 		 *
 		 * @return {string[]} Field keys.
+		 *
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		includeFields() {
 			return [...MAIN_FIELDS, ...ADVANCED_FIELDS, 'configuration']
@@ -73,18 +75,26 @@ export default {
 		 *
 		 * @param {object} formData The edited source.
 		 * @return {Promise<void>} Resolves once the save has settled.
+		 *
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		async onConfirm(formData) {
 			let result
 			try {
 				result = await this.confirm?.(formData)
 			} catch (err) {
-				result = { error: err?.message || t('integriq', 'Failed to save source') }
+				result = {
+					error: err?.message || t('integriq', 'Failed to save source'),
+				}
 			}
 			this.$refs.dialog?.setResult(result ?? { success: true })
 		},
 
-		/** Close the dialog through the page. */
+		/**
+		 * Close the dialog through the page.
+		 *
+		 * @spec exclude dialog close passthrough
+		 */
 		onClose() {
 			this.close?.()
 		},

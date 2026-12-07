@@ -91,7 +91,12 @@
 			<KeyValueEditor
 				:rows="headerRows"
 				:legend="t('integriq', 'Headers')"
-				:help="t('integriq', 'Sent with every call to this source, including API keys. A value may use Twig, such as Bearer {{ oauthToken(source) }}.')"
+				:help="
+					t(
+						'integriq',
+						'Sent with every call to this source, including API keys. A value may use Twig, such as Bearer {{ oauthToken(source) }}.',
+					)
+				"
 				:keyLabel="t('integriq', 'Header name')"
 				:valueLabel="t('integriq', 'Value')"
 				:addLabel="t('integriq', 'Add header')"
@@ -121,12 +126,16 @@
 						<NcSelect
 							inputId="cn-source-form-credentialref"
 							:inputLabel="t('integriq', 'Brokered credential')"
-							:aria-label-combobox="t('integriq', 'Brokered credential')"
+							:aria-label-combobox="
+								t('integriq', 'Brokered credential')
+							"
 							:modelValue="selectedCredential"
 							:options="credentialOptions"
 							:loading="credentialsLoading"
 							:clearable="true"
-							:placeholder="t('integriq', 'Select a brokered credential')"
+							:placeholder="
+								t('integriq', 'Select a brokered credential')
+							"
 							@update:modelValue="onCredentialPick" />
 						<span class="cn-source-form-fields__helper">
 							{{
@@ -137,7 +146,9 @@
 							}}
 						</span>
 						<div
-							v-if="!credentialsLoading && credentialOptions.length === 0"
+							v-if="
+								!credentialsLoading && credentialOptions.length === 0
+							"
 							class="cn-source-form-fields__note">
 							{{
 								t(
@@ -153,7 +164,12 @@
 			<KeyValueEditor
 				:rows="queryRows"
 				:legend="t('integriq', 'Query parameters')"
-				:help="t('integriq', 'Added to the address of every call to this source.')"
+				:help="
+					t(
+						'integriq',
+						'Added to the address of every call to this source.',
+					)
+				"
 				:keyLabel="t('integriq', 'Parameter')"
 				:valueLabel="t('integriq', 'Value')"
 				:addLabel="t('integriq', 'Add parameter')"
@@ -187,10 +203,16 @@
 						@input="onOtherConfiguration($event.target.value)" />
 					<span
 						class="cn-source-form-fields__helper"
-						:class="{ 'cn-source-form-fields__helper--error': otherConfigurationError }">
+						:class="{
+							'cn-source-form-fields__helper--error':
+								otherConfigurationError,
+						}">
 						{{
 							otherConfigurationError
-								|| t('integriq', 'Settings without their own field above, such as listMethod, cert or mock. Headers, query parameters and the login are not repeated here.')
+							|| t(
+								'integriq',
+								'Settings without their own field above, such as listMethod, cert or mock. Headers, query parameters and the login are not repeated here.',
+							)
 						}}
 					</span>
 				</div>
@@ -364,9 +386,12 @@ export default {
 		 * @spec exclude json-editor draft rendering, presentation only
 		 */
 		otherConfigurationText() {
-			if (this.otherConfigurationDraft !== undefined) return this.otherConfigurationDraft
+			if (this.otherConfigurationDraft !== undefined)
+				return this.otherConfigurationDraft
 			const rest = unmanagedConfiguration(this.configuration)
-			return Object.keys(rest).length === 0 ? '' : JSON.stringify(rest, null, 2)
+			return Object.keys(rest).length === 0
+				? ''
+				: JSON.stringify(rest, null, 2)
 		},
 
 		/**
@@ -394,7 +419,11 @@ export default {
 		selectedDigitalPostProvider() {
 			const id = String(this.formData?.configuration?.provider ?? '')
 			if (!id) return null
-			return this.digitalPostProviderOptions.find((option) => option.id === id) ?? { id, label: id }
+			return (
+				this.digitalPostProviderOptions.find(
+					(option) => option.id === id,
+				) ?? { id, label: id }
+			)
 		},
 
 		/**
@@ -406,7 +435,14 @@ export default {
 		selectedCredential() {
 			const id = readCredentialId(this.formData)
 			if (!id) return null
-			return this.credentialOptions.find((option) => option.id === id) ?? { id, label: id, name: id, provider: '' }
+			return (
+				this.credentialOptions.find((option) => option.id === id) ?? {
+					id,
+					label: id,
+					name: id,
+					provider: '',
+				}
+			)
 		},
 	},
 
@@ -419,7 +455,11 @@ export default {
 		 */
 		formData() {
 			this.otherConfigurationDraft = undefined
-			if (this.showsDigitalPostPicker && this.digitalPostProviders.length === 0 && !this.digitalPostLoading) {
+			if (
+				this.showsDigitalPostPicker
+				&& this.digitalPostProviders.length === 0
+				&& !this.digitalPostLoading
+			) {
 				this.fetchDigitalPostProviders()
 			}
 		},
@@ -479,7 +519,10 @@ export default {
 		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		onPairs(group, rows) {
-			this.updateField('configuration', writePairs(this.configuration, group, rows))
+			this.updateField(
+				'configuration',
+				writePairs(this.configuration, group, rows),
+			)
 		},
 
 		/**
@@ -490,7 +533,11 @@ export default {
 		 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 		 */
 		onLoginMethod(method) {
-			if (method === 'broker' && this.credentialOptions.length === 0 && !this.brokerUnavailable) {
+			if (
+				method === 'broker'
+				&& this.credentialOptions.length === 0
+				&& !this.brokerUnavailable
+			) {
 				this.fetchCredentials()
 			}
 		},
@@ -506,13 +553,24 @@ export default {
 			this.otherConfigurationDraft = raw
 			try {
 				const parsed = raw.trim() === '' ? {} : JSON.parse(raw)
-				if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+				if (
+					parsed === null
+					|| typeof parsed !== 'object'
+					|| Array.isArray(parsed)
+				) {
 					throw new Error(t('integriq', 'expected an object'))
 				}
 				this.otherConfigurationError = ''
-				this.updateField('configuration', writeUnmanagedConfiguration(this.configuration, parsed))
+				this.updateField(
+					'configuration',
+					writeUnmanagedConfiguration(this.configuration, parsed),
+				)
 			} catch (error) {
-				this.otherConfigurationError = t('integriq', 'Invalid JSON: {message}', { message: error.message })
+				this.otherConfigurationError = t(
+					'integriq',
+					'Invalid JSON: {message}',
+					{ message: error.message },
+				)
 			}
 		},
 
@@ -526,9 +584,18 @@ export default {
 		 */
 		onCredentialPick(option) {
 			if (option?.id) {
-				this.updateField('configuration', writeCredentialRef(this.formData?.configuration, String(option.id)))
+				this.updateField(
+					'configuration',
+					writeCredentialRef(
+						this.formData?.configuration,
+						String(option.id),
+					),
+				)
 			} else {
-				this.updateField('configuration', clearCredentialRef(this.formData?.configuration))
+				this.updateField(
+					'configuration',
+					clearCredentialRef(this.formData?.configuration),
+				)
 			}
 		},
 
@@ -555,13 +622,18 @@ export default {
 		async fetchDigitalPostProviders() {
 			this.digitalPostLoading = true
 			try {
-				const response = await axios.get(generateUrl('/apps/integriq/api/digital-post/providers'))
+				const response = await axios.get(
+					generateUrl('/apps/integriq/api/digital-post/providers'),
+				)
 				const providers = response?.data?.providers
 				this.digitalPostProviders = Array.isArray(providers) ? providers : []
 			} catch (err) {
 				this.digitalPostProviders = []
 				// eslint-disable-next-line no-console
-				console.warn('[SourceFormFields] digital post provider fetch failed', err)
+				console.warn(
+					'[SourceFormFields] digital post provider fetch failed',
+					err,
+				)
 			} finally {
 				this.digitalPostLoading = false
 			}
@@ -578,13 +650,20 @@ export default {
 			this.credentialsLoading = true
 			this.brokerUnavailable = false
 			try {
-				const response = await axios.get(generateUrl('/apps/openregister/api/credentials'))
-				this.credentialOptions = mapCredentialOptions(extractCredentialResults(response.data))
+				const response = await axios.get(
+					generateUrl('/apps/openregister/api/credentials'),
+				)
+				this.credentialOptions = mapCredentialOptions(
+					extractCredentialResults(response.data),
+				)
 			} catch (err) {
 				this.brokerUnavailable = true
 				this.credentialOptions = []
 				// eslint-disable-next-line no-console
-				console.warn('[SourceFormFields] brokered-credential fetch failed', err)
+				console.warn(
+					'[SourceFormFields] brokered-credential fetch failed',
+					err,
+				)
 			} finally {
 				this.credentialsLoading = false
 			}

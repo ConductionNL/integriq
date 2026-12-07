@@ -43,7 +43,9 @@
 				@update:modelValue="(value) => onChange(index, 'value', value)" />
 			<NcButton
 				variant="tertiary"
-				:aria-label="t('integriq', 'Remove {name}', { name: row.key || valueLabel })"
+				:aria-label="
+					t('integriq', 'Remove {name}', { name: row.key || valueLabel })
+				"
 				@click="onRemove(index)">
 				<template #icon>
 					<Delete :size="20" />
@@ -102,11 +104,17 @@ export default {
 		 *
 		 * @param {Array} rows The stored rows.
 		 * @return {void}
+		 *
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		rows(rows) {
-			const named = this.localRows.filter((row) => String(row.key).trim() !== '')
+			const named = this.localRows.filter(
+				(row) => String(row.key).trim() !== '',
+			)
 			if (JSON.stringify(named) !== JSON.stringify(rows)) {
-				const unnamed = this.localRows.filter((row) => String(row.key).trim() === '')
+				const unnamed = this.localRows.filter(
+					(row) => String(row.key).trim() === '',
+				)
 				this.localRows = [...rows.map((row) => ({ ...row })), ...unnamed]
 			}
 		},
@@ -120,6 +128,8 @@ export default {
 		 *
 		 * @param {string} name The row name.
 		 * @return {boolean} True for a secret-looking name.
+		 *
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		looksSecret(name) {
 			return SECRET_NAME.test(String(name ?? ''))
@@ -132,6 +142,8 @@ export default {
 		 * @param {string} cell `key` or `value`.
 		 * @param {string} value The new value.
 		 * @return {void}
+		 *
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		onChange(index, cell, value) {
 			this.localRows[index] = { ...this.localRows[index], [cell]: value }
@@ -142,6 +154,8 @@ export default {
 		 * Add an empty row.
 		 *
 		 * @return {void}
+		 *
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		onAdd() {
 			this.localRows.push({ key: '', value: '' })
@@ -152,6 +166,8 @@ export default {
 		 *
 		 * @param {number} index The row.
 		 * @return {void}
+		 *
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		onRemove(index) {
 			this.localRows.splice(index, 1)
@@ -162,9 +178,14 @@ export default {
 		 * Hand the rows to the parent.
 		 *
 		 * @return {void}
+		 *
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		emitRows() {
-			this.$emit('update:rows', this.localRows.map((row) => ({ ...row })))
+			this.$emit(
+				'update:rows',
+				this.localRows.map((row) => ({ ...row })),
+			)
 		},
 	},
 }

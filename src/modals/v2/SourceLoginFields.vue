@@ -33,7 +33,12 @@
 			:clearable="false"
 			@update:modelValue="onMethodPick" />
 		<p class="cn-source-login__help">
-			{{ t('integriq', 'An API key is sent as a header: add it under Headers, with the header name the source expects.') }}
+			{{
+				t(
+					'integriq',
+					'An API key is sent as a header: add it under Headers, with the header name the source expects.',
+				)
+			}}
 		</p>
 
 		<template v-if="method === 'basic'">
@@ -59,21 +64,29 @@
 				:modelValue="optionFor(grantOptions, authentication.grant_type)"
 				:options="grantOptions"
 				:clearable="false"
-				@update:modelValue="(option) => onAuthentication('grant_type', option.id)" />
+				@update:modelValue="
+					(option) => onAuthentication('grant_type', option.id)
+				" />
 			<NcTextField
 				:label="t('integriq', 'Token URL')"
 				type="url"
 				:modelValue="text('tokenUrl')"
-				@update:modelValue="(value) => onAuthentication('tokenUrl', value)" />
+				@update:modelValue="
+					(value) => onAuthentication('tokenUrl', value)
+				" />
 			<NcTextField
 				:label="t('integriq', 'Client ID')"
 				:modelValue="text('client_id')"
-				@update:modelValue="(value) => onAuthentication('client_id', value)" />
+				@update:modelValue="
+					(value) => onAuthentication('client_id', value)
+				" />
 			<NcPasswordField
 				:label="t('integriq', 'Client secret')"
 				:modelValue="text('client_secret')"
 				autocomplete="new-password"
-				@update:modelValue="(value) => onAuthentication('client_secret', value)" />
+				@update:modelValue="
+					(value) => onAuthentication('client_secret', value)
+				" />
 			<NcTextField
 				:label="t('integriq', 'Scope')"
 				:modelValue="text('scope')"
@@ -84,27 +97,41 @@
 			<NcSelect
 				inputId="cn-source-login-client-auth"
 				:aria-label-combobox="t('integriq', 'Send the client ID and secret')"
-				:modelValue="optionFor(clientAuthOptions, authentication.authentication)"
+				:modelValue="
+					optionFor(clientAuthOptions, authentication.authentication)
+				"
 				:options="clientAuthOptions"
 				:clearable="false"
-				@update:modelValue="(option) => onAuthentication('authentication', option.id)" />
+				@update:modelValue="
+					(option) => onAuthentication('authentication', option.id)
+				" />
 			<template v-if="authentication.grant_type === 'password'">
 				<NcTextField
 					:label="t('integriq', 'Username')"
 					:modelValue="text('username')"
 					autocomplete="off"
-					@update:modelValue="(value) => onAuthentication('username', value)" />
+					@update:modelValue="
+						(value) => onAuthentication('username', value)
+					" />
 				<NcPasswordField
 					:label="t('integriq', 'Password')"
 					:modelValue="text('password')"
 					autocomplete="new-password"
-					@update:modelValue="(value) => onAuthentication('password', value)" />
+					@update:modelValue="
+						(value) => onAuthentication('password', value)
+					" />
 			</template>
 			<NcTextField
 				:label="t('integriq', 'Token field in the response (optional)')"
 				:modelValue="text('tokenLocation')"
 				placeholder="access_token"
-				@update:modelValue="(value) => onAuthentication('tokenLocation', value === '' ? undefined : value)" />
+				@update:modelValue="
+					(value) =>
+						onAuthentication(
+							'tokenLocation',
+							value === '' ? undefined : value,
+						)
+				" />
 			<p class="cn-source-login__help">
 				{{ oauthHelp }}
 			</p>
@@ -120,9 +147,15 @@
 				:modelValue="optionFor(algorithmOptions, authentication.algorithm)"
 				:options="algorithmOptions"
 				:clearable="false"
-				@update:modelValue="(option) => onAuthentication('algorithm', option.id)" />
+				@update:modelValue="
+					(option) => onAuthentication('algorithm', option.id)
+				" />
 			<NcPasswordField
-				:label="usesKeyPair ? t('integriq', 'Private key (base64-encoded PEM)') : t('integriq', 'Shared secret')"
+				:label="
+					usesKeyPair
+						? t('integriq', 'Private key (base64-encoded PEM)')
+						: t('integriq', 'Shared secret')
+				"
 				:modelValue="text('secret')"
 				autocomplete="new-password"
 				@update:modelValue="(value) => onAuthentication('secret', value)" />
@@ -152,7 +185,9 @@
 				spellcheck="false"
 				:value="otherDraft"
 				@input="onOther($event.target.value)" />
-			<p v-if="otherError" class="cn-source-login__help cn-source-login__help--error">
+			<p
+				v-if="otherError"
+				class="cn-source-login__help cn-source-login__help--error">
 				{{ otherError }}
 			</p>
 		</template>
@@ -188,34 +223,60 @@ export default {
 		const method = detectLoginMethod(this.configuration)
 		return {
 			method,
-			otherDraft: JSON.stringify(asConfiguration(this.configuration).authentication ?? {}, null, 2),
+			otherDraft: JSON.stringify(
+				asConfiguration(this.configuration).authentication ?? {},
+				null,
+				2,
+			),
+
 			otherError: '',
 		}
 	},
 
 	computed: {
+		/**
+		 * @spec exclude select options and help text, presentation only
+		 */
 		methodOptions() {
 			return [
 				{ id: 'none', label: t('integriq', 'No login') },
-				{ id: 'basic', label: t('integriq', 'Username and password (Basic)') },
+				{
+					id: 'basic',
+					label: t('integriq', 'Username and password (Basic)'),
+				},
 				{ id: 'oauth', label: t('integriq', 'OAuth 2.0 token') },
 				{ id: 'jwt', label: t('integriq', 'Signed JWT') },
 				{ id: 'other', label: t('integriq', 'Other token flow') },
-				{ id: 'broker', label: t('integriq', 'Credential from the credential broker') },
+				{
+					id: 'broker',
+					label: t('integriq', 'Credential from the credential broker'),
+				},
 			]
 		},
 
+		/**
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
 		selectedMethod() {
 			return this.optionFor(this.methodOptions, this.method)
 		},
 
+		/**
+		 * @spec exclude select options and help text, presentation only
+		 */
 		grantOptions() {
 			return [
-				{ id: 'client_credentials', label: t('integriq', 'Client credentials') },
+				{
+					id: 'client_credentials',
+					label: t('integriq', 'Client credentials'),
+				},
 				{ id: 'password', label: t('integriq', 'Username and password') },
 			]
 		},
 
+		/**
+		 * @spec exclude select options and help text, presentation only
+		 */
 		clientAuthOptions() {
 			return [
 				{ id: 'body', label: t('integriq', 'In the request body') },
@@ -223,27 +284,57 @@ export default {
 			]
 		},
 
+		/**
+		 * @spec exclude select options and help text, presentation only
+		 */
 		algorithmOptions() {
-			return ['HS256', 'HS512', 'RS256', 'RS384', 'RS512', 'PS256'].map((id) => ({ id, label: id }))
+			return ['HS256', 'HS512', 'RS256', 'RS384', 'RS512', 'PS256'].map(
+				(id) => ({ id, label: id }),
+			)
 		},
 
+		/**
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
 		authentication() {
-			return asConfiguration(asConfiguration(this.configuration).authentication)
+			return asConfiguration(
+				asConfiguration(this.configuration).authentication,
+			)
 		},
 
+		/**
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
 		basicLogin() {
 			const auth = asConfiguration(this.configuration).auth
-			return Array.isArray(auth) ? [String(auth[0] ?? ''), String(auth[1] ?? '')] : ['', '']
+			return Array.isArray(auth)
+				? [String(auth[0] ?? ''), String(auth[1] ?? '')]
+				: ['', '']
 		},
 
+		/**
+		 * @spec exclude select options and help text, presentation only
+		 */
 		oauthHelp() {
-			return t('integriq', 'The token is sent in a header that uses it, such as Authorization: Bearer {{ oauthToken(source) }}. See Headers.')
+			return t(
+				'integriq',
+				'The token is sent in a header that uses it, such as Authorization: Bearer {{ oauthToken(source) }}. See Headers.',
+			)
 		},
 
+		/**
+		 * @spec exclude select options and help text, presentation only
+		 */
 		jwtHelp() {
-			return t('integriq', 'The token is sent in a header that uses it, such as Authorization: Bearer {{ jwtToken(source) }}. See Headers.')
+			return t(
+				'integriq',
+				'The token is sent in a header that uses it, such as Authorization: Bearer {{ jwtToken(source) }}. See Headers.',
+			)
 		},
 
+		/**
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
 		usesKeyPair() {
 			return /^(RS|PS)/.test(String(this.authentication.algorithm ?? ''))
 		},
@@ -255,6 +346,8 @@ export default {
 		 *
 		 * @param {object} configuration The new configuration.
 		 * @return {void}
+		 *
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
 		configuration(configuration) {
 			const detected = detectLoginMethod(configuration)
@@ -269,15 +362,24 @@ export default {
 	methods: {
 		t,
 
+		/**
+		 * @spec exclude select options and help text, presentation only
+		 */
 		optionFor(options, id) {
 			return options.find((option) => option.id === id) ?? null
 		},
 
+		/**
+		 * @spec exclude select options and help text, presentation only
+		 */
 		text(key) {
 			const value = this.authentication[key]
 			return value === undefined || value === null ? '' : String(value)
 		},
 
+		/**
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
 		onMethodPick(option) {
 			const method = option?.id ?? 'none'
 			this.method = method
@@ -288,10 +390,19 @@ export default {
 			this.$emit('update:configuration', next)
 		},
 
+		/**
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
 		onBasic(username, password) {
-			this.$emit('update:configuration', writeBasicLogin(this.configuration, username, password))
+			this.$emit(
+				'update:configuration',
+				writeBasicLogin(this.configuration, username, password),
+			)
 		},
 
+		/**
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
 		onAuthentication(key, value) {
 			const next = writeAuthenticationValue(this.configuration, key, value)
 			if (value === undefined) {
@@ -300,14 +411,22 @@ export default {
 			this.$emit('update:configuration', next)
 		},
 
+		/**
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
 		onOther(raw) {
 			this.otherDraft = raw
 			try {
 				const parsed = raw.trim() === '' ? {} : JSON.parse(raw)
 				this.otherError = ''
-				this.$emit('update:configuration', { ...asConfiguration(this.configuration), authentication: parsed })
+				this.$emit('update:configuration', {
+					...asConfiguration(this.configuration),
+					authentication: parsed,
+				})
 			} catch (error) {
-				this.otherError = t('integriq', 'Invalid JSON: {message}', { message: error.message })
+				this.otherError = t('integriq', 'Invalid JSON: {message}', {
+					message: error.message,
+				})
 			}
 		},
 	},

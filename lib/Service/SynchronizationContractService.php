@@ -376,6 +376,8 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @param string $originId          The origin id.
 	 *
 	 * @return string The contract uuid.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-contract-is-upserted-on-its-own-identity-req-025
 	 */
 	public static function deriveContractUuid(string $synchronizationId, string $originId): string {
 		return (string)Uuid::v5(

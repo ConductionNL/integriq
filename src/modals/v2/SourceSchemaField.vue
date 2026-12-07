@@ -45,9 +45,7 @@
 			<NcTextField
 				:label="field.label + (field.required ? ' *' : '')"
 				:modelValue="
-					formData[field.key] != null
-						? String(formData[field.key])
-						: ''
+					formData[field.key] != null ? String(formData[field.key]) : ''
 				"
 				:error="!!errors[field.key]"
 				:type="textFieldType(field)"
@@ -64,9 +62,7 @@
 			<NcTextField
 				:label="field.label + (field.required ? ' *' : '')"
 				:modelValue="
-					formData[field.key] != null
-						? String(formData[field.key])
-						: ''
+					formData[field.key] != null ? String(formData[field.key]) : ''
 				"
 				:error="!!errors[field.key]"
 				type="number"
@@ -74,10 +70,7 @@
 				:placeholder="field.description"
 				@update:modelValue="
 					(value) =>
-						updateField(
-							field.key,
-							value !== '' ? Number(value) : null,
-						)
+						updateField(field.key, value !== '' ? Number(value) : null)
 				" />
 			<CnFieldHelper
 				:text="field.description"
@@ -142,9 +135,7 @@
 			<NcTextField
 				:label="field.label + (field.required ? ' *' : '')"
 				:modelValue="
-					formData[field.key] != null
-						? String(formData[field.key])
-						: ''
+					formData[field.key] != null ? String(formData[field.key]) : ''
 				"
 				:error="!!errors[field.key]"
 				:disabled="field.readOnly"
@@ -202,20 +193,34 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * @spec exclude schema-driven field widget; it only edits the form value it is given
+		 */
 		typeOptions() {
 			return SOURCE_TYPE_OPTIONS
 		},
 
+		/**
+		 * @spec exclude schema-driven field widget; it only edits the form value it is given
+		 */
 		selectedTypeOption() {
 			const current = this.formData?.type
 			if (!current) return null
-			return this.typeOptions.find((option) => option.id === current) ?? { id: current, label: current }
+			return (
+				this.typeOptions.find((option) => option.id === current) ?? {
+					id: current,
+					label: current,
+				}
+			)
 		},
 	},
 
 	methods: {
 		t,
 
+		/**
+		 * @spec exclude schema-driven field widget; it only edits the form value it is given
+		 */
 		textFieldType(field) {
 			if (field.widget === 'email') return 'email'
 			if (field.widget === 'url') return 'url'
@@ -224,10 +229,16 @@ export default {
 			return 'text'
 		},
 
+		/**
+		 * @spec exclude schema-driven field widget; it only edits the form value it is given
+		 */
 		onTypePick(option) {
 			this.updateField('type', option?.id ?? null)
 		},
 
+		/**
+		 * @spec exclude schema-driven field widget; it only edits the form value it is given
+		 */
 		jsonStringFor(field) {
 			if (this.jsonDraft !== undefined) return this.jsonDraft
 			const raw = this.formData[field.key]
@@ -240,6 +251,9 @@ export default {
 			}
 		},
 
+		/**
+		 * @spec exclude schema-driven field widget; it only edits the form value it is given
+		 */
 		onJsonInput(field, raw) {
 			this.jsonDraft = raw
 			const trimmed = raw.trim()
@@ -253,7 +267,9 @@ export default {
 				this.jsonError = ''
 				this.updateField(field.key, parsed)
 			} catch (parseErr) {
-				this.jsonError = t('integriq', 'Invalid JSON: {message}', { message: parseErr.message })
+				this.jsonError = t('integriq', 'Invalid JSON: {message}', {
+					message: parseErr.message,
+				})
 			}
 		},
 	},

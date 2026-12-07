@@ -43,7 +43,12 @@ export const ADVANCED_FIELDS = [
  *
  * @type {string[]}
  */
-export const MANAGED_CONFIGURATION_KEYS = ['headers', 'query', 'auth', 'authentication']
+export const MANAGED_CONFIGURATION_KEYS = [
+	'headers',
+	'query',
+	'auth',
+	'authentication',
+]
 
 /**
  * The login methods the form offers.
@@ -78,7 +83,9 @@ export const TOKEN_HEADERS = {
  * @return {object} The configuration, or an empty object.
  */
 export function asConfiguration(configuration) {
-	return configuration && typeof configuration === 'object' && !Array.isArray(configuration)
+	return configuration
+		&& typeof configuration === 'object'
+		&& !Array.isArray(configuration)
 		? configuration
 		: {}
 }
@@ -148,7 +155,11 @@ export function writePairs(configuration, group, rows) {
 export function detectLoginMethod(configuration) {
 	const config = asConfiguration(configuration)
 	const authentication = config.authentication
-	if (authentication && typeof authentication === 'object' && !Array.isArray(authentication)) {
+	if (
+		authentication
+		&& typeof authentication === 'object'
+		&& !Array.isArray(authentication)
+	) {
 		if (authentication.credentialRef) return 'broker'
 		if (authentication.algorithm) return 'jwt'
 		if (authentication.tokenUrl || authentication.grant_type) return 'oauth'
@@ -175,7 +186,14 @@ export function switchLoginMethod(configuration, method) {
 	if (method === 'basic') {
 		next.auth = ['', '']
 	} else if (method === 'oauth') {
-		next.authentication = { grant_type: 'client_credentials', authentication: 'body', tokenUrl: '', client_id: '', client_secret: '', scope: '' }
+		next.authentication = {
+			grant_type: 'client_credentials',
+			authentication: 'body',
+			tokenUrl: '',
+			client_id: '',
+			client_secret: '',
+			scope: '',
+		}
 	} else if (method === 'jwt') {
 		next.authentication = { algorithm: 'HS256', secret: '', payload: '{}' }
 	} else if (method === 'other') {
@@ -184,8 +202,15 @@ export function switchLoginMethod(configuration, method) {
 	const tokenHeader = TOKEN_HEADERS[method]
 	if (tokenHeader !== undefined) {
 		const rows = readPairs(next, 'headers')
-		if (!rows.some((row) => row.key.toLowerCase() === tokenHeader.name.toLowerCase())) {
-			return writePairs(next, 'headers', [...rows, { key: tokenHeader.name, value: tokenHeader.value }])
+		if (
+			!rows.some(
+				(row) => row.key.toLowerCase() === tokenHeader.name.toLowerCase(),
+			)
+		) {
+			return writePairs(next, 'headers', [
+				...rows,
+				{ key: tokenHeader.name, value: tokenHeader.value },
+			])
 		}
 	}
 	return next
@@ -214,7 +239,10 @@ export function writeAuthenticationValue(configuration, key, value) {
  * @return {object} A new configuration.
  */
 export function writeBasicLogin(configuration, username, password) {
-	return { ...asConfiguration(configuration), auth: [String(username ?? ''), String(password ?? '')] }
+	return {
+		...asConfiguration(configuration),
+		auth: [String(username ?? ''), String(password ?? '')],
+	}
 }
 
 /**
@@ -226,7 +254,9 @@ export function writeBasicLogin(configuration, username, password) {
 export function unmanagedConfiguration(configuration) {
 	const rest = {}
 	for (const [key, value] of Object.entries(asConfiguration(configuration))) {
-		const managed = MANAGED_CONFIGURATION_KEYS.some((group) => key === group || key.startsWith(group + '.'))
+		const managed = MANAGED_CONFIGURATION_KEYS.some(
+			(group) => key === group || key.startsWith(group + '.'),
+		)
 		if (!managed) {
 			rest[key] = value
 		}
@@ -244,12 +274,20 @@ export function unmanagedConfiguration(configuration) {
 export function writeUnmanagedConfiguration(configuration, rest) {
 	const next = {}
 	for (const [key, value] of Object.entries(asConfiguration(configuration))) {
-		if (MANAGED_CONFIGURATION_KEYS.some((group) => key === group || key.startsWith(group + '.'))) {
+		if (
+			MANAGED_CONFIGURATION_KEYS.some(
+				(group) => key === group || key.startsWith(group + '.'),
+			)
+		) {
 			next[key] = value
 		}
 	}
 	for (const [key, value] of Object.entries(asConfiguration(rest))) {
-		if (!MANAGED_CONFIGURATION_KEYS.some((group) => key === group || key.startsWith(group + '.'))) {
+		if (
+			!MANAGED_CONFIGURATION_KEYS.some(
+				(group) => key === group || key.startsWith(group + '.'),
+			)
+		) {
 			next[key] = value
 		}
 	}

@@ -231,11 +231,16 @@ describe('viewLogsHandler — actionId → route + query', () => {
 })
 
 describe('flow run row actions', () => {
-	it('opens a run on its flow\'s canvas', () => {
+	it("opens a run on its flow's canvas", () => {
 		const push = vi.fn().mockResolvedValue()
 		setRouter({ push })
-		openFlowRunHandler({ item: { id: 'run-1', uuid: 'run-1', flowId: 'flow-a' } })
-		expect(push).toHaveBeenCalledWith({ path: '/flows/flow-a', query: { run: 'run-1' } })
+		openFlowRunHandler({
+			item: { id: 'run-1', uuid: 'run-1', flowId: 'flow-a' },
+		})
+		expect(push).toHaveBeenCalledWith({
+			path: '/flows/flow-a',
+			query: { run: 'run-1' },
+		})
 	})
 
 	it('does not navigate for a row without its flow', () => {
@@ -245,11 +250,13 @@ describe('flow run row actions', () => {
 		expect(push).not.toHaveBeenCalled()
 	})
 
-	it('opens the run log on OpenRegister\'s run page', () => {
+	it("opens the run log on OpenRegister's run page", () => {
 		const assign = vi.fn()
 		vi.stubGlobal('window', { location: { assign } })
 		openFlowRunLogHandler({ item: { uuid: 'run-1' } })
-		expect(assign).toHaveBeenCalledWith(expect.stringContaining('/apps/openregister/flow-runs/run-1'))
+		expect(assign).toHaveBeenCalledWith(
+			expect.stringContaining('/apps/openregister/flow-runs/run-1'),
+		)
 		vi.unstubAllGlobals()
 	})
 })

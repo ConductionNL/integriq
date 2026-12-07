@@ -353,12 +353,17 @@ export function openFlowRunHandler({ item }) {
 		console.warn('[integriq] openFlowRunHandler: no flow, run or router')
 		return
 	}
-	router.push({ path: `/flows/${encodeURIComponent(flowId)}`, query: { run: String(uuid) } }).catch((err) => {
-		if (err && err.name !== 'NavigationDuplicated') {
-			// eslint-disable-next-line no-console
-			console.warn('[integriq] openFlowRunHandler navigation failed', err)
-		}
-	})
+	router
+		.push({
+			path: `/flows/${encodeURIComponent(flowId)}`,
+			query: { run: String(uuid) },
+		})
+		.catch((err) => {
+			if (err && err.name !== 'NavigationDuplicated') {
+				// eslint-disable-next-line no-console
+				console.warn('[integriq] openFlowRunHandler navigation failed', err)
+			}
+		})
 }
 
 /**
@@ -377,5 +382,7 @@ export function openFlowRunLogHandler({ item }) {
 		console.warn('[integriq] openFlowRunLogHandler: no run uuid on row')
 		return
 	}
-	window.location.assign(generateUrl(`/apps/openregister/flow-runs/${encodeURIComponent(uuid)}`))
+	window.location.assign(
+		generateUrl(`/apps/openregister/flow-runs/${encodeURIComponent(uuid)}`),
+	)
 }
