@@ -17,8 +17,9 @@
 		v-if="open"
 		:name="t('integriq', 'Test service fetch')"
 		size="large"
+		data-testid="test-service-fetch-modal"
 		@closing="onClose">
-		<div class="cn-test-service-fetch" data-testid="test-service-fetch-modal">
+		<div class="cn-test-service-fetch">
 			<NcNoteCard v-if="fetchName" type="info">
 				<p>
 					{{
