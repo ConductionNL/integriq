@@ -196,6 +196,85 @@ class TeamsChannelAdapterTest extends TestCase {
 	}//end testTheChannelSaysItCanReply()
 
 	/**
+	 * The adapter answers to the `teams` channel id.
+	 *
+	 * @return void
+	 */
+	public function testTheChannelIdIsTeams(): void {
+		$this->assertSame('teams', $this->adapter()->getChannelId());
+
+	}//end testTheChannelIdIsTeams()
+
+	/**
+	 * A message that records no conversation at all cannot be answered, and nothing is posted.
+	 *
+	 * @return void
+	 */
+	public function testAMessageWithoutAConversationCannotBeAnswered(): void {
+		$client = $this->createMock(IClient::class);
+		$client->expects($this->never())->method('post');
+
+		$message = new InboundMessage(channelId: 'teams', externalId: 'x-1', correspondent: [], text: 'hoi', rawPayload: ['conversation' => ['id' => '  ']]);
+		$result = $this->adapter(configuration: ['accessToken' => 'connector-token'], client: $client)->reply($message, 'Aangemaakt.');
+
+		$this->assertSame(ReplyResult::STATUS_FAILED, $result->getStatus());
+		$this->assertSame('The message records no Teams conversation.', $result->getDetail());
+
+	}//end testAMessageWithoutAConversationCannotBeAnswered()
+
+	/**
+	 * A message whose payload names no serviceUrl, on a source that configures none, is refused before any post.
+	 *
+	 * @return void
+	 */
+	public function testAReplyWithoutAnyServiceUrlIsRefused(): void {
+		$client = $this->createMock(IClient::class);
+		$client->expects($this->never())->method('post');
+
+		// Only the stored `conversationId` field names the conversation here.
+		$message = new InboundMessage(channelId: 'teams', externalId: 'x-1', correspondent: [], text: 'hoi', fields: ['conversationId' => '19:thread@thread.tacv2']);
+		$result = $this->adapter(configuration: ['accessToken' => 'connector-token'], client: $client)->reply($message, 'Aangemaakt.');
+
+		$this->assertSame(ReplyResult::STATUS_FAILED, $result->getStatus());
+		$this->assertSame('The activity names no serviceUrl and the source configures none.', $result->getDetail());
+
+	}//end testAReplyWithoutAnyServiceUrlIsRefused()
+
+	/**
+	 * A post Teams answers without a JSON object is still sent, just without a reference;
+	 * the conversation comes from the stored field when the payload has none.
+	 *
+	 * @return void
+	 */
+	public function testAReplyAnsweredWithoutJsonHasNoReference(): void {
+		$seen = '';
+		$response = $this->createMock(\OCP\Http\Client\IResponse::class);
+		$response->method('getBody')->willReturn('accepted');
+		$client = $this->createMock(IClient::class);
+		$client->expects($this->once())->method('post')->willReturnCallback(
+			function (string $url) use (&$seen, $response) {
+				$seen = $url;
+				return $response;
+			}
+		);
+
+		$message = new InboundMessage(
+			channelId: 'teams',
+			externalId: 'x-1',
+			correspondent: [],
+			text: 'hoi',
+			rawPayload: ['serviceUrl' => 'https://smba.trafficmanager.net/emea/'],
+			fields: ['conversationId' => '19:thread@thread.tacv2']
+		);
+		$result = $this->adapter(configuration: ['accessToken' => 'connector-token'], client: $client)->reply($message, 'Aangemaakt.');
+
+		$this->assertSame(ReplyResult::STATUS_SENT, $result->getStatus());
+		$this->assertNull($result->getReference());
+		$this->assertSame('https://smba.trafficmanager.net/emea/v3/conversations/19%3Athread%40thread.tacv2/activities', $seen);
+
+	}//end testAReplyAnsweredWithoutJsonHasNoReference()
+
+	/**
 	 * In mock mode the reply is recorded and nothing leaves.
 	 *
 	 * @return void

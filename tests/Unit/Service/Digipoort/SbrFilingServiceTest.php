@@ -446,6 +446,94 @@ class SbrFilingServiceTest extends TestCase {
 	}//end testTheAanleverkenmerkIsStablePerObjectAndType()
 
 	/**
+	 * A recipient other than the Belastingdienst or the KvK fails at once, without delivery.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownRecipientFailsAtOnce(): void {
+		$this->source(configuration: ['provider' => 'wus']);
+		$this->wus->expects($this->never())->method('deliver');
+
+		$data = $this->service->handleRequested(eventData: $this->request(['recipient' => 'gemeente']))->getObject();
+
+		$this->assertSame('failed', $data['status']);
+		$this->assertSame('Filings go to the Belastingdienst or the KvK, not to gemeente.', $data['errors'][0]['text']);
+		$this->assertSame(['failed'], array_column($this->emitted, 'status'));
+	}//end testAnUnknownRecipientFailsAtOnce()
+
+	/**
+	 * An instance file without a name is delivered as `<filingType>.xbrl`.
+	 *
+	 * @return void
+	 */
+	public function testAnUnnamedInstanceIsNamedAfterTheFilingType(): void {
+		$this->source(configuration: ['provider' => 'wus']);
+		$this->reader = $this->createMock(UserFilePayloadReader::class);
+		$this->reader->method('read')->willReturn(['content' => self::INSTANCE, 'name' => '']);
+		$this->rebuildWithReader();
+		$this->wus->expects($this->once())->method('deliver')->with(
+			$this->anything(),
+			$this->callback(static fn (SbrDelivery $delivery): bool => $delivery->fileName === 'ob-aangifte.xbrl')
+		)->willReturn('KNM-0002');
+
+		$data = $this->service->handleRequested(eventData: $this->request())->getObject();
+
+		$this->assertSame('KNM-0002', $data['deliveryReference']);
+	}//end testAnUnnamedInstanceIsNamedAfterTheFilingType()
+
+	/**
+	 * A repeated request for a filing still queued with budget left delivers it again.
+	 *
+	 * @return void
+	 */
+	public function testARepeatedRequestRetriesAQueuedFiling(): void {
+		$this->source(configuration: ['provider' => 'wus']);
+		$this->wus->expects($this->exactly(2))->method('deliver')->willReturnOnConsecutiveCalls(
+			$this->throwException(new DigipoortException(message: 'Digipoort could not be reached: timeout')),
+			'KNM-0003'
+		);
+
+		$first = $this->service->handleRequested(eventData: $this->request());
+		$second = $this->service->handleRequested(eventData: $this->request());
+
+		$this->assertSame('queued', $first->getObject()['status']);
+		$this->assertSame($first->getUuid(), $second->getUuid());
+		$this->assertSame('delivered', $second->getObject()['status']);
+		$this->assertCount(2, $second->getObject()['attempts']);
+		$this->assertCount(1, $this->filings());
+	}//end testARepeatedRequestRetriesAQueuedFiling()
+
+	/**
+	 * The sweep leaves a queued filing that was never attempted to the request delivering it.
+	 *
+	 * @return void
+	 */
+	public function testTheSweepSkipsAQueuedFilingNeverAttempted(): void {
+		$this->source(configuration: ['provider' => 'wus']);
+		$this->store(data: ['status' => 'queued', 'attempts' => [], 'filingType' => 'ob-aangifte'], schema: 'sbr_filing', uuid: null);
+		$this->wus->expects($this->never())->method('deliver');
+
+		$this->assertSame(['retried' => 0, 'polled' => 0, 'changed' => 0], $this->service->sweep());
+	}//end testTheSweepSkipsAQueuedFilingNeverAttempted()
+
+	/**
+	 * Polling a filing that is not delivered, or has no reference, asks nothing and changes nothing.
+	 *
+	 * @return void
+	 */
+	public function testPollingAFilingThatIsNotDeliveredDoesNothing(): void {
+		$this->source(configuration: ['provider' => 'wus']);
+		$this->wus->expects($this->never())->method('statuses');
+
+		$queued = $this->store(data: ['status' => 'queued', 'deliveryReference' => 'KNM-1'], schema: 'sbr_filing', uuid: null);
+		$noReference = $this->store(data: ['status' => 'delivered', 'deliveryReference' => ''], schema: 'sbr_filing', uuid: null);
+
+		$this->assertSame(0, $this->service->pollStatus(filing: $queued));
+		$this->assertSame(0, $this->service->pollStatus(filing: $noReference));
+		$this->assertSame([], $this->emitted);
+	}//end testPollingAFilingThatIsNotDeliveredDoesNothing()
+
+	/**
 	 * Rebuild the service after replacing the reader double.
 	 *
 	 * @return void

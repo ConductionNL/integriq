@@ -98,7 +98,7 @@ class CatalogControllerTest extends TestCase {
 		);
 
 		$l10n = $this->createMock(IL10N::class);
-		$l10n->method('t')->willReturnArgument(0);
+		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
 
 		return new CatalogController(
 			'integriq',
@@ -329,6 +329,125 @@ class CatalogControllerTest extends TestCase {
 		$this->assertTrue($data['created']);
 		$this->assertSame('new-source-uuid', $data['id']);
 	}//end testInstantiateMockSeededCreatesFromSeedTemplate()
+
+	/**
+	 * instantiate() answers 404 for an unknown catalog item and writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testInstantiateUnknownItemReturns404(): void {
+		$this->orObjectService->method('find')->willThrowException(new DoesNotExistException('nope'));
+		$this->orObjectService->expects($this->never())->method('saveObject');
+
+		$response = $this->makeController()->instantiate('missing');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame(['error' => 'Not Found'], $response->getData());
+	}//end testInstantiateUnknownItemReturns404()
+
+	/**
+	 * A flag-gated item without a flagKey is a 409 and no flag is written.
+	 *
+	 * @return void
+	 */
+	public function testInstantiateFlagGatedWithoutFlagKeyReturns409(): void {
+		$item = ObjectServiceMockBuilder::objectEntity($this, ['mechanism' => 'flag-gated'], 'item-uuid');
+		$this->orObjectService->method('find')->willReturn($item);
+		$this->appConfig->expects($this->never())->method('setValueString');
+
+		$response = $this->makeController()->instantiate('item-uuid');
+
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertSame(['error' => 'This catalog item has no flag to enable'], $response->getData());
+	}//end testInstantiateFlagGatedWithoutFlagKeyReturns409()
+
+	/**
+	 * A flag stored as "TRUE" counts as already enabled.
+	 *
+	 * @return void
+	 */
+	public function testInstantiateFlagStoredAsTrueWordIsAlreadyEnabled(): void {
+		$item = ObjectServiceMockBuilder::objectEntity($this, ['mechanism' => 'flag-gated', 'flagKey' => 'x.flag'], 'item-uuid');
+		$this->orObjectService->method('find')->willReturn($item);
+		$this->appConfig->method('getValueString')->willReturn('TRUE');
+		$this->appConfig->expects($this->never())->method('setValueString');
+
+		$response = $this->makeController()->instantiate('item-uuid');
+
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertSame(['error' => 'Already enabled'], $response->getData());
+	}//end testInstantiateFlagStoredAsTrueWordIsAlreadyEnabled()
+
+	/**
+	 * A source-backed item without a sourceTemplateSlug is a 409 (the default mechanism applies).
+	 *
+	 * @return void
+	 */
+	public function testInstantiateItemWithoutTemplateSlugReturns409(): void {
+		$item = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'x'], 'item-uuid');
+		$this->orObjectService->method('find')->willReturn($item);
+		$this->orObjectService->expects($this->never())->method('findAll');
+		$this->orObjectService->expects($this->never())->method('saveObject');
+
+		$response = $this->makeController()->instantiate('item-uuid');
+
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertSame(['error' => 'This catalog item has nothing to instantiate'], $response->getData());
+	}//end testInstantiateItemWithoutTemplateSlugReturns409()
+
+	/**
+	 * An existing, already-enabled source is a 409; non-entity rows and other slugs are passed over.
+	 *
+	 * @return void
+	 */
+	public function testInstantiateAlreadyEnabledSourceReturns409(): void {
+		$item = ObjectServiceMockBuilder::objectEntity($this, ['mechanism' => 'mock-seeded', 'sourceTemplateSlug' => 'xwiki'], 'item-uuid');
+		$other = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'other', 'isEnabled' => false], 'other-uuid');
+		$enabled = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'xwiki', 'isEnabled' => true], 'source-uuid');
+		$this->orObjectService->method('find')->willReturn($item);
+		$this->orObjectService->method('findAll')->willReturn(['results' => ['junk', $other, $enabled]]);
+		$this->orObjectService->expects($this->never())->method('saveObject');
+
+		$response = $this->makeController()->instantiate('item-uuid');
+
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertSame(['error' => 'Already instantiated and enabled'], $response->getData());
+	}//end testInstantiateAlreadyEnabledSourceReturns409()
+
+	/**
+	 * No live source and no seed template is a 404.
+	 *
+	 * @return void
+	 */
+	public function testInstantiateWithoutSeedTemplateReturns404(): void {
+		$item = ObjectServiceMockBuilder::objectEntity($this, ['mechanism' => 'mock-seeded', 'sourceTemplateSlug' => 'no-such-template-anywhere'], 'item-uuid');
+		$this->orObjectService->method('find')->willReturn($item);
+		$this->orObjectService->method('findAll')->willReturn(['results' => []]);
+		$this->orObjectService->expects($this->never())->method('saveObject');
+
+		$response = $this->makeController()->instantiate('item-uuid');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame(['error' => 'No seed template found for this catalog item'], $response->getData());
+	}//end testInstantiateWithoutSeedTemplateReturns404()
+
+	/**
+	 * A failing write is answered with 500 and the reason.
+	 *
+	 * @return void
+	 */
+	public function testInstantiateWriteFailureReturns500(): void {
+		$item = ObjectServiceMockBuilder::objectEntity($this, ['mechanism' => 'mock-seeded', 'sourceTemplateSlug' => 'xwiki'], 'item-uuid');
+		$existing = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'xwiki', 'isEnabled' => false], 'source-uuid');
+		$this->orObjectService->method('find')->willReturn($item);
+		$this->orObjectService->method('findAll')->willReturn(['results' => [$existing]]);
+		$this->orObjectService->method('saveObject')->willThrowException(new DoesNotExistException('source vanished'));
+
+		$response = $this->makeController()->instantiate('item-uuid');
+
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame(['error' => 'Failed to instantiate catalog item: source vanished'], $response->getData());
+	}//end testInstantiateWriteFailureReturns500()
 
 	/**
 	 * Unauthenticated requests get 401 on both endpoints.
