@@ -35,7 +35,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ namespace OCA\Integriq\Service\Objecten;
 /**
  * Resolves a token and decides what it may do with one objecttype.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  *
  * @SuppressWarnings(PHPMD.BooleanArgumentFlag) verdictFor(..., $writing) reads one permission
  * matrix for both questions; splitting it would duplicate the matrix and let the two answers
@@ -155,7 +155,7 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 	 *
 	 * @return array<int, string> The reasons any declaration was refused.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function load(array $declarations): array {
 		$refusals = [];
@@ -184,7 +184,7 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 	 *
 	 * @return string|null The refusal.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	private function refusalOf(mixed $declaration): ?string {
 		if (is_array($declaration) === false) {
@@ -206,7 +206,7 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 	 *
 	 * @return string|null The refusal.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	private function missingFieldRefusal(array $declaration): ?string {
 		foreach (self::REQUIRED_FIELD_REFUSALS as $field => $refusal) {
@@ -225,7 +225,7 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 	 *
 	 * @return string|null The field name.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	private function literalKeyIn(array $declaration): ?string {
 		foreach (self::LITERAL_KEY_FIELDS as $forbidden) {
@@ -244,7 +244,7 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 	 *
 	 * @return string The uuid the permissions are keyed by.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function objecttypeFrom(string $reference): string {
 		return $this->objecttypes->uuidFrom(reference: $reference);
@@ -259,7 +259,7 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 	 *
 	 * @return array{verdict: string, status: int, principal: string} The verdict.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function verdictFor(?string $authorization, string $objecttype, bool $writing = false): array {
 		// 1. The token, FIRST. Nothing below this line may touch a register.
@@ -304,7 +304,7 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 	 *
 	 * @return string|null The key.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function keyFrom(?string $authorization): ?string {
 		$header = trim((string)$authorization);

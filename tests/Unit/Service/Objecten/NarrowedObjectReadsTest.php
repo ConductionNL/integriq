@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The narrowed reads are absent unless given.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 class NarrowedObjectReadsTest extends TestCase {
 

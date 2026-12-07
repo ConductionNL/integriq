@@ -25,7 +25,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
 /**
  * Serves the three Objecttypen API read routes.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 class ObjecttypeEndpointHandler implements ObjecttypeEndpointHandlerInterface {
 
@@ -60,7 +60,7 @@ class ObjecttypeEndpointHandler implements ObjecttypeEndpointHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function index(string $baseUrl = ''): array {
 		$results = [];
@@ -86,7 +86,7 @@ class ObjecttypeEndpointHandler implements ObjecttypeEndpointHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function show(string $uuid, string $baseUrl = ''): array {
 		$declaration = $this->objecttypes->find(uuid: $uuid);
@@ -106,7 +106,7 @@ class ObjecttypeEndpointHandler implements ObjecttypeEndpointHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function version(string $uuid, string $version, string $baseUrl = ''): array {
 		$declaration = $this->objecttypes->find(uuid: $uuid);
@@ -158,7 +158,7 @@ class ObjecttypeEndpointHandler implements ObjecttypeEndpointHandlerInterface {
 	 *
 	 * @return array<string, mixed> The objecttype.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
 	 */
 	private function render(array $declaration, string $baseUrl): array {
 		$uuid = (string)$declaration['uuid'];

@@ -21,7 +21,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ namespace OCA\Integriq\Service\Objecten;
 /**
  * One requested page.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 final class ObjectPage {
 
@@ -76,7 +76,7 @@ final class ObjectPage {
 	 *
 	 * @return int The offset.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function offset(): int {
 		return (($this->number - 1) * $this->size);
@@ -89,7 +89,7 @@ final class ObjectPage {
 	 *
 	 * @return int|null The next page.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function next(int $total): ?int {
 		if (($this->number * $this->size) < $total) {
@@ -104,7 +104,7 @@ final class ObjectPage {
 	 *
 	 * @return int|null The previous page.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function previous(): ?int {
 		if ($this->number > 1) {

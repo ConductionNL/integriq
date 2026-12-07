@@ -31,7 +31,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Throwable;
 /**
  * Serves the Objecten API read routes.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 
@@ -127,7 +127,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function index(array $query, string $baseUrl = '', string $principal = ''): array {
 		$type = trim((string)($query['type'] ?? ''));
@@ -167,7 +167,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 *
 	 * @return bool True when no data_attrs, date or registrationDate applies and the ordering, if any, can be pushed.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	private function pushesPage(array $query): bool {
 		if ($this->narrowed->page === null) {
@@ -198,7 +198,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 *
 	 * @return array<string, string>|null The sort, [] without an ordering, null when it is not pushed.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	private function pushedOrder(array $query): ?array {
 		$ordering = trim((string)($query['ordering'] ?? ''));
@@ -234,7 +234,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 *
 	 * @return array{objects: array<int, array<string, mixed>>, total: int}|null The page and the total.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	private function readPage(array $declaration, string $principal, ObjectPage $page, array $query): ?array {
 		$window = ['limit' => $page->size, 'offset' => $page->offset()];
@@ -286,7 +286,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function show(string $type, string $uuid, string $baseUrl = '', string $principal = ''): array {
 		$declaration = $this->objecttypes->find(uuid: $type);
@@ -323,7 +323,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The candidates.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	private function candidatesFor(array $declaration, string $uuid, string $principal): array {
 		if ($this->narrowed->id !== null) {
@@ -350,7 +350,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function search(string $type, array $body, string $baseUrl = '', string $principal = ''): array {
 		$declaration = $this->objecttypes->find(uuid: $type);
@@ -423,7 +423,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 *
 	 * @return float The distance in metres.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function metresBetween(array $a, array $b): float {
 		$lat1 = deg2rad($a[1]);
@@ -595,7 +595,7 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	private function envelope(array $objects, int $total, ObjectPage $page): array {
 		return [

@@ -21,7 +21,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Builds the facade's services with every seam wired.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 class OpenRegisterObjectenGateway {
 
@@ -64,7 +64,7 @@ class OpenRegisterObjectenGateway {
 	 *
 	 * @return ObjecttypeRegistry The registry.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-an-objecttype-is-a-declared-mapping-onto-a-register-and-schema-req-oaf-001
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-an-objecttype-is-a-declared-mapping-onto-a-register-and-schema-req-oaf-001
 	 */
 	public function registry(): ObjecttypeRegistry {
 		if ($this->registry !== null) {
@@ -91,7 +91,7 @@ class OpenRegisterObjectenGateway {
 	 *
 	 * @return ObjectenTokenService The service.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-token-carries-a-permission-per-objecttype-req-oaf-005
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-token-carries-a-permission-per-objecttype-req-oaf-005
 	 */
 	public function tokens(): ObjectenTokenService {
 		$tokens = new ObjectenTokenService(
@@ -117,7 +117,7 @@ class OpenRegisterObjectenGateway {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The seam hands (register, schema); a schema
 	 * slug resolves on its own in OpenRegister's schema mapper, so the register is not needed.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecttypen-api-serves-the-schema-it-stands-for-req-oaf-002
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-the-objecttypen-api-serves-the-schema-it-stands-for-req-oaf-002
 	 */
 	public function types(): ObjecttypeEndpointHandler {
 		return new ObjecttypeEndpointHandler(
@@ -131,7 +131,7 @@ class OpenRegisterObjectenGateway {
 	 *
 	 * @return ObjectEndpointHandler The handler.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
 	 */
 	public function objects(): ObjectEndpointHandler {
 		return new ObjectEndpointHandler(
@@ -164,7 +164,7 @@ class OpenRegisterObjectenGateway {
 	 *
 	 * @return ObjectWriteHandler The handler.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-write-lands-in-openregister-and-announces-req-oaf-004
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-write-lands-in-openregister-and-announces-req-oaf-004
 	 */
 	public function writes(): ObjectWriteHandler {
 		return new ObjectWriteHandler(
@@ -197,7 +197,7 @@ class OpenRegisterObjectenGateway {
 	 *
 	 * @return array<int, mixed> The declarations.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
 	 */
 	private function objecttypeDeclarations(): array {
 		$declarations = [];
