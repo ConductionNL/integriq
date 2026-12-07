@@ -343,4 +343,21 @@ class SensitiveFieldRegistryTest extends TestCase {
 		);
 		$this->assertSame('{"kenteken":"AB-123-C"}', $this->registry->maskPersonalData(value: '{"kenteken":"AB-123-C"}'));
 	}//end testMaskPersonalDataUsesTheAddedFields()
+
+	/**
+	 * Issued tokens in a JSON body that cannot be written back are left as the
+	 * original body rather than replaced by an empty string.
+	 *
+	 * @return void
+	 */
+	public function testIssuedTokensInAnUnEncodableJsonBodyLeaveTheBodyUnchanged(): void {
+		// 1e400 decodes to INF, which json_encode() refuses.
+		$body = '{"access_token":"tok-123","huge":1e400}';
+
+		$this->assertSame($body, $this->registry->redactIssuedTokensInJson(body: $body));
+		$this->assertStringNotContainsString(
+			'tok-123',
+			$this->registry->redactIssuedTokensInJson(body: '{"access_token":"tok-123"}')
+		);
+	}//end testIssuedTokensInAnUnEncodableJsonBodyLeaveTheBodyUnchanged()
 }//end class
