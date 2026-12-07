@@ -1107,7 +1107,7 @@
                         "deleted": 0,
                         "invalid": 0
                     },
-                    "Exception: sourceId of synchronization cannot be empty. Canceling synchronization... (/home/user/integriq/lib/Service/SynchronizationService.php:3174)"
+                    "Exception: sourceId of synchronization cannot be empty. Canceling synchronization... (SynchronizationService.php:(line))"
                 ]
             ],
             [

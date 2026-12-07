@@ -4568,8 +4568,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
 	private function recordFailedRun(SynchronizationRunLog $log, array $result, \Throwable $exception, float $startTime): void {
+		// The file's name, not its path: the reason lands in a run log a user reads.
 		$reason = get_class($exception) . ': ' . $exception->getMessage()
-			. ' (' . $exception->getFile() . ':' . $exception->getLine() . ')';
+			. ' (' . basename($exception->getFile()) . ':' . $exception->getLine() . ')';
 
 		$this->logger->error(
 			'Synchronization run failed',

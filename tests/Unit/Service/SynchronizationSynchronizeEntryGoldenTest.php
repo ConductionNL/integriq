@@ -326,6 +326,10 @@ class SynchronizationSynchronizeEntryGoldenTest extends TestCase {
 		}
 
 		$encoded = json_encode($actual, (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)) . "\n";
+
+		// A failed run's reason names the place it threw; the line moves with every
+		// edit to the file, so the golden pins the file only.
+		$encoded = (string)preg_replace('/\(([A-Za-z0-9_]+\.php):\d+\)/', '($1:(line))', $encoded);
 		if (getenv('SYNC_ENTRY_GOLDEN') === '1') {
 			file_put_contents(self::GOLDEN, $encoded);
 		}
