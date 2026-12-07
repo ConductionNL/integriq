@@ -913,29 +913,24 @@ class CallService implements CallServiceInterface {
 	 * When the source has a non-empty configuration array, it is applied via
 	 * applyConfigDot() and merged (recursively) with the call config.
 	 *
+	 * `configuration` is the ONLY place a source's request settings come from:
+	 * headers (`headers.X` or a nested `headers` object), query parameters, a
+	 * Basic login (`auth`) and, for OAuth/JWT, `authentication`, used from a
+	 * header through Twig (`Bearer {{ oauthToken(source) }}`). The deprecated
+	 * top-level fields (`headers`, `auth`, `apikey`, `authorizationHeader`,
+	 * `username`, `password`) are NOT read; the MigrateSourceLoginToConfiguration
+	 * repair step moved their values into `configuration`.
+	 *
 	 * @param array $config The call-level configuration.
 	 * @param array $sourceData The raw source data array.
 	 *
 	 * @return array The merged configuration.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
 	 */
 	private function mergeSourceConfiguration(array $config, array $sourceData): array {
 		if (empty($sourceData['configuration'] ?? []) === false) {
 			$config = array_merge_recursive($config, $this->applyConfigDot(config: $sourceData['configuration']));
-		}
-
-		// The source's own `headers` column, which until now was write-only in
-		// practice: the schema exposes it, the editor saves it, and nothing ever
-		// read it. A source configured with an Authorization header there looked
-		// correct on every screen while every call it made came back 401 —
-		// measured against the Nextcloud notifications endpoint, where the same
-		// header under `configuration.headers` worked immediately.
-		//
-		// Merged BENEATH what is already set, not over it: `configuration` and
-		// the per-call config are the more specific statements, and a source
-		// default must not overwrite the header a caller deliberately passed.
-		$sourceHeaders = ($sourceData['headers'] ?? null);
-		if (is_array($sourceHeaders) === true && $sourceHeaders !== []) {
-			$config['headers'] = array_merge($sourceHeaders, ($config['headers'] ?? []));
 		}
 
 		return $config;
@@ -3262,13 +3257,11 @@ class CallService implements CallServiceInterface {
 	}//end paceCall()
 
 	/**
-	 * Phases 7-7a: merge the source-level configuration and the login the
-	 * source declares on its own fields, then resolve the HTTP method and strip
-	 * the method-override keys.
+	 * Phases 7-7a: merge the source-level configuration, then resolve the HTTP
+	 * method and strip the method-override keys.
 	 *
-	 * The source's auth basic or apikey fields apply where configuration says
-	 * nothing, and a broker source is left to the broker
-	 * (sources-declared-basic-and-apikey-auth). oc#94: the method is decided on
+	 * Only `configuration` says what a call sends (REQ-SDL-001); the deprecated
+	 * login fields on the source itself are not read. oc#94: the method is decided on
 	 * the MERGED configuration, so a Source's own `createMethod`/`updateMethod`/
 	 * `destroyMethod`/`listMethod`/`readMethod` override takes effect exactly as
 	 * documented while a call-time override keeps working, and an override key
@@ -3281,7 +3274,6 @@ class CallService implements CallServiceInterface {
 	 */
 	private function mergeConfiguration(CallPreparation $run): void {
 		$config = $this->mergeSourceConfiguration(config: $run->config, sourceData: $run->sourceData);
-		$config = (new SourceAuthApplier())->apply(sourceData: $run->sourceData, config: $config);
 
 		$method = $this->decideMethod(default: $run->request->method, configuration: $config, read: $run->request->read);
 		unset($config['createMethod'], $config['updateMethod'], $config['destroyMethod'], $config['listMethod'], $config['readMethod']);

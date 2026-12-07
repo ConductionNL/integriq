@@ -50,7 +50,6 @@ use Twig\Loader\ArrayLoader;
  * @covers \OCA\Integriq\Service\CallService
  * @uses \OCA\Integriq\Service\Call\CallRequest
  * @uses \OCA\Integriq\Service\Call\FinishedCall
- * @uses \OCA\Integriq\Service\SourceAuthApplier
  * @uses \OCA\Integriq\Outbound\Call\BodyCapturePolicy
  * @uses \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  */
