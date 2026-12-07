@@ -162,7 +162,7 @@ export function assertNoAppErrors(sink: ErrorSink): void {
  * the DOM but not visible. We expand all collapsed groups defensively so the
  * caller doesn't need to know which group an entry lives in.
  */
-async function expandNavGroups(page: Page): Promise<void> {
+export async function expandNavGroups(page: Page): Promise<void> {
 	// Re-query after every click: expanding one group re-renders the nav (its
 	// child entries appear), which invalidates positional locators. Repeatedly
 	// click the FIRST still-collapsed group header until none remain.
