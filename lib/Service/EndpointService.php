@@ -4649,11 +4649,14 @@ class EndpointService implements EndpointServiceInterface {
 	private function processAuthenticationRule(ObjectEntity $rule, array $data, string $endpointPath = ''): array|JSONResponse {
 		$configuration = $rule->getObject()['configuration'] ?? [];
 
-		// Normalise all incoming header keys to lowercase once so all subsequent
-		// lookups are case-insensitive without multiple fallback variants.
+		// Normalise all incoming header keys once (lowercase, `-` folded to `_`)
+		// so all subsequent lookups are case- and separator-insensitive. The
+		// configured header name is folded the same way in authenticateOne(),
+		// so both sides of the lookup share one shape whichever producer built
+		// the bag: getHeaders() keys underscored, a mapping rule may key hyphenated.
 		$normalisedHeaders = [];
 		foreach (($data['headers'] ?? []) as $key => $value) {
-			$normalisedHeaders[strtolower((string)$key)] = $value;
+			$normalisedHeaders[str_replace(search: '-', replace: '_', subject: strtolower((string)$key))] = $value;
 		}
 
 		if (isset($configuration['authentication']) === false) {
@@ -4696,7 +4699,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * its own, so moving a method into `anyOf` never drops a scope check.
 	 *
 	 * @param array $methods           The `anyOf` list of method configurations.
-	 * @param array $normalisedHeaders The request headers, keys lowercased.
+	 * @param array $normalisedHeaders The request headers, keys lowercased with `-` folded to `_`.
 	 * @param array $data              The request data.
 	 * @param mixed $requiredScopes    The rule's own `requiredScopes`, if any.
 	 *
@@ -4750,7 +4753,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * configuration's `requiredScopes` asks for this HTTP method is refused.
 	 *
 	 * @param array  $authentication    The method configuration (`type`, `header`, `keys`, `users`, `groups`, `requiredScopes`).
-	 * @param array  $normalisedHeaders The request headers, keys lowercased.
+	 * @param array  $normalisedHeaders The request headers, keys lowercased with `-` folded to `_`.
 	 * @param string $method            The request's HTTP method, for `requiredScopes`.
 	 * @param string $endpointPath      The endpoint's path, for the metadata address a token-protected 401 names (REQ-TOKV-004).
 	 *
