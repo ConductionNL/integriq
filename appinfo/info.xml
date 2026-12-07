@@ -286,6 +286,11 @@
 			     the old names stay resolvable through MovedJobClasses aliases. -->
 			<step>OCA\Integriq\Repair\MigrateMovedJobClasses</step>
 			<step>OCA\Integriq\Repair\InitializeActions</step>
+			<!-- Security review #3043: narrows the untouched object.<schema>.<verb> write
+			     rights of the engine-config schemas from every signed-in user to admin,
+			     once. AFTER InitializeActions and BEFORE ApplyObjectRights, which would
+			     otherwise write the old open value back onto the locked schemas. -->
+			<step>OCA\Integriq\Repair\NarrowEngineConfigWriteDefaults</step>
 			<!-- platform-action-rights-coverage REQ-ARC-004: writes the stored
 			     object.<schema>.<verb> rights back onto the configuration schemas
 			     after the register import above reset their authorization blocks.
@@ -520,6 +525,11 @@
 			     the old names stay resolvable through MovedJobClasses aliases. -->
 			<step>OCA\Integriq\Repair\MigrateMovedJobClasses</step>
 			<step>OCA\Integriq\Repair\InitializeActions</step>
+			<!-- Security review #3043: narrows the untouched object.<schema>.<verb> write
+			     rights of the engine-config schemas from every signed-in user to admin,
+			     once. AFTER InitializeActions and BEFORE ApplyObjectRights, which would
+			     otherwise write the old open value back onto the locked schemas. -->
+			<step>OCA\Integriq\Repair\NarrowEngineConfigWriteDefaults</step>
 			<!-- platform-action-rights-coverage REQ-ARC-004: writes the stored
 			     object.<schema>.<verb> rights back onto the configuration schemas
 			     after the register import above reset their authorization blocks.

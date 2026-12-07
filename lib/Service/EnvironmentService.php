@@ -108,7 +108,9 @@ class EnvironmentService implements EnvironmentServiceInterface {
 
 		return $this->orObjectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA),
+			// The controller's action gate authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
 		);
 	}//end create()
 

@@ -98,7 +98,9 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 		// and every one of those inserts maintained nine indexes.
 		return $this->orObjectService->find(
 			id: (string)$id,
-			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA, audit: false)
+			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA, audit: false),
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 	}//end findObject()
@@ -106,13 +108,17 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	/**
 	 * Find all contract objects matching the supplied filters.
 	 *
-	 * A system read skips OpenRegister's RBAC and multitenancy filters. Only an
-	 * engine path that has already authenticated its caller another way may ask
-	 * for it, such as a signed destruction notice on a public route, where the
-	 * request has no user and an ordinary read finds no contract at all.
+	 * Contracts are the engine's own bookkeeping, so the read never applies
+	 * OpenRegister's RBAC: the schema refuses a caller without a user (cron, a
+	 * public route), and the rows are not handed back to that caller.
+	 *
+	 * A system read also skips the multitenancy filter. Only an engine path that
+	 * has already authenticated its caller another way may ask for it, such as a
+	 * signed destruction notice on a public route, where the request has no user
+	 * and a tenant-scoped read finds no contract at all.
 	 *
 	 * @param array $filters    Additional `filters` payload (register+schema injected).
-	 * @param bool  $systemRead True to read without RBAC and multitenancy filters.
+	 * @param bool  $systemRead True to read without the multitenancy filter as well.
 	 *
 	 * @return array<ObjectEntity> The matching contract objects.
 	 *
@@ -125,7 +131,13 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 				$filters
 			),
 		];
-		$matches = $this->orObjectService->findAll(config: $config, _rbac: $systemRead === false, _multitenancy: $systemRead === false);
+		$matches = $this->orObjectService->findAll(
+			config: $config,
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			// Tenancy still applies unless the caller asked for a system read.
+			_rbac: false,
+			_multitenancy: $systemRead === false
+		);
 
 		return array_values(($matches['results'] ?? $matches));
 	}//end findAllObjects()
@@ -297,7 +309,9 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 					target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
 					uuid: $uuidParam,
 					policy: new SavePolicy(silent: true, validation: false)
-				)
+				),
+				// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+				_rbac: false
 			)
 		);
 
@@ -363,7 +377,9 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 				options: new BulkSaveOptions(
 					defaults: new BulkBatchDefaults(register: self::REGISTER, schema: self::SCHEMA),
 					audit: false
-				)
+				),
+				// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+				_rbac: false
 			)
 		);
 	}//end persistBulk()
@@ -376,6 +392,8 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @param array $object Array of contract data.
 	 *
 	 * @return array The persisted contract payload array.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
 	public function createFromArray(array $object): array {
 		if (empty($object['uuid']) === true) {
@@ -391,7 +409,9 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 		$uuid = $object['uuid'];
 		$saved = $this->orObjectService->saveObject(
 			object: $object,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $uuid)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $uuid),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return $saved->jsonSerialize();
@@ -433,7 +453,9 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 
 		$saved = $this->orObjectService->saveObject(
 			object: $merged,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $uuidParam)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $uuidParam),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return $saved->jsonSerialize();

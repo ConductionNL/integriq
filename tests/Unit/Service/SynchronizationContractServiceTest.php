@@ -114,13 +114,14 @@ class SynchronizationContractServiceTest extends TestCase {
 	}//end testFindAllObjectsUnwrapsResultsAndInjectsScopeFilters()
 
 	/**
-	 * findAllObjects() reads with the caller's rights by default, and unscoped only when asked for a system read.
+	 * findAllObjects() reads as the engine (the contract schema refuses a caller without a user,
+	 * 99-engine-config-lockdown), tenant-scoped by default and unscoped only when asked for a system read.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
-	public function testFindAllObjectsIsScopedUnlessASystemReadIsAskedFor(): void {
+	public function testFindAllObjectsIsTenantScopedUnlessASystemReadIsAskedFor(): void {
 		$calls = [];
 		$this->orObjectService->method('findAll')->willReturnCallback(
 			function (array $config, bool $rbac = true, bool $multitenancy = true) use (&$calls): array {
@@ -132,8 +133,8 @@ class SynchronizationContractServiceTest extends TestCase {
 		$this->service->findAllObjects(['originId' => 'origin-7']);
 		$this->service->findAllObjects(['originId' => 'origin-7'], systemRead: true);
 
-		$this->assertSame(expected: [[true, true], [false, false]], actual: $calls);
-	}//end testFindAllObjectsIsScopedUnlessASystemReadIsAskedFor()
+		$this->assertSame(expected: [[false, true], [false, false]], actual: $calls);
+	}//end testFindAllObjectsIsTenantScopedUnlessASystemReadIsAskedFor()
 
 	/**
 	 * find() returns the serialised payload for a single contract.

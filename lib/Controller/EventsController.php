@@ -214,7 +214,9 @@ class EventsController extends Controller {
 			// push subscription its signing secret on OpenRegister's create path.
 			$subscription = $this->orObjectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: 'integriq', schema: 'event_subscription')
+				options: RegisterSave::options(register: 'integriq', schema: 'event_subscription'),
+				// The action gate above authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+				_rbac: false
 			);
 
 			// REQ-SOW-001: the one reveal of a generated secret. protocolSettings is
@@ -287,7 +289,9 @@ class EventsController extends Controller {
 			// Update subscription.
 			$subscription = $this->orObjectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: 'integriq', schema: 'event_subscription', uuid: (string)$subscriptionId)
+				options: RegisterSave::options(register: 'integriq', schema: 'event_subscription', uuid: (string)$subscriptionId),
+				// The action gate above authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+				_rbac: false
 			);
 
 			return new JSONResponse($this->redactSubscription(subscription: $subscription->getObject()));
@@ -350,7 +354,11 @@ class EventsController extends Controller {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
 		}
 
-		$this->orObjectService->deleteObject(new ObjectDeletion(uuid: $subscription->getUuid()));
+		$this->orObjectService->deleteObject(
+			new ObjectDeletion(uuid: $subscription->getUuid()),
+			// The action gate above authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
+		);
 		return new JSONResponse([]);
 	}//end unsubscribe()
 
@@ -538,7 +546,9 @@ class EventsController extends Controller {
 
 		$saved = $this->orObjectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_subscription', uuid: $subscription->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'event_subscription', uuid: $subscription->getUuid()),
+			// A delegated admin passed the setting gate; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return new JSONResponse(
@@ -591,7 +601,9 @@ class EventsController extends Controller {
 
 		$saved = $this->orObjectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_subscription', uuid: $subscription->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'event_subscription', uuid: $subscription->getUuid()),
+			// A delegated admin passed the setting gate; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return new JSONResponse(

@@ -293,7 +293,9 @@ class MappingService implements MappingServiceInterface {
 	public function getMapping(string $mappingId): OrMapping {
 		$object = $this->orObjectService->find(
 			id: $mappingId,
-			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA)
+			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA),
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		if ($object === null) {
@@ -354,7 +356,9 @@ class MappingService implements MappingServiceInterface {
 					'register' => self::REGISTER,
 					'schema' => self::SCHEMA,
 				],
-			]
+			],
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		$rows = ($results['results'] ?? $results);

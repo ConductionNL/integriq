@@ -821,7 +821,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function findSynchronizationObject(string|int $id): ObjectEntity {
 		$object = $this->orObjectService->find(
 			id: (string)$id,
-			options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization')
+			options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization'),
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		if ($object === null) {
@@ -854,7 +856,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function findAllSynchronizationObjects(array $filters = []): array {
 		$config = ['filters' => array_merge(['register' => 'integriq', 'schema' => 'synchronization'], $filters)];
 		try {
-			$matches = $this->orObjectService->findAll(config: $config);
+			$matches = $this->orObjectService->findAll(
+				config: $config,
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
+			);
 		} catch (DoesNotExistException $e) {
 			// The `openconnector` register/schema has not been provisioned on this
 			// instance yet (InitializeRegister repair step never ran, or it was
@@ -1038,7 +1044,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$this->orObjectService->saveObject(
 			object: $object,
-			options: RegisterSave::options(register: 'integriq', schema: 'synchronization', uuid: $uuidValue)
+			options: RegisterSave::options(register: 'integriq', schema: 'synchronization', uuid: $uuidValue),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 	}//end persistSynchronization()
 
@@ -1050,8 +1058,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * object itself, rather than relying on the retired QBMapper JOIN.
 	 *
 	 * @param array $filters    Filters keyed by contract field (e.g. `synchronizationId`).
-	 * @param bool  $systemRead True to read without OpenRegister's RBAC and multitenancy
-	 *                          filters; only for a caller authenticated another way.
+	 * @param bool  $systemRead True to read without OpenRegister's multitenancy filter as
+	 *                          well (RBAC never applies to contracts); only for a caller
+	 *                          authenticated another way.
 	 *
 	 * @return \OCA\OpenRegister\Db\ObjectEntity[] The OpenRegister contract objects.
 	 *
@@ -1063,7 +1072,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$config = ['filters' => array_merge(['register' => 'integriq', 'schema' => 'synchronization_contract'], $filters)];
-		$matches = $this->orObjectService->findAll(config: $config, _rbac: $systemRead === false, _multitenancy: $systemRead === false);
+		$matches = $this->orObjectService->findAll(
+			config: $config,
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			// Tenancy still applies unless the caller asked for a system read.
+			_rbac: false,
+			_multitenancy: $systemRead === false
+		);
 
 		return array_values(($matches['results'] ?? $matches));
 	}//end findAllContractObjects()
@@ -1139,7 +1154,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->orObjectService->find(
 			id: (string)$id,
-			options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization_contract')
+			options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization_contract'),
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			_rbac: false
 		);
 	}//end findContractObject()
 
@@ -1583,7 +1600,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$saved = $this->orObjectService->saveObject(
 			object: $object,
-			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuidValue)
+			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuidValue),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return $saved->jsonSerialize();
@@ -1616,7 +1635,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$uuid = $object['uuid'];
 		$saved = $this->orObjectService->saveObject(
 			object: $object,
-			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuid)
+			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuid),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return $saved->jsonSerialize();
@@ -1662,7 +1683,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$saved = $this->orObjectService->saveObject(
 			object: $merged,
-			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuidValue)
+			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuidValue),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return $saved->jsonSerialize();
@@ -3998,7 +4021,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		if (empty($synchronization['sourceTargetMapping']) === false) {
 			$mapping = $this->orObjectService->find(
 				id: (string)$synchronization['sourceTargetMapping'],
-				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping')
+				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'),
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
 			);
 		}
 
@@ -5207,7 +5232,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			try {
 				$sourceHashMapping = $this->orObjectService->find(
 					id: (string)$synchronization['sourceHashMapping'],
-					options: new ObjectFindOptions(register: 'integriq', schema: 'mapping')
+					options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'),
+					// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+					_rbac: false
 				);
 			} catch (DoesNotExistException $exception) {
 				return new Exception($exception->getMessage());
@@ -6142,7 +6169,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		try {
 			return $this->orObjectService->find(
 				id: (string)$synchronization['sourceTargetMapping'],
-				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping')
+				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'),
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
 			);
 		} catch (DoesNotExistException $exception) {
 			return new Exception($exception->getMessage());
