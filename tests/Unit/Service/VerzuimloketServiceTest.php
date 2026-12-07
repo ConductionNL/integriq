@@ -390,4 +390,131 @@ class VerzuimloketServiceTest extends TestCase {
 
 		$this->assertSame([], self::schemaErrors($this->saved[VerzuimloketService::SCHEMA_MESSAGE][0]['object']));
 	}//end testRetriedRecordValidatesAgainstRegisterSchema()
+	/**
+	 * The service over one stubbed provider (id `log`) and an inspectable logger.
+	 *
+	 * @param \OCA\Integriq\Service\Verzuimloket\VerzuimloketProviderInterface $provider The provider binding.
+	 * @param LoggerInterface                                                  $logger   The logger.
+	 *
+	 * @return VerzuimloketService
+	 */
+	private function serviceWith($provider, LoggerInterface $logger): VerzuimloketService {
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+
+		return new VerzuimloketService(
+			$this->objectService,
+			new VerzuimloketProviderRegistry([$provider]),
+			new VerzuimloketEnvelopeTranslator(),
+			new VerzuimloketAcknowledgementTranslator(),
+			$this->eventDispatcher,
+			$l,
+			$logger,
+			new RawSourceResolver($this->objectService, $logger)
+		);
+	}//end serviceWith()
+
+	/**
+	 * A stubbed `log` provider.
+	 *
+	 * @return \OCA\Integriq\Service\Verzuimloket\VerzuimloketProviderInterface&\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private function stubProvider() {
+		$provider = $this->createMock(\OCA\Integriq\Service\Verzuimloket\VerzuimloketProviderInterface::class);
+		$provider->method('getProviderId')->willReturn('log');
+
+		return $provider;
+	}//end stubProvider()
+
+	/**
+	 * A transport failure is persisted as a failed record keyed on the
+	 * kenmerk, then rethrown with the provider's message.
+	 *
+	 * @return void
+	 */
+	public function testAFailedSendIsRecordedAndRethrown(): void {
+		$this->sources[] = $this->sourceEntity();
+		$provider = $this->stubProvider();
+		$provider->expects($this->once())->method('send')
+			->willThrowException(new VerzuimloketProviderException(message: 'loket unreachable'));
+		$service = $this->serviceWith($provider, $this->createMock(LoggerInterface::class));
+
+		try {
+			$service->sendMelding(
+				'eerste-melding',
+				'k-fail',
+				['bsn' => '999999990', 'windowStart' => '2026-09-01', 'windowEnd' => '2026-09-28', 'metricValue' => 16]
+			);
+			$this->fail('Expected VerzuimloketProviderException');
+		} catch (VerzuimloketProviderException $exception) {
+			$this->assertSame('loket unreachable', $exception->getMessage());
+		}
+
+		$saved = $this->saved[VerzuimloketService::SCHEMA_MESSAGE][0]['object'];
+		$this->assertSame('failed', $saved['status']);
+		$this->assertSame('loket unreachable', $saved['error']);
+		$this->assertSame('k-fail', $saved['ref']);
+		$this->assertSame([], self::schemaErrors($saved));
+
+	}//end testAFailedSendIsRecordedAndRethrown()
+
+	/**
+	 * A retour that cannot be translated is logged and dropped: nothing is
+	 * persisted and no event is dispatched.
+	 *
+	 * @return void
+	 */
+	public function testAnUntranslatableRetourIsDropped(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('Verzuimloket retour could not be translated; dropped', $this->arrayHasKey('exception'));
+		$service = $this->serviceWith($this->stubProvider(), $logger);
+
+		$service->receiveReturn((string)file_get_contents(__DIR__ . '/../../fixtures/verzuimloket/retour-no-kenmerk.xml'));
+
+		$this->assertSame([], $this->saved);
+		$this->assertSame([], $this->dispatched);
+
+	}//end testAnUntranslatableRetourIsDropped()
+
+	/**
+	 * One failing retry is logged and skipped; the sweep continues and counts
+	 * only the retries that succeeded.
+	 *
+	 * @return void
+	 */
+	public function testRetryFailedIsolatesAFailingRow(): void {
+		$this->sources[] = $this->sourceEntity();
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['direction' => 'outbound', 'meldingType' => 'eerste-melding', 'kenmerk' => 'k-a', 'status' => 'failed', 'ref' => 'REF-A'],
+			'msg-a'
+		);
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['direction' => 'outbound', 'meldingType' => 'eerste-melding', 'kenmerk' => 'k-b', 'status' => 'pending', 'ref' => 'REF-B'],
+			'msg-b'
+		);
+		$provider = $this->stubProvider();
+		$provider->method('send')->willReturnCallback(
+			static function (array $configuration, string $meldingType, string $kenmerk): string {
+				if ($kenmerk === 'k-a') {
+					throw new VerzuimloketProviderException(message: 'still down');
+				}
+
+				return 'OK';
+			}
+		);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'Verzuimloket retry failed for one message; skipped, sweep continues',
+			['ref' => 'REF-A', 'exception' => 'still down']
+		);
+
+		$this->assertSame(1, $this->serviceWith($provider, $logger)->retryFailed());
+
+		$this->assertCount(1, $this->saved[VerzuimloketService::SCHEMA_MESSAGE]);
+		$this->assertSame('msg-b', $this->saved[VerzuimloketService::SCHEMA_MESSAGE][0]['uuid']);
+
+	}//end testRetryFailedIsolatesAFailingRow()
 }//end class
