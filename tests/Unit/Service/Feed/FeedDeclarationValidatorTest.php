@@ -112,6 +112,8 @@ class FeedDeclarationValidatorTest extends TestCase {
 			'unknown feed key' => [$with(['orderBy' => 'id']), 'feeds[0] has an unknown key "orderBy"'],
 			'key with capitals' => [$with(['key' => 'Ledger']), 'feeds[0].key must be lower-case words joined by hyphens'],
 			'empty title' => [$with(['title' => ' ']), 'feeds[0].title must be a non-empty string'],
+			'a described feed' => [$with(['description' => 'Posted lines']), null],
+			'description not text' => [$with(['description' => 5]), 'feeds[0].description must be a string'],
 			'no fields' => [$with(['fields' => []]), 'feeds[0].fields must be a non-empty list'],
 			'a field with a dot' => [$with(['fields' => ['a.b']]), 'feeds[0].fields holds "a.b", which is not a field name'],
 			'a field twice' => [$with(['fields' => ['id', 'id']]), 'feeds[0].fields lists a field twice'],
