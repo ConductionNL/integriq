@@ -48,7 +48,7 @@ use Symfony\Component\Uid\Uuid;
  * Read/write lifecycle for synchronization contracts.
  *
  * @SuppressWarnings(PHPMD.StaticAccess)
- * @SuppressWarnings(PHPMD.TooManyPublicMethods) 12 against a threshold of 10, and the
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods) 13 against a threshold of 10, and the
  *   extra ones are not a design smell: this class is the contract's CRUD surface, so its
  *   public methods are one-per-lifecycle-operation rather than a grab bag. Splitting it
  *   to satisfy the count would put half the lifecycle behind a second collaborator that
@@ -71,6 +71,16 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @var string
 	 */
 	private const SCHEMA = 'synchronization_contract';
+
+	/**
+	 * The uuid v5 namespace contract uuids are derived in.
+	 *
+	 * The same namespace SynchronizationService derives target uuids in; the
+	 * `contract|` prefix keeps the two apart.
+	 *
+	 * @var string
+	 */
+	private const CONTRACT_UUID_NAMESPACE = '6f9a1f8e-4a2b-5c3d-9e7f-1b2c3d4e5f60';
 
 	/**
 	 * Constructor.
@@ -305,6 +315,28 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 
 		return $saved->jsonSerialize();
 	}//end persist()
+
+	/**
+	 * The uuid a new contract is claimed under.
+	 *
+	 * Same synchronization + same origin id always yields the same uuid, so two
+	 * runs that meet one new source object both try to create ONE row, and
+	 * claim() lets exactly one of them win. Shared by the synchronization
+	 * engine and the flow contract step, so both claim the same row.
+	 *
+	 * @param string $synchronizationId The synchronization id or reference.
+	 * @param string $originId          The origin id.
+	 *
+	 * @return string The contract uuid.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	public static function deriveContractUuid(string $synchronizationId, string $originId): string {
+		return (string)Uuid::v5(
+			Uuid::fromString(self::CONTRACT_UUID_NAMESPACE),
+			'contract|' . $synchronizationId . '|' . $originId
+		);
+	}//end deriveContractUuid()
 
 	/**
 	 * Claim a new contract: create it under its own uuid, or report that it exists.

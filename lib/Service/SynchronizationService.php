@@ -14660,9 +14660,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
 	private function deriveContractUuid(string $synchronizationId, string $originId): string {
-		return (string)Uuid::v5(
-			Uuid::fromString(self::TARGET_UUID_NAMESPACE),
-			'contract|' . $synchronizationId . '|' . $originId
+		return SynchronizationContractService::deriveContractUuid(
+			synchronizationId: $synchronizationId,
+			originId: $originId
 		);
 	}//end deriveContractUuid()
 
