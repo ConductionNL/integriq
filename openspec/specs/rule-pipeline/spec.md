@@ -552,6 +552,15 @@ rule types already establish.
 - **THEN** `FlowRunnerService::run()` is NOT called
 - **AND** the pipeline proceeds to the next rule as normal
 
+#### Scenario: an anonymous call starts no flow run
+
+- **GIVEN** a `flow` rule on an endpoint
+- **WHEN** a call reaches the rule with no consumer resolved by the
+  endpoint's authentication and no signed-in user
+- **THEN** the pipeline ends with HTTP 401 and the flow engine is not asked
+- **AND** no flow run starts (buildiq REQ-BQTR-003: a call without the key
+  does nothing)
+
 #### Notes
 
 - This requirement only adds a new entry to the existing `match` dispatch

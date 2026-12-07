@@ -414,6 +414,15 @@ class EndpointService implements EndpointServiceInterface {
 	private bool $callerAuthenticated = false;
 
 	/**
+	 * Whether a `flow` rule ran a flow to its end for the current request. An
+	 * endpoint without a target whose flow rule ran answers that run instead
+	 * of the no-target error (buildiq REQ-BQTR-003: a webhook starts a flow).
+	 *
+	 * @var bool
+	 */
+	private bool $flowRuleRan = false;
+
+	/**
 	 * The API product policy (subscription, tier, counter key, deprecation), shared with product channels.
 	 *
 	 * @var ProductPolicyService|null
@@ -653,6 +662,7 @@ class EndpointService implements EndpointServiceInterface {
 		$this->deprecationHeaders = [];
 		$this->proxiedAnswer = false;
 		$this->callerAuthenticated = false;
+		$this->flowRuleRan = false;
 		$startTime = microtime(true);
 
 		// Resolve the endpoint's api_product (if any) once, up front, so both
@@ -1255,6 +1265,11 @@ class EndpointService implements EndpointServiceInterface {
 				trace: $trace,
 				validationFindings: $validationFindings
 			);
+		}
+
+		// A webhook that only starts a flow: the flow rule ran, so its run is the answer.
+		if ($targetType === '' && $this->flowRuleRan === true) {
+			return new JSONResponse(data: ['status' => 'completed'], statusCode: Http::STATUS_OK);
 		}
 
 		// Invalid endpoint configuration.
@@ -4377,7 +4392,8 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param ObjectEntity $rule The `flow` rule whose conditions passed.
 	 * @param array $data The current pipeline data, passed as the flow's initial input.
 	 *
-	 * @return array The unmodified `$data` (a flow rule never rewrites pipeline data).
+	 * @return array|JSONResponse The unmodified `$data` (a flow rule never rewrites pipeline data),
+	 *                            or the 401 when nobody authenticated the call: no run starts then.
 	 *
 	 * @throws Exception When `configuration.flow` is missing/unresolvable, or the flow
 	 *                   run ends `failed`/`stopped`/`dead_letter` — surfaced through
@@ -4389,7 +4405,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
 	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
-	private function processFlowRule(ObjectEntity $rule, array $data): array {
+	private function processFlowRule(ObjectEntity $rule, array $data): array|JSONResponse {
 		$config = $rule->getObject()['configuration'] ?? [];
 		$flowId = trim((string)($config['flow'] ?? ''));
 
@@ -4399,7 +4415,15 @@ class EndpointService implements EndpointServiceInterface {
 
 		// The endpoint's authentication already made the consumer's account the
 		// session user, so the flow runs as that consumer (decision 30 Nov 2026,
-		// option (b)); an unauthenticated call has none, and the engine refuses.
+		// option (b)). An unauthenticated call has none: it is refused here with a
+		// 401, before the engine is asked, so no run starts (REQ-RULE-009).
+		if ($this->callerHasAccount() === false) {
+			return new JSONResponse(
+				data: ['error' => 'unauthorized', 'details' => 'This endpoint starts a flow and needs an authenticated caller'],
+				statusCode: Http::STATUS_UNAUTHORIZED
+			);
+		}
+
 		$answer = $this->engineFlowRunner->run(flowId: $flowId, triggerSource: 'endpoint', subject: $data);
 		$status = (int)($answer['status'] ?? 0);
 
@@ -4416,8 +4440,30 @@ class EndpointService implements EndpointServiceInterface {
 			throw new Exception('flow rule: flow run refused: ' . (string)($answer['reason'] ?? ($answered['error'] ?? $status)));
 		}
 
+		$this->flowRuleRan = true;
+
 		return $data;
 	}//end processFlowRule()
+
+	/**
+	 * Whether the call runs as an account: a consumer the endpoint's
+	 * authentication resolved, or a signed-in session user.
+	 *
+	 * @return bool False for an anonymous call, or when the session cannot be read.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 */
+	private function callerHasAccount(): bool {
+		if ($this->authorizationService->getResolvedConsumer() !== null) {
+			return true;
+		}
+
+		try {
+			return $this->containerInterface->get(IUserSession::class)->getUser() !== null;
+		} catch (\Throwable) {
+			return false;
+		}
+	}//end callerHasAccount()
 
 	/**
 	 * Get a rule by its ID using OR ObjectService

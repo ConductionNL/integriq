@@ -203,6 +203,14 @@ with neither a schema nor a source target MUST raise an error.
 - **THEN** an exception "Endpoint must specify either a schema or source
   connection" is thrown.
 
+#### Scenario: an endpoint that only starts a flow answers the run
+
+- **GIVEN** an endpoint with neither schema nor source target whose
+  `before`-phase `flow` rule ran its flow to the end
+- **WHEN** `handleRequest` runs
+- **THEN** it answers HTTP 200 with `{"status": "completed"}` instead of
+  the no-target error (a webhook that starts a flow, buildiq REQ-BQTR-003)
+
 #### Scenario: GET for missing object id returns 404
 
 - **GIVEN** a GET request for a single object id that does not exist
