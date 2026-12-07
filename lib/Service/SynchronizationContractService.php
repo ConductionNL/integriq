@@ -30,8 +30,10 @@
 
 namespace OCA\Integriq\Service;
 
+use InvalidArgumentException;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Exception\ObjectExistsException;
 use OCA\OpenRegister\Kernel\Contracts\Value\BulkBatchDefaults;
 use OCA\OpenRegister\Kernel\Contracts\Value\BulkSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -46,8 +48,8 @@ use Symfony\Component\Uid\Uuid;
  * Read/write lifecycle for synchronization contracts.
  *
  * @SuppressWarnings(PHPMD.StaticAccess)
- * @SuppressWarnings(PHPMD.TooManyPublicMethods) 11 against a threshold of 10, and the
- *   eleventh is not a design smell: this class is the contract's CRUD surface, so its
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods) 13 against a threshold of 10, and the
+ *   extra ones are not a design smell: this class is the contract's CRUD surface, so its
  *   public methods are one-per-lifecycle-operation rather than a grab bag. Splitting it
  *   to satisfy the count would put half the lifecycle behind a second collaborator that
  *   every caller of the first also needs, which is a worse shape than the number.
@@ -69,6 +71,16 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @var string
 	 */
 	private const SCHEMA = 'synchronization_contract';
+
+	/**
+	 * The uuid v5 namespace contract uuids are derived in.
+	 *
+	 * The same namespace SynchronizationService derives target uuids in; the
+	 * `contract|` prefix keeps the two apart.
+	 *
+	 * @var string
+	 */
+	private const CONTRACT_UUID_NAMESPACE = '6f9a1f8e-4a2b-5c3d-9e7f-1b2c3d4e5f60';
 
 	/**
 	 * Constructor.
@@ -303,6 +315,77 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 
 		return $saved->jsonSerialize();
 	}//end persist()
+
+	/**
+	 * The uuid a new contract is claimed under.
+	 *
+	 * Same synchronization + same origin id always yields the same uuid, so two
+	 * runs that meet one new source object both try to create ONE row, and
+	 * claim() lets exactly one of them win. Shared by the synchronization
+	 * engine and the flow contract step, so both claim the same row.
+	 *
+	 * @param string $synchronizationId The synchronization id or reference.
+	 * @param string $originId          The origin id.
+	 *
+	 * @return string The contract uuid.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	public static function deriveContractUuid(string $synchronizationId, string $originId): string {
+		return (string)Uuid::v5(
+			Uuid::fromString(self::CONTRACT_UUID_NAMESPACE),
+			'contract|' . $synchronizationId . '|' . $originId
+		);
+	}//end deriveContractUuid()
+
+	/**
+	 * Claim a new contract: create it under its own uuid, or report that it exists.
+	 *
+	 * The engine derives a new contract's uuid from (synchronizationId, originId),
+	 * so two runs that meet the same new source object both try to create the
+	 * same row. OpenRegister's `failIfExists` save policy lets exactly one of them
+	 * win: the losing INSERT is refused with ObjectExistsException, and the loser
+	 * is told instead of silently upserting. The claim, not the look-up before it,
+	 * is where a double write is ruled out.
+	 *
+	 * @param array $contract The new contract; MUST carry its derived `uuid`.
+	 *
+	 * @return array|null The created contract, or null when one with that uuid already exists.
+	 *
+	 * @throws InvalidArgumentException When the contract carries no uuid.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	public function claim(array $contract): ?array {
+		$uuid = (string)($contract['uuid'] ?? '');
+		if ($uuid === '') {
+			throw new InvalidArgumentException('A contract can only be claimed under its derived uuid.');
+		}
+
+		$object = $contract;
+		unset($object['id']);
+		if (empty($object['version']) === true) {
+			$object['version'] = '0.0.1';
+		}
+
+		try {
+			$saved = SystemWrite::run(
+				what: 'a new synchronization contract',
+				operation: fn (): mixed => $this->orObjectService->saveObject(
+					object: $object,
+					options: new ObjectSaveOptions(
+						target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
+						uuid: $uuid,
+						policy: new SavePolicy(silent: true, validation: false, failIfExists: true)
+					)
+				)
+			);
+		} catch (ObjectExistsException $exception) {
+			return null;
+		}
+
+		return $saved->jsonSerialize();
+	}//end claim()
 
 	/**
 	 * Persist a batch of contract payloads in one bulk write.

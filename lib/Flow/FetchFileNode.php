@@ -334,7 +334,8 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	/**
 	 * Run the rule for one record.
 	 *
-	 * A record with NO object id is skipped rather than fetched. An `after`
+	 * A record with NO object id, or one that carries an earlier step's
+	 * error, is skipped rather than fetched. An `after`
 	 * rule attaches files to an object; with nothing to attach them to the
 	 * service would fetch into the void and report success. That happens
 	 * legitimately — a skipped item never reaches `object-write` — so it is not
@@ -355,7 +356,10 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 			$objectId = trim((string)$raw);
 		}
 
-		if ($objectId === '') {
+		// An item an earlier step failed on (the write, under onError
+		// `continue`) has no object to attach files to, and its error must
+		// reach the run log unchanged.
+		if ($objectId === '' || isset($json[FlowNodeSupport::ERROR_KEY]) === true) {
 			return $json;
 		}
 

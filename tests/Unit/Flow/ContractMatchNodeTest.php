@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Flow;
 
+use DateTime;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\FlowNodeException;
 use OCA\Integriq\Flow\FlowOwner;
@@ -41,12 +42,20 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use Symfony\Component\Uid\Uuid;
 use UnexpectedValueException;
 
 /**
  * Tests for the contract-match flow node.
  */
 class ContractMatchNodeTest extends TestCase {
+
+	/**
+	 * Warnings the node logged.
+	 *
+	 * @var string[]
+	 */
+	private array $warnings = [];
 
 	/**
 	 * The contract store double.
@@ -114,6 +123,12 @@ class ContractMatchNodeTest extends TestCase {
 		$l10n = $this->l10n;
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('imagePath')->willReturn('/apps/integriq/img/flow-synchronization-run.svg');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			function (string $message): void {
+				$this->warnings[] = $message;
+			}
+		);
 
 		return new ContractMatchNode(
 			synchronizationContractService: $this->contractService,
@@ -124,7 +139,7 @@ class ContractMatchNodeTest extends TestCase {
 			),
 			l10n: $l10n,
 			urlGenerator: $urlGenerator,
-			logger: $this->createMock(LoggerInterface::class),
+			logger: $logger,
 			mappingService: $mappingService
 		);
 
@@ -312,6 +327,14 @@ class ContractMatchNodeTest extends TestCase {
 		$changedJson = ['id' => 'o-2', 'value' => 'new'];
 		$newJson = ['id' => 'o-3', 'value' => 'fresh'];
 
+		$claimed = [];
+		$this->contractService->method('claim')->willReturnCallback(
+			static function (array $contract) use (&$claimed): array {
+				$claimed[] = $contract;
+				return $contract;
+			}
+		);
+
 		$filtersSeen = [];
 		$this->contractService->expects($this->once())
 			->method('findAllObjects')
@@ -362,7 +385,9 @@ class ContractMatchNodeTest extends TestCase {
 			$filtersSeen
 		);
 
-		$this->assertCount(4, $out);
+		// The id-less item is left out: written without a contract it would
+		// become a new object on every run.
+		$this->assertCount(3, $out);
 
 		$this->assertSame('skip', $out[0]['json']['contract']['outcome']);
 		$this->assertSame('c-1', $out[0]['json']['contract']['contractUuid']);
@@ -372,11 +397,17 @@ class ContractMatchNodeTest extends TestCase {
 		$this->assertSame('update', $out[1]['json']['contract']['outcome']);
 		$this->assertSame('c-2', $out[1]['json']['contract']['contractUuid']);
 
+		// The new item's contract is claimed BEFORE the write, carrying the
+		// random target uuid the write will create the object under.
 		$this->assertSame('create', $out[2]['json']['contract']['outcome']);
 		$this->assertSame('o-3', $out[2]['json']['contract']['originId']);
-		$this->assertArrayNotHasKey('contractUuid', $out[2]['json']['contract']);
-
-		$this->assertSame('invalid', $out[3]['json']['contract']['outcome']);
+		$this->assertCount(1, $claimed);
+		$this->assertSame(SynchronizationContractService::deriveContractUuid('demo-sync', 'o-3'), $out[2]['json']['contract']['contractUuid']);
+		$this->assertSame($claimed[0]['uuid'], $out[2]['json']['contract']['contractUuid']);
+		$this->assertSame($claimed[0]['targetId'], $out[2]['json']['contract']['targetId']);
+		$this->assertTrue(Uuid::isValid($out[2]['json']['contract']['targetId']));
+		$this->assertSame('claimed', $claimed[0]['targetLastAction']);
+		$this->assertSame('o-3', $claimed[0]['originId']);
 
 	}//end testOneBulkLookupDecidesTheWholePage()
 
@@ -568,6 +599,9 @@ class ContractMatchNodeTest extends TestCase {
 			]
 		);
 
+		// o-2 is new: its contract is claimed before the write.
+		$this->contractService->method('claim')->willReturnArgument(0);
+
 		$out = $this->nodeWith(mappingService: $mappings)->execute(new FlowNodeCall(
 			[
 				['json' => ['source' => ['id' => 'o-1', 'x' => 1, 'daysLeft' => 6]]],
@@ -670,9 +704,123 @@ class ContractMatchNodeTest extends TestCase {
 			$this->context()
 		));
 
-		$this->assertSame('invalid', $out[0]['json']['contract']['outcome']);
+		$this->assertSame([], $out);
 
 	}//end testPageWithoutIdsPerformsNoLookup()
+
+	/**
+	 * Another run claimed the same new object first and is still writing it:
+	 * the item follows that contract's target and is not written twice.
+	 */
+	public function testANewObjectClaimedByAnotherRunIsSkippedOnItsTarget(): void {
+		$this->givenOwner();
+		$this->contractService->method('findAllObjects')->willReturn([]);
+		$this->contractService->method('claim')->willReturn(null);
+		$this->contractService->method('findObject')->willReturn(
+			$this->contractObject(
+				uuid: 'c-held',
+				payload: [
+					'uuid' => 'c-held',
+					'originId' => 'o-9',
+					'targetId' => 't-held',
+					'targetLastAction' => 'claimed',
+					'sourceLastChecked' => (new DateTime())->format(DateTime::ATOM),
+				]
+			)
+		);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => ['id' => 'o-9']]], ['synchronization' => 'demo-sync'], $this->context()));
+
+		$this->assertSame('skip', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('t-held', $out[0]['json']['contract']['targetId']);
+		$this->assertTrue($out[0]['json']['contract']['heldByOtherRun']);
+
+	}//end testANewObjectClaimedByAnotherRunIsSkippedOnItsTarget()
+
+	/**
+	 * A claim left by a run that died long ago is taken over as an update of
+	 * the same target, never as a new object.
+	 */
+	public function testAStaleClaimIsTakenOverOnTheSameTarget(): void {
+		$this->givenOwner();
+		$this->contractService->method('findAllObjects')->willReturn([]);
+		$this->contractService->method('claim')->willReturn(null);
+		$this->contractService->method('findObject')->willReturn(
+			$this->contractObject(
+				uuid: 'c-old',
+				payload: [
+					'uuid' => 'c-old',
+					'originId' => 'o-9',
+					'targetId' => 't-old',
+					'targetLastAction' => 'claimed',
+					'sourceLastChecked' => '2020-01-01T00:00:00+00:00',
+				]
+			)
+		);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => ['id' => 'o-9']]], ['synchronization' => 'demo-sync'], $this->context()));
+
+		$this->assertSame('update', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('t-old', $out[0]['json']['contract']['targetId']);
+		$this->assertSame('c-old', $out[0]['json']['contract']['contractUuid']);
+
+	}//end testAStaleClaimIsTakenOverOnTheSameTarget()
+
+	/**
+	 * An item whose contract cannot be saved is left out of the write, with
+	 * its reason, and the rest of the page goes on.
+	 */
+	public function testAFailedClaimLeavesOnlyThatItemOut(): void {
+		$this->givenOwner();
+		$this->contractService->method('findAllObjects')->willReturn([]);
+		$this->contractService->method('claim')->willReturnCallback(
+			static function (array $contract): array {
+				if ($contract['originId'] === 'o-bad') {
+					throw new RuntimeException('Incorrect datetime value');
+				}
+
+				return $contract;
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['id' => 'o-bad']], ['json' => ['id' => 'o-good']]],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		));
+
+		$this->assertCount(1, $out);
+		$this->assertSame('o-good', $out[0]['json']['contract']['originId']);
+		$this->assertCount(1, $this->warnings);
+		$this->assertStringContainsString('"o-bad"', $this->warnings[0]);
+		$this->assertStringContainsString('Incorrect datetime value', $this->warnings[0]);
+
+	}//end testAFailedClaimLeavesOnlyThatItemOut()
+
+	/**
+	 * A contract without a target uuid gets one saved into it before the write.
+	 */
+	public function testAContractWithoutTargetGetsOneBeforeTheWrite(): void {
+		$this->givenOwner();
+		$this->contractService->method('findAllObjects')->willReturn(
+			[$this->contractObject(uuid: 'c-1', payload: ['uuid' => 'c-1', 'originId' => 'o-1', 'originHash' => 'old'])]
+		);
+		$persisted = [];
+		$this->contractService->expects($this->once())->method('persist')->willReturnCallback(
+			static function (array $contract) use (&$persisted): array {
+				$persisted[] = $contract;
+				return $contract;
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => ['id' => 'o-1']]], ['synchronization' => 'demo-sync'], $this->context()));
+
+		$this->assertSame('update', $out[0]['json']['contract']['outcome']);
+		$this->assertTrue(Uuid::isValid($out[0]['json']['contract']['targetId']));
+		$this->assertSame($persisted[0]['targetId'], $out[0]['json']['contract']['targetId']);
+		$this->assertSame('c-1', $out[0]['json']['contract']['contractUuid']);
+
+	}//end testAContractWithoutTargetGetsOneBeforeTheWrite()
 
 	/**
 	 * A run context naming an owner and a step.

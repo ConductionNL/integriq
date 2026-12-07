@@ -239,6 +239,28 @@ class FetchFileNodeTest extends TestCase {
 	}//end testARecordWithNoWrittenObjectIsSkipped()
 
 	/**
+	 * A record an earlier step failed on is passed on unfetched, error intact.
+	 *
+	 * @return void
+	 */
+	public function testARecordAnEarlierStepFailedOnIsSkipped(): void {
+		$this->givenOwner();
+
+		$this->synchronizations->expects($this->never())->method('runFetchFileRule');
+
+		$error = ['step' => 'write', 'message' => 'invalid object'];
+		$items = $this->node->execute(new FlowNodeCall(
+			[$this->item(['syncedId' => 'obj-1', '__error' => $error])],
+			['rule' => 'grab-docs'],
+			$this->context()
+		));
+
+		$this->assertCount(1, $items);
+		$this->assertSame($error, $items[0]['json']['__error']);
+
+	}//end testARecordAnEarlierStepFailedOnIsSkipped()
+
+	/**
 	 * The object id path is configurable, and defaults to what the write sets.
 	 *
 	 * @return void

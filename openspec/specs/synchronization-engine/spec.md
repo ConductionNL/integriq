@@ -821,6 +821,38 @@ impossible rather than merely reportable.
 - THEN the run returns `skip` before the target write
 - AND no contract write occurs
 
+#### Scenario: the flow steps claim the contract before the write
+
+- GIVEN a synchronization runs as a flow (`openconnector.contract`, then
+  `openregister.object-write`, then `openconnector.contract-commit`)
+- WHEN the contract step meets a source object without a contract
+- THEN it claims the contract under the derived uuid, carrying a random target
+  uuid and `targetLastAction: claimed`, before the item reaches the write
+- AND the write's upsert creates the object under that target uuid
+- AND the commit step updates that same contract with the uuid the object was
+  written under
+- AND a contract without a target uuid gets one saved before the write
+
+#### Scenario: an item the flow cannot secure is not written
+
+- GIVEN an item without an origin id, or whose contract cannot be saved
+- WHEN the contract step runs
+- THEN the item is left out of the write, with its reason in the log
+- AND the other items on the page are written
+
+#### Scenario: an item an earlier step failed on is not committed
+
+- GIVEN the write step failed on an item under `onError: continue`
+- THEN the commit step does not commit it, so its contract stays claimed
+- AND the fetch-file step passes it on without running the rule
+
+#### Scenario: a failed contract commit does not stop the page
+
+- GIVEN the bulk contract commit of a page fails
+- THEN the contracts are committed one by one
+- AND each contract that still fails is stamped on its item with the reason
+- AND under `onError: stop` the step raises that failure; otherwise the run goes on
+
 ### Requirement: Batch-level approval gate before target writes (REQ-015)
 
 The orchestrator (REQ-001) MUST, when a Synchronization's

@@ -121,6 +121,13 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	private readonly ContractMappings $mappings;
 
 	/**
+	 * Records each item's target uuid in a contract before the write.
+	 *
+	 * @var ContractTargetSecurer
+	 */
+	private readonly ContractTargetSecurer $targets;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationContractServiceInterface $synchronizationContractService The contract store.
@@ -139,6 +146,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		?MappingServiceInterface $mappingService=null,
 	) {
 		$this->mappings = new ContractMappings(mappingService: $mappingService, l10n: $l10n, logger: $logger);
+		$this->targets = new ContractTargetSecurer(contracts: $synchronizationContractService, l10n: $l10n, logger: $logger);
 
 	}//end __construct()
 
@@ -344,27 +352,40 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			stepId: $stepId
 		);
 
-		// PASS 2 — decide per item, in input order.
+		// PASS 2: decide per item, in input order, and secure every target
+		// BEFORE anything downstream writes it (contract-first, REQ-021).
 		$outputList = [];
+		$this->targets->startPage(reference: $reference, stepId: $stepId);
 		foreach ($indexed as $index => $item) {
 			$json = (array)($item['json'] ?? []);
 			$originId = $originIds[$index];
 
 			// An item without an origin id is decided `invalid` outright.
 			$decision = ['outcome' => 'invalid'];
+			$contract = null;
 			if ($originId !== '') {
+				$contract = ($contracts[$originId] ?? null);
 				$decision = $this->decisionFor(
 					json: $json,
 					originId: $originId,
-					contract: ($contracts[$originId] ?? null),
+					contract: $contract,
 					hashPosition: $hashPosition,
 					hashMapping: $hashMapping,
 					targetMapping: $targetMapping
 				);
 			}
 
+			// An item whose target could not be recorded in a contract never
+			// reaches the write: written without one, it would become a new
+			// object on every run. The securer logs it with its reason instead,
+			// and the run goes on with the next item.
+			$secured = $this->targets->secureOrRecord(decision: $decision, contract: $contract, index: $index);
+			if ($secured === null) {
+				continue;
+			}
+
 			$outputList[] = FlowItems::item(
-				json: FlowTemplate::write(json: $json, path: $outputKey, value: $decision),
+				json: FlowTemplate::write(json: $json, path: $outputKey, value: $secured),
 				binary: (array)($item['binary'] ?? []),
 				fromItemIndex: $index
 			);
