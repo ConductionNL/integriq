@@ -4,10 +4,11 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * SourceFormFields beyond its golden render: the brokered-credential switch
+ * SourceFormFields beyond its golden render: the brokered-credential login
  * and picker, the digital post binding picker (fetch, soft-fail, a binding
- * this instance does not carry, a type switched after opening), and which
- * schema fields it shows.
+ * this instance does not carry, a type switched after opening), which schema
+ * fields it shows, and the headers, query parameters and other settings it
+ * writes into `configuration`.
  *
  * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
  * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
@@ -17,6 +18,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import SourceFormFields from '@/modals/v2/SourceFormFields.vue'
+import SourceLoginFields from '@/modals/v2/SourceLoginFields.vue'
+import SourceSchemaField from '@/modals/v2/SourceSchemaField.vue'
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: { get } }))
@@ -36,6 +39,7 @@ vi.mock('@nextcloud/vue', async () => {
 		NcTextField: field('NcTextField'),
 		NcSelect: field('NcSelect'),
 		NcCheckboxRadioSwitch: field('NcCheckboxRadioSwitch'),
+		NcPasswordField: field('NcPasswordField'),
 		NcButton: field('NcButton'),
 	}
 })
@@ -77,6 +81,18 @@ function mountFields(formData = {}, fields = FIELDS) {
 	return { wrapper, writes }
 }
 
+/**
+ * The type field of a mounted form.
+ *
+ * @param {object} wrapper the mounted form
+ * @return {object} the SourceSchemaField instance rendering `type`
+ */
+function typeField(wrapper) {
+	return wrapper
+		.findAllComponents(SourceSchemaField)
+		.find((field) => field.props('field').key === 'type').vm
+}
+
 describe('SourceFormFields behaviour', () => {
 	beforeEach(() => {
 		get.mockReset()
@@ -91,18 +107,20 @@ describe('SourceFormFields behaviour', () => {
 
 		expect(
 			['email', 'url', 'date', 'datetime', 'text', undefined].map((widget) =>
-				wrapper.vm.textFieldType({ widget }),
+				typeField(wrapper).textFieldType({ widget }),
 			),
 		).toEqual(['email', 'url', 'date', 'datetime-local', 'text', 'text'])
-		expect(wrapper.vm.selectedTypeOption).toEqual({
+		expect(typeField(wrapper).selectedTypeOption).toEqual({
 			id: 'graphql',
 			label: 'graphql',
 		})
-		expect(mountFields({ type: 'soap' }).wrapper.vm.selectedTypeOption).toEqual({
+		expect(
+			typeField(mountFields({ type: 'soap' }).wrapper).selectedTypeOption,
+		).toEqual({
 			id: 'soap',
 			label: 'SOAP',
 		})
-		expect(mountFields({}).wrapper.vm.selectedTypeOption).toBeNull()
+		expect(typeField(mountFields({}).wrapper).selectedTypeOption).toBeNull()
 	})
 
 	it('a type picked in place loads the digital post bindings and the SMS providers', async () => {
@@ -120,7 +138,7 @@ describe('SourceFormFields behaviour', () => {
 		await flushPromises()
 		expect(get).not.toHaveBeenCalled()
 
-		wrapper.vm.onTypePick({ id: 'digitalPost' })
+		typeField(wrapper).onTypePick({ id: 'digitalPost' })
 		await flushPromises()
 		expect(get.mock.calls[0][0]).toContain(
 			'/apps/integriq/api/digital-post/providers',
@@ -129,7 +147,7 @@ describe('SourceFormFields behaviour', () => {
 			{ id: 'log', label: 'log' },
 		])
 
-		wrapper.vm.onTypePick({ id: 'sms' })
+		typeField(wrapper).onTypePick({ id: 'sms' })
 		await flushPromises()
 		expect(get).toHaveBeenCalledTimes(2)
 	})
@@ -209,22 +227,23 @@ describe('SourceFormFields behaviour', () => {
 	it('offers digital post as a source type, so the binding picker can be reached', () => {
 		const { wrapper, writes } = mountFields({})
 
-		expect(wrapper.vm.typeOptions.map((option) => option.id)).toContain(
+		expect(typeField(wrapper).typeOptions.map((option) => option.id)).toContain(
 			'digitalPost',
 		)
-		wrapper.vm.onTypePick({ id: 'digitalPost' })
+		typeField(wrapper).onTypePick({ id: 'digitalPost' })
 		expect(writes).toEqual([['type', 'digitalPost']])
 		expect(
-			mountFields({ type: 'digitalPost', configuration: {} }).wrapper.vm
-				.selectedTypeOption,
+			typeField(
+				mountFields({ type: 'digitalPost', configuration: {} }).wrapper,
+			).selectedTypeOption,
 		).toEqual({ id: 'digitalPost', label: 'Digital post' })
 	})
 
 	it('writes the picked type, or null when cleared', () => {
 		const { wrapper, writes } = mountFields({})
 
-		wrapper.vm.onTypePick({ id: 'dso' })
-		wrapper.vm.onTypePick(null)
+		typeField(wrapper).onTypePick({ id: 'dso' })
+		typeField(wrapper).onTypePick(null)
 
 		expect(writes).toEqual([
 			['type', 'dso'],
@@ -232,7 +251,7 @@ describe('SourceFormFields behaviour', () => {
 		])
 	})
 
-	it('hides the raw configuration on a case-system source and gives an empty object for a non-object configuration', async () => {
+	it('shows neither the raw configuration nor the deprecated login fields, and gives an empty object for a non-object configuration', async () => {
 		get.mockResolvedValue({ data: { results: [] } })
 		const { wrapper } = mountFields({
 			type: 'case-system',
@@ -241,18 +260,30 @@ describe('SourceFormFields behaviour', () => {
 		await flushPromises()
 
 		expect(wrapper.vm.isCaseSystem).toBe(true)
-		expect(wrapper.vm.visibleFields.map((field) => field.key)).toEqual([
+		expect(wrapper.vm.ownsConfiguration).toBe(true)
+		expect(wrapper.vm.showsRequestSettings).toBe(false)
+		expect(wrapper.vm.mainFields.map((field) => field.key)).toEqual([
 			'name',
 			'type',
-			'auth',
-			'apikey',
 		])
 		expect(wrapper.vm.caseSystemConfiguration).toEqual({})
-		expect(mountFields({ type: 'api' }).wrapper.vm.visibleFields).toHaveLength(5)
-		expect(mountFields({}, 'not an array').wrapper.vm.visibleFields).toEqual([])
+		const api = mountFields({ type: 'api' }, [
+			...FIELDS,
+			{ key: 'version', widget: 'text' },
+			{ key: 'retryPolicy', widget: 'json' },
+		]).wrapper.vm
+		expect(api.mainFields).toHaveLength(2)
+		expect(api.advancedFields.map((field) => field.key)).toEqual([
+			'retryPolicy',
+			'version',
+		])
+		expect(api.ownsConfiguration).toBe(false)
+		expect(api.showsRequestSettings).toBe(true)
+		expect(mountFields({}, 'not an array').wrapper.vm.mainFields).toEqual([])
+		expect(mountFields({}, 'not an array').wrapper.vm.advancedFields).toEqual([])
 	})
 
-	it('turning brokered on loads the credentials once; turning it off clears the reference', async () => {
+	it('picking the broker as the login loads the credentials once; picking another login clears the reference', async () => {
 		get.mockResolvedValue({
 			data: {
 				results: [{ id: 'cred-1', name: 'Mollie test', provider: 'mollie' }],
@@ -267,7 +298,7 @@ describe('SourceFormFields behaviour', () => {
 			configuration: { base: 'https://api.example' },
 		})
 
-		wrapper.vm.onToggleBrokered(true)
+		wrapper.vm.onLoginMethod('broker')
 		await flushPromises()
 		expect(get).toHaveBeenCalledTimes(1)
 		expect(get.mock.calls[0][0]).toContain('/apps/openregister/api/credentials')
@@ -276,19 +307,22 @@ describe('SourceFormFields behaviour', () => {
 		])
 		expect(wrapper.vm.credentialsLoading).toBe(false)
 
-		wrapper.vm.onToggleBrokered(true)
+		wrapper.vm.onLoginMethod('broker')
+		wrapper.vm.onLoginMethod('basic')
 		expect(get).toHaveBeenCalledTimes(1)
 
 		await wrapper.setProps({ formData: { type: 'api', configuration } })
-		wrapper.vm.onToggleBrokered(false)
-		expect(wrapper.vm.brokeredEnabled).toBe(false)
+		const login = wrapper.findComponent(SourceLoginFields)
+		expect(login.vm.method).toBe('broker')
+		login.vm.onMethodPick({ id: 'none' })
+		expect(login.vm.method).toBe('none')
 		const [key, cleared] = writes[writes.length - 1]
 		expect(key).toBe('configuration')
 		expect(cleared.authentication?.credentialRef).toBeUndefined()
 		expect(cleared.base).toBe('https://api.example')
 	})
 
-	it('hides the embedded-secret fields while brokered and resolves the picked credential', async () => {
+	it('a brokered source opens on the broker login and resolves the picked credential', async () => {
 		get.mockResolvedValue({
 			data: {
 				results: [{ id: 'cred-1', name: 'Mollie test', provider: 'mollie' }],
@@ -302,8 +336,9 @@ describe('SourceFormFields behaviour', () => {
 		})
 		await flushPromises()
 
-		expect(wrapper.vm.brokeredEnabled).toBe(true)
-		expect(wrapper.vm.visibleFields.map((field) => field.key)).not.toContain(
+		expect(get).toHaveBeenCalledTimes(1)
+		expect(wrapper.findComponent(SourceLoginFields).vm.method).toBe('broker')
+		expect(wrapper.vm.mainFields.map((field) => field.key)).not.toContain(
 			'apikey',
 		)
 		expect(wrapper.vm.selectedCredential.id).toBe('cred-1')
@@ -349,14 +384,14 @@ describe('SourceFormFields behaviour', () => {
 		get.mockRejectedValue(new Error('404'))
 		const { wrapper } = mountFields({ type: 'api' })
 
-		wrapper.vm.onToggleBrokered(true)
+		wrapper.vm.onLoginMethod('broker')
 		await flushPromises()
 
 		expect(wrapper.vm.brokerUnavailable).toBe(true)
 		expect(wrapper.vm.credentialOptions).toEqual([])
 		expect(wrapper.vm.credentialsLoading).toBe(false)
 
-		wrapper.vm.onToggleBrokered(true)
+		wrapper.vm.onLoginMethod('broker')
 		expect(get).toHaveBeenCalledTimes(1)
 	})
 
@@ -510,7 +545,10 @@ describe('SourceFormFields behaviour', () => {
 				placeholder: '',
 			},
 		])
-		expect(wrapper.vm.typeOptions.map((option) => option.id)).toContain('sms')
+		expect(typeField(wrapper).typeOptions.map((option) => option.id)).toContain(
+			'sms',
+		)
+		expect(wrapper.vm.showsRequestSettings).toBe(false)
 
 		await wrapper.setProps({
 			formData: { type: 'sms', configuration: { provider: 'retired' } },
@@ -614,5 +652,48 @@ describe('SourceFormFields behaviour', () => {
 		})
 		expect(wrapper.vm.smsStatusCallback).toBeNull()
 		expect(wrapper.vm.smsCallbackUrl).toBe('')
+	})
+
+	it('writes headers and query parameters as nested groups, and the other settings around them', async () => {
+		const configuration = {
+			'headers.API-KEY': 'oud',
+			query: { page: '1' },
+			auth: ['u', 'p'],
+			listMethod: 'POST',
+		}
+		const { wrapper, writes } = mountFields({ type: 'api', configuration })
+
+		expect(wrapper.vm.headerRows).toEqual([{ key: 'API-KEY', value: 'oud' }])
+		expect(wrapper.vm.queryRows).toEqual([{ key: 'page', value: '1' }])
+		expect(JSON.parse(wrapper.vm.otherConfigurationText)).toEqual({
+			listMethod: 'POST',
+		})
+
+		wrapper.vm.onPairs('headers', [{ key: 'API-KEY', value: 'nieuw' }])
+		expect(writes.at(-1)[1]).toEqual({
+			query: { page: '1' },
+			auth: ['u', 'p'],
+			listMethod: 'POST',
+			headers: { 'API-KEY': 'nieuw' },
+		})
+
+		wrapper.vm.onOtherConfiguration('{"mock": true, "auth": ["x", "y"]}')
+		expect(writes.at(-1)[1]).toEqual({
+			'headers.API-KEY': 'oud',
+			query: { page: '1' },
+			auth: ['u', 'p'],
+			mock: true,
+		})
+		expect(wrapper.vm.otherConfigurationError).toBe('')
+
+		const count = writes.length
+		wrapper.vm.onOtherConfiguration('[1, 2]')
+		wrapper.vm.onOtherConfiguration('{ half')
+		expect(writes).toHaveLength(count)
+		expect(wrapper.vm.otherConfigurationError).toContain('Invalid JSON')
+		expect(wrapper.vm.otherConfigurationText).toBe('{ half')
+
+		await wrapper.setProps({ formData: { type: 'api', configuration: {} } })
+		expect(wrapper.vm.otherConfigurationText).toBe('')
 	})
 })
