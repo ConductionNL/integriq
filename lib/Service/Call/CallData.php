@@ -124,18 +124,7 @@ final class CallData {
 			return $config;
 		}
 
-		foreach (['query', 'json', 'form_params'] as $key) {
-			if (array_key_exists($key, $callData) === false) {
-				continue;
-			}
-
-			if (is_array($callData[$key]) === true && is_array($config[$key] ?? null) === true) {
-				$config[$key] = array_replace_recursive($config[$key], $callData[$key]);
-				continue;
-			}
-
-			$config[$key] = $callData[$key];
-		}
+		$config = self::mergeKeyed(config: $config, callData: $callData);
 
 		$callHeaders = ($callData['headers'] ?? null);
 		if (is_array($callHeaders) === true && $callHeaders !== []) {
@@ -152,6 +141,36 @@ final class CallData {
 
 		return array_replace($ordered, $config);
 	}//end merge()
+
+	/**
+	 * Merge the per-call query, JSON and form parameters key by key (api-f1).
+	 *
+	 * An array value is replaced key by key over what the source authored;
+	 * any other value replaces the authored one as a whole.
+	 *
+	 * @param array $config   The rendered call configuration.
+	 * @param array $callData The per-call request data, unrendered.
+	 *
+	 * @return array The configuration with those keys merged in.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md
+	 */
+	private static function mergeKeyed(array $config, array $callData): array {
+		foreach (['query', 'json', 'form_params'] as $key) {
+			if (array_key_exists($key, $callData) === false) {
+				continue;
+			}
+
+			if (is_array($callData[$key]) === true && is_array($config[$key] ?? null) === true) {
+				$config[$key] = array_replace_recursive($config[$key], $callData[$key]);
+				continue;
+			}
+
+			$config[$key] = $callData[$key];
+		}
+
+		return $config;
+	}//end mergeKeyed()
 
 	/**
 	 * Merge outside caller input beneath the rendered config (iq-a-f2).
