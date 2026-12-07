@@ -194,11 +194,13 @@ final class OutlookAddinControllerTest extends TestCase {
 	/**
 	 * The public pane is rate-limited for anonymous callers (ADR-082).
 	 *
+	 * @return void
+	 *
 	 * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-an-outlook-user-sends-the-open-message-to-intake-from-a-task-pane-req-ire-004
 	 */
 	public function testThePublicPaneIsRateLimitedForAnonymousCallers(): void {
 		$attributes = (new \ReflectionMethod(OutlookAddinController::class, 'pane'))->getAttributes(AnonRateLimit::class);
-		$this->assertCount(1, $attributes);
-		$this->assertSame(['limit' => 60, 'period' => 60], $attributes[0]->getArguments());
+		$this->assertCount(expectedCount: 1, haystack: $attributes);
+		$this->assertSame(expected: ['limit' => 60, 'period' => 60], actual: $attributes[0]->getArguments());
 	}
 }
