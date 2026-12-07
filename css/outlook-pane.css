@@ -47,3 +47,11 @@
 	background-color: var(--color-primary-element);
 	color: var(--color-primary-element-text);
 }
+
+/* The Word and Excel pane (templates/office-pane.php) adds a title field. */
+.integriq-outlook-pane__field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--default-grid-baseline);
+	margin-bottom: calc(var(--default-grid-baseline) * 3);
+}

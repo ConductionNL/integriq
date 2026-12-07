@@ -8,7 +8,8 @@
   outlook_intake_source). An administrator picks the mailbox source mail sent
   from the Outlook task pane is filed under, and downloads the add-in manifest
   to deploy through Microsoft 365 centralized deployment. Until a mailbox is
-  chosen the pane says so instead of sending.
+  chosen the pane says so instead of sending. The Word and Excel add-in's
+  manifest is offered here too; it needs no mailbox (office-document-intake-pane).
 
   @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-an-outlook-user-sends-the-open-message-to-intake-from-a-task-pane-req-ire-004
 -->
@@ -66,6 +67,23 @@
 				{{ t('integriq', 'Download the Outlook add-in manifest') }}
 			</a>
 		</p>
+
+		<p class="integriq-admin__hint">
+			{{
+				t(
+					'integriq',
+					'People send the document open in Word or Excel to intake from the same task pane. The routing rules of the Word or Excel document channel decide which case it opens; a document no rule matches waits in the intake inbox. Sending needs the action "Send a Word or Excel document to intake".',
+				)
+			}}
+		</p>
+		<p class="outlook-addin__download">
+			<a
+				:href="officeManifestUrl"
+				download
+				data-testid="admin-office-manifest-download">
+				{{ t('integriq', 'Download the Word and Excel add-in manifest') }}
+			</a>
+		</p>
 	</section>
 </template>
 
@@ -100,6 +118,10 @@ export default {
 
 		manifestUrl() {
 			return generateUrl('/apps/integriq/outlook/manifest.xml')
+		},
+
+		officeManifestUrl() {
+			return generateUrl('/apps/integriq/office/manifest.xml')
 		},
 
 		/**

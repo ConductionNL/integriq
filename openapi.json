@@ -76,6 +76,10 @@
             "description": "The Outlook add-in: the mailbox source its task pane files mail under."
         },
         {
+            "name": "office-addin",
+            "description": "The Word and Excel add-in: the open document sent to intake as an office-document message."
+        },
+        {
             "name": "connection-monitor",
             "description": "Administrators only: the report names a connection's error pattern and certificate state"
         },
@@ -709,6 +713,43 @@
                     },
                     "400": {
                         "$ref": "#/components/responses/Problem400"
+                    }
+                }
+            }
+        },
+        "/office-intake/document": {
+            "post": {
+                "operationId": "office-addin-send",
+                "summary": "Send the open Word or Excel document to intake",
+                "description": "Send the open Word or Excel document to intake as an `office-document` message: multipart `file`, `title` and `host` (`word` or `excel`). The routing rules route it to a case, or it is held in the intake inbox. Needs the `intake.document` action.",
+                "tags": [
+                    "office-addin"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "`{id, status, targetSchema, targetRef, reason}`: `routed` with the case reference, or `held` with the reason.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
                     }
                 }
             }

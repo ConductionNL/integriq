@@ -5351,7 +5351,20 @@ OC.L10N.register(
         "You may not import mail yet. An administrator must grant you mail import in Integriq.": "Je mag nog geen mail importeren. Een beheerder moet je in Integriq het recht op mail importeren geven.",
         "This Outlook cannot hand over the whole mail. Use Outlook on the web or a current Outlook.": "Deze Outlook kan de volledige mail niet doorgeven. Gebruik Outlook op het web of een actuele Outlook.",
         "The mail could not be sent to intake.": "De mail kon niet naar de intake worden gestuurd.",
-        "Send the open mail to Integriq intake.": "Stuur de geopende mail naar de Integriq-intake."
+        "Send the open mail to Integriq intake.": "Stuur de geopende mail naar de Integriq-intake.",
+        "People send the document open in Word or Excel to intake from the same task pane. The routing rules of the Word or Excel document channel decide which case it opens; a document no rule matches waits in the intake inbox. Sending needs the action \"Send a Word or Excel document to intake\".": "Medewerkers sturen het document dat open staat in Word of Excel vanuit hetzelfde taakvenster naar de intake. De routeringsregels van het kanaal Word- of Excel-document bepalen welke zaak het opent; een document waar geen regel op past, wacht in de intake-inbox. Versturen vraagt de actie \"Een Word- of Excel-document naar de intake sturen\".",
+        "Download the Word and Excel add-in manifest": "Manifest van de Word- en Excel-invoegtoepassing downloaden",
+        "Send the open document to Integriq intake.": "Stuur het geopende document naar de Integriq-intake.",
+        "You may not send documents to intake. An administrator must grant you that in Integriq.": "Je mag nog geen documenten naar de intake sturen. Een beheerder moet je dat in Integriq toestaan.",
+        "Attach the document as \"file\".": "Voeg het document toe als \"file\".",
+        "Name the application the document comes from: word or excel.": "Noem de applicatie waar het document vandaan komt: word of excel.",
+        "Send the open document to Integriq. A routing rule opens the case it belongs to; otherwise it waits in the intake inbox.": "Stuur het geopende document naar Integriq. Een routeringsregel opent de zaak waar het bij hoort; anders wacht het in de intake-inbox.",
+        "Sending the document…": "Het document wordt verstuurd…",
+        "The document opened a case.": "Het document heeft een zaak geopend.",
+        "The document is in the intake inbox. No routing rule matched it yet.": "Het document staat in de intake-inbox. Er past nog geen routeringsregel op.",
+        "This Word or Excel cannot hand over the whole document. Use the web version or a current desktop version.": "Deze versie van Word of Excel kan niet het hele document doorgeven. Gebruik de webversie of een actuele desktopversie.",
+        "The document could not be sent to intake.": "Het document kon niet naar de intake worden gestuurd.",
+        "Send a Word or Excel document to intake": "Een Word- of Excel-document naar de intake sturen"
     },
     "nplurals=2; plural=(n != 1);"
 )

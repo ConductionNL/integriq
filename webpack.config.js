@@ -54,6 +54,12 @@ webpackConfig.entry = {
 		import: path.join(__dirname, 'src', 'outlook', 'pane.js'),
 		filename: appId + '-outlookPane.js',
 	},
+	// The Word and Excel task pane (office-document-intake-pane): the same plain
+	// JavaScript pane, reading the open document instead of the open mail.
+	officePane: {
+		import: path.join(__dirname, 'src', 'office', 'pane.js'),
+		filename: appId + '-officePane.js',
+	},
 	// NC-core Dashboard API widget entries (jobQueueWidget / recentCallsWidget
 	// / sourceSyncWidget) removed alongside lib/Dashboard/*Widget.php: the
 	// widgets were never registered in appinfo/info.xml or Application.php,
