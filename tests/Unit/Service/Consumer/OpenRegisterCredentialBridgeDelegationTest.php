@@ -197,6 +197,21 @@ class OpenRegisterCredentialBridgeDelegationTest extends TestCase {
 	}//end testAPayloadWithoutLifetimeClaimsIsNotCapped()
 
 	/**
+	 * OpenRegister's refusal of a payload's claims comes back translated, before the lifetime cap is looked at.
+	 *
+	 * @return void
+	 */
+	public function testAPayloadRefusalIsTranslated(): void {
+		$this->authorization->expects($this->once())->method('validatePayload')->with(['iat' => 1000, 'exp' => 99999])
+			->willThrowException(new OpenRegisterAuthenticationException('Token reused', ['reason' => 'jti']));
+		$bridge = $this->bridge();
+
+		$refused = $this->refusal(fn () => $bridge->validatePayload(payload: ['iat' => 1000, 'exp' => 99999]));
+
+		$this->assertSame(['Token reused', ['reason' => 'jti']], [$refused->getMessage(), $refused->getDetails()]);
+	}//end testAPayloadRefusalIsTranslated()
+
+	/**
 	 * A payload valid for more than an hour is refused, with the figures.
 	 *
 	 * @return void

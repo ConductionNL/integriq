@@ -26,6 +26,8 @@ use OCA\Integriq\Exception\PaymentProviderException;
 use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\Payment\LogPaymentProvider;
 use OCA\Integriq\Service\Payment\MolliePaymentProvider;
+use OCA\Integriq\Service\Payment\PaymentProviderInterface;
+use OCA\Integriq\Service\Payment\PaymentProviderRegistry;
 use OCA\Integriq\Service\PaymentIntentService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -33,6 +35,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -386,4 +389,102 @@ class PaymentIntentServiceReviewTest extends TestCase {
 		$this->assertFalse(condition: $answer['ok']);
 
 	}//end testCheckProviderWithoutAKeyPassesNoAuthentication()
+	/**
+	 * An empty provider value is checked as the log binding and reported as "log".
+	 *
+	 * @return void
+	 */
+	public function testCheckProviderReportsAnEmptyProviderAsLog(): void {
+		$this->mollieProvider->expects($this->never())->method('probe');
+
+		$this->assertSame(
+			expected: ['provider' => 'log', 'ok' => true, 'mode' => 'log', 'profile' => null, 'message' => null],
+			actual: $this->service->checkProvider(configuration: ['provider' => ''])
+		);
+
+	}//end testCheckProviderReportsAnEmptyProviderAsLog()
+
+	/**
+	 * A contributed binding that offers no probe answers ok: false naming it.
+	 *
+	 * @return void
+	 */
+	public function testCheckProviderOfABindingWithoutAProbeSaysSo(): void {
+		$buckaroo = $this->createMock(originalClassName: PaymentProviderInterface::class);
+		$buckaroo->method('getProviderId')->willReturn('buckaroo');
+		$l = $this->createMock(originalClassName: IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$service = new PaymentIntentService(
+			objectService: $this->objectService,
+			logProvider: new LogPaymentProvider(),
+			mollieProvider: $this->mollieProvider,
+			eventService: $this->eventService,
+			l: $l,
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			providers: new PaymentProviderRegistry(providers: [$buckaroo])
+		);
+
+		$this->assertSame(
+			expected: [
+				'ok' => false,
+				'provider' => 'buckaroo',
+				'mode' => null,
+				'profile' => null,
+				'message' => 'The "buckaroo" payment provider offers no check.',
+			],
+			actual: $service->checkProvider(configuration: ['provider' => 'buckaroo'])
+		);
+
+	}//end testCheckProviderOfABindingWithoutAProbeSaysSo()
+
+	/**
+	 * resolveActiveSource() answers the enabled payment source.
+	 *
+	 * @return void
+	 */
+	public function testResolveActiveSourceAnswersTheEnabledSource(): void {
+		$source = $this->entity(data: ['slug' => 'ideal', 'type' => 'payment', 'configuration' => []], uuid: 'src-1');
+		$this->objectService->expects($this->once())->method('findAll')
+			->with(
+				$this->callback(
+					callback: static fn (array $config): bool => $config['filters']['isEnabled'] === true
+						&& $config['filters']['schema'] === 'source'
+				)
+			)
+			->willReturn(['results' => [$source], 'total' => 1]);
+
+		$this->assertSame(expected: $source, actual: $this->service->resolveActiveSource());
+
+	}//end testResolveActiveSourceAnswersTheEnabledSource()
+
+	/**
+	 * Refreshing an empty id, or one OpenRegister answers null for, is not found and reads nothing else.
+	 *
+	 * @return void
+	 */
+	public function testRefreshOfAnEmptyOrNullAnsweredIdIsNotFound(): void {
+		$this->objectService->expects($this->once())->method('find')->with('pi-null')->willReturn(null);
+		$this->objectService->expects($this->never())->method('findAll');
+
+		$notFound = ['result' => 'not-found', 'outcome' => null, 'paymentStatus' => null];
+		$this->assertSame(expected: $notFound, actual: $this->service->refreshPayment(paymentIntentId: ''));
+		$this->assertSame(expected: $notFound, actual: $this->service->refreshPayment(paymentIntentId: 'pi-null'));
+
+	}//end testRefreshOfAnEmptyOrNullAnsweredIdIsNotFound()
+
+	/**
+	 * A point-of-sale payment without a terminal is refused before any source is read.
+	 *
+	 * @return void
+	 */
+	public function testAPointOfSalePaymentWithoutTerminalIsRefused(): void {
+		$this->objectService->expects($this->never())->method('findAll');
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: '`terminalId` is required for a point-of-sale payment.');
+
+		$this->service->createPayment(payload: $this->payload() + ['method' => 'pointofsale', 'terminalId' => '  ']);
+
+	}//end testAPointOfSalePaymentWithoutTerminalIsRefused()
 }//end class

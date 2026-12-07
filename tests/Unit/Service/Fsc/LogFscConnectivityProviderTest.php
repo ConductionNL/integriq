@@ -72,6 +72,21 @@ class LogFscConnectivityProviderTest extends TestCase {
 	}//end testGetProviderId()
 
 	/**
+	 * getConfigSchema() describes the `knownServices` stand-in directory as an object.
+	 *
+	 * @return void
+	 */
+	public function testGetConfigSchemaDescribesKnownServices(): void {
+		$schema = $this->provider->getConfigSchema();
+
+		$this->assertSame('object', $schema['type']);
+		$this->assertSame(['knownServices'], array_keys($schema['properties']));
+		$this->assertSame('object', $schema['properties']['knownServices']['type']);
+		$this->assertStringContainsString('Sandbox-only', $schema['properties']['knownServices']['description']);
+
+	}//end testGetConfigSchemaDescribesKnownServices()
+
+	/**
 	 * resolveService() resolves a known organisation+service to its configured endpoint.
 	 *
 	 * @return void

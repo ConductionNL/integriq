@@ -219,6 +219,36 @@ class OutboundSecurityServiceTest extends TestCase {
 	}//end testAKeyThatCannotSignSendsTheMessageUnsigned()
 
 	/**
+	 * Under an error handler that turns warnings into exceptions (as a host may
+	 * install), a key that cannot sign still falls back to the unsigned message
+	 * instead of letting the exception escape.
+	 *
+	 * @return void
+	 */
+	public function testASigningWarningRaisedAsAnExceptionStillFallsBackToUnsigned(): void {
+		$this->objectService->expects($this->never())->method('findAll');
+		$raised = [];
+		set_error_handler(
+			static function (int $severity, string $message) use (&$raised): bool {
+				$raised[] = $message;
+				throw new \ErrorException($message, 0, $severity);
+			}
+		);
+
+		try {
+			$result = $this->protect(service: $this->service(key: 'not a private key'));
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertNotSame([], $raised, 'the handler must have turned the OpenSSL warning into an exception');
+		$this->assertFalse($result['signed']);
+		$this->assertSame("Subject: hello\r\n\r\nA message body.", $result['payload']);
+		$this->assertSame('Signing failed; the message was not sent signed.', $result['detail']);
+
+	}//end testASigningWarningRaisedAsAnExceptionStillFallsBackToUnsigned()
+
+	/**
 	 * A tampered or unsigned message does not verify.
 	 *
 	 * @return void

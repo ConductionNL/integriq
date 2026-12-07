@@ -148,6 +148,58 @@ class NotuBizConnectorServiceTest extends TestCase {
 	}//end testTestConnectionAuthFailure()
 
 	/**
+	 * Test that testConnection reports any other status code verbatim.
+	 *
+	 * @return void
+	 */
+	public function testTestConnectionReportsOtherStatus(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-abc']],
+			'notubiz-source-4'
+		);
+
+		$callLogEntity = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 503],
+			'call-log-nb-3'
+		);
+
+		$this->callService
+			->expects($this->once())
+			->method('call')
+			->with($source, '/api/v1/organisations/org-abc', 'GET')
+			->willReturn($callLogEntity);
+
+		$result = $this->service->testConnection($source);
+
+		$this->assertSame(['success' => false, 'message' => 'API returned status 503'], $result);
+
+	}//end testTestConnectionReportsOtherStatus()
+
+	/**
+	 * Test that testConnection turns a thrown exception into a failure result.
+	 *
+	 * @return void
+	 */
+	public function testTestConnectionCatchesException(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-abc']],
+			'notubiz-source-5'
+		);
+
+		$this->callService
+			->method('call')
+			->willThrowException(new \RuntimeException('connection refused'));
+
+		$result = $this->service->testConnection($source);
+
+		$this->assertSame(['success' => false, 'message' => 'Connection failed: connection refused'], $result);
+
+	}//end testTestConnectionCatchesException()
+
+	/**
 	 * Test that refreshToken returns false when credentials are missing.
 	 *
 	 * @return void
