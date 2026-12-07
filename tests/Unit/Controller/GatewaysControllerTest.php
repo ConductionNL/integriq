@@ -25,6 +25,7 @@ use OCA\Integriq\Controller\GatewaysController;
 use OCA\Integriq\Gateway\GatewayCatalogue;
 use OCA\Integriq\Gateway\GatewayRegistry;
 use OCA\Integriq\Gateway\ZgwRegistryBinding;
+use OCA\Integriq\Gateway\ZgwRegistryBindingInterface;
 use OCA\Integriq\Service\ActionAuthService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\OCS\OCSForbiddenException;
@@ -53,6 +54,7 @@ class GatewaysControllerTest extends TestCase {
 		?IUser $user = null,
 		bool $authorised = true,
 		?BridgeRegistry $bridges = null,
+		?ZgwRegistryBindingInterface $binding = null,
 	): GatewaysController {
 		$actionAuth = $this->getMockBuilder(ActionAuthService::class)
 			->disableOriginalConstructor()
@@ -71,10 +73,10 @@ class GatewaysControllerTest extends TestCase {
 			'integriq',
 			$this->createMock(IRequest::class),
 			new GatewayRegistry(GatewayCatalogue::entries()),
-			$this->getMockBuilder(ZgwRegistryBinding::class)
+			($binding ?? $this->getMockBuilder(ZgwRegistryBinding::class)
 				->disableOriginalConstructor()
 				->onlyMethods(['current', 'isUsable', 'test'])
-				->getMock(),
+				->getMock()),
 			($bridges ?? $this->bridges()),
 			$actionAuth,
 			$session
@@ -215,4 +217,56 @@ class GatewaysControllerTest extends TestCase {
 		$this->assertCount(1, $rows);
 		$this->assertArrayNotHasKey('tokenHash', $rows[0]);
 	}//end testTheBridgeListingNeverHandsOutATokenHash()
+
+	/**
+	 * Without a candidate the stored binding is tested, and a working one answers 200 with the verdict.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyCandidateTestsTheStoredBinding(): void {
+		$binding = $this->createMock(ZgwRegistryBindingInterface::class);
+		$binding->expects($this->once())->method('test')->with(null)->willReturn(['ok' => true, 'kind' => 'openregister']);
+
+		$response = $this->controller($this->createMock(IUser::class), true, null, $binding)->testBinding();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['ok' => true, 'kind' => 'openregister'], $response->getData());
+	}//end testAnEmptyCandidateTestsTheStoredBinding()
+
+	/**
+	 * A candidate binding is tested as given, and a failing verdict is a 400 carrying the verdict.
+	 *
+	 * @return void
+	 */
+	public function testAFailingCandidateIsABadRequest(): void {
+		$candidate = ['kind' => 'external', 'url' => 'https://zgw.example.nl'];
+		$verdict   = ['ok' => false, 'error' => 'unreachable'];
+		$binding   = $this->createMock(ZgwRegistryBindingInterface::class);
+		$binding->expects($this->once())->method('test')->with($candidate)->willReturn($verdict);
+
+		$response = $this->controller($this->createMock(IUser::class), true, null, $binding)->testBinding($candidate);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame($verdict, $response->getData());
+	}//end testAFailingCandidateIsABadRequest()
+
+	/**
+	 * An ordinary account may not test a binding, nor list the bridges; the refusal carries the reason.
+	 *
+	 * @return void
+	 */
+	public function testAnOrdinaryAccountMayNotTestABindingOrListBridges(): void {
+		$binding = $this->createMock(ZgwRegistryBindingInterface::class);
+		$binding->expects($this->never())->method('test');
+		$bridges = $this->bridges();
+		$bridges->expects($this->never())->method('all');
+		$controller = $this->controller($this->createMock(IUser::class), false, $bridges, $binding);
+
+		$tested = $controller->testBinding(['kind' => 'external']);
+		$listed = $controller->bridges();
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $tested->getStatus());
+		$this->assertSame(['error' => "Action 'gateway.administer' requires admin rights"], $tested->getData());
+		$this->assertSame(Http::STATUS_FORBIDDEN, $listed->getStatus());
+	}//end testAnOrdinaryAccountMayNotTestABindingOrListBridges()
 }//end class

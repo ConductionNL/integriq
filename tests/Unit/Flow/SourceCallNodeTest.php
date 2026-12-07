@@ -1346,6 +1346,98 @@ class SourceCallNodeTest extends TestCase {
 	}//end testAutoDoesNotSniffYamlInPlainText()
 
 	/**
+	 * A fulfilled call whose response carries the given body and transport encoding.
+	 *
+	 * @param mixed  $body     The stored body.
+	 * @param string $encoding The encoding `CallService` recorded.
+	 *
+	 * @return FulfilledPromise
+	 */
+	private function promisedEncodedLog(mixed $body, string $encoding): FulfilledPromise {
+		$callLog = $this->callLog(statusCode: 200, body: '');
+		$object = $callLog->getObject();
+		$object['response']['body'] = $body;
+		$object['response']['encoding'] = $encoding;
+		$callLog->setObject($object);
+
+		return new FulfilledPromise($callLog);
+	}//end promisedEncodedLog()
+
+	/**
+	 * Under `auto`, a body `CallService` stored as base64 is handed on untouched.
+	 *
+	 * @return void
+	 */
+	public function testAutoHandsOnATransportBase64BodyUntouched(): void {
+		$this->givenSource();
+		$this->givenOwner();
+		$stored = base64_encode("{\"name\":\"Caf\xe9\"}");
+		$this->callService->method('callAsync')->willReturn($this->promisedEncodedLog(body: $stored, encoding: 'ISO-8859-1'));
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => []]], $this->config(), $this->context()));
+
+		$this->assertSame($stored, $out[0]['json']['echo']['body']);
+	}//end testAutoHandsOnATransportBase64BodyUntouched()
+
+	/**
+	 * A named mode undoes the transport base64 before decoding.
+	 *
+	 * @return void
+	 */
+	public function testANamedModeUndoesTheTransportBase64First(): void {
+		$this->givenSource();
+		$this->givenOwner();
+		$this->callService->method('callAsync')->willReturn(
+			$this->promisedEncodedLog(body: base64_encode('{"name":"OpenCatalogi","n":2}'), encoding: 'binary')
+		);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => []]], array_merge($this->config(), ['decode' => 'json']), $this->context()));
+
+		$this->assertSame(['name' => 'OpenCatalogi', 'n' => 2], $out[0]['json']['echo']['body']);
+	}//end testANamedModeUndoesTheTransportBase64First()
+
+	/**
+	 * A named mode reads a missing body as an empty one, so a JSON reading fails the item as a decode error.
+	 *
+	 * @return void
+	 */
+	public function testANamedModeReadsAMissingBodyAsEmpty(): void {
+		$this->givenSource();
+		$this->givenOwner();
+		$this->callService->method('callAsync')->willReturn($this->promisedEncodedLog(body: null, encoding: 'UTF-8'));
+
+		try {
+			$this->node->execute(new FlowNodeCall([['json' => []]], array_merge($this->config(), ['decode' => 'json']), $this->context()));
+			$this->fail('An empty body must not decode as JSON.');
+		} catch (FlowNodeException $exception) {
+			$this->assertSame('decode', $exception->getDetails()['kind']);
+			$this->assertSame('json', $exception->getDetails()['decode']);
+		}
+	}//end testANamedModeReadsAMissingBodyAsEmpty()
+
+	/**
+	 * Mapping entries without a string target or selector are skipped; the others are written.
+	 *
+	 * @return void
+	 */
+	public function testMappingEntriesWithoutStringTargetOrSelectorAreSkipped(): void {
+		$this->givenSource();
+		$this->givenOwner();
+		$this->callService->method('callAsync')->willReturn($this->promisedLog(statusCode: 200, body: '{"status":"ok"}'));
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['keep' => 1]]],
+			array_merge($this->config(), ['responseMapping' => [0 => '$.status', 'numeric' => 5, 'mapped' => '$.status']]),
+			$this->context()
+		));
+
+		$this->assertSame('ok', $out[0]['json']['mapped']);
+		$this->assertArrayNotHasKey('numeric', $out[0]['json']);
+		$this->assertArrayNotHasKey(0, $out[0]['json']);
+		$this->assertSame(1, $out[0]['json']['keep']);
+	}//end testMappingEntriesWithoutStringTargetOrSelectorAreSkipped()
+
+	/**
 	 * One malformed file among good ones fails only its own item, with kind `decode`.
 	 *
 	 * @return void

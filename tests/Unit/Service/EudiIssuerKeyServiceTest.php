@@ -264,4 +264,84 @@ class EudiIssuerKeyServiceTest extends TestCase {
 		$this->assertSame('test+jwt', $header['typ']);
 
 	}//end testSignJwtProducesAVerifiableCompactJws()
+
+	/**
+	 * An empty organisation id is the default scope too, and shares its key with a null one.
+	 *
+	 * @return void
+	 */
+	public function testEmptyOrganisationFallsBackToDefaultScope(): void {
+		$service = $this->makeService();
+
+		$entry = $service->generateKey('');
+
+		$this->assertSame(['integriq.eudi_issuer_key_default'], array_keys($this->configStore));
+		$this->assertSame($entry['kid'], $service->resolveActiveKey(null)['kid']);
+	}//end testEmptyOrganisationFallsBackToDefaultScope()
+
+	/**
+	 * A stored key set that is not JSON reads as no key at all.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableStoredKeySetReadsAsNoKey(): void {
+		$this->configStore['integriq.eudi_issuer_key_org-1'] = 'not json';
+		$service = $this->makeService();
+
+		$this->assertNull($service->resolvePublicKeyByFingerprint('org-1', 'any-kid'));
+
+		$jwks = $service->getJwks('org-1');
+		$this->assertCount(1, $jwks['keys'], 'a fresh key replaces the unreadable set');
+		$stored = json_decode($this->configStore['integriq.eudi_issuer_key_org-1'], true);
+		$this->assertSame($stored['active']['kid'], $jwks['keys'][0]['kid']);
+	}//end testAnUnreadableStoredKeySetReadsAsNoKey()
+
+	/**
+	 * The active key's fingerprint resolves to its public key; an unknown one to null.
+	 *
+	 * @return void
+	 */
+	public function testTheActiveFingerprintResolvesToItsPublicKey(): void {
+		$service = $this->makeService();
+		$entry = $service->generateKey('org-1');
+
+		$this->assertSame($entry['publicKeyPem'], $service->resolvePublicKeyByFingerprint('org-1', $entry['kid']));
+		$this->assertNull($service->resolvePublicKeyByFingerprint('org-1', 'unknown-kid'));
+		$this->assertNull($service->resolvePublicKeyByFingerprint('org-2', $entry['kid']), 'another organisation does not see it');
+	}//end testTheActiveFingerprintResolvesToItsPublicKey()
+
+	/**
+	 * getJwks() for an organisation without a key generates one, so the metadata always has a key.
+	 *
+	 * @return void
+	 */
+	public function testGetJwksGeneratesAKeyWhenNoneExists(): void {
+		$service = $this->makeService();
+
+		$jwks = $service->getJwks('org-new');
+
+		$this->assertCount(1, $jwks['keys']);
+		$this->assertSame($service->resolveActiveKey('org-new')['kid'], $jwks['keys'][0]['kid']);
+		$this->assertArrayNotHasKey('d', $jwks['keys'][0]);
+	}//end testGetJwksGeneratesAKeyWhenNoneExists()
+
+	/**
+	 * getActivePublicJwk() is the active key's public EC JWK, without private material.
+	 *
+	 * @return void
+	 */
+	public function testGetActivePublicJwkIsTheActiveKeysPublicHalf(): void {
+		$service = $this->makeService();
+		$first = $service->generateKey('org-1');
+		$second = $service->rotateKey('org-1');
+
+		$jwk = $service->getActivePublicJwk('org-1');
+
+		$this->assertSame($second['kid'], $jwk['kid']);
+		$this->assertNotSame($first['kid'], $jwk['kid']);
+		$this->assertSame('EC', $jwk['kty']);
+		$this->assertSame('P-256', $jwk['crv']);
+		$this->assertArrayNotHasKey('d', $jwk);
+		$this->assertSame($service->getJwks('org-1')['keys'][0], $jwk);
+	}//end testGetActivePublicJwkIsTheActiveKeysPublicHalf()
 }//end class

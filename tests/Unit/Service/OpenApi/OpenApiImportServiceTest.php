@@ -458,4 +458,160 @@ class OpenApiImportServiceTest extends TestCase {
 
 		$this->assertSame('Swagger Petstore', $document['info']['title']);
 	}//end testAnAllowedUrlIsFetchedWithoutRedirects()
+
+	/**
+	 * A small OpenAPI 3 document with the given title, servers and paths.
+	 *
+	 * @param string              $title   The info title.
+	 * @param array<int,mixed>    $servers The servers.
+	 * @param array<string,mixed> $paths   The paths.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function document(string $title, array $servers, array $paths): array {
+		return ['openapi' => '3.0.3', 'info' => ['title' => $title, 'version' => '1'], 'servers' => $servers, 'paths' => $paths];
+	}//end document()
+
+	/**
+	 * A service over the given handlers and logger, with this test's object store.
+	 *
+	 * @param SourceHandler   $sources   The source handler.
+	 * @param EndpointHandler $endpoints The endpoint handler.
+	 * @param LoggerInterface $logger    The logger.
+	 *
+	 * @return OpenApiImportService
+	 */
+	private function serviceWith(SourceHandler $sources, EndpointHandler $endpoints, LoggerInterface $logger): OpenApiImportService {
+		return new OpenApiImportService(objects: $this->objects, sources: $sources, endpoints: $endpoints, logger: $logger);
+	}//end serviceWith()
+
+	/**
+	 * A source that cannot be written refuses the import with the reason, logs it, and writes no endpoint.
+	 *
+	 * @return void
+	 */
+	public function testASourceThatCannotBeWrittenRefusesTheImport(): void {
+		$sources = $this->createMock(SourceHandler::class);
+		$sources->method('import')->willThrowException(new \RuntimeException('schema refused'));
+		$endpoints = $this->createMock(EndpointHandler::class);
+		$endpoints->expects($this->never())->method('import');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('integriq: OpenAPI import could not create its source: schema refused');
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('The source could not be created: schema refused');
+
+		$this->serviceWith($sources, $endpoints, $logger)->import(
+			document: self::document('Api', [['url' => 'https://api.example.com']], ['/a' => ['get' => ['operationId' => 'a']]]),
+			prefix: 'vendor',
+			operationKeys: ['a']
+		);
+	}//end testASourceThatCannotBeWrittenRefusesTheImport()
+
+	/**
+	 * An endpoint that cannot be written is reported as failed with its reason; the others are still created.
+	 * Without a name or title the source is called "Imported API".
+	 *
+	 * @return void
+	 */
+	public function testAFailingEndpointIsReportedAndTheRestCreated(): void {
+		$sourceData = null;
+		$sources = $this->createMock(SourceHandler::class);
+		$sources->method('import')->willReturnCallback(
+			static function (array $data) use (&$sourceData): ObjectEntity {
+				$sourceData = $data;
+				$entity = new ObjectEntity();
+				$entity->setUuid('src-1');
+
+				return $entity;
+			}
+		);
+		$endpoints = $this->createMock(EndpointHandler::class);
+		$endpoints->method('import')->willReturnCallback(
+			static function (array $data): ObjectEntity {
+				if ($data['name'] === 'b') {
+					throw new \RuntimeException('duplicate route');
+				}
+
+				$entity = new ObjectEntity();
+				$entity->setUuid('ep-'.$data['name']);
+
+				return $entity;
+			}
+		);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('integriq: OpenAPI import could not create endpoint b: duplicate route');
+
+		$result = $this->serviceWith($sources, $endpoints, $logger)->import(
+			document: self::document('', [['url' => 'https://api.example.com']], ['/a' => ['get' => ['operationId' => 'a']], '/b' => ['get' => ['operationId' => 'b']]]),
+			prefix: 'vendor',
+			operationKeys: ['a', 'b']
+		);
+
+		$this->assertSame('Imported API', $sourceData['name']);
+		$this->assertSame(['uuid' => 'src-1', 'name' => 'Imported API', 'location' => 'https://api.example.com', 'credentials' => []], $result['source']);
+		$this->assertSame(['created' => 1, 'skipped' => 0, 'failed' => 1, 'unknown' => 0], array_intersect_key($result, array_flip(['created', 'skipped', 'failed', 'unknown'])));
+		$this->assertSame(
+			[
+				['key' => 'a', 'outcome' => 'created', 'batch' => 1, 'uuid' => 'ep-a'],
+				['key' => 'b', 'outcome' => 'failed', 'batch' => 1, 'message' => 'duplicate route'],
+			],
+			$result['endpoints']
+		);
+	}//end testAFailingEndpointIsReportedAndTheRestCreated()
+
+	/**
+	 * Unusable servers and path items are passed over; the remaining server keeps its original index.
+	 *
+	 * @return void
+	 */
+	public function testUnusableServersAndPathItemsArePassedOver(): void {
+		$preview = $this->service()->preview(
+			document: self::document('Api', ['not a server', ['description' => 'no url'], ['url' => 'https://api.example.com/'], ['url' => 'https://second.example.com']], ['/broken' => 'not a path item', '/a' => ['get' => ['operationId' => 'a']]]),
+			prefix: 'vendor'
+		);
+
+		$this->assertSame(
+			[['index' => 2, 'url' => 'https://api.example.com', 'description' => ''], ['index' => 3, 'url' => 'https://second.example.com', 'description' => '']],
+			$preview['servers']
+		);
+		$this->assertSame('https://api.example.com', $preview['source']['location']);
+		$this->assertSame(['a'], array_column($preview['operations'], 'key'));
+	}//end testUnusableServersAndPathItemsArePassedOver()
+
+	/**
+	 * Existing endpoints that cannot be read refuse the preview, since collisions cannot be checked.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableExistingEndpointsRefuseThePreview(): void {
+		$this->objects = $this->createMock(OrObjectService::class);
+		$this->objects->method('findAll')->willThrowException(new \RuntimeException('database gone'));
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('The existing endpoints could not be read to check for collisions: database gone');
+
+		$this->service()->preview(document: self::document('Api', [['url' => 'https://api.example.com']], ['/a' => ['get' => []]]), prefix: 'vendor');
+	}//end testUnreadableExistingEndpointsRefuseThePreview()
+
+	/**
+	 * Raw rows that are not objects are ignored, and an existing route's empty segments do not hide a collision.
+	 *
+	 * @return void
+	 */
+	public function testExistingRoutesIgnoreJunkRowsAndEmptySegments(): void {
+		$this->objects = $this->createMock(OrObjectService::class);
+		$this->objects->method('findAll')->willReturn(
+			['results' => ['junk', ['name' => 'Existing', 'endpoint' => '/vendor//pets/{id}/', 'method' => 'get']]]
+		);
+
+		$preview = $this->service()->preview(
+			document: self::document('Api', [['url' => 'https://api.example.com']], ['/pets/{petId}' => ['get' => ['operationId' => 'showPet']], '/pets' => ['get' => ['operationId' => 'listPets']]]),
+			prefix: 'vendor'
+		);
+
+		$flags = array_column($preview['operations'], 'collidesWith', 'key');
+		$this->assertSame(['showPet' => 'Existing', 'listPets' => null], $flags);
+		$this->assertSame([true, false], array_column($preview['operations'], 'collides'));
+	}//end testExistingRoutesIgnoreJunkRowsAndEmptySegments()
 }//end class

@@ -136,4 +136,53 @@ class EnvironmentServiceTest extends TestCase {
 
 		$this->assertNull($this->service->resolveSource('dangling-uuid'));
 	}//end testResolveSourceReturnsNullWhenDangling()
+
+	/**
+	 * list() asks for the environment schema and keeps only object entities.
+	 *
+	 * @return void
+	 */
+	public function testListReturnsOnlyEnvironmentObjects(): void {
+		$test = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'test'], 'env-test');
+		$prod = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'prod'], 'env-prod');
+		$this->orObjectService->expects($this->once())->method('findAll')
+			->with(['filters' => ['register' => 'integriq', 'schema' => 'environment']])
+			->willReturn(['results' => ['skip' => $test, 'garbage' => ['slug' => 'raw'], 'last' => $prod], 'total' => 3]);
+
+		$this->assertSame([$test, $prod], $this->service->list());
+	}//end testListReturnsOnlyEnvironmentObjects()
+
+	/**
+	 * list() also reads a bare list without a `results` key.
+	 *
+	 * @return void
+	 */
+	public function testListReadsABareList(): void {
+		$test = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'test'], 'env-test');
+		$this->orObjectService->method('findAll')->willReturn([$test]);
+
+		$this->assertSame([$test], $this->service->list());
+	}//end testListReadsABareList()
+
+	/**
+	 * findBySlug() filters on the slug and returns the first object entity it finds.
+	 *
+	 * @return void
+	 */
+	public function testFindBySlugReturnsTheFirstObject(): void {
+		$env = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'acceptance'], 'env-acc');
+		$this->orObjectService->expects($this->once())->method('findAll')
+			->with(
+				[
+					'filters' => [
+						'register' => 'integriq',
+						'schema' => 'environment',
+						'slug' => 'acceptance',
+					],
+				]
+			)
+			->willReturn(['results' => [['not' => 'an entity'], $env]]);
+
+		$this->assertSame($env, $this->service->findBySlug('acceptance'));
+	}//end testFindBySlugReturnsTheFirstObject()
 }//end class

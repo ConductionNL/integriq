@@ -21,6 +21,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * @covers \OCA\Integriq\Service\Consumer\ConsumerCredentials
+ * @uses   \OCA\Integriq\Service\Auth\PemCertificateParser
  */
 final class ConsumerCredentialsTest extends TestCase {
 
@@ -156,6 +157,45 @@ final class ConsumerCredentialsTest extends TestCase {
 
 		$this->assertArrayNotHasKey('keyHash', $shown);
 		$this->assertSame($entry['keyPrefix'], $shown['keyPrefix']);
+	}
+
+	public function testListedCredentialsHideTheHashAndSayWhetherTheyExpired(): void {
+		$listed = $this->credentials()->listed(entries: [
+			['label' => 'open', 'keyHash' => 'h1'],
+			['label' => 'past', 'keyHash' => 'h2', 'expiresAt' => '2000-01-01T00:00:00+00:00'],
+			['label' => 'future', 'keyHash' => 'h3', 'expiresAt' => '2999-01-01T00:00:00+00:00'],
+			['label' => 'garbled', 'expiresAt' => 'not a date'],
+		]);
+
+		$this->assertSame(
+			[
+				['label' => 'open', 'expired' => false],
+				['label' => 'past', 'expiresAt' => '2000-01-01T00:00:00+00:00', 'expired' => true],
+				['label' => 'future', 'expiresAt' => '2999-01-01T00:00:00+00:00', 'expired' => false],
+				['label' => 'garbled', 'expiresAt' => 'not a date', 'expired' => true],
+			],
+			$listed
+		);
+		$this->assertSame([], $this->credentials()->listed(entries: []));
+	}
+
+	public function testNoOrABlankPemHoldsNoCertificate(): void {
+		$this->assertNull($this->credentials()->certificateOf(pem: null));
+		$this->assertNull($this->credentials()->certificateOf(pem: "  \n "));
+		$this->assertNull($this->credentials()->certificateOf(pem: 'not a certificate'));
+	}
+
+	public function testAPemYieldsItsCertificate(): void {
+		$config = ['digest_alg' => 'sha256', 'private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1'];
+		$key    = openssl_pkey_new($config);
+		$csr    = openssl_csr_new(['countryName' => 'NL', 'commonName' => 'consumer.example.nl'], $key, $config);
+		openssl_x509_export(openssl_csr_sign($csr, null, $key, 1, $config), $pem);
+
+		$certificate = $this->credentials()->certificateOf(pem: $pem);
+
+		$this->assertNotNull($certificate);
+		$this->assertSame(strtolower((string) openssl_x509_fingerprint($pem, 'sha256')), $certificate->fingerprint);
+		$this->assertStringContainsString('/CN=consumer.example.nl', $certificate->subject);
 	}
 
 	/**

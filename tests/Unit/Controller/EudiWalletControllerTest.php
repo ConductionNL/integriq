@@ -391,4 +391,141 @@ class EudiWalletControllerTest extends TestCase {
 		$this->assertSame('invalid_proof', $response->getData()['error']);
 
 	}//end testCredentialMapsAnIssuanceRejectionToItsDeclaredStatusAndCode()
+
+	/**
+	 * Authenticate the request as consumer `consumer-1`.
+	 *
+	 * @return void
+	 */
+	private function authenticateAsConsumer(): void {
+		$this->request->method('getHeader')->with('Authorization')->willReturn('Bearer valid.jwt.token');
+		$consumer = new ObjectEntity();
+		$consumer->setUuid('consumer-1');
+		$this->authorizationService->method('getResolvedConsumer')->willReturn($consumer);
+
+	}//end authenticateAsConsumer()
+
+	/**
+	 * A verified token that resolves no consumer is still a 401, and no offer is made.
+	 *
+	 * @return void
+	 */
+	public function testCreateOfferWithoutResolvedConsumerIs401(): void {
+		$this->request->method('getHeader')->with('Authorization')->willReturn('Bearer valid.jwt.token');
+		$this->authorizationService->expects($this->once())->method('authorizeJwt')->with('Bearer valid.jwt.token');
+		$this->authorizationService->method('getResolvedConsumer')->willReturn(null);
+		$this->offerService->expects($this->never())->method('createOffer');
+
+		$response = $this->controller->createOffer();
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		$this->assertSame(
+			['error' => 'invalid_token', 'message' => 'No consumer could be resolved for this token'],
+			$response->getData()
+		);
+
+	}//end testCreateOfferWithoutResolvedConsumerIs401()
+
+	/**
+	 * REQ-EUDI-009: an authenticated consumer revokes its offer by id.
+	 *
+	 * @return void
+	 */
+	public function testRevokeRevokesTheOfferForTheAuthenticatedConsumer(): void {
+		$this->authenticateAsConsumer();
+		$this->offerService->expects($this->once())
+			->method('revoke')
+			->with('offer-1', 'consumer-1')
+			->willReturn(['alreadyRevoked' => true]);
+
+		$response = $this->controller->revoke('offer-1');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['status' => 'revoked', 'alreadyRevoked' => true], $response->getData());
+
+	}//end testRevokeRevokesTheOfferForTheAuthenticatedConsumer()
+
+	/**
+	 * A revoke rejection (another consumer's offer, unknown id) renders with its declared status.
+	 *
+	 * @return void
+	 */
+	public function testRevokeMapsServiceRejectionToDeclaredStatus(): void {
+		$this->authenticateAsConsumer();
+		$this->offerService->method('revoke')
+			->willThrowException(new EudiIssuanceException('not yours', 404, 'not_found'));
+
+		$response = $this->controller->revoke('offer-1');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame('not_found', $response->getData()['error']);
+
+	}//end testRevokeMapsServiceRejectionToDeclaredStatus()
+
+	/**
+	 * A resolvable offer is returned to the wallet as-is, and no failed attempt is counted.
+	 *
+	 * @return void
+	 */
+	public function testResolveOfferReturnsTheOffer(): void {
+		$offer = ['credential_issuer' => 'https://example.test', 'credential_configuration_ids' => ['x']];
+		$this->offerService->expects($this->once())->method('resolveOfferForWallet')->with('offer-1')->willReturn($offer);
+		$this->throttler->expects($this->never())->method('registerAttempt');
+
+		$response = $this->controller->resolveOffer('offer-1');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame($offer, $response->getData());
+
+	}//end testResolveOfferReturnsTheOffer()
+
+	/**
+	 * A failing throttler is logged as a warning and never changes the wallet's 404.
+	 *
+	 * @return void
+	 */
+	public function testThrottlerFailureIsLoggedAndTheResponseUnchanged(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('warning')
+			->with('EudiWalletController: registerAttempt failed: cache down');
+		$controller = new EudiWalletController(
+			'integriq',
+			$this->request,
+			$this->offerService,
+			$this->keyService,
+			$this->statusListService,
+			$this->authorizationService,
+			$this->throttler,
+			$logger
+		);
+		$this->offerService->method('resolveOfferForWallet')->willReturn(null);
+		$this->throttler->method('registerAttempt')->willThrowException(new \RuntimeException('cache down'));
+
+		$response = $controller->resolveOffer('unknown-id');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame('not_found', $response->getData()['error']);
+
+	}//end testThrottlerFailureIsLoggedAndTheResponseUnchanged()
+
+	/**
+	 * A successful token exchange returns the service's token response for the request parameters.
+	 *
+	 * @return void
+	 */
+	public function testTokenReturnsTheExchangedToken(): void {
+		$params = ['grant_type' => 'urn:ietf:params:oauth:grant-type:pre-authorized_code', 'pre-authorized_code' => 'c'];
+		$this->request->method('getParams')->willReturn($params);
+		$this->offerService->expects($this->once())
+			->method('exchangeToken')
+			->with($params)
+			->willReturn(['access_token' => 'at', 'token_type' => 'Bearer']);
+
+		$response = $this->controller->token();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['access_token' => 'at', 'token_type' => 'Bearer'], $response->getData());
+
+	}//end testTokenReturnsTheExchangedToken()
 }//end class

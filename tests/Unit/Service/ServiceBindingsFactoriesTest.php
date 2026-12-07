@@ -58,6 +58,9 @@ use OCA\Integriq\Service\Registry\SubscriptionRegistry;
 use OCA\Integriq\Service\Rod\LogRodProvider;
 use OCA\Integriq\Service\Rod\RodEdukoppelingClient;
 use OCA\Integriq\Service\Rod\RodProviderRegistry;
+use OCA\Integriq\Service\Payment\LogPaymentProvider;
+use OCA\Integriq\Service\Payment\MolliePaymentProvider;
+use OCA\Integriq\Service\Payment\PaymentProviderRegistry;
 use OCA\Integriq\Service\ServiceBindings;
 use OCA\Integriq\Service\SettingsService;
 use OCA\Integriq\Service\Tables\TablesClientInterface;
@@ -116,6 +119,10 @@ class ServiceBindingsFactoriesTest extends TestCase {
 		$this->assertRegistryHolds($factories[VerzuimloketProviderRegistry::class]($container), [VerzuimloketEdukoppelingClient::class, LogVerzuimloketProvider::class]);
 		$this->assertRegistryHolds($factories[OsoProviderRegistry::class]($container), [OsoKennisnetClient::class, LogOsoProvider::class]);
 		$this->assertRegistryHolds($factories[UwlrEduVProviderRegistry::class]($container), [UwlrEduVKennisnetClient::class, LogUwlrEduVProvider::class]);
+
+		$payments = $factories[PaymentProviderRegistry::class]($container);
+		$this->assertSame($container->get(MolliePaymentProvider::class), $payments->find(providerId: 'MolliePaymentProvider'));
+		$this->assertSame($container->get(LogPaymentProvider::class), $payments->find(providerId: 'LogPaymentProvider'));
 	}//end testEachProviderRegistryIsBuiltFromItsProviders()
 
 	public function testTheOcsClientsResolveToTheirImplementations(): void {

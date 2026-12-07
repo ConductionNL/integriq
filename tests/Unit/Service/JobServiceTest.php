@@ -835,4 +835,287 @@ class JobServiceTest extends TestCase {
 
 		$this->assertSame(expected: [true], actual: $observed->getArrayCopy());
 	}//end testRunActsAsTheSystemForAJobWithoutAUser()
+
+	/**
+	 * Route every saveObject() into a list per schema and answer with an entity.
+	 *
+	 * @return \ArrayObject<string, list<array>> The saved objects, per schema.
+	 */
+	private function recordSaves(): \ArrayObject {
+		$saved = new \ArrayObject();
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (...$args) use ($saved) {
+				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
+				$object = (array)($args[0] ?? []);
+				$list = ($saved[$args[2]] ?? []);
+				$list[] = $object;
+				$saved[$args[2]] = $list;
+				return ObjectServiceMockBuilder::objectEntity($this, $object, 'saved-' . $args[2]);
+			}
+		);
+
+		return $saved;
+	}//end recordSaves()
+
+	/**
+	 * A due job whose action is the given object.
+	 *
+	 * @param object $action The action.
+	 * @param array  $extra  Fields over the job's defaults.
+	 *
+	 * @return ObjectEntity The job.
+	 */
+	private function dueJobRunning(object $action, array $extra = []): ObjectEntity {
+		$job = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			array_merge(
+				['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Action\\SomeAction', 'interval' => 300, 'nextRun' => (new \DateTime('-1 hour'))->format('c'), 'arguments' => []],
+				$extra
+			),
+			'job-1'
+		);
+		$this->objectService->method('findAll')->willReturn(['results' => [$job], 'total' => 1]);
+		$this->container->method('get')->willReturn($action);
+
+		return $job;
+	}//end dueJobRunning()
+
+	/**
+	 * A message over 10000 characters is cut, and the log says how long it was.
+	 *
+	 * @return void
+	 */
+	public function testAnOverlongResultMessageIsTruncated(): void {
+		$saved = $this->recordSaves();
+		$this->dueJobRunning(
+			new class {
+				/**
+				 * @param array $args The arguments.
+				 *
+				 * @return array The result.
+				 */
+				public function run(array $args): array {
+					return ['level' => 'SUCCESS', 'message' => str_repeat('x', 20000)];
+				}
+			}
+		);
+
+		$this->service->run();
+
+		$message = $saved['job_log'][0]['message'];
+		$this->assertSame(
+			str_repeat('x', 9950) . '... [Message truncated - original length: 20000 characters]',
+			$message
+		);
+	}//end testAnOverlongResultMessageIsTruncated()
+
+	/**
+	 * A message of exactly 10000 characters is kept whole.
+	 *
+	 * @return void
+	 */
+	public function testAMessageAtTheLimitIsKept(): void {
+		$saved = $this->recordSaves();
+		$this->dueJobRunning(
+			new class {
+				/**
+				 * @param array $args The arguments.
+				 *
+				 * @return array The result.
+				 */
+				public function run(array $args): array {
+					return ['level' => 'SUCCESS', 'message' => str_repeat('y', 10000)];
+				}
+			}
+		);
+
+		$this->service->run();
+
+		$this->assertSame(str_repeat('y', 10000), $saved['job_log'][0]['message']);
+	}//end testAMessageAtTheLimitIsKept()
+
+	/**
+	 * A `nextRun` in the result that is not a timestamp falls back to the interval.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableNextRunInTheResultFallsBackToTheInterval(): void {
+		$saved = $this->recordSaves();
+		$this->dueJobRunning(
+			new class {
+				/**
+				 * @param array $args The arguments.
+				 *
+				 * @return array The result.
+				 */
+				public function run(array $args): array {
+					return ['level' => 'SUCCESS', 'nextRun' => 'tomorrow-ish'];
+				}
+			},
+			['interval' => 7200]
+		);
+
+		$before = new \DateTime('+7140 seconds');
+		$this->service->run();
+
+		// The next run is the interval from now, cut to the minute.
+		$nextRun = new \DateTime($saved['job'][0]['nextRun']);
+		$this->assertSame('00', $nextRun->format('s'));
+		$this->assertGreaterThanOrEqual($before->getTimestamp(), $nextRun->getTimestamp());
+		$this->assertLessThanOrEqual((new \DateTime('+7201 seconds'))->getTimestamp(), $nextRun->getTimestamp());
+	}//end testAnUnreadableNextRunInTheResultFallsBackToTheInterval()
+
+	/**
+	 * A throwable's frames are logged as `file:line`, `Class->method` or the bare function.
+	 *
+	 * @return void
+	 */
+	public function testThrowableFramesAreDescribedByWhatTheyCarry(): void {
+		$exception = new \RuntimeException('boom');
+		$trace = new \ReflectionProperty(\Exception::class, 'trace');
+		$trace->setValue(
+			$exception,
+			[
+				['file' => '/app/lib/Action/Some.php', 'line' => 12, 'function' => 'run'],
+				['file' => '/app/lib/Action/NoLine.php', 'function' => 'run'],
+				['class' => 'OCA\\Integriq\\Action\\Some', 'type' => '->', 'function' => 'run'],
+				['class' => 'OCA\\Integriq\\Action\\Some', 'function' => 'make'],
+				['function' => 'array_map'],
+			]
+		);
+
+		$saved = $this->recordSaves();
+		$this->dueJobRunning(
+			new class($exception) {
+				/**
+				 * @param \Throwable $exception What run() throws.
+				 */
+				public function __construct(private \Throwable $exception) {
+				}
+
+				/**
+				 * @param array $args The arguments.
+				 *
+				 * @return array Never.
+				 */
+				public function run(array $args): array {
+					throw $this->exception;
+				}
+			}
+		);
+
+		$this->service->run();
+
+		$log = $saved['job_log'][0];
+		$this->assertSame('ERROR', $log['level']);
+		$this->assertSame('RuntimeException: boom', $log['message']);
+		$this->assertSame(
+			[
+				'frame_0' => '/app/lib/Action/Some.php:12',
+				'frame_1' => '/app/lib/Action/NoLine.php:?',
+				'frame_2' => 'OCA\\Integriq\\Action\\Some->run',
+				'frame_3' => 'OCA\\Integriq\\Action\\Some::make',
+				'frame_4' => 'array_map',
+			],
+			$log['stackTrace']
+		);
+	}//end testThrowableFramesAreDescribedByWhatTheyCarry()
+
+	/**
+	 * A job whose next run is in the future is not run by the cron pass.
+	 *
+	 * @return void
+	 */
+	public function testRunSkipsAJobThatIsNotYetDue(): void {
+		$job = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Action\\SomeAction', 'interval' => 300, 'nextRun' => (new \DateTime('+1 hour'))->format('c')],
+			'job-later'
+		);
+		$this->objectService->method('findAll')->willReturn(['results' => [$job], 'total' => 1]);
+		$this->container->expects($this->never())->method('get');
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$this->assertSame([], $this->service->run());
+	}//end testRunSkipsAJobThatIsNotYetDue()
+
+	/**
+	 * A job rescheduled between the pass's check and the run is left alone and yields no log.
+	 *
+	 * @return void
+	 */
+	public function testRunLeavesOutAJobThatStoppedBeingDue(): void {
+		$job = new class extends ObjectEntity {
+			/**
+			 * How often the data was read.
+			 *
+			 * @var integer
+			 */
+			private int $reads = 0;
+
+			/**
+			 * Due on the pass's read, rescheduled on every later read.
+			 *
+			 * @return array The data.
+			 */
+			public function getObject(): array {
+				$this->reads++;
+				$nextRun = new \DateTime($this->reads === 1 ? '-1 hour' : '+1 hour');
+				return ['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Action\\SomeAction', 'nextRun' => $nextRun->format('c')];
+			}
+		};
+		$job->setUuid('job-raced');
+		$this->objectService->method('findAll')->willReturn(['results' => [$job], 'total' => 1]);
+		$this->container->expects($this->never())->method('get');
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$this->assertSame([], $this->service->run());
+	}//end testRunLeavesOutAJobThatStoppedBeingDue()
+
+	/**
+	 * When recording a run fails, the pass yields no log for it and still runs the next job.
+	 *
+	 * @return void
+	 */
+	public function testAFailureToRecordARunDoesNotStopThePass(): void {
+		$due = (new \DateTime('-1 hour'))->format('c');
+		$first = ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true, 'jobClass' => 'First', 'interval' => 300, 'nextRun' => $due], 'job-first');
+		$second = ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true, 'jobClass' => 'Second', 'interval' => 300, 'nextRun' => $due], 'job-second');
+		$this->objectService->method('findAll')->willReturn(['results' => [$first, $second], 'total' => 2]);
+
+		$ran = new \ArrayObject();
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $class): object => new class($ran, $class) {
+				/**
+				 * @param \ArrayObject $ran   The classes that ran.
+				 * @param string       $class This action's class.
+				 */
+				public function __construct(private \ArrayObject $ran, private string $class) {
+				}
+
+				/**
+				 * @param array $args The arguments.
+				 *
+				 * @return array The result.
+				 */
+				public function run(array $args): array {
+					$this->ran[] = $this->class;
+					return ['level' => 'SUCCESS'];
+				}
+			}
+		);
+		$log = ObjectServiceMockBuilder::objectEntity($this, ['level' => 'SUCCESS'], 'log-second');
+		$this->objectService->method('saveObject')->willReturnCallback(
+			static function (...$args) use ($log) {
+				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
+				if (($args[0]['jobId'] ?? null) === 'job-first') {
+					throw new \RuntimeException('database gone');
+				}
+				return $log;
+			}
+		);
+
+		$this->assertSame([$log], $this->service->run());
+		$this->assertSame(['First', 'Second'], $ran->getArrayCopy());
+	}//end testAFailureToRecordARunDoesNotStopThePass()
 }//end class

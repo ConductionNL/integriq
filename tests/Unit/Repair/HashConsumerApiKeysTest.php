@@ -157,6 +157,107 @@ final class HashConsumerApiKeysTest extends TestCase {
 		(new HashConsumerApiKeys($container, $this->credentials, $this->createMock(LoggerInterface::class)))->run($output);
 	}
 
+	public function testTheStepIsNamed(): void {
+		$repair = new HashConsumerApiKeys($this->createMock(ContainerInterface::class), $this->credentials, $this->createMock(LoggerInterface::class));
+
+		$this->assertSame('Move consumer API keys into hashed credentials', $repair->getName());
+	}
+
+	public function testRowsThatAreNotConsumersWithAUuidAreSkipped(): void {
+		$objects = $this->createMock(ObjectService::class);
+		$objects->method('findAll')->willReturn(['results' => ['not-an-object', new \stdClass(), new ObjectEntity()]]);
+		$objects->expects($this->never())->method('find');
+		$objects->expects($this->never())->method('saveObject');
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('info')->with('Integriq: hashed 0 consumer API key(s), 0 failed.');
+
+		(new HashConsumerApiKeys($container, $this->credentials, $this->createMock(LoggerInterface::class)))->run($output);
+	}
+
+	public function testAConsumerThatCannotBeReadOrHoldsNoArrayIsLeftAlone(): void {
+		$missing = new ObjectEntity();
+		$missing->setUuid('c-missing');
+		$odd = new ObjectEntity();
+		$odd->setUuid('c-odd');
+		// The container hands back whatever OpenRegister registered; a service whose
+		// entities answer getObject() with a non-array must not be migrated.
+		$objects = new class([$missing, $odd]) {
+			public int $saves = 0;
+
+			public function __construct(private array $rows) {
+			}
+
+			public function findAll(array $config, bool $_rbac, bool $_multitenancy): array {
+				return $this->rows;
+			}
+
+			public function find($id, $options, bool $_rbac, bool $_multitenancy): ?object {
+				if ($id === 'c-missing') {
+					return null;
+				}
+
+				return new class {
+					public function getObject(): string {
+						return 'not an array';
+					}
+				};
+			}
+
+			public function saveObject(): void {
+				$this->saves++;
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('info')->with('Integriq: hashed 0 consumer API key(s), 0 failed.');
+
+		(new HashConsumerApiKeys($container, $this->credentials, $this->createMock(LoggerInterface::class)))->run($output);
+
+		$this->assertSame(0, $objects->saves);
+	}
+
+	public function testAHashedEntryMissingAfterSaveKeepsThePlaintext(): void {
+		$consumer = new ObjectEntity();
+		$consumer->setUuid('c-1');
+		$objects = $this->createMock(ObjectService::class);
+		$objects->method('findAll')->willReturn(['results' => [$consumer]]);
+		$objects->method('find')->willReturnCallback(
+			static function ($id): ObjectEntity {
+				$entity = new ObjectEntity();
+				$entity->setUuid((string)$id);
+				$entity->setObject(['authorizationConfiguration' => ['apiKey' => 'k-123']]);
+				return $entity;
+			}
+		);
+		// The save is accepted but does not persist the credential.
+		$objects->expects($this->once())->method('saveObject')->willReturn(new ObjectEntity());
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[integriq] consumer key hashing: entry not found after save, plaintext kept', ['uuid' => 'c-1']);
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('info')->with('Integriq: hashed 0 consumer API key(s), 1 failed.');
+
+		(new HashConsumerApiKeys($container, $this->credentials, $logger))->run($output);
+	}
+
+	public function testACredentialsValueThatIsNotAListIsReplaced(): void {
+		$this->stored = ['c-1' => ['name' => 'p', 'authorizationConfiguration' => ['apiKey' => 'k-123'], ConsumerCredentials::FIELD => ['bogus' => 'map']]];
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('info')->with('Integriq: hashed 1 consumer API key(s), 0 failed.');
+
+		$this->repair()->run($output);
+
+		$list = $this->stored['c-1'][ConsumerCredentials::FIELD];
+		$this->assertCount(1, $list);
+		$this->assertSame('migrated', $list[0]['label']);
+		$this->assertNull($this->stored['c-1']['authorizationConfiguration']['apiKey']);
+	}
+
 	/**
 	 * The repair step over the fake store.
 	 *
