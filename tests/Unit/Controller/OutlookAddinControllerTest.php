@@ -18,6 +18,7 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 use OCA\Integriq\Controller\OutlookAddinController;
 use OCA\Integriq\Service\Mail\OutlookAddinManifest;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IAppConfig;
 use OCP\IConfig;
@@ -188,5 +189,18 @@ final class OutlookAddinControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertNull($this->stored);
+	}
+
+	/**
+	 * The public pane is rate-limited for anonymous callers (ADR-082).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-an-outlook-user-sends-the-open-message-to-intake-from-a-task-pane-req-ire-004
+	 */
+	public function testThePublicPaneIsRateLimitedForAnonymousCallers(): void {
+		$attributes = (new \ReflectionMethod(OutlookAddinController::class, 'pane'))->getAttributes(AnonRateLimit::class);
+		$this->assertCount(expectedCount: 1, haystack: $attributes);
+		$this->assertSame(expected: ['limit' => 60, 'period' => 60], actual: $attributes[0]->getArguments());
 	}
 }
