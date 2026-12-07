@@ -5204,7 +5204,35 @@
         "Integriq: public endpoints": "Integriq: public endpoints",
         "The Integriq endpoints could not be read.": "The Integriq endpoints could not be read.",
         "Every public Integriq endpoint serves a schema with its own read rule.": "Every public Integriq endpoint serves a schema with its own read rule.",
-        "These public endpoints serve a schema without a read rule of its own: %s. Give the schema or its register a read rule for the group public, or callers without a credential read nothing once OpenRegister requires a signed-in caller.": "These public endpoints serve a schema without a read rule of its own: %s. Give the schema or its register a read rule for the group public, or callers without a credential read nothing once OpenRegister requires a signed-in caller."
+        "These public endpoints serve a schema without a read rule of its own: %s. Give the schema or its register a read rule for the group public, or callers without a credential read nothing once OpenRegister requires a signed-in caller.": "These public endpoints serve a schema without a read rule of its own: %s. Give the schema or its register a read rule for the group public, or callers without a credential read nothing once OpenRegister requires a signed-in caller.",
+        "_%n message routed_::_%n messages routed_": [
+            "%n message routed",
+            "%n messages routed"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n still waiting",
+            "%n still waiting"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Route %n message again",
+            "Route %n messages again"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Replay %n call",
+            "Replay %n calls"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} activity arrived without an imow-id or activity id and cannot be mapped.",
+            "{count} activities arrived without an imow-id or activity id and cannot be mapped."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal.",
+            "%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "{count} account is in this group.",
+            "{count} accounts are in this group."
+        ]
     },
     "plurals": {}
 }

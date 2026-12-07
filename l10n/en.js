@@ -71,7 +71,14 @@ OC.L10N.register(
         "{count} operation skipped because its route is already served.": ["{count} operation skipped because its route is already served.","{count} operations skipped because their routes are already served."],
         "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": ["{count} operation skipped because its route is already served.","{count} operations skipped because their routes are already served."],
         "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": ["The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason.","The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason."],
-        "{count} account is in this group.": ["{count} account is in this group.","{count} accounts are in this group."]
+        "{count} account is in this group.": ["{count} account is in this group.","{count} accounts are in this group."],
+        "_%n message routed_::_%n messages routed_": ["%n message routed","%n messages routed"],
+        "_%n still waiting_::_%n still waiting_": ["%n still waiting","%n still waiting"],
+        "_Route %n message again_::_Route %n messages again_": ["Route %n message again","Route %n messages again"],
+        "_Replay %n call_::_Replay %n calls_": ["Replay %n call","Replay %n calls"],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} activity arrived without an imow-id or activity id and cannot be mapped.","{count} activities arrived without an imow-id or activity id and cannot be mapped."],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal.","%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal."],
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} account is in this group.","{count} accounts are in this group."]
     },
     "nplurals=2; plural=(n != 1);"
 )
