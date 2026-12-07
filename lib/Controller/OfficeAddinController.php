@@ -31,12 +31,12 @@ use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\Office\OfficeDocumentAddinManifest;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\TemplateResponse;
-use OCP\IL10N;
 use OCP\IRequest;
 
 /**
@@ -50,13 +50,11 @@ class OfficeAddinController extends Controller {
 	 * Constructor.
 	 *
 	 * @param IRequest                    $request  The request.
-	 * @param OfficeDocumentAddinManifest $manifest The manifest and the pane's policy.
-	 * @param IL10N                       $l        Translations.
+	 * @param OfficeDocumentAddinManifest $manifest The manifest, the pane's policy and its strings.
 	 */
 	public function __construct(
 		IRequest $request,
 		private readonly OfficeDocumentAddinManifest $manifest,
-		private readonly IL10N $l,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 
@@ -90,12 +88,13 @@ class OfficeAddinController extends Controller {
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 120, period: 60)]
 	public function pane(): TemplateResponse {
 		$response = new TemplateResponse(
 			appName: AppIdentity::APP_ID,
 			templateName: 'office-pane',
 			params: [
-				'strings' => $this->paneStrings(),
+				'strings' => $this->manifest->paneStrings(),
 			],
 			renderAs: TemplateResponse::RENDER_AS_BASE
 		);
@@ -104,28 +103,4 @@ class OfficeAddinController extends Controller {
 		return $response;
 
 	}//end pane()
-
-	/**
-	 * The pane's strings, translated here so the pane needs no l10n script.
-	 *
-	 * @return array<string,string> The strings by key.
-	 */
-	private function paneStrings(): array {
-		return [
-			'title' => $this->l->t('Send to intake'),
-			'intro' => $this->l->t('Send the open document to Integriq. A routing rule opens the case it belongs to; otherwise it waits in the intake inbox.'),
-			'titleLabel' => $this->l->t('Title'),
-			'signIn' => $this->l->t('Sign in to Nextcloud'),
-			'signingIn' => $this->l->t('Waiting for the sign-in window…'),
-			'signOut' => $this->l->t('Sign out'),
-			'send' => $this->l->t('Send to intake'),
-			'sending' => $this->l->t('Sending the document…'),
-			'routed' => $this->l->t('The document opened a case.'),
-			'held' => $this->l->t('The document is in the intake inbox. No routing rule matched it yet.'),
-			'notAllowed' => $this->l->t('You may not send documents to intake. An administrator must grant you that in Integriq.'),
-			'notSupported' => $this->l->t('This Word or Excel cannot hand over the whole document. Use the web version or a current desktop version.'),
-			'failed' => $this->l->t('The document could not be sent to intake.'),
-		];
-
-	}//end paneStrings()
 }//end class

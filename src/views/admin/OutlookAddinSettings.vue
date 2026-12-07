@@ -120,6 +120,12 @@ export default {
 			return generateUrl('/apps/integriq/outlook/manifest.xml')
 		},
 
+		/**
+		 * Where the Word and Excel add-in manifest downloads from.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#requirement-a-word-or-excel-user-sends-the-open-document-to-intake-from-a-task-pane-req-odi-001
+		 */
 		officeManifestUrl() {
 			return generateUrl('/apps/integriq/office/manifest.xml')
 		},

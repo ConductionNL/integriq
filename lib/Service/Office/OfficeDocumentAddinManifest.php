@@ -4,7 +4,7 @@
  * Integriq OfficeDocumentAddinManifest.
  *
  * The add-in manifest for the Word and Excel task pane, and the content
- * security policy of the pane it points at. A sibling of the Outlook add-in
+ * security policy and strings of the pane it points at. A sibling of the Outlook add-in
  * ({@see \OCA\Integriq\Service\Mail\OutlookAddinManifest}): a TaskPaneApp for
  * the Document and Workbook hosts instead of a MailApp, with its own stable
  * id per instance, reading the open document and nothing else.
@@ -75,7 +75,7 @@ class OfficeDocumentAddinManifest {
 	 *
 	 * @param IConfig       $config       For the instance id the add-in id derives from.
 	 * @param IURLGenerator $urlGenerator For the pane and icon addresses.
-	 * @param IL10N         $l            For the description.
+	 * @param IL10N         $l            For the description and the pane's strings.
 	 */
 	public function __construct(
 		private readonly IConfig $config,
@@ -158,6 +158,32 @@ class OfficeDocumentAddinManifest {
 		return $policy;
 
 	}//end panePolicy()
+
+	/**
+	 * The pane's strings, translated here so the pane needs no l10n script.
+	 *
+	 * @return array<string,string> The strings by key.
+	 *
+	 * @spec openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#requirement-a-word-or-excel-user-sends-the-open-document-to-intake-from-a-task-pane-req-odi-001
+	 */
+	public function paneStrings(): array {
+		return [
+			'title' => $this->l->t('Send to intake'),
+			'intro' => $this->l->t('Send the open document to Integriq. A routing rule opens the case it belongs to; otherwise it waits in the intake inbox.'),
+			'titleLabel' => $this->l->t('Title'),
+			'signIn' => $this->l->t('Sign in to Nextcloud'),
+			'signingIn' => $this->l->t('Waiting for the sign-in window…'),
+			'signOut' => $this->l->t('Sign out'),
+			'send' => $this->l->t('Send to intake'),
+			'sending' => $this->l->t('Sending the document…'),
+			'routed' => $this->l->t('The document opened a case.'),
+			'held' => $this->l->t('The document is in the intake inbox. No routing rule matched it yet.'),
+			'notAllowed' => $this->l->t('You may not send documents to intake. An administrator must grant you that in Integriq.'),
+			'notSupported' => $this->l->t('This Word or Excel cannot hand over the whole document. Use the web version or a current desktop version.'),
+			'failed' => $this->l->t('The document could not be sent to intake.'),
+		];
+
+	}//end paneStrings()
 
 	/**
 	 * A stable add-in id for this instance, distinct from the Outlook add-in's.

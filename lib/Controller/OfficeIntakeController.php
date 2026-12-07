@@ -30,8 +30,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Controller;
 
 use OCA\Integriq\Exception\IntakeChannelException;
-use OCA\Integriq\Intake\Adapter\OfficeDocumentAdapter;
-use OCA\Integriq\Intake\IntakeRoutingServiceInterface;
+use OCA\Integriq\Intake\OfficeDocumentIntake;
 use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCP\AppFramework\Controller;
@@ -41,7 +40,6 @@ use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUser;
 use OCP\IUserSession;
 
 /**
@@ -61,19 +59,17 @@ class OfficeIntakeController extends Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param IRequest                      $request     The request.
-	 * @param IUserSession                  $userSession Who is sending.
-	 * @param ActionAuthServiceInterface    $actionAuth  The ADR-023 action gate.
-	 * @param OfficeDocumentAdapter         $adapter     Turns the sent document into an intake message.
-	 * @param IntakeRoutingServiceInterface $routing     Routes it by the rules, or holds it.
-	 * @param IL10N                         $l           Translations.
+	 * @param IRequest                   $request     The request.
+	 * @param IUserSession               $userSession Who is sending.
+	 * @param ActionAuthServiceInterface $actionAuth  The ADR-023 action gate.
+	 * @param OfficeDocumentIntake       $intake      Routes the sent document, or holds it.
+	 * @param IL10N                      $l           Translations.
 	 */
 	public function __construct(
 		IRequest $request,
 		private readonly IUserSession $userSession,
 		private readonly ActionAuthServiceInterface $actionAuth,
-		private readonly OfficeDocumentAdapter $adapter,
-		private readonly IntakeRoutingServiceInterface $routing,
+		private readonly OfficeDocumentIntake $intake,
 		private readonly IL10N $l,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
@@ -84,8 +80,7 @@ class OfficeIntakeController extends Controller {
 	 * Take in the document the pane sends and route it.
 	 *
 	 * Expects the document as `file`, with `title` and `host` (`word` or
-	 * `excel`). The same person sending the same bytes again is the same
-	 * message, so a second send answers the case the first one opened.
+	 * `excel`); {@see OfficeDocumentIntake} does the rest.
 	 *
 	 * @return JSONResponse 201 with the message's state, 400 for a bad upload,
 	 *                      401 without a sign-in, 403 without the action.
@@ -121,7 +116,16 @@ class OfficeIntakeController extends Controller {
 		}
 
 		try {
-			$message = $this->adapter->receive(payload: $this->payload(user: $user, upload: $upload, raw: $raw));
+			$answer = $this->intake->send(
+				user: $user,
+				document: [
+					'raw' => $raw,
+					'title' => (string)$this->request->getParam('title', ''),
+					'host' => (string)$this->request->getParam('host', ''),
+					'fileName' => (string)($upload['name'] ?? ''),
+					'mime' => (string)($upload['type'] ?? ''),
+				]
+			);
 		} catch (IntakeChannelException) {
 			return new JSONResponse(
 				['error' => $this->l->t('Name the application the document comes from: word or excel.')],
@@ -129,45 +133,7 @@ class OfficeIntakeController extends Controller {
 			);
 		}
 
-		$entity = $this->routing->route(message: $message);
-		$stored = $entity->getObject();
-
-		return new JSONResponse(
-			[
-				'id' => (string)$entity->getUuid(),
-				'status' => (string)($stored['status'] ?? ''),
-				'targetSchema' => (string)($stored['targetSchema'] ?? ''),
-				'targetRef' => (string)($stored['targetRef'] ?? ''),
-				'reason' => (string)($stored['reason'] ?? ''),
-			],
-			Http::STATUS_CREATED
-		);
+		return new JSONResponse($answer, Http::STATUS_CREATED);
 
 	}//end send()
-
-	/**
-	 * The channel payload for one sent document.
-	 *
-	 * @param IUser               $user   The sender.
-	 * @param array<string,mixed> $upload The uploaded file.
-	 * @param string              $raw    Its bytes.
-	 *
-	 * @return array<string,mixed> The payload the adapter reads.
-	 */
-	private function payload(IUser $user, array $upload, string $raw): array {
-		return [
-			'documentId' => hash('sha256', $user->getUID() . "\n" . $raw),
-			'title' => trim((string)$this->request->getParam('title', '')),
-			'host' => (string)$this->request->getParam('host', ''),
-			'fileName' => (string)($upload['name'] ?? ''),
-			'mime' => (string)($upload['type'] ?? ''),
-			'contentBase64' => base64_encode($raw),
-			'sender' => [
-				'id' => $user->getUID(),
-				'name' => $user->getDisplayName(),
-				'address' => (string)$user->getEMailAddress(),
-			],
-		];
-
-	}//end payload()
 }//end class

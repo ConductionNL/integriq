@@ -22,6 +22,7 @@ use OCA\Integriq\Controller\OfficeIntakeController;
 use OCA\Integriq\Intake\Adapter\OfficeDocumentAdapter;
 use OCA\Integriq\Intake\InboundMessage;
 use OCA\Integriq\Intake\IntakeRoutingServiceInterface;
+use OCA\Integriq\Intake\OfficeDocumentIntake;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\Mail\OutlookAddinManifest;
 use OCA\Integriq\Service\Office\OfficeDocumentAddinManifest;
@@ -69,7 +70,6 @@ final class OfficeAddinControllerTest extends TestCase {
 		return new OfficeAddinController(
 			request: $this->createMock(IRequest::class),
 			manifest: $this->manifestBuilder(instanceId: (string)($options['instanceId'] ?? 'oc1abc')),
-			l: $this->l10n(),
 		);
 	}
 
@@ -123,8 +123,7 @@ final class OfficeAddinControllerTest extends TestCase {
 			request: $request,
 			userSession: $session,
 			actionAuth: $auth,
-			adapter: new OfficeDocumentAdapter(),
-			routing: $routing,
+			intake: new OfficeDocumentIntake(adapter: new OfficeDocumentAdapter(), routing: $routing),
 			l: $this->l10n(),
 		);
 	}

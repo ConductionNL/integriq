@@ -10,7 +10,7 @@ Kind: code. Size S. Row dossiq `1.9` (REQ-CRS-25).
 
 ### Task 2: The send call
 - **spec_ref**: openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#requirement-a-word-or-excel-user-sends-the-open-document-to-intake-from-a-task-pane-req-odi-001
-- **files**: `lib/Controller/OfficeIntakeController.php`, `appinfo/routes.php`, `lib/actions.seed.json` (`intake.document`), `openapi.json`
+- **files**: `lib/Controller/OfficeIntakeController.php`, `lib/Intake/OfficeDocumentIntake.php`, `appinfo/routes.php`, `lib/actions.seed.json` (`intake.document`), `openapi.json`
 - [x] Implement
 - [x] Test (`tests/Unit/Controller/OfficeAddinControllerTest.php`: routed, held, 401, 403, 400)
 
