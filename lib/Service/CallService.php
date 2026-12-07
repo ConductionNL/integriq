@@ -57,6 +57,7 @@ use OCA\Integriq\Kernel\EndpointContainment;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicyInterface;
 use OCA\Integriq\Service\CaseSystem\CaseSystemOperations;
 use OCA\Integriq\Observability\Otel\TraceParent;
+use OCA\Integriq\Service\Call\CallData;
 use OCA\Integriq\Service\Call\CallPreparation;
 use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\Call\FeedSource;
@@ -1130,16 +1131,16 @@ class CallService implements CallServiceInterface {
 	}//end headersForBody()
 
 	/**
-	 * Normalise Guzzle request config with TLS and secret-redaction guards.
+	 * Refuse `verify: false` on a source unless that is explicitly allowed.
 	 *
-	 * @param array $config Raw Guzzle config array to normalise.
+	 * @param array $config     The Guzzle config of the call.
 	 * @param array $sourceData Source configuration data.
 	 *
-	 * @return array The normalised config with TLS and secret guards applied.
+	 * @return array The config, with certificate verification forced back on when the override is refused.
 	 *
 	 * @spec openspec/changes/retrofit-2026-05-25-synchronization-engine/tasks.md
 	 */
-	private function normaliseRequestConfig(array $config, array $sourceData): array {
+	private function guardInsecureTls(array $config, array $sourceData): array {
 		// #1011: a source can disable TLS certificate verification by setting
 		// `verify: false` in its configuration. Without a guardrail, Guzzle
 		// honours it silently and the connection is exposed to MITM — which
@@ -1170,14 +1171,53 @@ class CallService implements CallServiceInterface {
 			}
 		}//end if
 
-		// Check if the config has a Content-Type header and overwrite it if it does.
-		if (isset($config['headers']['Content-Type']) === true) {
-			$overwriteContentType = $config['headers']['Content-Type'];
+		return $config;
+	}//end guardInsecureTls()
+
+	/**
+	 * Normalise Guzzle request config with TLS and secret-redaction guards.
+	 *
+	 * Only the source-authored config is rendered. The per-call request data
+	 * and the outside caller's input ({@see CallServiceInterface::CALLER_INPUT})
+	 * are merged in afterwards, unrendered (iq-a-f2, api-f1), and so is the
+	 * pagination page, which can be a cursor a third-party source handed back.
+	 *
+	 * @param array $config Raw Guzzle config array to normalise.
+	 * @param array $sourceData Source configuration data.
+	 * @param array $callData The per-call request data (see CallData::KEYS), merged in unrendered.
+	 *
+	 * @return array The normalised config with TLS and secret guards applied.
+	 *
+	 * @spec openspec/changes/retrofit-2026-05-25-synchronization-engine/tasks.md
+	 */
+	private function normaliseRequestConfig(array $config, array $sourceData, array $callData = []): array {
+		$callerInput = ($config[self::CALLER_INPUT] ?? []);
+		unset($config[self::CALLER_INPUT]);
+
+		$config = $this->guardInsecureTls(config: $config, sourceData: $sourceData);
+
+		$pagination = ($config['pagination'] ?? null);
+		unset($config['pagination']);
+
+		$config = $this->renderConfiguration(configuration: $config, sourceData: $sourceData);
+		$config = CallData::merge(config: $config, callData: $callData);
+
+		if (is_array($pagination) === true) {
+			// Body-based pagination (oc#94): POST-body sources like TED's v3
+			// search take page/query as a static JSON body rather than query
+			// parameters, so this substitutes the page value into the body at
+			// the configured dot-path instead. Defaults to the pre-existing
+			// query-string substitution when `paginationIn` is absent/`query`.
+			if (($pagination['paginationIn'] ?? 'query') === 'body') {
+				$config = $this->applyBodyPagination(config: array_merge($config, ['pagination' => $pagination]));
+				unset($config['pagination']);
+			} else {
+				$config['query'][$pagination['paginationQuery']] = $pagination['page'];
+			}
 		}
 
-		// Decapitalized fall back for content-type.
-		if (isset($config['headers']['content-type']) === true) {
-			$overwriteContentType = $config['headers']['content-type'];
+		if (is_array($callerInput) === true && $callerInput !== []) {
+			$config = CallData::mergeCallerInput(config: $config, callerInput: $callerInput);
 		}
 
 		// Make sure we do not have an array of accept headers but just one value.
@@ -1187,24 +1227,6 @@ class CallService implements CallServiceInterface {
 
 		// The headers array, created when missing, without a Content-Type for a multipart body.
 		$config['headers'] = self::headersForBody(config: $config);
-
-		if (isset($config['pagination']) === true) {
-			// Body-based pagination (oc#94): POST-body sources like TED's v3
-			// search take page/query as a static JSON body rather than query
-			// parameters, so this substitutes the page value into the body at
-			// the configured dot-path instead. Defaults to the pre-existing
-			// query-string substitution when `paginationIn` is absent/`query`
-			// — byte-for-byte unchanged for every source that doesn't opt in.
-			if (($config['pagination']['paginationIn'] ?? 'query') === 'body') {
-				$config = $this->applyBodyPagination(config: $config);
-			} else {
-				$config['query'][$config['pagination']['paginationQuery']] = $config['pagination']['page'];
-			}
-
-			unset($config['pagination']);
-		}
-
-		$config = $this->renderConfiguration(configuration: $config, sourceData: $sourceData);
 
 		// Set authentication if needed.
 		$this->getCertificate(config: $config);
@@ -1230,6 +1252,39 @@ class CallService implements CallServiceInterface {
 
 		return ['config' => $config, 'logBody' => $logBody];
 	}//end normaliseRequestConfig()
+
+	/**
+	 * Warn once per call when per-call request data looks like a Twig template (pp-f1).
+	 *
+	 * Before api-f1 a template in per-call config (a synchronization's
+	 * `sourceConfig` headers or query, a flow step's request config, the
+	 * source test dialog) was rendered with the source in context. It is now
+	 * sent literally, which an admin would otherwise only notice as a 401 or
+	 * an unfiltered result. The warning names the source and the keys, never
+	 * the values: they can be credentials or personal data.
+	 *
+	 * @param ObjectEntity $source   The source being called.
+	 * @param array        $callData The per-call request data, unrendered.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md
+	 */
+	private function warnAboutUnrenderedTemplates(ObjectEntity $source, array $callData): void {
+		$keys = CallData::templateKeys(callData: $callData);
+		if ($keys === []) {
+			return;
+		}
+
+		$this->logger->warning(
+			'CallService: per-call request data is not rendered as Twig; move the template into the source configuration',
+			[
+				'source' => (string)($source->getUuid() ?? ''),
+				'sourceName' => (string)($source->getObject()['name'] ?? ''),
+				'keys' => $keys,
+			]
+		);
+	}//end warnAboutUnrenderedTemplates()
 
 	/**
 	 * Substitutes the current pagination page value into the JSON request
@@ -3280,6 +3335,17 @@ class CallService implements CallServiceInterface {
 	 * @return void
 	 */
 	private function mergeConfiguration(CallPreparation $run): void {
+		// Per-call request data is data, not a template (api-f1): it is taken
+		// out before the source configuration is merged in, so only what the
+		// source authored is rendered. A pre/postRequest support call carries
+		// the source's own hook config and stays a template.
+		if ($run->request->runningSupportRequest === false) {
+			$separated = CallData::separate(config: $run->config);
+			$run->config = $separated['config'];
+			$run->callData = $separated['callData'];
+			$this->warnAboutUnrenderedTemplates(source: $run->source, callData: $run->callData);
+		}
+
 		$config = $this->mergeSourceConfiguration(config: $run->config, sourceData: $run->sourceData);
 		$config = (new SourceAuthApplier())->apply(sourceData: $run->sourceData, config: $config);
 
@@ -3306,7 +3372,7 @@ class CallService implements CallServiceInterface {
 		);
 
 		// Phase 9: Normalise headers, pagination, render Twig, filter auth keys, write certs, extract logBody.
-		$normalised = $this->normaliseRequestConfig(config: $run->config, sourceData: $run->sourceData);
+		$normalised = $this->normaliseRequestConfig(config: $run->config, sourceData: $run->sourceData, callData: $run->callData);
 		$run->prepared['config'] = $normalised['config'];
 		$run->prepared['logBody'] = $normalised['logBody'];
 
