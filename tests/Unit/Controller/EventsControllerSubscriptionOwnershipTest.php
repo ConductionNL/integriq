@@ -25,12 +25,10 @@ use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\Security\EgressGuard;
 use OCA\Integriq\Service\Subscriptions\SubscriptionSigningPolicy;
-use OCA\Integriq\Service\Subscriptions\SubscriptionUpdateGuard;
 use OCA\Integriq\Service\WebhookSignatureService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
-use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
@@ -40,7 +38,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Integriq#2139: updateSubscription() checked the action and nothing else. It
- * now refuses a subscription somebody else owns to a non-administrator, and a
+ * now refuses a subscription somebody else owns to a caller without event.subscription-run-as, and a
  * new broker address without its credential.
  */
 class EventsControllerSubscriptionOwnershipTest extends TestCase {
@@ -56,9 +54,9 @@ class EventsControllerSubscriptionOwnershipTest extends TestCase {
 	private $orObjectService;
 
 	/**
-	 * A controller for the caller alice, an administrator or not.
+	 * A controller for the caller alice, who may act on other users' subscriptions or not.
 	 *
-	 * @param bool $admin Whether alice is an administrator.
+	 * @param bool $admin Whether alice holds event.subscription-run-as.
 	 *
 	 * @return EventsController
 	 */
@@ -74,8 +72,8 @@ class EventsControllerSubscriptionOwnershipTest extends TestCase {
 		$userSession = $this->createMock(IUserSession::class);
 		$userSession->method('getUser')->willReturn($user);
 
-		$groups = $this->createMock(IGroupManager::class);
-		$groups->method('isAdmin')->willReturn($admin);
+		$actionAuth = $this->createMock(ActionAuthService::class);
+		$actionAuth->method('can')->willReturn($admin);
 
 		return new EventsController(
 			'integriq',
@@ -84,10 +82,9 @@ class EventsControllerSubscriptionOwnershipTest extends TestCase {
 			$this->createMock(EventService::class),
 			$l10n,
 			$userSession,
-			$this->createMock(ActionAuthService::class),
+			$actionAuth,
 			new SubscriptionSigningPolicy(signatures: $this->createMock(WebhookSignatureService::class)),
-			new EgressGuard(),
-			new SubscriptionUpdateGuard(groupManager: $groups)
+			new EgressGuard()
 		);
 	}//end controller()
 

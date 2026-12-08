@@ -107,8 +107,6 @@ class EventsController extends Controller {
 	 * @param ActionAuthServiceInterface $actionAuth The action authorization service.
 	 * @param SubscriptionSigningPolicyInterface $signingPolicy Generates, decides on and reveals signing secrets.
 	 * @param EgressGuardInterface $egressGuard Refuses a sink that points into the instance's own network (integriq#2212).
-	 * @param SubscriptionUpdateGuard|null $updateGuard Whose subscription a caller may change, and when a
-	 *                                                 broker credential must be supplied again (integriq#2139).
 	 */
 	public function __construct(
 		$appName,
@@ -120,10 +118,9 @@ class EventsController extends Controller {
 		private readonly ActionAuthServiceInterface $actionAuth,
 		private readonly SubscriptionSigningPolicyInterface $signingPolicy,
 		private readonly EgressGuardInterface $egressGuard,
-		?SubscriptionUpdateGuard $updateGuard = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
-		$this->updateGuard = ($updateGuard ?? new SubscriptionUpdateGuard());
+		$this->updateGuard = new SubscriptionUpdateGuard(actionAuth: $actionAuth);
 
 	}//end __construct()
 

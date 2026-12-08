@@ -20,16 +20,17 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Subscriptions;
 
+use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCP\IGroupManager;
 use OCP\IUser;
 
 /**
  * Two checks the `event.update-subscription` action alone does not make.
  *
- * Whose: a subscription somebody else owns may be changed by an administrator
- * only. A subscription with no recorded owner predates ownership and stays
- * under the action gate alone.
+ * Whose: a subscription somebody else owns may be changed only by a caller
+ * holding {@see self::OTHERS_ACTION}, the action that already lets a caller
+ * name another user on a subscription (seeded admin-only). A subscription with
+ * no recorded owner predates ownership and stays under the update action alone.
  *
  * Where to: OpenRegister carries an omitted write-only value forward on save,
  * so a new broker address with the password left out would send the stored
@@ -55,6 +56,13 @@ class SubscriptionUpdateGuard {
 	public const CREDENTIAL_NEEDED = 'credential-needed';
 
 	/**
+	 * The action that lets a caller act on other users' subscriptions.
+	 *
+	 * @var string
+	 */
+	public const OTHERS_ACTION = 'event.subscription-run-as';
+
+	/**
 	 * Broker settings that name where a message goes; a change to one is a new destination.
 	 *
 	 * @var array<int,string>
@@ -71,10 +79,10 @@ class SubscriptionUpdateGuard {
 	/**
 	 * Constructor.
 	 *
-	 * @param IGroupManager|null $groupManager Tells an administrator; without it only owners pass.
+	 * @param ActionAuthServiceInterface $actionAuth Tells whether a caller may act on other users' subscriptions.
 	 */
 	public function __construct(
-		private readonly ?IGroupManager $groupManager = null,
+		private readonly ActionAuthServiceInterface $actionAuth,
 	) {
 	}//end __construct()
 
@@ -102,7 +110,7 @@ class SubscriptionUpdateGuard {
 	}//end refusal()
 
 	/**
-	 * Whether somebody other than an administrator changes a subscription they do not own.
+	 * Whether a caller without {@see self::OTHERS_ACTION} changes a subscription they do not own.
 	 *
 	 * @param IUser        $user   The caller.
 	 * @param ObjectEntity $stored The stored subscription.
@@ -115,7 +123,7 @@ class SubscriptionUpdateGuard {
 			return false;
 		}
 
-		return ($this->groupManager?->isAdmin($user->getUID()) !== true);
+		return ($this->actionAuth->can(user: $user, action: self::OTHERS_ACTION) === false);
 	}//end isForeign()
 
 	/**

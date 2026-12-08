@@ -31,10 +31,9 @@ namespace OCA\Integriq\Intake;
 
 use OCA\Integriq\Service\BrokeredCallConfigurationException;
 use OCA\Integriq\Service\BrokeredCallServiceInterface;
+use OCA\Integriq\Service\ConnectionStore;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
-use Throwable;
 
 /**
  * Resolves one intake channel's source configuration.
@@ -165,35 +164,15 @@ class IntakeChannelSourceResolver {
 	 *
 	 * `configuration.accessToken` is stripped from every rendered read
 	 * (99-source-nested-auth-writeonly), so the engine reads it unrendered and
-	 * as the engine, the way CallService reads a source's credentials. On any
-	 * miss the rendered source is used.
+	 * as the engine, through the same re-read {@see ConnectionStore::readSourceRaw()}
+	 * makes. On any miss the rendered source is used.
 	 *
 	 * @param ObjectEntity $source The source as found.
 	 *
 	 * @return ObjectEntity
 	 */
 	private function raw(ObjectEntity $source): ObjectEntity {
-		$uuid = (string)($source->getUuid() ?? '');
-		if ($uuid === '') {
-			return $source;
-		}
-
-		try {
-			$raw = $this->objectService->find(
-				id: $uuid,
-				options: new ObjectFindOptions(register: IntakeRoutingService::REGISTER, schema: 'source', render: false),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable) {
-			return $source;
-		}
-
-		if ($raw instanceof ObjectEntity) {
-			return $raw;
-		}
-
-		return $source;
+		return (new ConnectionStore(objectService: $this->objectService))->readSourceRaw(source: $source);
 
 	}//end raw()
 
