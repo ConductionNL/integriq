@@ -2294,18 +2294,19 @@ class EventService implements EventServiceInterface {
 			name: ($delivery->subscriptionData['name'] ?? $brokerId),
 			timing: null,
 			status: $status,
+			// The routing key is an address, not a secret; the registry masks
+			// every name ending in "key", so it joins after the redaction.
 			input: $registry->redactArray(
 				data: [
 					'brokerId' => $brokerId,
 					'topic' => $publication->getTopic(),
-					'routingKey' => $publication->getRoutingKey(),
 					'contentMode' => $publication->getContentMode(),
 					'eventId' => $publication->getEventId(),
 					'eventType' => ($cloudEvent['type'] ?? null),
 					'eventSource' => ($cloudEvent['source'] ?? null),
 					'headers' => $publication->getHeaders(),
 				]
-			),
+			) + ['routingKey' => $publication->getRoutingKey()],
 			output: $registry->redactArray(data: $output),
 			startedAtMicrotime: $startedAt,
 			finishedAtMicrotime: microtime(true),
