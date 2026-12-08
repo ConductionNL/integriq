@@ -35,6 +35,7 @@ use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
+use OCP\ISession;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
@@ -48,8 +49,8 @@ use RuntimeException;
  * user manager, session, user service and logger call.
  *
  * The cache is an in-memory one, so the real SecurityService runs. The
- * session id and name depend on the PHP setup and are recorded only as
- * present or not.
+ * session name depends on the PHP setup and is recorded only as present
+ * or not; the session id is never in the body (#2851).
  *
  * Regenerate the golden file on the code it must describe with
  * LOGIN_GOLDEN=1.
@@ -192,6 +193,12 @@ class UserControllerLoginGoldenTest extends TestCase {
 		);
 
 		$groupManager = $this->createMock(IGroupManager::class);
+		$phpSession = $this->createMock(ISession::class);
+		$phpSession->method('regenerateId')->willReturnCallback(
+			function (bool $deleteOldSession = true) {
+				$this->log[] = ['phpSession.regenerateId', $deleteOldSession];
+			}
+		);
 		$groupManager->method('isInGroup')->willReturnCallback(
 			fn (string $uid, string $group) => in_array($group, ($this->case['groups'] ?? []), true)
 		);
@@ -206,7 +213,8 @@ class UserControllerLoginGoldenTest extends TestCase {
 			$userService,
 			$l10n,
 			new SecondFactorGate($registry, $config, $groupManager, $logger),
-			new UserApiOriginPolicy($config)
+			new UserApiOriginPolicy($config),
+			$phpSession
 		);
 	}//end controller()
 
@@ -253,7 +261,6 @@ class UserControllerLoginGoldenTest extends TestCase {
 	private function describe(Response $response): array {
 		$data = $response->getData();
 		if (isset($data['session']) === true) {
-			$data['session']['id'] = ($data['session']['id'] !== '' ? 'present' : 'empty');
 			$data['session']['name'] = ($data['session']['name'] !== '' ? 'present' : 'empty');
 		}
 

@@ -66,6 +66,13 @@ class OutboundLogController extends Controller {
 	public const ACTION_FORWARD = 'outbound.forward';
 
 	/**
+	 * The action that may ask when a recipient was last contacted (#2109).
+	 *
+	 * @var string
+	 */
+	public const ACTION_LAST_CONTACT = 'outbound.last-contact';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $appName The app id.
@@ -242,6 +249,9 @@ class OutboundLogController extends Controller {
 		if ($user === null) {
 			return new JSONResponse(['error' => $this->l->t('Not authenticated')], Http::STATUS_UNAUTHORIZED);
 		}
+
+		// The answer is a metadata oracle over correspondence: gate it like retry and forward (#2109).
+		$this->actionAuth->requireAction(user: $user, action: self::ACTION_LAST_CONTACT);
 
 		$subjectRef = (string)$this->request->getParam('subjectRef', '');
 		$recipient = (string)$this->request->getParam('recipient', '');
