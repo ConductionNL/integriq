@@ -206,6 +206,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private const WRITE_BUFFER_FLUSH_SIZE = 500;
 
 	/**
+	 * The most bytes a gzip page unpacks to unless its source sets `configuration.decompressMaxBytes` (#2434).
+	 *
+	 * @var int
+	 */
+	public const GZIP_DECODE_MAX_BYTES = 134217728;
+
+	/**
 	 * Objects read per page when a register/schema source is run in full.
 	 *
 	 * @var int
@@ -9836,6 +9843,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$page->body = $this->decodePageBody(page: $page);
+		if ($page->undecodable === true) {
+			return $this->failedPage(page: $page);
+		}
 
 		// A `.zip` archive holds many files where gzip holds one (a bulk
 		// source publishing one feed per day inside one archive). Each member
@@ -10185,14 +10195,45 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// "gzip"` hint, a `.gz`-suffixed endpoint, or an `application/gzip`
 		// response Content-Type — first match wins, no further guessing.
 		if ($this->isGzipPayload(source: $page->source, endpoint: $page->endpoint, response: $page->response) === true) {
-			$decompressed = @gzdecode($body);
+			// Capped (#2434): a whole national dump unpacked in memory killed the cron pass.
+			$maxBytes = $this->gzipDecodeCap(source: $page->source);
+			$decompressed = @gzdecode($body, $maxBytes);
 			if ($decompressed !== false) {
-				$body = $decompressed;
+				return $decompressed;
+			}
+
+			if (is_string($body) === true && str_starts_with($body, "\x1f\x8b") === true) {
+				// Gzip bytes that did not unpack within the cap: the page fails, so
+				// nothing downstream reads the fetch as complete (REQ-009).
+				$this->logger->warning(
+					'SynchronizationService: gzip page {endpoint} does not unpack within {max} bytes; the page fails.'
+					.' Raise the source\'s configuration.decompressMaxBytes if the file is meant to be read whole.',
+					['endpoint' => $page->endpoint, 'max' => $maxBytes]
+				);
+				$page->undecodable = true;
 			}
 		}
 
 		return $body;
 	}//end decodePageBody()
+
+	/**
+	 * The most bytes a gzip page may unpack to: the source's `configuration.decompressMaxBytes`, else the default.
+	 *
+	 * @param array $source The source called.
+	 *
+	 * @return int The cap in bytes, at least 1.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	private function gzipDecodeCap(array $source): int {
+		$configured = (int)($source['configuration']['decompressMaxBytes'] ?? 0);
+		if ($configured > 0) {
+			return $configured;
+		}
+
+		return self::GZIP_DECODE_MAX_BYTES;
+	}//end gzipDecodeCap()
 
 	/**
 	 * Reads a YAML page: declared on the source, or announced by the response's Content-Type.

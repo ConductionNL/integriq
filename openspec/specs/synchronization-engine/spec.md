@@ -994,6 +994,16 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
 - **AND** memory use does not grow with the size of the file
 - **AND** the temporary file is gone after the run
 
+#### Scenario: a gzip page that is not streamed unpacks within a cap
+
+- **GIVEN** a gzip body read in memory (not a `format: "jsonl"` stream) that
+  unpacks to more than the source's `configuration.decompressMaxBytes`
+  (default 128 MiB)
+- **WHEN** the page is read
+- **THEN** the page fails with a warning naming the endpoint and the cap
+- **AND** the process does not run out of memory, and the fetch is not read
+  as complete (#2434)
+
 #### Scenario: one run reads one batch and the next run resumes
 
 - **GIVEN** a JSONL file of five records and `sourceConfig.pageSize: 2`
