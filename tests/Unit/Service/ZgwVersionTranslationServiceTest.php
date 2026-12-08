@@ -132,6 +132,8 @@ class ZgwVersionTranslationServiceTest extends TestCase {
 					'schema' => $this->callback(
 					static fn (string $schema): bool => $schema === ZgwVersionTranslationService::SCHEMA_LOG
 				),
+					// The log is the engine's record: written unscoped (integriq#2145).
+					'_rbac' => false,
 				]));
 
 		$payload = $this->conformantStatusPayload();

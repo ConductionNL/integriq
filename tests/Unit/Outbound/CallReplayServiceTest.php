@@ -129,6 +129,13 @@ class CallReplayServiceTest extends TestCase {
 	private array $records = [];
 
 	/**
+	 * The `_rbac` flag of every save, by schema.
+	 *
+	 * @var array<string,list<bool>>
+	 */
+	private array $rbacBySchema = [];
+
+	/**
 	 * How many objects the double has created.
 	 *
 	 * @var int
@@ -158,14 +165,16 @@ class CallReplayServiceTest extends TestCase {
 		parent::setUp();
 
 		$this->records = [];
+		$this->rbacBySchema = [];
 		$this->created = 0;
 		$this->refused = [];
 
 		$this->objectService = ObjectServiceMockBuilder::make($this);
 		$this->objectService->method('saveObject')->willReturnCallback(
-			function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions()) {
+			function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true) {
 				$register = $options->target->register ?? '';
 				$schema = $options->target->schema ?? '';
+				$this->rbacBySchema[$schema][] = $_rbac;
 				$uuid = $options->uuid;
 				if ($uuid === null || $uuid === '') {
 					$this->created++;
@@ -612,6 +621,8 @@ class CallReplayServiceTest extends TestCase {
 		$this->assertSame($uuid, $deadLetters[0]['originId']);
 		$this->assertSame('failed', $deadLetters[0]['status']);
 		$this->assertNotSame('', $this->records[$result['replay']]['deadLetterRef']);
+		// The dead letter is the engine's record: written unscoped (integriq#2145).
+		$this->assertSame(expected: [false], actual: ($this->rbacBySchema[CallReplayService::SCHEMA_DEAD_LETTER] ?? []));
 
 		// A later failed replay does not dead-letter the call a second time.
 		$service->replay($uuid, 'beheerder');

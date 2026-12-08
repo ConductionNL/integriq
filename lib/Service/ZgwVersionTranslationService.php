@@ -289,7 +289,10 @@ class ZgwVersionTranslationService implements ZgwVersionTranslationServiceInterf
 				'error' => $error,
 				'translatedAt' => (new DateTime())->format('c'),
 			],
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_LOG)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_LOG),
+			// Engine-written record; the schema is admin-only to write through the
+			// object API (99-audit-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 
 	}//end persistLog()
