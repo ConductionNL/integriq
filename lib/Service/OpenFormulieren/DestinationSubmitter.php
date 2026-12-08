@@ -51,6 +51,7 @@ class DestinationSubmitter implements DestinationSubmitterInterface {
 	 * @param FormSubmitServiceInterface $formSubmit    OpenRegister's form submit path.
 	 * @param IUserSession               $userSession   The account the submission runs as.
 	 * @param IEventDispatcher           $dispatcher    Carries the audit-log line.
+	 * @param AttachmentHandover         $attachments   Queues the attachments for the created object.
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
@@ -58,6 +59,7 @@ class DestinationSubmitter implements DestinationSubmitterInterface {
 		private readonly FormSubmitServiceInterface $formSubmit,
 		private readonly IUserSession $userSession,
 		private readonly IEventDispatcher $dispatcher,
+		private readonly AttachmentHandover $attachments,
 	) {
 	}//end __construct()
 
@@ -68,14 +70,16 @@ class DestinationSubmitter implements DestinationSubmitterInterface {
 	 * @param string               $submissionId The Open Formulieren submission id, the idempotency key.
 	 * @param array<string, mixed> $values       The submitted values.
 	 * @param string               $payloadHash  The sha256 of the received body, for the audit log.
+	 * @param array<int|string, mixed> $attachments The submission's attachment refs, queued for the created object.
 	 *
 	 * @return array<string, mixed> OpenRegister's answer.
 	 *
 	 * @throws FormSubmitRefusedException 422 without a usable mapping; OpenRegister's refusal otherwise.
 	 *
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
+	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
 	 */
-	public function submit(string $formSlug, string $submissionId, array $values, string $payloadHash): array {
+	public function submit(string $formSlug, string $submissionId, array $values, string $payloadHash, array $attachments = []): array {
 		$key = null;
 		if ($submissionId !== '') {
 			$key = $submissionId;
@@ -92,6 +96,7 @@ class DestinationSubmitter implements DestinationSubmitterInterface {
 		}
 
 		$this->audit(submissionId: $submissionId, payloadHash: $payloadHash, outcome: 'created ' . (string)($answer['reference'] ?? ($answer['id'] ?? '')));
+		$this->attachments->queue(answer: $answer, refs: $attachments, account: $this->userSession->getUser());
 
 		return $answer;
 	}//end submit()

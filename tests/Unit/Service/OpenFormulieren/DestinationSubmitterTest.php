@@ -14,12 +14,15 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @spec openspec/changes/archive/2026-12-08-open-formulieren-submits-into-its-case/tasks.md
+ * @spec openspec/changes/open-formulieren-attachments-onto-the-case/tasks.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\OpenFormulieren;
 
+use OCA\Integriq\BackgroundJob\FetchOpenFormulierenAttachmentsJob;
+use OCA\Integriq\Service\OpenFormulieren\AttachmentHandover;
 use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitter;
 use OCA\Integriq\Service\OpenFormulieren\FormDestinationWrite;
 use OCA\Integriq\Service\OpenFormulieren\FormFieldMapper;
@@ -28,6 +31,7 @@ use OCA\OpenRegister\Exception\FormSubmitRefusedException;
 use OCA\OpenRegister\Service\Form\FormSubmission;
 use OCA\OpenRegister\Service\Form\FormSubmitServiceInterface;
 use OCA\OpenRegister\Service\ObjectService;
+use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IUser;
 use OCP\IUserSession;
@@ -35,6 +39,7 @@ use OCP\Log\Audit\CriticalActionPerformedEvent;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
 /**
  * The inbound submit path: the mapped submission into its case, one audit line.
@@ -42,6 +47,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DestinationSubmitter::class)]
 #[UsesClass(FormDestinationWrite::class)]
 #[UsesClass(FormFieldMapper::class)]
+#[UsesClass(AttachmentHandover::class)]
 class DestinationSubmitterTest extends TestCase {
 
 	/**
@@ -50,6 +56,13 @@ class DestinationSubmitterTest extends TestCase {
 	 * @var list<CriticalActionPerformedEvent>
 	 */
 	private array $audited = [];
+
+	/**
+	 * The jobs queued: class and argument.
+	 *
+	 * @var list<array{0: string, 1: mixed}>
+	 */
+	private array $queued = [];
 
 	/**
 	 * The submitter over these mapping rows and this submit path.
@@ -71,6 +84,7 @@ class DestinationSubmitterTest extends TestCase {
 			}
 		);
 		$account = $this->createMock(IUser::class);
+		$account->method('getUID')->willReturn('of-account');
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($account);
 		$dispatcher = $this->createMock(IEventDispatcher::class);
@@ -80,7 +94,14 @@ class DestinationSubmitterTest extends TestCase {
 			}
 		);
 
-		return new DestinationSubmitter($objects, new FormFieldMapper(), $formSubmit, $session, $dispatcher);
+		$jobList = $this->createMock(IJobList::class);
+		$jobList->method('add')->willReturnCallback(
+			function (string $job, mixed $argument): void {
+				$this->queued[] = [$job, $argument];
+			}
+		);
+
+		return new DestinationSubmitter($objects, new FormFieldMapper(), $formSubmit, $session, $dispatcher, new AttachmentHandover($jobList, new NullLogger()));
 	}//end submitter()
 
 	/**
@@ -194,4 +215,54 @@ class DestinationSubmitterTest extends TestCase {
 
 		$this->assertSame('refused 422', $this->audited[0]->getParameters()[2]);
 	}//end testARefusalOfTheDestinationPassesThrough()
+
+	/**
+	 * The attachments are queued for the created object, as the submit's
+	 * account, after the answer; the answer itself is OpenRegister's.
+	 *
+	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
+	 *
+	 * @return void
+	 */
+	public function testTheAttachmentsAreQueuedForTheCreatedObject(): void {
+		$answer = [
+			'reference' => '2026-0042',
+			'id' => 'case-1',
+			'objects' => [['as' => 'case', 'id' => 'case-1', 'reference' => '2026-0042', 'register' => 'dossiq', 'schema' => 'case']],
+		];
+		$formSubmit = $this->createMock(FormSubmitServiceInterface::class);
+		$formSubmit->method('submit')->willReturn($answer);
+		$refs = [['key' => 'bijlage', 'url' => 'https://forms.example.nl/files/1', 'filename' => 'foto.jpg', 'contentType' => 'image/jpeg']];
+
+		$result = $this->submitter([$this->mappingRow()], $formSubmit)->submit('melding', 'of-1', ['onderwerp' => 'x', 'toelichting' => 'y'], 'abc', $refs);
+
+		$this->assertSame($answer, $result);
+		$this->assertSame(
+			[[FetchOpenFormulierenAttachmentsJob::class, ['objectId' => 'case-1', 'register' => 'dossiq', 'schema' => 'case', 'actingUserId' => 'of-account', 'attachments' => $refs]]],
+			$this->queued
+		);
+	}//end testTheAttachmentsAreQueuedForTheCreatedObject()
+
+	/**
+	 * A refused submit queues nothing, and a submit without attachments neither.
+	 *
+	 * @return void
+	 */
+	public function testNothingIsQueuedWithoutACaseOrWithoutAttachments(): void {
+		$refs = [['key' => 'bijlage', 'url' => 'https://forms.example.nl/files/1', 'filename' => 'foto.jpg']];
+		$refused = $this->createMock(FormSubmitServiceInterface::class);
+		$refused->method('submit')->willThrowException(new FormSubmitRefusedException('no', 422, []));
+		try {
+			$this->submitter([$this->mappingRow()], $refused)->submit('melding', 'of-1', ['onderwerp' => 'x', 'toelichting' => 'y'], 'abc', $refs);
+			$this->fail('expected a refusal');
+		} catch (FormSubmitRefusedException) {
+			// Expected.
+		}
+
+		$created = $this->createMock(FormSubmitServiceInterface::class);
+		$created->method('submit')->willReturn(['id' => 'case-1', 'objects' => [['id' => 'case-1', 'register' => 'dossiq', 'schema' => 'case']]]);
+		$this->submitter([$this->mappingRow()], $created)->submit('melding', 'of-1', ['onderwerp' => 'x', 'toelichting' => 'y'], 'abc');
+
+		$this->assertSame([], $this->queued);
+	}//end testNothingIsQueuedWithoutACaseOrWithoutAttachments()
 }//end class

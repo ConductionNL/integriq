@@ -119,15 +119,17 @@ class OpenFormulierenAnswersTest extends TestCase {
 	}//end authenticated()
 
 	/**
-	 * The slug, the submission id and the values are read leniently (a
-	 * non-array reads as empty), and OpenRegister's answer is answered 201.
+	 * The slug, the submission id, the values and the attachments are read
+	 * leniently (a non-array reads as empty), and OpenRegister's answer is answered 201.
+	 *
+	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/tasks.md
 	 *
 	 * @return void
 	 */
 	public function testTheInboundPayloadIsReadAndTheCaseAnswered(): void {
 		$this->authenticated();
 		$this->request->method('getParams')->willReturnOnConsecutiveCalls(
-			['form' => ['slug' => 's', 'uuid' => 42], 'submission' => ['uuid' => 'of-1'], 'values' => ['v' => 1]],
+			['form' => ['slug' => 's', 'uuid' => 42], 'submission' => ['uuid' => 'of-1'], 'values' => ['v' => 1], 'attachments' => [['key' => 'b', 'url' => 'https://of.example.nl/b']]],
 			['form' => ['slug' => 's'], 'submission' => 'x', 'values' => 'v']
 		);
 		$calls = [];
@@ -143,8 +145,8 @@ class OpenFormulierenAnswersTest extends TestCase {
 
 		$this->assertSame(['reference' => 'R-1'], $first->getData());
 		$this->assertSame(201, $second->getStatus());
-		$this->assertSame(['s', 'of-1', ['v' => 1], hash('sha256', '')], $calls[0]);
-		$this->assertSame(['s', '', ['v'], hash('sha256', '')], $calls[1]);
+		$this->assertSame(['s', 'of-1', ['v' => 1], hash('sha256', ''), [['key' => 'b', 'url' => 'https://of.example.nl/b']]], $calls[0]);
+		$this->assertSame(['s', '', ['v'], hash('sha256', ''), []], $calls[1]);
 
 	}//end testTheInboundPayloadIsReadAndTheCaseAnswered()
 
