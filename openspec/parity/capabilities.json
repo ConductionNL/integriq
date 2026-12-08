@@ -7124,7 +7124,7 @@
 			"built": {
 				"state": "decided-no",
 				"owner": "ConductionNL/integriq",
-				"evidence": "Decided no on 2026-09-28 (build-all pass): No competitor rates yes, no demand row, outside the core area; persons and addresses are read through Haal Centraal BRP. Reversible. What exists: lib/Service/StUFBGService.php:101 handleNpsLv01(), :169 handleAdrLv01(), :223 parseNpsLa01Response() fully implement StUF-BG SOAP parsing, but `grep -rn StUFBGService lib/ appinfo/` finds zero callers anywhere outside the class itself; there is no route in appinfo/routes.php and no controller references it. Its only other reference is tests/Unit/Service/StUFBGServiceTest.php."
+				"evidence": "Decided no on 2026-09-28 (build-all pass): No competitor rates yes, no demand row, outside the core area; persons and addresses are read through Haal Centraal BRP. Reversible. The uncalled StUFBGService (StUF-BG person and address parsing, no route, no caller) was deleted on 2026-12-08 (#2173)."
 			},
 			"reachedOn": "nothing reaches it",
 			"note": "A fully-implemented service with no route, no controller and no caller: code exists but the capability is not wired to anything.",

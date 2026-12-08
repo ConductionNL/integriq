@@ -22,7 +22,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
-use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Db\DoesNotExistException;
 use React\Promise\PromiseInterface;
 
@@ -59,56 +58,4 @@ interface SoftwareCatalogueServiceInterface {
 	 * @spec openspec/specs/software-catalogus-events/spec.md
 	 */
 	public function extendView(array $viewPromise, array $modelPromise): PromiseInterface;
-
-	/**
-	 * Handles a new organization in the software catalog.
-	 *
-	 * @param ObjectEntity $organization The organization object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the operation fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	public function handleNewOrganization(ObjectEntity $organization): void;
-
-	/**
-	 * Handles a new contact in the software catalog.
-	 *
-	 * @param ObjectEntity $contact The contact object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the operation fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	public function handleNewContact(ObjectEntity $contact): void;
-
-	/**
-	 * Handles contact updates in the software catalog.
-	 *
-	 * @param ObjectEntity $contact The updated contact object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the operation fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	public function handleContactUpdate(ObjectEntity $contact): void;
-
-	/**
-	 * Handles contact deletion in the software catalog.
-	 *
-	 * @param ObjectEntity $contact The deleted contact object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the operation fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	public function handleContactDeletion(ObjectEntity $contact): void;
 }
