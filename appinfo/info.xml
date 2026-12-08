@@ -23,7 +23,7 @@
 - 📋 Pas bedrijfsregels toe op endpoint-verkeer en houd een audit trail per object bij
 
     ]]></description>
-	<version>0.4.57-unstable.20261208133000</version>
+	<version>0.4.58-unstable.20261208191000</version>
 	<licence>EUPL-1.2</licence>
 	<author mail="info@conduction.nl" homepage="https://www.conduction.nl/">Conduction</author>
 	<namespace>Integriq</namespace>
@@ -436,6 +436,11 @@
 			     (plain http, internal addresses) go on egress_allowed_hosts, so
 			     upgrading does not cut off a configured internal service. -->
 			<step>OCA\Integriq\Repair\SeedEgressAllowedHosts</step>
+			<!-- integriq#2844: call records written before #2786 keep raw
+			     Set-Cookie and token headers. Masks them once, in place (redact,
+			     not purge: Ruben, 8 Dec 2026). Post-migration only: a first
+			     install has no old records. Never throws. -->
+			<step>OCA\Integriq\Repair\RedactStoredCallLogHeaders</step>
 		</post-migration>
 		<!-- ocon#1180. A FIRST install runs neither `postSchemaChange` nor the
 		     `post-migration` steps above: `Installer::installAppLastSteps()` passes
