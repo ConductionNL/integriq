@@ -37,7 +37,6 @@ describe('emptyDraft', () => {
 			targetType: 'register/schema',
 			targetId: '',
 			targetConfig: {},
-			targetSourceMapping: '',
 			actions: [],
 			followUps: [],
 			conditions: { and: [] },

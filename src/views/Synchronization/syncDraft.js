@@ -132,7 +132,6 @@ export function emptyDraft() {
 		targetType: 'register/schema',
 		targetId: '',
 		targetConfig: {},
-		targetSourceMapping: '',
 		actions: [],
 		followUps: [],
 		conditions: emptyRootGroup(),

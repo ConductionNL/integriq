@@ -7,8 +7,8 @@ retrofit: true
 
 ## Purpose
 
-Synchronize data between Integriq and external systems in both directions
-(extern→intern pull, intern→extern push), event-driven and on-demand, using the
+Synchronize data between Integriq and external systems, one direction per
+synchronization (extern→intern pull, or intern→extern push), event-driven and on-demand, using the
 ADR-005 Source → Synchronization → SynchronizationContract triad for incremental
 change detection. Covers orchestration, source fetching with pagination and
 rate-limiting, mapping/transformation, target writes with deduplication and
@@ -1989,3 +1989,24 @@ that fails SHALL say why:
 - **GIVEN** a manual run in an organisation wrote contracts
 - **WHEN** a cron run with no active organisation runs the same synchronization
 - **THEN** it finds those contracts and does not write their objects again
+
+### Requirement: A synchronization runs one way (#2172)
+
+A synchronization SHALL carry no reverse (target-to-source) mapping. Sending
+changes made in a register back to its source SHALL be a flow, not a field of the
+synchronization (Ruben, 8 Dec 2026). The schema SHALL NOT declare
+`targetSourceMapping`, the editor SHALL NOT offer it, an export SHALL leave a
+stored value out and an import SHALL drop it.
+
+#### Scenario: an older export imports without its reverse mapping
+
+- **GIVEN** an exported synchronization that carries `targetSourceMapping`
+- **WHEN** it is imported
+- **THEN** the imported synchronization has no `targetSourceMapping`
+- **AND** its `sourceTargetMapping` is resolved as before
+
+#### Scenario: the editor offers one mapping direction
+
+- **GIVEN** an admin edits a synchronization
+- **THEN** the mapping tab offers the source-to-target mapping and the hash mapping
+- **AND** no target-to-source mapping
