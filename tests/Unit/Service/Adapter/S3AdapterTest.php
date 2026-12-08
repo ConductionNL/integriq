@@ -126,7 +126,7 @@ XML;
 			->method('request')
 			->with(
 				'cred-uuid-s3',
-				'openconnector',
+				'integriq',
 				'GET',
 				$this->stringContains('/my-bucket?list-type=2'),
 				[],
@@ -153,7 +153,7 @@ XML;
 			->method('request')
 			->with(
 				'cred-uuid-s3',
-				'openconnector',
+				'integriq',
 				'GET',
 				$this->stringContains('prefix=reports%2F'),
 				[],
@@ -199,7 +199,7 @@ XML;
 			->method('request')
 			->with(
 				'cred-uuid-s3',
-				'openconnector',
+				'integriq',
 				'PUT',
 				'/my-bucket/report.pdf',
 				[],
@@ -224,7 +224,7 @@ XML;
 			->method('request')
 			->with(
 				'cred-uuid-s3',
-				'openconnector',
+				'integriq',
 				'GET',
 				'/my-bucket/folder/sub%20folder/report.pdf',
 				[],
@@ -301,7 +301,7 @@ XML;
 			->method('request')
 			->with(
 				credentialId: 'cred-uuid-s3',
-				appId: 'openconnector',
+				appId: 'integriq',
 				method: 'PUT',
 				path: '/my-bucket/folder/file.txt',
 				headers: [],
@@ -348,7 +348,7 @@ XML;
 			->method('request')
 			->with(
 				credentialId: 'cred-uuid-s3',
-				appId: 'openconnector',
+				appId: 'integriq',
 				method: 'PUT',
 				path: '/my-bucket/folder/file.txt',
 				headers: [],
@@ -444,7 +444,7 @@ XML;
 			->method('request')
 			->with(
 				credentialId: 'cred-uuid-s3',
-				appId: 'openconnector',
+				appId: 'integriq',
 				method: 'PUT',
 				path: '/my-bucket/marker/',
 				headers: [],
@@ -545,7 +545,7 @@ XML;
 	public function testListWithABucketFilterListsThatBucketAndPrefix(): void {
 		$xml = '<?xml version="1.0"?><ListBucketResult><Contents><Key>in/a.txt</Key><Size>3</Size></Contents></ListBucketResult>';
 		$this->credentialBroker->expects($this->once())->method('request')
-			->with('cred-uuid-s3', 'openconnector', 'GET', $this->logicalAnd(
+			->with('cred-uuid-s3', 'integriq', 'GET', $this->logicalAnd(
 				$this->stringContains('/my%20bucket?list-type=2'),
 				$this->stringContains('&prefix=in%2F')
 			))

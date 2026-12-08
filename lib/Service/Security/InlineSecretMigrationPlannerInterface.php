@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Security;
 
+use OCA\Integriq\Service\BrokeredCallServiceInterface;
+
 /**
  * Public operations of {@see InlineSecretMigrationPlanner} that other components call.
  */
@@ -49,7 +51,7 @@ interface InlineSecretMigrationPlannerInterface {
 	 *
 	 * @var string
 	 */
-	public const APP_ID = 'openconnector';
+	public const APP_ID = BrokeredCallServiceInterface::APP_ID;
 
 	/**
 	 * Appconfig key: '1' when NO source holds an unmigrated inline secret.

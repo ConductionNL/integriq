@@ -672,6 +672,8 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// PDOK Locatieserver proxy endpoints (auth: #[NoAdminRequired])
 		['name' => 'pdok#suggestAction', 'url' => '/api/pdok/suggest', 'verb' => 'GET'],
 		['name' => 'pdok#lookupAction', 'url' => '/api/pdok/lookup/{id}', 'verb' => 'GET'],
+		// Same action with the id as a query parameter (`/lookup?id=`), the form shared PDOK callers already use (#1197).
+		['name' => 'pdok#lookupAction', 'url' => '/api/pdok/lookup', 'verb' => 'GET', 'postfix' => 'query'],
 		['name' => 'pdok#freeAction', 'url' => '/api/pdok/free', 'verb' => 'GET'],
 		['name' => 'pdok#reverseAction', 'url' => '/api/pdok/reverse', 'verb' => 'GET'],
 

@@ -159,7 +159,7 @@ class IdpConsumerSecretResolverTest extends TestCase {
 		$secret = $this->resolver(broker: $this->broker(secret: "  s3cret\n"))->expectedSecret(consumer: $consumer);
 
 		$this->assertSame(expected: 's3cret', actual: $secret);
-		$this->assertSame(expected: [['cred-1', 'openconnector', null, 'org-9']], actual: $this->calls);
+		$this->assertSame(expected: [['cred-1', 'integriq', null, 'org-9']], actual: $this->calls);
 	}//end testTheBrokerResolvesTheReference()
 
 	/**
@@ -172,7 +172,7 @@ class IdpConsumerSecretResolverTest extends TestCase {
 
 		$this->resolver(broker: $this->broker(secret: 's'))->expectedSecret(consumer: $consumer);
 
-		$this->assertSame(expected: [['cred-1', 'openconnector', null, null]], actual: $this->calls);
+		$this->assertSame(expected: [['cred-1', 'integriq', null, null]], actual: $this->calls);
 	}//end testWithoutAnOrganisationTheBrokerIsAskedWithNone()
 
 	/**
@@ -247,7 +247,7 @@ class IdpConsumerSecretResolverTest extends TestCase {
 			expected: 'from-container',
 			actual: $resolver->expectedSecret(consumer: new IdpConsumer(id: 'portal', enabled: true, secretRef: 'cred-1'))
 		);
-		$this->assertSame(expected: [['cred-1', 'openconnector', null, null]], actual: $this->calls);
+		$this->assertSame(expected: [['cred-1', 'integriq', null, null]], actual: $this->calls);
 	}//end testTheRealLookupTakesTheBrokerFromTheContainer()
 
 	/**

@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Adapter;
 
+use OCA\Integriq\Service\BrokeredCallServiceInterface;
 use OCA\OpenRegister\Service\Credential\CredentialAccessDeniedException;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCA\OpenRegister\Service\Credential\CredentialUpstreamException;
@@ -164,12 +165,7 @@ abstract class AbstractCategoryAdapterProvider extends AbstractIntegrationProvid
 		try {
 			return $this->credentialBroker->request(
 				credentialId: $credentialId,
-				// Frozen on the old id: this is the identity OpenRegister's credential
-				// broker matches against a stored credential's `allowedApps` array
-				// (strict in_array). Every already-minted credential carries
-				// "openconnector"; renaming it fails every brokered call CLOSED.
-				// Moves only with a credential re-provisioning pass.
-				appId: 'openconnector',
+				appId: BrokeredCallServiceInterface::APP_ID,
 				method: $method,
 				path: $path,
 				headers: $headers,

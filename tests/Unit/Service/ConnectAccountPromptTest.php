@@ -83,7 +83,7 @@ final class ConnectAccountPromptTest extends TestCase {
 					[
 						'provider' => 'google',
 						'scope' => 'personal',
-						'allowedApps' => ['openconnector'],
+						'allowedApps' => ['integriq'],
 						'returnUrl' => 'https://cloud.example.nl/apps/agenda',
 					],
 				],
@@ -102,7 +102,7 @@ final class ConnectAccountPromptTest extends TestCase {
 		$this->prompt(asked: $asked)->connectUrl(provider: 'microsoft', returnUrl: '');
 
 		$this->assertSame(
-			expected: [['openregister.credentialOauth2.start', ['provider' => 'microsoft', 'scope' => 'personal', 'allowedApps' => ['openconnector']]]],
+			expected: [['openregister.credentialOauth2.start', ['provider' => 'microsoft', 'scope' => 'personal', 'allowedApps' => ['integriq']]]],
 			actual: $asked
 		);
 	}//end testWithoutAReturnUrlNoneIsSent()

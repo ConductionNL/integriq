@@ -476,7 +476,7 @@ class BrokeredCallServiceTest extends TestCase {
 		$credential = new ObjectEntity();
 		$credential->setUuid($uuid);
 		$credential->setOwner($owner);
-		$credential->setObject(['name' => 'doffin-subscription', 'allowedApps' => ['openconnector']]);
+		$credential->setObject(['name' => 'doffin-subscription', 'allowedApps' => ['integriq']]);
 
 		return $credential;
 	}//end makeCredential()
@@ -1204,7 +1204,7 @@ class BrokeredCallServiceTest extends TestCase {
 		$this->assertCount(1, $broker->calls);
 		$call = $broker->calls[0];
 		$this->assertSame(self::NIL_UUID, $call['credentialId']);
-		$this->assertSame('openconnector', $call['appId']);
+		$this->assertSame('integriq', $call['appId']);
 		$this->assertSame('POST', $call['method']);
 		// Path + query only — the provider host-lock is the sole host authority.
 		$this->assertSame('/v1/items?a=1&b=2', $call['path']);
@@ -1569,9 +1569,9 @@ class BrokeredCallServiceTest extends TestCase {
 		$this->assertSame('sk-live-XYZ', $hydrated['configuration']['authentication']['apikey']);
 		// Non-secret scaffolding is preserved verbatim.
 		$this->assertSame('apikey', $hydrated['configuration']['authentication']['type']);
-		// The broker was asked for exactly this credential, as openconnector.
+		// The broker was asked for exactly this credential, as integriq.
 		$this->assertSame(self::NIL_UUID, $broker->resolveCalls[0]['credentialId']);
-		$this->assertSame('openconnector', $broker->resolveCalls[0]['appId']);
+		$this->assertSame('integriq', $broker->resolveCalls[0]['appId']);
 	}//end testHydrateReplacesPlaceholderWithSecret()
 
 	/**
@@ -1842,7 +1842,7 @@ class BrokeredCallServiceTest extends TestCase {
 
 		$this->assertSame(expected: 'event-broker-password', actual: $this->service->resolveCredentialRef(['credentialId' => self::NIL_UUID]));
 		$this->assertSame(
-			expected: [['credentialId' => self::NIL_UUID, 'appId' => 'openconnector', 'actingUserId' => null]],
+			expected: [['credentialId' => self::NIL_UUID, 'appId' => 'integriq', 'actingUserId' => null]],
 			actual: $broker->resolveCalls
 		);
 	}//end testResolveCredentialRefReturnsTheInjectedSecret()

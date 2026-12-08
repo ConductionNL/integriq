@@ -487,7 +487,7 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 			);
 			throw new BrokeredCallConfigurationException(
 				message: 'The credential broker refused to resolve the app-injected credential ('
-					. $exception->getMessage() . '). Add "openconnector" to the credential\'s allowedApps and '
+					. $exception->getMessage() . '). Add "' . self::APP_ID . '" to the credential\'s allowedApps and '
 					. 'ensure the acting user owns it.'
 			);
 		}//end try
@@ -718,7 +718,7 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 */
 	private function buildRefusalMessage(string $brokerReason, string $method, bool $sessionless): string {
 		$message = 'Credential broker refused the request (' . $brokerReason . '). '
-			. 'If Integriq should be allowed to use this credential, add "openconnector" to the '
+			. 'If Integriq should be allowed to use this credential, add "' . self::APP_ID . '" to the '
 			. "credential's allowedApps and verify the provider allow-rules cover " . $method . ' requests.';
 
 		if ($sessionless === true) {

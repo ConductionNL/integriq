@@ -111,7 +111,7 @@ class SharePointSetupControllerTest extends TestCase {
 	private function graphAnswers(string $path, int $status, array $body, string $credential = 'picked-cred'): void {
 		$this->broker->expects($this->once())
 			->method('request')
-			->with($credential, 'openconnector', 'GET', $path, [], null)
+			->with($credential, 'integriq', 'GET', $path, [], null)
 			->willReturn(['status' => $status, 'headers' => [], 'body' => json_encode($body)]);
 	}//end graphAnswers()
 
