@@ -198,20 +198,23 @@ its `nextAttempt`.
 
 #### Notes
 
-- The `id > $cursor` filter assumes monotonic UUID ordering. UUIDv4 is not
-  monotonic; UUIDv7 is. Whether this filter does what the code thinks depends on
-  what OR's `findAll` does with the `>` operator on `id`. Observed; flagged.
+- The old `id > $cursor` filter matched no row (a property filter on a property
+  no message declares) and a v4 uuid orders nothing; REQ-003 now pages on
+  `created` with an opaque cursor (#1276).
 
 ### Requirement: Pull subscription cursor pagination (REQ-003)
 
 Pull-based subscriptions MUST be served via cursor pagination.
 `EventService::pullEvents(ObjectEntity $subscription, ?int $limit=100, ?string
 $cursor=null)` MUST query `event_message` filtered by the subscription's UUID and
-`status='pending'`. When `$cursor` is non-null, the method MUST apply a filter
-`id > $cursor` to skip past previously-delivered messages. The method MUST return
-an array `{messages: ObjectEntity[], cursor: string|null}` where `cursor` is the
-UUID of the last message in the returned set (or `null` when the result is empty),
-so the caller can pass it on the next `pull` call to continue pagination.
+`status='pending'`, sorted by `created` ascending (oldest first). The cursor MUST
+be opaque: it holds the `created` time of the last message returned and the ids
+returned at that same second (#1276). When `$cursor` is non-null, the method MUST
+read from that `created` time on (`gte`) and skip the ids the cursor lists, so a
+page neither repeats nor skips a message, also when several share a second. A
+cursor the method did not write MUST read from the start. The method MUST return
+an array `{messages: ObjectEntity[], cursor: string|null}` (`null` when the result
+is empty), so the caller can pass it on the next `pull` call to continue pagination.
 `EventsController::pull(string $subscriptionId)` MUST resolve the subscription via OR
 `find`, return 404 if missing, return 400 if `style !== 'pull'`, and otherwise call
 `EventService::pullEvents` passing `limit` and `cursor` query parameters from the
@@ -223,7 +226,7 @@ request.
   with `limit=100`
 - **WHEN** the controller runs
 - **THEN** the response SHALL contain 100 messages
-- **AND** `cursor` SHALL be the UUID of the 100th message
+- **AND** `cursor` SHALL be an opaque string naming the 100th message's position
 - **AND** subsequent `pull` calls with that cursor SHALL return the remaining 50
 
 #### Scenario: a pull call on a push-style subscription returns 400
@@ -240,9 +243,9 @@ request.
 
 #### Notes
 
-- The `id > $cursor` filter assumes monotonic UUID ordering. UUIDv4 is not
-  monotonic; UUIDv7 is. Whether this filter does what the code thinks depends on
-  what OR's `findAll` does with the `>` operator on `id`. Observed; flagged.
+- The old `id > $cursor` filter matched no row (a property filter on a property
+  no message declares) and a v4 uuid orders nothing; REQ-003 now pages on
+  `created` with an opaque cursor (#1276).
 
 ### Requirement: OR object lifecycle → CloudEvent producer (REQ-004)
 
@@ -857,6 +860,31 @@ and offer a credential to replace it.
 - WHEN an administrator lists subscriptions through `GET /api/events/subscriptions`
 - THEN the password is returned as a mask, never in clear
 - @e2e exclude a redaction rule; covered by PHPUnit on EventsController
+
+### Requirement: A broker dispatch leaves a redacted trace step (REQ-EBSC-005)
+
+The broker is a trusted processor (Ruben, 8 Dec 2026, #2141): a broker
+subscription SHALL hand the CloudEvent to the broker as is, and the operator who
+configures the subscription is responsible for what it sends there. Every broker
+publish that runs under a trace SHALL record one `call` step, as the webhook leg
+does: the broker id, topic, routing key, content mode, the event's id, type and
+source, and the configured headers as input, and the broker's answer (status,
+status code, reference, detail) or the error as output, both passed through
+`SensitiveFieldRegistry`. The step SHALL NOT carry the event's `data`.
+
+#### Scenario: a published event is traced without its data
+
+- **GIVEN** a broker subscription and an event whose `data` holds a BSN
+- **WHEN** the broker accepts the publish
+- **THEN** the trace holds a `call` step with status `success`, the topic and the event id
+- **AND** the step holds no `data` and no BSN
+
+#### Scenario: a failed publish is traced as an error
+
+- **GIVEN** a broker subscription whose transport throws
+- **WHEN** a matching event is processed
+- **THEN** the trace holds a `call` step with status `error` and the error message
+- **AND** the message is retried as before
 
 ### Requirement: Outside systems SHALL send CloudEvents to a receiver that checks and routes them (REQ-017)
 

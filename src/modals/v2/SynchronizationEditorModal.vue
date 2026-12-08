@@ -354,15 +354,11 @@
 								<SyncMappingPicker
 									:value="draft.sourceTargetMapping"
 									:hashValue="draft.sourceHashMapping"
-									:targetSourceValue="draft.targetSourceMapping"
 									@update:value="
 										updateDraft('sourceTargetMapping', $event)
 									"
 									@update:hashValue="
 										updateDraft('sourceHashMapping', $event)
-									"
-									@update:targetSourceValue="
-										updateDraft('targetSourceMapping', $event)
 									" />
 							</div>
 						</CnTab>

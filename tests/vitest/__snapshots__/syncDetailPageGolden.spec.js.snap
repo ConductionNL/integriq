@@ -122,7 +122,6 @@ exports[`SynchronizationDetailPage > loads a new record 1`] = `
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
     },
     "formsEnabled": false,
@@ -144,7 +143,6 @@ exports[`SynchronizationDetailPage > loads a new record 1`] = `
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
     },
     "rawConditions": false,
@@ -190,7 +188,6 @@ exports[`SynchronizationDetailPage > loads a stored record 1`] = `
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
     },
     "formsEnabled": false,
@@ -322,7 +319,6 @@ exports[`SynchronizationDetailPage > normalises a full record 1`] = `
   "syncMode": "full",
   "targetConfig": {},
   "targetId": "",
-  "targetSourceMapping": "",
   "targetType": "register/schema",
 }
 `;
@@ -351,7 +347,6 @@ exports[`SynchronizationDetailPage > normalises conditions as a list 1`] = `
   "syncMode": "full",
   "targetConfig": {},
   "targetId": "",
-  "targetSourceMapping": "",
   "targetType": "register/schema",
 }
 `;
@@ -373,7 +368,6 @@ exports[`SynchronizationDetailPage > normalises conditions as an object 1`] = `
   "syncMode": "full",
   "targetConfig": {},
   "targetId": "",
-  "targetSourceMapping": "",
   "targetType": "register/schema",
 }
 `;
@@ -395,7 +389,6 @@ exports[`SynchronizationDetailPage > normalises null 1`] = `
   "syncMode": "full",
   "targetConfig": {},
   "targetId": "",
-  "targetSourceMapping": "",
   "targetType": "register/schema",
 }
 `;
@@ -417,7 +410,6 @@ exports[`SynchronizationDetailPage > normalises nulls everywhere 1`] = `
   "syncMode": "full",
   "targetConfig": {},
   "targetId": "",
-  "targetSourceMapping": "",
   "targetType": "register/schema",
 }
 `;
@@ -439,7 +431,6 @@ exports[`SynchronizationDetailPage > normalises objects given as lists 1`] = `
   "syncMode": "full",
   "targetConfig": {},
   "targetId": "",
-  "targetSourceMapping": "",
   "targetType": "register/schema",
 }
 `;
@@ -461,7 +452,6 @@ exports[`SynchronizationDetailPage > normalises undefined 1`] = `
   "syncMode": "full",
   "targetConfig": {},
   "targetId": "",
-  "targetSourceMapping": "",
   "targetType": "register/schema",
 }
 `;
@@ -654,7 +644,6 @@ exports[`SynchronizationDetailPage > saves with a failed save 1`] = `
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
     },
     "formsEnabled": false,
@@ -710,7 +699,6 @@ exports[`SynchronizationDetailPage > saves with a failed save 1`] = `
           "syncMode": "full",
           "targetConfig": {},
           "targetId": "",
-          "targetSourceMapping": "",
           "targetType": "register/schema",
         },
       ],
@@ -749,7 +737,6 @@ exports[`SynchronizationDetailPage > saves with a failed save without message 1`
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
     },
     "formsEnabled": false,
@@ -805,7 +792,6 @@ exports[`SynchronizationDetailPage > saves with a failed save without message 1`
           "syncMode": "full",
           "targetConfig": {},
           "targetId": "",
-          "targetSourceMapping": "",
           "targetType": "register/schema",
         },
       ],
@@ -844,7 +830,6 @@ exports[`SynchronizationDetailPage > saves with a saved record 1`] = `
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
     },
     "formsEnabled": false,
@@ -915,7 +900,6 @@ exports[`SynchronizationDetailPage > saves with a saved record 1`] = `
           "syncMode": "full",
           "targetConfig": {},
           "targetId": "",
-          "targetSourceMapping": "",
           "targetType": "register/schema",
         },
       ],
@@ -954,7 +938,6 @@ exports[`SynchronizationDetailPage > saves with nothing saved 1`] = `
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
     },
     "formsEnabled": false,
@@ -1010,7 +993,6 @@ exports[`SynchronizationDetailPage > saves with nothing saved 1`] = `
           "syncMode": "full",
           "targetConfig": {},
           "targetId": "",
-          "targetSourceMapping": "",
           "targetType": "register/schema",
         },
       ],
@@ -1049,7 +1031,6 @@ exports[`SynchronizationDetailPage > saves with nothing saved with a store error
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
     },
     "formsEnabled": false,
@@ -1105,7 +1086,6 @@ exports[`SynchronizationDetailPage > saves with nothing saved with a store error
           "syncMode": "full",
           "targetConfig": {},
           "targetId": "",
-          "targetSourceMapping": "",
           "targetType": "register/schema",
         },
       ],

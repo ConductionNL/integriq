@@ -212,7 +212,6 @@
     "mapping-ids": {
         "export": {
             "sourceTargetMapping": "map-seven",
-            "targetSourceMapping": "map-eight",
             "slug": "entity-mapping-ids"
         },
         "mappingIds": [],
@@ -220,8 +219,7 @@
             [
                 "or.saveObject",
                 {
-                    "sourceTargetMapping": "7",
-                    "targetSourceMapping": 8
+                    "sourceTargetMapping": "7"
                 },
                 "integriq",
                 "synchronization",
@@ -232,7 +230,6 @@
     "mapping-slugs": {
         "export": {
             "sourceTargetMapping": "map-seven",
-            "targetSourceMapping": "map-eight",
             "slug": "entity-mapping-slugs"
         },
         "mappingIds": [],
@@ -240,8 +237,7 @@
             [
                 "or.saveObject",
                 {
-                    "sourceTargetMapping": 7,
-                    "targetSourceMapping": 8
+                    "sourceTargetMapping": 7
                 },
                 "integriq",
                 "synchronization",
@@ -252,7 +248,6 @@
     "mapping-id-cast": {
         "export": {
             "sourceTargetMapping": "map-seven",
-            "targetSourceMapping": "map-eight",
             "slug": "entity-mapping-id-cast"
         },
         "mappingIds": [],
@@ -260,8 +255,7 @@
             [
                 "or.saveObject",
                 {
-                    "sourceTargetMapping": "7 seven",
-                    "targetSourceMapping": 8.9
+                    "sourceTargetMapping": "7 seven"
                 },
                 "integriq",
                 "synchronization",
@@ -272,7 +266,6 @@
     "mapping-unknown": {
         "export": {
             "sourceTargetMapping": 70,
-            "targetSourceMapping": "zz",
             "slug": "entity-mapping-unknown"
         },
         "mappingIds": [],
@@ -280,8 +273,7 @@
             [
                 "or.saveObject",
                 {
-                    "sourceTargetMapping": 70,
-                    "targetSourceMapping": "zz"
+                    "sourceTargetMapping": 70
                 },
                 "integriq",
                 "synchronization",
