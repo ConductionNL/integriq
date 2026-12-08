@@ -353,6 +353,41 @@ class ScimControllerTest extends TestCase {
 	}//end testAValidCredentialListsUsers()
 
 	/**
+	 * #2116: `startIndex` reaches the service as an offset, and `totalResults`
+	 * is every match, so a client can page past the first page and `count=0`
+	 * answers how many match.
+	 *
+	 * @return void
+	 */
+	public function testAListPagesWithStartIndexAndCountsEveryMatch(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$params = ['startIndex' => '201', 'count' => '200'];
+		$this->request->method('getParam')->willReturnCallback(
+			static function (string $key, $default = null) use (&$params) {
+				return ($params[$key] ?? $default);
+			}
+		);
+		$this->provisioningService->expects($this->exactly(2))->method('listGroups')
+			->willReturnCallback(
+				static fn (string $filter, int $limit, int $offset): array => ($limit === 0 ? [] : [['id' => 'g-'.$offset]])
+			);
+		$this->provisioningService->method('countGroups')->willReturn(242);
+
+		$page = $this->controller()->listGroups()->getData();
+		$this->assertSame(242, $page['totalResults']);
+		$this->assertSame(201, $page['startIndex']);
+		$this->assertSame(1, $page['itemsPerPage']);
+		$this->assertSame('g-200', $page['Resources'][0]['id']);
+
+		$params = ['startIndex' => 'abc', 'count' => '0'];
+		$probe = $this->controller()->listGroups()->getData();
+		$this->assertSame(242, $probe['totalResults']);
+		$this->assertSame(1, $probe['startIndex']);
+		$this->assertSame([], $probe['Resources']);
+
+	}//end testAListPagesWithStartIndexAndCountsEveryMatch()
+
+	/**
 	 * A deprovision disables the account and never deletes it.
 	 *
 	 * @return void

@@ -129,12 +129,19 @@ class ScimController extends Controller {
 			return $rejected;
 		}
 
+		$filter = $this->filterValue(attribute: 'userName');
+		$startIndex = $this->requestedStartIndex();
 		$resources = $this->provisioningService->listUsers(
-			filterUserName: $this->filterValue(attribute: 'userName'),
-			limit: $this->requestedCount()
+			filterUserName: $filter,
+			limit: $this->requestedCount(),
+			offset: ($startIndex - 1)
 		);
 
-		return $this->listResponse(resources: $resources);
+		return $this->listResponse(
+			resources: $resources,
+			total: $this->provisioningService->countUsers(filterUserName: $filter),
+			startIndex: $startIndex
+		);
 
 	}//end listUsers()
 
@@ -278,12 +285,19 @@ class ScimController extends Controller {
 			return $rejected;
 		}
 
+		$filter = $this->filterValue(attribute: 'displayName');
+		$startIndex = $this->requestedStartIndex();
 		$resources = $this->provisioningService->listGroups(
-			filterDisplayName: $this->filterValue(attribute: 'displayName'),
-			limit: $this->requestedCount()
+			filterDisplayName: $filter,
+			limit: $this->requestedCount(),
+			offset: ($startIndex - 1)
 		);
 
-		return $this->listResponse(resources: $resources);
+		return $this->listResponse(
+			resources: $resources,
+			total: $this->provisioningService->countGroups(filterDisplayName: $filter),
+			startIndex: $startIndex
+		);
 
 	}//end listGroups()
 
@@ -425,6 +439,24 @@ class ScimController extends Controller {
 	}//end requestedCount()
 
 	/**
+	 * The caller's 1-based `startIndex` (RFC 7644 §3.4.2.4): a value below 1, or
+	 * none that reads as a number, is read as 1.
+	 *
+	 * @return integer The start index, at least 1.
+	 *
+	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	private function requestedStartIndex(): int {
+		$raw = $this->request->getParam('startIndex');
+		if (is_numeric($raw) === false) {
+			return 1;
+		}
+
+		return max(1, (int)$raw);
+
+	}//end requestedStartIndex()
+
+	/**
 	 * The consumer this call was answered as, for a log line.
 	 *
 	 * Never returned to the caller — attribution belongs in the log, where an
@@ -531,21 +563,27 @@ class ScimController extends Controller {
 	}//end normalisePatch()
 
 	/**
-	 * Wrap resources in a SCIM ListResponse.
+	 * Wrap one page of resources in a SCIM ListResponse.
 	 *
-	 * @param array<int,array<string,mixed>> $resources The resources.
+	 * `totalResults` is every match of the query, not the page (RFC 7644
+	 * Table 7), so `count=0` answers how many match and a client paging with
+	 * `startIndex` knows when to stop (#2116).
+	 *
+	 * @param array<int,array<string,mixed>> $resources  The page.
+	 * @param integer                        $total      How many resources match the query.
+	 * @param integer                        $startIndex The 1-based index of the page's first resource.
 	 *
 	 * @return JSONResponse The ListResponse.
 	 *
 	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	private function listResponse(array $resources): JSONResponse {
+	private function listResponse(array $resources, int $total, int $startIndex): JSONResponse {
 		return new JSONResponse(
 			[
 				'schemas' => [self::LIST_SCHEMA],
-				'totalResults' => count($resources),
+				'totalResults' => max($total, (($startIndex - 1) + count($resources))),
 				'itemsPerPage' => count($resources),
-				'startIndex' => 1,
+				'startIndex' => $startIndex,
 				'Resources' => $resources,
 			]
 		);

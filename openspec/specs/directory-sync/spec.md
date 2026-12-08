@@ -84,6 +84,12 @@ account and MUST NOT delete it.
 - AND the refusal is distinguishable in the log from an authentication failure
 - @e2e exclude covered by PHPUnit on the provisioning service
 
+#### Scenario: a SCIM client pages past the first page (#2116)
+- GIVEN 242 accounts and a client that lists `/Users?startIndex=201&count=200`
+- THEN the ListResponse carries accounts 201 to 242, `startIndex` 201 and `totalResults` 242
+- AND `count=0` answers no resources with `totalResults` 242, the RFC 7644 count probe
+- AND a `startIndex` below 1 or not a number is read as 1
+
 ### Requirement: A leaver's open work is reported, never silently dropped (REQ-DS-004)
 
 When a synchronisation or a SCIM call deactivates an account or removes its
