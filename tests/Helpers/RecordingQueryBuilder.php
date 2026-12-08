@@ -90,7 +90,7 @@ final class RecordingQueryBuilder {
 	private function builder(callable $mock, int $index, array $answer): IQueryBuilder {
 		$qb = $mock(IQueryBuilder::class);
 
-		foreach (['select', 'from', 'where', 'andWhere', 'orderBy', 'addOrderBy', 'setMaxResults', 'setFirstResult', 'insert', 'update', 'set', 'setValue', 'delete'] as $method) {
+		foreach (['select', 'selectDistinct', 'from', 'where', 'andWhere', 'orderBy', 'addOrderBy', 'setMaxResults', 'setFirstResult', 'insert', 'update', 'set', 'setValue', 'delete'] as $method) {
 			$qb->method($method)->willReturnCallback(
 				function (...$arguments) use ($index, $method, $qb) {
 					// A double receives the defaults too (`from($table, null)`); drop trailing nulls.
@@ -113,7 +113,7 @@ final class RecordingQueryBuilder {
 		);
 
 		$expr = $mock(IExpressionBuilder::class);
-		foreach (['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'in'] as $method) {
+		foreach (['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'in', 'like', 'notLike'] as $method) {
 			$expr->method($method)->willReturnCallback(static fn ($x, $y) => $method . '(' . $x . ', ' . $y . ')');
 		}
 
