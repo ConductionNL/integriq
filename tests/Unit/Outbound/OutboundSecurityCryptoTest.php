@@ -83,7 +83,7 @@ class OutboundSecurityCryptoTest extends TestCase {
 		// The sender's own certificate is the trusted CA, so its signatures verify (integriq#2107).
 		$bundle = (string)tempnam(sys_get_temp_dir(), 'ca-bundle-');
 		file_put_contents($bundle, self::$material['sender'][0]);
-		$certificates = $this->createMock(ICertificateManager::class);
+		$certificates = $this->createMock(originalClassName: ICertificateManager::class);
 		$certificates->method('getAbsoluteBundlePath')->willReturn($bundle);
 
 		return new OutboundSecurityService(objectService: $objects, identities: $identities, certificateManager: $certificates);

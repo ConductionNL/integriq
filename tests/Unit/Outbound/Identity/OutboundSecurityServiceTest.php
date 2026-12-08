@@ -100,7 +100,7 @@ class OutboundSecurityServiceTest extends TestCase {
 		if ($caBundle !== null) {
 			$file = (string)tempnam(sys_get_temp_dir(), 'ca');
 			file_put_contents($file, $caBundle);
-			$certificates = $this->createMock(ICertificateManager::class);
+			$certificates = $this->createMock(originalClassName: ICertificateManager::class);
 			$certificates->method('getAbsoluteBundlePath')->willReturn($file);
 		}
 
@@ -177,8 +177,8 @@ class OutboundSecurityServiceTest extends TestCase {
 		$signed = $this->protect(service: $this->service())['payload'];
 
 		$this->assertSame(
-			['verified' => true, 'detail' => 'Signature verified: the sender certificate chains to a trusted CA.'],
-			$this->service(caBundle: self::$certificate)->verify(message: $signed)
+			expected: ['verified' => true, 'detail' => 'Signature verified: the sender certificate chains to a trusted CA.'],
+			actual: $this->service(caBundle: self::$certificate)->verify(message: $signed)
 		);
 
 		$otherKey = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
@@ -186,8 +186,8 @@ class OutboundSecurityServiceTest extends TestCase {
 		openssl_x509_export(openssl_csr_sign($otherCsr, null, $otherKey, 1), $otherCa);
 
 		$this->assertSame(
-			['verified' => false, 'detail' => 'The signature did not verify against a trusted CA.'],
-			$this->service(caBundle: $otherCa)->verify(message: $signed)
+			expected: ['verified' => false, 'detail' => 'The signature did not verify against a trusted CA.'],
+			actual: $this->service(caBundle: $otherCa)->verify(message: $signed)
 		);
 
 	}//end testASignatureVerifiesOnlyAgainstATrustedCa()
