@@ -1268,11 +1268,24 @@ class EventServiceTest extends TestCase {
 	}//end testAFailureToAbandonAnExhaustedMessageIsLogged()
 
 	/**
-	 * pullEvents reads past the cursor, and an empty page answers a null cursor.
+	 * A pending message as the pull reads it.
+	 *
+	 * @param string $uuid    The message id.
+	 * @param string $created Its `created` time.
+	 *
+	 * @return ObjectEntity The message.
+	 */
+	private function pendingMessage(string $uuid, string $created): ObjectEntity {
+		return ObjectServiceMockBuilder::objectEntity($this, ['status' => 'pending', 'created' => $created], $uuid);
+	}//end pendingMessage()
+
+	/**
+	 * #1276: the first page reads oldest first without a created bound, and an
+	 * empty page answers a null cursor.
 	 *
 	 * @return void
 	 */
-	public function testPullEventsReadsPastTheCursor(): void {
+	public function testPullEventsReadsOldestFirstAndAnEmptyPageHasNoCursor(): void {
 		$this->objectService->expects($this->once())->method('findAll')
 			->with(
 				[
@@ -1281,8 +1294,8 @@ class EventServiceTest extends TestCase {
 						'schema' => 'event_message',
 						'subscription' => 'sub-1',
 						'status' => 'pending',
-						'id' => ['>' => 'message-9'],
 					],
+					'sort' => ['created' => 'ASC'],
 					'limit' => 10,
 				],
 				false,
@@ -1292,7 +1305,64 @@ class EventServiceTest extends TestCase {
 
 		$this->assertSame(
 			['messages' => [], 'cursor' => null],
-			$this->service->pullEvents(ObjectServiceMockBuilder::objectEntity($this, [], 'sub-1'), 10, 'message-9')
+			$this->service->pullEvents(ObjectServiceMockBuilder::objectEntity($this, [], 'sub-1'), 10, null)
 		);
-	}//end testPullEventsReadsPastTheCursor()
+	}//end testPullEventsReadsOldestFirstAndAnEmptyPageHasNoCursor()
+
+	/**
+	 * #1276: the cursor carries the last second and the ids sent in it, so the
+	 * next page reads from that second on and repeats nothing.
+	 *
+	 * @return void
+	 */
+	public function testPullEventsPagesOnCreatedWithoutRepeatsOrSkips(): void {
+		$a = $this->pendingMessage('a', '2026-12-08T10:00:00+00:00');
+		$b = $this->pendingMessage('b', '2026-12-08T10:00:01+00:00');
+		$c = $this->pendingMessage('c', '2026-12-08T10:00:01+00:00');
+		$d = $this->pendingMessage('d', '2026-12-08T10:00:02+00:00');
+		$calls = [];
+		$this->objectService->method('findAll')->willReturnCallback(
+			function (array $config) use (&$calls, $a, $b, $c, $d) {
+				$calls[] = $config;
+				$from = ($config['filters']['created']['gte'] ?? '');
+				$rows = array_values(
+					array_filter(
+						[$a, $b, $c, $d],
+						fn (ObjectEntity $row): bool => $row->getObject()['created'] >= $from
+					)
+				);
+				return ['results' => array_slice($rows, 0, $config['limit'])];
+			}
+		);
+
+		$subscription = ObjectServiceMockBuilder::objectEntity($this, [], 'sub-1');
+		$first = $this->service->pullEvents($subscription, 2, null);
+		$second = $this->service->pullEvents($subscription, 2, $first['cursor']);
+		$third = $this->service->pullEvents($subscription, 2, $second['cursor']);
+
+		$ids = fn (array $page): array => array_map(fn (ObjectEntity $row): string => $row->getUuid(), $page['messages']);
+		$this->assertSame(['a', 'b'], $ids($first));
+		$this->assertSame(['c', 'd'], $ids($second));
+		$this->assertSame([], $ids($third));
+		$this->assertNull($third['cursor']);
+		$this->assertSame(['gte' => '2026-12-08T10:00:01+00:00'], $calls[1]['filters']['created']);
+		$this->assertSame(3, $calls[1]['limit']);
+		$this->assertArrayNotHasKey('id', $calls[1]['filters']);
+	}//end testPullEventsPagesOnCreatedWithoutRepeatsOrSkips()
+
+	/**
+	 * #1276: a cursor this app did not write (an old uuid cursor) reads from the start.
+	 *
+	 * @return void
+	 */
+	public function testPullEventsReadsAForeignCursorFromTheStart(): void {
+		$this->objectService->expects($this->once())->method('findAll')
+			->with($this->callback(fn (array $config): bool => isset($config['filters']['created']) === false && $config['limit'] === 5))
+			->willReturn(['results' => [$this->pendingMessage('a', '2026-12-08T10:00:00+00:00')]]);
+
+		$page = $this->service->pullEvents(ObjectServiceMockBuilder::objectEntity($this, [], 'sub-1'), 5, 'message-9');
+
+		$this->assertCount(1, $page['messages']);
+		$this->assertIsString($page['cursor']);
+	}//end testPullEventsReadsAForeignCursorFromTheStart()
 }//end class

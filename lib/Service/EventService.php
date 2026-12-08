@@ -2892,7 +2892,15 @@ class EventService implements EventServiceInterface {
 	}//end processRetries()
 
 	/**
-	 * Get events for a pull-based subscription.
+	 * Get events for a pull-based subscription, oldest first, one page per call.
+	 *
+	 * The cursor is opaque. It holds the `created` time of the last message
+	 * handed out and the ids handed out at that same second, so the next page
+	 * reads from that second on and skips what was already sent (#1276: a
+	 * random v4 uuid compared with `>` orders nothing, and `filters.id` is a
+	 * property filter that matched no row at all). A cursor this method did not
+	 * write reads from the start: the consumer sees pending messages again
+	 * rather than none.
 	 *
 	 * @param ObjectEntity $subscription The owning subscription.
 	 * @param integer|null $limit Maximum number of messages to return.
@@ -2900,9 +2908,10 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return array{messages: ObjectEntity[], cursor: string|null}
 	 *
-	 * @spec openspec/specs/events-cloudevents/spec.md
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-pull-subscription-pages-oldest-first-with-an-opaque-cursor-req-018
 	 */
 	public function pullEvents(ObjectEntity $subscription, ?int $limit = 100, ?string $cursor = null): array {
+		$limit = max(1, ($limit ?? 100));
 		$filters = [
 			'register' => 'integriq',
 			'schema' => 'event_message',
@@ -2910,8 +2919,9 @@ class EventService implements EventServiceInterface {
 			'status' => 'pending',
 		];
 
-		if ($cursor !== null) {
-			$filters['id'] = ['>' => $cursor];
+		$position = self::decodePullCursor(cursor: $cursor);
+		if ($position !== null) {
+			$filters['created'] = ['gte' => $position['created']];
 		}
 
 		// System context: the messages were written in system context (see
@@ -2921,24 +2931,88 @@ class EventService implements EventServiceInterface {
 		$matches = $this->objectService->findAll(
 			config: [
 				'filters' => $filters,
-				'limit' => ($limit ?? 100),
+				'sort' => ['created' => 'ASC'],
+				'limit' => ($limit + count($position['sent'] ?? [])),
 			],
 			_rbac: false,
 			_multitenancy: false
 		);
-		$messages = ($matches['results'] ?? $matches);
-		if (count($messages) > 0) {
-			$lastCursor = end($messages)->getUuid();
-		} else {
-			$lastCursor = null;
+
+		$sent = ($position['sent'] ?? []);
+		$messages = [];
+		foreach (($matches['results'] ?? $matches) as $message) {
+			if (in_array($message->getUuid(), $sent, true) === true) {
+				continue;
+			}
+
+			$messages[] = $message;
+			if (count($messages) === $limit) {
+				break;
+			}
 		}
 
 		return [
 			'messages' => $messages,
-			'cursor' => $lastCursor,
+			'cursor' => self::encodePullCursor(messages: $messages, previous: $position),
 		];
 
 	}//end pullEvents()
+
+	/**
+	 * The cursor after a page: the last message's `created` and every id sent at that second.
+	 *
+	 * @param ObjectEntity[] $messages The page just handed out.
+	 * @param array|null     $previous The position the page was read from.
+	 *
+	 * @return string|null The cursor, or null for an empty page.
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-pull-subscription-pages-oldest-first-with-an-opaque-cursor-req-018
+	 */
+	private static function encodePullCursor(array $messages, ?array $previous): ?string {
+		if ($messages === []) {
+			return null;
+		}
+
+		$created = (string)(end($messages)->getObject()['created'] ?? '');
+		$sent = [];
+		if ($previous !== null && $previous['created'] === $created) {
+			$sent = $previous['sent'];
+		}
+
+		foreach ($messages as $message) {
+			if ((string)($message->getObject()['created'] ?? '') === $created) {
+				$sent[] = $message->getUuid();
+			}
+		}
+
+		$json = (string)json_encode(['c' => $created, 's' => array_values(array_unique($sent))]);
+
+		return rtrim(strtr(base64_encode($json), '+/', '-_'), '=');
+	}//end encodePullCursor()
+
+	/**
+	 * The position a cursor names, or null for no cursor or one this app did not write.
+	 *
+	 * @param string|null $cursor The cursor the consumer sent back.
+	 *
+	 * @return array{created: string, sent: string[]}|null The position.
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-pull-subscription-pages-oldest-first-with-an-opaque-cursor-req-018
+	 */
+	private static function decodePullCursor(?string $cursor): ?array {
+		if ($cursor === null || $cursor === '') {
+			return null;
+		}
+
+		$encoded = strtr($cursor, '-_', '+/');
+		$json = base64_decode(str_pad($encoded, (int)(ceil(strlen($encoded) / 4) * 4), '='), true);
+		$data = json_decode((string)$json, true);
+		if (is_array($data) === false || is_string($data['c'] ?? null) === false || $data['c'] === '' || is_array($data['s'] ?? null) === false) {
+			return null;
+		}
+
+		return ['created' => $data['c'], 'sent' => array_values(array_filter($data['s'], 'is_string'))];
+	}//end decodePullCursor()
 
 	/**
 	 * Construct and process an arbitrary CloudEvent.
