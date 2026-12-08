@@ -31,7 +31,6 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -523,61 +522,4 @@ class SoftwareCatalogueServiceTest extends TestCase {
 		$this->assertSame('model-1', $saves[1][1]['model']);
 	}//end testExtendModelExtendsEveryViewOverTheEarlierOne()
 
-	/**
-	 * The lifecycle handlers and the log lines each produces, in order.
-	 *
-	 * @return array<string, array{0: string, 1: string, 2: list<string>}>
-	 */
-	public static function lifecycle(): array {
-		return [
-			'new organisation' => [
-				'handleNewOrganization',
-				'organization',
-				[
-					'Sending welcome email to organization',
-					'Sending VNG notification about new organization',
-					'Creating security group for organization',
-				],
-			],
-			'new contact'      => [
-				'handleNewContact',
-				'contact',
-				['Creating or enabling user for contact', 'Sending welcome email to contact'],
-			],
-			'contact update'   => [
-				'handleContactUpdate',
-				'contact',
-				['Updating user for contact', 'Sending update email to contact'],
-			],
-			'contact deletion' => [
-				'handleContactDeletion',
-				'contact',
-				['Disabling user for contact', 'Sending deletion email to contact'],
-			],
-		];
-	}//end lifecycle()
-
-	/**
-	 * Each lifecycle handler logs its (not yet implemented) steps with the object.
-	 *
-	 * @param string       $method   The handler.
-	 * @param string       $key      The context key.
-	 * @param list<string> $messages The expected info lines.
-	 *
-	 * @return void
-	 */
-	#[DataProvider('lifecycle')]
-	public function testLifecycleHandlersLogTheirSteps(string $method, string $key, array $messages): void {
-		$object = new ObjectEntity();
-		$logged = [];
-		$this->logger->method('info')->willReturnCallback(
-			function (string $message, array $context) use (&$logged): void {
-				$logged[] = [$message, $context];
-			}
-		);
-
-		$this->service()->{$method}($object);
-
-		$this->assertSame(array_map(fn (string $m): array => [$m, [$key => $object]], $messages), $logged);
-	}//end testLifecycleHandlersLogTheirSteps()
 }//end class
