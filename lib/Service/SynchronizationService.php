@@ -14452,7 +14452,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return array
 	 * @throws ContainerExceptionInterface
 	 * @throws NotFoundExceptionInterface
-	 * @throws Exception
+	 * @throws Exception When the rule has no configuration, or a file could not be saved.
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 */
@@ -14475,6 +14475,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
 
 		// Check if associative array (multiple files with metadata).
+		// integriq#970(a): a file that could not be saved fails the rule, after the
+		// others were tried, instead of reading as a success with a null path.
+		$failed = [];
 		if (is_array($files) === true && isset($files[0]) === true && array_keys($files[0]) !== range(0, count($files[0]) - 1)) {
 			$result = [];
 			foreach ($files as $key => $value) {
@@ -14514,7 +14517,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 					$result[$key] = $file->getPath();
 				} catch (Exception $exception) {
 					$this->logger->error("Failed to save file $fileName: " . $exception->getMessage(), ['exception' => $exception]);
-					$result[$key] = null;
+					$failed[] = $fileName;
 				}
 			}//end foreach
 
@@ -14540,9 +14543,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				$dataDot[$config['filePath']] = $file->getPath();
 			} catch (Exception $exception) {
 				$this->logger->error("Failed to save file $fileName: " . $exception->getMessage(), ['exception' => $exception]);
-				$dataDot[$config['filePath']] = null;
+				$failed[] = $fileName;
 			}
 		}//end if
+
+		if ($failed !== []) {
+			throw new Exception(
+				sprintf('%d file(s) could not be saved on object %s: %s', count($failed), $objectId, implode(', ', $failed))
+			);
+		}
 
 		return $dataDot->jsonSerialize();
 	}//end processWriteFileRule()

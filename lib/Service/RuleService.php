@@ -38,6 +38,8 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Exception\ValidationException;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCA\OpenRegister\Service\RegisterResolverService;
+use OCA\Integriq\Exception\EgressRefusedException;
+use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCP\AppFramework\Http\JSONResponse;
 use Psr\Log\LoggerInterface;
 
@@ -75,6 +77,10 @@ class RuleService {
 	 * @param LoggerInterface|null $logger Logs the internal reason a rule step failed, which the
 	 *                                     endpoint caller does not get to see.
 	 *
+	 * @param EgressGuardInterface|null $egressGuard Refuses an internal or metadata URL before a source is
+	 *                                               looked up or created for it (integriq#970). The container
+	 *                                               always injects it.
+	 *
 	 * @return void
 	 */
 	public function __construct(
@@ -86,6 +92,7 @@ class RuleService {
 		private readonly EndpointRulePluginRegistryInterface $pluginRegistry,
 		private readonly ?RegisterResolverService $registerResolver = null,
 		private readonly ?LoggerInterface $logger = null,
+		private readonly ?EgressGuardInterface $egressGuard = null,
 	) {
 	}//end __construct()
 
@@ -163,6 +170,13 @@ class RuleService {
 		// The auto-created source carries NO credentials, which is the point: an
 		// engine-created source can only ever call an unauthenticated URL. Anything that
 		// needs a secret must be configured by an admin and reference a broker credential.
+		// integriq#970: judge the URL first, so a refused one leaves no source behind.
+		try {
+			$this->egressGuard?->assertAllowed(url: $url);
+		} catch (EgressRefusedException $exception) {
+			throw new Exception(message: "The object on $url may not be fetched: " . $exception->getMessage());
+		}
+
 		$matches = $this->orObjectService->findAll(
 			config: ['filters' => ['register' => 'integriq', 'schema' => 'source', 'location' => $url]],
 			_rbac: false,
@@ -179,11 +193,20 @@ class RuleService {
 					'location' => $url,
 					'name' => basename($url),
 					'type' => 'api',
-					'isEnabled' => true,
+					// integriq#970: a read never opens a new outbound integration on
+					// its own. The source is recorded disabled; an administrator
+					// enables it once, and the rule fetches from then on.
+					'isEnabled' => false,
 				],
 				options: RegisterSave::options(register: 'integriq', schema: 'source'),
 				_rbac: false,
 				_multitenancy: false
+			);
+		}
+
+		if ($this->sourceIsEnabled(source: $source) === false) {
+			throw new Exception(
+				message: "The source for $url is not enabled. An administrator enables it before this rule fetches from it."
 			);
 		}
 
@@ -210,6 +233,21 @@ class RuleService {
 
 		throw new ValidationException(message: 'Fetched object cannot be validated', code: 400, errors: $validatedResult->error());
 	}//end getExternalObject()
+
+	/**
+	 * Whether a found or created source may be called.
+	 *
+	 * @param mixed $source The source entity, or its array form.
+	 *
+	 * @return bool
+	 */
+	private function sourceIsEnabled(mixed $source): bool {
+		if ($source instanceof ObjectEntity) {
+			$source = $source->getObject();
+		}
+
+		return (is_array($source) === true && ($source['isEnabled'] ?? false) === true);
+	}//end sourceIsEnabled()
 
 	/**
 	 * Extend an object with an external url.

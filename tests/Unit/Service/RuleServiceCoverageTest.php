@@ -181,7 +181,7 @@ class RuleServiceCoverageTest extends TestCase {
 		$schema = new stdClass();
 		$calls = new stdClass();
 		$calls->args = [];
-		$this->orObjectService->method('findAll')->willReturn(['results' => [ObjectServiceMockBuilder::objectEntity($this, [], 'src-1')]]);
+		$this->orObjectService->method('findAll')->willReturn(['results' => [ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true], 'src-1')]]);
 		$this->callService->expects($this->once())->method('call')->willReturn($this->answer(['id' => 'zaak-1']));
 		$this->schemaMapper->expects($this->once())->method('find')->with(7)->willReturn($schema);
 		$this->validatorAnswering(valid: true, calls: $calls);
