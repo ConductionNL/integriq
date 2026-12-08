@@ -66,6 +66,8 @@ class ActiveMappingDestinations {
 	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
 	 */
 	public function schemas(): array {
+		// Unscoped, like the consumer read: the webhook is authenticated before
+		// any user is known, and a mapping is configuration, not a submission.
 		$found = $this->objectService->findAll(
 			config: [
 				'filters' => [
@@ -74,7 +76,9 @@ class ActiveMappingDestinations {
 					'isEnabled' => true,
 				],
 				'limit' => self::LIMIT,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		$schemas = [];
