@@ -14,6 +14,26 @@
                 },
                 false,
                 true
+            ],
+            [
+                {
+                    "filters": {
+                        "register": "integriq",
+                        "schema": "dso_verzoek",
+                        "mappedActivities": {
+                            "contains": {
+                                "mappingRow": "r-3",
+                                "mapped": true
+                            }
+                        }
+                    },
+                    "limit": 1,
+                    "sort": {
+                        "receivedAt": "DESC"
+                    }
+                },
+                false,
+                true
             ]
         ],
         "rows": {
@@ -72,6 +92,46 @@
                         "schema": "dso_verzoek"
                     },
                     "limit": 500,
+                    "sort": {
+                        "receivedAt": "DESC"
+                    }
+                },
+                false,
+                true
+            ],
+            [
+                {
+                    "filters": {
+                        "register": "integriq",
+                        "schema": "dso_verzoek",
+                        "mappedActivities": {
+                            "contains": {
+                                "mappingRow": "r-1",
+                                "mapped": true
+                            }
+                        }
+                    },
+                    "limit": 1,
+                    "sort": {
+                        "receivedAt": "DESC"
+                    }
+                },
+                false,
+                true
+            ],
+            [
+                {
+                    "filters": {
+                        "register": "integriq",
+                        "schema": "dso_verzoek",
+                        "mappedActivities": {
+                            "contains": {
+                                "mappingRow": "2",
+                                "mapped": true
+                            }
+                        }
+                    },
+                    "limit": 1,
                     "sort": {
                         "receivedAt": "DESC"
                     }
