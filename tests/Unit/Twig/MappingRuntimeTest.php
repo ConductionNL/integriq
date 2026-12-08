@@ -320,4 +320,56 @@ final class MappingRuntimeTest extends TestCase {
 	public function testGetFilesOfAnObjectWithoutFilesIsEmpty(): void {
 		$this->assertSame([], $this->runtime()->getFiles('object-1'));
 	}//end testGetFilesOfAnObjectWithoutFilesIsEmpty()
+
+	/**
+	 * getFileContents() reads the object through the objectEntity mapper, asks
+	 * for its files and returns null when none of them is the requested file.
+	 *
+	 * @return void
+	 */
+	public function testGetFileContentsWithoutAMatchingFileIsNull(): void {
+		$object = new \OCA\OpenRegister\Db\ObjectEntity();
+		$mapper = new class($object) {
+			/**
+			 * The ids asked for.
+			 *
+			 * @var list<string>
+			 */
+			public array $asked = [];
+
+			/**
+			 * Constructor.
+			 *
+			 * @param object $object The object to return.
+			 */
+			public function __construct(private readonly object $object) {
+			}
+
+			/**
+			 * Find one object.
+			 *
+			 * @param string $id The id.
+			 *
+			 * @return object
+			 */
+			public function find(string $id): object {
+				$this->asked[] = $id;
+				return $this->object;
+			}
+		};
+		$this->objectService->expects($this->once())->method('getMapper')->with('objectEntity')->willReturn($mapper);
+
+		$other = $this->createMock(\OCP\Files\File::class);
+		$other->method('getId')->willReturn(7);
+		$files = $this->getMockBuilder(FileService::class)
+			->disableOriginalConstructor()
+			->addMethods(['getFilesForEntity'])
+			->getMock();
+		$files->expects($this->once())->method('getFilesForEntity')->with($object)->willReturn([$other, 'not a file']);
+
+		$runtime = new MappingRuntime($this->mappingService, $this->callService, $files, $this->objectService, $this->contracts);
+
+		$this->assertNull($runtime->getFileContents(7, 'object-1'));
+		$this->assertSame(['object-1'], $mapper->asked);
+	}//end testGetFileContentsWithoutAMatchingFileIsNull()
 }//end class
