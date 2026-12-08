@@ -28,6 +28,7 @@ use OCA\Integriq\Service\SynchronizationLogService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCA\OpenRegister\Kernel\Contracts\RenderSelection;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -35,6 +36,7 @@ use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use ReflectionProperty;
 use RuntimeException;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Every branch of updateTargetOpenRegister(), recorded against a golden file:
@@ -91,7 +93,8 @@ class SynchronizationUpdateTargetTest extends TestCase {
 
 		$openRegisters = $builder->getMock();
 		$openRegisters->method('saveObject')->willReturnCallback(
-			function ($object, ?string $register = null, ?string $schema = null, ?string $uuid = null, bool $_rbac = true, bool $_multitenancy = true, bool $silent = false, bool $_validation = true) {
+			function (...$legacyArgs) {
+				[$object, $register, $schema, $uuid, $_rbac, $_multitenancy, $silent, $_validation] = LegacyObjectArgs::positional(method: 'saveObject', args: $legacyArgs);
 				$this->log[] = ['or.saveObject', $object, $register, $schema, $uuid, $silent, $_validation];
 				if (($this->case['save'] ?? '') === 'throws') {
 					throw new RuntimeException('save failed');
@@ -101,13 +104,14 @@ class SynchronizationUpdateTargetTest extends TestCase {
 			}
 		);
 		$openRegisters->method('renderEntity')->willReturnCallback(
-			function ($entity, $extend = []) {
-				$this->log[] = ['or.renderEntity', $entity->getUuid(), $extend];
+			function ($entity, ?RenderSelection $selection = null) {
+				$this->log[] = ['or.renderEntity', $entity->getUuid(), $selection?->extend];
 				return ['rendered' => $entity->getUuid(), 'sub' => ['naam' => 'kind']];
 			}
 		);
 		$openRegisters->method('deleteObject')->willReturnCallback(
-			function (?string $uuid = null, $register = null, $schema = null, bool $_rbac = true, bool $_multitenancy = true, bool $_retentionSweep = false, mixed $currentUser = null, bool $permanent = false) {
+			function (...$legacyArgs) {
+				[$uuid, $register, $schema, $_rbac, $_multitenancy, $_retentionSweep, $currentUser, $permanent] = LegacyObjectArgs::positional(method: 'deleteObject', args: $legacyArgs);
 				$this->log[] = ['or.deleteObject', $uuid, $permanent];
 				if (($this->case['delete'] ?? '') === 'throws') {
 					throw new RuntimeException('delete refused');
@@ -221,6 +225,20 @@ class SynchronizationUpdateTargetTest extends TestCase {
 		}//end foreach
 
 		$encoded = json_encode($actual, (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) . "\n";
+
+		// Random (v4) uuids differ per run; number them by first appearance so the
+		// golden still pins WHICH values are the same uuid.
+		$seen = [];
+		$encoded = preg_replace_callback(
+			'/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/',
+			static function (array $match) use (&$seen): string {
+				$seen[$match[0]] ??= 'random-uuid-' . (count($seen) + 1);
+
+				return $seen[$match[0]];
+			},
+			$encoded
+		);
+
 		if (getenv('UPDATE_TARGET_GOLDEN') === '1') {
 			file_put_contents(self::GOLDEN, $encoded);
 		}

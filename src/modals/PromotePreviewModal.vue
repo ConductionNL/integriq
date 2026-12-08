@@ -24,15 +24,13 @@
     4. POST /api/promotions with confirmed:true
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="promotePreviewModal"
+		:name="t('integriq', 'Promote configuration')"
 		size="large"
 		data-testid="promote-preview-modal"
-		@close="onClose">
+		@closing="onClose">
 		<div class="oc-promote-modal">
-			<h2>{{ t('integriq', 'Promote configuration') }}</h2>
-
 			<!-- Step 1: pick configuration group + target environment -->
 			<div v-if="step === 'select'" class="oc-promote-modal__step">
 				<NcSelect
@@ -58,22 +56,6 @@
 				<NcNoteCard v-if="errorMessage" type="error">
 					{{ errorMessage }}
 				</NcNoteCard>
-
-				<div class="oc-promote-modal__actions">
-					<NcButton variant="tertiary" @click="close">
-						{{ t('integriq', 'Cancel') }}
-					</NcButton>
-					<NcButton
-						variant="primary"
-						:disabled="!canPreview || previewing"
-						data-testid="promote-run-preview"
-						@click="runPreview">
-						<template #icon>
-							<NcLoadingIcon v-if="previewing" :size="20" />
-						</template>
-						{{ t('integriq', 'Preview') }}
-					</NcButton>
-				</div>
 			</div>
 
 			<!-- Step 2: preview + credential rebind + confirm -->
@@ -88,54 +70,24 @@
 				</p>
 
 				<div class="oc-promote-modal__buckets">
-					<div
-						class="oc-promote-modal__bucket"
-						data-testid="promote-preview-creates">
-						<h5>
-							{{ t('integriq', 'Will be created') }} ({{
-								preview.creates.length
-							}})
-						</h5>
-						<ul>
-							<li
-								v-for="entry in preview.creates"
-								:key="`c-${entry.type}-${entry.slug}`">
-								<code>{{ entry.type }}</code> {{ entry.slug }}
-							</li>
-						</ul>
-					</div>
-					<div
-						class="oc-promote-modal__bucket"
-						data-testid="promote-preview-updates">
-						<h5>
-							{{ t('integriq', 'Will be updated') }} ({{
-								preview.updates.length
-							}})
-						</h5>
-						<ul>
-							<li
-								v-for="entry in preview.updates"
-								:key="`u-${entry.type}-${entry.slug}`">
-								<code>{{ entry.type }}</code> {{ entry.slug }}
-							</li>
-						</ul>
-					</div>
-					<div
-						class="oc-promote-modal__bucket"
-						data-testid="promote-preview-collisions">
-						<h5>
-							{{ t('integriq', 'Collisions') }} ({{
-								preview.collisions.length
-							}})
-						</h5>
-						<ul>
-							<li
-								v-for="entry in preview.collisions"
-								:key="`co-${entry.type}-${entry.slug}`">
-								<code>{{ entry.type }}</code> {{ entry.slug }}
-							</li>
-						</ul>
-					</div>
+					<PreviewBucket
+						block="oc-promote-modal"
+						:title="t('integriq', 'Will be created')"
+						:entries="preview.creates"
+						keyPrefix="c"
+						data-testid="promote-preview-creates" />
+					<PreviewBucket
+						block="oc-promote-modal"
+						:title="t('integriq', 'Will be updated')"
+						:entries="preview.updates"
+						keyPrefix="u"
+						data-testid="promote-preview-updates" />
+					<PreviewBucket
+						block="oc-promote-modal"
+						:title="t('integriq', 'Collisions')"
+						:entries="preview.collisions"
+						keyPrefix="co"
+						data-testid="promote-preview-collisions" />
 				</div>
 
 				<div
@@ -155,7 +107,7 @@
 						{{
 							t(
 								'integriq',
-								'These Sources authenticate via a credential reference from THIS environment. Supply the equivalent credential name valid on the target — the reference is rewritten, never a secret.',
+								'These Sources authenticate via a credential reference from THIS environment. Supply the equivalent credential name valid on the target. The reference is rewritten, never a secret.',
 							)
 						}}
 					</p>
@@ -173,57 +125,198 @@
 							:placeholder="
 								t(
 									'integriq',
-									'Target credential name (optional — leave blank to send as-is)',
+									'Target credential name (optional; leave blank to send as-is)',
 								)
 							"
 							:data-testid="`promote-rebind-input-${entry.slug}`" />
 					</div>
 				</div>
 
+				<div
+					v-if="
+						preview.failingTestCases && preview.failingTestCases.length
+					"
+					class="oc-promote-modal__tests"
+					data-testid="promote-preview-failing-tests">
+					<NcNoteCard type="warning">
+						{{
+							t(
+								'integriq',
+								'Failing test cases in this configuration: {count}',
+								{
+									count: preview.failingTestCases.length,
+								},
+							)
+						}}
+					</NcNoteCard>
+					<ul>
+						<li
+							v-for="entry in preview.failingTestCases"
+							:key="`tc-${entry.caseId}`"
+							:data-testid="`promote-failing-test-${entry.caseId}`">
+							{{ entry.caseName || entry.caseId }}
+							<code
+								>{{ entry.subjectType }} {{ entry.subjectId }}</code
+							>
+						</li>
+					</ul>
+					<NcCheckboxRadioSwitch
+						v-model="overrideFailingTests"
+						data-testid="promote-override-failing-tests">
+						{{
+							t('integriq', 'Promote anyway, although test cases fail')
+						}}
+					</NcCheckboxRadioSwitch>
+				</div>
+
 				<NcNoteCard v-if="errorMessage" type="error">
 					{{ errorMessage }}
 				</NcNoteCard>
-
-				<div class="oc-promote-modal__actions">
-					<NcButton variant="tertiary" @click="backToSelect">
-						{{ t('integriq', 'Back') }}
-					</NcButton>
-					<NcButton
-						variant="primary"
-						:disabled="confirming"
-						data-testid="promote-confirm"
-						@click="confirmPromotion">
-						<template #icon>
-							<NcLoadingIcon v-if="confirming" :size="20" />
-						</template>
-						{{ t('integriq', 'Confirm promotion') }}
-					</NcButton>
-				</div>
 			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<template v-if="step === 'select'">
+				<NcButton variant="tertiary" @click="close">
+					{{ t('integriq', 'Cancel') }}
+				</NcButton>
+				<NcButton
+					variant="primary"
+					:disabled="!canPreview || previewing"
+					data-testid="promote-run-preview"
+					@click="runPreview">
+					<template #icon>
+						<NcLoadingIcon v-if="previewing" :size="20" />
+					</template>
+					{{ t('integriq', 'Preview') }}
+				</NcButton>
+			</template>
+			<template v-else>
+				<NcButton variant="tertiary" @click="backToSelect">
+					{{ t('integriq', 'Back') }}
+				</NcButton>
+				<NcButton
+					variant="primary"
+					:disabled="confirming || testsBlockConfirm"
+					data-testid="promote-confirm"
+					@click="confirmPromotion">
+					<template #icon>
+						<NcLoadingIcon v-if="confirming" :size="20" />
+					</template>
+					{{ t('integriq', 'Confirm promotion') }}
+				</NcButton>
+			</template>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
+	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 } from '@nextcloud/vue'
+import PreviewBucket from '../components/PreviewBucket.vue'
+import { withDetail } from '../errorDetail.js'
+
+const PREVIEW_PATH = '/apps/integriq/api/promotions/preview'
+const PROMOTE_PATH = '/apps/integriq/api/promotions'
+
+/**
+ * POST a JSON body to an app-relative URL.
+ *
+ * @param {string} path The app-relative URL.
+ * @param {object} body The request body.
+ * @return {Promise<object>} The response body.
+ */
+async function postJson(path, body) {
+	const { data } = await axios.post(generateUrl(path), body)
+	return data
+}
+
+/**
+ * The rows of an OpenRegister-style list answer.
+ *
+ * @param {string} path The app-relative list URL.
+ * @return {Promise<Array<object>>} The listed rows, or an empty list.
+ */
+async function fetchRows(path) {
+	const { data } = await axios.get(generateUrl(path))
+	return data?.results || []
+}
+
+/**
+ * A configuration group as a select option.
+ *
+ * @param {object} row One configuration from OpenRegister.
+ * @return {{id: string|number, label: string}} The option.
+ */
+function configurationOption(row) {
+	return {
+		id: row.uuid || row.id,
+		label: row.title || row.name || row.uuid || String(row.id),
+	}
+}
+
+/**
+ * An environment as a select option.
+ *
+ * @param {object} row One environment.
+ * @return {{id: string, label: string}} The option.
+ */
+function environmentOption(row) {
+	return { id: row.slug, label: row.name || row.slug }
+}
+
+/**
+ * The preview answer with every bucket present.
+ *
+ * @param {object} data The preview response body.
+ * @return {object} The four buckets, missing ones as empty lists.
+ */
+function previewBuckets(data) {
+	return {
+		creates: data.creates || [],
+		updates: data.updates || [],
+		collisions: data.collisions || [],
+		credentialRefsNeedingRebind: data.credentialRefsNeedingRebind || [],
+		failingTestCases: data.failingTestCases || [],
+	}
+}
+
+/**
+ * The state of the select and preview steps before anything is chosen.
+ *
+ * @return {object} The step, the option lists and the selections.
+ */
+function selectionState() {
+	return {
+		step: 'select',
+		configOptions: [],
+		selectedConfig: null,
+		environmentOptions: [],
+		selectedEnvironment: null,
+		preview: null,
+		credentialBindings: {},
+		overrideFailingTests: false,
+	}
+}
 
 export default {
 	name: 'PromotePreviewModal',
 
 	components: {
-		NcModal,
+		PreviewBucket,
+		CnDialog,
 		NcButton,
 		NcSelect,
 		NcLoadingIcon,
+		NcCheckboxRadioSwitch,
 		NcNoteCard,
 	},
 
@@ -236,17 +329,11 @@ export default {
 
 	data() {
 		return {
-			step: 'select',
-			configOptions: [],
-			selectedConfig: null,
+			...selectionState(),
 			loadingConfigs: false,
-			environmentOptions: [],
-			selectedEnvironment: null,
 			loadingEnvironments: false,
 			previewing: false,
 			confirming: false,
-			preview: null,
-			credentialBindings: {},
 			errorMessage: '',
 		}
 	},
@@ -255,6 +342,19 @@ export default {
 		/** @spec openspec/specs/environments-and-promotion/spec.md#requirement-diff-preview-merges-the-targets-existing-preview-response-with-a-credential-rebind-classification-req-003 */
 		canPreview() {
 			return !!this.selectedConfig && !!this.selectedEnvironment
+		},
+
+		/**
+		 * Whether failing test cases hold the confirm back: until the override is ticked.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/archive/2026-11-24-automation-integration-regression-tests/specs/integration-regression-tests/spec.md#requirement-the-promotion-preview-shows-failing-cases-before-a-change-goes-live-req-irt-005
+		 */
+		testsBlockConfirm() {
+			return (
+				(this.preview?.failingTestCases?.length ?? 0) > 0
+				&& !this.overrideFailingTests
+			)
 		},
 	},
 
@@ -303,19 +403,13 @@ export default {
 		async fetchConfigurations() {
 			this.loadingConfigs = true
 			try {
-				const { data } = await axios.get(
-					generateUrl('/apps/openregister/api/configurations'),
-				)
-				const rows = data?.results || []
-				this.configOptions = rows.map((row) => ({
-					id: row.uuid || row.id,
-					label: row.title || row.name || row.uuid || String(row.id),
-				}))
+				const rows = await fetchRows('/apps/openregister/api/configurations')
+				this.configOptions = rows.map(configurationOption)
 			} catch (err) {
-				const detail = err?.response?.data?.error || err?.message || ''
-				this.errorMessage =
-					t('integriq', 'Could not load configuration groups')
-					+ (detail ? `: ${detail}` : '')
+				this.errorMessage = withDetail(
+					t('integriq', 'Could not load configuration groups'),
+					err,
+				)
 			} finally {
 				this.loadingConfigs = false
 			}
@@ -330,19 +424,13 @@ export default {
 		async fetchEnvironments() {
 			this.loadingEnvironments = true
 			try {
-				const { data } = await axios.get(
-					generateUrl('/apps/integriq/api/environments'),
-				)
-				const rows = data?.results || []
-				this.environmentOptions = rows.map((row) => ({
-					id: row.slug,
-					label: row.name || row.slug,
-				}))
+				const rows = await fetchRows('/apps/integriq/api/environments')
+				this.environmentOptions = rows.map(environmentOption)
 			} catch (err) {
-				const detail = err?.response?.data?.error || err?.message || ''
-				this.errorMessage =
-					t('integriq', 'Could not load environments')
-					+ (detail ? `: ${detail}` : '')
+				this.errorMessage = withDetail(
+					t('integriq', 'Could not load environments'),
+					err,
+				)
 			} finally {
 				this.loadingEnvironments = false
 			}
@@ -417,6 +505,64 @@ export default {
 		},
 
 		/**
+		 * The request body shared by the preview and the confirmation.
+		 *
+		 * @param {Array<object>} credentialBindings The rebinds to send.
+		 * @return {object} The selection plus the bindings.
+		 * @spec openspec/specs/environments-and-promotion/spec.md#requirement-promotion-exports-locally-unchanged-and-dispatches-to-the-targets-existing-import-endpoints-req-002
+		 */
+		promotionRequest(credentialBindings) {
+			return {
+				configurationId: this.selectedConfig.id,
+				targetEnvironmentSlug: this.selectedEnvironment.id,
+				credentialBindings,
+			}
+		},
+
+		/**
+		 * The confirmation body: the selection, the operator's rebinds and
+		 * the explicit `confirmed: true` flag.
+		 *
+		 * @return {object} The request body.
+		 * @spec openspec/specs/environments-and-promotion/spec.md#requirement-promotion-requires-explicit-confirmation-and-the-same-action-matrix-authorization-as-export-import-req-005
+		 */
+		confirmedRequest() {
+			const bindings = this.buildCredentialBindings()
+			const request = { ...this.promotionRequest(bindings), confirmed: true }
+			if (this.overrideFailingTests) {
+				request.overrideFailingTests = true
+			}
+			return request
+		},
+
+		/**
+		 * Tell the operator the promotion went through, and close.
+		 *
+		 * @return {void}
+		 * @spec openspec/specs/environments-and-promotion/spec.md#requirement-promotion-requires-explicit-confirmation-and-the-same-action-matrix-authorization-as-export-import-req-005
+		 */
+		announcePromotion() {
+			showSuccess(
+				t('integriq', 'Configuration promoted to {environment}.', {
+					environment: this.selectedEnvironment.label,
+				}),
+			)
+			this.close()
+		},
+
+		/**
+		 * Advance to step 2 with the preview the target answered.
+		 *
+		 * @param {object} data The preview response body.
+		 * @return {void}
+		 * @spec openspec/specs/environments-and-promotion/spec.md#requirement-diff-preview-merges-the-targets-existing-preview-response-with-a-credential-rebind-classification-req-003
+		 */
+		showPreview(data) {
+			this.preview = previewBuckets(data)
+			this.step = 'preview'
+		},
+
+		/**
 		 * Fetch the merged diff preview (REQ-003) and advance to step 2.
 		 *
 		 * Sends an EMPTY `credentialBindings` array deliberately: the preview
@@ -434,24 +580,10 @@ export default {
 			this.previewing = true
 			this.errorMessage = ''
 			try {
-				const url = generateUrl('/apps/integriq/api/promotions/preview')
-				const { data } = await axios.post(url, {
-					configurationId: this.selectedConfig.id,
-					targetEnvironmentSlug: this.selectedEnvironment.id,
-					credentialBindings: [],
-				})
-				this.preview = {
-					creates: data.creates || [],
-					updates: data.updates || [],
-					collisions: data.collisions || [],
-					credentialRefsNeedingRebind:
-						data.credentialRefsNeedingRebind || [],
-				}
-				this.step = 'preview'
+				const data = await postJson(PREVIEW_PATH, this.promotionRequest([]))
+				this.showPreview(data)
 			} catch (err) {
-				const detail = err?.response?.data?.error || err?.message || ''
-				this.errorMessage =
-					t('integriq', 'Preview failed') + (detail ? `: ${detail}` : '')
+				this.errorMessage = withDetail(t('integriq', 'Preview failed'), err)
 			} finally {
 				this.previewing = false
 			}
@@ -471,23 +603,13 @@ export default {
 			this.confirming = true
 			this.errorMessage = ''
 			try {
-				const url = generateUrl('/apps/integriq/api/promotions')
-				await axios.post(url, {
-					configurationId: this.selectedConfig.id,
-					targetEnvironmentSlug: this.selectedEnvironment.id,
-					credentialBindings: this.buildCredentialBindings(),
-					confirmed: true,
-				})
-				showSuccess(
-					t('integriq', 'Configuration promoted to {environment}.', {
-						environment: this.selectedEnvironment.label,
-					}),
-				)
-				this.close()
+				await postJson(PROMOTE_PATH, this.confirmedRequest())
+				this.announcePromotion()
 			} catch (err) {
-				const detail = err?.response?.data?.error || err?.message || ''
-				this.errorMessage =
-					t('integriq', 'Promotion failed') + (detail ? `: ${detail}` : '')
+				this.errorMessage = withDetail(
+					t('integriq', 'Promotion failed'),
+					err,
+				)
 			} finally {
 				this.confirming = false
 			}
@@ -538,7 +660,6 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	padding: 20px;
 	min-width: 640px;
 	max-width: 900px;
 }
@@ -555,7 +676,7 @@ export default {
 	gap: 12px;
 }
 
-.oc-promote-modal__bucket ul {
+.oc-promote-modal__bucket :deep(ul) {
 	max-height: 180px;
 	overflow: auto;
 	margin: 0;
@@ -579,12 +700,5 @@ export default {
 
 .oc-promote-modal__rebind-row input {
 	width: 100%;
-}
-
-.oc-promote-modal__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

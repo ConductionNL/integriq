@@ -27,7 +27,7 @@ An objecttype is an OpenRegister schema you name on purpose. Nothing guesses the
 There are two ways to publish one.
 
 1. **Configure it in Integriq.** Create an `objecttype` object in the Integriq register with `publishedUuid`, `name`, `register` and `schema`, and optionally `versions`. Keep the `publishedUuid` when you rebuild a register: counterparties have registered that uuid.
-2. **Let a leaf app declare it.** An app ships `lib/Settings/objecttypes.json` with a list under `objecttypes`, each entry carrying `uuid`, `name`, `register`, `schema` and `versions`. Integriq reads the file of every enabled app on each request, so there is no copy to go stale.
+2. **Let a leaf app declare it.** An app ships `lib/Settings/objecttypes.json` with a list under `objecttypes`, each entry carrying `uuid`, `name`, `register`, `schema` and `versions`, and optionally `namePlural` and `dataClassification` (`open`, `intern`, `confidential` or `strictly_confidential`; `open` when left out). Declare the classification for any objecttype that holds personal data: a value outside that list refuses the declaration rather than publishing it as `open`. Integriq reads the file of every enabled app on each request, so there is no copy to go stale.
 
 When both name the same uuid, your configuration wins. The app's declaration is refused and logged with the app's name, never merged.
 

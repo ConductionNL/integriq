@@ -21,13 +21,14 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/outbound-communication-log/specs/outbound-message-log/spec.md
+ * @spec openspec/specs/outbound-message-log/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Outbound;
 
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use InvalidArgumentException;
@@ -35,7 +36,7 @@ use InvalidArgumentException;
 /**
  * Forwards a recorded message onward as a new, linked record.
  *
- * @spec openspec/changes/outbound-communication-log/specs/outbound-message-log/spec.md#requirement-a-message-is-forwarded-onward-and-the-forwarding-is-a-record-req-ocl-004
+ * @spec openspec/specs/outbound-message-log/spec.md#requirement-a-message-is-forwarded-onward-and-the-forwarding-is-a-record-req-ocl-004
  */
 class ForwardService implements ForwardServiceInterface {
 
@@ -66,7 +67,7 @@ class ForwardService implements ForwardServiceInterface {
 	 * @throws InvalidArgumentException When no recipient is named, which would forward to nobody
 	 *                                  while recording that a forward happened.
 	 *
-	 * @spec openspec/changes/outbound-communication-log/specs/outbound-message-log/spec.md#requirement-a-message-is-forwarded-onward-and-the-forwarding-is-a-record-req-ocl-004
+	 * @spec openspec/specs/outbound-message-log/spec.md#requirement-a-message-is-forwarded-onward-and-the-forwarding-is-a-record-req-ocl-004
 	 */
 	public function forward(
 		string $uuid,
@@ -123,9 +124,7 @@ class ForwardService implements ForwardServiceInterface {
 
 		return $this->objectService->saveObject(
 			object: $payload,
-			register: MessageRecorder::REGISTER,
-			schema: MessageRecorder::SCHEMA,
-			uuid: (string)$forward->getUuid(),
+			options: RegisterSave::options(register: MessageRecorder::REGISTER, schema: MessageRecorder::SCHEMA, uuid: (string)$forward->getUuid())
 		);
 
 	}//end linkForward()
@@ -155,9 +154,7 @@ class ForwardService implements ForwardServiceInterface {
 
 		$this->objectService->saveObject(
 			object: $original,
-			register: MessageRecorder::REGISTER,
-			schema: MessageRecorder::SCHEMA,
-			uuid: $uuid,
+			options: RegisterSave::options(register: MessageRecorder::REGISTER, schema: MessageRecorder::SCHEMA, uuid: $uuid)
 		);
 
 	}//end linkOriginal()

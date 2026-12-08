@@ -20,7 +20,7 @@ spec captures the observed behavior of 31 code units retroactively; the code alr
 
 ## Requirements
 
-### REQ-001: Read and update the authenticated user's own profile
+### Requirement: Read and update the authenticated user's own profile (REQ-001)
 
 The system MUST expose `@NoAdminRequired @NoCSRFRequired` endpoints for a user to read and
 update their own profile. `me()` resolves the session user (`UserService::getCurrentUser()`),
@@ -63,7 +63,7 @@ with default scopes from `getDefaultPropertyScope()`).
 - WHEN `updateMe()` runs
 - THEN every `_`-prefixed key is removed before properties are applied
 
-### REQ-002: Authenticate via the custom login endpoint with brute-force protection
+### Requirement: Authenticate via the custom login endpoint with brute-force protection (REQ-002)
 
 The system MUST provide a `@PublicPage` `POST /api/user/login` that authenticates a
 username/password against `IUserManager::checkPassword()` and establishes a Nextcloud
@@ -94,9 +94,9 @@ sanitised user payload plus session cookie hints. All responses carry security h
 
 #### Scenario: A refused correct password answers like a wrong one
 
-- GIVEN the correct password for an account that is disabled, or that has or must have a second factor
+- GIVEN the correct password for an account that is disabled, or that has or must have a second factor (an enabled two-factor provider, or the instance's two-factor enforcement)
 - WHEN `POST /api/user/login` is called
-- THEN the failed attempt is recorded, the real reason is only logged, and the response (HTTP 401, the generic "Invalid username or password" message, headers, throttling) is the same as for a wrong password
+- THEN no session is created, the failed attempt is recorded, the real reason is only logged, and the response (HTTP 401, the generic "Invalid username or password" message, headers, throttling under `integriq_api_login`) is the same as for a wrong password
 
 #### Scenario: Lockout after repeated failures
 
@@ -110,7 +110,7 @@ sanitised user payload plus session cookie hints. All responses carry security h
 - WHEN `POST /api/user/login` is called
 - THEN HTTP 503 is returned before authentication is attempted
 
-### REQ-003: Terminate the active session on logout
+### Requirement: Terminate the active session on logout (REQ-003)
 
 The system MUST provide a `@PublicPage` `logout()` endpoint that terminates the active user
 session via `IUserSession::logout()` and returns `{ "logout": true }`.
@@ -121,23 +121,30 @@ session via `IUserSession::logout()` and returns `{ "logout": true }`.
 - WHEN `logout()` is called
 - THEN the session is terminated and HTTP 200 returns `{ "logout": true }`
 
-### REQ-004: Support credentialed cross-origin browser clients via CORS
+### Requirement: Support credentialed cross-origin browser clients via CORS (REQ-004)
 
 The system MUST answer CORS preflights for `/api/user/me` and `/api/user/login`
 (`preflightedCorsMe()` / `preflightedCorsLogin()` → `buildCorsPreflightResponse()`) and
-attach CORS headers to credentialed JSON responses (`addCorsHeaders()`). Both reflect the
-request `Origin` header into `Access-Control-Allow-Origin`, set
-`Access-Control-Allow-Credentials: true`, and advertise the configured methods/headers/
-max-age. When no `Origin` header is present (server-side tooling) the origin defaults to
-`http://localhost:3000`.
+attach CORS headers to credentialed JSON responses (`addCorsHeaders()`). Both grant only an
+origin listed in the app setting `user_api_allowed_origins` (comma or whitespace separated,
+compared case-insensitively, empty by default): that origin goes into
+`Access-Control-Allow-Origin` with `Vary: Origin`, `Access-Control-Allow-Credentials: true`
+and the configured methods/headers/max-age. A request without an `Origin` header, or with an
+origin that is not listed, gets no CORS headers at all.
 
 #### Scenario: Preflight returns credentialed CORS headers
 
-- GIVEN an OPTIONS request to `/api/user/login` with an `Origin` header
+- GIVEN an OPTIONS request to `/api/user/login` with an `Origin` header listed in `user_api_allowed_origins`
 - WHEN `preflightedCorsLogin()` runs
 - THEN the response reflects that origin, sets `Access-Control-Allow-Credentials: true`, and advertises the allowed methods and headers
 
-### REQ-005: Sanitise input and harden responses
+#### Scenario: An unlisted origin gets no CORS grant
+
+- GIVEN a request to `/api/user/me` or `/api/user/login` whose `Origin` is not listed, or that has no `Origin`
+- WHEN the response is built
+- THEN it carries no `Access-Control-Allow-*` headers, so a browser on another site cannot read it
+
+### Requirement: Sanitise input and harden responses (REQ-005)
 
 The system MUST sanitise user input and harden API responses. `sanitizeInput()` recursively
 trims, length-caps (default 255), strips null bytes, HTML-encodes (`htmlspecialchars` with

@@ -1,0 +1,109 @@
+{
+  "$comment": "Wave-1 Integriq ingestion connector for Slovenia: the Slovenian public procurement register (OCP publication 93, from the DIGIWHIST collection), ported from spectr/connectors/slovenia_ocds.json (native-data-gathering-provider, Wave 1). The Open Contracting Partnership publishes it as OCDS releases in line-delimited JSON, gzipped; the Synchronization reads it with `sourceConfig.format: \"jsonl\"` (oc#97, `bulk-gzip-jsonl-ingestion`) in batches of `pageSize` records per run. Public and unauthenticated: no secrets. The Source ships enabled and the Job disabled (version 1.0.1, like the Wave-0 jobs): a fresh install downloads nothing until an administrator enables the weekly job. Empty optional fields (organisation, description, dates, procedure, category, estimated value) are unset rather than written as an empty string, which the tender schema's date formats refuse. LIVE-VERIFIED 2026-11-30 against a single-year export on a sandbox (Nextcloud 34, OpenRegister main, Integriq development, spectr register imported): see the change's tasks.md for the run counts.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "slovenia-ocds"
+        },
+        "name": "OCP Data Registry - Slovenia (publication 93)",
+        "description": "Open Contracting Partnership's maintained OCDS bulk export for Slovenia (publication 93, supersedes the frozen publication 82 sync_slovenia_ocds.py originally targeted). Live-verified 2026-07-07 against a real single-year export on the spectr-spike instance after openconnector#105 added gzip+JSONL bulk ingestion; ships enabled with the `full.jsonl.gz` complete historical export as the production endpoint.",
+        "type": "api",
+        "location": "https://data.open-contracting.org/en/publication/93",
+        "auth": "none",
+        "documentation": "https://data.open-contracting.org/en/publication/93",
+        "configuration": {
+          "headers": {
+            "Accept": "application/gzip"
+          },
+          "decompress": "gzip"
+        },
+        "isEnabled": true,
+        "test": false,
+        "version": "1.1.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "slovenia-ocds-to-tender"
+        },
+        "name": "Slovenia OCDS to Spectr Tender",
+        "description": "Maps a single decompressed OCDS release (one JSONL line) onto the spectr `tender` schema. Field paths carried over from sync_slovenia_ocds.py's own `upsert_tender()`/`extract_cpv_codes()`, live-verified 2026-07-07 against real decompressed Slovenian OCDS records (publication 93, 2006 export) on the spectr-spike instance - `ocid`, `tender.title`/`description`, `buyer.name`, `tender.tenderPeriod.endDate`, `tender.value.amount`, `tender.items[].classification.id` all confirmed present and correctly shaped on real data.",
+        "mapping": {
+          "sourceRef": "ocid",
+          "publicatieId": "ocid",
+          "source": "slovenia-ocds",
+          "title": "{{ tender.title|default(tender.description)|default('Slovenian tender ' ~ ocid) }}",
+          "displayName": "{{ (tender.title|default(tender.description)|default('Slovenian tender ' ~ ocid))|slice(0, 250) }}",
+          "organisation": "{{ buyer.name|default('') }}",
+          "country": "SI",
+          "description": "{{ tender.description|default('') }}",
+          "publicationDate": "{{ (tender.tenderPeriod.startDate|default(date))|default('')|slice(0, 10) }}",
+          "closingDate": "{{ tender.tenderPeriod.endDate|default('') }}",
+          "status": "new",
+          "procedure": "{{ tender.procurementMethodDetails|default('') }}",
+          "typeOpdracht": "{{ tender.mainProcurementCategory|default('') }}",
+          "estimatedValue": "{{ tender.value.amount|default('') }}",
+          "cpvCodes": "tender.items.0.classification.id",
+          "tenderUrl": "{{ 'https://data.open-contracting.org/en/publication/93?ocid=' ~ ocid }}"
+        },
+        "unset": [],
+        "cast": {
+          "cpvCodes": "array",
+          "organisation": "unsetIfValue==",
+          "description": "unsetIfValue==",
+          "publicationDate": "unsetIfValue==",
+          "closingDate": "unsetIfValue==",
+          "procedure": "unsetIfValue==",
+          "typeOpdracht": "unsetIfValue==",
+          "estimatedValue": "unsetIfValue=="
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "slovenia-ocds-to-spectr-tender"
+        },
+        "name": "Slovenia OCDS to Spectr Tender",
+        "description": "Wave-1 ingestion sync: OCP publication 93's OCDS releases -> spectr register, tender schema. `sourceConfig.format: \"jsonl\"` makes the engine stream the download to a temporary file and read it back one line at a time (gzip or plain), one batch per run; `resultsPosition: '_root'` returns the parsed records unchanged. Production endpoint `full.jsonl.gz` (the complete export); `usesPagination: false` (one bulk file).",
+        "sourceId": "slovenia-ocds",
+        "sourceType": "api",
+        "sourceConfig": {
+          "endpoint": "/download?name=full.jsonl.gz",
+          "idPosition": "ocid",
+          "resultsPosition": "_root",
+          "usesPagination": false,
+          "format": "jsonl"
+        },
+        "sourceTargetMapping": "slovenia-ocds-to-tender",
+        "targetId": "spectr/tender",
+        "targetType": "register/schema",
+        "version": "1.1.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "job",
+          "slug": "slovenia-ocds-weekly-sync"
+        },
+        "name": "Slovenia OCDS Weekly Sync",
+        "description": "Runs the slovenia-ocds-to-spectr-tender synchronization weekly. Ships disabled; an administrator switches it on. Each run downloads `full.jsonl.gz` and reads one batch of `sourceConfig.pageSize` records (default 5,000); a run with batches left comes back on the next cron tick, so one pass over the file takes several ticks. The synchronization-contract-keyed upsert dedups on re-run.",
+        "jobClass": "OCA\\Integriq\\Service\\Job\\SynchronizationAction",
+        "arguments": {
+          "synchronizationId": "slovenia-ocds-to-spectr-tender"
+        },
+        "interval": 604800,
+        "isEnabled": false,
+        "singleRun": false,
+        "allowParallelRuns": false,
+        "version": "1.0.1"
+      }
+    ]
+  }
+}

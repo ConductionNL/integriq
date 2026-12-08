@@ -24,7 +24,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-contact-moment-is-written-only-when-the-agent-asks-req-007
+ * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-contact-moment-is-written-only-when-the-agent-asks-req-007
  */
 
 declare(strict_types=1);
@@ -33,6 +33,7 @@ namespace OCA\Integriq\Service\Kiss;
 
 use OCA\Integriq\Event\CallEvent;
 use OCA\Integriq\Exception\CallEventNotFoundException;
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 
 /**
@@ -77,7 +78,7 @@ class CallEventLog {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-contact-moment-is-written-only-when-the-agent-asks-req-007
+	 * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-contact-moment-is-written-only-when-the-agent-asks-req-007
 	 */
 	public function record(CallEvent $event): void {
 		$this->objectService->saveObject(
@@ -90,10 +91,9 @@ class CallEventLog {
 				'at'              => $event->at,
 				'durationSeconds' => max(0, $event->durationSeconds),
 			],
-			register: self::REGISTER,
-			schema: self::SCHEMA,
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA),
 			_rbac: false,
-			_multitenancy: false,
+			_multitenancy: false
 		);
 
 	}//end record()
@@ -112,7 +112,7 @@ class CallEventLog {
 	 *
 	 * @throws CallEventNotFoundException When no single ended event matches.
 	 *
-	 * @spec openspec/changes/kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-contact-moment-is-written-only-when-the-agent-asks-req-007
+	 * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-contact-moment-is-written-only-when-the-agent-asks-req-007
 	 */
 	public function findEnded(string $callId, string $sourceId=''): array {
 		if ($callId === '') {
@@ -129,6 +129,7 @@ class CallEventLog {
 			$filters['sourceId'] = $sourceId;
 		}
 
+		// Unscoped: CTI event intake and the KISS sync read the call log as the system, with no user session.
 		$found   = $this->objectService->findAll(
 			config: ['filters' => $filters, 'limit' => 10],
 			_rbac: false,
@@ -164,7 +165,7 @@ class CallEventLog {
 	 *
 	 * @return array<string, mixed>|null The row, or null.
 	 *
-	 * @spec openspec/changes/kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-contact-moment-is-written-only-when-the-agent-asks-req-007
+	 * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-contact-moment-is-written-only-when-the-agent-asks-req-007
 	 */
 	private function endedRow(mixed $result, string $callId, string $sourceId): ?array {
 		$row = $result;

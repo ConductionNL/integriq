@@ -31,6 +31,7 @@ namespace OCA\Integriq\Controller;
 use InvalidArgumentException;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\EnvironmentServiceInterface;
+use OCA\OpenRegister\Exception\ValidationException;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -106,7 +107,9 @@ class EnvironmentController extends Controller {
 	 * Create an environment (REQ-001 scenario 1).
 	 *
 	 * `#[NoAdminRequired]` + the ADR-023 `environment.manage` action gate in
-	 * the body (hydra no-admin-idor gate).
+	 * the body (hydra no-admin-idor gate). A payload the environment schema
+	 * refuses (for example a role outside source, target and both) is the
+	 * caller's error, so OpenRegister's ValidationException answers 400.
 	 *
 	 * @return JSONResponse The created environment object.
 	 *
@@ -131,7 +134,7 @@ class EnvironmentController extends Controller {
 
 		try {
 			$environment = $this->environmentService->create(data: $data);
-		} catch (InvalidArgumentException $e) {
+		} catch (InvalidArgumentException | ValidationException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (\Throwable $e) {
 			return new JSONResponse(

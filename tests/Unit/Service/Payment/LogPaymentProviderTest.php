@@ -63,7 +63,7 @@ class LogPaymentProviderTest extends TestCase {
 		$first = $this->provider->createPayment(sourceConfiguration: [], payload: $payload);
 		$second = $this->provider->createPayment(sourceConfiguration: [], payload: $payload);
 
-		$this->assertMatchesRegularExpression('/^MOCK-PAY-\d+$/', $first['providerPaymentId']);
+		$this->assertMatchesRegularExpression('/^MOCK-PAY-\d+-[0-9a-f]{16}$/', $first['providerPaymentId']);
 		$this->assertNotSame($first['providerPaymentId'], $second['providerPaymentId']);
 		$this->assertSame('open', $first['paymentStatus']);
 		$this->assertStringContainsString($first['providerPaymentId'], $first['checkoutUrl']);
@@ -118,4 +118,48 @@ class LogPaymentProviderTest extends TestCase {
 		$this->assertSame('open', $result['paymentStatus']);
 
 	}//end testFetchPaymentStatusDefaultsToOpenWhenUnseeded()
+	/**
+	 * The sandbox has no point of sale, no settlements and no terminals
+	 * (REQ-LPP-008, REQ-LPP-009).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
+	 */
+	public function testTheSandboxHasNoPointOfSaleSettlementsOrTerminals(): void {
+		$provider = new LogPaymentProvider();
+		$this->assertSame([], $provider->fetchSettlements(['provider' => 'log'], '2026-09-01T00:00:00Z'));
+		$this->assertSame([], $provider->listTerminals(['provider' => 'log']));
+
+		$this->expectException(\OCA\Integriq\Exception\PaymentMethodUnsupportedException::class);
+		$provider->createPayment(['provider' => 'log'], ['amount' => ['value' => '23.50', 'currency' => 'EUR'], 'description' => 'Kassa', 'method' => 'pointofsale', 'terminalId' => 'term_1']);
+	}//end testTheSandboxHasNoPointOfSaleSettlementsOrTerminals()
+
+	/**
+	 * With a URL generator the checkout is integriq's own sandbox checkout route,
+	 * and the id matches the form the sandbox checkout settles (REQ-LPP-010).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-1
+	 */
+	public function testTheCheckoutIsIntegriqsSandboxRoute(): void {
+		$urlGenerator = $this->createMock(\OCP\IURLGenerator::class);
+		$urlGenerator->expects($this->once())
+			->method('linkToRouteAbsolute')
+			->with(LogPaymentProvider::CHECKOUT_ROUTE, $this->callback(static fn (array $params): bool => str_starts_with($params['id'], 'MOCK-PAY-')))
+			->willReturnCallback(
+				static fn (string $route, array $params): string => 'https://nc.example/index.php/apps/integriq/sandbox/checkout/' . $params['id']
+			);
+
+		$result = (new LogPaymentProvider(urlGenerator: $urlGenerator))->createPayment(
+			sourceConfiguration: [],
+			payload: ['amount' => ['value' => '25.00', 'currency' => 'EUR'], 'description' => 'Leges']
+		);
+
+		$this->assertSame('https://nc.example/index.php/apps/integriq/sandbox/checkout/' . $result['providerPaymentId'], $result['checkoutUrl']);
+		$this->assertMatchesRegularExpression(\OCA\Integriq\Service\Payment\SandboxPaymentSettler::ID_PATTERN, $result['providerPaymentId']);
+
+	}//end testTheCheckoutIsIntegriqsSandboxRoute()
+
 }//end class

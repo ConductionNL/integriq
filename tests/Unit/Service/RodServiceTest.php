@@ -35,6 +35,7 @@ use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for the ROD send/retour orchestration (provider selection,
@@ -133,7 +134,10 @@ class RodServiceTest extends TestCase {
 		);
 
 		$this->objectService->method('saveObject')->willReturnCallback(
-			function ($object, $register = null, $schema = null, $uuid = null): ObjectEntity {
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()): ObjectEntity {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$key = (string)$schema;
 				$this->saved[$key][] = ['object' => $object, 'register' => $register, 'uuid' => $uuid];
 				return ObjectServiceMockBuilder::objectEntity($this, $object, ($uuid ?? 'saved-uuid-' . count($this->saved[$key])));
@@ -307,4 +311,110 @@ class RodServiceTest extends TestCase {
 		$this->assertSame('sent', $this->saved[RodService::SCHEMA_MESSAGE][0]['object']['status']);
 
 	}//end testRetryFailedRetriesOnlyFailedOrPendingRows()
+
+	/**
+	 * The service over this test's fakes, with its own logger and optionally its own retour translator.
+	 *
+	 * @param LoggerInterface                   $logger     The logger.
+	 * @param RodAcknowledgementTranslator|null $translator The retour translator; the real one when null.
+	 *
+	 * @return RodService
+	 */
+	private function serviceWith(LoggerInterface $logger, ?RodAcknowledgementTranslator $translator = null): RodService {
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+
+		return new RodService(
+			$this->objectService,
+			new RodProviderRegistry([new LogRodProvider()]),
+			new RodEnvelopeTranslator(),
+			($translator ?? new RodAcknowledgementTranslator()),
+			$this->eventDispatcher,
+			$l,
+			$logger,
+			new RawSourceResolver($this->objectService, $logger)
+		);
+	}//end serviceWith()
+
+	/**
+	 * A retour that does not translate is logged and dropped: nothing stored, nothing dispatched.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#requirement-req-004-push-endpoint-and-signed-retour-receiver
+	 */
+	public function testAnUntranslatableRetourIsDropped(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'ROD retour could not be translated; dropped',
+			$this->callback(static fn (array $context): bool => isset($context['exception']) === true)
+		);
+
+		$this->serviceWith($logger)->receiveReturn('<not-xml');
+
+		$this->assertSame([], $this->saved);
+		$this->assertSame([], $this->dispatched);
+	}//end testAnUntranslatableRetourIsDropped()
+
+	/**
+	 * A retour with an empty kenmerk is never matched against a stored message, even one without a kenmerk.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyKenmerkMatchesNoOutboundMessage(): void {
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['direction' => 'outbound', 'berichtsoort' => 'inschrijving', 'kenmerk' => '', 'status' => 'sent'],
+			'msg-no-kenmerk'
+		);
+		$translator = $this->createMock(RodAcknowledgementTranslator::class);
+		$translator->method('translate')->willReturn(
+			['kenmerk' => '', 'signaalcode' => '0', 'signaalOmschrijving' => null, 'accepted' => true]
+		);
+
+		$this->serviceWith($this->createMock(LoggerInterface::class), $translator)->receiveReturn('<retour/>');
+
+		$saved = $this->saved[RodService::SCHEMA_MESSAGE][0]['object'];
+		$this->assertSame('No matching outbound message found for kenmerk', $saved['error']);
+		$this->assertSame('', $saved['berichtsoort']);
+		$this->assertCount(1, $this->dispatched);
+	}//end testAnEmptyKenmerkMatchesNoOutboundMessage()
+
+	/**
+	 * A retry that fails is logged with its ref and does not count; the sweep goes on.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
+	 */
+	public function testAFailingRetryIsLoggedAndNotCounted(): void {
+		// No active source: every retry throws.
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['direction' => 'outbound', 'berichtsoort' => 'inschrijving', 'kenmerk' => 'k-1', 'status' => 'failed', 'ref' => 'MOCK-ROD-1'],
+			'msg-1'
+		);
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['direction' => 'outbound', 'berichtsoort' => 'inschrijving', 'kenmerk' => 'k-2', 'status' => 'pending', 'ref' => 'MOCK-ROD-2'],
+			'msg-2'
+		);
+		$refs = [];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->exactly(2))->method('warning')->willReturnCallback(
+			static function (string $message, array $context) use (&$refs): void {
+				$refs[] = [$message, $context['ref']];
+			}
+		);
+
+		$this->assertSame(0, $this->serviceWith($logger)->retryFailed());
+		$this->assertSame(
+			[
+				['ROD retry failed for one message; skipped, sweep continues', 'MOCK-ROD-1'],
+				['ROD retry failed for one message; skipped, sweep continues', 'MOCK-ROD-2'],
+			],
+			$refs
+		);
+		$this->assertSame([], $this->saved);
+	}//end testAFailingRetryIsLoggedAndNotCounted()
 }//end class

@@ -195,3 +195,171 @@ and surface them both on the API Products detail page
 - WHEN analytics are requested
 - THEN `requestCount` is 0, `errorRate` is 0, and latency percentiles are 0 — no error is raised
 
+### Requirement: An API product can declare event channels (REQ-AAPI-001)
+
+The `api_product` schema MUST accept a `channels` array whose items carry a
+`slug`, a `title`, a non-empty list of CloudEvent `types` and a `description`.
+A channel slug MUST be unique within a product version. The API product detail
+page MUST let an administrator add, edit and remove channels.
+
+#### Scenario: an administrator adds a publications channel
+- GIVEN an administrator on the detail page of the product `woo-publications` version 2.0.0
+- WHEN they add a channel `publications` carrying `nl.woo.publication.created` and save
+- THEN the product's channels section lists `publications` with its type
+- e2e: tests/e2e/events-async-api-products.spec.ts
+
+### Requirement: A consumer reaches a channel under the product's policies (REQ-AAPI-002)
+
+Pulling a channel's events through `GET /api/products/{productSlug}/channels/{channel}/events`
+and registering a push subscription through
+`POST /api/products/{productSlug}/channels/{channel}/subscriptions` MUST
+authenticate the consumer the way a product endpoint does, MUST answer 403
+`subscription_required` when the consumer has no active subscription to that
+product, and MUST enforce the subscription tier's rate limit and quota under
+the same counter key the product's endpoints use. A deprecated product version
+MUST add the same Deprecation and Sunset headers to a pull response as to an
+endpoint response.
+
+#### Scenario: no subscription, no events
+- GIVEN a consumer with a valid API key and no subscription to `woo-publications`
+- WHEN it pulls the `publications` channel
+- THEN the response is 403 with error `subscription_required`
+- @e2e exclude a consumer API call; covered by Newman in `tests/postman/`
+
+#### Scenario: endpoints and channels share one tier budget
+- GIVEN a consumer on the `free` tier with 2 requests per 60 seconds
+- WHEN it calls a product endpoint once and pulls a product channel twice within the window
+- THEN the third request receives 429 with `Retry-After`
+- @e2e exclude a rate-limit counter; covered by PHPUnit on ProductPolicyService
+
+#### Scenario: endpoint enforcement is unchanged
+- GIVEN the existing tests for REQ-APG-004 and REQ-APG-005
+- WHEN they run against the moved policy code
+- THEN they pass without modification
+- @e2e exclude a refactor guard; covered by the existing PHPUnit suite
+
+### Requirement: Push deliveries follow the product subscription (REQ-AAPI-003)
+
+A push subscription created through a channel MUST filter on the channel's
+CloudEvent types, MUST be signed like any webhook subscription, and MUST name
+the product subscription it rides on. Each push delivery MUST count against
+the tier quota. A delivery over quota MUST be deferred to the end of the quota
+window and MUST NOT be dropped. When the product subscription is revoked,
+integriq MUST stop push deliveries for that consumer. The route MUST refuse a
+sink that is not `https` or that resolves to a loopback, link-local, private or
+metadata address.
+
+#### Scenario: a revoked consumer stops receiving
+- GIVEN a consumer with a push subscription on `publications`
+- WHEN an administrator revokes its product subscription and a publication is created
+- THEN no delivery is made to the consumer's sink
+- @e2e exclude an outbound delivery; covered by PHPUnit on EventService
+
+#### Scenario: over quota waits
+- GIVEN a consumer whose tier quota for the day is spent
+- WHEN a matching event is dispatched to its push subscription
+- THEN the delivery is recorded as failed with `retryAfter` at the end of the quota window and is delivered after it
+- @e2e exclude a quota window; covered by PHPUnit on EventService
+
+#### Scenario: an internal sink is refused
+- GIVEN a consumer registering a push subscription with sink `http://169.254.169.254/latest`
+- WHEN it posts the registration
+- THEN the response is 400 and no subscription is created
+- @e2e exclude a consumer API call; covered by PHPUnit on ProductChannelsController
+
+### Requirement: The product publishes an AsyncAPI document of its channels (REQ-AAPI-004)
+
+`GET /api/products/{productSlug}/asyncapi.json` MUST return an AsyncAPI 3.0
+document generated from the latest active version of the product, with one
+channel per product channel, one message per CloudEvent type, and the pull and
+push operations. The document MUST be readable without authentication when the
+product's visibility is `public`, and MUST require an authenticated consumer
+with an active subscription when it is `private`.
+
+#### Scenario: a developer reads the channels of a public product
+- GIVEN the public product `woo-publications` with channel `publications`
+- WHEN a developer requests its AsyncAPI document
+- THEN the document is valid AsyncAPI 3.0 and lists channel `publications` with message `nl.woo.publication.created`
+- @e2e exclude a JSON document; covered by PHPUnit with an AsyncAPI schema validation fixture
+
+### Requirement: Product usage is split per consumer and per endpoint (REQ-APGU-001)
+
+The analytics of an API product MUST give, besides the product total, one entry
+per consumer and one entry per endpoint that had traffic in the period. Each
+entry MUST carry the request count, the error rate and the p50, p95 and p99
+response times, computed the same way as the product total of REQ-APG-007. The
+entries MUST be sorted by request count, highest first. A consumer or endpoint
+without traffic in the period MUST NOT appear. The analytics MUST stay readable
+by administrators only.
+
+#### Scenario: an administrator sees which partner causes the errors
+- GIVEN an API product with two consumers, where one consumer's calls fail one time in five and the other's never fail
+- WHEN an administrator opens the product's usage
+- THEN the consumer list shows both consumers with their own request count and error rate
+- AND the product total equals the sum of the consumer entries
+
+#### Scenario: an administrator sees which endpoint is slow
+- GIVEN an API product with three endpoints, of which one answers in two seconds and two answer within a hundred milliseconds
+- WHEN an administrator opens the product's usage
+- THEN the endpoint list shows the slow endpoint with its own p95 response time
+
+#### Scenario: a subscriber cannot read another subscriber's figures
+- GIVEN a user who is not an administrator
+- WHEN they ask for a product's analytics
+- THEN the request is refused and no consumer entry is returned
+
+### Requirement: A developer finds the published API products (REQ-DEVP-001)
+
+Integriq MUST offer a portal page to members of the configured developer group. It MUST list every product whose visibility is public, with its description, versions, tiers and published OpenAPI description, and MUST NOT list a private product.
+
+#### Scenario: a developer browses the portal
+- GIVEN a developer in the group `integriq-developers`
+- WHEN they open the developer portal
+- THEN they see the public product "Zaken API" with its tiers and documentation, and no private product
+- e2e: `tests/e2e/developer-portal.spec.ts`
+
+### Requirement: A developer requests access for their own application (REQ-DEVP-002)
+
+Integriq MUST let a developer create an application, which is a consumer they own, and request access to a product and tier for it. The request MUST open the product's existing approval. Every portal action MUST refuse a consumer the developer does not own and write nothing.
+
+#### Scenario: a request waits for the approver
+- GIVEN a developer with an application
+- WHEN they request access to "Zaken API" on the basic tier
+- THEN a subscription is pending approval, and the product's approver group sees the request
+- e2e: `tests/e2e/developer-portal.spec.ts`
+
+#### Scenario: another developer's application is out of reach
+- GIVEN developer A and developer B's application
+- WHEN A requests access using B's application id
+- THEN the answer is 404 and no subscription is written
+- @e2e exclude covered by PHPUnit on the ownership check
+
+### Requirement: A developer manages the keys of their own application (REQ-DEVP-003)
+
+Integriq MUST let a developer generate, list and revoke the keys of an application they own, with each new key shown once, without an administrator.
+
+#### Scenario: a developer replaces a leaked key
+- GIVEN a developer whose key leaked
+- WHEN they generate a new key in the portal, switch their system to it and revoke the old one
+- THEN calls with the new key pass and calls with the old key get 401
+- e2e: `tests/e2e/developer-portal.spec.ts`
+
+### Requirement: Subscribers are told when a product they use changes (REQ-DEVP-004)
+
+When an administrator deprecates a product, sets or moves its sunset date, publishes a new version or retires it, integriq MUST write one change notice per active subscription and MUST notify the subscription's owner by Nextcloud notification and mail. A retired product MUST answer 410 to its subscribers.
+
+#### Scenario: a deprecation reaches the developer before the sunset
+- GIVEN "Besluiten API" with an active subscription owned by a developer
+- WHEN an administrator marks it deprecated with sunset date 2027-01-01
+- THEN the developer gets a notification naming the product and the date, and the product page lists the notice as sent
+- e2e: `tests/e2e/product-change-notice.spec.ts`
+
+### Requirement: A subscription can end on a date (REQ-DEVP-005)
+
+Integriq MUST let an administrator set an end date on a subscription. After that date calls through the subscription MUST be refused with 403 naming the date. Integriq MUST remind the owner fourteen days before, and MUST mark the subscription expired.
+
+#### Scenario: a pilot subscription stops on its end date
+- GIVEN a subscription ending 2026-12-31
+- WHEN its consumer calls on 2027-01-02
+- THEN the answer is 403 and names 2026-12-31, and the subscription shows as expired
+- @e2e exclude request-time check and a daily job; covered by PHPUnit and Newman

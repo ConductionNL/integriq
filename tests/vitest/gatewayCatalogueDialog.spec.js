@@ -22,6 +22,7 @@ const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: { get } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props = []) =>
@@ -37,7 +38,7 @@ vi.mock('@nextcloud/vue', async () => {
 		})
 	return {
 		NcButton: stub('NcButton', ['href']),
-		NcDialog: stub('NcDialog', ['open', 'name', 'size']),
+		CnDialog: stub('CnDialog', ['open', 'name', 'size']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
 		NcSelect: stub('NcSelect', [
 			'modelValue',

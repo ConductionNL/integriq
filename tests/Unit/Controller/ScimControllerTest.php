@@ -112,7 +112,7 @@ class ScimControllerTest extends TestCase {
 	}//end privilegeGate()
 
 	/**
-	 * A valid key of a consumer without the `scim` scope reads nothing (iq-a-f5).
+	 * A valid key of a consumer without the `scim` scope reads and writes nothing.
 	 *
 	 * @return void
 	 */
@@ -120,10 +120,10 @@ class ScimControllerTest extends TestCase {
 		$this->consumerMayUseScim = false;
 		$this->request->method('getHeader')->willReturn('Bearer right-key');
 		$this->provisioningService->expects($this->never())->method('listUsers');
+		$this->provisioningService->expects($this->never())->method('upsertUser');
 
-		$response = $this->controller()->listUsers();
-
-		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame(Http::STATUS_FORBIDDEN, $this->controller()->listUsers()->getStatus());
+		$this->assertSame(Http::STATUS_FORBIDDEN, $this->controller()->createUser()->getStatus());
 	}//end testAConsumerWithoutTheScimScopeIsForbidden()
 
 	/**
@@ -428,4 +428,159 @@ class ScimControllerTest extends TestCase {
 		$this->assertStringNotContainsString('privileged', (string)json_encode($response->getData()));
 
 	}//end testARefusedGroupWriteAnswersForbidden()
+
+	/**
+	 * A known user is answered as its SCIM resource.
+	 *
+	 * @return void
+	 */
+	public function testGetUserAnswersTheResource(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$this->provisioningService->expects($this->once())->method('getUser')->with('anja')
+			->willReturn(['id' => 'anja', 'userName' => 'anja', 'active' => true]);
+
+		$response = $this->controller()->getUser(id: 'anja');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['id' => 'anja', 'userName' => 'anja', 'active' => true], $response->getData());
+
+	}//end testGetUserAnswersTheResource()
+
+	/**
+	 * An unknown user is a SCIM 404 error body.
+	 *
+	 * @return void
+	 */
+	public function testGetUserOfAnUnknownAccountIs404(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$this->provisioningService->method('getUser')->willReturn(null);
+
+		$response = $this->controller()->getUser(id: 'ghost');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame(
+			['schemas' => ['urn:ietf:params:scim:api:messages:2.0:Error'], 'status' => '404', 'detail' => 'Resource not found'],
+			$response->getData()
+		);
+
+	}//end testGetUserOfAnUnknownAccountIs404()
+
+	/**
+	 * A group membership write answers the group as re-read, attributed to the consumer.
+	 *
+	 * @return void
+	 */
+	public function testUpdateGroupAnswersTheRereadGroup(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$this->request->method('getParam')->willReturnCallback(
+			static fn (string $key, $default = null) => ($key === 'members' ? [['value' => 'anja']] : $default)
+		);
+		$this->provisioningService->expects($this->once())->method('setGroupMembers')
+			->with('sales', [['value' => 'anja']], 'consumer-1')
+			->willReturn(true);
+		$this->provisioningService->expects($this->once())->method('listGroups')->with('sales')
+			->willReturn([['id' => 'sales', 'members' => [['value' => 'anja']]]]);
+
+		$response = $this->controller()->updateGroup(id: 'sales');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['id' => 'sales', 'members' => [['value' => 'anja']]], $response->getData());
+
+	}//end testUpdateGroupAnswersTheRereadGroup()
+
+	/**
+	 * A membership write to a group that does not exist is 404 and re-reads nothing.
+	 *
+	 * @return void
+	 */
+	public function testUpdateGroupOfAnUnknownGroupIs404(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$this->request->method('getParam')->willReturn([]);
+		$this->provisioningService->method('setGroupMembers')->willReturn(false);
+		$this->provisioningService->expects($this->never())->method('listGroups');
+
+		$response = $this->controller()->updateGroup(id: 'ghost');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame('Resource not found', $response->getData()['detail']);
+
+	}//end testUpdateGroupOfAnUnknownGroupIs404()
+
+	/**
+	 * A SCIM `eq` filter is narrowed to its value; any other filter shape filters nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnEqFilterIsPassedAsItsValue(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$filters = ['userName eq "anja"', 'userName co "an"'];
+		$this->request->method('getParam')->willReturnCallback(
+			static function (string $key, $default = null) use (&$filters) {
+				return ($key === 'filter' ? array_shift($filters) : $default);
+			}
+		);
+		$seen = [];
+		$this->provisioningService->method('listUsers')->willReturnCallback(
+			static function (string $filterUserName) use (&$seen): array {
+				$seen[] = $filterUserName;
+				return [];
+			}
+		);
+
+		$this->controller()->listUsers();
+		$this->controller()->listUsers();
+
+		$this->assertSame(['anja', ''], $seen);
+
+	}//end testAnEqFilterIsPassedAsItsValue()
+
+	/**
+	 * A group list with a displayName filter is narrowed the same way.
+	 *
+	 * @return void
+	 */
+	public function testListGroupsFiltersOnDisplayName(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$this->request->method('getParam')->willReturnCallback(
+			static fn (string $key, $default = null) => ($key === 'filter' ? 'DISPLAYNAME EQ "sales"' : $default)
+		);
+		$this->provisioningService->expects($this->once())->method('listGroups')->with('sales', 100)->willReturn([['id' => 'sales']]);
+
+		$response = $this->controller()->listGroups();
+
+		$this->assertSame(1, $response->getData()['totalResults']);
+		$this->assertSame([['id' => 'sales']], $response->getData()['Resources']);
+
+	}//end testListGroupsFiltersOnDisplayName()
+
+	/**
+	 * Path operations set their attribute; malformed operations are skipped.
+	 *
+	 * @return void
+	 */
+	public function testAPatchWithPathsSetsEachAttribute(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$this->request->method('getParams')->willReturn(
+			[
+				'Operations' => [
+					'not an operation',
+					['op' => 'replace', 'path' => 'displayName', 'value' => 'Anja B.'],
+					['op' => 'replace', 'value' => 'no path, no array'],
+				],
+			]
+		);
+		$captured = null;
+		$this->provisioningService->method('upsertUser')->willReturnCallback(
+			static function (array $resource) use (&$captured): array {
+				$captured = $resource;
+				return ['id' => 'anja'];
+			}
+		);
+
+		$response = $this->controller()->updateUser(id: 'anja');
+
+		$this->assertSame(['displayName' => 'Anja B.', 'userName' => 'anja'], $captured);
+		$this->assertSame(['id' => 'anja'], $response->getData());
+
+	}//end testAPatchWithPathsSetsEachAttribute()
 }//end class

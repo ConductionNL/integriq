@@ -18,18 +18,22 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Flow;
 
-use OCA\Integriq\Exception\FlowNodeException;
 use OCA\Integriq\Flow\ContractSweepNode;
+use OCA\Integriq\Flow\FlowNodeException;
 use OCA\Integriq\Flow\FlowNodeSupport;
 use OCA\Integriq\Flow\FlowOwner;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\FlowStepReport;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -132,7 +136,7 @@ class ContractSweepNodeTest extends TestCase {
 	 * pipeline (`SynchronizationFlowGenerator::writeNodesFor()`), with no
 	 * outgoing edge. Without this marker the connectivity check flags it as an
 	 * unintentional dead end, and the generator used to paper over that with a
-	 * trailing `openregister.end` node — which throws `FlowStop` and makes
+	 * trailing `openregister.end` node, which throws `FlowStop` and makes
 	 * `FlowEngine` report the run `stopped` instead of `completed` for a
 	 * perfectly ordinary successful pass.
 	 *
@@ -227,11 +231,11 @@ class ContractSweepNodeTest extends TestCase {
 			details: ['kind' => 'sweep']
 		);
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => ['uuid' => 'u-1']]],
 			['synchronization' => 'demo-sync', 'onError' => 'continue'],
 			$this->context()
-		);
+		));
 
 		$this->assertCount(1, $out);
 		$this->assertArrayNotHasKey('sweep', $out[0]['json']);
@@ -264,7 +268,7 @@ class ContractSweepNodeTest extends TestCase {
 		];
 		$this->synchronizationService->deleteReturn = 2;
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[
 				['json' => ['uuid' => 'u-1']],
 				['json' => ['uuid' => 'u-2']],
@@ -273,7 +277,7 @@ class ContractSweepNodeTest extends TestCase {
 			],
 			['synchronization' => 'demo-sync', 'force' => true],
 			$this->context()
-		);
+		));
 
 		$received = $this->synchronizationService->received['deleteInvalidObjects'];
 		$this->assertSame(['u-1', 'u-2'], $received['synchronizedTargetIds']);
@@ -300,7 +304,7 @@ class ContractSweepNodeTest extends TestCase {
 	/**
 	 * Regression coverage: the swept count was always built into the
 	 * summary() block, but that block only ever reached the emitted item's
-	 * `json.sweep` — never the run log's `report`, so a flow run's log
+	 * `json.sweep`, never the run log's `report`, so a flow run's log
 	 * carried no way to know how many stale objects were deleted.
 	 *
 	 * @return void
@@ -313,11 +317,11 @@ class ContractSweepNodeTest extends TestCase {
 
 		$report = new FlowStepReport();
 
-		$this->node->execute(
+		$this->node->execute(new FlowNodeCall(
 			[['json' => ['uuid' => 'u-1']]],
 			['synchronization' => 'demo-sync'],
 			$this->context() + [FlowStepReport::CONTEXT_KEY => $report]
-		);
+		));
 
 		$this->assertSame(['sweep' => ['swept' => ['count' => 3]]], $report->take());
 
@@ -342,11 +346,11 @@ class ContractSweepNodeTest extends TestCase {
 		];
 		$this->synchronizationService->deleteReturn = 0;
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => ['uuid' => 'u-1']]],
 			['synchronization' => 'demo-sync', 'fetchComplete' => 'fetchInfo.complete'],
 			$this->context()
-		);
+		));
 
 		$received = $this->synchronizationService->received['deleteInvalidObjects'];
 		$this->assertFalse($received['fetchComplete']);
@@ -372,11 +376,11 @@ class ContractSweepNodeTest extends TestCase {
 		$this->expectException(FlowNodeException::class);
 		$this->expectExceptionMessageMatches('/database gone/');
 
-		$this->node->execute(
+		$this->node->execute(new FlowNodeCall(
 			[['json' => ['uuid' => 'u-1']]],
 			['synchronization' => 'demo-sync'],
 			$this->context()
-		);
+		));
 
 	}//end testFailingSweepRaisesUnderStop()
 
@@ -386,7 +390,7 @@ class ContractSweepNodeTest extends TestCase {
 	 * @return void
 	 */
 	public function testEmptyInputSweepsNothing(): void {
-		$this->assertSame([], $this->node->execute([], ['synchronization' => 'demo-sync'], $this->context()));
+		$this->assertSame([], $this->node->execute(new FlowNodeCall([], ['synchronization' => 'demo-sync'], $this->context())));
 		$this->assertArrayNotHasKey('deleteInvalidObjects', $this->synchronizationService->received);
 
 	}//end testEmptyInputSweepsNothing()

@@ -34,6 +34,8 @@ use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for the iWMO/iJW send/retour sync orchestration (provider selection,
@@ -150,13 +152,18 @@ class IwmoIjwSyncServiceTest extends TestCase {
 		);
 
 		$this->objectService->method('find')->willReturnCallback(
-			function ($id, ?string $register = null, ?string $schema = null): ?ObjectEntity {
+			function ($id, ?ObjectFindOptions $options = null): ?ObjectEntity {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				return ($this->cases[$register . ':' . $schema . ':' . $id] ?? null);
 			}
 		);
 
 		$this->objectService->method('saveObject')->willReturnCallback(
-			function ($object, $register = null, $schema = null, $uuid = null): ObjectEntity {
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()): ObjectEntity {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$key = (string)$schema;
 				$this->saved[$key][] = ['object' => $object, 'register' => $register, 'uuid' => $uuid];
 				return $this->entity($object, ($uuid ?? 'saved-uuid-' . count($this->saved[$key])));
@@ -407,6 +414,70 @@ class IwmoIjwSyncServiceTest extends TestCase {
 		$this->assertSame('case-uuid-1', $savedMessage['caseReference']);
 
 	}//end testReceiveRetourUpdatesLinkedCase()
+
+	/**
+	 * A Jw retour whose linked case is gone is recorded under the jw domain, logged, and writes no case.
+	 *
+	 * @return void
+	 */
+	public function testReceiveRetourWithAVanishedLinkedCaseIsLoggedAndSkipped(): void {
+		$this->messages[] = $this->entity(
+			['direction' => 'outbound', 'ref' => 'JW-ref-1', 'caseReference' => 'case-gone', 'caseRegister' => 'procest', 'caseSchema' => 'toewijzing'],
+			'msg-1'
+		);
+		$warnings = [];
+		$this->logger->method('warning')->willReturnCallback(
+			static function (string $message, array $context) use (&$warnings): void {
+				$warnings[] = [$message, $context];
+			}
+		);
+
+		$this->service->receiveReturn(
+			'<Bericht><stuurgegevens><berichtcode>Jw304</berichtcode><kenmerk>JW-ref-1</kenmerk></stuurgegevens>'
+			. '<body><resultaat>akkoord</resultaat></body></Bericht>'
+		);
+
+		$this->assertArrayNotHasKey('toewijzing', $this->saved);
+		$record = $this->saved[IwmoIjwSyncService::SCHEMA_MESSAGE][0]['object'];
+		$this->assertSame('jw', $record['domain']);
+		$this->assertSame('Jw304', $record['berichttype']);
+		$this->assertSame('case-gone', $record['caseReference']);
+		$this->assertNull($record['error']);
+		$this->assertSame(
+			[[
+				'iWMO/iJW retour linked case could not be found; skipped',
+				['caseReference' => 'case-gone', 'caseRegister' => 'procest', 'caseSchema' => 'toewijzing'],
+			]],
+			$warnings
+		);
+	}//end testReceiveRetourWithAVanishedLinkedCaseIsLoggedAndSkipped()
+
+	/**
+	 * An outbound message without (or with a blank) case link records null links and links no case.
+	 *
+	 * @return void
+	 */
+	public function testReceiveRetourForAnUnlinkedOutboundMessageRecordsNullLinks(): void {
+		$this->messages[] = $this->entity(
+			['direction' => 'outbound', 'ref' => 'WMO-ref-2', 'caseReference' => '  ', 'caseRegister' => 'procest'],
+			'msg-2'
+		);
+		$this->objectService->expects($this->never())->method('find');
+		$this->logger->expects($this->once())->method('warning')
+			->with('iWMO/iJW retour kenmerk did not resolve to a linkable case', ['reference' => 'WMO-ref-2']);
+
+		$this->service->receiveReturn(
+			'<Bericht><stuurgegevens><berichtcode>Wmo304</berichtcode><kenmerk>WMO-ref-2</kenmerk></stuurgegevens>'
+			. '<body><resultaat>akkoord</resultaat></body></Bericht>'
+		);
+
+		$record = $this->saved[IwmoIjwSyncService::SCHEMA_MESSAGE][0]['object'];
+		$this->assertSame('wmo', $record['domain']);
+		$this->assertNull($record['caseReference']);
+		$this->assertSame('procest', $record['caseRegister']);
+		$this->assertNull($record['caseSchema']);
+		$this->assertNull($record['error']);
+	}//end testReceiveRetourForAnUnlinkedOutboundMessageRecordsNullLinks()
 
 	/**
 	 * receiveRetour() with an unresolvable kenmerk logs a warning and never crashes or

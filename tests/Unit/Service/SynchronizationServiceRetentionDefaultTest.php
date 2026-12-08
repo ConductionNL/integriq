@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/platform-admin-defaults/specs/logs-and-statistics/spec.md#requirement-one-resolver-supplies-retention-with-the-schemas-defaults-req-adef-001
+ * @spec openspec/changes/archive/2026-11-24-platform-admin-defaults/specs/logs-and-statistics/spec.md#requirement-one-resolver-supplies-retention-with-the-schemas-defaults-req-adef-001
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use OCA\Integriq\Service\SynchronizationLogService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\IAppConfig;
-use OCP\IDBConnection;
+use OCA\Integriq\BackgroundJob\RetentionRebaseSchedulerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -180,9 +180,9 @@ class SynchronizationServiceRetentionDefaultTest extends TestCase {
 	 */
 	private function reportedRetention(): array {
 		$settings = new SettingsService(
-			$this->createMock(IDBConnection::class),
-			$this->appConfig(retention: null),
-			$this->createMock(LoggerInterface::class)
+			config: $this->appConfig(retention: null),
+			rebaseScheduler: $this->createMock(RetentionRebaseSchedulerInterface::class),
+			logger: $this->createMock(LoggerInterface::class)
 		);
 
 		return $settings->getSettings()['retention'];

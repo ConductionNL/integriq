@@ -44,12 +44,22 @@ class BrpVolgindicatieProvider extends AbstractSourceSubscriptionProvider implem
 	 * @var array<string,array<string,string>>
 	 */
 	public const FIELD_MAPS = [
-		// Dossiq's person. The inner blocks already use Haal Centraal naming,
-		// so only the top-level key moves.
+		// Dossiq's person. Its blocks carry English inner names (brpPerson
+		// 1.8), so each Haal Centraal inner field is mapped as well; an
+		// inner field not listed here is left out rather than stored beside
+		// the schema's own.
 		'brpPerson' => [
 			'naam' => 'name',
+			'naam.voornamen' => 'name.givenNames',
+			'naam.voorvoegsel' => 'name.namePrefix',
+			'naam.geslachtsnaam' => 'name.surname',
 			'geboorte' => 'birth',
+			'geboorte.datum' => 'birth.date',
 			'verblijfplaats' => 'residence',
+			'verblijfplaats.straat' => 'residence.street',
+			'verblijfplaats.huisnummer' => 'residence.houseNumber',
+			'verblijfplaats.postcode' => 'residence.postcode',
+			'verblijfplaats.woonplaats' => 'residence.city',
 			'geheimhoudingPersoonsgegevens' => 'indicatieGeheim',
 		],
 	];
@@ -142,22 +152,9 @@ class BrpVolgindicatieProvider extends AbstractSourceSubscriptionProvider implem
 			return [];
 		}
 
-		$changes = [];
-		foreach (($outcome['body']['_embedded']['ingeschrevenpersonen'] ?? $outcome['body']['results'] ?? []) as $row) {
-			if (is_array($row) === false) {
-				continue;
-			}
+		$shape = new ChangeRowShape(identityKey: 'burgerservicenummer', referenceKey: 'volgindicatieId');
 
-			$bsn = (string)($row['burgerservicenummer'] ?? '');
-			$properties = ($row['gewijzigd'] ?? []);
-			if ($bsn === '' || is_array($properties) === false || $properties === []) {
-				continue;
-			}
-
-			$changes[] = new SubscriptionChange($bsn, $properties, (string)($row['volgindicatieId'] ?? $row['eventReference'] ?? ''));
-		}
-
-		return $changes;
+		return $shape->changesIn(rows: ($outcome['body']['_embedded']['ingeschrevenpersonen'] ?? $outcome['body']['results'] ?? []));
 	}//end pollChanges()
 
 	/**
@@ -167,7 +164,7 @@ class BrpVolgindicatieProvider extends AbstractSourceSubscriptionProvider implem
 	 *
 	 * @return array<string,string>|null The map, or null when this binding has none for that schema.
 	 *
-	 * @spec openspec/changes/registry-update-maps-source-fields/specs/registry-subscription-connector/spec.md#requirement-a-change-is-posted-in-each-target-schemas-own-property-names-req-rsc-004
+	 * @spec openspec/specs/registry-subscription-connector/spec.md#requirement-a-change-is-posted-in-each-target-schemas-own-property-names-req-rsc-004
 	 */
 	public function fieldMapFor(string $targetSchema): ?array {
 		return (self::FIELD_MAPS[$targetSchema] ?? null);

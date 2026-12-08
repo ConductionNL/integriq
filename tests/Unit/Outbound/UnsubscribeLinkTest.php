@@ -18,7 +18,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+ * @spec openspec/specs/outbound-sender-identity/spec.md
  */
 
 declare(strict_types=1);
@@ -26,11 +26,9 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Outbound;
 
 use OCA\Integriq\Controller\SenderIdentityController;
-use OCA\Integriq\Db\OptOut;
 use OCA\Integriq\Outbound\Identity\DomainAlignmentChecker;
 use OCA\Integriq\Outbound\Identity\HoldQueue;
 use OCA\Integriq\Outbound\Identity\OptOutRegistry;
-use OCA\Integriq\Outbound\Identity\OptOutTableMigrator;
 use OCA\Integriq\Outbound\Identity\SenderIdentityService;
 use OCA\Integriq\Outbound\Identity\UnsubscribeTokenService;
 use OCA\Integriq\Service\ActionAuthService;
@@ -54,7 +52,7 @@ use RuntimeException;
 /**
  * Tests the public unsubscribe leg and the copy of the old opt-outs.
  *
- * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+ * @spec openspec/specs/outbound-sender-identity/spec.md
  */
 class UnsubscribeLinkTest extends TestCase {
 
@@ -101,7 +99,7 @@ class UnsubscribeLinkTest extends TestCase {
 	private array $readRbac = [];
 
 	/**
-	 * The `recipient_opt_out` objects OpenRegister holds.
+	 * OpenRegister objects the double answers with; empty, so any read of OpenRegister shows up.
 	 *
 	 * @var array<string,array<string,mixed>>
 	 */
@@ -123,7 +121,7 @@ class UnsubscribeLinkTest extends TestCase {
 		parent::setUp();
 
 		$this->table = new InMemoryOptOutMapper($this->createMock(IDBConnection::class));
-		$this->config = [UnsubscribeTokenService::CONFIG_SECRET => self::SECRET];
+		$this->config = [UnsubscribeTokenService::SIGNING_CONFIG_NAME => self::SECRET];
 		$this->legacy = [];
 		$this->readRbac = [];
 
@@ -292,38 +290,6 @@ class UnsubscribeLinkTest extends TestCase {
 	}//end testTheDecisionReadsTheTable()
 
 	/**
-	 * The old opt-outs are copied once, as an engine read, and honoured after.
-	 *
-	 * @return void
-	 */
-	public function testTheOldOptOutsAreCopiedOnce(): void {
-		$this->legacy = [
-			'uuid-piet' => ['address' => 'Piet@Example.org', 'scope' => 'case', 'caseRef' => 'zaak/7', 'source' => 'unsubscribe-link', 'createdAt' => '2026-09-01T10:00:00+00:00'],
-			'uuid-klaas' => ['address' => 'klaas@example.org', 'scope' => 'instance', 'caseRef' => null, 'source' => 'administrator'],
-			'uuid-empty' => ['scope' => 'instance'],
-		];
-		$migrator = new OptOutTableMigrator($this->objectService, $this->table);
-
-		$first = $migrator->migrate();
-		$second = $migrator->migrate();
-
-		$this->assertSame(['read' => 3, 'copied' => 2, 'present' => 0, 'skipped' => 1], $first);
-		$this->assertSame(['read' => 3, 'copied' => 0, 'present' => 2, 'skipped' => 1], $second);
-		$this->assertSame([false, false], $this->readRbac, 'read as the engine, both runs');
-		$this->assertSame(2, $this->table->countAll());
-
-		$piet = $this->table->findByKey(OptOut::keyFor('piet@example.org', 'case', 'zaak/7'));
-		$this->assertNotNull($piet);
-		$this->assertSame('uuid-piet', $piet->getLegacyUuid());
-		$this->assertSame(1788256800, $piet->getCreatedAt());
-
-		$registry = $this->registry();
-		$this->assertFalse($registry->decide('klaas@example.org', 'status-update')['send']);
-		$this->assertFalse($registry->decide('piet@example.org', 'status-update', 'zaak/7')['send']);
-
-	}//end testTheOldOptOutsAreCopiedOnce()
-
-	/**
 	 * The admin list reads the table, newest first.
 	 *
 	 * @return void
@@ -469,7 +435,7 @@ class UnsubscribeLinkTest extends TestCase {
 	 *
 	 * @return SenderIdentityController The controller.
 	 */
-	private function controller(): SenderIdentityController {
+	private function controller(?IRequest $request = null): SenderIdentityController {
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnCallback(static fn (string $text): string => $text);
 		$session = $this->createMock(IUserSession::class);
@@ -482,7 +448,7 @@ class UnsubscribeLinkTest extends TestCase {
 
 		return new SenderIdentityController(
 			'integriq',
-			$this->createMock(IRequest::class),
+			($request ?? $this->createMock(IRequest::class)),
 			$session,
 			$this->createMock(ActionAuthService::class),
 			$this->createMock(SenderIdentityService::class),
@@ -566,4 +532,30 @@ class UnsubscribeLinkTest extends TestCase {
 
 	}//end clock()
 
+	/**
+	 * A mail provider's one-click POST is recorded as one-click, for a v3 link
+	 * and for stopping everything, and the page says what was stopped.
+	 *
+	 * @return void
+	 */
+	public function testAOneClickPostIsRecordedAsOneClick(): void {
+		$request = $this->createMock(IRequest::class);
+		$request->method('getParam')->willReturnCallback(
+			static fn (string $key, $default = null) => ($key === 'List-Unsubscribe' ? 'One-Click' : $default)
+		);
+		$token = $this->tokens()->mintScoped('piet@example.org', 'channel', 'email', '', 'marketing');
+
+		$done = $this->controller(request: $request)->unsubscribeConfirm($token);
+		$row = array_values($this->table->rows)[0];
+		$this->assertSame(['one-click', 'channel', 'email', 'marketing'], [$row->getSource(), $row->getScope(), $row->getChannel(), $row->getPurpose()]);
+		$this->assertSame(Http::STATUS_OK, $done->getStatus());
+		$this->assertStringEndsWith(' Statutory notices, such as a besluit, are still sent.', $done->getParams()['message']);
+
+		$all = $this->controller(request: $request)->unsubscribeConfirm($this->tokens()->mint('jan@example.org', 'zaak/1'), 'all');
+		$everything = array_values($this->table->rows)[1];
+		$this->assertSame(['one-click', 'instance', 'jan@example.org'], [$everything->getSource(), $everything->getScope(), $everything->getAddress()]);
+		$this->assertSame('Done. You will no longer receive messages from us, except statutory notices such as a besluit.', $all->getParams()['message']);
+		$this->assertSame(2, $this->table->countAll());
+
+	}//end testAOneClickPostIsRecordedAsOneClick()
 }//end class

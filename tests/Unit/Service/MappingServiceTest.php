@@ -9,6 +9,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2024 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -16,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
@@ -27,6 +31,7 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Twig\Loader\ArrayLoader;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for the mapping execution service after chain-C cutover.
@@ -62,8 +67,8 @@ class MappingServiceTest extends TestCase {
 		$objectService = $this->createMock(ObjectService::class);
 		$synchronizationContractService = $this->createMock(SynchronizationContractService::class);
 
-		$this->service = new MappingService(
-			$loader,
+		$this->service = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$callService,
 			$fileService,
 			$objectService,
@@ -126,7 +131,11 @@ class MappingServiceTest extends TestCase {
 
 		$this->orObjectService->expects($this->once())
 			->method('find')
-			->with(id: 'map-uuid-42', register: 'integriq', schema: 'mapping')
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+					'id' => 'map-uuid-42',
+					'register' => 'integriq',
+					'schema' => 'mapping',
+				]))
 			->willReturn($object);
 
 		$result = $this->service->getMapping('map-uuid-42');
@@ -251,7 +260,11 @@ class MappingServiceTest extends TestCase {
 
 		$this->orObjectService->expects($this->once())
 			->method('find')
-			->with(id: 'lookup-uuid', register: 'integriq', schema: 'mapping')
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+					'id' => 'lookup-uuid',
+					'register' => 'integriq',
+					'schema' => 'mapping',
+				]))
 			->willReturn($object);
 
 		$result = $this->service->executeMapping('lookup-uuid', ['in' => 'value']);
@@ -276,7 +289,11 @@ class MappingServiceTest extends TestCase {
 
 		$this->orObjectService->expects($this->once())
 			->method('find')
-			->with(id: 'lookup-slug', register: 'integriq', schema: 'mapping')
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+					'id' => 'lookup-slug',
+					'register' => 'integriq',
+					'schema' => 'mapping',
+				]))
 			->willReturn(null);
 
 		$this->orObjectService->expects($this->once())
@@ -337,142 +354,66 @@ class MappingServiceTest extends TestCase {
 	}//end testCoordinateStringToArrayCollectsMultiplePairs()
 
 	/**
-	 * A double-underscore icontains operator translates to a nested OpenRegister filter fragment.
+	 * A rule reads its mapping unscoped, so a public endpoint's anonymous
+	 * caller is served: in the caller's scope OpenRegister's tenancy hides
+	 * every integriq object from an anonymous request and the call was a 500.
 	 *
 	 * @return void
-	 */
-	public function testTranslateVngFilterOperatorsHandlesIcontains(): void {
-		$result = $this->service->translateVngFilterOperators(['achternaam__icontains' => 'moulin']);
-
-		$this->assertSame(['achternaam' => ['icontains' => 'moulin']], $result);
-	}//end testTranslateVngFilterOperatorsHandlesIcontains()
-
-	/**
-	 * A key without a `__` suffix passes through as a plain equality filter.
 	 *
-	 * @return void
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md
 	 */
-	public function testTranslateVngFilterOperatorsPassesThroughEquality(): void {
-		$result = $this->service->translateVngFilterOperators(['status' => 'actief']);
-
-		$this->assertSame(['status' => 'actief'], $result);
-	}//end testTranslateVngFilterOperatorsPassesThroughEquality()
-
-	/**
-	 * An unsupported lookup operator is rejected rather than silently dropped.
-	 *
-	 * @return void
-	 */
-	public function testTranslateVngFilterOperatorsRejectsUnknownOperator(): void {
-		$this->expectException(\Exception::class);
-		$this->expectExceptionMessageMatches('/Unsupported VNG filter operator/');
-
-		$this->service->translateVngFilterOperators(['achternaam__bogus' => 'x']);
-	}//end testTranslateVngFilterOperatorsRejectsUnknownOperator()
-
-	/**
-	 * A partijIdentificator codeSoortObjectId/objectId pair for BSN resolves against the stored hash.
-	 *
-	 * @return void
-	 */
-	public function testTranslateVngFilterOperatorsHashesBsnIdentityFilter(): void {
-		$result = $this->service->translateVngFilterOperators(
-			[
-				'partijIdentificator__codeSoortObjectId' => 'bsn',
-				'partijIdentificator__objectId' => '999993653',
-			]
-		);
-
-		$this->assertSame('bsn', $result['partijIdentificator']['codeSoortObjectId']);
-		$this->assertSame(hash('sha256', '999993653'), $result['partijIdentificator']['objectId']);
-		$this->assertNotSame('999993653', $result['partijIdentificator']['objectId']);
-	}//end testTranslateVngFilterOperatorsHashesBsnIdentityFilter()
-
-	/**
-	 * A non-BSN identity filter pair folds without hashing.
-	 *
-	 * @return void
-	 */
-	public function testTranslatePartijIdentificatorFilterPassesThroughNonBsn(): void {
-		$result = $this->service->translatePartyIdentifierFilter('rsin', '123456782');
-
-		$this->assertSame(['codeSoortObjectId' => 'rsin', 'objectId' => '123456782'], $result);
-	}//end testTranslatePartijIdentificatorFilterPassesThroughNonBsn()
-
-	/**
-	 * expand= embeds a named relation inline by resolving it through OpenRegister.
-	 *
-	 * @return void
-	 */
-	public function testExpandRelationsEmbedsNamedRelationInline(): void {
-		$related = new ObjectEntity();
-		$related->setUuid('related-uuid');
-		$related->setObject(['adres' => '0612345678']);
-
+	public function testARuleReadsItsMappingUnscopedSoAnAnonymousCallerIsServed(): void {
+		$mappingEntity = new ObjectEntity();
+		$mappingEntity->setUuid('mapping-uuid');
+		$mappingEntity->setObject(['name' => 'ORI item fields', 'mapping' => ['id' => 'uuid']]);
+		$mappingEntity->setOrganisation('org-a');
 		$this->orObjectService->expects($this->once())
 			->method('find')
-			->willReturnCallback(fn ($id) => ($id === 'related-uuid') ? $related : null);
+			->with('mapping-uuid', $this->anything(), false, false)
+			->willReturn($mappingEntity);
 
-		$result = $this->service->expandRelations(
-			data: ['id' => 'partij-1', 'digitaleAdressen' => 'related-uuid'],
-			expand: ['digitaleAdressen']
-		);
+		$rule = new ObjectEntity();
+		$rule->setObject(['configuration' => ['mapping' => 'mapping-uuid']]);
+		$rule->setOrganisation('org-a');
 
-		$this->assertSame(['adres' => '0612345678'], $result['digitaleAdressen']);
-	}//end testExpandRelationsEmbedsNamedRelationInline()
+		$mapping = $this->service->getRuleMapping(mappingId: 'mapping-uuid', rule: $rule);
 
-	/**
-	 * expand= resolves every item of a list-valued relation.
-	 *
-	 * @return void
-	 */
-	public function testExpandRelationsResolvesListOfRelations(): void {
-		$first = new ObjectEntity();
-		$first->setUuid('a');
-		$first->setObject(['adres' => '1']);
-		$second = new ObjectEntity();
-		$second->setUuid('b');
-		$second->setObject(['adres' => '2']);
-
-		$this->orObjectService->method('find')->willReturnCallback(
-			fn ($id) => ($id === 'a') ? $first : $second
-		);
-
-		$result = $this->service->expandRelations(
-			data: ['digitaleAdressen' => ['a', 'b']],
-			expand: ['digitaleAdressen']
-		);
-
-		$this->assertCount(2, $result['digitaleAdressen']);
-		$this->assertSame('1', $result['digitaleAdressen'][0]['adres']);
-		$this->assertSame('2', $result['digitaleAdressen'][1]['adres']);
-	}//end testExpandRelationsResolvesListOfRelations()
+		$this->assertSame(expected: 'ORI item fields', actual: $mapping->getName());
+	}//end testARuleReadsItsMappingUnscopedSoAnAnonymousCallerIsServed()
 
 	/**
-	 * Expansion beyond the depth cap stops and documents the truncation.
+	 * Unscoped is bounded by the rule's organisation: a mapping of another
+	 * organisation is not found, as if it did not exist.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md
 	 */
-	public function testExpandRelationsStopsAtDepthCap(): void {
-		$result = $this->service->expandRelations(
-			data: ['digitaleAdressen' => 'some-uuid'],
-			expand: ['digitaleAdressen'],
-			maxDepth: 0
-		);
+	public function testAMappingOfAnotherOrganisationIsNotFoundForTheRule(): void {
+		$mappingEntity = new ObjectEntity();
+		$mappingEntity->setObject(['name' => 'Other tenant mapping']);
+		$mappingEntity->setOrganisation('org-b');
+		$this->orObjectService->method('find')->willReturn($mappingEntity);
 
-		$this->assertSame(['digitaleAdressen'], $result['_truncatedExpand']);
-	}//end testExpandRelationsStopsAtDepthCap()
+		$rule = new ObjectEntity();
+		$rule->setOrganisation('org-a');
+
+		$this->expectException(exception: DoesNotExistException::class);
+		$this->service->getRuleMapping(mappingId: 'mapping-uuid', rule: $rule);
+	}//end testAMappingOfAnotherOrganisationIsNotFoundForTheRule()
 
 	/**
-	 * A relation key absent from the data is left untouched (no-op).
+	 * A missing mapping is not found for the rule either.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md
 	 */
-	public function testExpandRelationsIgnoresAbsentKey(): void {
-		$data = ['id' => 'partij-1'];
-		$result = $this->service->expandRelations(data: $data, expand: ['digitaleAdressen']);
+	public function testAMissingMappingIsNotFoundForTheRule(): void {
+		$this->orObjectService->method('find')->willReturn(null);
 
-		$this->assertSame($data, $result);
-	}//end testExpandRelationsIgnoresAbsentKey()
+		$this->expectException(exception: DoesNotExistException::class);
+		$this->service->getRuleMapping(mappingId: 'gone', rule: new ObjectEntity());
+	}//end testAMissingMappingIsNotFoundForTheRule()
 
 }//end class

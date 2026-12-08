@@ -17,7 +17,7 @@ authentication enforcement (covered by PHPUnit/Newman). It is a retrofit spec.
 
 ## Requirements
 
-### REQ-CON-UI-001: Consumer Management UI
+### Requirement: Consumer Management UI (REQ-CON-UI-001)
 
 Integriq MUST provide a Consumers section in its SPA where administrators can browse,
 create, edit, and delete consumer configurations.
@@ -98,7 +98,7 @@ enforced on save and would make existing rows unsaveable.
   consumer does not silently replace it
 - @e2e exclude asserted on the draft seeding — covered by vitest
 
-### REQ-WBHK-UI-001: Webhook Management UI
+### Requirement: Webhook Management UI (REQ-WBHK-UI-001)
 
 Integriq MUST provide a Webhooks section in its SPA where administrators can
 browse, create, edit, and delete webhook consumers.
@@ -115,7 +115,7 @@ browse, create, edit, and delete webhook consumers.
 - WHEN the user clicks the "Add Item" button
 - THEN a modal or dialog opens containing the webhook/consumer creation form
 
-### REQ-CON-001: Consumer authentication enforcement
+### Requirement: Consumer authentication enforcement (REQ-CON-001)
 
 The system SHALL enforce consumer-level authentication on inbound calls to
 Integriq endpoints by resolving the `consumer` record associated with the
@@ -637,3 +637,88 @@ The integriq admin settings MUST list every webhook in `WebhookProfiles`, with w
 - WHEN an administrator chooses that account
 - THEN the save is refused with a field error naming the missing right
 - @e2e exclude admin settings payload: covered by PHPUnit and the live settings PUT
+
+### Requirement: A consumer can authenticate by Open Formulieren webhook signature (REQ-CON-OF-001)
+
+A `consumer` with `authorizationType` `open-formulieren` MUST authenticate a call by verifying the signature header named in its `authorizationConfiguration` over the raw request body, with the scheme, secret and tolerance stored there. Its `userId` MUST be the Nextcloud account the call acts as. An instance MUST hold at most one `open-formulieren` consumer. One `dso-stam` and one `open-formulieren` consumer MAY exist side by side.
+
+#### Scenario: A valid Open Formulieren signature resolves to the consumer's account
+
+- GIVEN an `open-formulieren` consumer with secret S and `userId` `of-intake`
+- WHEN a call arrives with a valid timestamped HMAC signature over its raw body under S
+- THEN authentication succeeds and resolves to the user `of-intake`
+- @e2e exclude backend signature verification: covered by PHPUnit
+
+#### Scenario: A second open-formulieren consumer is refused
+
+- GIVEN an `open-formulieren` consumer exists
+- WHEN an administrator saves another consumer with `authorizationType` `open-formulieren`
+- THEN the save is refused with an error saying only one Open Formulieren connection is allowed
+- @e2e exclude backend save guard: covered by PHPUnit
+
+### Requirement: A consumer can authenticate by DSO STAM signature (REQ-CON-DSO-001)
+
+A `consumer` with `authorizationType` `dso-stam` MUST authenticate a call by verifying the `X-DSO-Signature` header over the raw request body against its `authorizationConfiguration`: an HMAC shared secret when `mode` is `hmac`, a PKIoverheid certificate chain when `mode` is `pkioverheid`. Its `userId` MUST be the Nextcloud account the call acts as. An instance MUST hold at most one `dso-stam` consumer. Its `authorizationConfiguration` MUST stay write-only, as every consumer's does.
+
+@e2e exclude backend signature verification and identity resolution: covered by PHPUnit, no browser surface
+
+#### Scenario: A valid signature resolves to the consumer's account
+- **GIVEN** a `dso-stam` consumer in `hmac` mode with secret S and `userId` `dso-intake`
+- **WHEN** a call arrives with a valid HMAC-SHA256 signature over its raw body under S
+- **THEN** authentication succeeds and resolves to the user `dso-intake`
+
+#### Scenario: A second dso-stam consumer is refused
+- **GIVEN** a `dso-stam` consumer exists
+- **WHEN** an administrator saves another consumer with `authorizationType` `dso-stam`
+- **THEN** the save is refused with an error saying only one DSO connection is allowed
+
+#### Scenario: The trust configuration is never returned
+- **GIVEN** a `dso-stam` consumer with an HMAC secret
+- **WHEN** any API reads the consumer
+- **THEN** the response carries no `authorizationConfiguration` secret
+
+### Requirement: A consumer holds several credentials and no plaintext key (REQ-CRED-001)
+
+Integriq MUST store a consumer's credentials as a list, each with an id, a label, a type, a creation date, an optional expiry and a last used date. An API key MUST be stored only as a keyed hash. Existing plaintext keys MUST be moved into the list by a repair step that removes the plaintext only after the hashed entry is saved.
+
+#### Scenario: an upgrade keeps existing partners working
+- GIVEN a consumer whose API key is stored in plaintext before the upgrade
+- WHEN the repair step has run
+- THEN the partner's calls with the same key still pass, and no read of the consumer returns the key
+- @e2e exclude repair step; covered by PHPUnit and a Newman call
+
+### Requirement: A new key is shown exactly once (REQ-CRED-002)
+
+Integriq MUST generate API keys on the server. The key MUST be returned only in the response that creates it, and MUST NOT be readable through any later request.
+
+#### Scenario: an administrator hands a new key to a partner
+- GIVEN an administrator on a consumer's page
+- WHEN they choose generate key and give it a label
+- THEN a dialog shows the key with a copy button and says it cannot be shown again, and after closing it the page shows only the label and the first six characters
+- e2e: `tests/e2e/consumer-credentials.spec.ts`
+
+### Requirement: A key can be replaced without downtime (REQ-CRED-003)
+
+Integriq MUST accept every unrevoked, unexpired credential of a consumer. It MUST record when each credential was last used, and MUST let an administrator revoke one credential without touching the others.
+
+#### Scenario: a partner moves to a new key
+- GIVEN a consumer with an old key and a new key
+- WHEN the partner has switched to the new key and the administrator sees the old key was last used two days ago
+- THEN the administrator revokes the old key, and calls with the new key keep passing
+- e2e: `tests/e2e/consumer-credentials.spec.ts`
+
+### Requirement: A consumer is limited to the endpoints and actions its scopes allow (REQ-TOKV-005)
+
+Integriq MUST store a list of scopes on a consumer and MUST let an endpoint rule require scopes per HTTP method. When an endpoint requires scopes, a caller MUST hold all of them, from its token's `scope` claim or from its consumer's stored scopes, or receive 403 naming the missing scope. An endpoint without required scopes MUST behave as before.
+
+#### Scenario: a read-only consumer cannot write
+- GIVEN an endpoint that requires `zaken:write` on POST and a consumer with only `zaken:read`
+- WHEN the consumer posts to it
+- THEN the answer is 403 and names `zaken:write`, and a GET from the same consumer passes
+- @e2e exclude request-time check; covered by PHPUnit and Newman
+
+#### Scenario: an administrator sees who a new requirement locks out
+- GIVEN an administrator adding `zaken:write` to an endpoint's POST rule
+- WHEN they open the save dialog
+- THEN the dialog lists the consumers that call this endpoint and lack the scope
+- e2e: `tests/e2e/endpoint-required-scopes.spec.ts`

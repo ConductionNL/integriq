@@ -15,6 +15,9 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-javascript-rule-is-refused-req-gtp-003
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -67,7 +70,7 @@ class RuleTypeRefusesJavaScriptTest extends TestCase {
 			'fetch_file', 'write_file', 'fileparts_create', 'filepart_upload', 'save_object',
 			'extend_input', 'extend_external_input', 'webhook_signature', 'approval', 'flow',
 			'audit_trail', 'override', 'custom', 'composite_fanout', 'referentienummer',
-			'avg_bsn_policy', 'selfurl_hal',
+			'avg_bsn_policy', 'selfurl_hal', 'script',
 		];
 		foreach ($types as $type) {
 			$this->assertSame([], RegisterSchemaValidator::errors('rule', $this->rule($type)), $type);

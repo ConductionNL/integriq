@@ -13,6 +13,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -155,6 +158,17 @@ interface SynchronizationContractServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-contract-is-upserted-on-its-own-identity-req-025
 	 */
 	public function persist(array $contract, bool $ensureUuid = false): array;
+
+	/**
+	 * Claim a new contract under its derived uuid; null when it already exists.
+	 *
+	 * @param array $contract The new contract, carrying its derived `uuid`.
+	 *
+	 * @return array|null The created contract, or null when the uuid is taken.
+	 *
+	 * @spec exclude declaration only, the behaviour and its spec live on SynchronizationContractService::claim()
+	 */
+	public function claim(array $contract): ?array;
 
 	/**
 	 * Persist a batch of contract payloads in one bulk write.

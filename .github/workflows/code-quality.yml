@@ -133,20 +133,9 @@ concurrency:
   # superseding really is correct.
   cancel-in-progress: ${{ github.event_name != 'push' }}
 
-# Permission CEILING for the called quality pipeline. GitHub statically
-# validates the called workflow's declared job permissions against this
-# grant — even for jobs that are disabled — so capping any of these at
-# `read` makes the whole call fail to START (zero jobs, no annotations).
-# Union of what the nested jobs need: journeydoc-capture (contents+actions
-# write), update-baseline / features-extract (contents write), the Quality
-# Report PR comment (issues / pull-requests write), and packages: read for
-# pulling org images.
+# Read-only by default; the write grants sit on the job that needs them.
 permissions:
-  contents: write
-  actions: write
-  issues: write
-  pull-requests: write
-  packages: read
+  contents: read
 
 jobs:
   quality:
@@ -154,6 +143,20 @@ jobs:
     if: >-
       (github.event_name != 'push' || github.event.created != true)
       && (github.event_name != 'pull_request' || github.head_ref != 'development')
+    # Permission CEILING for the called quality pipeline. GitHub statically
+    # validates the called workflow's declared job permissions against this
+    # grant, even for jobs that are disabled, so capping any of these at
+    # `read` makes the whole call fail to START (zero jobs, no annotations).
+    # Union of what the nested jobs need: journeydoc-capture (contents+actions
+    # write), update-baseline / features-extract (contents write), the Quality
+    # Report PR comment (issues / pull-requests write), and packages: read for
+    # pulling org images.
+    permissions:
+      contents: write
+      actions: write
+      issues: write
+      pull-requests: write
+      packages: read
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: integriq
@@ -186,7 +189,8 @@ jobs:
       # min-version="32" instead of by a hand-written array.
       #
       # THE stable35 LEG DEPENDS ON openregister. `additional-apps` below installs
-      # openregister from `stable2.1` (its release line; bump it with that line), and the shared workflow aborts a job whose
+      # openregister from `main` (its `development` stopped at 9 Nov 2026, before the
+      # ObjectRef provider API integriq builds on), and the shared workflow aborts a job whose
       # `occ app:enable` fails for an additional app. openregister#3777 (max-version
       # 34 -> 35) is merged, so that leg can enable it; if openregister's declared
       # ceiling ever lags this one again, this leg is where it will show.
@@ -352,7 +356,7 @@ jobs:
       # #132 sets PHP_CLI_SERVER_WORKERS=8 on this job's server, which is what
       # makes the self-referential fixtures serveable. Merged 2026-08-03.
       newman-seed-command: 'SEED_SCOPE=register bash apps/integriq/tests/e2e/ci-seed.sh'
-      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"stable2.1"}]'
+      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"main"}]'
 
       # ── E2E browser tests ────────────────────────────────────────────────
       # `playwright-test-path` does double duty in the shared workflow:
@@ -371,14 +375,15 @@ jobs:
       # project over spec-coverage/ + regression/ + workflows/.
       enable-playwright: true
       playwright-test-path: tests/e2e
-      # TWO SHARDS, because one runner no longer fits the suite in the
-      # shared Playwright job's 45-minute cap. Measured 2026-11-06 on #3031:
-      # test 286 had passed (each ~18 s) when the job was cancelled at 47
-      # minutes, so the run ended with no tally, no axe report (gate-33 then
+      # Two shards, because one runner no longer fits the suite in the
+      # shared Playwright job's 45-minute cap. Measured 2026-11-06 on #3031
+      # (beta): test 286 had passed (each ~18 s) when the job was cancelled at
+      # 47 minutes, so the run ended with no tally, no axe report (gate-33 then
       # fails as SKIPPED-structural) and a red Quality Report on a suite that
-      # was passing. The config declares one project with no `dependencies`,
-      # so Playwright splits it cleanly; each leg gets its own Nextcloud and
-      # database, and globalTimeout (38 min) is per process, so per leg.
+      # was passing. development's suite is larger still. The config declares
+      # one project with no `dependencies`, so Playwright splits it cleanly;
+      # each leg gets its own Nextcloud and database, and globalTimeout is per
+      # process, so per leg.
       e2e-shards: 2
       # integriq's sources/mappings/synchronizations/jobs are OpenRegister
       # OBJECTS — there is no `oc_openconnector_*` table for them — so with no
@@ -434,13 +439,25 @@ jobs:
       # renders the English source inside an otherwise translated form, silently.
       # The fleet had 30,459 such strings, so this records the current count and
       # fails only when it GROWS — burning it down stays an ordinary PR.
-      frontend-checks: '["build", "check:specs", "test:l10n", "format", "check:schema-l10n", "check:l10n-js"]'
+      # `check:backend-l10n` fails on a t()/n() call in lib/ whose key is not a
+      # literal and is not declared in scripts/backend-l10n-dynamic-sites.json,
+      # so the server's catalogue can later hold only the keys PHP translates.
+      frontend-checks: '["build", "check:specs", "test:l10n", "format", "check:schema-l10n", "check:l10n-js", "check:backend-l10n"]'
 
       # ── Hydra mechanical gates ───────────────────────────────────────────
       # `enable-hydra-gates` defaults to FALSE, so this tier has never executed
       # here — the job reported `skipped`, which the Quality Report renders
       # identically to a pass.
       enable-hydra-gates: true
+      # Gate 122 (SIG unit ratchet) blocks: a unit this change adds or makes
+      # worse must stay at NLOC 60, McCabe 10 and at most 4 parameters, and a
+      # new duplicated fragment of 6+ lines fails. Units the change does not
+      # touch, or touches without making worse, are inherited and do not count.
+      hydra-gates-sig-blocking: true
+      # Maintainability floor: no rating in .maintainability-floor.json may drop
+      # more than 0.01 against the merge base (pull request) or below the
+      # committed floor (push). The floor is raised after improving merges.
+      enable-maintainability-floor: true
       # No `hydra-gates-ref` here on purpose. The shared workflow defaults it
       # to @main, and this workflow is itself consumed at @main, so the two
       # sides move together and a gate fix reaches this repo without a commit

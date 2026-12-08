@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for PrivilegedAccountGuard — which accounts SCIM may never write.
+ * Unit tests for PrivilegedAccountGuard: which accounts SCIM may never write.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Directory
@@ -80,6 +80,29 @@ class PrivilegedAccountGuardTest extends TestCase {
 
 		$this->assertTrue($guard->isPrivileged(user: $this->createMock(IUser::class)));
 	}//end testAnAdminGroupMemberIsPrivileged()
+
+	/**
+	 * A group sub-admin, and an account with delegated admin settings, are
+	 * privileged without being in the admin group.
+	 *
+	 * @return void
+	 */
+	public function testDelegatedAdministratorsArePrivileged(): void {
+		$groupManager = $this->createMock(IGroupManager::class);
+		$groupManager->method('isInGroup')->willReturn(false);
+
+		$subAdmin = $this->createMock(ISubAdmin::class);
+		$subAdmin->method('isSubAdmin')->willReturn(true);
+		$guard = $this->guard($groupManager, $subAdmin, $this->createMock(ISettingsManager::class));
+		$this->assertTrue($guard->isPrivileged(user: $this->createMock(IUser::class)), 'sub-admin');
+
+		$notSubAdmin = $this->createMock(ISubAdmin::class);
+		$notSubAdmin->method('isSubAdmin')->willReturn(false);
+		$settingsManager = $this->createMock(ISettingsManager::class);
+		$settingsManager->method('getAllAllowedAdminSettings')->willReturn([$this->createMock(\OCP\Settings\ISettings::class)]);
+		$guard = $this->guard($groupManager, $notSubAdmin, $settingsManager);
+		$this->assertTrue($guard->isPrivileged(user: $this->createMock(IUser::class)), 'delegated admin settings');
+	}//end testDelegatedAdministratorsArePrivileged()
 
 	/**
 	 * When the sub-admin lookup fails the account is treated as privileged.

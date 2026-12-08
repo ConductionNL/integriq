@@ -40,7 +40,9 @@ use DateTime;
 use OCA\Integriq\Exception\ApprovalStateException;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\FlowToken;
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCA\OpenRegister\Service\Task\TaskService as ORTaskService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -195,8 +197,7 @@ class ApprovalService implements ApprovalServiceInterface {
 				'createdAt' => $now->format('c'),
 				'expiresAt' => $expiresAt->format('c'),
 			],
-			register: self::REGISTER,
-			schema: self::SCHEMA
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA)
 		);
 
 		if ($trace !== null) {
@@ -249,65 +250,12 @@ class ApprovalService implements ApprovalServiceInterface {
 	}//end announce()
 
 	/**
-	 * Suspend a `FlowRunnerService::run()` invocation on an `approval` flow
-	 * step: persist a `pending` `approval_request` carrying `flowRunId`/
-	 * `resumeStepOrder` and a sensitive-header-stripped `FlowToken`
-	 * snapshot, and notify the configured approver group. Mirrors
-	 * {@see suspend()}'s own persistence shape exactly (design.md Decision
-	 * 4) — the only difference is which FK is set (`flowRunId` here vs.
-	 * `endpointId`/`ruleId` there), since a flow step has no `rule` object
-	 * of its own.
-	 *
-	 * @param ObjectEntity $flowRun The in-flight flow_run being suspended.
-	 * @param integer $resumeStepOrder The step `order` to resume at once approved.
-	 * @param array $config The approval step's `config` block (`approverGroup`/`onReject`/`onTimeout`/`ttlSeconds`).
-	 * @param FlowToken $flowToken The in-flight FlowToken at suspension time.
-	 *
-	 * @return ObjectEntity The created, `pending` approval_request.
-	 *
-	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-approval-step-suspends-and-resumes-the-flow-run-req-005
-	 */
-	public function suspendForFlow(ObjectEntity $flowRun, int $resumeStepOrder, array $config, FlowToken $flowToken): ObjectEntity {
-		$approverGroup = (string)($config['approverGroup'] ?? '');
-		$ttlSeconds = (int)($config['ttlSeconds'] ?? self::DEFAULT_TTL_SECONDS);
-		$onReject = (string)($config['onReject'] ?? 'error');
-		$onTimeout = (string)($config['onTimeout'] ?? 'error');
-
-		$now = new DateTime();
-		$expiresAt = (clone $now)->add(new DateInterval('PT' . max($ttlSeconds, 1) . 'S'));
-
-		$requesterUserId = $this->userSession->getUser()?->getUID();
-
-		$record = $this->objectService->saveObject(
-			object: [
-				'status' => 'pending',
-				'flowRunId' => $flowRun->getUuid(),
-				'resumeStepOrder' => $resumeStepOrder,
-				'timing' => 'before',
-				'snapshot' => $this->stripSensitiveHeaders(snapshot: $flowToken->__serialize()),
-				'requesterUserId' => $requesterUserId,
-				'approverGroup' => $approverGroup,
-				'onReject' => $onReject,
-				'onTimeout' => $onTimeout,
-				'createdAt' => $now->format('c'),
-				'expiresAt' => $expiresAt->format('c'),
-			],
-			register: self::REGISTER,
-			schema: self::SCHEMA
-		);
-
-		$record = $this->announce(approvalRequest: $record);
-
-		return $record;
-	}//end suspendForFlow()
-
-	/**
 	 * Suspend an OpenRegister ENGINE flow run on an
 	 * `openconnector.approval-request` step: persist a `pending`
 	 * `approval_request` carrying `engineRunUuid`/`signalNodeId` instead of
 	 * `flowRunId`/`resumeStepOrder`, and notify the configured approver
 	 * group. The engine run resumes through
-	 * `FlowRunSignalService::signalAs()` (delivered by
+	 * `FlowRunSignalService::answerByUuid()` (delivered by
 	 * `ApprovalsController`), never through a FlowToken rehydration — the
 	 * engine holds the run's own state, so `snapshot` stays empty and this
 	 * record remains purely the human-decision system of record
@@ -322,7 +270,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @return ObjectEntity The created, `pending` approval_request.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function suspendForEngineRun(
 		string $engineRunUuid,
@@ -365,8 +313,7 @@ class ApprovalService implements ApprovalServiceInterface {
 				'createdAt' => $now->format('c'),
 				'expiresAt' => $expiresAt->format('c'),
 			],
-			register: self::REGISTER,
-			schema: self::SCHEMA
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA)
 		);
 
 		$record = $this->announce(approvalRequest: $record);
@@ -418,8 +365,7 @@ class ApprovalService implements ApprovalServiceInterface {
 				'createdAt' => $now->format('c'),
 				'expiresAt' => $expiresAt->format('c'),
 			],
-			register: self::REGISTER,
-			schema: self::SCHEMA
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA)
 		);
 
 		$record = $this->announce(approvalRequest: $record);
@@ -443,9 +389,7 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		return $this->objectService->saveObject(
 			object: $data,
-			register: self::REGISTER,
-			schema: self::SCHEMA,
-			uuid: $approvalRequest->getUuid()
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid())
 		);
 
 	}//end recordResumeResult()
@@ -517,17 +461,30 @@ class ApprovalService implements ApprovalServiceInterface {
 	/**
 	 * Find an approval_request by id.
 	 *
-	 * @param string $id The approval_request uuid.
+	 * Within the caller's organisation by default: a request of another
+	 * organisation answers 404. `$asSystem` reads across organisations, for a
+	 * path that runs without a user or re-reads a request already found in scope.
+	 *
+	 * @param string $id       The approval_request uuid.
+	 * @param bool   $asSystem Whether to read without the organisation filter.
 	 *
 	 * @return ObjectEntity
 	 *
 	 * @throws ApprovalStateException (404) When no such request exists.
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-hitl-approval-rule-action/design.md#api-design
+	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
-	public function find(string $id): ObjectEntity {
+	public function find(string $id, bool $asSystem = false): ObjectEntity {
 		try {
-			return $this->objectService->find(id: $id, register: self::REGISTER, schema: self::SCHEMA, _rbac: false, _multitenancy: false);
+			// RBAC stays off: the caller's integriq action check is the gate for
+			// these objects. The organisation filter is off only for a system read.
+			return $this->objectService->find(
+				id: $id,
+				options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA),
+				_rbac: false,
+				_multitenancy: $asSystem === false
+			);
 			// Throwable alone: DoesNotExistException is a Throwable, so naming it
 			// separately caught nothing extra.
 		} catch (Throwable $e) {
@@ -624,9 +581,7 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
-			register: self::REGISTER,
-			schema: self::SCHEMA,
-			uuid: $approvalRequest->getUuid()
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid())
 		);
 
 		$this->taskMirror->close(data: $data, outcome: 'transition:approved', actorUid: $approver->getUID());
@@ -670,9 +625,7 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
-			register: self::REGISTER,
-			schema: self::SCHEMA,
-			uuid: $approvalRequest->getUuid()
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid())
 		);
 
 		// The mirror ends the way the record did: dead-lettered when
@@ -793,9 +746,7 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		return $this->objectService->saveObject(
 			object: $data,
-			register: self::REGISTER,
-			schema: self::SCHEMA,
-			uuid: $approvalRequest->getUuid()
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid())
 		);
 
 	}//end expireRecord()
@@ -856,6 +807,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/approval-workflow/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-approvals-verification-pack/tasks.md
 	 */
 	public function notifyApprovers(ObjectEntity $approvalRequest): void {
 		$data = $approvalRequest->getObject();
@@ -874,7 +826,13 @@ class ApprovalService implements ApprovalServiceInterface {
 			return;
 		}
 
-		$link = $this->urlGenerator->linkToRouteAbsolute('integriq.ui.dashboard') . '#/approvals/' . $approvalRequest->getUuid();
+		// The SPA routes on the path (createWebHistory), not on a hash: a
+		// `dashboard#/approvals/{id}` link opened the dashboard, never the
+		// request. Link the approval's own page route instead.
+		$link = $this->urlGenerator->linkToRouteAbsolute(
+			'integriq.ui.approvalsId',
+			['id' => (string)$approvalRequest->getUuid()]
+		);
 
 		foreach ($group->getUsers() as $groupUser) {
 			try {
@@ -936,9 +894,7 @@ class ApprovalService implements ApprovalServiceInterface {
 		try {
 			return $this->objectService->saveObject(
 				object: $data,
-				register: self::REGISTER,
-				schema: self::SCHEMA,
-				uuid: $approvalRequest->getUuid()
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid())
 			);
 		} catch (Throwable $e) {
 			$this->logger->warning(

@@ -16,6 +16,9 @@
  * @link https://www.Integriq.nl
  *
  * @spec openspec/specs/nextcloud-event-triggers/spec.md#requirement-forms-submission-events-must-be-normalized-to-cloudevents-when-the-forms-app-is-installed-req-004
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -63,6 +66,13 @@ class NextcloudFormsEventListener implements IEventListener {
 	private const SOURCE = '/nextcloud/forms';
 
 	/**
+	 * CloudEvent type of a form submission.
+	 *
+	 * @var string
+	 */
+	private const TYPE = 'com.nextcloud.forms.submission.created';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param EventServiceInterface $eventService Service for managing CloudEvents.
@@ -97,42 +107,94 @@ class NextcloudFormsEventListener implements IEventListener {
 				return;
 			}
 
-			$form = $event->getForm();
-			$formId = (string)$form->getId();
-
-			$submission = null;
-			if (method_exists($event, 'getWebhookSerializable') === true) {
-				$submission = ($event->getWebhookSerializable()['submission'] ?? null);
-			}
-
-			$formTitle = null;
-			if (method_exists($form, 'getTitle') === true) {
-				$formTitle = $form->getTitle();
-			}
-
-			$this->eventService->handleNextcloudEvent(
-				type: 'com.nextcloud.forms.submission.created',
-				payload: [
-					'source' => self::SOURCE,
-					'subject' => $formId,
-					'data' => [
-						'formId' => $formId,
-						'formTitle' => $formTitle,
-						'submission' => $submission,
-					],
-				]
-			);
+			$this->eventService->handleNextcloudEvent(type: self::TYPE, payload: $this->payloadOf(form: $event->getForm(), event: $event));
 		} catch (\Throwable $e) {
 			// Broad catch is deliberate: this listener runs synchronously
 			// inside the Forms submission operation that triggered it.
-			$this->logger->error(
-				'Failed to process Nextcloud Forms submission event: ' . $e->getMessage(),
-				[
-					'exception' => $e,
-					'event' => get_class($event),
-				]
-			);
-		}//end try
+			$this->logFailure(exception: $e, event: $event);
+		}
 
 	}//end handle()
+
+	/**
+	 * The CloudEvent payload of a submission.
+	 *
+	 * @param object $form  The submitted-to form.
+	 * @param Event  $event The form submitted event.
+	 *
+	 * @return array<string,mixed> The payload.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-nextcloud-event-hub-verification/tasks.md
+	 */
+	private function payloadOf(object $form, Event $event): array {
+		$formId = (string)$form->getId();
+		$submission = $this->submissionOf(event: $event);
+
+		// REQ-004: the subject is the submission, not the form; a form has
+		// many submissions and a subject filter must tell them apart. Only
+		// when the event carries no submission does the form id stand in.
+		$subject = $formId;
+		if (is_array($submission) === true && isset($submission['id']) === true) {
+			$subject = (string)$submission['id'];
+		}
+
+		return [
+			'source' => self::SOURCE,
+			'subject' => $subject,
+			'data' => [
+				'formId' => $formId,
+				'formTitle' => $this->titleOf(form: $form),
+				'submission' => $submission,
+			],
+		];
+	}//end payloadOf()
+
+	/**
+	 * The submission the event serializes for webhooks, if it does.
+	 *
+	 * @param Event $event The form submitted event.
+	 *
+	 * @return mixed The submission, or null.
+	 */
+	private function submissionOf(Event $event): mixed {
+		if (method_exists($event, 'getWebhookSerializable') === true) {
+			return ($event->getWebhookSerializable()['submission'] ?? null);
+		}
+
+		return null;
+	}//end submissionOf()
+
+	/**
+	 * The form's title, if the form has one.
+	 *
+	 * @param object $form The form.
+	 *
+	 * @return mixed The title, or null.
+	 */
+	private function titleOf(object $form): mixed {
+		// Forms' Form serves getTitle() through Entity::__call: method_exists() is false for it.
+		if (is_callable([$form, 'getTitle']) === true) {
+			return $form->getTitle();
+		}
+
+		return null;
+	}//end titleOf()
+
+	/**
+	 * Log a submission event that could not be processed.
+	 *
+	 * @param \Throwable $exception Why it failed.
+	 * @param Event      $event     The submission event.
+	 *
+	 * @return void
+	 */
+	private function logFailure(\Throwable $exception, Event $event): void {
+		$this->logger->error(
+			'Failed to process Nextcloud Forms submission event: ' . $exception->getMessage(),
+			[
+				'exception' => $exception,
+				'event' => get_class($event),
+			]
+		);
+	}//end logFailure()
 }//end class

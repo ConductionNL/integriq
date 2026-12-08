@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
+use OCA\Integriq\BackgroundJob\AttachmentFetchJobScheduler;
 use OCA\Integriq\BackgroundJob\FetchDsoAttachmentsJob;
 use OCA\Integriq\Exception\DsoProviderException;
 use OCA\Integriq\Exception\DsoTranslationException;
@@ -40,6 +41,8 @@ use OCP\IUser;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for verzoek ingest (persist + translate)
@@ -117,7 +120,10 @@ class DsoIngestServiceTest extends TestCase {
 			->getMock();
 
 		$mock->method('saveObject')->willReturnCallback(
-			function ($object, ?string $register = null, ?string $schema = null, ?string $uuid = null) {
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				if ($schema === DsoIngestService::SCHEMA_MESSAGE) {
 					$entity = $this->buildEntity((array)$object, 'message-' . (++$this->uuidCounter));
 					$this->messageStore[] = $entity;
@@ -137,7 +143,9 @@ class DsoIngestServiceTest extends TestCase {
 		);
 
 		$mock->method('find')->willReturnCallback(
-			function ($id, ?string $register = null, ?string $schema = null) {
+			function ($id, ?ObjectFindOptions $options = null) {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				if ($schema === DsoIngestService::SCHEMA_VERZOEK) {
 					return ($this->requestStore[(string)$id] ?? null);
 				}
@@ -221,7 +229,7 @@ class DsoIngestServiceTest extends TestCase {
 			restProvider: $this->restProvider,
 			logger: $this->createMock(LoggerInterface::class),
 			rawSourceResolver: new RawSourceResolver($objectService, $this->createMock(LoggerInterface::class)),
-			jobList: $this->jobList,
+			attachmentFetches: new AttachmentFetchJobScheduler($this->jobList),
 			activityMapper: new DsoActivityMapper(new DsoActivityTable($objectService))
 		);
 
@@ -314,7 +322,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * Intake writes every bijlage reference as a `pending` attachment entry,
 	 * and the register accepts what it writes.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#scenario-the-endpoint-does-not-wait-for-the-bijlagen
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-endpoint-does-not-wait-for-the-bijlagen
 	 */
 	public function testIngestWritesBijlagenAsPendingAttachments(): void {
 		$service = $this->buildService();
@@ -352,7 +360,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * Two bijlagen with the same name get distinct file names, because they
 	 * land in the same object folder.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#scenario-multiple-bijlagen-downloaded-and-linked
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-multiple-bijlagen-downloaded-and-linked
 	 */
 	public function testIngestMakesAttachmentNamesUnique(): void {
 		$service = $this->buildService();
@@ -382,7 +390,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * Intake queues one download job for a request with bijlagen, carrying
 	 * the request's uuid, and none for a request without.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#scenario-the-endpoint-does-not-wait-for-the-bijlagen
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-endpoint-does-not-wait-for-the-bijlagen
 	 */
 	public function testIngestQueuesTheDownloadOnlyWhenThereAreBijlagen(): void {
 		$service = $this->buildService();
@@ -893,7 +901,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * The job carries the uid the intake acted as, and the record says which
 	 * connection delivered it; the register accepts receivedVia.
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-3
 	 */
 	public function testIngestHandsTheActingAccountToTheJobAndRecordsReceivedVia(): void {
 		$service = $this->buildService();
@@ -934,7 +942,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * A repeated delivery of a mapped or failed verzoek writes nothing and
 	 * returns the stored record.
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-a-repeated-delivery-creates-no-second-record
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-a-repeated-delivery-creates-no-second-record
 	 */
 	public function testARepeatedDeliveryOfAMappedVerzoekWritesNothing(): void {
 		$service = $this->buildService();
@@ -962,7 +970,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * A verzoek left `received` (a crash after the first save) is finished on
 	 * the next delivery, not created twice.
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	public function testARepeatedDeliveryFinishesAReceivedVerzoek(): void {
 		$service = $this->buildService();
@@ -982,7 +990,7 @@ class DsoIngestServiceTest extends TestCase {
 	/**
 	 * A different verzoekId is a new verzoek.
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	public function testADifferentVerzoekIdIsCreated(): void {
 		$service = $this->buildService();

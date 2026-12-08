@@ -16,12 +16,16 @@
  * @link https://conduction.nl
  *
  * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Portal\PortalRequestParserInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -36,7 +40,7 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.NPathComplexity)
  * @SuppressWarnings(PHPMD.StaticAccess)
  */
-class DSOParserService implements DSOParserServiceInterface {
+class DSOParserService implements PortalRequestParserInterface {
 
 	/**
 	 * Required fields in a DSO-verzoek payload.
@@ -138,6 +142,21 @@ class DSOParserService implements DSOParserServiceInterface {
 			];
 		}
 
+		return array_merge($errors, $this->formatErrors(payload: $payload));
+	}//end validatePayload()
+
+	/**
+	 * The BSN and submission date values whose format is wrong.
+	 *
+	 * @param array $payload The verzoek payload data.
+	 *
+	 * @return array Validation error objects, in check order.
+	 *
+	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-3
+	 */
+	private function formatErrors(array $payload): array {
+		$errors = [];
+
 		// Validate BSN if aanvrager contains one.
 		if (isset($payload['aanvrager']['bsn']) === true) {
 			if ($this->validateBSN(bsn: $payload['aanvrager']['bsn']) === false) {
@@ -163,7 +182,7 @@ class DSOParserService implements DSOParserServiceInterface {
 		}
 
 		return $errors;
-	}//end validatePayload()
+	}//end formatErrors()
 
 	/**
 	 * Parse a DSO-verzoek payload into structured data.
@@ -356,11 +375,14 @@ class DSOParserService implements DSOParserServiceInterface {
 				continue;
 			}
 
+			// STAM's own element names (`volgnummer`, `onderliggendeActiviteit`,
+			// verzoek-6.3.1.xsd Projectactiviteit) are read next to integriq's.
 			$entry = $this->activityIdentifiers(activity: $activity);
-			$entry['volgnr'] = $this->scalarText(value: ($activity['volgnr'] ?? null));
+			$entry['volgnr'] = $this->scalarText(value: ($activity['volgnr'] ?? ($activity['volgnummer'] ?? null)));
 			$entry['underlying'] = null;
-			if (is_array($activity['underlying'] ?? null) === true) {
-				$entry['underlying'] = $this->activityIdentifiers(activity: $activity['underlying']);
+			$underlying = ($activity['underlying'] ?? ($activity['onderliggendeActiviteit'] ?? null));
+			if (is_array($underlying) === true) {
+				$entry['underlying'] = $this->activityIdentifiers(activity: $underlying);
 			}
 
 			$parsed[] = $entry;
@@ -372,6 +394,10 @@ class DSOParserService implements DSOParserServiceInterface {
 	/**
 	 * The three identifying fields of one activity, `code` and `omschrijving` as fallbacks.
 	 *
+	 * Reads integriq's JSON names first, then STAM's element names
+	 * (`activiteitId`, `imowId`, `activiteitnaam`; verzoek-6.3.1.xsd, recorded
+	 * in tasks.md 1.1), then the old `code`/`activiteitCode` and `omschrijving`.
+	 *
 	 * @param array<string, mixed> $activity The raw activity.
 	 *
 	 * @return array{imowId: string|null, activityId: string|null, activityName: string|null} The fields.
@@ -382,9 +408,11 @@ class DSOParserService implements DSOParserServiceInterface {
 		return [
 			'imowId' => $this->scalarText(value: ($activity['imowId'] ?? null)),
 			'activityId' => $this->scalarText(
-				value: ($activity['activityId'] ?? ($activity['code'] ?? ($activity['activiteitCode'] ?? null)))
+				value: ($activity['activityId'] ?? ($activity['activiteitId'] ?? ($activity['code'] ?? ($activity['activiteitCode'] ?? null))))
 			),
-			'activityName' => $this->scalarText(value: ($activity['activityName'] ?? ($activity['omschrijving'] ?? null))),
+			'activityName' => $this->scalarText(
+				value: ($activity['activityName'] ?? ($activity['activiteitnaam'] ?? ($activity['omschrijving'] ?? null)))
+			),
 		];
 	}//end activityIdentifiers()
 
@@ -415,7 +443,7 @@ class DSOParserService implements DSOParserServiceInterface {
 	 *
 	 * @return array<int, array{name: string, url: string}> The parsed references.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-26-dso-attachments-on-the-request/tasks.md#task-1.2
 	 */
 	private function parseAttachments(mixed $attachments): array {
 		if (is_array($attachments) === false) {

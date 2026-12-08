@@ -13,16 +13,13 @@
   @spec openspec/specs/outbound-call-log/spec.md#requirement-a-call-can-be-fired-by-hand-req-ocd-003
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="call-fire-title"
+		:name="t('integriq', 'Fire a call by hand')"
+		size="normal"
 		data-testid="call-fire-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<form class="callFire" @submit.prevent="fire(false)">
-			<h2 id="call-fire-title">
-				{{ t('integriq', 'Fire a call by hand') }}
-			</h2>
-
 			<NcSelect
 				inputId="call-fire-source"
 				:inputLabel="t('integriq', 'Source to call')"
@@ -70,40 +67,60 @@
 					JSON.stringify(outcome.request, null, 2)
 				}}</pre>
 			</div>
-
-			<div class="callFire__actions">
-				<NcButton
-					:disabled="!canFire || busy"
-					data-testid="call-fire-dry-run"
-					@click="fire(true)">
-					{{ t('integriq', 'Dry run') }}
-				</NcButton>
-				<NcButton
-					type="submit"
-					variant="primary"
-					:disabled="!canFire || busy"
-					data-testid="call-fire-send">
-					{{ t('integriq', 'Send') }}
-				</NcButton>
-				<NcButton @click="$emit('close')">
-					{{ t('integriq', 'Close') }}
-				</NcButton>
-			</div>
 		</form>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				:disabled="!canFire || busy"
+				data-testid="call-fire-dry-run"
+				@click="fire(true)">
+				{{ t('integriq', 'Dry run') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="!canFire || busy"
+				data-testid="call-fire-send"
+				@click="fire(false)">
+				{{ t('integriq', 'Send') }}
+			</NcButton>
+			<NcButton @click="$emit('close')">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import axios from '@nextcloud/axios'
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
-import { fireCall } from './callLogApi.js'
+import { NcButton, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
+import {
+	dryRunText,
+	fireCall,
+	fireError,
+	isDryRun,
+	listSourceOptions,
+} from './callLogApi.js'
+
+/**
+ * The sentence for a call the partner accepted.
+ *
+ * @param {object} item the outcome
+ * @return {string} the translated sentence
+ */
+function sentText(item) {
+	return t(
+		'integriq',
+		'Sent. The partner answered {status}, and the call is in the log.',
+		{
+			status: item.statusCode,
+		},
+	)
+}
 
 export default {
 	name: 'CallFireModal',
 
-	components: { NcButton, NcModal, NcSelect, NcTextArea, NcTextField },
+	components: { CnDialog, NcButton, NcSelect, NcTextArea, NcTextField },
 
 	props: {
 		open: {
@@ -181,20 +198,11 @@ export default {
 			if (!item) {
 				return ''
 			}
-			if (item.sent === false && item.succeeded === true) {
-				return t(
-					'integriq',
-					'Dry run: this is what would be sent. Nothing was sent.',
-				)
+			if (isDryRun(item)) {
+				return dryRunText()
 			}
 			if (item.succeeded === true) {
-				return t(
-					'integriq',
-					'Sent. The partner answered {status}, and the call is in the log.',
-					{
-						status: item.statusCode,
-					},
-				)
+				return sentText(item)
 			}
 			return t('integriq', 'The call failed: {detail}', {
 				detail: item.detail || '',
@@ -234,23 +242,50 @@ export default {
 		async fetchSources() {
 			this.sourcesLoading = true
 			try {
-				const response = await axios.get(
-					generateUrl('/apps/openregister/api/objects/integriq/source'),
-					// `_limit`, not `limit`: an unprefixed param is a property filter.
-					{ params: { _limit: 500 } },
-				)
-				const list = Array.isArray(response.data?.results)
-					? response.data.results
-					: []
-				this.sourceOptions = list.map((item) => ({
-					id: String(item['@self']?.id || item.id || item.uuid),
-					label: item.name || item.title || String(item.id),
-				}))
+				this.sourceOptions = await listSourceOptions()
 			} catch {
 				this.sourceOptions = []
 				this.error = t('integriq', 'The sources could not be loaded.')
 			} finally {
 				this.sourcesLoading = false
+			}
+		},
+
+		/**
+		 * The request to send: method, trimmed endpoint and the body when set.
+		 *
+		 * @return {{method: string, endpoint: string, body?: object}} the request
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-a-call-can-be-fired-by-hand-req-ocd-003
+		 */
+		buildRequest() {
+			const request = { method: this.method, endpoint: this.endpoint.trim() }
+			if (this.parsedBody !== undefined) {
+				request.body = this.parsedBody
+			}
+			return request
+		},
+
+		/**
+		 * Fire the request at the chosen source.
+		 *
+		 * @param {boolean} dryRun show what would be sent instead of sending it
+		 * @return {Promise<object>} what happened
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-a-call-can-be-fired-by-hand-req-ocd-003
+		 */
+		send(dryRun) {
+			return fireCall(this.selectedSource.id, this.buildRequest(), dryRun)
+		},
+
+		/**
+		 * Tell the parent a real call went out; a dry run stays silent.
+		 *
+		 * @param {boolean} dryRun whether the call was a dry run
+		 * @return {void}
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-a-call-can-be-fired-by-hand-req-ocd-003
+		 */
+		announce(dryRun) {
+			if (!dryRun) {
+				this.$emit('fired', this.outcome)
 			}
 		},
 
@@ -267,23 +302,11 @@ export default {
 			}
 			this.busy = true
 			this.error = ''
-			const request = { method: this.method, endpoint: this.endpoint.trim() }
-			if (this.parsedBody !== undefined) {
-				request.body = this.parsedBody
-			}
 			try {
-				this.outcome = await fireCall(
-					this.selectedSource.id,
-					request,
-					dryRun,
-				)
-				if (!dryRun) {
-					this.$emit('fired', this.outcome)
-				}
+				this.outcome = await this.send(dryRun)
+				this.announce(dryRun)
 			} catch (e) {
-				this.error =
-					e?.response?.data?.error
-					|| t('integriq', 'The call could not be fired.')
+				this.error = fireError(e)
 			} finally {
 				this.busy = false
 			}
@@ -294,7 +317,6 @@ export default {
 
 <style scoped>
 .callFire {
-	padding: calc(var(--default-grid-baseline) * 4);
 	display: flex;
 	flex-direction: column;
 	gap: calc(var(--default-grid-baseline) * 3);
@@ -312,12 +334,5 @@ export default {
 
 .callFire__error {
 	color: var(--color-error-text);
-}
-
-.callFire__actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: calc(var(--default-grid-baseline) * 2);
-	justify-content: flex-end;
 }
 </style>

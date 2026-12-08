@@ -23,7 +23,21 @@ import { anonymousRequest } from './support/anonymous.ts'
 import { withRequestToken } from './support/requestToken.ts'
 
 const API_BASE = '/index.php/apps/integriq/api'
-const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
+const OR_API = '/index.php/apps/openregister/api'
+const OR_BASE = `${OR_API}/objects/integriq`
+const STAMP = Date.now()
+
+/**
+ * The directory the synchronisations write into: a register and schema this
+ * file makes for itself (integriq's own register carries no contact schema, and
+ * naming a register makes it a boundary), removed again in afterAll.
+ */
+const DIRECTORY = {
+	register: `e2e-directory-${STAMP}`,
+	schema: `e2e-contact-${STAMP}`,
+	targetId: '',
+	created: [] as string[],
+}
 
 /**
  * Seed a mock-mode source carrying a fixed set of records.
@@ -97,7 +111,7 @@ async function seedSynchronization(
 			sourceId,
 			sourceType: 'api',
 			targetType: 'register/schema',
-			targetId: 'integriq/contact',
+			targetId: DIRECTORY.targetId,
 			sourceConfig: {
 				resultsPosition: 'results',
 				idPosition: 'id',
@@ -111,7 +125,51 @@ async function seedSynchronization(
 	return String((await resp.json()).id ?? (await resp.json())['@self']?.id)
 }
 
+// A cookie-session API call without this header fails Nextcloud's CSRF check (412).
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
 test.describe('records owned by an external source', () => {
+	test.beforeAll(async ({ request }) => {
+		const make = async (path: string, data: Record<string, unknown>) => {
+			const resp = await request.post(path, { failOnStatusCode: false, data })
+			const text = await resp.text()
+			expect([200, 201], `create ${path}: ${text.slice(0, 200)}`).toContain(
+				resp.status(),
+			)
+			const body = JSON.parse(text)
+			DIRECTORY.created.unshift(`${path}/${body.id}`)
+			return body
+		}
+		const schema = await make(`${OR_API}/schemas`, {
+			title: 'E2E contact',
+			slug: DIRECTORY.schema,
+			// The fields the disappearance policy and the delete guard write on a
+			// record, as a schema a source maintains declares them.
+			properties: {
+				id: { type: 'string' },
+				naam: { type: 'string' },
+				sourceEndedAt: { type: 'string', format: 'date-time' },
+				absentAtSource: { type: 'boolean' },
+				sourceAbsentSince: { type: 'string', format: 'date-time' },
+				sourceLastSeen: { type: 'string', format: 'date-time' },
+				ownershipDeleteOverride: { type: 'object' },
+			},
+		})
+		// A register lists its schemas by their numeric id.
+		const register = await make(`${OR_API}/registers`, {
+			title: 'E2E directory',
+			slug: DIRECTORY.register,
+			schemas: [schema.id],
+		})
+		DIRECTORY.targetId = `${register.id}/${schema.id}`
+	})
+
+	test.afterAll(async ({ request }) => {
+		for (const path of DIRECTORY.created.splice(0)) {
+			await request.delete(path, { failOnStatusCode: false })
+		}
+	})
+
 	// @e2e source-owned-records::a-misspelled-policy-is-refused-at-save
 	test('a misspelled disappearance policy is refused, naming the key and the values', async ({
 		request,
@@ -209,7 +267,7 @@ test.describe('records owned by an external source', () => {
 		// The record is still there, and it says when the source stopped
 		// carrying it.
 		const ownership = await request.get(
-			`${API_BASE}/ownership/${contract.targetId}`,
+			`${API_BASE}/ownership/${contract.targetId}?register=${DIRECTORY.register}&schema=${DIRECTORY.schema}`,
 			{ failOnStatusCode: false },
 		)
 		expect(ownership.status()).toBe(200)
@@ -256,7 +314,7 @@ test.describe('records owned by an external source', () => {
 		expect(contract, 'the first run has to have written a contract').toBeTruthy()
 
 		const ownership = await request.get(
-			`${API_BASE}/ownership/${contract.targetId}`,
+			`${API_BASE}/ownership/${contract.targetId}?register=${DIRECTORY.register}&schema=${DIRECTORY.schema}`,
 			{ failOnStatusCode: false },
 		)
 		const state = await ownership.json()
@@ -264,9 +322,12 @@ test.describe('records owned by an external source', () => {
 		expect(state.endedAt).toBeNull()
 
 		// The values themselves are untouched: keepAndFlag ends nothing.
-		const object = await request.get(`${OR_BASE}/contact/${contract.targetId}`, {
-			failOnStatusCode: false,
-		})
+		const object = await request.get(
+			`${OR_API}/objects/${DIRECTORY.register}/${DIRECTORY.schema}/${contract.targetId}`,
+			{
+				failOnStatusCode: false,
+			},
+		)
 		expect(object.status()).toBe(200)
 		expect((await object.json()).naam).toBe('Jansen')
 	})
@@ -303,14 +364,14 @@ test.describe('records owned by an external source', () => {
 		expect(contract, 'the run has to have written a contract').toBeTruthy()
 
 		const refused = await request.delete(
-			`${API_BASE}/ownership/${contract.targetId}?schema=contact`,
+			`${API_BASE}/ownership/${contract.targetId}?register=${DIRECTORY.register}&schema=${DIRECTORY.schema}`,
 			{ failOnStatusCode: false },
 		)
 		expect(refused.status()).toBe(403)
 		expect(String((await refused.json()).error)).toContain(`E2E owned ${stamp}`)
 
 		const overridden = await request.delete(
-			`${API_BASE}/ownership/${contract.targetId}?schema=contact&reason=${encodeURIComponent('duplicate row, merged by hand')}`,
+			`${API_BASE}/ownership/${contract.targetId}?register=${DIRECTORY.register}&schema=${DIRECTORY.schema}&reason=${encodeURIComponent('duplicate row, merged by hand')}`,
 			{ failOnStatusCode: false },
 		)
 		expect(overridden.status()).toBe(200)

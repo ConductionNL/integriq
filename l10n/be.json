@@ -235,7 +235,7 @@
         "Configure where data comes from.": "Наладзьце, адкуль паступаюць даныя.",
         "Configure where data is written to.": "Наладзьце, куды запісваюцца даныя.",
         "Content path (optional)": "Шлях да змесціва (неабавязкова)",
-        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only — tick a group to broaden it.": "Вызначце, якія групы Nextcloud могуць выклікаць кожнае дзеянне Integriq (ADR-023). Адміністратары заўсёды праходзяць. Кожнае дзеянне па змаўчанні даступнае толькі адміністратарам — адзначце групу, каб пашырыць гэта.",
+        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only. Tick a group to broaden it.": "Вызначце, якія групы Nextcloud могуць выклікаць кожнае дзеянне Integriq (ADR-023). Адміністратары заўсёды праходзяць. Кожнае дзеянне па змаўчанні даступнае толькі адміністратарам: адзначце групу, каб пашырыць гэта.",
         "Discard": "Адхіліць",
         "Dot-path to the id field in each record": "Кропкавы шлях да поля id у кожным запісе",
         "Dot-path to the id field in the API response": "Кропкавы шлях да поля id у адказе API",
@@ -244,7 +244,7 @@
         "Duration (seconds, default 3600)": "Працягласць (секунды, па змаўчанні 3600)",
         "e.g. body.status": "напр. body.status",
         "e.g. user.email": "напр. user.email",
-        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.": "Кожнае правіла Mapping звязвае мэтавую ўласцівасць з шаблонам Twig, які стварае яе значэнне з уваходнага аб'екта. Перацягніце маркер, каб змяніць парадак правіл — парадак мае значэнне для каскадных пераўтварэнняў.",
+        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.": "Кожнае правіла Mapping звязвае мэтавую ўласцівасць з шаблонам Twig, які стварае яе значэнне з уваходнага аб'екта. Перацягніце маркер, каб змяніць парадак правіл: парадак мае значэнне для каскадных пераўтварэнняў.",
         "Edit": "Рэдагаваць",
         "Edit conditions as raw JSON": "Рэдагаваць умовы як неапрацаваны JSON",
         "Edit the JSON Logic directly. Saved into the rule conditions field exactly as typed.": "Рэдагуйце JSON Logic напрамую. Захоўваецца ў поле ўмоў правіла дакладна так, як уведзена.",
@@ -315,7 +315,7 @@
         "Mapping used to compute the source-side hash for change detection.": "Mapping, які выкарыстоўваецца для вылічэння хэша на баку крыніцы для выяўлення змен.",
         "Max file size (MB)": "Максімальны памер файла (МБ)",
         "merge expects a JSON array": "merge чакае масіў JSON",
-        "No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.": "Пакуль няма спецыяльнай формы для гэтага тыпу дзеяння. Пакуль рэдагуйце неапрацаваны JSON — ён запісваецца назад як configuration.{type}.",
+        "No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.": "Пакуль няма спецыяльнай формы для гэтага тыпу дзеяння. Пакуль рэдагуйце неапрацаваны JSON: ён запісваецца назад як configuration.{type}.",
         "No conditions yet": "Пакуль няма ўмоў",
         "No description": "Без апісання",
         "No follow-ups linked yet.": "Пакуль не звязана далейшых дзеянняў.",
@@ -326,8 +326,8 @@
         "Object ID path (optional)": "Шлях да ID аб'екта (неабавязкова)",
         "Only needed when changes flow back from target to source.": "Патрабуецца толькі тады, калі змены вяртаюцца ад мэты да крыніцы.",
         "Operator": "Аператар",
-        "Optional — change detection": "Неабавязкова — выяўленне змен",
-        "Optional — for bidirectional sync": "Неабавязкова — для двунакіраванай сінхранізацыі",
+        "Optional: change detection": "Неабавязкова: выяўленне змен",
+        "Optional: for bidirectional sync": "Неабавязкова: для двунакіраванай сінхранізацыі",
         "Order": "Парадак",
         "Origin ID path (optional)": "Шлях да ID крыніцы паходжання (неабавязкова)",
         "Origin id:": "Id паходжання:",
@@ -490,7 +490,176 @@
         "What each synchronisation moved, skipped or refused.": "Што кожная сінхранізацыя перамясціла, прапусціла ці адхіліла.",
         "Events published and delivered, with their outcome.": "Апублікаваныя і дастаўленыя падзеі з вынікам.",
         "Reports": "Справаздачы",
-        "Pick a report to open it.": "Выберыце справаздачу, каб адкрыць яе."
+        "Pick a report to open it.": "Выберыце справаздачу, каб адкрыць яе.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "Да канчатковай кропкі дададзена %n правіла.",
+            "Да канчатковай кропкі дададзены %n правілы.",
+            "Да канчатковай кропкі дададзена %n правілаў.",
+            "Да канчатковай кропкі дададзена %n правіла."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "Апрацавана %n паведамленне",
+            "Апрацаваны %n паведамленні",
+            "Апрацавана %n паведамленняў",
+            "Апрацавана %n паведамлення"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Адхіліць %n паведамленне?",
+            "Адхіліць %n паведамленні?",
+            "Адхіліць %n паведамленняў?",
+            "Адхіліць %n паведамлення?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Паўторна адправіць %n паведамленне зараз?",
+            "Паўторна адправіць %n паведамленні зараз?",
+            "Паўторна адправіць %n паведамленняў зараз?",
+            "Паўторна адправіць %n паведамлення зараз?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Гатова: прачытаны {processed} журнал, новы тэрмін захоўвання ў {updated}.",
+            "Гатова: прачытаны {processed} журналы, новы тэрмін захоўвання ў {updated}.",
+            "Гатова: прачытана {processed} журналаў, новы тэрмін захоўвання ў {updated}.",
+            "Гатова: прачытана {processed} журнала, новы тэрмін захоўвання ў {updated}."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "Выконваецца: прачытаны {processed} журнал, новы тэрмін захоўвання ў {updated}.",
+            "Выконваецца: прачытаны {processed} журналы, новы тэрмін захоўвання ў {updated}.",
+            "Выконваецца: прачытана {processed} журналаў, новы тэрмін захоўвання ў {updated}.",
+            "Выконваецца: прачытана {processed} журнала, новы тэрмін захоўвання ў {updated}."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "Апрацаваны %n элемент",
+            "Апрацаваны %n элементы",
+            "Апрацавана %n элементаў",
+            "Апрацавана %n элемента"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Адхіліць %n элемент?",
+            "Адхіліць %n элементы?",
+            "Адхіліць %n элементаў?",
+            "Адхіліць %n элемента?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Паўторна адправіць %n элемент зараз?",
+            "Паўторна адправіць %n элементы зараз?",
+            "Паўторна адправіць %n элементаў зараз?",
+            "Паўторна адправіць %n элемента зараз?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "Дададзена %n канчатковая кропка",
+            "Дададзены %n канчатковыя кропкі",
+            "Дададзена %n канчатковых кропак",
+            "Дададзена %n канчатковай кропкі"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Паўторна сінхранізавана. Зменены %n запіс.",
+            "Паўторна сінхранізавана. Зменены %n запісы.",
+            "Паўторна сінхранізавана. Зменена %n запісаў.",
+            "Паўторна сінхранізавана. Зменена %n запісу."
+        ],
+        "_%n day_::_%n days_": [
+            "%n дзень",
+            "%n дні",
+            "%n дзён",
+            "%n дня"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n гадзіна",
+            "%n гадзіны",
+            "%n гадзін",
+            "%n гадзіны"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n хвіліна",
+            "%n хвіліны",
+            "%n хвілін",
+            "%n хвіліны"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n секунда",
+            "%n секунды",
+            "%n секунд",
+            "%n секунды"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n выклік, павольнейшы за 1 с",
+            "%n выклікі, павольнейшыя за 1 с",
+            "%n выклікаў, павольнейшых за 1 с",
+            "%n выкліку, павольнейшага за 1 с"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Імпартаваць {count} аперацыю",
+            "Імпартаваць {count} аперацыі",
+            "Імпартаваць {count} аперацый",
+            "Імпартаваць {count} аперацыі"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "Не ўдалося стварыць {count} канчатковую кропку.",
+            "Не ўдалося стварыць {count} канчатковыя кропкі.",
+            "Не ўдалося стварыць {count} канчатковых кропак.",
+            "Не ўдалося стварыць {count} канчатковай кропкі."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "Створана {count} канчатковая кропка.",
+            "Створаны {count} канчатковыя кропкі.",
+            "Створана {count} канчатковых кропак.",
+            "Створана {count} канчатковай кропкі."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "Прапушчана {count} аперацыя, бо яе маршрут ужо абслугоўваецца.",
+            "Прапушчаны {count} аперацыі, бо іх маршруты ўжо абслугоўваюцца.",
+            "Прапушчана {count} аперацый, бо іх маршруты ўжо абслугоўваюцца.",
+            "Прапушчана {count} аперацыі, бо іх маршруты ўжо абслугоўваюцца."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "Прадукт API нельга зрабіць актыўным: адкрыта %n памылка правіл праектавання. Выпраўце яе або зніміце з абгрунтаваннем.",
+            "Прадукт API нельга зрабіць актыўным: адкрыты %n памылкі правіл праектавання. Выпраўце іх або зніміце з абгрунтаваннем.",
+            "Прадукт API нельга зрабіць актыўным: адкрыта %n памылак правіл праектавання. Выпраўце іх або зніміце з абгрунтаваннем.",
+            "Прадукт API нельга зрабіць актыўным: адкрыта %n памылкі правіл праектавання. Выпраўце іх або зніміце з абгрунтаваннем."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "Накіравана %n паведамленне",
+            "Накіраваны %n паведамленні",
+            "Накіравана %n паведамленняў",
+            "Накіравана %n паведамлення"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n яшчэ чакае",
+            "%n яшчэ чакаюць",
+            "%n яшчэ чакаюць",
+            "%n яшчэ чакаюць"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Паўторна накіраваць %n паведамленне",
+            "Паўторна накіраваць %n паведамленні",
+            "Паўторна накіраваць %n паведамленняў",
+            "Паўторна накіраваць %n паведамлення"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Паўторна адправіць %n выклік",
+            "Паўторна адправіць %n выклікі",
+            "Паўторна адправіць %n выклікаў",
+            "Паўторна адправіць %n выкліку"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} дзеянне паступіла без imow-id або id дзеяння і не можа быць супастаўлена.",
+            "{count} дзеянні паступілі без imow-id або id дзеяння і не могуць быць супастаўлены.",
+            "{count} дзеянняў паступіла без imow-id або id дзеяння і не могуць быць супастаўлены.",
+            "{count} дзеяння паступіла без imow-id або id дзеяння і не могуць быць супастаўлены."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n ліст Berichtenbox чакае вынік ад Logius больш за 24 гадзіны. Яго статус застаецца «адпраўлена»; праверце адаптар ebMS і Leveranciersportaal.",
+            "%n лісты Berichtenbox чакаюць вынік ад Logius больш за 24 гадзіны. Іх статус застаецца «адпраўлена»; праверце адаптар ebMS і Leveranciersportaal.",
+            "%n лістоў Berichtenbox чакаюць вынік ад Logius больш за 24 гадзіны. Іх статус застаецца «адпраўлена»; праверце адаптар ebMS і Leveranciersportaal.",
+            "%n ліста Berichtenbox чакаюць вынік ад Logius больш за 24 гадзіны. Іх статус застаецца «адпраўлена»; праверце адаптар ebMS і Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "У гэтай групе {count} уліковы запіс.",
+            "У гэтай групе {count} уліковыя запісы.",
+            "У гэтай групе {count} уліковых запісаў.",
+            "У гэтай групе {count} уліковага запісу."
+        ]
     },
-    "plurals": {}
+    "plurals": {},
+    "pluralForm": "nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);"
 }

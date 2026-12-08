@@ -205,6 +205,52 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
 		)
 	}
 
+	// Answer this app's OWN setup wizard (CnSetupWizard, `cn-wizard-dialog`)
+	// on a fresh instance. CnAppRoot opens it while any optional step is
+	// outstanding, and its mask intercepts every click exactly like the two
+	// overlays above (walked on a clean NC 34 rig, 28 Nov 2026: the approval
+	// specs' 'Add Rule' and 'Approve' clicks timed out under it). The demo-data
+	// step is the only one the server can report open; `skip-demo-data` is the
+	// wizard's own "None" answer and answers both its steps. Only sent while
+	// that step is open, so an instance where someone already loaded or
+	// declined a dataset is left exactly as it is. Best-effort, like above.
+	const setupStatus = await page.evaluate(async () => {
+		try {
+			const token =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken ?? ''
+			const headers = { requesttoken: token, Accept: 'application/json' }
+			const status = await fetch('/index.php/apps/integriq/api/setup/status', {
+				headers,
+			})
+			if (status.ok === false) {
+				return status.status
+			}
+			const body = (await status.json()) as {
+				steps?: Record<string, { done?: boolean }>
+			}
+			if (body.steps?.['demo-data']?.done !== false) {
+				return 200
+			}
+			const res = await fetch(
+				'/index.php/apps/integriq/api/setup/action/skip-demo-data',
+				{
+					method: 'POST',
+					headers,
+				},
+			)
+			return res.status
+		} catch {
+			return -1
+		}
+	})
+	if (setupStatus !== 200) {
+		console.warn(
+			`[playwright globalSetup] integriq setup wizard answer returned ${setupStatus}; `
+				+ 'specs may hit the setup wizard, which blocks clicks without hiding anything.',
+		)
+	}
+
 	// NOTE: the walkthrough this PR adds needs no suppression here. The
 	// `seedFirstVisitOverlaysSeen(page, 'integriq')` call above already covers
 	// it — that helper calls `seedWalkthroughSeen`, which writes the same

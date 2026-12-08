@@ -1,0 +1,180 @@
+{
+  "$comment": "ADR-037 register fragment (connectors-hr-learner-profiles, integriq#3889). Two dormant HR feeds onto learniq's LearnerProfile: humaniq's people feed (the source humaniq-learning-people of studytube-lms-source.json) and an AFAS Profit GetConnector. Each mapping finds the person's existing profile by Nextcloud user through lookup(), so learniq/learner-profile must be on the mapping lookup allowlist. learniq's compliance-assign-from-hr-roles re-assigns mandatory training when the profile is written. No code: the synchronization engine does the work.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "afas-profit-hr"
+        },
+        "name": "AFAS Profit (HR)",
+        "description": "AFAS Profit REST GetConnectors for the HR feed onto learniq's learner profiles (connectors-hr-learner-profiles D4). Reads GET <location>/connectors/Learniq_Medewerkers?skip=&take=&filterfieldids=Gewijzigd&filtervalues=<cursor>&operatortypes=2, answering `rows`. Build that GetConnector in Profit with the fields Medewerker, Gebruiker (the person's Nextcloud user id), Afdeling (the department path, top down with '/'), Functie, Leidinggevende (the manager's Nextcloud user id) and Gewijzigd, or edit the mapping afas-employee-to-learniq-profile to your connector. Auth: the header `Authorization: AfasToken <token>`, where the token is the base64 of the token XML Profit gives the app connector, held by the credential broker as `afas-profit-hr-token`. Set the location to https://<participant>.rest.afas.online/ProfitRestServices, fill the credential, then enable.",
+        "type": "api",
+        "location": "",
+        "auth": "apikey",
+        "documentation": "https://docs.afas.help/apidoc/nl/",
+        "configuration": {
+          "headers": {
+            "Accept": "application/json",
+            "Authorization": "AfasToken {{ source.configuration.authentication.token }}"
+          },
+          "authentication": {
+            "token": {
+              "credentialRef": {
+                "credentialName": "afas-profit-hr-token"
+              }
+            }
+          }
+        },
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "humaniq-person-to-learniq-profile"
+        },
+        "name": "humaniq person to learniq learner profile",
+        "description": "One person from humaniq's people feed onto their learniq LearnerProfile (connectors-hr-learner-profiles D1, D2): the profile is found by Nextcloud user (`nextcloudUserId` = `ncUserId`) and updated, or created when the person has none. humaniq's organisation unit is the department, the role the job title and the first manager the manager; an empty value is left out. learniq's own roles stay as the profile has them; a new profile gets `learner` in learniq's default tenant. hrSource is `humaniq`. The profile's lifecycle is carried over on an update: an OpenRegister write replaces the object, and a profile without its lifecycle is refused.",
+        "mapping": {
+          "id": "{{ lookup('learniq/learner-profile', {'ncUserId': nextcloudUserId}, 'id', '') }}",
+          "ncUserId": "{{ nextcloudUserId }}",
+          "tenant_id": "{{ lookup('learniq/learner-profile', {'ncUserId': nextcloudUserId}, 'tenant_id', '00000000-0000-4000-8000-000000000000')|default('00000000-0000-4000-8000-000000000000') }}",
+          "roles": "{{ lookup('learniq/learner-profile', {'ncUserId': nextcloudUserId}, 'roles', ['learner'])|default(['learner'])|json_encode }}",
+          "lifecycle": "{{ lookup('learniq/learner-profile', {'ncUserId': nextcloudUserId}, 'lifecycle', '') }}",
+          "department": "{{ orgUnit.name|default('') }}",
+          "jobTitle": "{{ role|default('') }}",
+          "managerId": "{{ managerUserIds|default([])|first|default('') }}",
+          "hrSource": "humaniq",
+          "hrSyncedAt": "{{ 'now'|date('c') }}"
+        },
+        "unset": [],
+        "cast": {
+          "id": "unsetIfValue==",
+          "roles": "jsonToArray",
+          "department": "unsetIfValue==",
+          "jobTitle": "unsetIfValue==",
+          "managerId": "unsetIfValue==",
+          "lifecycle": "unsetIfValue=="
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "afas-employee-to-learniq-profile"
+        },
+        "name": "AFAS employee to learniq learner profile",
+        "description": "One row of the AFAS GetConnector Learniq_Medewerkers onto the person's learniq LearnerProfile (connectors-hr-learner-profiles D1, D2, D4): the profile is found by Nextcloud user (`Gebruiker` = `ncUserId`) and updated, or created when the person has none. Afdeling is the department, Functie the job title and Leidinggevende the manager; an empty value is left out. learniq's own roles stay as the profile has them; a new profile gets `learner` in learniq's default tenant. hrSource is `afas`. The profile's lifecycle is carried over on an update: an OpenRegister write replaces the object, and a profile without its lifecycle is refused.",
+        "mapping": {
+          "id": "{{ lookup('learniq/learner-profile', {'ncUserId': Gebruiker}, 'id', '') }}",
+          "ncUserId": "{{ Gebruiker }}",
+          "tenant_id": "{{ lookup('learniq/learner-profile', {'ncUserId': Gebruiker}, 'tenant_id', '00000000-0000-4000-8000-000000000000')|default('00000000-0000-4000-8000-000000000000') }}",
+          "roles": "{{ lookup('learniq/learner-profile', {'ncUserId': Gebruiker}, 'roles', ['learner'])|default(['learner'])|json_encode }}",
+          "lifecycle": "{{ lookup('learniq/learner-profile', {'ncUserId': Gebruiker}, 'lifecycle', '') }}",
+          "department": "{{ Afdeling|default('') }}",
+          "jobTitle": "{{ Functie|default('') }}",
+          "managerId": "{{ Leidinggevende|default('') }}",
+          "hrSource": "afas",
+          "hrSyncedAt": "{{ 'now'|date('c') }}"
+        },
+        "unset": [],
+        "cast": {
+          "id": "unsetIfValue==",
+          "roles": "jsonToArray",
+          "department": "unsetIfValue==",
+          "jobTitle": "unsetIfValue==",
+          "managerId": "unsetIfValue==",
+          "lifecycle": "unsetIfValue=="
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "hr-humaniq-to-learniq-profiles"
+        },
+        "name": "humaniq people to learniq profiles",
+        "description": "Writes each person in humaniq's people feed onto their learniq LearnerProfile, incrementally: each run asks humaniq only for the people changed since the last complete run (`modifiedSince`, read from each person's `modified`), and the cursor moves only after a complete fetch. A person without a Nextcloud user is skipped. Events stay on, so learniq re-assigns mandatory training on every changed profile. Nothing is deleted. Off until the humaniq source is set up and learniq/learner-profile is on the mapping lookup allowlist.",
+        "sourceId": "humaniq-learning-people",
+        "sourceType": "api",
+        "sourceTargetMapping": "humaniq-person-to-learniq-profile",
+        "sourceConfig": {
+          "endpoint": "/people",
+          "query": {
+            "modifiedSince": "{{ cursor }}"
+          },
+          "idPosition": "id",
+          "resultsPosition": "people",
+          "usesPagination": false,
+          "cursorField": "modified"
+        },
+        "syncMode": "incremental",
+        "conditions": [
+          {
+            "!": [
+              {
+                "missing": [
+                  "nextcloudUserId"
+                ]
+              }
+            ]
+          }
+        ],
+        "targetId": "learniq/learner-profile",
+        "targetType": "register/schema",
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "hr-afas-to-learniq-profiles"
+        },
+        "name": "AFAS employees to learniq profiles",
+        "description": "Writes each row of the AFAS GetConnector Learniq_Medewerkers onto the person's learniq LearnerProfile, incrementally: each run asks Profit only for rows changed since the last complete run (filter on Gewijzigd, operator 2: greater or equal), paged by skip and take, and the cursor moves only after a complete fetch. A row without a Nextcloud user (Gebruiker) is skipped. Events stay on, so learniq re-assigns mandatory training on every changed profile. Nothing is deleted. Off until the AFAS source is set up and learniq/learner-profile is on the mapping lookup allowlist.",
+        "sourceId": "afas-profit-hr",
+        "sourceType": "api",
+        "sourceTargetMapping": "afas-employee-to-learniq-profile",
+        "sourceConfig": {
+          "endpoint": "/connectors/Learniq_Medewerkers",
+          "query": {
+            "filterfieldids": "Gewijzigd",
+            "filtervalues": "{{ cursor }}",
+            "operatortypes": "2",
+            "take": 100
+          },
+          "idPosition": "Medewerker",
+          "resultsPosition": "rows",
+          "usesPagination": true,
+          "paginationMode": "offset",
+          "paginationQuery": "skip",
+          "pageSize": 100,
+          "cursorField": "Gewijzigd"
+        },
+        "syncMode": "incremental",
+        "conditions": [
+          {
+            "!": [
+              {
+                "missing": [
+                  "Gebruiker"
+                ]
+              }
+            ]
+          }
+        ],
+        "targetId": "learniq/learner-profile",
+        "targetType": "register/schema",
+        "version": "1.0.0"
+      }
+    ]
+  }
+}

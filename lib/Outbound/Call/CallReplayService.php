@@ -34,8 +34,9 @@ declare(strict_types=1);
 namespace OCA\Integriq\Outbound\Call;
 
 use DateTimeImmutable;
-use OCA\Integriq\Exception\CallDispatchException;
 use OCA\Integriq\Outbound\MessageRecorder;
+use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\Security\PersonalDataFields;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use Throwable;
@@ -109,104 +110,208 @@ class CallReplayService implements CallReplayServiceInterface {
 	 * @param array<string,mixed> $options `dryRun` and `mappingVersion`.
 	 *
 	 * @return array<string,mixed> What happened, per item.
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
 	 */
 	public function replay(string $uuid, string $actorUid, array $options = []): array {
-		$record = $this->recorder->read($uuid);
-		$dryRun = (($options['dryRun'] ?? false) === true);
+		$request = new CallReplayRequest(uuid: $uuid, actorUid: $actorUid);
+		$request->mappingVersion = $this->wantedVersion(options: $options);
+		$request->dryRun = (($options['dryRun'] ?? false) === true);
+
+		return $this->replayRequested(request: $request);
+	}//end replay()
+
+	/**
+	 * Replay a recorded call as asked: refuse one whose request is gone, show a dry run, or send it.
+	 *
+	 * @param CallReplayRequest $request The replay.
+	 *
+	 * @return array<string,mixed> What happened.
+	 */
+	private function replayRequested(CallReplayRequest $request): array {
+		$record = $this->recorder->read($request->uuid);
+		$call = $this->replayTarget(record: $record, request: $request);
+		$payload = $this->requestOf(record: $record);
+
+		if ($this->requestIsKept(record: $record, request: $payload) === false) {
+			// The bodies aged out or were never kept (REQ-OCD-009): sending what is left would be a bare
+			// request the partner takes for a new call, and it would be recorded as a replay.
+			return $this->notSent(call: $call, detail: 'The request is no longer kept, so this call cannot be replayed.');
+		}
+
+		if ($request->dryRun === true) {
+			return $this->dryRunReplay(call: $call, request: $payload);
+		}
+
+		return $this->send(call: $call, request: $payload);
+	}//end replayRequested()
+
+	/**
+	 * The mapping version a replay asks for, as text; null when it asks for none.
+	 *
+	 * @param array<string,mixed> $options `mappingVersion`.
+	 *
+	 * @return string|null The version.
+	 */
+	private function wantedVersion(array $options): ?string {
 		$wantedVersion = ($options['mappingVersion'] ?? null);
 		if ($wantedVersion !== null) {
 			$wantedVersion = (string)$wantedVersion;
 		}
 
+		return $wantedVersion;
+	}//end wantedVersion()
+
+	/**
+	 * Where and under which mapping version a recorded call is replayed.
+	 *
+	 * @param array<string,mixed> $record The call record.
+	 * @param CallReplayRequest $request The replay.
+	 *
+	 * @return ReplayTarget The target.
+	 */
+	private function replayTarget(array $record, CallReplayRequest $request): ReplayTarget {
 		$resolved = $this->mappingVersions->resolve(
 			(string)($record['mapping'] ?? ''),
 			(string)($record['mappingVersion'] ?? ''),
-			$wantedVersion
+			$request->mappingVersion
 		);
 
-		$request = $this->requestOf(record: $record);
+		return new ReplayTarget(
+			uuid: $request->uuid,
+			actorUid: $request->actorUid,
+			mappingVersion: $resolved['version'],
+			target: (string)($record['target'] ?? '')
+		);
+	}//end replayTarget()
 
-		if ($this->requestIsKept(record: $record, request: $request) === false) {
-			// The bodies aged out or were never kept (REQ-OCD-009): sending what is left would be a bare
-			// request the partner takes for a new call, and it would be recorded as a replay.
-			return [
-				'call' => $uuid,
-				'kind' => CallRecorder::KIND_REPLAYED,
-				'succeeded' => false,
-				'sent' => false,
-				'mappingVersion' => $resolved['version'],
-				'detail' => 'The request is no longer kept, so this call cannot be replayed.',
-			];
-		}
+	/**
+	 * The answer to a dry run, which writes nothing at all.
+	 *
+	 * No call, no attempt, no record: an administrator uses it to look at a
+	 * payload, and looking must not change what they are looking at.
+	 *
+	 * @param ReplayTarget $call The replay target.
+	 * @param array<string,mixed> $request The request that would be sent.
+	 *
+	 * @return array<string,mixed> The dry-run answer.
+	 */
+	private function dryRunReplay(ReplayTarget $call, array $request): array {
+		return [
+			'call' => $call->uuid,
+			'kind' => CallRecorder::KIND_DRY_RUN,
+			'succeeded' => true,
+			'sent' => false,
+			'mappingVersion' => $call->mappingVersion,
+			'request' => $request,
+			'detail' => 'Dry run: this is the request that would be sent. Nothing was sent.',
+		];
+	}//end dryRunReplay()
 
-		if ($dryRun === true) {
-			// A dry run writes nothing at all: no call, no attempt, no record.
-			// An administrator uses it to look at a payload, and looking must
-			// not change what they are looking at.
-			return [
-				'call' => $uuid,
-				'kind' => CallRecorder::KIND_DRY_RUN,
-				'succeeded' => true,
-				'sent' => false,
-				'mappingVersion' => $resolved['version'],
-				'request' => $request,
-				'detail' => 'Dry run: this is the request that would be sent. Nothing was sent.',
-			];
-		}
-
+	/**
+	 * Send a replay and record it as a row of its own, dead-lettering the call once
+	 * it fails and has no attempts left.
+	 *
+	 * @param ReplayTarget        $call    The call being replayed.
+	 * @param array<string,mixed> $request The request to send.
+	 *
+	 * @return array<string,mixed> What happened.
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md
+	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
+	 */
+	private function send(ReplayTarget $call, array $request): array {
 		try {
-			$response = $this->dispatcher->dispatch((string)($record['target'] ?? ''), $request);
+			$response = $this->dispatcher->dispatch($call->target, $request);
 		} catch (CallDispatchException $exception) {
-			$this->recorder->appendAttempt(
-				$uuid,
-				[
-					'by' => $actorUid,
-					'kind' => CallRecorder::KIND_REPLAYED,
-					'statusCode' => 0,
-					'detail' => $exception->getMessage(),
-					'mappingVersion' => $resolved['version'],
-				]
-			);
-			$this->deadLetterIfExhausted(uuid: $uuid);
-
-			return [
-				'call' => $uuid,
-				'kind' => CallRecorder::KIND_REPLAYED,
-				'succeeded' => false,
-				'sent' => false,
-				'mappingVersion' => $resolved['version'],
-				'detail' => $exception->getMessage(),
-			];
+			return $this->dispatchFailed(call: $call, request: $request, exception: $exception);
 		}
 
-		$this->recorder->appendAttempt(
-			$uuid,
+		$statusCode = (int)$response['statusCode'];
+		$succeeded = ($statusCode >= 200 && $statusCode < 300);
+		$deadLetterRef = '';
+		if ($succeeded === false) {
+			$deadLetterRef = $this->deadLetterIfExhausted(uuid: $call->uuid, error: (string)$response['detail']);
+		}
+
+		$replay = $this->recorder->recordReplay(
+			$call->uuid,
 			[
-				'by' => $actorUid,
-				'kind' => CallRecorder::KIND_REPLAYED,
-				'statusCode' => (int)$response['statusCode'],
+				'by' => $call->actorUid,
+				'request' => $request,
+				'statusCode' => $statusCode,
 				'detail' => (string)$response['detail'],
-				'mappingVersion' => $resolved['version'],
+				'mappingVersion' => $call->mappingVersion,
 				'response' => $response,
+				'deadLetterRef' => $deadLetterRef,
 			]
 		);
 
-		$succeeded = ((int)$response['statusCode'] >= 200 && (int)$response['statusCode'] < 300);
-		if ($succeeded === false) {
-			$this->deadLetterIfExhausted(uuid: $uuid);
-		}
-
 		return [
-			'call' => $uuid,
+			'call' => $call->uuid,
+			'replay' => (string)$replay->getUuid(),
 			'kind' => CallRecorder::KIND_REPLAYED,
 			'succeeded' => $succeeded,
 			'sent' => true,
-			'statusCode' => (int)$response['statusCode'],
-			'mappingVersion' => $resolved['version'],
+			'statusCode' => $statusCode,
+			'mappingVersion' => $call->mappingVersion,
 			'detail' => (string)$response['detail'],
 		];
 
-	}//end replay()
+	}//end send()
+
+	/**
+	 * Record a replay that never reached the partner as an attempt too, because
+	 * "we could not call them" is an answer somebody needs.
+	 *
+	 * @param ReplayTarget          $call      The call being replayed.
+	 * @param array<string,mixed>   $request   The request that could not be sent.
+	 * @param CallDispatchException $exception Why the dispatch failed.
+	 *
+	 * @return array<string,mixed> The outcome.
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md
+	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
+	 */
+	private function dispatchFailed(ReplayTarget $call, array $request, CallDispatchException $exception): array {
+		$deadLetterRef = $this->deadLetterIfExhausted(uuid: $call->uuid, error: $exception->getMessage());
+		$replay = $this->recorder->recordReplay(
+			$call->uuid,
+			[
+				'by' => $call->actorUid,
+				'request' => $request,
+				'statusCode' => 0,
+				'detail' => $exception->getMessage(),
+				'mappingVersion' => $call->mappingVersion,
+				'deadLetterRef' => $deadLetterRef,
+			]
+		);
+
+		return ['replay' => (string)$replay->getUuid()] + $this->notSent(call: $call, detail: $exception->getMessage());
+
+	}//end dispatchFailed()
+
+	/**
+	 * The outcome of a replay that never reached the partner.
+	 *
+	 * @param ReplayTarget $call   The call being replayed.
+	 * @param string       $detail Why it was not sent.
+	 *
+	 * @return array<string,mixed> The outcome.
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md
+	 */
+	private function notSent(ReplayTarget $call, string $detail): array {
+		return [
+			'call' => $call->uuid,
+			'kind' => CallRecorder::KIND_REPLAYED,
+			'succeeded' => false,
+			'sent' => false,
+			'mappingVersion' => $call->mappingVersion,
+			'detail' => $detail,
+		];
+
+	}//end notSent()
 
 	/**
 	 * Replay several calls, reporting each.
@@ -257,77 +362,210 @@ class CallReplayService implements CallReplayServiceInterface {
 	 * @return array<string,mixed> What happened.
 	 */
 	public function fire(string $target, array $request, string $actorUid, bool $dryRun = false): array {
-		if ($dryRun === true) {
-			return [
-				'kind' => CallRecorder::KIND_DRY_RUN,
-				'succeeded' => true,
-				'sent' => false,
-				'request' => $request,
-				'detail' => 'Dry run: this is the request that would be sent. Nothing was sent.',
-			];
+		$call = new HandFiredCall(target: $target, request: $request);
+		$call->actorUid = $actorUid;
+		$call->dryRun = $dryRun;
+
+		return $this->fireCall(call: $call);
+	}//end fire()
+
+	/**
+	 * Fire one call by hand: show it on a dry run, otherwise send and record it.
+	 *
+	 * @param HandFiredCall $call The call.
+	 *
+	 * @return array<string,mixed> What happened.
+	 */
+	private function fireCall(HandFiredCall $call): array {
+		if ($call->dryRun === true) {
+			return $this->dryRunFire(call: $call);
 		}
 
 		try {
-			$response = $this->dispatcher->dispatch($target, $request);
+			$response = $this->dispatcher->dispatch($call->target, $call->request);
 		} catch (CallDispatchException $exception) {
-			$record = $this->recorder->record(
-				[
-					'target' => $target,
-					'request' => $request,
-					'statusCode' => 0,
-					'statusMessage' => $exception->getMessage(),
-					'kind' => CallRecorder::KIND_HAND_FIRED,
-					'firedBy' => $actorUid,
-				]
-			);
-
-			return [
-				'call' => (string)$record->getUuid(),
-				'kind' => CallRecorder::KIND_HAND_FIRED,
-				'succeeded' => false,
-				'sent' => false,
-				'detail' => $exception->getMessage(),
-			];
+			return $this->fireFailed(call: $call, exception: $exception);
 		}
 
+		return $this->fired(call: $call, response: $response);
+	}//end fireCall()
+
+	/**
+	 * The answer to a dry-run hand-fire: the request, unsent and unrecorded.
+	 *
+	 * @param HandFiredCall $call The call.
+	 *
+	 * @return array<string,mixed> The dry-run answer.
+	 */
+	private function dryRunFire(HandFiredCall $call): array {
+		return [
+			'kind' => CallRecorder::KIND_DRY_RUN,
+			'succeeded' => true,
+			'sent' => false,
+			'request' => $call->request,
+			'detail' => 'Dry run: this is the request that would be sent. Nothing was sent.',
+		];
+	}//end dryRunFire()
+
+	/**
+	 * Record a hand-fired call that never reached its target, and say so.
+	 *
+	 * @param HandFiredCall $call The call.
+	 * @param CallDispatchException $exception Why it was not sent.
+	 *
+	 * @return array<string,mixed> What happened.
+	 */
+	private function fireFailed(HandFiredCall $call, CallDispatchException $exception): array {
 		$record = $this->recorder->record(
 			[
-				'target' => $target,
-				'request' => $request,
+				'target' => $call->target,
+				'request' => $call->request,
+				'statusCode' => 0,
+				'statusMessage' => $exception->getMessage(),
+				'kind' => CallRecorder::KIND_HAND_FIRED,
+				'firedBy' => $call->actorUid,
+			]
+		);
+
+		return $this->notFired(uuid: (string)$record->getUuid(), detail: $exception->getMessage());
+	}//end fireFailed()
+
+	/**
+	 * The answer for a recorded hand-fired call that was not sent.
+	 *
+	 * @param string $uuid The new call record's uuid.
+	 * @param string $detail Why it was not sent.
+	 *
+	 * @return array<string,mixed> What happened.
+	 */
+	private function notFired(string $uuid, string $detail): array {
+		return [
+			'call' => $uuid,
+			'kind' => CallRecorder::KIND_HAND_FIRED,
+			'succeeded' => false,
+			'sent' => false,
+			'detail' => $detail,
+		];
+	}//end notFired()
+
+	/**
+	 * Record a hand-fired call and its answer; it succeeded when the answer is 2xx.
+	 *
+	 * @param HandFiredCall $call The call.
+	 * @param array<string,mixed> $response The dispatcher's answer.
+	 *
+	 * @return array<string,mixed> What happened.
+	 */
+	private function fired(HandFiredCall $call, array $response): array {
+		$record = $this->recorder->record(
+			[
+				'target' => $call->target,
+				'request' => $call->request,
 				'response' => $response,
 				'statusCode' => (int)$response['statusCode'],
 				'statusMessage' => (string)$response['detail'],
 				'durationMs' => (int)$response['durationMs'],
 				'kind' => CallRecorder::KIND_HAND_FIRED,
-				'firedBy' => $actorUid,
+				'firedBy' => $call->actorUid,
 			]
 		);
 
+		return $this->firedOutcome(uuid: (string)$record->getUuid(), response: $response);
+	}//end fired()
+
+	/**
+	 * The answer for a recorded hand-fired call.
+	 *
+	 * @param string $uuid The new call record's uuid.
+	 * @param array<string,mixed> $response The dispatcher's answer.
+	 *
+	 * @return array<string,mixed> What happened.
+	 */
+	private function firedOutcome(string $uuid, array $response): array {
+		$statusCode = (int)$response['statusCode'];
+
 		return [
-			'call' => (string)$record->getUuid(),
+			'call' => $uuid,
 			'kind' => CallRecorder::KIND_HAND_FIRED,
-			'succeeded' => ((int)$response['statusCode'] >= 200 && (int)$response['statusCode'] < 300),
+			'succeeded' => ($statusCode >= 200 && $statusCode < 300),
 			'sent' => true,
-			'statusCode' => (int)$response['statusCode'],
+			'statusCode' => $statusCode,
 			'detail' => (string)$response['detail'],
 		];
+	}//end firedOutcome()
 
-	}//end fire()
+	/**
+	 * What a dead-letter entry says went wrong.
+	 *
+	 * @param string $error What the last attempt failed with.
+	 *
+	 * @return string The error, or the policy's own wording when the attempt said nothing.
+	 *
+	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-the-retry-schedule-is-configuration-per-connection-req-ocd-004
+	 */
+	private static function deadLetterError(string $error): string {
+		if ($error === '') {
+			return 'The call exhausted its retry policy.';
+		}
+
+		return $error;
+	}//end deadLetterError()
+
+	/**
+	 * The rows that replayed a call.
+	 *
+	 * @param string $uuid The uuid of the call.
+	 *
+	 * @return list<array<string,mixed>> The replays' rows.
+	 *
+	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-the-retry-schedule-is-configuration-per-connection-req-ocd-004
+	 */
+	private function replaysOf(string $uuid): array {
+		$result = $this->objectService->findAll(
+			config: ['filters' => ['register' => MessageRecorder::REGISTER, 'schema' => CallRecorder::SCHEMA, 'replayOf' => $uuid]],
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		$replays = [];
+		foreach (($result['results'] ?? $result) as $entity) {
+			$row = $entity;
+			if ($entity instanceof ObjectEntity) {
+				$row = $entity->getObject();
+			}
+
+			// The filter is checked, not trusted: an ignored filter would hand back every call.
+			if (is_array($row) === true && (string)($row['replayOf'] ?? '') === $uuid) {
+				$replays[] = $row;
+			}
+		}
+
+		return $replays;
+
+	}//end replaysOf()
 
 	/**
 	 * Dead-letter a call that has used up its configured attempts.
 	 *
 	 * The call stays replayable: a dead letter is where a failure waits for a
-	 * human, not where it goes to be forgotten.
+	 * human, not where it goes to be forgotten. Called before the failed replay's
+	 * row is written: the call log is append-only, so that row is born carrying
+	 * the dead-letter entry rather than being marked afterwards.
 	 *
-	 * @param string $uuid The call record uuid.
+	 * @param string $uuid  The call record uuid.
+	 * @param string $error What the attempt being recorded failed with.
 	 *
-	 * @return bool True when the call was dead-lettered by this attempt.
+	 * @return string The dead-letter entry's uuid, or '' when the call is not dead-lettered by this attempt.
+	 *
+	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-the-retry-schedule-is-configuration-per-connection-req-ocd-004
 	 */
-	private function deadLetterIfExhausted(string $uuid): bool {
+	private function deadLetterIfExhausted(string $uuid, string $error): string {
 		$record = $this->recorder->read($uuid);
-		if (($record['deadLettered'] ?? false) === true) {
-			return false;
+		$replays = $this->replaysOf(uuid: $uuid);
+		foreach (array_merge([$record], $replays) as $row) {
+			if (($row['deadLettered'] ?? false) === true) {
+				return '';
+			}
 		}
 
 		$policy = ($record['retryPolicy'] ?? []);
@@ -340,43 +578,36 @@ class CallReplayService implements CallReplayServiceInterface {
 			$maxAttempts = 1;
 		}
 
-		if (count($record['attempts']) < $maxAttempts) {
-			return false;
+		// The call's own attempts, every replay's row, and the attempt being recorded now.
+		$attempts = count($record['attempts']) + count($replays) + 1;
+		if ($attempts < $maxAttempts) {
+			return '';
 		}
-
-		$deadLetterPayload = $this->requestOf(record: $record);
 
 		$entry = $this->objectService->saveObject(
 			object: [
 				'synchronization' => '',
 				'originId' => $uuid,
 				'phase' => 'outbound-call',
-				'payload' => $deadLetterPayload,
-				'error' => (string)($record['statusMessage'] ?? 'The call exhausted its retry policy.'),
+				'payload' => $this->requestOf(record: $record),
+				'error' => self::deadLetterError(error: $error),
 				'status' => 'failed',
-				'retryCount' => count($record['attempts']),
+				'retryCount' => $attempts,
 				'attempts' => [
 					[
 						'at' => (new DateTimeImmutable())->format('c'),
-						'error' => (string)($record['statusMessage'] ?? ''),
+						'error' => $error,
 					],
 				],
 			],
-			register: MessageRecorder::REGISTER,
-			schema: self::SCHEMA_DEAD_LETTER,
+			options: RegisterSave::options(register: MessageRecorder::REGISTER, schema: self::SCHEMA_DEAD_LETTER)
 		);
 
-		$deadLetterUuid = '';
 		if ($entry instanceof ObjectEntity) {
-			$deadLetterUuid = (string)$entry->getUuid();
+			return (string)$entry->getUuid();
 		}
 
-		$this->recorder->markDeadLettered(
-			$uuid,
-			$deadLetterUuid
-		);
-
-		return true;
+		return '';
 
 	}//end deadLetterIfExhausted()
 
@@ -424,7 +655,7 @@ class CallReplayService implements CallReplayServiceInterface {
 			return true;
 		}
 
-		if ($request === []) {
+		if ($request === [] || self::holdsMaskedValue(value: $request) === true) {
 			return false;
 		}
 
@@ -442,6 +673,37 @@ class CallReplayService implements CallReplayServiceInterface {
 			&& ($captured === true || $hasBody === true)
 		);
 	}//end requestIsKept()
+
+	/**
+	 * Whether a stored request carries a masked personal data value.
+	 *
+	 * Without `replayRequest` the stored request is what a replay sends, and a
+	 * masked value in it would reach the partner as the placeholder instead of
+	 * the value the call sent (REQ-PDM-001), so such a record is not replayed.
+	 *
+	 * @param mixed $value The stored request, or a part of it.
+	 *
+	 * @return bool True when a string in it holds the mask placeholder.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-call-log-personal-data-masking/specs/outbound-call-log/spec.md#requirement-personal-data-is-masked-before-a-body-is-logged-req-pdm-001
+	 */
+	private static function holdsMaskedValue(mixed $value): bool {
+		if (is_string($value) === true) {
+			return str_contains($value, PersonalDataFields::PLACEHOLDER);
+		}
+
+		if (is_array($value) === false) {
+			return false;
+		}
+
+		foreach ($value as $item) {
+			if (self::holdsMaskedValue(value: $item) === true) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end holdsMaskedValue()
 
 	/**
 	 * A stored bag narrowed to an array.

@@ -133,8 +133,13 @@ async function findCardAcrossPages(page, text) {
 		) {
 			break
 		}
+		// The old page stays on screen until the next page's query settles, so
+		// waiting for "a card is visible" passes at once and the next attempt
+		// reads (and pages on from) the old page: page 2 was skipped. Wait for
+		// the first card to change instead.
+		const firstBefore = await cards.first().innerText()
 		await next.click()
-		await expect(cards.first()).toBeVisible({ timeout: 10_000 })
+		await expect(cards.first()).not.toHaveText(firstBefore, { timeout: 10_000 })
 	}
 	throw new Error(`no catalog card matching ${JSON.stringify(text)} on any page`)
 }

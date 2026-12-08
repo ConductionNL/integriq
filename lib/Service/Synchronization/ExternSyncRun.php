@@ -173,6 +173,15 @@ class ExternSyncRun {
 	public array $objectTimes = [];
 
 	/**
+	 * Whether each processed object failed (was counted invalid), in object list order.
+	 *
+	 * A file pickup reads it to tell a file none of whose rows was written.
+	 *
+	 * @var bool[]
+	 */
+	public array $objectFailed = [];
+
+	/**
 	 * Failed items whose existing target could not be identified (iq-b-f4).
 	 *
 	 * Such an item's target is not in `$targetIds`, so the deletion pass would

@@ -58,11 +58,14 @@ class IdpLoginStateStore {
 	public const TTL_SECONDS = 300;
 
 	/**
-	 * The fields a state carries.
+	 * The fields a state carries. `attributes` is the comma-separated list of
+	 * attribute ids an attribute login asked for, empty for any other login.
 	 *
 	 * @var array<int,string>
+	 *
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
-	public const FIELDS = ['nonce', 'organisation', 'consumer', 'provider', 'trust', 'returnUrl', 'relayState', 'expiresAt'];
+	public const FIELDS = ['nonce', 'organisation', 'consumer', 'provider', 'trust', 'returnUrl', 'relayState', 'attributes', 'expiresAt'];
 
 	/**
 	 * The shared cache, or null when this instance has none that qualifies.
@@ -77,14 +80,7 @@ class IdpLoginStateStore {
 	 * @param ICacheFactory $cacheFactory The Nextcloud cache factory.
 	 */
 	public function __construct(ICacheFactory $cacheFactory) {
-		if ($cacheFactory->isAvailable() === false) {
-			return;
-		}
-
-		$cache = $cacheFactory->createDistributed(self::CACHE_PREFIX . '.');
-		if ($cache instanceof IMemcache) {
-			$this->cache = $cache;
-		}
+		$this->cache = AtomicCache::distributed(cacheFactory: $cacheFactory, prefix: self::CACHE_PREFIX);
 
 	}//end __construct()
 
@@ -139,7 +135,58 @@ class IdpLoginStateStore {
 			throw new IdpAssertionException(message: 'The login state could not be stored, so no login starts.');
 		}
 
+		// The same signed entry under the nonce, which travels to the identity
+		// provider as the relay state and comes back on the callback: it tells
+		// the callback which organisation's adapter reads the response.
+		if ($payload['nonce'] !== ''
+			&& $this->cache->add($this->relayKey(nonce: $payload['nonce']), $entry, self::TTL_SECONDS) === false
+		) {
+			throw new IdpAssertionException(message: 'The login state could not be stored, so no login starts.');
+		}
+
 	}//end store()
+
+	/**
+	 * The organisation a login was started for, read by the relay state the
+	 * identity provider hands back, without using the state up.
+	 *
+	 * Only the organisation is answered, to pick the adapter that reads the
+	 * response; the state itself is still taken by the request id the
+	 * response answers (consume), and that state's nonce must be this relay.
+	 *
+	 * @param string       $relay      The relay state on the callback (the state's nonce).
+	 * @param string       $signingKey The envelope signing key.
+	 * @param integer|null $now        The clock, injectable for tests.
+	 *
+	 * @return string The organisation, or '' when the relay names no live, verified state.
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 */
+	public function organisationFor(string $relay, string $signingKey, ?int $now = null): string {
+		$relay = trim($relay);
+		if ($this->cache === null || $relay === '') {
+			return '';
+		}
+
+		$entry = $this->cache->get($this->relayKey(nonce: $relay));
+		if (is_string($entry) === false) {
+			return '';
+		}
+
+		try {
+			$state = $this->verified(entry: $entry, signingKey: $signingKey);
+		} catch (IdpAssertionException) {
+			return '';
+		}
+
+		$live = (int)($state['expiresAt'] ?? 0) > ($now ?? time());
+		if ($live === false || hash_equals((string)($state['nonce'] ?? ''), $relay) === false) {
+			return '';
+		}
+
+		return (string)($state['organisation'] ?? '');
+
+	}//end organisationFor()
 
 	/**
 	 * Take the state for one request id away, once.
@@ -177,6 +224,10 @@ class IdpLoginStateStore {
 		$narrowed = [];
 		foreach (self::FIELDS as $field) {
 			$narrowed[$field] = (string)($state[$field] ?? '');
+		}
+
+		if ($narrowed['nonce'] !== '') {
+			$this->cache->remove($this->relayKey(nonce: $narrowed['nonce']));
 		}
 
 		return $narrowed;
@@ -238,5 +289,17 @@ class IdpLoginStateStore {
 		return hash('sha256', $requestId);
 
 	}//end key()
+
+	/**
+	 * The cache key for one state's nonce, apart from every request id key.
+	 *
+	 * @param string $nonce The nonce.
+	 *
+	 * @return string The key.
+	 */
+	private function relayKey(string $nonce): string {
+		return hash('sha256', 'relay' . "\0" . $nonce);
+
+	}//end relayKey()
 
 }//end class

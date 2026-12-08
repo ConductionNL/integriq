@@ -12,7 +12,7 @@
   @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="
 			draft.id
@@ -167,19 +167,20 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
 } from '@nextcloud/vue'
+import closableDialog from '../mixins/closableDialog.js'
 import {
 	draftFromRow,
 	draftProblems,
@@ -193,11 +194,13 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,
 	},
+
+	mixins: [closableDialog],
 
 	props: {
 		open: { type: Boolean, default: false },
@@ -296,29 +299,6 @@ export default {
 				id: this.draft.id,
 				payload: payloadFromDraft(this.draft),
 			})
-		},
-
-		/**
-		 * Close the dialog.
-		 *
-		 * @return {void}
-		 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
-		 */
-		close() {
-			this.$emit('close')
-		},
-
-		/**
-		 * Close when NcDialog closes itself.
-		 *
-		 * @param {boolean} open Whether the dialog is open.
-		 * @return {void}
-		 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
-		 */
-		onOpenChanged(open) {
-			if (!open) {
-				this.close()
-			}
 		},
 	},
 }

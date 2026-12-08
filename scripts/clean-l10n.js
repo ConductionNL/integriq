@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
  
  
 /**
@@ -29,6 +33,7 @@ const fs = require('fs')
 const path = require('path')
 const {
 	loadJsTranslations,
+	loadSourceCatalogue,
 	serializeJs,
 	collectUsedKeys,
 	listJsLocaleFiles,
@@ -62,7 +67,7 @@ function main() {
 		process.exit(1)
 	}
 
-	const { app, translations: english } = loadJsTranslations(ENGLISH_FILE)
+	const { app, translations: english } = loadSourceCatalogue(ENGLISH_FILE)
 	const existingKeys = new Set(Object.keys(english))
 	const usedKeys = collectUsedKeys(SRC_DIR, app)
 	// Keys reached through a variable cannot be found by scanning. They are live,
@@ -76,6 +81,12 @@ function main() {
 		...collectSchemaKeys(ROOT),
 	])
 	const unused = [...existingKeys]
+		// '_<singular>_::_<plural>_' is the key n() reads at runtime; deleting it
+		// un-translates every plural whose singular is still used.
+		.filter(k => {
+			const m = /^_([\s\S]*)_::_[\s\S]*_$/.exec(k)
+			return !(m !== null && (usedKeys.has(m[1]) || dynamicKeys.has(m[1])))
+		})
 		.filter(k => !usedKeys.has(k) && !dynamicKeys.has(k))
 		.sort()
 

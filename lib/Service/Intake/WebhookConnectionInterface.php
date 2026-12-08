@@ -13,6 +13,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -46,13 +49,28 @@ interface WebhookConnectionInterface {
 	public function authenticate(WebhookProfile $profile, string $rawBody, callable $headerOf): DsoIdentity;
 
 	/**
+	 * Resolve the webhook's consumer, account and rights, without a body signature.
+	 *
+	 * The caller MUST check the delivery itself before its first write.
+	 *
+	 * @param WebhookProfile $profile The webhook.
+	 *
+	 * @return DsoIdentity The account and the consumer's uuid.
+	 *
+	 * @throws DsoConnectionUnavailableException When the connection, the account or its rights are missing.
+	 *
+	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 */
+	public function authorize(WebhookProfile $profile): DsoIdentity;
+
+	/**
 	 * The consumers of the webhook on this instance, read raw.
 	 *
 	 * @param WebhookProfile $profile The webhook.
 	 *
 	 * @return list<ObjectEntity> The consumers, normally zero or one.
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/design.md#contract-gaps
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/design.md#contract-gaps
 	 */
 	public function findConsumers(WebhookProfile $profile): array;
 
@@ -92,7 +110,7 @@ interface WebhookConnectionInterface {
 	 * @return list<string>|null The missing actions (empty when all are held), or null
 	 *                           when OpenRegister cannot answer the question.
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/design.md#contract-gaps
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/design.md#contract-gaps
 	 */
 	public function missingRights(WebhookProfile $profile, string $userId): ?array;
 

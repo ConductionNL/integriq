@@ -34,13 +34,21 @@ namespace OCA\Integriq\Service;
 use DateTime;
 use InvalidArgumentException;
 use OCA\Integriq\Exception\PaymentProviderException;
+use OCA\Integriq\Exception\PaymentSourceMissingException;
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Payment\LogPaymentProvider;
 use OCA\Integriq\Service\Payment\MolliePaymentProvider;
 use OCA\Integriq\Service\Payment\PaymentProviderInterface;
+use OCA\Integriq\Service\Payment\PaymentProviderProbeInterface;
+use OCA\Integriq\Service\Payment\PaymentProviderRegistry;
+use OCA\Integriq\Service\Payment\PaymentSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
+use Throwable;
 
 /**
  * Drives payment creation and the verified-webhook status lifecycle.
@@ -105,23 +113,57 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	];
 
 	/**
+	 * The provider bindings this service knows, with whether each needs a brokered key.
+	 *
+	 * @var array<string, array{label: string, needsKey: bool}>
+	 */
+	private const PROVIDERS = [
+		'log' => ['label' => 'Log (sandbox, charges nobody)', 'needsKey' => false],
+		'mollie' => ['label' => 'Mollie', 'needsKey' => true],
+	];
+
+	/**
+	 * The payment providers by id.
+	 *
+	 * @var PaymentProviderRegistry
+	 */
+	private readonly PaymentProviderRegistry $providers;
+
+	/**
+	 * Resolves the payment source and the binding it names.
+	 *
+	 * @var PaymentSourceResolver
+	 */
+	private readonly PaymentSourceResolver $sources;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ORObjectService $objectService OR object service for source/payment_intent persistence.
 	 * @param LogPaymentProvider $logProvider The sandbox provider binding.
 	 * @param MolliePaymentProvider $mollieProvider The Mollie REST provider binding.
-	 * @param EventService $eventService Emits the payment-status CloudEvent.
+	 * @param CloudEventEmitterInterface $eventService Emits the payment-status CloudEvent.
 	 * @param IL10N $l The localization service.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
+	 * @param PaymentProviderRegistry|null $providers Every payment provider by id, an extension app's included;
+	 *                                               without one, Mollie and the log binding.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
 		private readonly LogPaymentProvider $logProvider,
 		private readonly MolliePaymentProvider $mollieProvider,
-		private readonly EventService $eventService,
+		private readonly CloudEventEmitterInterface $eventService,
 		private readonly IL10N $l,
 		private readonly LoggerInterface $logger,
+		?PaymentProviderRegistry $providers = null,
 	) {
+		$this->providers = ($providers ?? new PaymentProviderRegistry(providers: [$mollieProvider, $logProvider]));
+		$this->sources   = new PaymentSourceResolver(
+			objectService: $objectService,
+			providers: $this->providers,
+			builtIns: ['log' => $logProvider, 'mollie' => $mollieProvider],
+			l: $l
+		);
 
 	}//end __construct()
 
@@ -146,9 +188,9 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 		$this->validateCreateRequest(payload: $payload);
 
 		$sourceSlug = ($payload['sourceSlug'] ?? null);
-		$source = $this->resolveSource(sourceSlug: $sourceSlug);
+		$source = $this->sources->source(sourceSlug: $sourceSlug);
 		$configuration = ($source->getObject()['configuration'] ?? []);
-		$provider = $this->resolveProvider(configuration: $configuration);
+		$provider = $this->sources->provider(configuration: $configuration);
 
 		$result = $provider->createPayment(sourceConfiguration: $configuration, payload: $payload);
 
@@ -162,6 +204,7 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 				'amountCurrency' => (string)($payload['amount']['currency'] ?? ''),
 				'description' => (string)($payload['description'] ?? ''),
 				'method' => ($payload['method'] ?? null),
+				'terminalId' => ($payload['terminalId'] ?? null),
 				'redirectUrl' => (string)($payload['redirectUrl'] ?? ''),
 				'checkoutUrl' => $result['checkoutUrl'],
 				'metadata' => ($payload['metadata'] ?? []),
@@ -170,12 +213,7 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 				'createdAt' => $now,
 				'updatedAt' => $now,
 			],
-			register: self::REGISTER,
-			schema: self::SCHEMA_PAYMENT_INTENT,
-			// System context: `payment_intent` is locked to admins and owners
-			// (99-payment-intent-lockdown.json), and a `payments.create` holder
-			// need not be an admin. The ADR-023 action check in
-			// PaymentsController::create() is the gate for this write.
+			options: $this->intentSaveOptions(),
 			_rbac: false
 		);
 
@@ -203,15 +241,16 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 * @param string $providerPaymentId The provider payment id from the webhook body (`id`).
 	 *                                  Any other field in the body is deliberately ignored.
 	 *
-	 * @return array{result: string, outcome: ?string} `result` is one of
-	 *                                                 `applied`|`noop`|`not-found`; `outcome` is the mapped outcome when applied.
+	 * @return array{result: string, outcome: ?string, paymentStatus: ?string} `result` is one of
+	 *                                                 `applied`|`noop`|`not-found`; `outcome` is the mapped outcome when applied;
+	 *                                                 `paymentStatus` is the provider-native status read, null when not found.
 	 *
 	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-signature-gated-webhook-that-never-trusts-an-inbound-status-claim-req-lpp-003
 	 */
 	public function handleWebhook(string $providerPaymentId): array {
 		if ($providerPaymentId === '') {
 			$this->logger->warning('[PaymentIntentService] webhook payload carried no payment id; ignored');
-			return ['result' => 'not-found', 'outcome' => null];
+			return ['result' => 'not-found', 'outcome' => null, 'paymentStatus' => null];
 		}
 
 		$record = $this->findPaymentIntent(providerPaymentId: $providerPaymentId);
@@ -220,23 +259,43 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 				'[PaymentIntentService] webhook for unknown providerPaymentId; recorded, no state change',
 				['providerPaymentId' => $providerPaymentId]
 			);
-			return ['result' => 'not-found', 'outcome' => null];
+			return ['result' => 'not-found', 'outcome' => null, 'paymentStatus' => null];
 		}
 
+		$sourceSlug = (string)($record->getObject()['sourceSlug'] ?? '');
+		$source = $this->sources->source(sourceSlug: $sourceSlug);
+		$configuration = ($source->getObject()['configuration'] ?? []);
+		$provider = $this->sources->provider(configuration: $configuration);
+
+		$status = $provider->fetchPaymentStatus(sourceConfiguration: $configuration, providerPaymentId: $providerPaymentId);
+
+		return $this->applyStatus(record: $record, providerPaymentId: $providerPaymentId, nativeStatus: $status['paymentStatus']);
+	}//end handleWebhook()
+
+	/**
+	 * Store a payment's provider-native status and emit its status event once per outcome change.
+	 *
+	 * @param ObjectEntity $record            The `payment_intent`.
+	 * @param string       $providerPaymentId The provider payment id.
+	 * @param string       $nativeStatus      The provider-native status.
+	 *
+	 * @return array{result: string, outcome: ?string, paymentStatus: ?string} `applied` or `noop`.
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-idempotency-on-payment-id-a-replayed-webhook-must-not-double-reconcile-req-lpp-005
+	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
+	 */
+	public function applyStatus(ObjectEntity $record, string $providerPaymentId, string $nativeStatus): array {
 		$data = $record->getObject();
+		// An intent created on a source without a slug stored '', which reads
+		// back as null; OpenRegister refuses null for this required string on
+		// the next save, so send it back as it was created.
+		$data['sourceSlug'] = (string)($data['sourceSlug'] ?? '');
 
 		// Read the last-applied outcome BEFORE mutating $data — it is the
 		// idempotency guard (REQ-LPP-005) and must reflect the persisted state,
 		// not this call's in-progress edits.
 		$previousOutcome = ($data['lastOutcome'] ?? null);
 
-		$sourceSlug = (string)($data['sourceSlug'] ?? '');
-		$source = $this->resolveSource(sourceSlug: $sourceSlug);
-		$configuration = ($source->getObject()['configuration'] ?? []);
-		$provider = $this->resolveProvider(configuration: $configuration);
-
-		$status = $provider->fetchPaymentStatus(sourceConfiguration: $configuration, providerPaymentId: $providerPaymentId);
-		$nativeStatus = $status['paymentStatus'];
 		$outcome = (self::STATUS_OUTCOME_MAP[$nativeStatus] ?? null);
 
 		$data['paymentStatus'] = $nativeStatus;
@@ -247,13 +306,11 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 			// latest native status, no outcome change, no event (REQ-LPP-004).
 			$this->objectService->saveObject(
 				object: $data,
-				register: self::REGISTER,
-				schema: self::SCHEMA_PAYMENT_INTENT,
-				uuid: $record->getUuid(),
+				options: $this->intentSaveOptions(uuid: $record->getUuid()),
 				_rbac: false,
 				_multitenancy: false
 			);
-			return ['result' => 'noop', 'outcome' => null];
+			return ['result' => 'noop', 'outcome' => null, 'paymentStatus' => $nativeStatus];
 		}
 
 		if ($previousOutcome === $outcome) {
@@ -262,29 +319,145 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 			// not re-emit.
 			$this->objectService->saveObject(
 				object: $data,
-				register: self::REGISTER,
-				schema: self::SCHEMA_PAYMENT_INTENT,
-				uuid: $record->getUuid(),
+				options: $this->intentSaveOptions(uuid: $record->getUuid()),
 				_rbac: false,
 				_multitenancy: false
 			);
-			return ['result' => 'noop', 'outcome' => $outcome];
+			return ['result' => 'noop', 'outcome' => $outcome, 'paymentStatus' => $nativeStatus];
 		}
 
 		$data['lastOutcome'] = $outcome;
 		$this->objectService->saveObject(
 			object: $data,
-			register: self::REGISTER,
-			schema: self::SCHEMA_PAYMENT_INTENT,
-			uuid: $record->getUuid(),
+			options: $this->intentSaveOptions(uuid: $record->getUuid()),
 			_rbac: false,
 			_multitenancy: false
 		);
 
 		$this->emitStatusEvent(providerPaymentId: $providerPaymentId, outcome: $outcome);
 
-		return ['result' => 'applied', 'outcome' => $outcome];
-	}//end handleWebhook()
+		return ['result' => 'applied', 'outcome' => $outcome, 'paymentStatus' => $nativeStatus];
+	}//end applyStatus()
+
+	/**
+	 * Refresh one payment's status from its provider, through the webhook's own path.
+	 *
+	 * Loads the `payment_intent` and hands its `providerPaymentId` to
+	 * {@see handleWebhook()}, so a refresh and a webhook apply the same
+	 * `lastOutcome` guard and emit the same single status event; they can never
+	 * disagree or reconcile twice. The caller gates this behind `payments.review`.
+	 *
+	 * @param string $paymentIntentId The `payment_intent` object id.
+	 *
+	 * @return array{result: string, outcome: ?string, paymentStatus: ?string} `result` is
+	 *                                                                         `applied`|`noop`|`not-found`.
+	 *
+	 * @throws PaymentProviderException When the source names an unknown provider or the provider errors.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-messaging-payments-review/specs/live-payment-providers/spec.md#requirement-a-payments-status-is-refreshed-from-the-provider-on-request-req-prv-002
+	 */
+	public function refreshPayment(string $paymentIntentId): array {
+		$record = $this->findPaymentIntentById(paymentIntentId: $paymentIntentId);
+		$providerPaymentId = (string)($record?->getObject()['providerPaymentId'] ?? '');
+
+		if ($providerPaymentId === '') {
+			return ['result' => 'not-found', 'outcome' => null, 'paymentStatus' => null];
+		}
+
+		return $this->handleWebhook(providerPaymentId: $providerPaymentId);
+
+	}//end refreshPayment()
+
+	/**
+	 * The provider bindings a payment source can pick, in a stable order.
+	 *
+	 * @return array<int, array{id: string, label: string, needsKey: bool}> The bindings.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-messaging-payments-review/specs/live-payment-providers/spec.md#requirement-a-payment-source-moves-to-a-live-provider-with-a-checked-key-req-prv-003
+	 */
+	public function listProviders(): array {
+		$providers = [];
+		foreach (self::PROVIDERS as $id => $provider) {
+			$providers[] = [
+				'id' => $id,
+				'label' => $provider['label'],
+				'needsKey' => $provider['needsKey'],
+			];
+		}
+
+		return $providers;
+
+	}//end listProviders()
+
+	/**
+	 * Check a draft payment source configuration with its binding's read-only probe.
+	 *
+	 * An unknown provider value, or a binding without a probe, answers `ok: false`
+	 * with the reason; the answer never carries the key.
+	 *
+	 * @param array $configuration The draft `configuration` of a payment source.
+	 *
+	 * @return array{ok: bool, provider: string, mode: ?string, profile: ?string, message: ?string} The check result.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-messaging-payments-review/specs/live-payment-providers/spec.md#requirement-a-payment-source-moves-to-a-live-provider-with-a-checked-key-req-prv-003
+	 */
+	public function checkProvider(array $configuration): array {
+		$name = $this->providers->nameOf(value: ($configuration['provider'] ?? 'log'));
+		if ($name === '') {
+			$name = 'log';
+		}
+
+		try {
+			$provider = $this->sources->provider(configuration: $configuration);
+		} catch (PaymentProviderException $exception) {
+			return ['ok' => false, 'provider' => $name, 'mode' => null, 'profile' => null, 'message' => $exception->getMessage()];
+		}
+
+		if ($provider instanceof PaymentProviderProbeInterface === false) {
+			return [
+				'ok' => false,
+				'provider' => $name,
+				'mode' => null,
+				'profile' => null,
+				'message' => 'The "' . $name . '" payment provider offers no check.',
+			];
+		}
+
+		return ['provider' => $name] + $provider->probe(sourceConfiguration: $this->probeConfiguration(configuration: $configuration));
+
+	}//end checkProvider()
+
+	/**
+	 * The configuration a provider check probes with: the draft names only the
+	 * binding and the brokered key, never where the call goes.
+	 *
+	 * The outbound target is the binding's own default, whatever the draft
+	 * carries (`baseUrl` and any other key are dropped), so a check cannot send
+	 * a brokered key to a host of the caller's choosing. The credential is the
+	 * draft's bare `credentialRef`, the key the administrator picked from the
+	 * broker, which applies its own guards to it; nothing else of
+	 * `authentication` (how or where the secret is injected) is passed on.
+	 *
+	 * @param array $configuration The draft `configuration` of a payment source.
+	 *
+	 * @return array The configuration to probe with.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-messaging-payments-review/specs/live-payment-providers/spec.md#requirement-a-payment-source-moves-to-a-live-provider-with-a-checked-key-req-prv-003
+	 */
+	private function probeConfiguration(array $configuration): array {
+		$pinned = [];
+		if (array_key_exists('provider', $configuration) === true) {
+			$pinned['provider'] = $configuration['provider'];
+		}
+
+		$credentialRef = ($configuration['authentication']['credentialRef'] ?? null);
+		if ($credentialRef !== null) {
+			$pinned['authentication'] = ['credentialRef' => $credentialRef];
+		}
+
+		return $pinned;
+
+	}//end probeConfiguration()
 
 	/**
 	 * Resolve the payment source's `configuration.webhookSignature` block for
@@ -299,8 +472,34 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-signature-gated-webhook-that-never-trusts-an-inbound-status-claim-req-lpp-003
 	 */
 	public function resolveActiveSource(): ObjectEntity {
-		return $this->resolveSource(sourceSlug: null);
+		return $this->sources->source(sourceSlug: null);
 	}//end resolveActiveSource()
+
+	/**
+	 * The point-of-sale terminals of a payment source.
+	 *
+	 * @param string $sourceSlug The payment source slug.
+	 *
+	 * @return list<array{terminalId: string, label: string, status: string}>|null The terminals (empty for a
+	 *                                                                              binding without them), or
+	 *                                                                              null when no payment source
+	 *                                                                              has that slug.
+	 *
+	 * @throws PaymentProviderException When the provider is unreachable or errors.
+	 *
+	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
+	 */
+	public function listTerminals(string $sourceSlug): ?array {
+		try {
+			$source = $this->sources->source(sourceSlug: $sourceSlug);
+		} catch (PaymentSourceMissingException) {
+			return null;
+		}
+
+		$configuration = ($source->getObject()['configuration'] ?? []);
+
+		return $this->sources->provider(configuration: $configuration)->listTerminals(sourceConfiguration: $configuration);
+	}//end listTerminals()
 
 	/**
 	 * Validate the create-payment request shape (REQ-LPP-001).
@@ -324,73 +523,11 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 			throw new InvalidArgumentException('`description` is required.');
 		}
 
+		if (($payload['method'] ?? null) === 'pointofsale' && trim((string)($payload['terminalId'] ?? '')) === '') {
+			throw new InvalidArgumentException('`terminalId` is required for a point-of-sale payment.');
+		}
+
 	}//end validateCreateRequest()
-
-	/**
-	 * Resolve a payment source by slug, or the single active one when no slug is given.
-	 *
-	 * @param string|null $sourceSlug The requested source slug, or null for the active source.
-	 *
-	 * @return ObjectEntity The resolved source.
-	 *
-	 * @throws PaymentProviderException When no matching/active payment source is configured.
-	 */
-	private function resolveSource(?string $sourceSlug): ObjectEntity {
-		$filters = [
-			'register' => self::REGISTER,
-			'schema' => self::SCHEMA_SOURCE,
-			'type' => self::SOURCE_TYPE,
-		];
-
-		if ($sourceSlug !== null && $sourceSlug !== '') {
-			$filters['slug'] = $sourceSlug;
-		} else {
-			$filters['isEnabled'] = true;
-		}
-
-		// System context: `source` is admin-only (99-source-lockdown.json), and this
-		// runs for a non-admin `payments.create` holder and for the sessionless
-		// provider webhook. The engine needs the source; the caller never sees it.
-		$matches = $this->objectService->findAll(
-			config: ['filters' => $filters, 'limit' => 1],
-			_rbac: false,
-			_multitenancy: false
-		);
-		$results = ($matches['results'] ?? $matches);
-
-		if (empty($results) === true) {
-			$selector = ', isEnabled=true';
-			if ($sourceSlug !== null && $sourceSlug !== '') {
-				$selector = ', slug "' . $sourceSlug . '"';
-			}
-
-			throw new PaymentProviderException(
-				message: $this->l->t('No active payment source is configured') . ' (register "openconnector", '
-					. 'schema "source", type "payment"' . $selector . '). '
-					. 'Configure one before using the payment connector.'
-			);
-		}
-
-		return $results[0];
-	}//end resolveSource()
-
-	/**
-	 * Select the provider binding named by `configuration.provider` (default `log`).
-	 *
-	 * @param array $configuration The payment source's `configuration` object.
-	 *
-	 * @return PaymentProviderInterface The resolved provider binding.
-	 *
-	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-payment-provider-abstraction-with-log-and-mollie-bindings-req-lpp-002
-	 */
-	private function resolveProvider(array $configuration): PaymentProviderInterface {
-		$provider = ($configuration['provider'] ?? 'log');
-		if ($provider === 'mollie') {
-			return $this->mollieProvider;
-		}
-
-		return $this->logProvider;
-	}//end resolveProvider()
 
 	/**
 	 * Find the `payment_intent` record for a given provider payment id.
@@ -398,8 +535,10 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 * @param string $providerPaymentId The provider-assigned payment id.
 	 *
 	 * @return ObjectEntity|null The matching record, or null when none exists.
+	 *
+	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
 	 */
-	private function findPaymentIntent(string $providerPaymentId): ?ObjectEntity {
+	public function findPaymentIntent(string $providerPaymentId): ?ObjectEntity {
 		$matches = $this->objectService->findAll(
 			config: [
 				'filters' => [
@@ -423,6 +562,44 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 
 		return $results[0];
 	}//end findPaymentIntent()
+
+	/**
+	 * Find a `payment_intent` by its own object id.
+	 *
+	 * @param string $paymentIntentId The object id.
+	 *
+	 * @return ObjectEntity|null The record, or null when there is none.
+	 */
+	private function findPaymentIntentById(string $paymentIntentId): ?ObjectEntity {
+		if ($paymentIntentId === '') {
+			return null;
+		}
+
+		try {
+			$record = $this->objectService->find(
+				id: $paymentIntentId,
+				options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA_PAYMENT_INTENT),
+				// System context: `payment_intent` is locked to admins and owners
+				// (99-payment-intent-lockdown.json). The ADR-023 `payments.review`
+				// check in PaymentsController::refresh() is the gate for this read.
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable $exception) {
+			$this->logger->info(
+				'[PaymentIntentService] payment to refresh not found',
+				['paymentIntentId' => $paymentIntentId, 'errorClass' => get_class($exception)]
+			);
+			return null;
+		}
+
+		if ($record instanceof ObjectEntity === false) {
+			return null;
+		}
+
+		return $record;
+
+	}//end findPaymentIntentById()
 
 	/**
 	 * Emit `nl.conduction.payment.status`, payload-shaped identically to
@@ -466,4 +643,16 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 		);
 
 	}//end emitStatusEvent()
+
+	/**
+	 * Where a payment intent is saved: the intent schema, under its uuid.
+	 *
+	 * @param string|null $uuid The uuid of the object, or null for a new one.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private function intentSaveOptions(?string $uuid = null): ObjectSaveOptions {
+		return RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_PAYMENT_INTENT, uuid: $uuid);
+
+	}//end intentSaveOptions()
 }//end class

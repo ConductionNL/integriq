@@ -16,6 +16,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Service;
@@ -24,7 +27,6 @@ use DateTime;
 use GuzzleHttp\Client;
 use Jose\Component\Core\AlgorithmManager;
 use Jose\Component\Core\JWK;
-use Jose\Component\KeyManagement\JWKFactory;
 use Jose\Component\Signature\Algorithm\HS256;
 use Jose\Component\Signature\Algorithm\HS384;
 use Jose\Component\Signature\Algorithm\HS512;
@@ -52,6 +54,42 @@ use Twig\Sandbox\SecurityPolicy;
  * @SuppressWarnings(PHPMD.UnusedLocalVariable)
  */
 class AuthenticationService implements AuthenticationServiceInterface {
+
+	/**
+	 * The refusal of a token URL on an RFC-1918 private address.
+	 *
+	 * @var string
+	 */
+	private const SSRF_PRIVATE = 'Token URL resolves to an RFC-1918 private address - SSRF blocked';
+
+	/**
+	 * Token endpoint hosts refused by exact name (C4: SSRF guard): loopback,
+	 * cloud metadata endpoints and the unroutable any-address.
+	 *
+	 * @var array<string, string>
+	 */
+	private const BLOCKED_TOKEN_HOSTS = [
+		'localhost' => 'Token URL resolves to a loopback address - SSRF blocked',
+		'::1' => 'Token URL resolves to a loopback address - SSRF blocked',
+		// GCP metadata; AWS IMDS and Azure sit on the link-local prefix below.
+		'metadata.google.internal' => 'Token URL resolves to a cloud metadata endpoint - SSRF blocked',
+		'metadata' => 'Token URL resolves to a cloud metadata endpoint - SSRF blocked',
+		'0.0.0.0' => 'Token URL resolves to an unroutable address - SSRF blocked',
+		'::' => 'Token URL resolves to an unroutable address - SSRF blocked',
+	];
+
+	/**
+	 * Token endpoint host prefixes refused (C4: SSRF guard): loopback, link-local
+	 * (AWS IMDS / Azure 169.254.169.254) and the RFC-1918 10/8 and 192.168/16 ranges.
+	 *
+	 * @var array<string, string>
+	 */
+	private const BLOCKED_TOKEN_HOST_PREFIXES = [
+		'127.' => 'Token URL resolves to a loopback address - SSRF blocked',
+		'169.254.' => 'Token URL resolves to a link-local address - SSRF blocked',
+		'10.' => self::SSRF_PRIVATE,
+		'192.168.' => self::SSRF_PRIVATE,
+	];
 
 	public const REQUIRED_PARAMETERS_CLIENT_CREDENTIALS = [
 		'grant_type',
@@ -94,10 +132,12 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		// Sandbox the authentication Twig environment — templates here expand
 		// OAuth/JWT configuration tokens and should not call any PHP methods on
 		// injected objects.  Only basic control-flow tags and string filters are
-		// needed.
+		// needed, plus the `date` filter: a JWT payload stamps its `iat` with
+		// `{{ 'now'|date('U') }}` (every shipped ZGW set source does), and the
+		// filter only formats a time, it reaches nothing.
 		$authSandboxPolicy = new SecurityPolicy(
 			allowedTags: ['if', 'for', 'set'],
-			allowedFilters: ['upper', 'lower', 'trim', 'default', 'escape', 'raw', 'replace'],
+			allowedFilters: ['upper', 'lower', 'trim', 'default', 'escape', 'raw', 'replace', 'date'],
 			allowedFunctions: ['date', 'max', 'min', 'random'],
 		);
 		$this->twig->addExtension(new SandboxExtension(policy: $authSandboxPolicy, sandboxed: true));
@@ -138,74 +178,83 @@ class AuthenticationService implements AuthenticationServiceInterface {
 			throw new BadRequestException(message: 'Token URL does not contain a valid host');
 		}
 
-		// Block loopback.
-		if ($host === 'localhost' || $host === '::1' || str_starts_with($host, '127.') === true) {
-			throw new BadRequestException(message: 'Token URL resolves to a loopback address - SSRF blocked');
-		}
-
-		// Block link-local (AWS IMDS: 169.254.169.254, Azure: 169.254.169.254, GCP: metadata.google.internal).
-		if (str_starts_with($host, '169.254.') === true) {
-			throw new BadRequestException(message: 'Token URL resolves to a link-local address - SSRF blocked');
-		}
-
-		if ($host === 'metadata.google.internal' || $host === 'metadata') {
-			throw new BadRequestException(message: 'Token URL resolves to a cloud metadata endpoint - SSRF blocked');
-		}
-
-		// Block RFC-1918 private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16.
-		if (str_starts_with($host, '10.') === true || str_starts_with($host, '192.168.') === true) {
-			throw new BadRequestException(message: 'Token URL resolves to an RFC-1918 private address - SSRF blocked');
-		}
-
-		// 172.16.0.0 – 172.31.255.255 (second octet 16..31).
-		if (str_starts_with($host, '172.') === true) {
-			$parts = explode('.', $host);
-			if (count($parts) >= 2) {
-				$secondOctet = (int)$parts[1];
-				if ($secondOctet >= 16 && $secondOctet <= 31) {
-					throw new BadRequestException(
-						message: 'Token URL resolves to an RFC-1918 private address - SSRF blocked'
-					);
-				}
-			}
-		}
-
-		// Block the unroutable 0.0.0.0 address.
-		if ($host === '0.0.0.0' || $host === '::') {
-			throw new BadRequestException(message: 'Token URL resolves to an unroutable address - SSRF blocked');
+		$blocked = $this->blockedTokenHost(host: $host);
+		if ($blocked !== null) {
+			throw new BadRequestException(message: $blocked);
 		}
 
 	}//end assertSafeTokenUrl()
+
+	/**
+	 * Why a token endpoint host is refused, or null when it may be called.
+	 *
+	 * The categories do not overlap, so the first match is the only one.
+	 *
+	 * @param string $host The lower-cased host, without IPv6 brackets.
+	 *
+	 * @return string|null The refusal message.
+	 */
+	private function blockedTokenHost(string $host): ?string {
+		if (isset(self::BLOCKED_TOKEN_HOSTS[$host]) === true) {
+			return self::BLOCKED_TOKEN_HOSTS[$host];
+		}
+
+		foreach (self::BLOCKED_TOKEN_HOST_PREFIXES as $prefix => $reason) {
+			if (str_starts_with($host, $prefix) === true) {
+				return $reason;
+			}
+		}
+
+		if ($this->isPrivate172(host: $host) === true) {
+			return self::SSRF_PRIVATE;
+		}
+
+		return null;
+
+	}//end blockedTokenHost()
+
+	/**
+	 * Whether a host lies in 172.16.0.0 – 172.31.255.255 (second octet 16..31).
+	 *
+	 * @param string $host The lower-cased host.
+	 *
+	 * @return bool
+	 */
+	private function isPrivate172(string $host): bool {
+		if (str_starts_with($host, '172.') === false) {
+			return false;
+		}
+
+		$parts = explode('.', $host);
+		if (count($parts) < 2) {
+			return false;
+		}
+
+		$secondOctet = (int)$parts[1];
+		return $secondOctet >= 16 && $secondOctet <= 31;
+
+	}//end isPrivate172()
 
 	/**
 	 * Create call options for OAuth with Client Credentials
 	 *
 	 * @param array $configuration Configuration array for authentication.
 	 *
-	 * @return array|array[] The call options for OAuth with Client Credentials.
+	 * @return array{form_params: array<string, mixed>, auth?: array{0: string, 1: string}} The call options for OAuth with Client Credentials.
 	 *
 	 * @spec openspec/specs/authentication-twig/spec.md
 	 */
 	private function createClientCredentialConfig(array $configuration): array {
-		$diff = array_diff(self::REQUIRED_PARAMETERS_CLIENT_CREDENTIALS, array_keys(array: $configuration));
-		if ($diff !== []) {
-			throw new BadRequestException(message: 'Some required parameters are not set: [' . implode(separator: ',', array: $diff) . ']');
-		}
-
-		$callConfig = [
-			'form_params' => [
-				'grant_type' => $configuration['grant_type'],
-				'scope' => $configuration['scope'],
-			],
-		];
+		$callConfig = $this->grantForm(configuration: $configuration, required: self::REQUIRED_PARAMETERS_CLIENT_CREDENTIALS);
 
 		if ($configuration['authentication'] === 'body') {
 			$callConfig['form_params']['client_id'] = $configuration['client_id'];
 			$callConfig['form_params']['client_secret'] = $configuration['client_secret'];
 		} elseif ($configuration['authentication'] === 'basic_auth') {
+			// Guzzle reads the auth option positionally: [username, password].
 			$callConfig['auth'] = [
-				'username' => $configuration['client_id'],
-				'password' => $configuration['client_secret'],
+				(string)$configuration['client_id'],
+				(string)$configuration['client_secret'],
 			];
 		}
 
@@ -229,34 +278,51 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	}//end createClientCredentialConfig()
 
 	/**
-	 * Create call options for OAuth with Password Credentials
+	 * The grant form every OAuth call starts from, once the required parameters are present.
 	 *
-	 * @param array $configuration Configuration array for authentication.
+	 * @param array<string,mixed> $configuration Configuration array for authentication.
+	 * @param list<string>        $required      The parameters the grant needs.
 	 *
-	 * @return array|array[] The call options for OAuth with Password Credentials
+	 * @return array{form_params: array{grant_type: mixed, scope: mixed}} The call options so far.
+	 *
+	 * @throws BadRequestException When a required parameter is missing.
 	 *
 	 * @spec openspec/specs/authentication-twig/spec.md
 	 */
-	private function createPasswordConfig(array $configuration): array {
-		$diff = array_diff(self::REQUIRED_PARAMETERS_PASSWORD, array_keys(array: $configuration));
+	private function grantForm(array $configuration, array $required): array {
+		$diff = array_diff($required, array_keys(array: $configuration));
 		if ($diff !== []) {
 			throw new BadRequestException(message: 'Some required parameters are not set: [' . implode(separator: ',', array: $diff) . ']');
 		}
 
-		$callConfig = [
+		return [
 			'form_params' => [
 				'grant_type' => $configuration['grant_type'],
 				'scope' => $configuration['scope'],
 			],
 		];
+	}//end grantForm()
+
+	/**
+	 * Create call options for OAuth with Password Credentials
+	 *
+	 * @param array $configuration Configuration array for authentication.
+	 *
+	 * @return array{form_params: array<string, mixed>, auth?: array{0: string, 1: string}} The call options for OAuth with Password Credentials
+	 *
+	 * @spec openspec/specs/authentication-twig/spec.md
+	 */
+	private function createPasswordConfig(array $configuration): array {
+		$callConfig = $this->grantForm(configuration: $configuration, required: self::REQUIRED_PARAMETERS_PASSWORD);
 
 		if ($configuration['authentication'] === 'body') {
 			$callConfig['form_params']['username'] = $configuration['username'];
 			$callConfig['form_params']['password'] = $configuration['password'];
 		} elseif ($configuration['authentication'] === 'basic_auth') {
+			// Guzzle reads the auth option positionally: [username, password].
 			$callConfig['auth'] = [
-				'username' => $configuration['username'],
-				'password' => $configuration['password'],
+				(string)$configuration['username'],
+				(string)$configuration['password'],
 			];
 		}
 
@@ -366,54 +432,13 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		// - the filename is unpredictable,
 		// - the bytes are never readable to other local users,
 		// - cleanup runs even when JWKFactory::createFromKeyFile throws.
-		$filename = tempnam(sys_get_temp_dir(), 'oc_privatekey_');
-		if ($filename === false) {
+		$jwk = PemKeyFile::jwk(request: new PemKeyFileRequest(prefix: 'oc_privatekey_', pem: base64_decode($configuration['secret'])));
+		if ($jwk === null) {
 			throw new Exception('Could not allocate a temp file for the private key.');
-		}
-
-		@chmod($filename, 0600);
-		file_put_contents($filename, base64_decode($configuration['secret']));
-		@chmod($filename, 0600);
-
-		try {
-			$jwk = JWKFactory::createFromKeyFile(
-				$filename,
-				null,
-				['use' => 'sig']
-			);
-		} finally {
-			if (file_exists($filename) === true) {
-				@unlink($filename);
-			}
 		}
 
 		return $jwk;
 	}//end getRSJWK()
-
-	/**
-	 * Get OCT key for HS (symmetrical) encryption.
-	 *
-	 * The `k` parameter in an oct JWK must be the raw secret encoded as
-	 * base64url (RFC 4648 §5) — NOT base64 with `addslashes` applied.
-	 * `addslashes` would corrupt binary secrets and produce non-standard
-	 * padding, breaking HMAC verification.
-	 *
-	 * @param array $configuration The source configuration.
-	 *
-	 * @return JWK|null
-	 *
-	 * @spec openspec/specs/authentication-twig/spec.md
-	 */
-	private function getHSJWK(array $configuration): ?JWK {
-		// Base64url: replace +/ with -_, strip trailing =.
-		$base64url = rtrim(strtr(base64_encode($configuration['secret']), '+/', '-_'), '=');
-		return new JWK(
-			[
-				'kty' => 'oct',
-				'k' => $base64url,
-			]
-		);
-	}//end getHSJWK()
 
 	/**
 	 * Generates the JWT Payload by rendering the payload before decoding it.
@@ -444,9 +469,7 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 */
 	private function getJWK(array $configuration): ?JWK {
 		$jwk = null;
-		if (in_array(needle: $configuration['algorithm'], haystack: ['HS256', 'HS512']) === true) {
-			return $this->getHSJWK(configuration: $configuration);
-		} elseif (in_array(needle: $configuration['algorithm'], haystack: ['RS256', 'RS384', 'RS512', 'PS256']) === true) {
+		if (in_array(needle: $configuration['algorithm'], haystack: ['RS256', 'RS384', 'RS512', 'PS256']) === true) {
 			return $this->getRSJWK(configuration: $configuration);
 		}
 
@@ -522,6 +545,15 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		}
 
 		$payload = $this->getJWTPayload(configuration: $configuration);
+
+		if (HmacJwt::handles(algorithm: (string)$configuration['algorithm']) === true) {
+			return HmacJwt::sign(
+				payload: $payload,
+				secret: (string)$configuration['secret'],
+				algorithm: $configuration['algorithm'],
+				x5t: $configuration['x5t'] ?? null
+			);
+		}
 
 		$jwk = $this->getJWK(configuration: $configuration);
 

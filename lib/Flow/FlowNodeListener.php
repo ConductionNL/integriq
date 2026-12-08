@@ -3,6 +3,9 @@
 /**
  * Integriq Flow Node Listener.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Contributes Integriq's node types to OpenRegister's flow palette when
  * OpenRegister dispatches `RegisterFlowNodesEvent`.
  *
@@ -26,9 +29,6 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
  *
  * @version GIT: <git_id>
  *
@@ -69,6 +69,14 @@ class FlowNodeListener implements IEventListener {
 	 * @param ContractCommitNode $contractCommitNode The page-level contract-upsert node.
 	 * @param ContractSweepNode $contractSweepNode The guarded stale-object sweep node.
 	 * @param FetchFileNode $fetchFileNode The fetch-file rule node.
+	 * @param ExtendExternalInputNode $extendExternalInputNode The extend-external-input rule node.
+	 * @param DownloadNode $downloadNode The download rule node.
+	 * @param FilePartsCreateNode $filePartsCreateNode The fileparts_create rule node.
+	 * @param FilePartUploadNode $filePartUploadNode The filepart_upload rule node.
+	 * @param CompositeFanoutNode $compositeFanoutNode The composite_fanout rule node.
+	 * @param ReferenceNumberNode $referenceNumberNode The referentienummer rule node.
+	 * @param AvgBsnPolicyNode $avgBsnPolicyNode The avg_bsn_policy rule node.
+	 * @param SelfUrlHalNode $selfUrlHalNode The self-URL / HAL links node.
 	 * @param ApprovalRequestNode $approvalRequestNode The HITL approval step (retire-integriq-flow-schema).
 	 * @param EventEmitNode $eventEmitNode The CloudEvent emit step (retire-integriq-flow-schema).
 	 */
@@ -81,6 +89,14 @@ class FlowNodeListener implements IEventListener {
 		private readonly ContractCommitNode $contractCommitNode,
 		private readonly ContractSweepNode $contractSweepNode,
 		private readonly FetchFileNode $fetchFileNode,
+		private readonly ExtendExternalInputNode $extendExternalInputNode,
+		private readonly DownloadNode $downloadNode,
+		private readonly FilePartsCreateNode $filePartsCreateNode,
+		private readonly FilePartUploadNode $filePartUploadNode,
+		private readonly CompositeFanoutNode $compositeFanoutNode,
+		private readonly ReferenceNumberNode $referenceNumberNode,
+		private readonly AvgBsnPolicyNode $avgBsnPolicyNode,
+		private readonly SelfUrlHalNode $selfUrlHalNode,
 		private readonly ApprovalRequestNode $approvalRequestNode,
 		private readonly EventEmitNode $eventEmitNode,
 	) {
@@ -113,6 +129,14 @@ class FlowNodeListener implements IEventListener {
 		$event->registerNode(node: $this->contractCommitNode);
 		$event->registerNode(node: $this->contractSweepNode);
 		$event->registerNode(node: $this->fetchFileNode);
+		$event->registerNode(node: $this->extendExternalInputNode);
+		$event->registerNode(node: $this->downloadNode);
+		$event->registerNode(node: $this->filePartsCreateNode);
+		$event->registerNode(node: $this->filePartUploadNode);
+		$event->registerNode(node: $this->compositeFanoutNode);
+		$event->registerNode(node: $this->referenceNumberNode);
+		$event->registerNode(node: $this->avgBsnPolicyNode);
+		$event->registerNode(node: $this->selfUrlHalNode);
 		$event->registerNode(node: $this->approvalRequestNode);
 		$event->registerNode(node: $this->eventEmitNode);
 

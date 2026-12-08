@@ -239,3 +239,133 @@ remain usable with none configured.
 - AND no plaintext-key fallback SHALL be used
 - @e2e exclude backend credential brokering — covered by PHPUnit
 
+### Requirement: An administrator reviews payments on the payments page (REQ-PRV-001)
+
+Integriq MUST offer a "Payments" page listing every `payment_intent` with
+its created date, description, amount and currency, provider, provider
+status, last outcome and source. The page MUST filter by provider status and
+by source, and MUST show every property of one payment in its detail view.
+The page MUST NOT offer create or edit.
+
+#### Scenario: a paid school fee shows as captured
+- GIVEN a payment created through `POST /api/payments` that the provider reports as paid
+- WHEN an administrator opens "Payments"
+- THEN the payment is listed with status `paid`, last outcome `captured` and its source
+- e2e: `tests/e2e/payments-review.spec.ts`
+
+#### Scenario: an administrator narrows the list to open payments
+- GIVEN payments in the states `open`, `paid` and `expired`
+- WHEN the administrator filters on `open`
+- THEN only the open payment is listed
+- e2e: `tests/e2e/payments-review.spec.ts`
+
+### Requirement: A payment's status is refreshed from the provider on request (REQ-PRV-002)
+
+A principal holding the `payments.review` action MUST be able to refresh one
+payment's status. The refresh MUST re-derive the status from the provider
+through the same path as the signed webhook, MUST apply the `lastOutcome`
+guard, and MUST emit `nl.conduction.payment.status` only when the outcome
+changed.
+
+#### Scenario: a payment behind a firewall is settled by hand
+- GIVEN a payment the provider marked paid whose webhook never reached the instance
+- WHEN an administrator chooses "Refresh status" on it
+- THEN its status becomes `paid`, its last outcome `captured`, and one status event is emitted
+- e2e: `tests/e2e/payments-review.spec.ts`
+
+#### Scenario: a second refresh changes nothing
+- GIVEN a payment whose last outcome is already `captured`
+- WHEN it is refreshed again
+- THEN no second status event is emitted
+- @e2e exclude event emission is not visible in the browser; covered by PHPUnit on PaymentsController::refresh
+
+#### Scenario: a user without the review action cannot refresh
+- GIVEN a signed-in user who does not hold `payments.review`
+- WHEN they post to `/api/payments/{id}/refresh`
+- THEN the request is refused and no provider call is made
+- @e2e exclude an authorization refusal on the endpoint; covered by PHPUnit
+
+### Requirement: A payment source moves to a live provider with a checked key (REQ-PRV-003)
+
+The source form MUST show a payment provider step for a source of type
+`payment`. The provider MUST be picked from the bindings
+`GET /api/payments/providers` returns, and the key MUST be picked from the
+credential broker. "Check provider" MUST call the binding's read-only probe
+and report whether the key is accepted and whether it is a `test` or a
+`live` key. The key MUST NOT appear in the response, the form or the logs.
+
+#### Scenario: an administrator activates Mollie in test mode
+- GIVEN the seeded "iDEAL ouderbijdrage" source on the log provider
+- WHEN an administrator picks Mollie, picks a brokered key and chooses "Check provider"
+- THEN the form reports the key accepted in `test` mode, and after saving, a new payment returns a Mollie checkout URL
+- e2e: `tests/e2e/payments-review.spec.ts`
+
+#### Scenario: a refused key is reported before going live
+- GIVEN a brokered key Mollie does not accept
+- WHEN the administrator chooses "Check provider"
+- THEN the form reports the refusal, and the key value is not shown
+- @e2e exclude needs a real refused Mollie key; covered by PHPUnit on MolliePaymentProvider::probe with a stubbed response
+
+### Requirement: An unknown provider value is refused, not run as the stub (REQ-PRV-004)
+
+When a payment source names a provider integriq has no binding for, payment
+creation and status refresh MUST fail with an error naming the value. A
+source with no provider value MUST keep running on `log`.
+
+#### Scenario: a mistyped provider stops a payment instead of faking it
+- GIVEN a payment source whose provider is `Mollie` with a capital letter
+- WHEN a sibling app posts to `/api/payments`
+- THEN the response is a provider error naming `Mollie`, and no `payment_intent` is stored
+- @e2e exclude a server-to-server call with no screen; covered by PHPUnit on PaymentIntentService
+
+### Requirement: A payment is readable only by administrators and its owner (REQ-PRV-005)
+
+The `payment_intent` schema MUST carry an `authorization` block that denies
+read, create, update, delete and destroy to every group, leaving the
+administrator and object owner bypasses in place.
+
+#### Scenario: a colleague cannot read a payment
+- GIVEN a signed-in user who is not an administrator and did not create the payment
+- WHEN they list `payment_intent` objects through OpenRegister
+- THEN no payment is returned
+- @e2e exclude an OpenRegister RBAC filter; covered by an integration test on the schema import
+
+### Requirement: A log-provider payment is settled on the sandbox checkout (REQ-LPP-010)
+
+The log provider MUST give each payment a checkout address on integriq's own sandbox checkout route and a provider payment id with a random part that cannot be derived from earlier ids. Opening that checkout for a payment whose provider is `log` MUST settle it as `paid` through the same status path a verified webhook takes, so the `lastOutcome` guard applies and at most one `captured` status event is emitted, and MUST then redirect the payer to the payment's return address (an absolute http(s) address), or to the instance root when it has none. A payment on any other provider, or an id integriq does not know, MUST NOT be settled and MUST answer 404.
+
+#### Scenario: The payer returns from the sandbox checkout as paid
+- GIVEN an open payment of EUR 25.00 created on a `log` source with return address `https://portal.example/done`
+- WHEN the payer opens its checkout address
+- THEN the payment is stored with status `paid` and outcome `captured`
+- AND one `nl.conduction.payment.status` event with outcome `captured` is emitted
+- AND the payer is redirected to `https://portal.example/done`
+
+#### Scenario: A second visit changes nothing
+- GIVEN a log-provider payment already settled through its checkout
+- WHEN the checkout is opened again
+- THEN no second status event is emitted and the payer is redirected again
+
+#### Scenario: A live payment is never settled by the sandbox checkout
+- GIVEN a payment created on a `mollie` source
+- WHEN someone opens the sandbox checkout route with its provider payment id
+- THEN the payment is unchanged and the answer is 404
+
+### Requirement: A sibling app submits a payment batch through a typed command (REQ-LPP-011)
+
+Integriq MUST answer a `PaymentBatchRequestedEvent` by submitting the batch's credit transfers to the binding of the resolved payment source, and MUST write the provider's batch id and one result per submitted line (`lineRef`, `providerPaymentId`, `status` `accepted` or `refused`, `reason`) into the event's result slot, in the order submitted. A binding without a batch method MUST be refused with code `unsupported`, an invalid batch with `invalid`, a missing source with `no-source` and a provider failure with `provider-error`; nothing MUST be thrown to the caller. A refused line MUST NOT refuse the batch. The `log` binding MUST make no network call and read no secret.
+
+#### Scenario: A batch on the log sandbox is accepted line by line
+- GIVEN a payment source on the `log` provider
+- WHEN shillinq dispatches a batch of two lines with valid IBANs
+- THEN the result holds a provider batch id, `dormant` true and two accepted lines, each with a provider payment id
+
+#### Scenario: A refused line is named and the rest stay accepted
+- GIVEN the same batch where one line's IBAN fails the check
+- WHEN it is submitted
+- THEN that line is `refused` with the reason and no provider payment id, and the other line is `accepted`
+
+#### Scenario: A binding without outgoing transfers refuses the batch
+- GIVEN a payment source on the `mollie` provider
+- WHEN a batch is dispatched
+- THEN the command is handled with refusal code `unsupported`

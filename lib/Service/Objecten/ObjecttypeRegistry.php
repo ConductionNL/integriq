@@ -28,7 +28,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ namespace OCA\Integriq\Service\Objecten;
 /**
  * The declared objecttype mappings, keyed by their published uuid.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 class ObjecttypeRegistry {
 
@@ -48,6 +48,20 @@ class ObjecttypeRegistry {
 	 * @var array<int, string>
 	 */
 	public const REQUIRED = ['uuid', 'name', 'register', 'schema'];
+
+	/**
+	 * The data classifications the Objecttypen API standard allows.
+	 *
+	 * @var array<int, string>
+	 */
+	public const DATA_CLASSIFICATIONS = ['open', 'intern', 'confidential', 'strictly_confidential'];
+
+	/**
+	 * The classification of a declaration that names none.
+	 *
+	 * @var string
+	 */
+	public const DEFAULT_DATA_CLASSIFICATION = 'open';
 
 	/**
 	 * The declarations, keyed by uuid.
@@ -74,7 +88,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function load(array $declarations): void {
 		foreach ($declarations as $declaration) {
@@ -101,6 +115,8 @@ class ObjecttypeRegistry {
 			$this->byUuid[$uuid] = [
 				'uuid' => $uuid,
 				'name' => trim((string)$declaration['name']),
+				'namePlural' => $this->namePluralOf(declaration: $declaration),
+				'dataClassification' => $this->dataClassificationOf(declaration: $declaration),
 				'register' => trim((string)$declaration['register']),
 				'schema' => trim((string)$declaration['schema']),
 				'versions' => $this->versionsOf(declaration: $declaration),
@@ -115,7 +131,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return string|null The reason.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function refusalFor(mixed $declaration): ?string {
 		if (is_array($declaration) === false) {
@@ -131,6 +147,18 @@ class ObjecttypeRegistry {
 			}
 		}
 
+		$classification = $this->dataClassificationOf(declaration: $declaration);
+		if (in_array($classification, self::DATA_CLASSIFICATIONS, true) === false) {
+			// 🔴 A CLASSIFICATION THAT IS NOT ONE OF THE STANDARD'S IS REFUSED,
+			// not served as "open". A typo in "confidential" must not publish
+			// an objecttype carrying a plate and an address as open data.
+			return sprintf(
+				'an objecttype declaration\'s "dataClassification" must be one of %s, not "%s"',
+				implode(', ', self::DATA_CLASSIFICATIONS),
+				$classification
+			);
+		}
+
 		return null;
 	}//end refusalFor()
 
@@ -141,7 +169,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return array<string, mixed>|null The declaration.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function find(string $uuid): ?array {
 		return ($this->byUuid[$this->uuidFrom(reference: $uuid)] ?? null);
@@ -161,7 +189,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return string The uuid, or the trimmed reference when it is not an objecttype URL.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function uuidFrom(string $reference): string {
 		$reference = trim($reference);
@@ -182,7 +210,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return array<int, array<string, mixed>> The declarations.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function all(): array {
 		return array_values($this->byUuid);
@@ -204,7 +232,7 @@ class ObjecttypeRegistry {
 	 *
 	 * @return bool True when it may be served.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function allowsVersion(string $uuid, string $version): bool {
 		$declaration = $this->find(uuid: $uuid);
@@ -224,11 +252,47 @@ class ObjecttypeRegistry {
 	 *
 	 * @return array<int, array{declaration: mixed, reason: string}> The refusals.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function refused(): array {
 		return $this->refused;
 	}//end refused()
+
+	/**
+	 * The declared data classification, or the default when none is declared.
+	 *
+	 * @param array<string, mixed> $declaration The declaration.
+	 *
+	 * @return string The classification, lower-cased; not yet checked against the standard's list.
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
+	 */
+	private function dataClassificationOf(array $declaration): string {
+		$classification = ($declaration['dataClassification'] ?? null);
+		if (is_string($classification) === false || trim($classification) === '') {
+			return self::DEFAULT_DATA_CLASSIFICATION;
+		}
+
+		return strtolower(trim($classification));
+	}//end dataClassificationOf()
+
+	/**
+	 * The declared plural name, or the name when none is declared.
+	 *
+	 * @param array<string, mixed> $declaration The declaration.
+	 *
+	 * @return string The plural name.
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
+	 */
+	private function namePluralOf(array $declaration): string {
+		$plural = ($declaration['namePlural'] ?? null);
+		if (is_string($plural) === false || trim($plural) === '') {
+			return trim((string)$declaration['name']);
+		}
+
+		return trim($plural);
+	}//end namePluralOf()
 
 	/**
 	 * The allowed versions of a declaration, as a list of strings.

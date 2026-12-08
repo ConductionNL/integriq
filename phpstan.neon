@@ -22,6 +22,10 @@ parameters:
         - tests/stubs/OCA/OpenRegister/Service/AuthorizationService.php
         - tests/stubs/OCA/OpenRegister/Service/Consumer/ConsumerSource.php
         - tests/stubs/OCA/OpenRegister/Service/Consumer/ResolvedConsumer.php
+        # platform-connector-set-sharing: OpenRegister's shareable configuration
+        # type contract and its registration event (openregister main 3d8046ac).
+        - tests/stubs/OCA/OpenRegister/Service/Config/IShareableConfigType.php
+        - tests/stubs/OCA/OpenRegister/Service/Config/RegisterShareableConfigTypesEvent.php
     # App-specific only. The base already sets level, paths, bootstrapFiles,
     # excludePaths, scanDirectories and every fleet-wide ignore.
     excludePaths:
@@ -79,6 +83,23 @@ parameters:
         # remedy.
         - lib/Flow/ApprovalRequestNode.php
         - lib/Flow/EventEmitNode.php
+        # flow-parity-mapping-and-webhooks 6.7: the extend-external-input node
+        # implements the same runtime-only interfaces and builds its output
+        # through FlowItems: same limitation, same remedy.
+        - lib/Flow/ExtendExternalInputNode.php
+        # 6.8: the download node, same interfaces, same remedy.
+        - lib/Flow/DownloadNode.php
+        # 6.9: the file-part nodes and their shared rule-per-item base, same
+        # interfaces, same remedy. FlowRuleLookup touches no Flow interface
+        # and stays analysed.
+        - lib/Flow/RuleItemNode.php
+        - lib/Flow/FilePartsCreateNode.php
+        - lib/Flow/FilePartUploadNode.php
+        # 6.11: the gateway-rule nodes on the same base, same remedy.
+        - lib/Flow/CompositeFanoutNode.php
+        - lib/Flow/ReferenceNumberNode.php
+        - lib/Flow/AvgBsnPolicyNode.php
+        - lib/Flow/SelfUrlHalNode.php
         # SynchronizationLogActions is the run-log helper the flow nodes above
         # share. Every one of its users is excluded, so PHPStan sees a trait
         # that is "used zero times and is not analysed" — which it refuses to
@@ -87,6 +108,13 @@ parameters:
         # unreachable: at runtime all of them `use` it — FetchFileNode included,
         # which is why that entry sits directly above this one.
         - lib/Flow/SynchronizationLogActions.php
+        # FlowNodePaletteDefaults is the palette-metadata trait those same
+        # flow nodes share (getId / getScope / getIcon). Every user is one of
+        # the excluded node classes above, so PHPStan again sees a trait
+        # "used zero times" that neither a baseline nor ignoreErrors can
+        # absorb — the same reason, the same remedy, as
+        # SynchronizationLogActions directly above.
+        - lib/Flow/FlowNodePaletteDefaults.php
         # IntegriqMetricsProvider implements OCA\OpenRegister\AppHost\IMetricsProvider
         # and AbstractCategoryAdapterProvider extends
         # OCA\OpenRegister\Service\Integration\AbstractIntegrationProvider — both peer-app
@@ -102,12 +130,18 @@ parameters:
         # same limitation, same remedy, as SynchronizationContractProvider above.
         - lib/BackgroundJob/DeferredViewCascadeJob.php
         # ConnectionAlertRecipientResolver implements
-        # OCA\OpenRegister\Service\Notification\RecipientResolverInterface, the
+        # OCA\OpenRegister\Notifications\Service\Notification\RecipientResolverInterface, the
         # contract OpenRegister's notification engine resolves `expression`
         # recipients through, which exists only at runtime. "implements unknown
         # interface" is a general error no baseline absorbs; same remedy as
         # IntegriqMetricsProvider above.
         - lib/Notification/ConnectionAlertRecipientResolver.php
+        # sources-database-adapter: the two Doctrine DBAL wrappers. DBAL is the copy
+        # Nextcloud core ships (3rdparty), present at runtime but not in this app's
+        # vendor, so every DBAL type is "not found" here. The rest of the adapter
+        # sees DBAL only through DatabaseConnectionInterface and is analysed.
+        - lib/Service/Adapter/DataInfra/Database/DbalDatabaseConnection.php
+        - lib/Service/Adapter/DataInfra/Database/DbalDatabaseConnectionFactory.php
 
     ignoreErrors:
         # flow-workflowengine-integration: NC's concrete IRequest implementation

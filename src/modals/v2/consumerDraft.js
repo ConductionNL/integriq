@@ -76,6 +76,9 @@ export const AUTHORIZATION_TYPES = [
 	'apiKey',
 	'oauth2',
 	'jwt',
+	// access-oauth-and-token-validation (REQ-TOKV-003): integriq issues this
+	// consumer its tokens at /api/oauth/token; its secret is set apart.
+	'client_credentials',
 ]
 
 /**
@@ -106,8 +109,13 @@ export const AUTHORIZATION_TYPES = [
  * create dialog still keeps the editor hidden rather than showing it before a
  * type is even chosen — the one property the allow-list had that was worth
  * keeping. Compared lower-cased, so `None` reads as `none`.
+ *
+ * `client_credentials` keeps no authorizationConfiguration either: its secret
+ * is set through POST /api/consumers/{id}/client-secret and only its hash is
+ * stored, as the top-level `clientSecretHash`, which the item spread in
+ * `buildConsumerPayload()` carries through untouched.
  */
-export const CREDENTIALLESS_AUTHORIZATION_TYPES = ['', 'none']
+export const CREDENTIALLESS_AUTHORIZATION_TYPES = ['', 'none', 'client_credentials']
 
 /**
  * Whether an authorization type carries a credential.
@@ -152,10 +160,12 @@ export function emptyConsumerDraft() {
 		domains: [],
 		ips: [],
 		authorizationType: 'none',
+		scopes: [],
 		rateLimitRequestsPerWindow: null,
 		rateLimitWindowSeconds: null,
 		quotaLimit: null,
 		quotaPeriod: null,
+		feedScopesText: '',
 	}
 }
 
@@ -202,7 +212,7 @@ export function normaliseList(value) {
  * @return {number|null} A positive integer, or null.
  */
 export function positiveIntOrNull(value) {
-	if (value === null || value === undefined || value === '') return null
+	if ([null, undefined, ''].includes(value)) return null
 	const parsed = Number(value)
 	if (!Number.isFinite(parsed)) return null
 	const rounded = Math.trunc(parsed)
@@ -227,21 +237,56 @@ export function consumerDraftFromItem(item) {
 	const draft = emptyConsumerDraft()
 	if (!item || typeof item !== 'object') return draft
 
-	const rateLimit =
-		item.rateLimit && typeof item.rateLimit === 'object' ? item.rateLimit : {}
-	const quota = item.quota && typeof item.quota === 'object' ? item.quota : {}
-
 	return {
 		...draft,
-		name: String(item.name ?? ''),
-		description: String(item.description ?? ''),
+		name: textOf(item.name),
+		description: textOf(item.description),
 		domains: normaliseList(item.domains),
 		ips: normaliseList(item.ips),
 		// An empty stored type means "no authentication" to EndpointService
 		// (`$authType === 'none' || $authType === ''`), so it seeds as `none`
 		// rather than leaving the picker blank. An off-list stored value is
 		// kept verbatim so saving an unrelated field cannot silently rewrite it.
-		authorizationType: String(item.authorizationType ?? '') || 'none',
+		authorizationType: textOf(item.authorizationType) || 'none',
+		scopes: normaliseList(item.scopes),
+		...draftLimitsFromItem(item),
+		feedScopesText: feedScopesText(item.feedScopes),
+	}
+}
+
+/**
+ * A value as text, with null and undefined as the empty string.
+ *
+ * @param {unknown} value The value.
+ *
+ * @return {string} The text.
+ */
+function textOf(value) {
+	return String(value ?? '')
+}
+
+/**
+ * A value when it is an object, otherwise an empty object.
+ *
+ * @param {unknown} value The value.
+ *
+ * @return {object} The object.
+ */
+function objectOrEmpty(value) {
+	return value && typeof value === 'object' ? value : {}
+}
+
+/**
+ * The rate-limit and quota draft leaves of a persisted consumer row.
+ *
+ * @param {object} item The row being edited.
+ *
+ * @return {object} The four limit leaves of the draft.
+ */
+function draftLimitsFromItem(item) {
+	const rateLimit = objectOrEmpty(item.rateLimit)
+	const quota = objectOrEmpty(item.quota)
+	return {
 		rateLimitRequestsPerWindow: positiveIntOrNull(rateLimit.requestsPerWindow),
 		rateLimitWindowSeconds: positiveIntOrNull(rateLimit.windowSeconds),
 		quotaLimit: positiveIntOrNull(quota.limit),
@@ -339,19 +384,51 @@ export function buildConsumerPayload(item, draft, authConfig) {
 	}
 
 	// Rule 1 — omit an empty allowlist rather than sending `[]`.
-	const domains = normaliseList(draft.domains)
-	const ips = normaliseList(draft.ips)
-	if (domains.length > 0) {
-		payload.domains = domains
-	} else {
-		delete payload.domains
-	}
-	if (ips.length > 0) {
-		payload.ips = ips
-	} else {
-		delete payload.ips
-	}
+	setListsOrOmit(payload, {
+		domains: normaliseList(draft.domains),
+		ips: normaliseList(draft.ips),
+	})
 
+	// Always sent, also empty: clearing the field must remove every binding,
+	// and `...item` would otherwise carry the stored one through. An app with
+	// no entry answers 403 on every feed (gateway-declared-data-feeds D3).
+	payload.feedScopes = parseFeedScopes(draft.feedScopesText).scopes
+
+	// Scopes (access-oauth-and-token-validation, REQ-TOKV-005): an empty list is
+	// sent as `[]` rather than omitted, so removing the last scope sticks.
+	payload.scopes = normaliseList(draft.scopes)
+
+	applyCredential(payload, authConfig)
+	return payload
+}
+
+/**
+ * Set each list on the payload, or leave its key out when the list is empty.
+ *
+ * @param {object} payload The payload being built; changed in place.
+ * @param {object} lists   The normalised lists, keyed by payload key.
+ *
+ * @return {void}
+ */
+function setListsOrOmit(payload, lists) {
+	for (const [key, list] of Object.entries(lists)) {
+		if (list.length > 0) {
+			payload[key] = list
+		} else {
+			delete payload[key]
+		}
+	}
+}
+
+/**
+ * Apply the credential rules to the payload.
+ *
+ * @param {object}           payload    The payload being built; changed in place.
+ * @param {object|null}      authConfig Parsed credential object, `null` to clear, `undefined` to leave untouched.
+ *
+ * @return {void}
+ */
+function applyCredential(payload, authConfig) {
 	// Rule 2 — `undefined` means the operator did not touch the credential, so
 	// the key must not appear at all. An explicit `null` clears it.
 	if (authConfig === undefined) {
@@ -373,6 +450,55 @@ export function buildConsumerPayload(item, draft, authConfig) {
 	if (!carriesCredential(payload.authorizationType)) {
 		payload.authorizationConfiguration = null
 	}
+}
 
-	return payload
+/**
+ * App ids as they appear in `consumer.feedScopes`: the declaring app's id.
+ */
+const FEED_APP_PATTERN = /^[a-z0-9_-]+$/i
+
+/**
+ * The text the form edits for `consumer.feedScopes`: one line per declaring
+ * app, `app: value, value`, apps sorted so the text is stable.
+ *
+ * @param {object|null|undefined} scopes The stored `feedScopes`.
+ *
+ * @return {string} The text.
+ * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+ */
+export function feedScopesText(scopes) {
+	if (!scopes || typeof scopes !== 'object' || Array.isArray(scopes)) return ''
+	return Object.keys(scopes)
+		.sort()
+		.map((app) => `${app}: ${normaliseList(scopes[app]).join(', ')}`)
+		.join('\n')
+}
+
+/**
+ * Read the form's feed-scope text back into `consumer.feedScopes`.
+ *
+ * Blank lines are skipped; an app named twice gets the values of both lines,
+ * once each. A line that is not `app: value, ...` is an error naming the line,
+ * so the form refuses to save rather than drop a binding the operator typed.
+ *
+ * @param {string|null|undefined} text The form text.
+ *
+ * @return {{scopes: Object<string, string[]>, error: string}} The scopes, and the first error ('' when none).
+ * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+ */
+export function parseFeedScopes(text) {
+	const scopes = {}
+	const lines = String(text ?? '').split('\n')
+	for (let index = 0; index < lines.length; index++) {
+		const line = lines[index].trim()
+		if (line === '') continue
+		const colon = line.indexOf(':')
+		const app = colon > 0 ? line.slice(0, colon).trim() : ''
+		const values = colon > 0 ? normaliseList(line.slice(colon + 1)) : []
+		if (!FEED_APP_PATTERN.test(app) || values.length === 0) {
+			return { scopes: {}, error: `${index + 1}` }
+		}
+		scopes[app] = [...new Set([...(scopes[app] || []), ...values])]
+	}
+	return { scopes, error: '' }
 }

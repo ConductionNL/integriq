@@ -3,7 +3,7 @@
 /**
  * Integriq exchange target catalogue.
  *
- * The fourteen data exchange targets another app's exchange jobs may name,
+ * The fifteen data exchange targets another app's exchange jobs may name,
  * with the directions each accepts and the adapter family behind it.
  *
  * @category Service
@@ -52,6 +52,7 @@ class ExchangeTargetCatalogue implements ExchangeTargetCatalogueInterface {
 		'timetable-import' => ['label' => 'Timetable import', 'directions' => ['import'], 'adapter' => 'roster'],
 		'migration-import' => ['label' => 'Migration import', 'directions' => ['import'], 'adapter' => 'migration'],
 		'lvs-results' => ['label' => 'LVS results', 'directions' => ['import'], 'adapter' => 'lvs'],
+		'class-roster' => ['label' => 'Class roster', 'directions' => ['import'], 'adapter' => ''],
 		'uwlr' => ['label' => 'UWLR', 'directions' => ['export', 'import'], 'adapter' => 'uwlr-eduv'],
 		'edu-v' => ['label' => 'Edu-V', 'directions' => ['export'], 'adapter' => 'uwlr-eduv'],
 		'basispoort' => ['label' => 'Basispoort', 'directions' => ['sync'], 'adapter' => 'uwlr-eduv'],

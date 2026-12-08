@@ -181,7 +181,7 @@ abstract class StufProviderQueryEvent extends Event {
 	 * @return void
 	 *
 	 * @spec openspec/specs/stuf-provider-receiver/spec.md#requirement-each-query-reaches-the-owning-app-as-a-typed-event
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-refused-write-is-a-stuf-fault-with-a-refusing-status
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-refused-write-is-a-stuf-fault-with-a-refusing-status
 	 */
 	public function refuse(string $appId, string $reason, string $kind = self::REFUSAL_REFUSED): void {
 		if ($this->answeredBy !== null || $this->mayAnswer(appId: $appId) === false) {
@@ -240,7 +240,7 @@ abstract class StufProviderQueryEvent extends Event {
 	 *
 	 * @return string One of the REFUSAL_* constants; REFUSAL_REFUSED when not refused.
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-refused-write-is-a-stuf-fault-with-a-refusing-status
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-refused-write-is-a-stuf-fault-with-a-refusing-status
 	 */
 	public function getRefusalKind(): string {
 		return $this->refusalKind;

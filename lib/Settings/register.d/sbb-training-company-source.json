@@ -1,0 +1,127 @@
+{
+  "$comment": "ADR-037 register fragment (sources-sbb-training-company-lookup). Seeds the `sbb` source that TrainingCompanyLookupService reads to answer TrainingCompanyLookupRequestedEvent (learniq's leerbedrijf check, workplace-leerbedrijf-check-through-integriq). MOCK MODE: ships with `configuration.mock: true` and a `configuration.mockResponse` listing the training companies of the example sets (KVK 00000001-00000019, erkenningsnummer = KVK + 40; 00000017's recognition ended 2026-06-30; 00000020 is not listed, so it reads as not recognised), so the check works without an SBB contract and nothing leaves the instance. The lookup asks `GET /leerbedrijven` with `kvkNummer` or `erkenningsnummer` and picks the company from the answer's `leerbedrijven` list (`kvkNummer`, `erkenningsnummer`, `einddatumErkenning`). To go live: set `location` to the base URL and the credential your SBB data agreement gives you, map that answer onto this list shape, and REMOVE `configuration.mock`. Switching the source off (isEnabled false) makes every lookup a `source-disabled` refusal.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "sbb"
+        },
+        "name": "SBB leerbedrijven",
+        "description": "Recognised training companies (leerbedrijven) from SBB, Samenwerkingsorganisatie Beroepsonderwijs Bedrijfsleven. Answers whether a company is a recognised leerbedrijf and until when. Ships in mock mode with the example training companies; set the location and credential of your SBB data agreement and remove mock mode to go live.",
+        "type": "api",
+        "location": "",
+        "auth": "none",
+        "configuration": {
+          "headers": {
+            "Accept": "application/json"
+          },
+          "mock": true,
+          "mockResponse": {
+            "leerbedrijven": [
+              {
+                "kvkNummer": "00000001",
+                "erkenningsnummer": "00000041",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000002",
+                "erkenningsnummer": "00000042",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000003",
+                "erkenningsnummer": "00000043",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000004",
+                "erkenningsnummer": "00000044",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000005",
+                "erkenningsnummer": "00000045",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000006",
+                "erkenningsnummer": "00000046",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000007",
+                "erkenningsnummer": "00000047",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000008",
+                "erkenningsnummer": "00000048",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000009",
+                "erkenningsnummer": "00000049",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000010",
+                "erkenningsnummer": "00000050",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000011",
+                "erkenningsnummer": "00000051",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000012",
+                "erkenningsnummer": "00000052",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000013",
+                "erkenningsnummer": "00000053",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000014",
+                "erkenningsnummer": "00000054",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000015",
+                "erkenningsnummer": "00000055",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000016",
+                "erkenningsnummer": "00000056",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000017",
+                "erkenningsnummer": "00000057",
+                "einddatumErkenning": "2026-06-30"
+              },
+              {
+                "kvkNummer": "00000018",
+                "erkenningsnummer": "00000058",
+                "einddatumErkenning": "2028-12-31"
+              },
+              {
+                "kvkNummer": "00000019",
+                "erkenningsnummer": "00000059",
+                "einddatumErkenning": "2028-12-31"
+              }
+            ]
+          }
+        },
+        "isEnabled": true,
+        "test": false,
+        "version": "1.0.0"
+      }
+    ]
+  }
+}

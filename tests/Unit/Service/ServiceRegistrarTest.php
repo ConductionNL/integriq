@@ -13,6 +13,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -21,10 +24,22 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
+use OCA\Integriq\Service\ObjectRightsService;
+use OCA\Integriq\Service\ObjectRightsServiceInterface;
+use OCA\Integriq\Service\Adapter\DocumentCms\SharePointOnlineAdapter;
+use OCA\Integriq\Service\Adapter\DocumentCms\SharePointOnlineAdapterInterface;
+use OCA\Integriq\Service\Adapter\DocumentCms\SharePointPublicationSet;
+use OCA\Integriq\Service\Adapter\DocumentCms\SharePointPublicationSetInterface;
+use OCA\Integriq\Service\Adapter\EndpointWorkspace\EndpointWorkspaceListing;
+use OCA\Integriq\Service\Adapter\EndpointWorkspace\EndpointWorkspaceListingInterface;
 use OCA\Integriq\Service\Adapter\Saas\DocumentConnectionGuard;
 use OCA\Integriq\Service\Adapter\Saas\DocumentConnectionGuardInterface;
 use OCA\Integriq\Service\Adapter\Saas\Microsoft365Adapter;
 use OCA\Integriq\Service\Adapter\Saas\Microsoft365AdapterInterface;
+use OCA\Integriq\Service\ApiDesign\ApiDesignRuleService;
+use OCA\Integriq\Service\ApiDesign\ApiDesignRuleServiceInterface;
+use OCA\Integriq\Service\Chat\TalkMessageSource;
+use OCA\Integriq\Service\Chat\TalkMessageSourceInterface;
 use OCA\Integriq\Service\AgentTools\AgentActionStore;
 use OCA\Integriq\Service\AgentTools\AgentActionStoreInterface;
 use OCA\Integriq\Service\AgentTools\AgentBatchGate;
@@ -38,6 +53,8 @@ use OCA\Integriq\Service\ApprovalDecisionService;
 use OCA\Integriq\Service\ApprovalDecisionServiceInterface;
 use OCA\Integriq\Service\ApprovalService;
 use OCA\Integriq\Service\ApprovalServiceInterface;
+use OCA\Integriq\Service\AsyncApiDocumentService;
+use OCA\Integriq\Service\AsyncApiDocumentServiceInterface;
 use OCA\Integriq\Service\AuthenticationService;
 use OCA\Integriq\Service\AuthenticationServiceInterface;
 use OCA\Integriq\Service\BankfeedSyncService;
@@ -50,6 +67,9 @@ use OCA\Integriq\Service\CardfeedSyncService;
 use OCA\Integriq\Service\CardfeedSyncServiceInterface;
 use OCA\Integriq\Service\CatalogRegistryService;
 use OCA\Integriq\Service\CatalogRegistryServiceInterface;
+use OCA\Integriq\Service\CertificateExpiryAlertService;
+use OCA\Integriq\Service\CertificateExpiryAlertServiceInterface;
+use OCA\Integriq\Service\CloudEventEmitterInterface;
 use OCA\Integriq\Service\ConfigurationImportPreviewService;
 use OCA\Integriq\Service\ConfigurationImportPreviewServiceInterface;
 use OCA\Integriq\Service\ConfigurationService;
@@ -62,12 +82,13 @@ use OCA\Integriq\Service\ConnectionProbeService;
 use OCA\Integriq\Service\ConnectionProbeServiceInterface;
 use OCA\Integriq\Service\ConnectionRegistryService;
 use OCA\Integriq\Service\ConnectionRegistryServiceInterface;
+use OCA\Integriq\Service\Feed\FeedSchemaFieldsInterface;
+use OCA\Integriq\Service\Feed\OpenRegisterFeedSchemaFields;
 use OCA\Integriq\Service\ConnectionStore;
 use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridgeInterface;
 use OCA\Integriq\Service\DSOParserService;
-use OCA\Integriq\Service\DSOParserServiceInterface;
 use OCA\Integriq\Service\DSOSignatureVerifierService;
 use OCA\Integriq\Service\Datasource\DashboardDatasourceService;
 use OCA\Integriq\Service\Datasource\DashboardDatasourceServiceInterface;
@@ -81,18 +102,19 @@ use OCA\Integriq\Service\DigitalPost\DigitalPostAccount;
 use OCA\Integriq\Service\DigitalPost\DigitalPostAccountInterface;
 use OCA\Integriq\Service\DigitalPost\DigitalPostProviderRegistry;
 use OCA\Integriq\Service\DigitalPost\DigitalPostProviderRegistryInterface;
+use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
+use OCA\Integriq\Service\Extension\ConnectorExtensionsInterface;
 use OCA\Integriq\Service\DigitalPost\DigitalPostService;
 use OCA\Integriq\Service\DigitalPost\DigitalPostServiceInterface;
 use OCA\Integriq\Service\DocumentGeneration\DocumentGenerationProviderRegistry;
 use OCA\Integriq\Service\DocumentGeneration\DocumentGenerationService;
 use OCA\Integriq\Service\DocumentGeneration\DocumentGenerationServiceInterface;
+use OCA\Integriq\Service\Digipoort\SbrFilingService;
+use OCA\Integriq\Service\Digipoort\SbrFilingServiceInterface;
 use OCA\Integriq\Service\DocumentGeneration\DocumentProviderRegistryInterface;
 use OCA\Integriq\Service\DsoIngestService;
-use OCA\Integriq\Service\DsoIngestServiceInterface;
-use OCA\Integriq\Service\Dso\DsoActivityOverview;
 use OCA\Integriq\Service\Dso\DsoActivityTable;
 use OCA\Integriq\Service\Dso\DsoAttachmentFetcher;
-use OCA\Integriq\Service\Dso\DsoAttachmentFetcherInterface;
 use OCA\Integriq\Service\Dso\DsoConnection;
 use OCA\Integriq\Service\Dso\DsoConnectionAlerts;
 use OCA\Integriq\Service\Dso\DsoUnmappedActivities;
@@ -100,6 +122,8 @@ use OCA\Integriq\Service\EndpointCacheService;
 use OCA\Integriq\Service\EndpointCacheServiceInterface;
 use OCA\Integriq\Service\EndpointCorsPolicy;
 use OCA\Integriq\Service\EndpointCorsPolicyInterface;
+use OCA\Integriq\Service\Event\EventForwardingGuardInterface;
+use OCA\Integriq\Service\Event\EventLoopGuard;
 use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\EndpointServiceInterface;
 use OCA\Integriq\Service\EnvironmentService;
@@ -110,6 +134,8 @@ use OCA\Integriq\Service\EudiIssuerKeyService;
 use OCA\Integriq\Service\EudiIssuerKeyServiceInterface;
 use OCA\Integriq\Service\EudiStatusListService;
 use OCA\Integriq\Service\EudiStatusListServiceInterface;
+use OCA\Integriq\Service\Event\CloudEventReceiver;
+use OCA\Integriq\Service\Event\CloudEventReceiverInterface;
 use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\EventServiceInterface;
 use OCA\Integriq\Service\Exchange\ExchangeJobRunner;
@@ -126,8 +152,10 @@ use OCA\Integriq\Service\ExecutionTraceService;
 use OCA\Integriq\Service\ExecutionTraceServiceInterface;
 use OCA\Integriq\Service\FlowGraphMigrationService;
 use OCA\Integriq\Service\FlowGraphMigrationServiceInterface;
-use OCA\Integriq\Service\FlowRunnerService;
-use OCA\Integriq\Service\FlowRunnerServiceInterface;
+use OCA\Integriq\Service\EngineFlowRunner;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
+use OCA\Integriq\Service\Format\ArrayToXml;
+use OCA\Integriq\Service\Format\XmlEncoderInterface;
 use OCA\Integriq\Service\Forms\FormsSyncAdapter;
 use OCA\Integriq\Service\Forms\FormsSyncAdapterInterface;
 use OCA\Integriq\Service\FscCallService;
@@ -152,8 +180,14 @@ use OCA\Integriq\Service\JobToFlowGenerator;
 use OCA\Integriq\Service\JobToFlowGeneratorInterface;
 use OCA\Integriq\Service\KissSyncService;
 use OCA\Integriq\Service\KissSyncServiceInterface;
+use OCA\Integriq\Service\Kiss\CallerSearchInterface;
+use OCA\Integriq\Service\Kiss\ConfiguredCallerSearch;
 use OCA\Integriq\Service\Kiss\CtiEventIntake;
 use OCA\Integriq\Service\Kiss\CtiEventIntakeInterface;
+use OCA\Integriq\Service\ListenerSchemaResolver;
+use OCA\Integriq\Service\ListenerSchemaResolverInterface;
+use OCA\Integriq\Service\LookupAllowlist;
+use OCA\Integriq\Service\LookupAllowlistInterface;
 use OCA\Integriq\Service\Lti\LtiAgsService;
 use OCA\Integriq\Service\Lti\LtiAgsServiceInterface;
 use OCA\Integriq\Service\Lti\LtiKeyService;
@@ -188,6 +222,12 @@ use OCA\Integriq\Service\Mtls\MtlsTransportService;
 use OCA\Integriq\Service\Mtls\MtlsTransportServiceInterface;
 use OCA\Integriq\Service\NotificatiesSubscriberService;
 use OCA\Integriq\Service\NotificatiesSubscriberServiceInterface;
+use OCA\Integriq\Service\OAuth\IssuerKeyService;
+use OCA\Integriq\Service\OAuth\IssuerKeyServiceInterface;
+use OCA\Integriq\Service\OAuth\ProtectedResourceMetadata;
+use OCA\Integriq\Service\OAuth\ProtectedResourceMetadataInterface;
+use OCA\Integriq\Service\OAuth\TokenIssuer;
+use OCA\Integriq\Service\OAuth\TokenIssuerInterface;
 use OCA\Integriq\Service\Objecten\ObjectEndpointHandler;
 use OCA\Integriq\Service\Objecten\ObjectEndpointHandlerInterface;
 use OCA\Integriq\Service\Objecten\ObjectWriteHandler;
@@ -198,25 +238,41 @@ use OCA\Integriq\Service\Objecten\ObjecttypeEndpointHandler;
 use OCA\Integriq\Service\Objecten\ObjecttypeEndpointHandlerInterface;
 use OCA\Integriq\Service\OpenFormulierenIntakeService;
 use OCA\Integriq\Service\OpenFormulierenIntakeServiceInterface;
+use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitter;
+use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitterInterface;
 use OCA\Integriq\Service\OsoService;
 use OCA\Integriq\Service\OsoServiceInterface;
 use OCA\Integriq\Service\Ownership\LocalDeleteGuard;
 use OCA\Integriq\Service\Ownership\LocalDeleteGuardInterface;
 use OCA\Integriq\Service\Ownership\RecordOwnershipService;
 use OCA\Integriq\Service\Ownership\RecordOwnershipServiceInterface;
+use OCA\Integriq\Service\Payment\PaymentSettlementService;
+use OCA\Integriq\Service\Payment\PaymentSettlementServiceInterface;
+use OCA\Integriq\Service\Payment\PaymentBatchService;
+use OCA\Integriq\Service\Payment\PaymentBatchServiceInterface;
 use OCA\Integriq\Service\PaymentIntentService;
 use OCA\Integriq\Service\PaymentIntentServiceInterface;
 use OCA\Integriq\Service\PeppolTransmissionService;
 use OCA\Integriq\Service\PeppolTransmissionServiceInterface;
 use OCA\Integriq\Service\Portal\ActivityMappingTableInterface;
+use OCA\Integriq\Service\Portal\ActivityOverview;
 use OCA\Integriq\Service\Portal\ActivityOverviewInterface;
 use OCA\Integriq\Service\Portal\PortalConnectionAlertsInterface;
 use OCA\Integriq\Service\Portal\PortalConnectionInterface;
+use OCA\Integriq\Service\Portal\PortalRequestIntakeInterface;
+use OCA\Integriq\Service\Portal\PortalRequestParserInterface;
+use OCA\Integriq\Service\Portal\RequestAttachmentFetcherInterface;
 use OCA\Integriq\Service\Portal\UnmappedActivitiesInterface;
+use OCA\Integriq\Service\ProductPolicyService;
+use OCA\Integriq\Service\ProductPolicyServiceInterface;
 use OCA\Integriq\Service\PromotionService;
 use OCA\Integriq\Service\PromotionServiceInterface;
+use OCA\Integriq\Service\RateLimit\InboundRateLimitService;
+use OCA\Integriq\Service\RateLimit\InboundRateLimitServiceInterface;
 use OCA\Integriq\Service\RecordProvenanceService;
 use OCA\Integriq\Service\RecordProvenanceServiceInterface;
+use OCA\Integriq\Service\Registration\RegistrationStore;
+use OCA\Integriq\Service\Registration\RegistrationStoreInterface;
 use OCA\Integriq\Service\Registry\RegistryUpdateClient;
 use OCA\Integriq\Service\Registry\RegistryUpdateClientInterface;
 use OCA\Integriq\Service\Registry\SubscriptionRegistry;
@@ -225,6 +281,12 @@ use OCA\Integriq\Service\Registry\SubscriptionRequestHandler;
 use OCA\Integriq\Service\Registry\SubscriptionRequestHandlerInterface;
 use OCA\Integriq\Service\Registry\SubscriptionRoster;
 use OCA\Integriq\Service\Registry\SubscriptionRosterInterface;
+use OCA\Integriq\Service\Regression\TraceCaseRecorder;
+use OCA\Integriq\Service\Regression\TraceCaseRecorderInterface;
+use OCA\Integriq\Service\RegressionSuiteService;
+use OCA\Integriq\Service\RegressionSuiteServiceInterface;
+use OCA\Integriq\Service\Residency\EgressDestinationService;
+use OCA\Integriq\Service\Residency\EgressDestinationServiceInterface;
 use OCA\Integriq\Service\ResponseDecoder;
 use OCA\Integriq\Service\ResponseDecoderInterface;
 use OCA\Integriq\Service\RodService;
@@ -235,6 +297,8 @@ use OCA\Integriq\Service\RunSummaryService;
 use OCA\Integriq\Service\RunSummaryServiceInterface;
 use OCA\Integriq\Service\SearchService;
 use OCA\Integriq\Service\SearchServiceInterface;
+use OCA\Integriq\Service\Security\SecretRedactorInterface;
+use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Service\SecurityService;
 use OCA\Integriq\Service\SecurityServiceInterface;
 use OCA\Integriq\Service\Security\AuthenticationConfigAuditor;
@@ -247,14 +311,30 @@ use OCA\Integriq\Service\Security\InlineSecretMigrationExecutor;
 use OCA\Integriq\Service\Security\InlineSecretMigrationExecutorInterface;
 use OCA\Integriq\Service\Security\InlineSecretMigrationFactory;
 use OCA\Integriq\Service\Security\InlineSecretMigrationFactoryInterface;
+use OCA\Integriq\Service\Security\PlaceholderSecretRepair;
+use OCA\Integriq\Service\Security\PlaceholderSecretRepairInterface;
 use OCA\Integriq\Service\Security\InlineSecretMigrationPlanner;
 use OCA\Integriq\Service\Security\InlineSecretMigrationPlannerInterface;
+use OCA\Integriq\Service\ServiceFetch\ServiceFetchCatalogue;
+use OCA\Integriq\Service\ServiceFetch\ServiceFetchCatalogueInterface;
+use OCA\Integriq\Service\ServiceFetch\ServiceFetchService;
+use OCA\Integriq\Service\ServiceFetch\ServiceFetchServiceInterface;
 use OCA\Integriq\Service\ServiceRegistrar;
 use OCA\Integriq\Service\SettingsService;
 use OCA\Integriq\Service\SettingsServiceInterface;
 use OCA\Integriq\Service\SignedPayloadVerifierInterface;
+use OCA\Integriq\Service\Sms\E164PhoneNumberNormaliser;
+use OCA\Integriq\Service\Sms\PhoneNumberNormaliserInterface;
 use OCA\Integriq\Service\SmsDispatchService;
 use OCA\Integriq\Service\SmsDispatchServiceInterface;
+use OCA\Integriq\Service\NotifyNlEmailService;
+use OCA\Integriq\Service\NotifyNlEmailServiceInterface;
+use OCA\Integriq\Service\SmsStatusCallbackService;
+use OCA\Integriq\Service\SmsStatusCallbackServiceInterface;
+use OCA\Integriq\Service\Sms\SmsProviderRegistry;
+use OCA\Integriq\Service\Sms\SmsProviderRegistryInterface;
+use OCA\Integriq\Service\Sms\SmsReceiptDelivery;
+use OCA\Integriq\Service\Sms\SmsReceiptDeliveryInterface;
 use OCA\Integriq\Service\SoftwareCatalogueService;
 use OCA\Integriq\Service\SoftwareCatalogueServiceInterface;
 use OCA\Integriq\Service\SourceDestructionService;
@@ -283,12 +363,15 @@ use OCA\Integriq\Service\SynchronizationFlowGenerator;
 use OCA\Integriq\Service\SynchronizationFlowGeneratorInterface;
 use OCA\Integriq\Service\SynchronizationLogService;
 use OCA\Integriq\Service\SynchronizationLogServiceInterface;
+use OCA\Integriq\Service\SynchronizationLookupInterface;
 use OCA\Integriq\Service\SynchronizationRunProgressService;
 use OCA\Integriq\Service\SynchronizationRunProgressServiceInterface;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCA\Integriq\Service\Tables\TablesSyncAdapter;
 use OCA\Integriq\Service\Tables\TablesSyncAdapterInterface;
+use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionFactoryInterface;
+use OCA\Integriq\Service\Adapter\DataInfra\Database\DbalDatabaseConnectionFactory;
 use OCA\Integriq\Service\UserService;
 use OCA\Integriq\Service\UserServiceInterface;
 use OCA\Integriq\Service\UwlrEduVService;
@@ -331,13 +414,14 @@ class ServiceRegistrarTest extends TestCase {
 		PromotionServiceInterface::class => PromotionService::class,
 		StufZknSyncServiceInterface::class => StufZknSyncService::class,
 		RuleToFlowGeneratorInterface::class => RuleToFlowGenerator::class,
-		FlowRunnerServiceInterface::class => FlowRunnerService::class,
+		EngineFlowRunnerInterface::class => EngineFlowRunner::class,
 		KissSyncServiceInterface::class => KissSyncService::class,
 		JobToFlowGeneratorInterface::class => JobToFlowGenerator::class,
-		DsoIngestServiceInterface::class => DsoIngestService::class,
+		PortalRequestIntakeInterface::class => DsoIngestService::class,
 		AuthenticationServiceInterface::class => AuthenticationService::class,
 		SoftwareCatalogueServiceInterface::class => SoftwareCatalogueService::class,
 		OpenFormulierenIntakeServiceInterface::class => OpenFormulierenIntakeService::class,
+		DestinationSubmitterInterface::class => DestinationSubmitter::class,
 		LtiKeyServiceInterface::class => LtiKeyService::class,
 		CardfeedSyncServiceInterface::class => CardfeedSyncService::class,
 		ExchangeJobServiceInterface::class => ExchangeJobService::class,
@@ -346,21 +430,31 @@ class ServiceRegistrarTest extends TestCase {
 		IwmoIjwSyncServiceInterface::class => IwmoIjwSyncService::class,
 		StufZdsOutboundInterface::class => StufZdsOutbound::class,
 		SmsDispatchServiceInterface::class => SmsDispatchService::class,
+		NotifyNlEmailServiceInterface::class => NotifyNlEmailService::class,
+		SmsStatusCallbackServiceInterface::class => SmsStatusCallbackService::class,
+		SmsReceiptDeliveryInterface::class => SmsReceiptDelivery::class,
+		SmsProviderRegistryInterface::class => SmsProviderRegistry::class,
 		StufProviderReceiverInterface::class => StufProviderReceiver::class,
 		DigitalPostServiceInterface::class => DigitalPostService::class,
 		ExchangeRejectionServiceInterface::class => ExchangeRejectionService::class,
 		ConfigurationImportPreviewServiceInterface::class => ConfigurationImportPreviewService::class,
 		ExecutionTraceServiceInterface::class => ExecutionTraceService::class,
 		DocumentGenerationServiceInterface::class => DocumentGenerationService::class,
+		SbrFilingServiceInterface::class => SbrFilingService::class,
 		ObjectEndpointHandlerInterface::class => ObjectEndpointHandler::class,
 		ExchangeJobRunnerInterface::class => ExchangeJobRunner::class,
 		ConnectionRegistryServiceInterface::class => ConnectionRegistryService::class,
+		FeedSchemaFieldsInterface::class => OpenRegisterFeedSchemaFields::class,
 		EudiStatusListServiceInterface::class => EudiStatusListService::class,
-		DSOParserServiceInterface::class => DSOParserService::class,
+		PortalRequestParserInterface::class => DSOParserService::class,
 		ApprovalDecisionServiceInterface::class => ApprovalDecisionService::class,
 		UwlrEduVServiceInterface::class => UwlrEduVService::class,
 		PaymentIntentServiceInterface::class => PaymentIntentService::class,
+		PaymentBatchServiceInterface::class => PaymentBatchService::class,
 		EudiIssuerKeyServiceInterface::class => EudiIssuerKeyService::class,
+		TokenIssuerInterface::class => TokenIssuer::class,
+		IssuerKeyServiceInterface::class => IssuerKeyService::class,
+		ProtectedResourceMetadataInterface::class => ProtectedResourceMetadata::class,
 		VerzuimloketServiceInterface::class => VerzuimloketService::class,
 		LtiPlatformLoginServiceInterface::class => LtiPlatformLoginService::class,
 		RodServiceInterface::class => RodService::class,
@@ -369,12 +463,13 @@ class ServiceRegistrarTest extends TestCase {
 		SettingsServiceInterface::class => SettingsService::class,
 		ExchangeReadModelInterface::class => ExchangeReadModel::class,
 		SearchServiceInterface::class => SearchService::class,
-		DsoAttachmentFetcherInterface::class => DsoAttachmentFetcher::class,
+		RequestAttachmentFetcherInterface::class => DsoAttachmentFetcher::class,
 		ConnectionAlertServiceInterface::class => ConnectionAlertService::class,
 		SynchronizationContractServiceInterface::class => SynchronizationContractService::class,
 		BerichtenboxSourceSettingsInterface::class => BerichtenboxSourceSettings::class,
 		ConnectionMonitorServiceInterface::class => ConnectionMonitorService::class,
 		TablesSyncAdapterInterface::class => TablesSyncAdapter::class,
+		DatabaseConnectionFactoryInterface::class => DbalDatabaseConnectionFactory::class,
 		StufZdsConfirmationReceiverInterface::class => StufZdsConfirmationReceiver::class,
 		FscCallServiceInterface::class => FscCallService::class,
 		ConnectionStoreInterface::class => ConnectionStore::class,
@@ -407,17 +502,19 @@ class ServiceRegistrarTest extends TestCase {
 		SourceDestructionServiceInterface::class => SourceDestructionService::class,
 		UnmappedActivitiesInterface::class => DsoUnmappedActivities::class,
 		WebhookTrustMigratorInterface::class => WebhookTrustMigrator::class,
-		Microsoft365AdapterInterface::class => Microsoft365Adapter::class,
+		TalkMessageSourceInterface::class => TalkMessageSource::class,
 		CtiEventIntakeInterface::class => CtiEventIntake::class,
+		CallerSearchInterface::class => ConfiguredCallerSearch::class,
 		IntakeGroupsInterface::class => IntakeGroups::class,
 		ObjecttypeEndpointHandlerInterface::class => ObjecttypeEndpointHandler::class,
 		ActionAuthServiceInterface::class => ActionAuthService::class,
+		ObjectRightsServiceInterface::class => ObjectRightsService::class,
 		LtiNrpsServiceInterface::class => LtiNrpsService::class,
 		RecordProvenanceServiceInterface::class => RecordProvenanceService::class,
 		SubscriptionRequestHandlerInterface::class => SubscriptionRequestHandler::class,
 		SubscriptionRosterInterface::class => SubscriptionRoster::class,
 		AgentBatchGateInterface::class => AgentBatchGate::class,
-		ActivityOverviewInterface::class => DsoActivityOverview::class,
+		ActivityOverviewInterface::class => ActivityOverview::class,
 		WebhookGateInterface::class => WebhookGate::class,
 		EnvironmentServiceInterface::class => EnvironmentService::class,
 		FormsSyncAdapterInterface::class => FormsSyncAdapter::class,
@@ -425,7 +522,25 @@ class ServiceRegistrarTest extends TestCase {
 		IntakeDocumentDispatcherInterface::class => IntakeDocumentDispatcher::class,
 		EndpointCorsPolicyInterface::class => EndpointCorsPolicy::class,
 		SourceTestServiceInterface::class => SourceTestService::class,
+		SynchronizationLookupInterface::class => SynchronizationService::class,
+		EgressDestinationServiceInterface::class => EgressDestinationService::class,
+		ServiceFetchServiceInterface::class => ServiceFetchService::class,
+		SharePointOnlineAdapterInterface::class => SharePointOnlineAdapter::class,
+		SharePointPublicationSetInterface::class => SharePointPublicationSet::class,
+		AsyncApiDocumentServiceInterface::class => AsyncApiDocumentService::class,
+		RegressionSuiteServiceInterface::class => RegressionSuiteService::class,
+		CertificateExpiryAlertServiceInterface::class => CertificateExpiryAlertService::class,
+		InboundRateLimitServiceInterface::class => InboundRateLimitService::class,
+		TraceCaseRecorderInterface::class => TraceCaseRecorder::class,
+		PaymentSettlementServiceInterface::class => PaymentSettlementService::class,
+		CloudEventReceiverInterface::class => CloudEventReceiver::class,
+		ServiceFetchCatalogueInterface::class => ServiceFetchCatalogue::class,
+		ProductPolicyServiceInterface::class => ProductPolicyService::class,
+		ListenerSchemaResolverInterface::class => ListenerSchemaResolver::class,
+		RegistrationStoreInterface::class => RegistrationStore::class,
+		EndpointWorkspaceListingInterface::class => EndpointWorkspaceListing::class,
 		EgressGuardInterface::class => EgressGuard::class,
+		SecretRedactorInterface::class => SensitiveFieldRegistry::class,
 		SecurityServiceInterface::class => SecurityService::class,
 		ResponseDecoderInterface::class => ResponseDecoder::class,
 		OpenRegisterCredentialBridgeInterface::class => OpenRegisterCredentialBridge::class,
@@ -433,6 +548,7 @@ class ServiceRegistrarTest extends TestCase {
 		InlineSecretMigrationPlannerInterface::class => InlineSecretMigrationPlanner::class,
 		InlineSecretMigrationExecutorInterface::class => InlineSecretMigrationExecutor::class,
 		InlineSecretMigrationFactoryInterface::class => InlineSecretMigrationFactory::class,
+		PlaceholderSecretRepairInterface::class => PlaceholderSecretRepair::class,
 		RegistryUpdateClientInterface::class => RegistryUpdateClient::class,
 		AgentActionStoreInterface::class => AgentActionStore::class,
 		CaseReferenceDetectorInterface::class => CaseReferenceDetector::class,
@@ -442,7 +558,9 @@ class ServiceRegistrarTest extends TestCase {
 		MtlsTransportServiceInterface::class => MtlsTransportService::class,
 		ExchangeTargetCatalogueInterface::class => ExchangeTargetCatalogue::class,
 		MessageValidationServiceInterface::class => MessageValidationService::class,
+		ApiDesignRuleServiceInterface::class => ApiDesignRuleService::class,
 		DigitalPostProviderRegistryInterface::class => DigitalPostProviderRegistry::class,
+		ConnectorExtensionsInterface::class => ConnectorExtensionCollector::class,
 		DocumentConnectionGuardInterface::class => DocumentConnectionGuard::class,
 		SubscriptionRegistryInterface::class => SubscriptionRegistry::class,
 		DocumentProviderRegistryInterface::class => DocumentGenerationProviderRegistry::class,
@@ -450,6 +568,10 @@ class ServiceRegistrarTest extends TestCase {
 		ActivityMappingTableInterface::class => DsoActivityTable::class,
 		ApiVersionNegotiationInterface::class => ZgwVersionNegotiationService::class,
 		SubscriptionSigningPolicyInterface::class => SubscriptionSigningPolicy::class,
+		PhoneNumberNormaliserInterface::class => E164PhoneNumberNormaliser::class,
+		CloudEventEmitterInterface::class => EventService::class,
+		LookupAllowlistInterface::class => LookupAllowlist::class,
+		XmlEncoderInterface::class => ArrayToXml::class,
 		HermiqVerdictClient::class => HttpHermiqVerdictClient::class,
 	];
 
@@ -457,9 +579,11 @@ class ServiceRegistrarTest extends TestCase {
 	 * The services the registrar builds with a factory, in registration order.
 	 */
 	private const FACTORIES = [
+		'OCA\\Integriq\\Service\\Event\\EventForwardingGuardInterface',
 		'OCA\\Integriq\\Service\\SettingsService',
 		'OCA\\Integriq\\Service\\Registry\\SubscriptionRegistry',
 		'OCA\\Integriq\\Service\\DigitalPost\\DigitalPostProviderRegistry',
+		'OCA\\Integriq\\Service\\Payment\\PaymentProviderRegistry',
 		'OCA\\Integriq\\Service\\Rod\\RodProviderRegistry',
 		'OCA\\Integriq\\Service\\Verzuimloket\\VerzuimloketProviderRegistry',
 		'OCA\\Integriq\\Service\\Oso\\OsoProviderRegistry',
@@ -469,8 +593,12 @@ class ServiceRegistrarTest extends TestCase {
 		'OCA\\Integriq\\Service\\Objecten\\ObjecttypeEndpointHandler',
 		'OCA\\Integriq\\Service\\Objecten\\ObjectEndpointHandler',
 		'OCA\\Integriq\\Service\\Objecten\\ObjectWriteHandler',
+		'OCA\\Integriq\\Service\\Catalogi\\CatalogiGate',
+		'OCA\\Integriq\\Service\\Catalogi\\InformatieobjecttypeEndpointHandler',
+		'OCA\\Integriq\\Service\\Catalogi\\InformationCategoryStarterSet',
 		'OCA\\Integriq\\Service\\Tables\\TablesClientInterface',
 		'OCA\\Integriq\\Service\\Forms\\FormsClientInterface',
+		'OCA\\Integriq\\Service\\Adapter\\Saas\\Microsoft365AdapterInterface',
 	];
 
 	/**
@@ -513,6 +641,32 @@ class ServiceRegistrarTest extends TestCase {
 			$this->assertTrue(interface_exists($contract), $contract);
 			$this->assertContains($contract, class_implements($implementation), $implementation);
 		}
+	}
+
+	/**
+	 * The forwarding guard is built per resolution, so every listener keeps its own chain counter.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude container wiring invariant, the guard's decision is specified on EventLoopGuard
+	 */
+	public function testForwardingGuardIsANewEventLoopGuardPerResolution(): void {
+		$registered = [];
+		$context = $this->createMock(IRegistrationContext::class);
+		$context->method('registerService')->willReturnCallback(
+			function (string $name, callable $factory, bool $shared = true) use (&$registered): void {
+				$registered[$name] = [$factory, $shared];
+			}
+		);
+
+		(new ServiceRegistrar())->register(context: $context);
+
+		[$factory, $shared] = $registered[EventForwardingGuardInterface::class];
+		$this->assertFalse($shared);
+		$first = $factory();
+		$this->assertInstanceOf(EventLoopGuard::class, $first);
+		$this->assertNotSame($first, $factory());
+		$this->assertSame('chain-ceiling-reached-in-one-request', EventLoopGuard::REFUSED_CEILING);
 	}
 
 	/**

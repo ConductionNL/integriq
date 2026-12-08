@@ -18,14 +18,21 @@
  * @link https://conduction.nl
  *
  * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#requirement-status-list-publishes-single-bit-revocation-only-req-eudi-008
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Helper\RandomUuid;
 use DateTime;
+use InvalidArgumentException;
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use Psr\Log\LoggerInterface;
@@ -94,6 +101,7 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 				],
 			],
 			_rbac: false,
+			// Unscoped: the status list is found for the organisation passed in, during issuance without a session.
 			_multitenancy: false
 		);
 		$results = ($matches['results'] ?? $matches);
@@ -114,11 +122,9 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 
 		return $this->orObjectService->saveObject(
 			object: $data,
-			register: 'integriq',
-			schema: 'eudi_status_list',
-			uuid: $uuid,
-			_rbac: false, // RBAC bypass: engine status-list bookkeeping, no caller fields; issue gate, cron or status fetch (99-engine-config-lockdown).
-			_multitenancy: false,
+			options: RegisterSave::options(register: 'integriq', schema: 'eudi_status_list', uuid: $uuid),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 	}//end findOrCreateStatusList()
@@ -129,11 +135,7 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 	 * @return string
 	 */
 	private static function generateUuid(): string {
-		$data = random_bytes(16);
-		$data[6] = chr((ord($data[6]) & 0x0f) | 0x40);
-		$data[8] = chr((ord($data[8]) & 0x3f) | 0x80);
-
-		return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
+		return RandomUuid::version4();
 	}//end generateUuid()
 
 	/**
@@ -164,11 +166,9 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 
 		$this->orObjectService->saveObject(
 			object: $data,
-			register: 'integriq',
-			schema: 'eudi_status_list',
-			uuid: $entity->getUuid(),
-			_rbac: false, // RBAC bypass: engine status-list bookkeeping, no caller fields; issue gate, cron or status fetch (99-engine-config-lockdown).
-			_multitenancy: false,
+			options: RegisterSave::options(register: 'integriq', schema: 'eudi_status_list', uuid: $entity->getUuid()),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		return ['statusListId' => $entity->getUuid(), 'index' => $index];
@@ -192,8 +192,7 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 	public function revokeIndex(string $statusListId, int $index): bool {
 		$entity = $this->orObjectService->find(
 			id: $statusListId,
-			register: 'integriq',
-			schema: 'eudi_status_list',
+			options: new ObjectFindOptions(register: 'integriq', schema: 'eudi_status_list'),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -210,11 +209,9 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 
 		$this->orObjectService->saveObject(
 			object: $data,
-			register: 'integriq',
-			schema: 'eudi_status_list',
-			uuid: $entity->getUuid(),
-			_rbac: false, // RBAC bypass: engine status-list bookkeeping, no caller fields; issue gate, cron or status fetch (99-engine-config-lockdown).
-			_multitenancy: false,
+			options: RegisterSave::options(register: 'integriq', schema: 'eudi_status_list', uuid: $entity->getUuid()),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		// Re-sign immediately so a verifier fetching the endpoint right
@@ -222,8 +219,7 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 		// background refresh window.
 		$refreshedEntity = $this->orObjectService->find(
 			id: $statusListId,
-			register: 'integriq',
-			schema: 'eudi_status_list',
+			options: new ObjectFindOptions(register: 'integriq', schema: 'eudi_status_list'),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -277,12 +273,24 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 	 *
 	 * @return array<int, int> Bit values indexed by position.
 	 *
+	 * @throws InvalidArgumentException When `lst` does not inflate.
+	 *
 	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#requirement-status-list-publishes-single-bit-revocation-only-req-eudi-008
 	 */
 	public static function decodeStatusList(string $lst, int $bits = 1): array {
 		$padded = str_pad($lst, ((int)ceil(strlen($lst) / 4) * 4), '=');
 		$bytes = base64_decode(strtr($padded, '-_', '+/'));
-		$compressed = gzinflate($bytes);
+		// A corrupt `lst` is reported by the exception below, not by gzinflate's warning.
+		set_error_handler(static fn (): bool => true);
+		try {
+			$compressed = gzinflate($bytes);
+		} finally {
+			restore_error_handler();
+		}
+
+		if ($compressed === false) {
+			throw new InvalidArgumentException('The status list is not valid DEFLATE data.');
+		}
 
 		$result = [];
 		$length = strlen($compressed);
@@ -344,11 +352,9 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 
 		$this->orObjectService->saveObject(
 			object: $data,
-			register: 'integriq',
-			schema: 'eudi_status_list',
-			uuid: $entity->getUuid(),
-			_rbac: false, // RBAC bypass: engine status-list bookkeeping, no caller fields; issue gate, cron or status fetch (99-engine-config-lockdown).
-			_multitenancy: false,
+			options: RegisterSave::options(register: 'integriq', schema: 'eudi_status_list', uuid: $entity->getUuid()),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		return $token;
@@ -368,8 +374,7 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 		try {
 			$entity = $this->orObjectService->find(
 				id: $statusListId,
-				register: 'integriq',
-				schema: 'eudi_status_list',
+				options: new ObjectFindOptions(register: 'integriq', schema: 'eudi_status_list'),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -402,6 +407,7 @@ class EudiStatusListService implements EudiStatusListServiceInterface {
 				],
 			],
 			_rbac: false,
+			// Unscoped: background refresh of status lists near expiry, no user session.
 			_multitenancy: false
 		);
 		$results = ($matches['results'] ?? $matches);

@@ -32,6 +32,7 @@ use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for the KISS pull/push sync orchestration (cursor semantics, per-record
@@ -140,7 +141,10 @@ class KissSyncServiceTest extends TestCase {
 		);
 
 		$this->objectService->method('saveObject')->willReturnCallback(
-			function ($object, $register = null, $schema = null, $uuid = null): ObjectEntity {
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()): ObjectEntity {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$key = (string)$schema;
 				$this->saved[$key][] = ['object' => $object, 'uuid' => $uuid];
 				return $this->entity($object, ($uuid ?? 'saved-uuid-' . count($this->saved[$key])));
@@ -549,4 +553,81 @@ class KissSyncServiceTest extends TestCase {
 		$this->assertNull($saved['caseReference']);
 
 	}//end testPushWithoutCaseReferenceSkipsLinking()
+
+	/**
+	 * pullAll() sums what each source processed; a source that fails is logged and the sweep goes on.
+	 *
+	 * @return void
+	 */
+	public function testPullAllIsolatesAFailingSource(): void {
+		$this->sources = [
+			$this->sourceEntity([], 'source-ok'),
+			$this->sourceEntity(['cursor' => ['lastRegistratiedatum' => 'broken']], 'source-broken'),
+			$this->sourceEntity([], 'source-ok-too'),
+		];
+		$this->restProvider->method('listCustomerContacts')->willReturnCallback(
+			static function (array $sourceConfiguration, ?string $since): array {
+				if ($since === 'broken') {
+					throw new \RuntimeException('KISS unreachable');
+				}
+
+				return [
+					'items' => [['uuid' => 'kc-a', 'registratiedatum' => '2026-07-01T10:00:00+00:00']],
+					'nextCursor' => '2026-07-01T10:00:00+00:00',
+				];
+			}
+		);
+		$this->logger->expects($this->once())->method('warning')->with(
+			'KISS pull sweep failed for one source; cursor not advanced',
+			['sourceUuid' => 'source-broken', 'exception' => 'KISS unreachable']
+		);
+
+		$this->assertSame(2, $this->service->pullAll(), 'the sources that pulled are summed');
+		$this->assertCount(2, $this->saved[KissSyncService::SCHEMA_KLANTCONTACT]);
+		$this->assertSame(['source-ok', 'source-ok-too'], array_column($this->saved[KissSyncService::SCHEMA_SOURCE], 'uuid'));
+	}//end testPullAllIsolatesAFailingSource()
+
+	/**
+	 * A page size below 1 falls back to the default.
+	 *
+	 * @return void
+	 */
+	public function testANonPositivePageSizeFallsBackToTheDefault(): void {
+		$this->restProvider->expects($this->once())
+			->method('listCustomerContacts')
+			->with($this->anything(), null, 100)
+			->willReturn(['items' => [], 'nextCursor' => null]);
+
+		$this->service->pullSource(source: $this->sourceEntity(['pageSize' => 0]));
+	}//end testANonPositivePageSizeFallsBackToTheDefault()
+
+	/**
+	 * An onderwerpobject without an id or type is passed over; the next one that names a zaak is the case.
+	 *
+	 * @return void
+	 */
+	public function testAnIncompleteOnderwerpobjectIsPassedOver(): void {
+		$this->restProvider->method('listCustomerContacts')->willReturn(
+			[
+				'items' => [
+					[
+						'uuid' => 'kc-a',
+						'registratiedatum' => '2026-07-01T10:00:00+00:00',
+						'onderwerpobjecten' => [
+							['onderwerpobjectidentificator' => ['objectId' => '', 'codeObjecttype' => 'zaak']],
+							['onderwerpobjectidentificator' => ['objectId' => 'zaak-0', 'codeObjecttype' => '']],
+							['onderwerpobjectidentificator' => ['objectId' => 'zaak-1', 'codeObjecttype' => 'zaak']],
+						],
+					],
+				],
+				'nextCursor' => '2026-07-01T10:00:00+00:00',
+			]
+		);
+
+		$this->service->pullSource(source: $this->sourceEntity());
+
+		$saved = $this->saved[KissSyncService::SCHEMA_KLANTCONTACT][0]['object'];
+		$this->assertSame('zaak-1', $saved['caseReference']);
+		$this->assertSame('zaak', $saved['caseObjectType']);
+	}//end testAnIncompleteOnderwerpobjectIsPassedOver()
 }//end class

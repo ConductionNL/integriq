@@ -19,12 +19,16 @@
  * @link https://conduction.nl
  *
  * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Helper\QuietCall;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
@@ -84,7 +88,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 	 * @return boolean True only when the signature cryptographically verifies.
 	 *
 	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-1
 	 */
 	public function verify(?string $signatureHeader, string $rawBody, array $trust): bool {
 		if ($signatureHeader === null || $signatureHeader === '') {
@@ -118,7 +122,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 	 * @return string {@see self::MODE_HMAC} or {@see self::MODE_PKIOVERHEID}. Anything
 	 *                else reads as HMAC (pre-production) until an admin switches.
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-1
 	 */
 	public function normalizeMode(mixed $mode): string {
 		if ($mode === self::MODE_PKIOVERHEID || $mode === self::MODE_RSA) {
@@ -178,7 +182,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 			return false;
 		}
 
-		$certResource = openssl_x509_read($certPem);
+		$certResource = $this->readCertificate(pem: $certPem);
 		if ($certResource === false) {
 			return false;
 		}
@@ -252,7 +256,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 			$untrustedBundle = trim($certPem . "\n" . $intermediatePem);
 			$untrustedFile = $this->writeTempPem(pem: $untrustedBundle);
 
-			$certResource = openssl_x509_read($certPem);
+			$certResource = $this->readCertificate(pem: $certPem);
 			if ($certResource === false) {
 				return false;
 			}
@@ -282,7 +286,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 	public function validateChainConfig(string $certPem, string $rootPem, string $intermediatePem = ''): array {
 		$errors = [];
 
-		if (openssl_x509_read($certPem) === false) {
+		if ($this->readCertificate(pem: $certPem) === false) {
 			$errors[] = 'Signing certificate is not a valid X.509 PEM certificate.';
 		} elseif ($this->isCertificateCurrentlyValid(certPem: $certPem) === false) {
 			$errors[] = 'Signing certificate is expired or not yet valid.';
@@ -290,7 +294,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 
 		if ($rootPem === '') {
 			$errors[] = 'A trusted root CA certificate is required.';
-		} elseif (openssl_x509_read($rootPem) === false) {
+		} elseif ($this->readCertificate(pem: $rootPem) === false) {
 			$errors[] = 'Root CA is not a valid X.509 PEM certificate.';
 		}
 
@@ -322,4 +326,23 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 
 		return $path;
 	}//end writeTempPem()
+
+	/**
+	 * Read a PEM certificate, or false when it is not one.
+	 *
+	 * The function openssl_x509_read() reports an unreadable certificate twice: by
+	 * returning false and by raising a PHP warning. Every caller already
+	 * handles the false, so the warning is only noise in the log and a
+	 * warning in the test run; it is dropped for the duration of the read.
+	 *
+	 * @param string $pem The certificate in PEM.
+	 *
+	 * @return \OpenSSLCertificate|false The certificate, or false.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md
+	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+	 */
+	private function readCertificate(string $pem): \OpenSSLCertificate|false {
+		return (new QuietCall())->run(call: static fn (): \OpenSSLCertificate|false => openssl_x509_read($pem));
+	}//end readCertificate()
 }//end class

@@ -10,6 +10,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2024 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -21,6 +24,8 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use PHPUnit\Framework\TestCase;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for the OpenRegister-backed contract lifecycle service.
@@ -60,11 +65,11 @@ class SynchronizationContractServiceTest extends TestCase {
 
 		$this->orObjectService->expects($this->once())
 			->method('find')
-			->with(
-				$this->equalTo('c-1'),
-				$this->equalTo('integriq'),
-				$this->equalTo('synchronization_contract')
-			)
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+					'id' => $this->equalTo('c-1'),
+					'register' => $this->equalTo('integriq'),
+					'schema' => $this->equalTo('synchronization_contract'),
+				]))
 			->willReturn($entity);
 
 		$result = $this->service->findObject('c-1');
@@ -107,6 +112,107 @@ class SynchronizationContractServiceTest extends TestCase {
 		$this->assertCount(1, $result);
 		$this->assertSame($entity, $result[0]);
 	}//end testFindAllObjectsUnwrapsResultsAndInjectsScopeFilters()
+
+	/**
+	 * findAllObjects() reads as the engine and never scopes by organisation.
+	 *
+	 * The contract schema refuses a caller without a user (99-engine-config-lockdown),
+	 * and a contract's identity is (synchronizationId, originId): a cron run without an
+	 * active organisation must see the contracts a manual run wrote, or it writes
+	 * every object again (REQ-027).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
+	 */
+	public function testFindAllObjectsReadsAsTheEngineAndNeverScopesByOrganisation(): void {
+		$calls = [];
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			function (array $config, bool $rbac = true, bool $multitenancy = true) use (&$calls): array {
+				$calls[] = [$rbac, $multitenancy];
+				return ['results' => []];
+			}
+		);
+
+		$this->service->findAllObjects(['originId' => 'origin-7']);
+
+		$this->assertSame(expected: [[false, false]], actual: $calls);
+	}//end testFindAllObjectsReadsAsTheEngineAndNeverScopesByOrganisation()
+
+	/**
+	 * findObject() reads a contract as the engine, without the organisation filter.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
+	 */
+	public function testFindObjectReadsAsTheEngineWithoutTheOrganisationFilter(): void {
+		$seen = null;
+		$this->orObjectService->method('find')->willReturnCallback(
+			function ($id, $options = null, bool $rbac = true, bool $multitenancy = true) use (&$seen) {
+				$seen = [$rbac, $multitenancy];
+				return null;
+			}
+		);
+
+		$this->service->findObject('c-1');
+
+		$this->assertSame(expected: [false, false], actual: $seen);
+	}//end testFindObjectReadsAsTheEngineWithoutTheOrganisationFilter()
+
+	/**
+	 * claim() creates the contract insert-only, under its own uuid.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	public function testClaimCreatesTheContractInsertOnlyUnderItsUuid(): void {
+		$observed = null;
+		$this->orObjectService->method('saveObject')
+			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$observed) {
+				$observed = ['object' => $object, 'options' => $options];
+				return ObjectServiceMockBuilder::objectEntity($this, $object, (string)$options->uuid);
+			});
+
+		$claimed = $this->service->claim(['id' => 3, 'uuid' => 'c-derived', 'originId' => 'o-1']);
+
+		$this->assertIsArray($claimed);
+		$this->assertSame('c-derived', $observed['options']->uuid);
+		$this->assertTrue($observed['options']->policy->failIfExists);
+		$this->assertSame('integriq', $observed['options']->target->register);
+		$this->assertSame('synchronization_contract', $observed['options']->target->schema);
+		$this->assertArrayNotHasKey('id', $observed['object']);
+		$this->assertSame('0.0.1', $observed['object']['version']);
+	}//end testClaimCreatesTheContractInsertOnlyUnderItsUuid()
+
+	/**
+	 * claim() returns null when another run created the contract first.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	public function testClaimReturnsNullWhenTheUuidIsTaken(): void {
+		$this->orObjectService->method('saveObject')
+			->willThrowException(new \OCA\OpenRegister\Exception\ObjectExistsException(uuid: 'c-derived'));
+
+		$this->assertNull($this->service->claim(['uuid' => 'c-derived', 'originId' => 'o-1']));
+	}//end testClaimReturnsNullWhenTheUuidIsTaken()
+
+	/**
+	 * claim() refuses a contract without a uuid: there is nothing to claim it under.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	public function testClaimRefusesAContractWithoutUuid(): void {
+		$this->orObjectService->expects($this->never())->method('saveObject');
+		$this->expectException(\InvalidArgumentException::class);
+
+		$this->service->claim(['originId' => 'o-1']);
+	}//end testClaimRefusesAContractWithoutUuid()
 
 	/**
 	 * find() returns the serialised payload for a single contract.
@@ -285,12 +391,10 @@ class SynchronizationContractServiceTest extends TestCase {
 		$observedUuid = null;
 
 		$this->orObjectService->method('saveObject')
-			->willReturnCallback(function (
-				$object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
-			) use (&$observedPayload, &$observedUuid) {
+			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$observedPayload, &$observedUuid) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$observedPayload = $object;
 				$observedUuid = $uuid;
 				return ObjectServiceMockBuilder::objectEntity($this, $object, $uuid ?? 'new-uuid');
@@ -313,12 +417,10 @@ class SynchronizationContractServiceTest extends TestCase {
 		$observedUuid = null;
 
 		$this->orObjectService->method('saveObject')
-			->willReturnCallback(function (
-				$object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
-			) use (&$observedUuid) {
+			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$observedUuid) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$observedUuid = $uuid;
 				return ObjectServiceMockBuilder::objectEntity($this, $object, $uuid ?? 'new');
 			});
@@ -339,12 +441,10 @@ class SynchronizationContractServiceTest extends TestCase {
 		$observedUuid = 'sentinel';
 
 		$this->orObjectService->method('saveObject')
-			->willReturnCallback(function (
-				$object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
-			) use (&$observedUuid) {
+			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$observedUuid) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$observedUuid = $uuid;
 				return ObjectServiceMockBuilder::objectEntity($this, $object, 'new');
 			});
@@ -365,12 +465,10 @@ class SynchronizationContractServiceTest extends TestCase {
 		$observedUuid = null;
 
 		$this->orObjectService->method('saveObject')
-			->willReturnCallback(function (
-				$object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
-			) use (&$observedPayload, &$observedUuid) {
+			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$observedPayload, &$observedUuid) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$observedPayload = $object;
 				$observedUuid = $uuid;
 				return ObjectServiceMockBuilder::objectEntity($this, $object, $uuid ?? 'new');
@@ -416,12 +514,10 @@ class SynchronizationContractServiceTest extends TestCase {
 
 		$observedPayload = null;
 		$this->orObjectService->method('saveObject')
-			->willReturnCallback(function (
-				$object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
-			) use (&$observedPayload) {
+			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$observedPayload) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$observedPayload = $object;
 				return ObjectServiceMockBuilder::objectEntity($this, $object, $uuid ?? 'c-1');
 			});
@@ -450,12 +546,10 @@ class SynchronizationContractServiceTest extends TestCase {
 
 		$observedPayload = null;
 		$this->orObjectService->method('saveObject')
-			->willReturnCallback(function (
-				$object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
-			) use (&$observedPayload) {
+			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$observedPayload) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$observedPayload = $object;
 				return ObjectServiceMockBuilder::objectEntity($this, $object, $uuid ?? 'c-1');
 			});
@@ -480,12 +574,10 @@ class SynchronizationContractServiceTest extends TestCase {
 
 		$observedPayload = null;
 		$this->orObjectService->method('saveObject')
-			->willReturnCallback(function (
-				$object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
-			) use (&$observedPayload) {
+			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$observedPayload) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$observedPayload = $object;
 				return ObjectServiceMockBuilder::objectEntity($this, $object, $uuid ?? 'c-1');
 			});

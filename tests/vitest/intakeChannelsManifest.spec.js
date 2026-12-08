@@ -6,7 +6,7 @@
  * fragment never merges, or the held status has no colour, or the reason
  * column is missing, a message waiting for a human waits where nobody looks.
  *
- * Spec coverage: openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+ * Spec coverage: openspec/specs/intake-channels/spec.md
  */
 
 import { buildManifest } from '@conduction/nextcloud-vue/src/utils/buildManifest.js'
@@ -57,6 +57,38 @@ describe('intake channels manifest fragment', () => {
 	it('orders the rules by the order they are evaluated in', () => {
 		expect(rules.config.sortKey).toBe('order')
 		expect(rules.config.sortOrder).toBe('asc')
+	})
+
+	it('makes the rules page an editor that saves through its own dialog', () => {
+		expect(rules.type).toBe('index')
+		expect(rules.slots['form-dialog']).toBe('IntakeRuleEditorModal')
+		expect(rules.config.showCopyAction).toBe(false)
+		const handlers = rules.config.actions.map((action) => action.handler)
+		expect(handlers).toEqual([
+			'moveIntakeRuleUpHandler',
+			'moveIntakeRuleDownHandler',
+			'toggleIntakeRuleHandler',
+			'toggleIntakeRuleHandler',
+		])
+		const enable = rules.config.actions.find((action) => action.id === 'enable')
+		const disable = rules.config.actions.find(
+			(action) => action.id === 'disable',
+		)
+		expect(enable.visibleWhen).toEqual({
+			field: 'isEnabled',
+			op: 'eq',
+			value: false,
+		})
+		expect(disable.visibleWhen).toEqual({
+			field: 'isEnabled',
+			op: 'neq',
+			value: false,
+		})
+	})
+
+	it('offers Route again in the inbox, per row and for a selection', () => {
+		expect(inbox.slots['row-actions']).toBe('IntakeMessageRowActions')
+		expect(inbox.actionsComponent).toBe('IntakeMessageActions')
 	})
 
 	it('puts both pages in the Connections group', () => {

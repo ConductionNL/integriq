@@ -3,6 +3,9 @@
 /**
  * Integriq Flow Graph Migration Service.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Applies (and rolls back) the steps-to-graph migration over the LIVE `flow`
  * objects in the register (retire-integriq-flow-schema Task 2). The
  * translation itself is `FlowStepsToGraphTranslator` and stays pure; this
@@ -19,8 +22,8 @@
  *    touch an object whose `steps` are gone, because that object would be
  *    left with no executable shape at all.
  * 3. **A refusal skips one flow, loudly** — a flow the translator cannot
- *    express is reported with its reasons and left exactly as it was. It
- *    keeps running on `FlowRunnerService` until it is re-modelled by hand.
+ *    express is reported with its reasons and left exactly as it was, to be
+ *    re-modelled by hand in OpenRegister's flow builder.
  *
  * @category Service
  * @package  OCA\Integriq\Service
@@ -29,14 +32,11 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md
+ * @spec openspec/specs/flow-orchestration/spec.md
  */
 
 declare(strict_types=1);
@@ -44,6 +44,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use OCA\Integriq\Exception\EntityNotMigratableException;
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use Psr\Log\LoggerInterface;
@@ -57,9 +58,25 @@ use Throwable;
  * dry-run-by-default contract MigrateInlineSecrets and DedupeContracts
  * already carry (both suppress this rule for the same reason).
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
  */
 class FlowGraphMigrationService implements FlowGraphMigrationServiceInterface {
+
+	/**
+	 * OpenRegister register slug holding the legacy flow objects.
+	 *
+	 * Frozen on the old id: OpenRegister matches registers by slug.
+	 *
+	 * @var string
+	 */
+	private const REGISTER = 'integriq';
+
+	/**
+	 * OR schema slug of a legacy flow definition (registered, unused).
+	 *
+	 * @var string
+	 */
+	private const SCHEMA_FLOW = 'flow';
 
 	/**
 	 * Result marker: the flow already carries `nodes` and was left alone.
@@ -98,7 +115,7 @@ class FlowGraphMigrationService implements FlowGraphMigrationServiceInterface {
 	 *
 	 * @return array<int, array{id: string, name: string, action: string, reasons: array<int, string>}> One row per flow.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	public function migrate(bool $apply = false): array {
 		$report = [];
@@ -137,12 +154,7 @@ class FlowGraphMigrationService implements FlowGraphMigrationServiceInterface {
 			if ($apply === true) {
 				$data['nodes'] = $graph['nodes'];
 				$data['edges'] = $graph['edges'];
-				$this->orObjectService->saveObject(
-					object: $data,
-					register: FlowRunnerService::REGISTER,
-					schema: FlowRunnerService::SCHEMA_FLOW,
-					uuid: (string)$flow->getUuid()
-				);
+				$this->saveFlow(data: $data, uuid: (string)$flow->getUuid());
 			}
 
 			$report[] = $row;
@@ -165,7 +177,7 @@ class FlowGraphMigrationService implements FlowGraphMigrationServiceInterface {
 	 *
 	 * @return array<int, array{id: string, name: string, action: string, reasons: array<int, string>}> One row per flow.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	public function rollback(bool $apply = false): array {
 		$report = [];
@@ -194,12 +206,7 @@ class FlowGraphMigrationService implements FlowGraphMigrationServiceInterface {
 
 			if ($apply === true) {
 				unset($data['nodes'], $data['edges']);
-				$this->orObjectService->saveObject(
-					object: $data,
-					register: FlowRunnerService::REGISTER,
-					schema: FlowRunnerService::SCHEMA_FLOW,
-					uuid: (string)$flow->getUuid()
-				);
+				$this->saveFlow(data: $data, uuid: (string)$flow->getUuid());
 			}
 
 			$report[] = $row;
@@ -210,20 +217,37 @@ class FlowGraphMigrationService implements FlowGraphMigrationServiceInterface {
 	}//end rollback()
 
 	/**
+	 * Write a flow object back to its register and schema.
+	 *
+	 * @param array<string, mixed> $data The flow object's data.
+	 * @param string               $uuid The flow's uuid.
+	 *
+	 * @return void
+	 */
+	private function saveFlow(array $data, string $uuid): void {
+		$this->orObjectService->saveObject(
+			object: $data,
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_FLOW, uuid: $uuid)
+		);
+
+	}//end saveFlow()
+
+	/**
 	 * Every live `flow` object, unfiltered by tenancy — a migration walks
 	 * the whole table or it is not a migration.
 	 *
 	 * @return array<int, ObjectEntity> The flow objects.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function liveFlows(): array {
 		try {
+			// Unscoped: a migration reads every live flow, as the system.
 			$matches = $this->orObjectService->findAll(
 				config: [
 					'filters' => [
-						'register' => FlowRunnerService::REGISTER,
-						'schema' => FlowRunnerService::SCHEMA_FLOW,
+						'register' => self::REGISTER,
+						'schema' => self::SCHEMA_FLOW,
 					],
 					'limit' => 1000,
 				],

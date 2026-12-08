@@ -25,6 +25,9 @@
             "git config core.hooksPath .githooks || true",
             "@prune-core-provided"
         ],
+        "post-autoload-dump": [
+            "@defer-autoload-files"
+        ],
         "post-update-cmd": [
             "@composer bin all update --ansi"
         ],
@@ -51,6 +54,12 @@
             "@cs:fix"
         ],
         "test:coverage": "./vendor/bin/phpunit --coverage-html=coverage/html --coverage-clover=coverage/clover.xml --colors=always",
+        "coverage:publish": [
+            "@putenv XDEBUG_MODE=coverage",
+            "@php -d pcov.enabled=1 -d pcov.directory=lib -d memory_limit=2G vendor/bin/phpunit -c phpunit.xml --do-not-fail-on-risky --coverage-clover=coverage/clover.xml",
+            "npm run test:coverage",
+            "@php scripts/coverage-publish.php"
+        ],
         "coverage:check": "php tests/scripts/check-coverage.php",
         "quality:phpcs-score": "./vendor/bin/phpcs --standard=phpcs.xml --report=json lib/ | php -r \"\\$json = json_decode(file_get_contents('php://stdin'), true); \\$errors = \\$json['totals']['errors'] ?? 0; \\$warnings = \\$json['totals']['warnings'] ?? 0; \\$score = 1000 - \\$errors - (\\$warnings / 2); echo 'PHPCS Score: ' . \\$score . ' (Errors: ' . \\$errors . ', Warnings: ' . \\$warnings . ')' . PHP_EOL;\"",
         "quality:phpmd-score": "phpmd lib/ json phpmd.xml | php -r \"\\$input = file_get_contents('php://stdin'); \\$json = json_decode(\\$input, true); \\$violations = count(\\$json['files'] ?? []); \\$score = 1000 - (\\$violations * 10); echo 'PHPMD Score: ' . \\$score . ' (Violations: ' . \\$violations . ')' . PHP_EOL;\" || echo 'PHPMD not available'",
@@ -62,7 +71,8 @@
             "@quality:psalm-score",
             "@quality:phpstan-score"
         ],
-        "prune-core-provided": "php scripts/prune-core-provided-vendor.php"
+        "prune-core-provided": "php scripts/prune-core-provided-vendor.php",
+        "defer-autoload-files": "php scripts/defer-autoload-files.php"
     },
     "require": {
         "php": "^8.3",
@@ -72,10 +82,12 @@
         "adbario/php-dot-notation": "^3.3",
         "bamarni/composer-bin-plugin": "^1.8",
         "elasticsearch/elasticsearch": "^v9.5.0",
-        "guzzlehttp/guzzle": "^7.12.1",
+        "guzzlehttp/guzzle": "^8.5.5",
         "jwadhams/json-logic-php": "^1.5",
+        "onelogin/php-saml": "^4.6",
         "php-soap/ext-soap-engine": "^1.7",
         "php-soap/psr18-transport": "^1.7",
+        "phpseclib/phpseclib": "^3.0.57",
         "react/async": "^4.3",
         "react/event-loop": "^1.5",
         "react/promise": "^3.2",
@@ -89,7 +101,7 @@
         "symfony/uid": "^6.4",
         "symfony/var-exporter": "^7.2.5",
         "symfony/yaml": "^6.4.40",
-        "twig/twig": "^3.27.0",
+        "twig/twig": "^3.31.1",
         "web-token/jwt-library": "^4.2.1"
     },
     "require-dev": {
@@ -98,13 +110,13 @@
         "cyclonedx/cyclonedx-php-composer": "^6.2",
         "nextcloud/ocp": "^35.0",
         "phpcsstandards/phpcsextra": "^1.5",
-        "phpmd/phpmd": "^2.15",
+        "phpmd/phpmd": "^3.0",
         "phpmetrics/phpmetrics": "^2.8",
         "phpstan/phpstan": "^2.0",
         "phpunit/phpunit": "^10.5",
         "roave/security-advisories": "dev-latest",
         "squizlabs/php_codesniffer": "^3.9",
-        "vimeo/psalm": "^5.26"
+        "vimeo/psalm": "^7.6"
     },
     "config": {
         "allow-plugins": {
@@ -120,7 +132,7 @@
         "optimize-autoloader": true,
         "sort-packages": true,
         "platform": {
-            "php": "8.3"
+            "php": "8.3.16"
         }
     },
     "extra": {

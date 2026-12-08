@@ -25,25 +25,31 @@
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Format\MappingOutput;
 use Adbar\Dot;
 use DateTime;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Exception;
+use RuntimeException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Promise\Each;
 use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use JWadhams\JsonLogic;
+use LogicException;
 use OCA\Integriq\EventListener\SourceOwnedDeleteGuardListener;
 use OCA\Integriq\Event\SynchronizationDeletionGuardedEvent;
 use OCA\Integriq\Exception\FormsFeatureDisabledException;
-use OCA\Integriq\Exception\MessageValidationRefusedException;
 use OCA\Integriq\Exception\ResponseDecodeException;
 use OCA\Integriq\Exception\TablesFeatureDisabledException;
-use OCA\Integriq\Exception\TargetWriteRefusedException;
+use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\FilePickupSynchronization;
+use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileException;
 use OCA\Integriq\Service\CaseSystem\CaseSystemRefusal;
 use OCA\Integriq\Service\CaseSystem\ZgwDocumentDelivery;
+use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\MessageValidation\MessageValidationRefusedException;
 use OCA\Integriq\Service\StufZkn\StufZdsDocumentDelivery;
 use OCA\Integriq\Service\Synchronization\ApiFetch;
 use OCA\Integriq\Service\Synchronization\ChangeSetBuilder;
@@ -55,26 +61,47 @@ use OCA\Integriq\Service\Synchronization\FileFetchItem;
 use OCA\Integriq\Service\Synchronization\FileFetchRequest;
 use OCA\Integriq\Service\Synchronization\FileFetchRun;
 use OCA\Integriq\Service\Synchronization\SourcePage;
+use OCA\Integriq\Service\Synchronization\WildcardResultsPath;
+use OCA\Integriq\Service\Synchronization\ZipArchiveMembers;
 use OCA\Integriq\Service\Synchronization\OpenRegisterTargetWrite;
 use OCA\Integriq\Service\Synchronization\OutcomeWriteBack;
+use OCA\Integriq\Service\Synchronization\RelatedObjectEmbedder;
+use OCA\Integriq\Service\Synchronization\RelatedWriteBack;
+use OCA\Integriq\Service\Synchronization\RemoteFileTarget;
+use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileClient;
 use OCA\Integriq\Service\Synchronization\PagedFetch;
 use OCA\Integriq\Service\Synchronization\ItemRun;
 use OCA\Integriq\Service\MessageValidation\SynchronizationMessageGate;
+use OCA\Integriq\Service\Synchronization\BrokerSigningGuard;
 use OCA\Integriq\Service\Synchronization\RunPrerequisiteGuard;
 use OCA\Integriq\Service\Synchronization\SourceItemRequest;
 use OCA\Integriq\Service\Synchronization\TargetWrite;
 use OCA\Integriq\Service\Synchronization\DeletionRun;
+use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseSourceException;
+use OCA\Integriq\Service\Adapter\DataInfra\DatabaseAdapter;
 use OCA\Integriq\Service\Forms\FormsSyncAdapter;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Ownership\DisappearanceApplier;
 use OCA\Integriq\Service\Ownership\DisappearancePolicy;
 use OCA\Integriq\Service\Helper\FlowToken;
+use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Service\Tables\TablesSyncAdapter;
+use OCA\Integriq\Service\Format\CsvCodec;
 use OCA\Integriq\Util\SafeXmlParser;
 use OCA\OpenRegister\Db\Mapping as OrMapping;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\BulkBatchDefaults;
+use OCA\OpenRegister\Kernel\Contracts\Value\BulkSaveOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
+use OCA\OpenRegister\Service\File\FileTarget;
+use OCA\OpenRegister\Service\File\FileUpload;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCA\OpenRegister\Kernel\Contracts\RenderSelection;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
@@ -83,6 +110,7 @@ use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\File;
 use OCP\Files\GenericFileException;
 use OCP\IAppConfig;
+use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
@@ -115,6 +143,7 @@ use Twig\Error\SyntaxError;
  *   real reduction is splitting the engine, which is a design change and not a lint fix.
  */
 class SynchronizationService implements SynchronizationServiceInterface {
+	use OrganisationBoundary;
 
 	/**
 	 * Total pages the last fetched page advertised via its `Link` header.
@@ -125,6 +154,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @var int|null
 	 */
 	private ?int $lastPageFromLink = null;
+
+	/**
+	 * Mappings read for their output format, by reference (mapping-formats-and-lookups).
+	 *
+	 * @var array<string, ObjectEntity|null>
+	 */
+	private array $outputMappings = [];
 
 	/**
 	 * Call logs for pages fetched ahead of the loop, keyed by page number.
@@ -167,6 +203,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @var int
 	 */
 	private const WRITE_BUFFER_FLUSH_SIZE = 500;
+
+	/**
+	 * Objects read per page when a register/schema source is run in full.
+	 *
+	 * @var int
+	 */
+	private const REGISTER_RUN_PAGE_SIZE = 100;
 
 	/**
 	 * The write-back states a push records on its local object (zgw-connectors-for-dossiq D4).
@@ -215,6 +258,21 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @var string
 	 */
 	private const TARGET_UUID_NAMESPACE = '6f9a1f8e-4a2b-5c3d-9e7f-1b2c3d4e5f60';
+
+	/**
+	 * After how long an unfinished contract claim belongs to a run that died.
+	 *
+	 * See claimNewContract(): a fresher unfinished claim is another run writing
+	 * that object right now, so this run leaves it alone.
+	 *
+	 * @var int
+	 */
+	private const CONTRACT_CLAIM_STALE_SECONDS = 3600;
+
+	/**
+	 * The `targetLastAction` of a contract whose target uuid is chosen but not yet written.
+	 */
+	private const TARGET_CLAIMED = 'claimed';
 
 	/**
 	 * How many source pages may be in flight, and therefore held in memory, at once.
@@ -320,6 +378,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @var bool
 	 */
 	private bool $lastTargetWriteBuffered = false;
+
+	/**
+	 * The target uuid of each contract this run claimed, by origin id.
+	 *
+	 * The run's contract index is read before the run, so it does not know these.
+	 * An item that fails after its claim must still keep its target out of the
+	 * deletion pass: the object may already have been written.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $claimedTargetIds = [];
 
 	/**
 	 * Milliseconds spent inside flushWriteBuffers() during the current run.
@@ -433,16 +502,23 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * What started a purge, as the contract log names it (REQ-SDP-003): a
 	 * complete full run that no longer saw the record.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 	 */
 	public const PURGE_TRIGGER_FULL_RUN = 'fullRun';
 
 	/**
 	 * What started a purge: a destruction notice from the source.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 	 */
 	public const PURGE_TRIGGER_NOTICE = 'destructionNotice';
+
+	/**
+	 * The message a run log carries when the run was refused because one is already running.
+	 *
+	 * @var string
+	 */
+	public const ALREADY_RUNNING = 'already_running';
 
 	/**
 	 * Default number of a single object's file downloads allowed in flight at once.
@@ -610,6 +686,31 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private ?RunPrerequisiteGuard $prerequisiteGuard = null;
 
 	/**
+	 * Runs a synchronization whose source is an SFTP or FTPS server as a file pickup (sources-sftp-adapter Task 3).
+	 * Resolved from the container on the first pickup run only, so no other run looks it up.
+	 *
+	 * @var FilePickupSynchronization|null
+	 */
+	private ?FilePickupSynchronization $filePickupSynchronization = null;
+
+	/**
+	 * Refuses a run whose source needs a signature the credential broker cannot make
+	 * (gateway-federated-api-discovery Task 2). Resolved by {@see signingRefusal()}
+	 * only for a run that declares `sourceConfig.brokerSigning`, so every other run
+	 * asks the container for nothing new.
+	 *
+	 * @var BrokerSigningGuard|null
+	 */
+	private ?BrokerSigningGuard $signingGuard = null;
+
+	/**
+	 * Holds the run lock of a synchronization, so two full runs never overlap.
+	 *
+	 * @var ILockingProvider|null
+	 */
+	private ?ILockingProvider $lockingProvider = null;
+
+	/**
 	 * Checks source objects and target bodies against their message schemas
 	 * (mapping-message-schema-validation REQ-MSV-003).
 	 *
@@ -721,20 +822,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$this->prerequisiteGuard = $prerequisiteGuard;
 		}
 
-		// Fall back to the defaults the settings read reports, from one table,
-		// so an unset key means the 30 days both log schemas declare, for
-		// synchronization and contract logs alike (integriq#2210).
-		if ($appConfig->hasKey(app: 'integriq', key: 'retention') === true) {
-			$retention = json_decode($appConfig->getValueString(app: 'integriq', key: 'retention'), true);
-
-			$this->errorRetention = ($retention['syncLogRetention'] ?? RetentionDefaults::SYNC_LOG);
-			$this->errorContractRetention = ($retention['syncContractLogRetention'] ?? RetentionDefaults::SYNC_CONTRACT_LOG);
-			$this->successRetention = ($retention['successLogRetention'] ?? RetentionDefaults::SUCCESS_LOG);
-		} else {
-			$this->errorRetention = RetentionDefaults::SYNC_LOG;
-			$this->errorContractRetention = RetentionDefaults::SYNC_CONTRACT_LOG;
-			$this->successRetention = RetentionDefaults::SUCCESS_LOG;
-		}
+		// One resolver for every log writer, so an unset key means the 30 days
+		// both log schemas declare, for synchronization and contract logs
+		// alike (integriq#2210, platform-admin-defaults).
+		$retention = new RetentionSettings(appConfig: $appConfig);
+		$this->errorRetention = $retention->get(kind: 'syncLog');
+		$this->errorContractRetention = $retention->get(kind: 'syncContractLog');
+		$this->successRetention = $retention->get(kind: 'success');
 
 	}//end __construct()
 
@@ -769,9 +863,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function findSynchronizationObject(string|int $id): ObjectEntity {
 		$object = $this->orObjectService->find(
 			id: (string)$id,
-			register: 'integriq',
-			schema: 'synchronization',
-			_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
+			options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization'),
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		if ($object === null) {
@@ -806,7 +900,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		try {
 			$matches = $this->orObjectService->findAll(
 				config: $config,
-				_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
 			);
 		} catch (DoesNotExistException $e) {
 			// The `openconnector` register/schema has not been provisioned on this
@@ -930,19 +1025,37 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * every page, and 156.9 ms with it written only when it is read.
 	 *
 	 * @param array $synchronization The synchronization to persist.
-	 * @param array $source The source, read for its `rateLimitLimit`.
+	 * @param array $source The source, read for its `rateLimitLimit` and `pace`.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md
 	 */
 	private function persistPageCursor(array $synchronization, array $source): void {
-		if (($source['rateLimitLimit'] ?? null) === null) {
+		if ($this->resumesFromPageCursor(source: $source) === false) {
 			return;
 		}
 
 		$this->persistSynchronization(synchronization: $synchronization);
 	}//end persistPageCursor()
+
+	/**
+	 * Whether a run against this source keeps its page cursor, so a run cut off
+	 * mid-crawl resumes where it stopped: the source reports a rate limit, or
+	 * it is paced, where a call whose turn is further away than background
+	 * work may wait stops the run (REQ-RLPC-002).
+	 *
+	 * @param array $source The source.
+	 *
+	 * @return bool True when the page cursor is kept.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 * @spec openspec/changes/archive/2026-11-25-sources-outbound-rate-limit-pacing/specs/http-call-engine/spec.md#requirement-a-live-call-waits-briefly-background-work-waits-for-the-window-req-rlpc-002
+	 */
+	private function resumesFromPageCursor(array $source): bool {
+		return ($source['rateLimitLimit'] ?? null) !== null
+			|| is_numeric($source['pace']['maxCalls'] ?? null) === true;
+	}//end resumesFromPageCursor()
 
 	/**
 	 * Upsert a synchronization through OpenRegister.
@@ -973,10 +1086,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$this->orObjectService->saveObject(
 			object: $object,
-			register: 'integriq',
-			schema: 'synchronization',
-			uuid: $uuidValue,
-			_rbac: false, // RBAC bypass: engine cursor/status of the stored sync, no caller input; also via webhook/event/cron (99-engine-config-lockdown).
+			options: RegisterSave::options(register: 'integriq', schema: 'synchronization', uuid: $uuidValue),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 	}//end persistSynchronization()
 
@@ -987,9 +1099,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * `synchronization_contract`) so the cleanup path can scope-check each target
 	 * object itself, rather than relying on the retired QBMapper JOIN.
 	 *
+	 * Read as the engine, never scoped by organisation (see
+	 * SynchronizationContractService::findAllObjects()).
+	 *
 	 * @param array $filters Filters keyed by contract field (e.g. `synchronizationId`).
 	 *
 	 * @return \OCA\OpenRegister\Db\ObjectEntity[] The OpenRegister contract objects.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	private function findAllContractObjects(array $filters = []): array {
 		if ($this->synchronizationContractService !== null) {
@@ -997,10 +1114,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$config = ['filters' => array_merge(['register' => 'integriq', 'schema' => 'synchronization_contract'], $filters)];
-		$matches = $this->orObjectService->findAll(
-			config: $config,
-			_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
-		);
+		// Never organisation-scoped and read as the engine; see SynchronizationContractService::findAllObjects().
+		$matches = $this->orObjectService->findAll(config: $config, _rbac: false, _multitenancy: false);
 
 		return array_values(($matches['results'] ?? $matches));
 	}//end findAllContractObjects()
@@ -1076,9 +1191,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->orObjectService->find(
 			id: (string)$id,
-			register: 'integriq',
-			schema: 'synchronization_contract',
-			_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
+			options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization_contract'),
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			_rbac: false,
+			_multitenancy: false // Contract identity is never organisation-scoped; see SynchronizationContractService::findAllObjects().
 		);
 	}//end findContractObject()
 
@@ -1474,22 +1590,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-contract-is-upserted-on-its-own-identity-req-025
 	 */
 	private function contractIdentity(array $object): ?string {
-		$uuid = ($object['uuid'] ?? null);
-		if ($uuid !== null && (string)$uuid !== '') {
-			return (string)$uuid;
-		}
-
-		$id = ($object['id'] ?? null);
-		if ($id === null || is_numeric($id) === true) {
-			return null;
-		}
-
-		$id = (string)$id;
-		if ($id === '') {
-			return null;
-		}
-
-		return $id;
+		return ContractIdentity::forUpsert(object: $object);
 	}//end contractIdentity()
 
 	/**
@@ -1537,10 +1638,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$saved = $this->orObjectService->saveObject(
 			object: $object,
-			register: 'integriq',
-			schema: 'synchronization_contract',
-			uuid: $uuidValue,
-			_rbac: false, // RBAC bypass: engine bookkeeping from source data, no caller fields; webhooks/object events/cron too (99-engine-config-lockdown).
+			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuidValue),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return $saved->jsonSerialize();
@@ -1573,10 +1673,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$uuid = $object['uuid'];
 		$saved = $this->orObjectService->saveObject(
 			object: $object,
-			register: 'integriq',
-			schema: 'synchronization_contract',
-			uuid: $uuid,
-			_rbac: false, // RBAC bypass: engine bookkeeping from source data, no caller fields; webhooks/object events/cron too (99-engine-config-lockdown).
+			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuid),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return $saved->jsonSerialize();
@@ -1622,10 +1721,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$saved = $this->orObjectService->saveObject(
 			object: $merged,
-			register: 'integriq',
-			schema: 'synchronization_contract',
-			uuid: $uuidValue,
-			_rbac: false, // RBAC bypass: engine bookkeeping from source data, no caller fields; webhooks/object events/cron too (99-engine-config-lockdown).
+			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuidValue),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return $saved->jsonSerialize();
@@ -1655,8 +1753,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// schema back open. Neither is acceptable, so the engine reads as the system.
 		$object = $this->orObjectService->find(
 			id: (string)$id,
-			register: 'integriq',
-			schema: 'source',
+			options: new ObjectFindOptions(register: 'integriq', schema: 'source'),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -1680,6 +1777,57 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function findSource(string|int $id): array {
 		return $this->findSourceObject(id: $id)->jsonSerialize();
 	}//end findSource()
+
+	/**
+	 * The source or target a synchronization names, refused when it belongs to another organisation.
+	 *
+	 * The source is read unscoped (see findSourceObject()), so the synchronization's
+	 * own organisation bounds which source it may use.
+	 *
+	 * @param array           $synchronization The synchronization payload, with `@self.organisation`.
+	 * @param string|int|null $id              The source id the synchronization names.
+	 *
+	 * @return ObjectEntity The source object.
+	 *
+	 * @throws DoesNotExistException When there is no such source, or it belongs to another organisation.
+	 *
+	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 */
+	private function findSynchronizationSource(array $synchronization, string|int|null $id): ObjectEntity {
+		if ($id === null || $id === '') {
+			throw new DoesNotExistException('The source you are looking for does not exist');
+		}
+
+		$source = $this->findSourceObject(id: $id);
+		$this->assertSynchronizationOrganisation(synchronization: $synchronization, source: $source);
+
+		return $source;
+	}//end findSynchronizationSource()
+
+	/**
+	 * Refuse a source that belongs to another organisation than the synchronization.
+	 *
+	 * @param array        $synchronization The synchronization payload, with `@self.organisation`.
+	 * @param ObjectEntity $source          The source or target it names.
+	 *
+	 * @return void
+	 *
+	 * @throws DoesNotExistException When the source belongs to another organisation.
+	 *
+	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 */
+	private function assertSynchronizationOrganisation(array $synchronization, ObjectEntity $source): void {
+		if ($this->sameOrganisation(first: $this->organisationOf(object: $synchronization), second: $this->organisationOf(object: $source)) === true) {
+			return;
+		}
+
+		$this->logger->warning(
+			'integriq: synchronization refused a source of another organisation',
+			['synchronizationId' => ($synchronization['id'] ?? null), 'sourceId' => $source->getUuid()]
+		);
+
+		throw new DoesNotExistException('The source you are looking for does not exist');
+	}//end assertSynchronizationOrganisation()
 
 	/**
 	 * Find a source by its `location`, or build a TRANSIENT one if no match exists.
@@ -2099,7 +2247,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws TargetWriteRefusedException When the target refused the write.
 	 *
-	 * @spec openspec/changes/zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
+	 * @spec openspec/changes/archive/2026-11-24-zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
 	 */
 	private function pushOnObjectEvent(array $synchronization, \OCA\OpenRegister\Db\ObjectEntity $object, array $objectArray): void {
 		$this->synchronize(synchronization: $synchronization, force: true, object: $objectArray);
@@ -2123,7 +2271,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
+	 * @spec openspec/changes/archive/2026-11-24-zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
 	 */
 	private function recordWriteBackRefusal(
 		array $synchronization,
@@ -2145,7 +2293,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return string|null The remote id, or null when none is declared or present.
 	 *
-	 * @spec openspec/changes/zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
+	 * @spec openspec/changes/archive/2026-11-24-zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
 	 */
 	private function targetIdFromObject(array $targetConfig, array $object): ?string {
 		$position = ($targetConfig['targetIdPosition'] ?? null);
@@ -2174,7 +2322,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws Exception When the url is not under the location.
 	 *
-	 * @spec openspec/changes/zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
+	 * @spec openspec/changes/archive/2026-11-24-zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
 	 */
 	private function endpointUnderTarget(string $url, string $targetLocation): string {
 		$location = rtrim($targetLocation, '/');
@@ -2203,7 +2351,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws TargetWriteRefusedException When the target answered 4xx.
 	 *
-	 * @spec openspec/changes/zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
+	 * @spec openspec/changes/archive/2026-11-24-zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
 	 */
 	private function refuseOnTargetConflict(ObjectEntity $callLog, array $targetConfig): void {
 		$property = ($targetConfig['conflictStatusProperty'] ?? null);
@@ -2230,7 +2378,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
+	 * @spec openspec/changes/archive/2026-11-24-zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
 	 */
 	private function markWriteBack(\OCA\OpenRegister\Db\ObjectEntity $object, string $property, ?string $from, string $to): void {
 		$data    = $object->getObject();
@@ -2243,10 +2391,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		try {
 			$this->orObjectService->saveObject(
 				object: $data,
-				register: $object->getRegister(),
-				schema: $object->getSchema(),
-				uuid: $object->getUuid(),
-				silent: true
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $object->getRegister(), schema: $object->getSchema()),
+					uuid: $object->getUuid(),
+					policy: new SavePolicy(silent: true)
+				)
 			);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
@@ -2314,8 +2463,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		try {
 			$parentObject = $openRegisters->find(
 				id: $parentObjectId,
-				register: $parentRegister,
-				schema: $parentSchema
+				options: new ObjectFindOptions(register: $parentRegister, schema: $parentSchema)
 			);
 
 			return $parentObject?->jsonSerialize();
@@ -2410,6 +2558,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param ExecutionTraceContext|null $trace The active execution trace context (execution-trace REQ-001).
 	 *
 	 * @return array|null Returns a synchronization contract, an array for test cases, or null when not met.
+	 *
+	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-carry-the-objects-that-point-at-the-pushed-object-req-hrx-003
 	 */
 	private function synchronizeInternToExtern(
 		array $synchronization,
@@ -2423,13 +2573,22 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	): ?array {
 		$serializedObject = $this->extendInternBeforeConditions(synchronization: $synchronization, object: $object);
 		if (self::conditionsHold(conditions: ($synchronization['conditions'] ?? []), data: (array)$serializedObject) === false) {
-			return null;
+			return $this->withdrawWhenConditionsStopHolding(
+				synchronization: $synchronization,
+				object: $serializedObject,
+				log: $log,
+				flowToken: $flowToken,
+				isTest: $isTest,
+				trace: $trace
+			);
 		}
 
 		// Keep the working object in sync with pre-condition enrichment so mapping
-		// and target payload generation use the same extended data.
+		// and target payload generation use the same extended data. The objects
+		// that point at it are embedded only now, once the conditions hold, so an
+		// object that is not pushed costs no reads (REQ-HRX-003).
 		if (is_array($serializedObject) === true) {
-			$object = $serializedObject;
+			$object = $this->embedRelatedObjects(synchronization: $synchronization, object: $serializedObject);
 		}
 
 		$originId = $this->internOriginId(object: $object);
@@ -2466,6 +2625,79 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->internContractResult(result: $result, isTest: $isTest);
 	}//end synchronizeInternToExtern()
+
+	/**
+	 * The pushed object with the objects its `sourceConfig.embedRelated` names (REQ-HRX-003).
+	 *
+	 * @param array                $synchronization The push synchronization.
+	 * @param array<string, mixed> $object          The serialized source object.
+	 *
+	 * @return array<string, mixed> The object, with the relations embedded.
+	 *
+	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-carry-the-objects-that-point-at-the-pushed-object-req-hrx-003
+	 */
+	private function embedRelatedObjects(array $synchronization, array $object): array {
+		$declaration = ($synchronization['sourceConfig']['embedRelated'] ?? null);
+		if (is_array($declaration) === false || $declaration === []) {
+			return $object;
+		}
+
+		return (new RelatedObjectEmbedder(objectService: $this->orObjectService))->embed(declaration: $declaration, object: $object);
+	}//end embedRelatedObjects()
+
+	/**
+	 * Remove an object from the target once the synchronization's conditions stop holding for it.
+	 *
+	 * Opt-in per synchronization with `targetConfig.deleteWhenConditionsFail:
+	 * true`. Without it an object whose conditions fail is skipped, as before.
+	 * With it, an object that was pushed earlier (its contract names a target
+	 * id) is deleted at the target through the synchronization's normal delete
+	 * path, so an approved leave request that is later rejected removes the
+	 * absence it created. An object never pushed is still skipped.
+	 *
+	 * @param array                      $synchronization The synchronization.
+	 * @param mixed                      $object          The object, serialized, after extend-before-conditions.
+	 * @param SynchronizationRunLog      $log             The run log.
+	 * @param FlowToken                  $flowToken       The flow token.
+	 * @param bool|null                  $isTest          Whether this is a test run (no persist).
+	 * @param ExecutionTraceContext|null $trace           The active execution trace context.
+	 *
+	 * @return array|null The contract after the delete, or null when nothing was withdrawn.
+	 *
+	 * @spec openspec/specs/staff-timetable-sync/spec.md#requirement-only-approved-leave-becomes-an-untis-teacher-absence-req-hrs-002
+	 */
+	private function withdrawWhenConditionsStopHolding(
+		array $synchronization,
+		mixed $object,
+		SynchronizationRunLog $log,
+		FlowToken &$flowToken,
+		?bool $isTest,
+		?ExecutionTraceContext $trace,
+	): ?array {
+		if ((($synchronization['targetConfig']['deleteWhenConditionsFail'] ?? false) === true) === false) {
+			return null;
+		}
+
+		$contract = $this->findInternContract(synchronization: $synchronization, originId: $this->internOriginId(object: $object));
+		if (is_array($contract) === false || empty($contract['targetId']) === true) {
+			return null;
+		}
+
+		$object = (array)$object;
+		$result = $this->synchronizeContract(
+			synchronizationContract: $contract,
+			synchronization: $synchronization,
+			flowToken: $flowToken,
+			object: $object,
+			isTest: $isTest,
+			force: true,
+			log: $log,
+			mutationType: 'delete',
+			trace: $trace
+		);
+
+		return $this->internContractResult(result: $result, isTest: $isTest);
+	}//end withdrawWhenConditionsStopHolding()
 
 	/**
 	 * What an intern-to-extern run answers for a contract synchronization's result.
@@ -2666,13 +2898,25 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-garbage-collection-never-runs-for-an-incremental-sync-req-018
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-source-object-fetching-and-pagination-req-002
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
+	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
 	 */
 	private function synchronizeExternToIntern(ExternSyncRun $run, ?string $source): SynchronizationRunLog {
 		$overallStartTime = microtime(true);
 
 		$this->validateExternRun(run: $run, source: $source);
 
-		if ($run->data !== null && $run->mutationType === 'delete') {
+		// An SFTP or FTPS source has files, not objects: the run picks them up.
+		$isFilePickup = FilePickupSynchronization::handles(synchronization: $run->synchronization);
+		if ($isFilePickup === true && FilePickupSynchronization::feedsMapping(synchronization: $run->synchronization) === false) {
+			$this->runFilePickup(run: $run);
+			return $this->finishExternRun(run: $run, overallStartTime: $overallStartTime);
+		}
+
+		if ($isFilePickup === true) {
+			if ($this->runFilePickupIntoMapping(run: $run) === false) {
+				return $run->log;
+			}
+		} elseif ($run->data !== null && $run->mutationType === 'delete') {
 			$this->processExternDelete(run: $run);
 		} elseif ($this->runExternBatch(run: $run) === false) {
 			return $run->log;
@@ -2684,10 +2928,195 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$this->approvalGate->markConsumed(approvalRequest: $run->gatedApprovalRequest);
 		}
 
+		$this->applyRelatedWriteBack(run: $run);
 		$this->runFollowUps(run: $run);
 
 		return $this->finishExternRun(run: $run, overallStartTime: $overallStartTime);
 	}//end synchronizeExternToIntern()
+
+	/**
+	 * Move the objects this run's written objects point at, once, after every write (REQ-HRX-004).
+	 *
+	 * A test run writes nothing, so it moves nothing either.
+	 *
+	 * @param ExternSyncRun $run The run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
+	 */
+	private function applyRelatedWriteBack(ExternSyncRun $run): void {
+		if ($run->isTest === true || is_array($run->synchronization['targetConfig']['relatedWriteBack'] ?? null) === false) {
+			return;
+		}
+
+		$moved = (new RelatedWriteBack(objectService: $this->orObjectService, logger: $this->logger))->apply(
+			synchronization: $run->synchronization,
+			targetIds: $run->targetIds
+		);
+		$run->result['relatedWriteBack'] = ['moved' => $moved];
+	}//end applyRelatedWriteBack()
+
+	/**
+	 * Run a file pickup synchronization and record what it picked up on the run log.
+	 *
+	 * The source is read the way every run reads it, bounded by the
+	 * synchronization's organisation. A pickup that cannot run (no pickup on
+	 * this instance, a bad configuration, an unreachable or unpinned server)
+	 * stops the run with that reason, as any other refused run does.
+	 *
+	 * @param ExternSyncRun $run The run.
+	 *
+	 * @return void
+	 *
+	 * @throws Exception When the pickup cannot run.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 */
+	private function runFilePickup(ExternSyncRun $run): void {
+		$pickup         = $this->filePickupFor(run: $run);
+		$stageStartTime = microtime(true);
+		$source         = $this->filePickupSource(run: $run);
+
+		try {
+			$summary = $this->filePickupSummary(pickup: $pickup, run: $run, source: $source);
+		} catch (RemoteFileException $exception) {
+			$this->failExternRun(run: $run, message: $exception->getMessage());
+		}
+
+		foreach (['found', 'created', 'updated', 'skipped', 'invalid'] as $count) {
+			$run->result['objects'][$count] = $summary[$count];
+		}
+
+		$run->result['files'] = $summary['files'];
+		$run->result['timing']['stages']['file_pickup'] = [
+			'duration_ms' => round((microtime(true) - $stageStartTime) * 1000, 2),
+			'description' => 'List, fetch, store and archive the remote files',
+		];
+	}//end runFilePickup()
+
+	/**
+	 * Run a file pickup, or in a test run list what it would pick up.
+	 *
+	 * @param FilePickupSynchronization $pickup The file pickup.
+	 * @param ExternSyncRun             $run    The run.
+	 * @param array<string, mixed>      $source The source it reads.
+	 *
+	 * @return array<string, mixed> The pickup's summary.
+	 *
+	 * @throws RemoteFileException When the synchronization or its configuration cannot be run.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 */
+	private function filePickupSummary(FilePickupSynchronization $pickup, ExternSyncRun $run, array $source): array {
+		if ($run->isTest === true) {
+			return $pickup->preview(synchronization: $run->synchronization, source: $source);
+		}
+
+		return $pickup->run(synchronization: $run->synchronization, source: $source);
+	}//end filePickupSummary()
+
+	/**
+	 * Run a file pickup whose records go through the mapping, then archive the files.
+	 *
+	 * The records of the new files are processed as any fetched objects are,
+	 * approval gate included. The files are archived on the server and
+	 * remembered only after that processing and its writes completed, so a run
+	 * that stops in between reads the same files again next time. A pickup sees
+	 * only new files, so it never deletes objects that are not in this run.
+	 * A file none of whose rows was written stays on the server, unremembered,
+	 * so the next run retries it once the cause is fixed.
+	 *
+	 * @param ExternSyncRun $run The run.
+	 *
+	 * @return bool False when the approval gate paused the run.
+	 *
+	 * @throws Exception When the pickup cannot run.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
+	 */
+	private function runFilePickupIntoMapping(ExternSyncRun $run): bool {
+		$pickup         = $this->filePickupFor(run: $run);
+		$stageStartTime = microtime(true);
+		$source         = $this->filePickupSource(run: $run);
+
+		try {
+			$collected = $pickup->collect(synchronization: $run->synchronization, source: $source);
+		} catch (RemoteFileException $exception) {
+			$this->failExternRun(run: $run, message: $exception->getMessage());
+		}
+
+		$run->objectList = $collected['objects'];
+		$run->fetchInfo  = ['complete' => true, 'pagesFetched' => 1, 'failureReason' => null];
+		$run->result['timing']['stages']['file_pickup'] = [
+			'duration_ms' => round((microtime(true) - $stageStartTime) * 1000, 2),
+			'description' => 'List and fetch the remote files and read their records',
+			'objects_fetched' => count($run->objectList),
+		];
+
+		$this->prepareExternObjectList(run: $run);
+		if ($this->passesApprovalGate(run: $run) === false) {
+			return false;
+		}
+
+		$stageStartTime = microtime(true);
+		$this->processExternObjects(run: $run);
+		$this->embedRunContracts(run: $run);
+		$this->recordProcessingTiming(run: $run, stageStartTime: $stageStartTime);
+		$run->result['objects']['deleted'] = 0;
+
+		$run->result['files'] = $collected['pickup'];
+		if ($run->isTest === false) {
+			$collected['pickup']['objectFailed'] = $run->objectFailed;
+
+			$summary = $pickup->complete(synchronization: $run->synchronization, source: $source, pickup: $collected['pickup']);
+			$run->result['files'] = $summary['files'];
+		}
+
+		return true;
+	}//end runFilePickupIntoMapping()
+
+	/**
+	 * The file pickup, resolved from the container on the first pickup run only.
+	 *
+	 * @param ExternSyncRun $run The run, failed when no pickup is available.
+	 *
+	 * @return FilePickupSynchronization
+	 *
+	 * @throws Exception When file pickup is not available on this instance.
+	 */
+	private function filePickupFor(ExternSyncRun $run): FilePickupSynchronization {
+		if ($this->filePickupSynchronization === null) {
+			$pickup = $this->containerInterface->get(FilePickupSynchronization::class);
+			if ($pickup instanceof FilePickupSynchronization) {
+				$this->filePickupSynchronization = $pickup;
+			}
+		}
+
+		if ($this->filePickupSynchronization === null) {
+			$this->failExternRun(run: $run, message: 'File pickup is not available on this instance. Canceling synchronization...');
+		}
+
+		return $this->filePickupSynchronization;
+	}//end filePickupFor()
+
+	/**
+	 * The source a file pickup reads, as every run reads it.
+	 *
+	 * @param ExternSyncRun $run The run.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function filePickupSource(ExternSyncRun $run): array {
+		if ($run->source !== null) {
+			return $run->source;
+		}
+
+		return $this->findSynchronizationSource(
+			synchronization: $run->synchronization,
+			id: ($run->synchronization['sourceId'] ?? null)
+		)->jsonSerialize();
+	}//end filePickupSource()
 
 	/**
 	 * Stage 1 of an extern-to-intern run: load the configuration and validate the source.
@@ -2720,6 +3149,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$this->failExternRun(run: $run, message: 'sourceId of synchronization cannot be empty. Canceling synchronization...');
 		}
 
+		// Gateway-federated-api-discovery REQ-FEDG-002: a source the broker cannot
+		// sign for is never called.
+		$signingRefusal = $this->signingRefusal(sourceConfig: $run->sourceConfig);
+		if ($signingRefusal !== null) {
+			$this->failExternRun(run: $run, message: $signingRefusal);
+		}
+
 		$missingPrerequisite = $this->prerequisiteGuard?->missing(sourceConfig: $run->sourceConfig);
 		if ($missingPrerequisite !== null) {
 			$this->failExternRun(run: $run, message: $missingPrerequisite);
@@ -2730,6 +3166,39 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			'description' => 'Configuration loading and source validation',
 		];
 	}//end validateExternRun()
+
+	/**
+	 * Why a run that needs the broker to sign may not start.
+	 *
+	 * Only a synchronization declaring `sourceConfig.brokerSigning` asks the
+	 * container for the guard. When the guard cannot be resolved the run is
+	 * refused too: a declared signing need is never read as "none".
+	 *
+	 * @param array $sourceConfig The run's source configuration.
+	 *
+	 * @return string|null The refusal, or null when the run may start.
+	 *
+	 * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-each-vendor-is-read-on-a-schedule-req-fedg-002
+	 */
+	private function signingRefusal(array $sourceConfig): ?string {
+		if (array_key_exists(BrokerSigningGuard::KEY, $sourceConfig) === false) {
+			return null;
+		}
+
+		if ($this->signingGuard === null) {
+			$guard = $this->containerInterface->get(BrokerSigningGuard::class);
+			if ($guard instanceof BrokerSigningGuard) {
+				$this->signingGuard = $guard;
+			}
+		}
+
+		if ($this->signingGuard === null) {
+			return 'Canceled: this synchronization needs the credential broker to sign, and the signing check is not available. '
+				. 'Nothing was fetched or written.';
+		}
+
+		return $this->signingGuard->refusal(sourceConfig: $sourceConfig);
+	}//end signingRefusal()
 
 	/**
 	 * Records a refusal on the run log and stops the run.
@@ -3042,7 +3511,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$this->targetWriteBuffer = [];
 		$this->contractWriteBuffer = [];
 		$this->writeFlushMs = 0.0;
-		$this->bufferWrites = ($run->isTest === false);
+
+		// NEVER BUFFER. Every object is written on its own, and its contract is
+		// saved straight after that write, inside the per-object try/catch.
+		//
+		// Buffering (perf(sync) 10467d49d) moved both writes out of that boundary:
+		// one throwing flush stopped the run AND dropped the contracts of up to
+		// 500 objects, some of them already written, so the next run found no
+		// contract, wrote them all again, failed on the same row again, and so on
+		// for ever. That broke REQ-021 for every synchronization: an object that
+		// has been written is never written again because its contract was lost.
+		// Correctness over throughput; the buffer code stays only for its
+		// `finally` flush, which is a no-op now.
+		$this->bufferWrites = false;
+		$this->claimedTargetIds = [];
 
 		try {
 			$progressProcessed = 0;
@@ -3070,6 +3552,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
+	 * @spec openspec/changes/archive/2026-11-29-sources-sftp-adapter/specs/data-infra-connectors/spec.md#requirement-new-files-are-picked-up-and-archived-after-a-safe-local-write-req-sftp-002
 	 */
 	private function processExternObject(ExternSyncRun $run, mixed $object, ?array $contractIndex, int $processed): void {
 		$this->tickRunProgress(run: $run, processed: $processed);
@@ -3079,6 +3562,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$objectStartTime = microtime(true);
+		$invalidBefore   = (int)($run->result['objects']['invalid'] ?? 0);
 		try {
 			$processResult = $this->processSynchronizationObject(
 				request: new SourceItemRequest(
@@ -3095,12 +3579,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			);
 		} catch (\Throwable $itemException) {
 			$this->recordExternItemFailure(run: $run, object: $object, exception: $itemException, contractIndex: $contractIndex);
-			$run->objectTimes[] = round((microtime(true) - $objectStartTime) * 1000, 2);
+			$run->objectTimes[]  = round((microtime(true) - $objectStartTime) * 1000, 2);
+			$run->objectFailed[] = true;
 			return;
 		}
 
 		$run->objectTimes[] = round((microtime(true) - $objectStartTime) * 1000, 2);
 		$this->recordExternItemResult(run: $run, processResult: $processResult);
+		$run->objectFailed[] = ((int)($run->result['objects']['invalid'] ?? 0) > $invalidBefore);
 	}//end processExternObject()
 
 	/**
@@ -3166,7 +3652,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
 	 */
-	private function recordExternItemFailure(ExternSyncRun $run, array $object, \Throwable $exception, ?array $contractIndex = null): void {
+	private function recordExternItemFailure(
+		ExternSyncRun $run,
+		array $object,
+		\Throwable $exception,
+		?array $contractIndex = null
+	): void {
 		$run->result['objects']['invalid']++;
 
 		$this->logger->warning(
@@ -3182,6 +3673,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$this->captureSyncItemFailure(synchronization: $run->synchronization, object: $object, exception: $exception);
 		$run->result = $this->takeValidationFindings(result: $run->result);
 		$this->keepTargetOfFailedItem(run: $run, object: $object, contractIndex: $contractIndex);
+		$this->keepClaimedTargetOfFailedItem(run: $run, object: $object);
 	}//end recordExternItemFailure()
 
 	/**
@@ -3222,6 +3714,37 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}
 		}
 	}//end keepTargetOfFailedItem()
+
+	/**
+	 * Keep the target of a contract this run claimed out of the deletion pass when its item fails.
+	 *
+	 * The run's contract index is read before the loop, so it does not know the
+	 * contracts this run claimed. An item that fails after its claim may already
+	 * have written its object; without this, the same run would read that object
+	 * as gone from the source and delete it (REQ-021).
+	 *
+	 * @param ExternSyncRun $run    The run.
+	 * @param array         $object The failed item.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function keepClaimedTargetOfFailedItem(ExternSyncRun $run, array $object): void {
+		if ($this->claimedTargetIds === []) {
+			return;
+		}
+
+		try {
+			$originId = (string)$this->getOriginId(synchronization: $run->synchronization, object: $object);
+		} catch (\Throwable $exception) {
+			return;
+		}
+
+		if (isset($this->claimedTargetIds[$originId]) === true) {
+			$run->targetIds[] = $this->claimedTargetIds[$originId];
+		}
+	}//end keepClaimedTargetOfFailedItem()
 
 	/**
 	 * Resolves the run's contracts once, in one query, into `_embed.contracts`.
@@ -3640,9 +4163,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		if (empty($synchronization['sourceTargetMapping']) === false) {
 			$mapping = $this->orObjectService->find(
 				id: (string)$synchronization['sourceTargetMapping'],
-				register: 'integriq',
-				schema: 'mapping',
-				_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
+				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'),
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
 			);
 		}
 
@@ -3734,7 +4257,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		try {
-			$target = $this->orObjectService->find(id: $targetId, register: $parts[0], schema: $parts[1]);
+			$target = $this->orObjectService->find(id: $targetId, options: new ObjectFindOptions(register: $parts[0], schema: $parts[1]));
 		} catch (\Throwable $exception) {
 			return null;
 		}
@@ -3786,7 +4309,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$this->syncItemDeadLetterService->recordFailure(
 				synchronization: $synchronization,
 				payload: $payload,
-				error: $exception->getMessage(),
+				error: $this->describeItemFailure(exception: $exception),
 				originId: $originId,
 			);
 		} catch (\Throwable $captureException) {
@@ -3800,6 +4323,49 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 	}//end captureSyncItemFailure()
+
+	/**
+	 * The locking provider the run lock uses, resolved from the container.
+	 *
+	 * Resolved in the body for the same reason as the progress recorder: a
+	 * bare container mock leaves the run lock off rather than fatal.
+	 *
+	 * @return ILockingProvider|null The provider, or null when the container has none.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
+	 */
+	private function resolveLockingProvider(): ?ILockingProvider {
+		$lockingProvider = $this->containerInterface->get(ILockingProvider::class);
+		if ($lockingProvider instanceof ILockingProvider) {
+			return $lockingProvider;
+		}
+
+		return null;
+	}//end resolveLockingProvider()
+
+	/**
+	 * The reason a dead letter records for a failed item: what, where and why.
+	 *
+	 * The bare message ("Undefined array key 0") does not say which step threw;
+	 * the class, the place and the chain of causes do.
+	 *
+	 * @param \Throwable $exception What the item threw.
+	 *
+	 * @return string The reason.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
+	 */
+	private function describeItemFailure(\Throwable $exception): string {
+		$parts = [];
+		$current = $exception;
+		for ($depth = 0; $current !== null && $depth < 5; $depth++) {
+			$parts[] = get_class($current) . ': ' . $current->getMessage()
+				. ' (' . basename($current->getFile()) . ':' . $current->getLine() . ')';
+			$current = $current->getPrevious();
+		}
+
+		return implode(' <- caused by ', $parts);
+	}//end describeItemFailure()
 
 	/**
 	 * Re-invokes processSynchronizationObject() for a single payload against
@@ -3947,28 +4513,287 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$flowToken = new FlowToken();
 		}
 
-		// Execution-trace REQ-001: a manual synchronization run is one of the
-		// four traced entry points. When `synchronize()` is invoked directly
-		// (no active trace supplied — e.g. a manual run or JobService's own
-		// dispatch), mint a fresh `sync`-entryPoint context and own its
-		// persistence below. When `$trace` is already supplied (e.g. a
-		// `synchronization` rule inside an already-traced endpoint pipeline,
-		// EndpointService::processSyncRule()), reuse the SAME context so the
-		// sync's steps join the caller's single execution trace instead of
-		// starting a disconnected one.
+		// Execution-trace REQ-001: without a caller's trace this run mints and
+		// persists its own; a supplied trace (e.g. a `synchronization` rule in
+		// an already-traced endpoint pipeline) is reused so the sync's steps
+		// join the caller's single execution trace.
 		$ownsTrace = ($trace === null);
 		if ($ownsTrace === true) {
-			$trace = new ExecutionTraceContext(
-				entryPoint: 'sync',
-				// `id` first: OpenRegister returns an object's identifier as
-				// `id` (mirrored on `@self.id`) and does NOT expose a top-level
-				// `uuid`, so reading `uuid` alone always yielded null and every
-				// sync-entryPoint trace was stored without an entryPointId.
-				entryPointId: (($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? null)),
-				triggeredBy: 'manual'
+			$trace = $this->mintSyncTrace(synchronization: $synchronization);
+		}
+
+		$this->assertValidMutationType(mutationType: $mutationType);
+
+		$startTime = microtime(true);
+
+		$run = new ExternSyncRun();
+		$run->synchronization = $synchronization;
+		$run->flowToken = &$flowToken;
+		$run->isTest = $isTest;
+		$run->force = $force;
+		$run->data = $data;
+		$run->mutationType = $mutationType;
+		$run->forceDeletion = $forceDeletion;
+		$run->approvalRequestId = $approvalRequestId;
+		$run->trace = $trace;
+
+		// Shortcut for intern-to-extern sync.
+		if (($synchronization['sourceType'] ?? null) === 'register/schema' && $object !== null) {
+			$contract = $this->runInternToExtern(run: $run, object: $object);
+			if ($ownsTrace === true) {
+				$this->persistOwnedTrace(trace: $trace, status: 'success');
+			}
+
+			return $contract;
+		}
+
+		// A full run of a register/schema source pushes its objects out (REQ-RSR-001).
+		if (self::isFullRegisterRun(synchronization: $synchronization, data: $data, mutationType: $mutationType) === true) {
+			return $this->runInternToExternAll(run: $run, ownsTrace: $ownsTrace);
+		}
+
+		// Handle full extern-to-intern sync.
+		$run->log = $this->createRunLog(run: $run, type: 'externToIntern');
+
+		return $this->runExternToIntern(run: $run, source: $source, triggeredBy: $triggeredBy, startTime: $startTime, ownsTrace: $ownsTrace);
+	}//end synchronize()
+
+	/**
+	 * Run a full extern-to-intern synchronization under its run lock, and record it when it throws.
+	 *
+	 * @param ExternSyncRun $run         The run, with its log created.
+	 * @param string|null   $source      The source id synchronize() was given.
+	 * @param string|null   $triggeredBy What started the run, null to read the trace.
+	 * @param float         $startTime   The run's start, from microtime(true).
+	 * @param bool          $ownsTrace   Whether synchronize() minted the trace.
+	 *
+	 * @return array The serialized run log.
+	 *
+	 * @throws \Throwable What the run threw, after it is recorded.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
+	 */
+	private function runExternToIntern(ExternSyncRun $run, ?string $source, ?string $triggeredBy, float $startTime, bool $ownsTrace): array {
+		// ONE FULL RUN AT A TIME per synchronization. Two overlapping runs (a cron
+		// tick and the run button, or a run slower than its interval) both find an
+		// object changed and both write it. A test run writes nothing and a
+		// single-object run (an event, a delete) is not a full run, so neither
+		// takes the lock; a new object is still guarded by its contract claim.
+		$runLockPath = null;
+		if ($run->isTest !== true && ($run->data === null || $run->data === [])) {
+			try {
+				$runLockPath = $this->acquireRunLock(synchronization: $run->synchronization);
+			} catch (LockedException $lockedException) {
+				return $this->refuseOverlappingRun(log: $run->log, ownsTrace: $ownsTrace, trace: $run->trace);
+			}
+		}
+
+		try {
+			$this->startRunProgress(run: $run, triggeredBy: $triggeredBy);
+			$run->log = $this->synchronizeExternToIntern(run: $run, source: $source);
+			$traceStatus = $this->closeExternRun(run: $run, startTime: $startTime);
+		} catch (\Throwable $exception) {
+			// A run that throws used to leave NO trace: the run log is written once,
+			// at the end, so it was never written; the progress record stayed
+			// `running` for ever; the trace was dropped. Record all three, then let
+			// the caller see the exception as before.
+			$this->recordFailedRun(log: $run->log, result: $run->result, exception: $exception, startTime: $startTime);
+			if ($ownsTrace === true) {
+				$this->persistOwnedTrace(trace: $run->trace, status: 'failed');
+			}
+
+			throw $exception;
+		} finally {
+			$this->releaseRunLock(path: $runLockPath);
+		}//end try
+
+		if ($ownsTrace === true) {
+			$this->persistOwnedTrace(trace: $run->trace, status: $traceStatus);
+		}
+
+		return $run->log->jsonSerialize();
+	}//end runExternToIntern()
+
+	/**
+	 * Take the run lock of a synchronization.
+	 *
+	 * Nextcloud's locking provider is shared by every process (the database, or
+	 * the memcache when one is configured), so a cron worker and a web request
+	 * see the same lock. A process that dies keeps it until the provider's TTL.
+	 *
+	 * @param array $synchronization The synchronization.
+	 *
+	 * @return string|null The lock path to release, or null when no lock was taken.
+	 *
+	 * @throws LockedException When another run of this synchronization holds the lock.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
+	 */
+	private function acquireRunLock(array $synchronization): ?string {
+		$synchronizationId = (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''));
+		// Resolved here, on the first full run, so no other path asks the container for it.
+		$this->lockingProvider ??= $this->resolveLockingProvider();
+		if ($this->lockingProvider === null || $synchronizationId === '') {
+			return null;
+		}
+
+		$path = 'integriq/synchronization-run/' . $synchronizationId;
+		$this->lockingProvider->acquireLock(
+			$path,
+			ILockingProvider::LOCK_EXCLUSIVE,
+			'synchronization ' . ($synchronization['name'] ?? $synchronizationId)
+		);
+
+		return $path;
+	}//end acquireRunLock()
+
+	/**
+	 * Release a run lock taken by acquireRunLock(); never throws.
+	 *
+	 * @param string|null $path The lock path, or null when none was taken.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
+	 */
+	private function releaseRunLock(?string $path): void {
+		if ($path === null || $this->lockingProvider === null) {
+			return;
+		}
+
+		try {
+			$this->lockingProvider->releaseLock($path, ILockingProvider::LOCK_EXCLUSIVE);
+		} catch (\Throwable $exception) {
+			$this->logger->warning(
+				'SynchronizationService: could not release the run lock; it expires with the locking TTL.',
+				['path' => $path, 'exception' => $exception->getMessage()]
+			);
+		}
+	}//end releaseRunLock()
+
+	/**
+	 * Refuse a full run because another run of the same synchronization is busy.
+	 *
+	 * Writes nothing, but leaves a run log saying why, so the refusal is visible.
+	 *
+	 * @param SynchronizationRunLog      $log       The run's in-memory log.
+	 * @param bool                       $ownsTrace Whether this call minted the trace.
+	 * @param ExecutionTraceContext|null $trace     The trace.
+	 *
+	 * @return array The serialized run log.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
+	 */
+	private function refuseOverlappingRun(SynchronizationRunLog $log, bool $ownsTrace, ?ExecutionTraceContext $trace): array {
+		$log->setMessage(self::ALREADY_RUNNING);
+		try {
+			$log = $this->synchronizationLogService->update(log: $log);
+		} catch (\Throwable $exception) {
+			$this->logger->warning(
+				'SynchronizationService: could not store the run log of a refused overlapping run.',
+				['exception' => $exception->getMessage()]
 			);
 		}
 
+		if ($ownsTrace === true && $trace !== null) {
+			$this->persistOwnedTrace(trace: $trace, status: 'short_circuited');
+		}
+
+		return $log->jsonSerialize();
+	}//end refuseOverlappingRun()
+
+	/**
+	 * Record a run that threw: its run log, its progress record and the reason.
+	 *
+	 * Each write is best-effort: recording the failure must never replace the
+	 * exception that caused it.
+	 *
+	 * @param SynchronizationRunLog $log       The run's log.
+	 * @param array                 $result    The run's result so far (counters, contracts).
+	 * @param \Throwable            $exception What the run threw.
+	 * @param float                 $startTime When the run started (microtime).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
+	 */
+	private function recordFailedRun(SynchronizationRunLog $log, array $result, \Throwable $exception, float $startTime): void {
+		// The file's name, not its path: the reason lands in a run log a user reads.
+		$reason = get_class($exception) . ': ' . $exception->getMessage()
+			. ' (' . basename($exception->getFile()) . ':' . $exception->getLine() . ')';
+
+		$this->logger->error(
+			'Synchronization run failed',
+			['synchronizationLogId' => $log->getUuid(), 'reason' => $reason]
+		);
+
+		try {
+			if ($log->isPersisted() === false) {
+				if ($result !== []) {
+					$log->setResult($result);
+				}
+
+				// A refusal the run already recorded (failExternRun()) says more
+				// than the exception it threw to stop; keep it.
+				if (($log->getMessage() ?? '') === '') {
+					$log->setMessage('Failed: ' . $reason);
+				}
+
+				$log->setExecutionTime((int)round((microtime(true) - $startTime) * 1000));
+				$this->synchronizationLogService->update(log: $log);
+			}
+		} catch (\Throwable $logException) {
+			$this->logger->error(
+				'SynchronizationService: could not store the run log of a failed run.',
+				['reason' => $reason, 'exception' => $logException->getMessage()]
+			);
+		}
+
+		try {
+			$this->runProgressService?->finish(
+				status: 'failed',
+				counters: $this->progressCountersFromLog(log: $log),
+				message: mb_substr($reason, 0, 1000)
+			);
+		} catch (\Throwable $progressException) {
+			$this->logger->error(
+				'SynchronizationService: could not close the progress record of a failed run.',
+				['reason' => $reason, 'exception' => $progressException->getMessage()]
+			);
+		}
+	}//end recordFailedRun()
+
+	/**
+	 * Mint the `sync`-entryPoint trace a run owns when no caller supplied one.
+	 *
+	 * @param array $synchronization The hydrated synchronization.
+	 *
+	 * @return ExecutionTraceContext The new trace.
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#requirement-execution-id-minted-at-every-entry-point-and-propagated-through-the-pipeline-req-001
+	 */
+	private function mintSyncTrace(array $synchronization): ExecutionTraceContext {
+		return new ExecutionTraceContext(
+			entryPoint: 'sync',
+			// `id` first: OpenRegister returns an object's identifier as `id`
+			// (mirrored on `@self.id`) and does NOT expose a top-level `uuid`.
+			entryPointId: (($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? null)),
+			triggeredBy: 'manual'
+		);
+	}//end mintSyncTrace()
+
+	/**
+	 * Reject a mutation type the engine does not know.
+	 *
+	 * @param string|null $mutationType The requested mutation type, null for none.
+	 *
+	 * @return void
+	 *
+	 * @throws Exception When the mutation type is not one of VALID_MUTATION_TYPES.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	private function assertValidMutationType(?string $mutationType): void {
 		if ($mutationType !== null && in_array($mutationType, $this::VALID_MUTATION_TYPES) === false) {
 			throw new Exception(
 				sprintf(
@@ -3978,149 +4803,326 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				)
 			);
 		}
+	}//end assertValidMutationType()
 
-		// Start execution time measurement.
-		$startTime = microtime(true);
+	/**
+	 * Build a run's in-memory log, so it carries a stable uuid for the contract
+	 * logs; the append-only row is persisted once at the end of the run.
+	 *
+	 * @param ExternSyncRun $run  The run.
+	 * @param string        $type The run direction: `internToExtern` or `externToIntern`.
+	 *
+	 * @return SynchronizationRunLog The run log.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	private function createRunLog(ExternSyncRun $run, string $type): SynchronizationRunLog {
+		$synchronization = $run->synchronization;
 
-		// Prepare initial log array.
-		//
-		// `id` first, `uuid` as the fallback. This read `uuid` alone, and the
-		// hydrated synchronization does not carry that key — every other use in
-		// this service reads `id` (the contract lookups, the contract's own
-		// synchronizationId). So every run log was written with an EMPTY
-		// synchronization id, and filtering logs by synchronization returned
-		// nothing at all: the rows were there, just unattributable. Measured by
-		// trying it — a filtered query came back empty for a run that had just
-		// written 374 objects, which reads exactly like "the sync did nothing".
-		$log = [
-			'synchronizationId' => (($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? null)),
-			'result' => [
-				'objects' => [
-					'found' => 0,
-					'skipped' => 0,
-					'created' => 0,
-					'updated' => 0,
-					'deleted' => 0,
-					'invalid' => 0,
+		// `id` first, `uuid` as the fallback: every other use in this service
+		// reads `id`, and a log without it cannot be filtered by synchronization.
+		return $this->synchronizationLogService->createFromArray(
+			object: [
+				'synchronizationId' => (($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? null)),
+				'result' => [
+					'objects' => [
+						'found' => 0,
+						'skipped' => 0,
+						'created' => 0,
+						'updated' => 0,
+						'deleted' => 0,
+						'invalid' => 0,
+					],
+					'contracts' => [],
+					'logs' => [],
+					'type' => $type,
 				],
-				'contracts' => [],
-				'logs' => [],
-			],
-			'test' => $isTest,
-			'force' => $force,
-			'expires' => $this->calculateExpires(...[$this->errorRetention]),
-		];
+				'test' => $run->isTest,
+				'force' => $run->force,
+				'expires' => $this->calculateExpires(...[$this->errorRetention]),
+			]
+		);
+	}//end createRunLog()
 
-		// Shortcut for intern-to-extern sync.
-		if (($synchronization['sourceType'] ?? null) === 'register/schema' && $object !== null) {
-			// Build the in-memory log first so it carries a stable uuid for the
-			// contract logs; the append-only row is persisted once at the end.
-			$log['result']['type'] = 'internToExtern';
-			$log = $this->synchronizationLogService->createFromArray(object: $log);
+	/**
+	 * Run the intern-to-extern shortcut for one object and persist its run log.
+	 *
+	 * @param ExternSyncRun                                $run    The run.
+	 * @param array|\OCA\OpenRegister\Db\ObjectEntity      $object The object to push, updated in place.
+	 *
+	 * @return array|null The contract, or null when the object was not pushed.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	private function runInternToExtern(ExternSyncRun $run, array|\OCA\OpenRegister\Db\ObjectEntity &$object): ?array {
+		$log = $this->createRunLog(run: $run, type: 'internToExtern');
 
+		$contract = $this->synchronizeInternToExtern(
+			synchronization: $run->synchronization,
+			object: $object,
+			log: $log,
+			flowToken: $run->flowToken,
+			isTest: $run->isTest,
+			force: $run->force,
+			mutationType: $run->mutationType,
+			trace: $run->trace,
+		);
+
+		// Write-once finalize of the (append-only) run-log for this branch.
+		$this->synchronizationLogService->persist(log: $log);
+
+		return $contract;
+	}//end runInternToExtern()
+
+	/**
+	 * Run every object of a register/schema source through the push path, under one run log.
+	 *
+	 * A full run never withdraws: `deleteWhenConditionsFail` stays an on-save
+	 * behaviour, so replaying a register does not delete delivered records whose
+	 * state simply moved on. An object that fails is counted and the run goes on.
+	 *
+	 * @param ExternSyncRun $run       The run, without an object.
+	 * @param bool          $ownsTrace Whether this run minted its trace and so persists it.
+	 *
+	 * @return array The serialized run log.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-run-on-a-registerschema-synchronization-pushes-the-ready-objects-req-rsr-001
+	 */
+	private function runInternToExternAll(ExternSyncRun $run, bool $ownsTrace): array {
+		$log = $this->createRunLog(run: $run, type: 'internToExtern');
+		$synchronization = $run->synchronization;
+		$synchronization['targetConfig']['deleteWhenConditionsFail'] = false;
+		[$register, $schema] = array_pad(explode('/', (string)($synchronization['sourceId'] ?? ''), 2), 2, '');
+
+		$counts = ['found' => 0, 'skipped' => 0, 'updated' => 0, 'invalid' => 0];
+		for ($offset = 0; $register !== '' && $schema !== ''; $offset += self::REGISTER_RUN_PAGE_SIZE) {
+			$matches = $this->orObjectService->findAll(
+				config: ['filters' => ['register' => $register, 'schema' => $schema], 'limit' => self::REGISTER_RUN_PAGE_SIZE, 'offset' => $offset]
+			);
+			$page = array_values(($matches['results'] ?? $matches));
+			foreach ($page as $object) {
+				$counts['found']++;
+				$counts[$this->pushOneOfAFullRun(run: $run, synchronization: $synchronization, object: $object, log: $log)]++;
+			}
+
+			if (count($page) < self::REGISTER_RUN_PAGE_SIZE) {
+				break;
+			}
+		}
+
+		$result = $log->getResult();
+		foreach ($counts as $bucket => $count) {
+			$result['objects'][$bucket] = (($result['objects'][$bucket] ?? 0) + $count);
+		}
+
+		$log->setResult(result: $result);
+		$log->setMessage(message: 'Success');
+		$this->synchronizationLogService->persist(log: $log);
+		if ($ownsTrace === true) {
+			$this->persistOwnedTrace(trace: $run->trace, status: 'success');
+		}
+
+		return $log->jsonSerialize();
+	}//end runInternToExternAll()
+
+	/**
+	 * Whether synchronize() was asked to run a register/schema source in full.
+	 *
+	 * A delete or a call with data keeps the extern path it always took.
+	 *
+	 * @param array       $synchronization The synchronization.
+	 * @param array|null  $data            The data synchronize() was given.
+	 * @param string|null $mutationType    The mutation type synchronize() was given.
+	 *
+	 * @return bool True for a register/schema source run without data or mutation.
+	 */
+	private static function isFullRegisterRun(array $synchronization, ?array $data, ?string $mutationType): bool {
+		// The Run button sends `data: []`; an empty body is no data.
+		return ($synchronization['sourceType'] ?? null) === 'register/schema' && ($data === null || $data === []) && $mutationType === null;
+	}//end isFullRegisterRun()
+
+	/**
+	 * Push one object of a full register/schema run and name the bucket it lands in.
+	 *
+	 * @param ExternSyncRun                              $run             The run.
+	 * @param array                                      $synchronization The synchronization, withdraw off.
+	 * @param \OCA\OpenRegister\Db\ObjectEntity|array $object          The object.
+	 * @param SynchronizationRunLog                      $log             The run log.
+	 *
+	 * @return string `updated` when pushed, `skipped` when its conditions do not hold, `invalid` when it failed.
+	 */
+	private function pushOneOfAFullRun(
+		ExternSyncRun $run,
+		array $synchronization,
+		\OCA\OpenRegister\Db\ObjectEntity|array $object,
+		SynchronizationRunLog $log,
+	): string {
+		try {
 			$contract = $this->synchronizeInternToExtern(
 				synchronization: $synchronization,
 				object: $object,
 				log: $log,
-				flowToken: $flowToken,
-				isTest: $isTest,
-				force: $force,
-				mutationType: $mutationType,
-				trace: $trace,
+				flowToken: $run->flowToken,
+				isTest: $run->isTest,
+				force: $run->force,
+				mutationType: $run->mutationType,
+				trace: $run->trace,
+			);
+		} catch (\Throwable $exception) {
+			$this->logger->warning(
+				'A register/schema run could not push an object: ' . $exception->getMessage(),
+				['synchronization' => ($synchronization['id'] ?? null), 'exception' => $exception]
 			);
 
-			// Write-once finalize of the (append-only) run-log for this branch.
-			$this->synchronizationLogService->persist(log: $log);
+			return 'invalid';
+		}
 
-			if ($ownsTrace === true) {
-				$this->persistOwnedTrace(trace: $trace, status: 'success');
-			}
+		if ($contract === null) {
+			return 'skipped';
+		}
 
-			return $contract;
-		}//end if
+		return 'updated';
+	}//end pushOneOfAFullRun()
 
-		$log['result']['type'] = 'externToIntern';
-
-		// Build the in-memory log first so it carries a stable uuid for the
-		// contract logs; the append-only row is persisted once at the end.
-		$log = $this->synchronizationLogService->createFromArray(object: $log);
-
-		// OPEN THE PROGRESS RECORD BEFORE ANY WORK. The run-log above is
-		// in-memory until the very end and its schema is appendOnly+immutable,
-		// so until this row exists the run is invisible for its whole duration.
+	/**
+	 * Open the run's progress record before any work.
+	 *
+	 * The run-log is in-memory until the very end and its schema is
+	 * appendOnly+immutable, so until this row exists the run is invisible for
+	 * its whole duration.
+	 *
+	 * @param ExternSyncRun $run         The run.
+	 * @param string|null   $triggeredBy What started the run, null to read the trace.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/connection-run-monitoring/spec.md#requirement-every-run-records-its-source-and-what-started-it-req-crun-001
+	 */
+	private function startRunProgress(ExternSyncRun $run, ?string $triggeredBy): void {
+		$synchronization = $run->synchronization;
 		$this->runProgressService?->start(
 			synchronizationId: (string)($synchronization['id'] ?? $synchronization['uuid'] ?? ''),
-			// Opt-out per synchronization. Defaults ON: a run nobody can watch
-			// is the defect being fixed, so invisibility should be the choice,
-			// not the default. Also the arm-switch for the overhead control.
+			// Opt-out per synchronization; defaults ON, so invisibility is the
+			// choice, not the default.
 			enabled: (bool)($synchronization['sourceConfig']['recordRunProgress'] ?? true),
-			// The source as it is now, and what started the run, so a summary
-			// per source per day never has to guess (connection-run-monitoring
-			// REQ-CRUN-001).
 			sourceId: $this->runSourceId(synchronization: $synchronization),
 			triggeredBy: SynchronizationRunProgressService::resolveTrigger(
 				requested: $triggeredBy,
-				traceTrigger: $trace?->getTriggeredBy()
+				traceTrigger: $run->trace?->getTriggeredBy()
 			)
 		);
+	}//end startRunProgress()
 
-		// Handle full extern-to-intern sync.
-		$run = new ExternSyncRun();
-		$run->synchronization = $synchronization;
-		$run->log = $log;
-		$run->flowToken = &$flowToken;
-		$run->isTest = $isTest;
-		$run->force = $force;
-		$run->data = $data;
-		$run->mutationType = $mutationType;
-		$run->forceDeletion = $forceDeletion;
-		$run->approvalRequestId = $approvalRequestId;
-		$run->trace = $trace;
-		$log = $this->synchronizeExternToIntern(run: $run, source: $source);
-
-		// A gated, not-yet-approved run already finalized its own log with a
-		// `pending_approval` message and made no writes — do not overwrite it
-		// with 'Success' (synchronization-engine REQ-015). Nor a resumed run
-		// whose source changed after the preview (`approval_superseded`,
-		// REQ-INAV-004): it wrote nothing and opened a new request.
-		$pausedMessage = $log->getMessage();
+	/**
+	 * Close an extern-to-intern run: finalize its log and progress record.
+	 *
+	 * A gated, not-yet-approved run already finalized its own log with a
+	 * `pending_approval` message and made no writes, so it is not overwritten
+	 * with 'Success' (synchronization-engine REQ-015). Nor is a resumed run
+	 * whose source changed after the preview (`approval_superseded`,
+	 * REQ-INAV-004).
+	 *
+	 * @param ExternSyncRun $run       The run, its log as the extern run returned it.
+	 * @param float         $startTime The run's start, from microtime(true).
+	 *
+	 * @return string The status to persist an owned trace with.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	private function closeExternRun(ExternSyncRun $run, float $startTime): string {
+		$pausedMessage = $run->log->getMessage();
 		if ($pausedMessage === 'pending_approval' || $pausedMessage === 'approval_superseded') {
-			// Terminal for this run even though no work happened — leaving it
+			// Terminal for this run even though no work happened; leaving it
 			// `running` would show as hung forever.
 			$this->runProgressService?->finish(
 				status: 'success',
-				counters: $this->progressCountersFromLog(log: $log),
+				counters: $this->progressCountersFromLog(log: $run->log),
 				message: $pausedMessage
 			);
 
-			if ($ownsTrace === true) {
-				$this->persistOwnedTrace(trace: $trace, status: 'short_circuited');
-			}
-
-			return $log->jsonSerialize();
+			return 'short_circuited';
 		}
 
-		// Finalize log.
-		$executionTime = (int)round((microtime(true) - $startTime) * 1000);
-		$log->setExecutionTime($executionTime);
-		$log->setMessage('Success');
-		$log->setExpires($this->calculateExpires(...[$this->successRetention, $this->successRetention]));
+		$run->log->setExecutionTime((int)round((microtime(true) - $startTime) * 1000));
 
-		$log = $this->synchronizationLogService->update(log: $log);
+		// A source that refused a page did not answer 'nothing new' (REQ-009).
+		$refusal = self::refusedFetchMessage(fetchInfo: $run->fetchInfo);
+		if ($refusal !== null) {
+			$result = $run->log->getResult();
+			$result['fetch'] = [
+				'complete' => false,
+				'failureReason' => 'page_fetch_failed',
+				'status' => ($run->fetchInfo['failureStatus'] ?? null),
+				'pagesFetched' => (int)($run->fetchInfo['pagesFetched'] ?? 0),
+			];
+			$run->log->setResult($result);
+			$run->log->setMessage($refusal);
+			$run->log = $this->synchronizationLogService->update(log: $run->log);
+			$this->runProgressService?->finish(
+				status: 'failed',
+				counters: $this->progressCountersFromLog(log: $run->log),
+				message: $refusal
+			);
 
-		// NOT throttled — the terminal write must always land, or a finished run
+			return 'failed';
+		}
+
+		$run->log->setMessage('Success');
+		$run->log->setExpires($this->calculateExpires(...[$this->successRetention, $this->successRetention]));
+
+		$run->log = $this->synchronizationLogService->update(log: $run->log);
+
+		// NOT throttled: the terminal write must always land, or a finished run
 		// stays `running` and every watcher reads it as hung.
 		$this->runProgressService?->finish(
 			status: 'success',
-			counters: $this->progressCountersFromLog(log: $log)
+			counters: $this->progressCountersFromLog(log: $run->log)
 		);
 
-		if ($ownsTrace === true) {
-			$this->persistOwnedTrace(trace: $trace, status: 'success');
+		return 'success';
+	}//end closeExternRun()
+
+	/**
+	 * The message a run closes with when its source refused a page, or null.
+	 *
+	 * A failed page (non-2xx, or no answer) is not the end of the source: the
+	 * run stopped reading, so it closes as failed with the status the source
+	 * gave, never as a 'Success' that found nothing.
+	 *
+	 * @param array $fetchInfo The run's fetch completeness.
+	 *
+	 * @return string|null The failure message, or null when no page was refused.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
+	 */
+	public static function refusedFetchMessage(array $fetchInfo): ?string {
+		if (($fetchInfo['failureReason'] ?? null) !== 'page_fetch_failed') {
+			return null;
 		}
 
-		return $log->jsonSerialize();
-	}//end synchronize()
+		$status = ($fetchInfo['failureStatus'] ?? null);
+		$answer = 'the source did not answer';
+		if (is_int($status) === true) {
+			$answer = sprintf('the source answered HTTP %d', $status);
+		}
+
+		$pagesRead = max(0, ((int)($fetchInfo['pagesFetched'] ?? 0) - 1));
+		if ($pagesRead === 0) {
+			return sprintf('Source fetch failed: %s. Nothing was read.', $answer);
+		}
+
+		$unit = 'pages';
+		if ($pagesRead === 1) {
+			$unit = 'page';
+		}
+
+		return sprintf(
+			'Source fetch failed: %s after %d %s. The objects read before it were synchronized; nothing was deleted.',
+			$answer,
+			$pagesRead,
+			$unit
+		);
+	}//end refusedFetchMessage()
 
 	/**
 	 * The source id a run records: the synchronization's `sourceId` as it is now.
@@ -4358,7 +5360,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$sourceId = $source;
 		}
 
-		$source = $this->findSource(id: $sourceId);
+		$source = $this->findSynchronizationSource(synchronization: $synchronization, id: $sourceId)->jsonSerialize();
 
 		// Let's get the source config.
 		$sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
@@ -4613,9 +5615,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			try {
 				$sourceHashMapping = $this->orObjectService->find(
 					id: (string)$synchronization['sourceHashMapping'],
-					register: 'integriq',
-					schema: 'mapping',
-					_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
+					options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'),
+					// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+					_rbac: false
 				);
 			} catch (DoesNotExistException $exception) {
 				return new Exception($exception->getMessage());
@@ -5052,10 +6054,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function findTargetInScope(DeletionRun $run, string|int $targetId): mixed {
 		try {
+			// Unscoped: the engine re-reads the target its own run wrote, during a run that may have no user.
 			return $this->orObjectService->find(
 				id: (string)$targetId,
-				register: $run->registerId,
-				schema: $run->schemaId,
+				options: new ObjectFindOptions(register: $run->registerId, schema: $run->schemaId),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -5118,9 +6120,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 			$this->orObjectService->saveObject(
 				object: $objectData,
-				register: $registerId,
-				schema: $schemaId,
-				uuid: (string)$targetObject->getUuid()
+				options: RegisterSave::options(register: $registerId, schema: $schemaId, uuid: (string)$targetObject->getUuid())
 			);
 
 			$this->persistContract(
@@ -5350,7 +6350,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$run->sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
 		$run->contractLog = $this->openContractLog(run: $run, synchronizationContract: $synchronizationContract);
 		if ($run->contractLog !== null) {
-			$run->contractLog['synchronizationLogId'] = $log->getId();
+			$run->contractLog['synchronizationLogId'] = $log?->getId();
 		}
 
 		$flowToken->setSyncInputOriginal($object);
@@ -5418,14 +6418,19 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			trace: $run->trace,
 			synchronization: $run->synchronization
 		);
-		$contract = $this->persistContractBeforeAfterRules(contract: $contract, synchronization: $run->synchronization);
+
+		// RECORD THE MAPPING NOW (REQ-021), straight after the target write and
+		// BEFORE the `after` rules, for every synchronization, with or without
+		// rules. This is the only point where "object written" and "contract
+		// says so" can drift apart, so nothing else happens in between. A
+		// contract that cannot be saved fails this item with that reason.
+		$contract = $this->finalizeContract(contract: $contract);
 		$this->runAfterRules(run: $run, contract: $contract);
 
 		$contractLog = $this->closeContractLog(
 			contractLog: $run->contractLog,
 			fields: ['targetResult' => ($contract['targetLastAction'] ?? null)]
 		);
-		$contract = $this->finalizeContract(contract: $contract);
 
 		$resultLog = [];
 		if (empty($contractLog) === false) {
@@ -5562,9 +6567,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		try {
 			return $this->orObjectService->find(
 				id: (string)$synchronization['sourceTargetMapping'],
-				register: 'integriq',
-				schema: 'mapping',
-				_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
+				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'),
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
 			);
 		} catch (DoesNotExistException $exception) {
 			return new Exception($exception->getMessage());
@@ -5586,11 +6591,37 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function contractIsCurrent(ContractRun $run, array $contract): bool {
 		return $run->originHash === ($contract['originHash'] ?? null)
-			&& ($run->synchronization['updated'] ?? null) < ($contract['sourceLastChecked'] ?? null)
+			&& $this->synchronizationUnchangedSince(synchronization: $run->synchronization, lastChecked: ($contract['sourceLastChecked'] ?? null)) === true
 			&& $this->mappingUnchangedSince(mapping: $run->mapping, lastChecked: ($contract['sourceLastChecked'] ?? null)) === true
 			&& ($contract['targetId'] ?? null) !== null
 			&& ($contract['targetHash'] ?? null) !== null;
 	}//end contractIsCurrent()
+
+	/**
+	 * Can the synchronization's own configuration be ruled out as a reason to rewrite?
+	 *
+	 * This compared `updated` and `sourceLastChecked` with `<` as raw values, the
+	 * same defect REQ-024 fixed for the mapping: a DateTime against a string, or
+	 * two strings in different formats or zones, does not order, and a false here
+	 * sends every object down the write path on every run. A synchronization that
+	 * carries no `updated` is no reason to rewrite; one that does must be older,
+	 * as a moment in time, than the contract's last check.
+	 *
+	 * @param array $synchronization The synchronization.
+	 * @param mixed $lastChecked     The contract's `sourceLastChecked`.
+	 *
+	 * @return bool True when the synchronization did not change since the last check.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-change-detection-is-independent-of-how-a-timestamp-is-typed-req-024
+	 */
+	private function synchronizationUnchangedSince(array $synchronization, mixed $lastChecked): bool {
+		$updated = ($synchronization['updated'] ?? null);
+		if ($updated === null || $updated === '') {
+			return true;
+		}
+
+		return $this->isBefore(moment: $updated, reference: $lastChecked);
+	}//end synchronizationUnchangedSince()
 
 	/**
 	 * Run the `before` rules of a synchronization on an object.
@@ -5647,50 +6678,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end stampTargetSynced()
 
 	/**
-	 * Persist the identity mapping of a contract before its `after` rules run (Ocon#109).
-	 *
-	 * A contract records that source object X maps to target object A, so a re-run writes
-	 * X's changes to A instead of creating a second A. The `after` rules fetch files, and a
-	 * throw there abandons the item before the end-of-run persist; without this write the
-	 * next run finds no contract and creates a duplicate. The write only happens when there
-	 * are `after` rules that could throw: without them it protects nothing and costs a full
-	 * object save per record (measured: 114 s of a 156 s run of 374 records).
-	 *
-	 * @param array      $contract        The synchronization contract, after the target write.
-	 * @param array|null $synchronization The synchronization configuration.
-	 *
-	 * @return array The contract, persisted when that was needed and possible.
-	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
-	 */
-	private function persistContractBeforeAfterRules(array $contract, ?array $synchronization): array {
-		$hasAfterRules = empty($synchronization['actions'] ?? []) === false;
-		if (($contract['targetId'] ?? null) === null || $hasAfterRules === false) {
-			return $contract;
-		}
-
-		$this->assignContractIdentity(contract: $contract);
-
-		try {
-			return $this->persistContract(contract: $contract, ensureUuid: true);
-		} catch (\Throwable $contractException) {
-			// Recording the mapping never breaks a sync; the end-of-run persist is the fallback.
-			$this->logger->warning(
-				'Could not persist the synchronization contract before the after-rules; '
-				. 'a failure in those rules may now re-create this object on the next run.',
-				[
-					'synchronization' => ($synchronization['name'] ?? ($synchronization['uuid'] ?? null)),
-					'originId' => ($contract['originId'] ?? null),
-					'targetId' => ($contract['targetId'] ?? null),
-					'exception' => $contractException->getMessage(),
-				]
-			);
-		}
-
-		return $contract;
-	}//end persistContractBeforeAfterRules()
-
-	/**
 	 * Run the `after` rules of a synchronization that has a register/schema on either side.
 	 *
 	 * @param ContractRun $run      The contract run; its object and its object before mapping go to the rules.
@@ -5727,17 +6714,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Finish a written contract: clear its absence flag, give it an identity and persist it.
 	 *
-	 * Reaching this point means the source carried the record on this run, so
-	 * DisappearanceApplier::markSeen() clears an `absentAtSource` flag or `endedAt` a sweep
-	 * wrote. When the target object is still in the write buffer, the contract joins the
-	 * contract buffer so the same flush writes both, objects first; the uuid is assigned
-	 * now so callers reading `contract.uuid` see the value the flush writes.
+	 * Reaching this point means the target write succeeded and the source carried
+	 * the record on this run, so DisappearanceApplier::markSeen() clears an
+	 * `absentAtSource` flag or `endedAt` a sweep wrote. The contract is saved
+	 * here and now, never buffered (REQ-021): a contract that waits for a later
+	 * flush is a contract a throw can lose, and a lost contract is an object the
+	 * next run writes again.
 	 *
 	 * @param array $contract The synchronization contract.
 	 *
-	 * @return array The contract, persisted or buffered.
+	 * @return array The persisted contract.
 	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-25-synchronization-engine/tasks.md#task-5
+	 * @throws RuntimeException When the contract cannot be saved; the item then fails with that reason.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
 	private function finalizeContract(array $contract): array {
 		$seen = (new DisappearanceApplier())->markSeen(contract: $contract, runAt: gmdate('c'));
@@ -5751,12 +6741,26 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$this->assignContractIdentity(contract: $contract);
 
+		// Guard the invariant, not just the default: a contract saved while its
+		// target still sits in the write buffer would point at an object that may
+		// never be written. processExternObjects() never buffers any more; should
+		// a future change switch buffering back on, fail loudly here.
 		if ($this->lastTargetWriteBuffered === true) {
-			$this->contractWriteBuffer[] = $contract;
-			return $contract;
+			throw new LogicException(
+				'A synchronization contract may not be recorded while its target write is still buffered (REQ-021).'
+			);
 		}
 
-		return $this->persistContract(contract: $contract, ensureUuid: true);
+		try {
+			return $this->persistContract(contract: $contract, ensureUuid: true);
+		} catch (\Throwable $exception) {
+			throw new RuntimeException(
+				'The target object ' . ($contract['targetId'] ?? '(unknown)') . ' was written, but its synchronization '
+				. 'contract could not be saved, so the next run will write it again: ' . $exception->getMessage(),
+				0,
+				$exception
+			);
+		}
 	}//end finalizeContract()
 
 	/**
@@ -5798,10 +6802,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// Every write starts unbuffered; the save branch below opts in.
 		$this->lastTargetWriteBuffered = false;
 
-		// Whether this contract already pointed at a target BEFORE this write.
-		// That, not the state after it, is what distinguishes a create from an
-		// update: `targetId` is assigned from the saved entity during the write.
-		$hadTargetId = (($synchronizationContract['targetId'] ?? null) !== null);
+		// Whether this contract already pointed at a WRITTEN target before this
+		// write. That, not the state after it, is what distinguishes a create from
+		// an update.
+		$hadTargetId = $this->pointsAtWrittenTarget(contract: $synchronizationContract);
 
 		// If we already have an id, we need to get the object and update it.
 		if (isset($synchronizationContract['targetId']) === true) {
@@ -5841,6 +6845,26 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end updateTargetOpenRegister()
 
 	/**
+	 * Whether a contract points at a target that has been written.
+	 *
+	 * A claimed contract carries its target uuid before the object exists
+	 * (REQ-021), marked `claimed`, so its uuid alone does not count.
+	 *
+	 * @param array $contract The synchronization contract.
+	 *
+	 * @return bool True when the contract names a written target.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function pointsAtWrittenTarget(array $contract): bool {
+		if (($contract['targetId'] ?? null) === null) {
+			return false;
+		}
+
+		return ($contract['targetLastAction'] ?? null) !== self::TARGET_CLAIMED;
+	}//end pointsAtWrittenTarget()
+
+	/**
 	 * Save the target object of one write, or queue it for the run's bulk write.
 	 *
 	 * Bulk path: a page of objects goes to the database as one batched upsert
@@ -5868,9 +6892,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function saveTargetObject(OpenRegisterTargetWrite $write, ?array &$targetObject): array {
 		$sourceConfig = $write->sourceConfig;
-		if (isset($targetObject['id']) === true && ($write->contract['targetId'] ?? null) === null) {
-			$write->contract['targetId'] = $targetObject['id'];
-		}
+		$this->assignTargetId(write: $write, targetObject: $targetObject);
 
 		$targetObject = $this->replaceRelatedOriginIds(object: $targetObject, config: $sourceConfig['originIdsToReplace'] ?? []);
 		$write->targetObject = $targetObject;
@@ -5888,7 +6910,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// Orphan cleanup is handled by the fetch-file rule path
 		// (see SynchronizationService::fetchAndRegisterFileFromEndpoint).
 		if (isset($sourceConfig['subObjects']) === true) {
-			$targetObject = $this->orObjectService->renderEntity($target, ['all']);
+			$targetObject = $this->orObjectService->renderEntity(
+				entity: $target,
+				selection: new RenderSelection(extend: ['all'], filter: [], fields: [], unset: [])
+			);
 			$this->updateContractsForSubObjects(
 				subObjectsConfig: $sourceConfig['subObjects'],
 				synchronizationId: ($write->synchronization['id'] ?? null),
@@ -5903,6 +6928,45 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $write->contract;
 	}//end saveTargetObject()
+
+	/**
+	 * Give the write the uuid its target object is saved under.
+	 *
+	 * A new contract already carries one: it is chosen at random when the
+	 * contract is claimed (see claimNewContract()). A contract without one (its
+	 * target was deleted and the source record came back) gets a random uuid
+	 * here, and the contract is saved with it BEFORE the write, so a contract
+	 * update lost after the write cannot lead to a second object.
+	 *
+	 * @param OpenRegisterTargetWrite $write        The write; its contract gets `targetId`.
+	 * @param array|null              $targetObject The mapped object, whose own `id` wins.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the contract cannot be saved; nothing is written then.
+	 */
+	private function assignTargetId(OpenRegisterTargetWrite $write, ?array $targetObject): void {
+		if (isset($targetObject['id']) === true && ($write->contract['targetId'] ?? null) === null) {
+			$write->contract['targetId'] = $targetObject['id'];
+		}
+
+		if (($write->contract['targetId'] ?? null) !== null && $write->contract['targetId'] !== '') {
+			return;
+		}
+
+		$write->contract['targetId'] = (string)Uuid::v4();
+		try {
+			$saved = $this->persistContract(contract: $write->contract, ensureUuid: true);
+		} catch (\Throwable $exception) {
+			throw new RuntimeException(
+				'The contract could not record its new target uuid before the write, so nothing was written: '.$exception->getMessage(),
+				0,
+				$exception
+			);
+		}
+
+		$write->contract = array_merge($write->contract, $saved);
+	}//end assignTargetId()
 
 	/**
 	 * Write the target object of one write to OpenRegister.
@@ -5927,12 +6991,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function writeTargetObject(OpenRegisterTargetWrite $write): mixed {
 		$objectService = $this->orObjectService;
 		$writeTarget = fn (): mixed => $objectService->saveObject(
-			register: $write->register,
-			schema: $write->schema,
 			object: $write->targetObject,
-			uuid: ($write->contract['targetId'] ?? null),
-			silent: (($write->sourceConfig['logs'] ?? true) === false),
-			_validation: (($write->sourceConfig['validation'] ?? true) !== false)
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $write->register, schema: $write->schema),
+				uuid: $write->contract['targetId'] ?? null,
+				policy: new SavePolicy(
+						silent: ($write->sourceConfig['logs'] ?? true) === false,
+						validation: ($write->sourceConfig['validation'] ?? true) !== false
+					)
+			)
 		);
 
 		if (($write->sourceConfig['events'] ?? true) === false) {
@@ -5963,7 +7030,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$targetId = (string)$write->contract['targetId'];
 			$permanent = ($action === DisappearancePolicy::PURGE);
 			SourceOwnedDeleteGuardListener::whileTheEngineDeletes(
-				delete: static fn () => $objectService->deleteObject(uuid: $targetId, permanent: $permanent)
+				delete: static fn () => $objectService->deleteObject(new ObjectDeletion(uuid: $targetId, permanent: $permanent))
 			);
 		}
 
@@ -5990,8 +7057,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return bool Whether the object was purged.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 	 */
 	private function purgeTarget(
 		array $synchronization,
@@ -6060,7 +7127,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array{outcome: string, synchronizationId: string, originId: string|null, targetId: string|null, reason?: string}
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function applySourceDestruction(array|ObjectEntity $synchronization, array $originIds, ?string $reference): array {
 		$synchronization = $this->toSynchronization(synchronization: $synchronization);
@@ -6113,15 +7180,26 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * Both fields are checked on the row as well: a lookup that ignored a
 	 * filter must not hand back another synchronization's contract.
 	 *
+	 * The read is a system read. A notice arrives on a public route with no
+	 * user, after its signature was verified against the source's secret, so
+	 * the caller's own rights would find no contract; the synchronization
+	 * itself is read the same way (SourceDestructionService::findObject()).
+	 *
 	 * @param string       $synchronizationId The synchronization.
 	 * @param list<string> $originIds         The candidates, in order.
 	 *
 	 * @return array|null
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	private function findDestroyedContract(string $synchronizationId, array $originIds): ?array {
 		foreach ($originIds as $originId) {
-			$matches = [];
-			$this->findContractBySyncAndOrigin(synchronizationId: $synchronizationId, originId: (string)$originId, allMatches: $matches);
+			$matches = array_map(
+				static fn ($match): array => $match->jsonSerialize(),
+				$this->findAllContractObjects(
+					filters: ['synchronizationId' => $synchronizationId, 'originId' => (string)$originId]
+				)
+			);
 			foreach ($matches as $match) {
 				if ((string)($match['synchronizationId'] ?? '') === $synchronizationId && (string)($match['originId'] ?? '') === (string)$originId) {
 					return $match;
@@ -6168,10 +7246,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		[$registerId, $schemaId] = array_pad(explode(separator: '/', string: (string)($synchronization['targetId'] ?? '')), 2, '');
+		// System read, unscoped: the engine reads the target its own contract points at, during a run that may have no user.
 		$targetObject = $this->orObjectService->find(
 			id: (string)$contract['targetId'],
-			register: $registerId,
-			schema: $schemaId,
+			options: new ObjectFindOptions(register: $registerId, schema: $schemaId),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -6217,7 +7295,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
 	 */
 	private function writePurgeLog(
 		array $synchronization,
@@ -6237,7 +7315,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$message = 'Purge of object ' . $targetId . ' refused, the object is left as it was: ' . $reason;
 		}
 
-		$this->synchronizationContractLogService->createFromArray(
+		// The builder createFromArray() only builds the entry; insert() stores it (append-only), as
+		// openContractLog() and closeContractLog() do for a run's own entries.
+		$entry = $this->synchronizationContractLogService->createFromArray(
 			object: [
 				'synchronizationId' => (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? '')),
 				'synchronizationContractId' => ($contract['id'] ?? ($contract['uuid'] ?? null)),
@@ -6249,9 +7329,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				'target' => ['id' => $targetId],
 				'targetResult' => $result,
 				'message' => $message,
-				'expires' => $this->calculateExpires(...[$this->successRetention, $this->successRetention]),
+				// The schema stores `expires` as a string, as closeContractLog() writes it.
+				'expires' => $this->calculateExpires(...[$this->successRetention, $this->successRetention])?->format(DateTime::ATOM),
 			]
 		);
+		$this->synchronizationContractLogService->insert(log: $entry);
 	}//end writePurgeLog()
 
 	/**
@@ -6469,11 +7551,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// dispatch — a layer below the flag — checks nothing else.
 		$writeBatch = fn (): array => $this->orObjectService->saveObjects(
 			objects: $rows,
-			register: $group['register'],
-			schema: $group['schema'],
-			validation: $group['validation'],
-			events: $group['events'],
-			_audit: $group['audit']
+			options: new BulkSaveOptions(
+				defaults: new BulkBatchDefaults(register: $group['register'], schema: $group['schema']),
+				validation: $group['validation'],
+				events: $group['events'],
+				audit: $group['audit']
+			)
 		);
 
 		if ($group['events'] === false) {
@@ -6920,6 +8003,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/tables-bridge/spec.md#requirement-nextcloud-table-as-a-synchronization-target-req-001
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-nextcloud-table-sourcetarget-dispatch-req-014
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-ordered-per-execution-step-timeline-req-002
+	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-deliver-a-file-to-an-sftp-or-ftps-server-req-hrx-005
 	 */
 	public function updateTarget(
 		array $synchronizationContract,
@@ -6930,7 +8014,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		?array $synchronization = null,
 	): array {
 		// Normalise null to the same [] the parameter already defaults to. The
-		// `database` (a @todo no-op) and `nextcloud-table` branches never write
+		// `database` and `nextcloud-table` branches never write
 		// $targetObject back, so without this a null passed IN came straight
 		// back OUT — which is what made the @param-out below untrue for those
 		// two paths.
@@ -6983,7 +8067,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				);
 				break;
 			case 'database':
-				// @todo: implement.
+				$synchronizationContract = $this->updateTargetDatabase(
+					synchronizationContract: $synchronizationContract,
+					synchronization: $synchronization,
+					targetObject: $targetObject,
+					action: $action
+				);
 				break;
 			case 'nextcloud-table':
 				$synchronizationContract = $this->updateTargetTable(
@@ -6994,11 +8083,74 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				);
 				break;
 			default:
-				throw new Exception("Unsupported target type: $type");
+				$contract = ['contract' => $synchronizationContract, 'targetObject' => $targetObject, 'action' => (string)$action];
+				$synchronizationContract = $this->updateTargetRemoteFile(synchronization: $synchronization, write: $contract);
 		}//end switch
 
 		return $synchronizationContract;
 	}//end updateTarget()
+
+	/**
+	 * Deliver an `sftp` or `ftps` target's mapped object as a file, and write the outcome back.
+	 *
+	 * Any other target type is refused as unsupported. A delete removes nothing
+	 * on the server: a delivered file is the partner's from then on. The
+	 * contract records the path as its target id. A refused delivery writes
+	 * `writeBack.onFailure` once and fails the push, as a refused API call does.
+	 *
+	 * @param array                $synchronization The push synchronization.
+	 * @param array<string, mixed> $write           `contract`, `targetObject` and `action` (`save` or `delete`).
+	 *
+	 * @return array The contract.
+	 *
+	 * @throws Exception When the target type is unsupported, no remote file client is available, or the delivery is refused.
+	 *
+	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-deliver-a-file-to-an-sftp-or-ftps-server-req-hrx-005
+	 */
+	private function updateTargetRemoteFile(array $synchronization, array $write): array {
+		$type = (string)($synchronization['targetType'] ?? '');
+		if (in_array($type, RemoteFileTarget::TYPES, true) === false) {
+			throw new Exception("Unsupported target type: $type");
+		}
+
+		$synchronizationContract = $write['contract'];
+		$targetObject = $write['targetObject'];
+		if ($write['action'] === 'delete') {
+			return $synchronizationContract;
+		}
+
+		$client = $this->containerInterface->get(RemoteFileClient::class);
+		if ($client instanceof RemoteFileClient === false) {
+			throw new Exception('File delivery is not available on this instance.');
+		}
+
+		$source = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['targetId'] ?? null))->jsonSerialize();
+		try {
+			$delivered = (new RemoteFileTarget(client: $client))->deliver(
+				source: $source,
+				targetConfig: (array)($synchronization['targetConfig'] ?? []),
+				targetObject: ($targetObject ?? [])
+			);
+		} catch (\Throwable $e) {
+			$this->writeOutcomeBack(
+				synchronization: $synchronization,
+				contract: $synchronizationContract,
+				outcome: OutcomeWriteBack::FAILURE,
+				context: ['error' => ['message' => $this->outcomeWriteBack()->truncate(message: $e->getMessage())]]
+			);
+			throw $e;
+		}
+
+		$synchronizationContract['targetId'] = $delivered['path'];
+		$this->writeOutcomeBack(
+			synchronization: $synchronization,
+			contract: $synchronizationContract,
+			outcome: OutcomeWriteBack::SUCCESS,
+			context: ['response' => $delivered, 'targetId' => $delivered['path']]
+		);
+
+		return $synchronizationContract;
+	}//end updateTargetRemoteFile()
 
 	/**
 	 * Create/update/delete a `nextcloud-table` target row for a synchronization contract.
@@ -7044,7 +8196,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			throw new Exception('nextcloud-table target is missing a required targetConfig.tableId');
 		}
 
-		$target = $this->findSourceObject(id: ($synchronization['targetId'] ?? null));
+		$target = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['targetId'] ?? null));
 		$targetId = ($synchronizationContract['targetId'] ?? null);
 
 		if ($action === 'delete') {
@@ -7137,7 +8289,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		switch ($type) {
 			case 'register/schema':
-				// @todo: implement
+				// Not an external fetch: synchronize() pushes a register/schema source's objects out (runInternToExternAll).
 				break;
 			case 'api':
 				$objects = $this->getAllObjectsFromApi(
@@ -7149,7 +8301,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				);
 				break;
 			case 'database':
-				// @todo: implement
+				$objects = $this->getAllObjectsFromDatabase(
+					synchronization: $synchronization,
+					isTest: $isTest,
+					fetchInfo: $fetchInfo,
+					resolvedSource: $resolvedSource
+				);
 				break;
 			case 'nextcloud-table':
 				$objects = $this->getAllObjectsFromTable(synchronization: $synchronization, isTest: $isTest);
@@ -7161,6 +8318,218 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $objects;
 	}//end getAllObjectsFromSource()
+
+	/**
+	 * Reads every row of a `database` source's declared read statement, page by page.
+	 *
+	 * `sourceConfig.statement` names the read statement, `sourceConfig.parameters`
+	 * holds its values and `sourceConfig.pageSize` its page size. Pages are read
+	 * on the statement's key until a page is shorter than the page size, and the
+	 * rows go to the existing mapping unchanged. A test run returns the first row.
+	 * A failure on the first page fails the run; a failure later returns what was
+	 * read and marks the fetch incomplete, so no deletion follows from it.
+	 *
+	 * @param array      $synchronization The synchronization.
+	 * @param bool|null  $isTest          Whether this is a test run.
+	 * @param array|null $fetchInfo       By-reference fetch completeness, as for the api branch.
+	 * @param array|null $resolvedSource  A source resolved by the caller, used as is.
+	 *
+	 * @return array The rows.
+	 *
+	 * @throws Exception When the synchronization names no statement or the first page fails.
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-synchronization-reads-from-a-database-page-by-page-req-dbsf-002
+	 */
+	public function getAllObjectsFromDatabase(
+		array $synchronization,
+		?bool $isTest = false,
+		?array &$fetchInfo = null,
+		?array $resolvedSource = null,
+	): array {
+		$fetchInfo = ['complete' => true, 'pagesFetched' => 0, 'failureReason' => null];
+
+		[$statement, $parameters, $pageSize] = $this->databaseReadConfig(sourceConfig: ($synchronization['sourceConfig'] ?? []));
+
+		$source = $resolvedSource;
+		if ($source === null) {
+			$source = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['sourceId'] ?? null))->getObject();
+		}
+
+		$adapter = $this->databaseAdapter();
+		$rows = [];
+		$after = null;
+		do {
+			try {
+				$page = $adapter->read(source: $source, statement: $statement, parameters: $parameters, after: $after, limit: $pageSize);
+			} catch (DatabaseSourceException $exception) {
+				if ($fetchInfo['pagesFetched'] === 0) {
+					throw new Exception('The database source could not be read: ' . $exception->getMessage(), 0, $exception);
+				}
+
+				$fetchInfo['complete'] = false;
+				$fetchInfo['failureReason'] = $exception->getMessage();
+
+				return $rows;
+			}
+
+			$fetchInfo['pagesFetched']++;
+			array_push($rows, ...$page['rows']);
+
+			if ($isTest === true) {
+				return array_slice($rows, 0, 1);
+			}
+
+			if ($page['next'] !== null && $page['next'] === $after) {
+				$fetchInfo['complete'] = false;
+				$fetchInfo['failureReason'] = 'The page key did not advance; reading stopped.';
+
+				return $rows;
+			}
+
+			$after = $page['next'];
+		} while ($after !== null);
+
+		return $rows;
+	}//end getAllObjectsFromDatabase()
+
+	/**
+	 * The read statement, its parameters and the page size a database synchronization names.
+	 *
+	 * @param array $sourceConfig The synchronization's sourceConfig.
+	 *
+	 * @return array{0: string, 1: array, 2: int|null} The statement, parameters and page size.
+	 *
+	 * @throws Exception When no statement is named.
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-synchronization-reads-from-a-database-page-by-page-req-dbsf-002
+	 */
+	private function databaseReadConfig(array $sourceConfig): array {
+		$statement = trim((string) ($sourceConfig['statement'] ?? ''));
+		if ($statement === '') {
+			throw new Exception('A database synchronization needs sourceConfig.statement, the read statement to run.');
+		}
+
+		$parameters = ($sourceConfig['parameters'] ?? []);
+		if (is_array($parameters) === false) {
+			$parameters = [];
+		}
+
+		$pageSize = null;
+		if (isset($sourceConfig['pageSize']) === true && filter_var($sourceConfig['pageSize'], FILTER_VALIDATE_INT) !== false) {
+			$pageSize = (int) $sourceConfig['pageSize'];
+		}
+
+		return [$statement, $parameters, $pageSize];
+	}//end databaseReadConfig()
+
+	/**
+	 * Writes one object to a `database` target through its declared write statement.
+	 *
+	 * `targetConfig.statement` names the write statement for a save and
+	 * `targetConfig.deleteStatement` the one for a delete; without it a delete
+	 * only clears the contract. The mapped object's fields are the values, plus
+	 * `targetId`, the id this contract already holds; values the statement does
+	 * not declare are never bound. `targetConfig.idField` (default `id`) names
+	 * the field whose value becomes the contract's target id.
+	 *
+	 * @param array      $synchronizationContract The contract.
+	 * @param array      $synchronization         The synchronization.
+	 * @param array|null $targetObject            The mapped object.
+	 * @param string|null $action                 save or delete.
+	 *
+	 * @return array The contract.
+	 *
+	 * @throws Exception When the synchronization names no write statement or the database fails the write.
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 */
+	private function updateTargetDatabase(
+		array $synchronizationContract,
+		array $synchronization,
+		?array $targetObject = [],
+		?string $action = 'save',
+	): array {
+		$targetConfig = ($synchronization['targetConfig'] ?? []);
+		$targetId = ($synchronizationContract['targetId'] ?? null);
+
+		$statement = self::databaseTargetStatement(targetConfig: $targetConfig, action: $action);
+		if ($statement === '' && $action === 'delete') {
+			return self::withoutDatabaseTarget(contract: $synchronizationContract);
+		}
+
+		if ($statement === '') {
+			throw new Exception('A database target needs targetConfig.statement, the write statement to run.');
+		}
+
+		$mappedObject = [];
+		if (is_array($targetObject) === true) {
+			$mappedObject = $targetObject;
+		}
+
+		$target = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['targetId'] ?? null))->getObject();
+
+		try {
+			$this->databaseAdapter()->write(source: $target, statement: $statement, parameters: array_merge($mappedObject, ['targetId' => $targetId]));
+		} catch (DatabaseSourceException $exception) {
+			throw new Exception('The database target could not be written: ' . $exception->getMessage(), 0, $exception);
+		}
+
+		if ($action === 'delete') {
+			return self::withoutDatabaseTarget(contract: $synchronizationContract);
+		}
+
+		$idField = (string) ($targetConfig['idField'] ?? 'id');
+		if (isset($mappedObject[$idField]) === true && is_scalar($mappedObject[$idField]) === true) {
+			$synchronizationContract['targetId'] = (string) $mappedObject[$idField];
+		}
+
+		$synchronizationContract['targetHash'] = md5(serialize($mappedObject));
+
+		return $synchronizationContract;
+	}//end updateTargetDatabase()
+
+	/**
+	 * The write statement a database target names for this action: deleteStatement for a delete, statement otherwise.
+	 *
+	 * @param array       $targetConfig The synchronization's targetConfig.
+	 * @param string|null $action       save or delete.
+	 *
+	 * @return string The statement name, or '' when none is named.
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 */
+	private static function databaseTargetStatement(array $targetConfig, ?string $action): string {
+		if ($action === 'delete') {
+			return trim((string) ($targetConfig['deleteStatement'] ?? ''));
+		}
+
+		return trim((string) ($targetConfig['statement'] ?? ''));
+	}//end databaseTargetStatement()
+
+	/**
+	 * The contract with its database target cleared.
+	 *
+	 * @param array $contract The contract.
+	 *
+	 * @return array The contract.
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 */
+	private static function withoutDatabaseTarget(array $contract): array {
+		$contract['targetId'] = null;
+		$contract['targetHash'] = null;
+
+		return $contract;
+	}//end withoutDatabaseTarget()
+
+	/**
+	 * The database adapter, resolved when a database synchronization first needs it.
+	 *
+	 * @return DatabaseAdapter
+	 */
+	private function databaseAdapter(): DatabaseAdapter {
+		return $this->containerInterface->get(DatabaseAdapter::class);
+	}//end databaseAdapter()
 
 	/**
 	 * Fetches all rows from a `nextcloud-table` source for a given synchronization.
@@ -7198,7 +8567,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$viewId = (int)$sourceConfig['viewId'];
 		}
 
-		$source = $this->findSourceObject(id: ($synchronization['sourceId'] ?? null));
+		$source = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['sourceId'] ?? null));
 
 		$rows = $this->tablesSyncAdapter->fetchAllRows(source: $source, tableId: $tableId, viewId: $viewId);
 
@@ -7243,7 +8612,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			throw new Exception('nextcloud-form source is missing a required sourceConfig.formId');
 		}
 
-		$source = $this->findSourceObject(id: ($synchronization['sourceId'] ?? null));
+		$source = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['sourceId'] ?? null));
 
 		$submissions = $this->formsSyncAdapter->fetchAllSubmissions(source: $source, formId: $formId);
 
@@ -7296,7 +8665,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// findOrCreateSourceByLocation() never persisted) is used directly —
 		// avoiding a findSource(id: ...) lookup that would throw
 		// DoesNotExistException for a source that was never saved (REQ-012).
-		$fetch->source = ($resolvedSource ?? $this->findSource(id: ($synchronization['sourceId'] ?? null)));
+		if ($resolvedSource === null) {
+			$resolvedSource = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['sourceId'] ?? null))->jsonSerialize();
+		}
+
+		$fetch->source = $resolvedSource;
 
 		$this->checkRateLimit(source: $fetch->source);
 
@@ -7308,6 +8681,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			'complete' => $pageResult['complete'],
 			'pagesFetched' => $pageResult['pagesFetched'],
 			'failureReason' => $pageResult['failureReason'],
+			'failureStatus' => ($pageResult['failureStatus'] ?? null),
 			'resumePage' => ($pageResult['resumePage'] ?? null),
 			'sourceVersion' => ($pageResult['sourceVersion'] ?? null),
 		];
@@ -7434,7 +8808,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$fetch->config['body'] = json_encode((new Dot($fetch->data))->get($fetch->useDataAsRequestBody));
 		}
 
-		if (($fetch->source['rateLimitLimit'] ?? null) !== null || ($fetch->sourceConfig['format'] ?? null) === 'jsonl') {
+		if ($this->resumesFromPageCursor(source: $fetch->source) === true || ($fetch->sourceConfig['format'] ?? null) === 'jsonl') {
 			$fetch->currentPage = (int)(($fetch->synchronization['currentPage'] ?? null) ?? 1);
 		}
 	}//end configureApiFetch()
@@ -7567,6 +8941,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @throws TooManyRequestsHttpException When rate limit is exceeded
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
+	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-synchronization-reads-a-csv-source-response-req-mfl-001
 	 */
 	private function fetchAllPages(
 		array $source,
@@ -7589,14 +8964,27 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			);
 		}
 
+		// A mock-mode source answers with its one canned body: there is no next page.
+		if ($this->mockedSourceAnswer(source: $source) !== null) {
+			$usesPagination = false;
+		}
+
 		// Return objects if we don't paginate.
 		if ($usesPagination === false) {
-			return $this->fetchSinglePage(
+			$page = $this->fetchSinglePage(
 				source: $source,
 				endpoint: $endpoint,
 				config: $config,
 				synchronization: $synchronization
 			);
+
+			// A test run reads only the first object, whether or not the source
+			// paginates (the paginated path stops the same way).
+			if ($isTest === true && empty($page['objects']) === false) {
+				$page['objects'] = [reset($page['objects'])];
+			}
+
+			return $page;
 		}
 
 		// Use optimized sequential fetching (much faster than the original recursive approach).
@@ -7664,7 +9052,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			// failure) must never be conflated with a natural end of
 			// pagination, so it is checked before the empty page (REQ-009).
 			if (($pageData['failed'] ?? false) === true) {
-				$run->markIncomplete(reason: 'page_fetch_failed');
+				$run->markIncomplete(reason: 'page_fetch_failed', status: ($pageData['statusCode'] ?? null));
 				break;
 			}
 
@@ -7848,6 +9236,26 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end pagedFetchExceedsMemory()
 
 	/**
+	 * Whether the answer pages by a next link: it carries a `next` key, or the
+	 * synchronization declares `paginationMode: nextLink` (Microsoft Graph), whose
+	 * answer carries its next page as `@odata.nextLink` and has none on its last
+	 * page, where a page number would refetch the first page
+	 * (connectors-sharepoint-publication-intake).
+	 *
+	 * @param array $result          The answer of the call.
+	 * @param array $synchronization The synchronization.
+	 *
+	 * @return bool
+	 */
+	private function pagesByNextLink(array $result, array $synchronization): bool {
+		if (array_key_exists('next', $result) === true) {
+			return true;
+		}
+
+		return strtolower(trim((string)($synchronization['sourceConfig']['paginationMode'] ?? ''))) === 'nextlink';
+	}//end pagesByNextLink()
+
+	/**
 	 * Gets information for the next page in pagination.
 	 *
 	 * This method determines the next page URL and configuration based on the current
@@ -7877,7 +9285,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		// Determine pagination method if not already known.
-		if ($usesNextEndpoint === null && array_key_exists('next', $result) === true) {
+		if ($usesNextEndpoint === null && $this->pagesByNextLink(result: $result, synchronization: $synchronization) === true) {
 			$usesNextEndpoint = true;
 		}
 
@@ -7938,14 +9346,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$failed = ($pageData['failed'] ?? false);
 
 		$failureReason = null;
+		$failureStatus = null;
 		if ($failed === true) {
 			$failureReason = 'page_fetch_failed';
+			$failureStatus = ($pageData['statusCode'] ?? null);
 		}
 
 		return [
 			'objects' => $pageData['objects'],
 			'complete' => ($failed === false),
 			'failureReason' => $failureReason,
+			'failureStatus' => $failureStatus,
 			'pagesFetched' => 1,
 		];
 	}//end fetchSinglePage()
@@ -8371,6 +9782,28 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$page->body = $this->decodePageBody(page: $page);
 
+		// A `.zip` archive holds many files where gzip holds one (a bulk
+		// source publishing one feed per day inside one archive). Each member
+		// is read as its own page body and the objects are joined.
+		if ($this->isZipPayload(page: $page) === true) {
+			return $this->readZipPage(page: $page);
+		}
+
+		return $this->readDecodedPage(page: $page);
+	}//end fetchSinglePageData()
+
+	/**
+	 * Reads a decoded page body with the parser its source or synchronization declares.
+	 *
+	 * @param SourcePage $page The page, with its body decoded.
+	 *
+	 * @return array The page, an empty page, or a failed page.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	private function readDecodedPage(SourcePage $page): array {
+		$source = $page->source;
+
 		// #107: markdown- and HTML-shaped sources (spectr's keyless catalog/
 		// standards connectors — awesome_selfhosted, openalternative,
 		// don_oss_register, wikipedia_comparisons — have no JSON/XML API at
@@ -8392,8 +9825,121 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			);
 		}
 
+		// Mapping-formats-and-lookups REQ-MFL-001: a synchronization reading a
+		// CSV response hands one array per row to the mapping. Per
+		// synchronization, like `jsonl`, because the same source can serve
+		// several formats.
+		if (($page->synchronization['sourceConfig']['format'] ?? null) === 'csv') {
+			$rows = $this->decodeCsvPage(body: (string)$page->body, sourceConfig: $page->synchronization['sourceConfig']);
+			return ['objects' => $rows, 'result' => $rows];
+		}
+
 		return ($this->readYamlPage(page: $page, sourceFormat: $sourceFormat) ?? $this->readParsedPage(page: $page));
-	}//end fetchSinglePageData()
+	}//end readDecodedPage()
+
+	/**
+	 * Whether a decoded page body is a zip archive.
+	 *
+	 * Any one signal is enough: an explicit `Source.configuration.decompress:
+	 * "zip"`, a `.zip`-suffixed endpoint, or a body that starts with the zip
+	 * signature (no JSON, XML, CSV or YAML body does).
+	 *
+	 * @param SourcePage $page The page, with its body decoded.
+	 *
+	 * @return bool True when the body is to be read as an archive.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
+	 */
+	private function isZipPayload(SourcePage $page): bool {
+		if (is_string($page->body) === false) {
+			return false;
+		}
+
+		if (strtolower((string)($page->source['configuration']['decompress'] ?? '')) === 'zip') {
+			return true;
+		}
+
+		if ($this->endpointSuggestsSuffix(endpoint: $page->endpoint, suffix: '.zip') === true) {
+			return true;
+		}
+
+		return (new ZipArchiveMembers())->looksLikeZip(bytes: $page->body);
+	}//end isZipPayload()
+
+	/**
+	 * Reads every member of a zip page and joins their objects.
+	 *
+	 * A member no parser can read, or an archive that cannot be opened or is
+	 * over its limits, fails the whole page: a partly read archive reported as
+	 * complete would let the stale sweep delete what was not read.
+	 * `Source.configuration.zipMembers` (a shell pattern such as `*.atom`)
+	 * narrows which members are read.
+	 *
+	 * @param SourcePage $page The page, with its body decoded.
+	 *
+	 * @return array The page with every member's objects, or a failed page.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
+	 */
+	private function readZipPage(SourcePage $page): array {
+		$pattern = $page->source['configuration']['zipMembers'] ?? null;
+		if (is_string($pattern) === false) {
+			$pattern = null;
+		}
+
+		try {
+			$members = (new ZipArchiveMembers())->read(bytes: $page->body, pattern: $pattern);
+		} catch (RuntimeException $exception) {
+			$this->logger->error(
+				'SynchronizationService: source {endpoint} answered with a zip archive that could not be read '
+				. '({reason}). Treating the page as FAILED rather than empty.',
+				['endpoint' => $page->endpoint, 'reason' => $exception->getMessage()]
+			);
+
+			return $this->failedPage(page: $page);
+		}
+
+		$objects = [];
+		foreach ($members as $member) {
+			$memberPage = new SourcePage(source: $page->source, endpoint: $page->endpoint.'#'.$member['name']);
+			$memberPage->synchronization = $page->synchronization;
+			$memberPage->response = $page->response;
+			$memberPage->statusCode = $page->statusCode;
+			$memberPage->body = $member['body'];
+
+			$read = $this->readDecodedPage(page: $memberPage);
+			if (($read['failed'] ?? false) === true) {
+				return $this->failedPage(page: $page);
+			}
+
+			foreach ($read['objects'] as $object) {
+				$objects[] = $object;
+			}
+		}
+
+		return ['objects' => $objects, 'result' => $objects];
+	}//end readZipPage()
+
+	/**
+	 * The rows of a CSV page, with the synchronization's delimiter, enclosure and header flag.
+	 *
+	 * @param string              $body         The page body.
+	 * @param array<string,mixed> $sourceConfig The synchronization's `sourceConfig`.
+	 *
+	 * @return list<array<int|string,string>> The rows.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-synchronization-reads-a-csv-source-response-req-mfl-001
+	 */
+	private function decodeCsvPage(string $body, array $sourceConfig): array {
+		return CsvCodec::decode(
+			content: $body,
+			options: [
+				'delimiter' => (string)($sourceConfig['csvDelimiter'] ?? ','),
+				'enclosure' => (string)($sourceConfig['csvEnclosure'] ?? '"'),
+				'header' => (($sourceConfig['csvHeader'] ?? true) !== false),
+			]
+		);
+	}//end decodeCsvPage()
 
 	/**
 	 * The call log of a page: taken from the concurrent prefetch when it is
@@ -8424,10 +9970,60 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $callLog;
 		}
 
+		// A mock-mode source answers from its configuration; nothing is sent.
+		$mocked = $this->mockedSourceAnswer(source: $page->source);
+		if ($mocked !== null) {
+			return $mocked;
+		}
+
 		// CallService is OpenRegister-native; callSourceObject resolves the
 		// source's OpenRegister object first.
 		return $this->callSourceObject(source: $page->source, endpoint: $page->endpoint, config: $config);
 	}//end pageCallLog()
+
+	/**
+	 * The canned answer of a source in mock mode, as the call log a fetched page reads.
+	 *
+	 * A source with `configuration.mock: true` answers a synchronization's fetch with
+	 * `configuration.mockResponse` (an object, list or string body) and HTTP 200, without a
+	 * request leaving the instance, the way the registry gateway and the channel adapters
+	 * already honour the same flag. Everything after the fetch (results position, mapping,
+	 * the ownership policy) runs as for a live source. The answer is not written to the
+	 * call log: no call was made.
+	 *
+	 * @param array<string,mixed> $source The source, as its object serialises.
+	 *
+	 * @return ObjectEntity|null The answer, or null for a live source.
+	 *
+	 * @spec openspec/changes/sync-fetch-honours-source-mock/specs/source-management/spec.md#requirement-a-mock-mode-source-shall-answer-a-synchronizations-fetch-from-its-configuration
+	 */
+	private function mockedSourceAnswer(array $source): ?ObjectEntity {
+		$configuration = ($source['configuration'] ?? []);
+		if (is_array($configuration) === false
+			|| filter_var(($configuration['mock'] ?? false), FILTER_VALIDATE_BOOLEAN) === false
+		) {
+			return null;
+		}
+
+		$body = ($configuration['mockResponse'] ?? null);
+		if (is_string($body) === false) {
+			$body = (string)json_encode($body);
+		}
+
+		$answer = new ObjectEntity();
+		$answer->setObject(
+			[
+				'statusCode' => 200,
+				'response'   => [
+					'statusCode' => 200,
+					'headers'    => ['Content-Type' => 'application/json'],
+					'body'       => $body,
+				],
+			]
+		);
+
+		return $answer;
+	}//end mockedSourceAnswer()
 
 	/**
 	 * Raises the source's rate limit when the page was refused for quota.
@@ -9769,6 +11365,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * offset` without one has told us how to count but not what to count in.
 	 * Guessing a size would be worse than the pre-existing behaviour.
 	 *
+	 * A page-indexed source that counts from 0 (TenderNed's `page`) declares
+	 * `pageOffset: -1`: the engine's 1-based counter is shifted before it is
+	 * sent, so the second call asks for the source's second page instead of
+	 * skipping it. Absent, the offset is 0 and nothing changes.
+	 *
 	 * @param array $sourceConfig The source configuration.
 	 * @param int $currentPage The 1-based page the crawl is on.
 	 *
@@ -9779,7 +11380,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function paginationValueFor(array $sourceConfig, int $currentPage): int {
 		$mode = strtolower(trim((string)($sourceConfig['paginationMode'] ?? 'page')));
 		if ($mode !== 'offset') {
-			return $currentPage;
+			if (isset($sourceConfig['pageOffset']) === false) {
+				return $currentPage;
+			}
+
+			return max(0, $currentPage + (int)$sourceConfig['pageOffset']);
 		}
 
 		$pageSize = $this->resolvePageSize(sourceConfig: $sourceConfig);
@@ -9852,7 +11457,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return string|null The URL for the next page of results, or null if there is no next page.
 	 */
 	public function getNextlinkFromCall(array $body): ?string {
-		return $body['next'] ?? null;
+		return $body['next'] ?? $body['@odata.nextLink'] ?? null;
 	}//end getNextlinkFromCall()
 
 	/**
@@ -9863,6 +11468,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array An array of items extracted from the response body.
 	 * @throws Exception If the position of objects in the return body cannot be determined.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
 	 */
 	public function getAllObjectsFromArray(array $array, array $synchronization): array {
 		// Get the source configuration from the synchronization object.
@@ -9874,6 +11481,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			// If position is root, return the array.
 			if ($position === '_root' || $position === '_object') {
 				return $array;
+			}
+
+			// A `*` or `**` segment reaches the objects in every repeated
+			// container (articles in each chapter of a law) where a fixed dot
+			// path reaches one place.
+			$wildcardPath = new WildcardResultsPath();
+			if ($wildcardPath->isWildcard(path: (string)$position) === true) {
+				return $wildcardPath->objects(data: $array, path: (string)$position);
 			}
 
 			// Use Dot notation to access nested array elements.
@@ -9918,7 +11533,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws MessageValidationRefusedException In mode refuse, when the message does not match.
 	 *
-	 * @spec openspec/changes/mapping-message-schema-validation/specs/message-schema-validation/spec.md#requirement-a-synchronization-validates-source-objects-and-target-bodies-req-msv-003
+	 * @spec openspec/specs/message-schema-validation/spec.md#requirement-a-synchronization-validates-source-objects-and-target-bodies-req-msv-003
 	 */
 	private function inspectMessage(array $config, string $side, mixed $message, ?string $originId): ?array {
 		if (SynchronizationMessageGate::declares(config: $config) === false) {
@@ -9950,7 +11565,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return SynchronizationMessageGate|null
 	 *
-	 * @spec openspec/changes/mapping-message-schema-validation/specs/message-schema-validation/spec.md#requirement-a-synchronization-validates-source-objects-and-target-bodies-req-msv-003
+	 * @spec openspec/specs/message-schema-validation/spec.md#requirement-a-synchronization-validates-source-objects-and-target-bodies-req-msv-003
 	 */
 	private function messageGate(): ?SynchronizationMessageGate {
 		if ($this->messageGateResolved === false) {
@@ -9977,7 +11592,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws MessageValidationRefusedException In mode refuse, when the body does not match.
 	 *
-	 * @spec openspec/changes/mapping-message-schema-validation/specs/message-schema-validation/spec.md#requirement-a-synchronization-validates-source-objects-and-target-bodies-req-msv-003
+	 * @spec openspec/specs/message-schema-validation/spec.md#requirement-a-synchronization-validates-source-objects-and-target-bodies-req-msv-003
 	 */
 	private function inspectTargetBody(array $targetConfig, array $contract): void {
 		$originId = null;
@@ -10003,7 +11618,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array The result, with the findings under `validation`.
 	 *
-	 * @spec openspec/changes/mapping-message-schema-validation/specs/message-schema-validation/spec.md#requirement-a-synchronization-validates-source-objects-and-target-bodies-req-msv-003
+	 * @spec openspec/specs/message-schema-validation/spec.md#requirement-a-synchronization-validates-source-objects-and-target-bodies-req-msv-003
 	 */
 	private function takeValidationFindings(array $result): array {
 		foreach ($this->pendingValidationFindings as $finding) {
@@ -10110,7 +11725,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function prepareTargetWrite(TargetWrite $write, bool $readOrigin): void {
 		$synchronization = $write->synchronization;
-		$write->target = $this->findSource(id: ($synchronization['targetId'] ?? null));
+		$write->target = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['targetId'] ?? null))->jsonSerialize();
 
 		if (($synchronization['sourceType'] ?? null) === 'register/schema' && ($write->contract['originId'] ?? null) !== null) {
 			$sourceIds = explode(separator: '/', string: ($synchronization['sourceId'] ?? null));
@@ -10396,18 +12011,83 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				source: $write->target,
 				endpoint: $write->endpoint,
 				method: $method,
-				config: $write->targetConfig,
+				config: $this->formattedTargetConfig(write: $write, method: $method),
 				trace: $write->trace
 			)
 		);
 	}//end sendToTarget()
 
 	/**
+	 * The call config with the body in the output format of the mapping that made it.
+	 *
+	 * The mapping is the synchronization's sourceTargetMapping, or the
+	 * updateMapping on an update. When it declares `xml` or `csv` the mapped
+	 * object is sent as that text with its content type, and not as JSON. A
+	 * mapping without an output format, no mapping, or a body already turned
+	 * into a file upload leave the config as it was.
+	 *
+	 * @param TargetWrite $write  The write.
+	 * @param string      $method The HTTP method.
+	 *
+	 * @return array The call config.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-synchronization-sends-the-mappings-output-format-to-an-api-target-req-mfl-003
+	 */
+	private function formattedTargetConfig(TargetWrite $write, string $method): array {
+		$config = $write->targetConfig;
+		if (is_array($config['json'] ?? null) === false) {
+			return $config;
+		}
+
+		$reference = ($write->synchronization['sourceTargetMapping'] ?? null);
+		if ($method !== 'POST' && empty($config['updateMapping']) === false) {
+			$reference = $config['updateMapping'];
+		}
+
+		$mapping = $this->outputMapping(reference: $reference);
+		if ($mapping === null) {
+			return $config;
+		}
+
+		$rendered = (new MappingOutput())->render(mapping: $mapping->getObject(), result: $config['json']);
+		if (($rendered['body'] ?? null) === null) {
+			return $config;
+		}
+
+		unset($config['json']);
+		$config['body'] = $rendered['body'];
+		$config['headers'] = array_merge((array)($config['headers'] ?? []), ['Content-Type' => $rendered['contentType']]);
+
+		return $config;
+	}//end formattedTargetConfig()
+
+	/**
+	 * The stored mapping object a reference names, read once per reference.
+	 *
+	 * @param mixed $reference The mapping id, uuid or slug.
+	 *
+	 * @return ObjectEntity|null The mapping, or null for no or an unknown reference.
+	 */
+	private function outputMapping(mixed $reference): ?ObjectEntity {
+		if (is_scalar($reference) === false || (string)$reference === '') {
+			return null;
+		}
+
+		$key = (string)$reference;
+		if (array_key_exists($key, $this->outputMappings) === false) {
+			$this->outputMappings[$key] = $this->mappingService->findMapping(reference: $key);
+		}
+
+		return $this->outputMappings[$key];
+	}//end outputMapping()
+
+	/**
 	 * Push one delivery as a new document to a ZGW Documenten API.
 	 *
 	 * `targetConfig.zgwDocument` holds `zakenSource` (the Zaken API source for
 	 * the case relation), `zaakUrlField` (the object field naming the case,
-	 * default `zaakUrl`), `inline` (true for a Documenten API 1.0) and where the
+	 * default `zaakUrl`), `zaakIdentificatieField` (an object field naming the
+	 * case by identificatie, looked up when the url is empty), `inline` (true for a Documenten API 1.0) and where the
 	 * file is: `fileName`, `fileId` or `objectId`, read like `fileUpload`
 	 * (default: the source object's first file). The mapped object is the
 	 * document's metadata. A contract that already holds a target id has its
@@ -10424,7 +12104,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @throws CaseSystemRefusal When an API refuses; the failure is written back first.
 	 * @throws Exception         When the source object has no file to deliver.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function pushZgwDocument(array $synchronization, array $contract, array $targetConfig, ?string $targetId): array {
 		if ($targetId !== null) {
@@ -10436,8 +12116,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		try {
 			$file = $this->zgwDocumentFile(zgw: $zgw, contract: $contract, document: $document);
-			$document['bestandsnaam'] = (string)($document['bestandsnaam'] ?? $file['filename']);
-			$document['formaat']      = (string)($document['formaat'] ?? $file['mimeType']);
+			// The shipped mapping leaves a field the delivery does not carry
+			// empty, not absent: an empty name or format falls back to the
+			// file's own, or the part goes out without a filename and the
+			// Documenten API refuses it as "not a file".
+			$document['bestandsnaam'] = self::filledOr(value: ($document['bestandsnaam'] ?? null), fallback: $file['filename']);
+			$document['formaat']      = self::filledOr(value: ($document['formaat'] ?? null), fallback: $file['mimeType']);
 
 			$result = $this->containerInterface->get(ZgwDocumentDelivery::class)->deliver(
 				document: $document,
@@ -10446,6 +12130,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 					'documentenSource' => (string)($synchronization['targetId'] ?? ''),
 					'zakenSource' => (string)($zgw['zakenSource'] ?? ''),
 					'zaakUrl' => (string)($document[(string)($zgw['zaakUrlField'] ?? 'zaakUrl')] ?? ''),
+					'zaakIdentificatie' => $this->zgwCaseIdentificatie(zgw: $zgw, document: $document),
 					'inline' => (($zgw['inline'] ?? false) === true),
 				]
 			);
@@ -10480,6 +12165,41 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end pushZgwDocument()
 
 	/**
+	 * The case identificatie a ZGW document push names, when its config points at a field for it.
+	 *
+	 * @param array $zgw      The `targetConfig.zgwDocument` block.
+	 * @param array $document The mapped document.
+	 *
+	 * @return string The identificatie, '' when no field is configured or it is empty.
+	 */
+	private function zgwCaseIdentificatie(array $zgw, array $document): string {
+		$field = (string)($zgw['zaakIdentificatieField'] ?? '');
+		if ($field === '') {
+			return '';
+		}
+
+		return trim((string)($document[$field] ?? ''));
+	}//end zgwCaseIdentificatie()
+
+	/**
+	 * A value when it holds text, else the fallback.
+	 *
+	 * @param mixed  $value    The mapped value.
+	 * @param string $fallback The value to use when it is empty.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 */
+	private static function filledOr(mixed $value, string $fallback): string {
+		if (is_scalar($value) === true && trim((string)$value) !== '') {
+			return (string)$value;
+		}
+
+		return $fallback;
+	}//end filledOr()
+
+	/**
 	 * Push one delivery as a new document to a StUF-ZDS case system.
 	 *
 	 * The synchronization's target is a `stuf-zkn` source, read raw so its
@@ -10499,7 +12219,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws \Throwable When the delivery fails; the failure is written back first.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function pushStufDocument(array $synchronization, array $contract, array $targetConfig, ?string $targetId): array {
 		if ($targetId !== null) {
@@ -10518,7 +12238,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 			$file   = $this->zgwDocumentFile(zgw: $stuf, contract: $contract, document: $document, destination: 'the StUF-ZDS case system');
 			$result = $this->containerInterface->get(StufZdsDocumentDelivery::class)->deliver(
-				source: $this->rawSourceObject(id: (string)($synchronization['targetId'] ?? '')),
+				source: $this->rawSourceObject(synchronization: $synchronization, id: (string)($synchronization['targetId'] ?? '')),
 				document: $document,
 				file: $file,
 				zaakIdentificatie: $case,
@@ -10553,30 +12273,37 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * to the rendered source when the raw read fails, whose missing credential
 	 * the client then refuses.
 	 *
-	 * @param string $id The source id.
+	 * @param array  $synchronization The synchronization, whose organisation bounds the source.
+	 * @param string $id              The source id.
 	 *
 	 * @return array The source object.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @throws DoesNotExistException When the source belongs to another organisation.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
-	private function rawSourceObject(string $id): array {
+	private function rawSourceObject(array $synchronization, string $id): array {
 		try {
+			// Unscoped: the engine reads the raw source of a synchronization it runs, during a run that may have no user.
 			$raw = $this->orObjectService->find(
 				id: $id,
-				register: 'integriq',
-				schema: 'source',
+				options: new ObjectFindOptions(register: 'integriq', schema: 'source', render: false),
 				_rbac: false,
-				_multitenancy: false,
-				_render: false
+				_multitenancy: false
 			);
-			if ($raw !== null) {
-				return $raw->getObject();
-			}
 		} catch (\Throwable $e) {
 			$this->logger->warning('Raw source read failed; using the rendered source.', ['sourceId' => $id, 'exception' => $e->getMessage()]);
+			$raw = null;
 		}
 
-		return $this->findSourceObject(id: $id)->getObject();
+		if ($raw === null) {
+			return $this->findSynchronizationSource(synchronization: $synchronization, id: $id)->getObject();
+		}
+
+		$this->assertSynchronizationOrganisation(synchronization: $synchronization, source: $raw);
+
+		return $raw->getObject();
 	}//end rawSourceObject()
 
 	/**
@@ -10595,7 +12322,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws Exception When no file is found.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function zgwDocumentFile(array $zgw, array $contract, array $document, string $destination='the Documenten API'): array {
 		$field = (string)($zgw['fileIdField'] ?? '');
@@ -10642,7 +12369,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws \Throwable Whatever the call threw, after the failure is written back.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 	 */
 	private function callForPush(array $synchronization, array $contract, callable $call): ObjectEntity {
 		try {
@@ -10667,7 +12394,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return bool True when the answer was a failure.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 	 */
 	private function writeBackOnFailedAnswer(array $synchronization, array $contract, ObjectEntity $callLog): bool {
 		$status = $this->callLogStatusCode(callLog: $callLog);
@@ -10718,9 +12445,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-write-back-can-stamp-the-time-req-hrx-006
 	 */
 	private function writeOutcomeBack(array $synchronization, array $contract, string $outcome, array $context): void {
+		$context['now'] = ($context['now'] ?? (new DateTimeImmutable())->format(DATE_ATOM));
 		$fields   = $this->outcomeWriteBack()->fields(writeBack: ($synchronization['writeBack'] ?? null), outcome: $outcome, context: $context);
 		$originId = (string)($contract['originId'] ?? '');
 		$sourceId = explode(separator: '/', string: (string)($synchronization['sourceId'] ?? ''));
@@ -10729,13 +12458,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		try {
-			$data = $this->orObjectService->find(id: $originId, register: $sourceId[0], schema: $sourceId[1])->getObject();
+			$data = $this->orObjectService->find(
+				id: $originId,
+				options: new ObjectFindOptions(register: $sourceId[0], schema: $sourceId[1])
+			)->getObject();
 			$this->orObjectService->saveObject(
 				object: array_merge($data, $fields),
-				register: $sourceId[0],
-				schema: $sourceId[1],
-				uuid: $originId,
-				silent: true
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $sourceId[0], schema: $sourceId[1]),
+					uuid: $originId,
+					policy: new SavePolicy(silent: true)
+				)
 			);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
@@ -10877,7 +12610,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$data = array_merge($object->getObject(), ['id' => $object->getId()], $data);
 		}
 
-		$object = $this->orObjectService->saveObject(register: $register, schema: $schema, object: $data)->jsonSerialize();
+		$object = $this->orObjectService->saveObject(
+			object: $data,
+			options: RegisterSave::options(register: $register, schema: $schema)
+		)->jsonSerialize();
 
 		return $object;
 	}//end processSaveObjectRule()
@@ -10918,7 +12654,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		) {
 			$object = $this->objectService->getOpenRegisters()->find(
 				id: $id,
-				_extend: $config['extend_input']['properties']
+				options: new ObjectFindOptions(extend: $config['extend_input']['properties'])
 			);
 			return $object->jsonSerialize();
 		}
@@ -11127,14 +12863,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array|null The rule payload, or null when there is no such rule.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function findRule(string $id): ?array {
 		try {
+			// System read, unscoped: a synchronization resolves the rule it names, as the system (see the docblock).
 			$object = $this->orObjectService->find(
 				id: $id,
-				register: 'integriq',
-				schema: 'rule',
+				options: new ObjectFindOptions(register: 'integriq', schema: 'rule'),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -11187,7 +12923,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws Exception When the rule is missing or is not a `fetch_file` rule.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function runFetchFileRule(string $ruleId, array $data, ?string $objectId = null): array {
 		$rule = $this->getRuleById(id: $ruleId);
@@ -11222,8 +12958,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		try {
 			$object = $this->orObjectService->find(
 				id: $id,
-				register: 'integriq',
-				schema: 'rule'
+				options: new ObjectFindOptions(register: 'integriq', schema: 'rule')
 			);
 		} catch (Exception $e) {
 			return null;
@@ -11639,10 +13374,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$file->objectEntity = $objectService->find(id: $file->objectId);
 		$stored = $file->fileService->saveFile(
 			objectEntity: $file->objectEntity,
-			fileName: $file->filename,
-			content: $saveContent,
-			share: $shouldShare,
-			tags: $file->tags
+			upload: new FileUpload(fileName: $file->filename, content: $saveContent, share: $shouldShare, tags: ($file->tags ?? []))
 		);
 
 		if ($stored !== null) {
@@ -11669,14 +13401,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$stored = $file->fileService->addFile(
-			objectEntity: $file->objectId,
-			fileName: $file->filename,
-			content: $addContent,
-			share: ($file->config['autoShare'] ?? false),
-			tags: $file->tags,
-			_schema: ($file->config['schema'] ?? null),
-			_register: ($file->config['register'] ?? null),
-			registerId: $file->registerId
+			target: new FileTarget(object: $file->objectId, registerId: $file->registerId),
+			upload: new FileUpload(
+				fileName: $file->filename,
+				content: $addContent,
+				share: ($file->config['autoShare'] ?? false),
+				tags: ($file->tags ?? [])
+			)
 		);
 
 		if ($stored !== null) {
@@ -12430,7 +14161,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function enqueueFileFetch(FileFetchRequest $request): void {
 		try {
 			$this->containerInterface->get(\OCP\BackgroundJob\IJobList::class)->add(
-				\OCA\Integriq\BackgroundJob\FetchFilesJob::class,
+				\OCA\Integriq\Service\Synchronization\FetchFilesJob::class,
 				[
 					'config' => $request->config,
 					'endpoint' => $request->endpoint,
@@ -12451,7 +14182,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end enqueueFileFetch()
 
 	/**
-	 * Public entry point for {@see \OCA\Integriq\BackgroundJob\FetchFilesJob}.
+	 * Public entry point for {@see \OCA\Integriq\Service\Synchronization\FetchFilesJob}.
 	 *
 	 * Re-resolves the source and runs the SAME fetch path the inline mode uses,
 	 * so `sync` and `async` cannot drift into fetching differently — the only
@@ -12777,10 +14508,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 					// Use the new saveFile method.
 					$file = $fileService->saveFile(
 						objectEntity: $objectEntity,
-						fileName: $fileName,
-						content: $content,
-						share: $shouldShare,
-						tags: $allTags
+						upload: new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $allTags)
 					);
 
 					$result[$key] = $file->getPath();
@@ -12806,10 +14534,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				// Use the new saveFile method.
 				$file = $fileService->saveFile(
 					objectEntity: $objectEntity,
-					fileName: $fileName,
-					content: $content,
-					share: $shouldShare,
-					tags: $tags
+					upload: new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $tags)
 				);
 
 				$dataDot[$config['filePath']] = $file->getPath();
@@ -12990,57 +14715,37 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Convert SimpleXMLElement to array while preserving namespaced attributes.
 	 *
-	 * @param \SimpleXMLElement $xml The XML element to convert.
+	 * Child elements in a namespace are kept under their local name, the
+	 * namespace prefix stripped (`<cbc:ID>` becomes `ID`, `<dc:creator>`
+	 * becomes `creator`), next to the children in the element's own namespace;
+	 * a local name that occurs in two namespaces collects into one list, like
+	 * any repeated child. Without this, every child of a UBL or eForms notice
+	 * (all `cbc:` and `cac:`) was dropped and the notice became an empty array.
+	 *
+	 * @param \SimpleXMLElement         $xml        The XML element to convert.
+	 * @param array<string, string>|null $namespaces The document's namespaces, prefix => URI; read
+	 *                                               once at the root and handed down.
 	 *
 	 * @return array The array representation with preserved namespaced attributes.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
 	 */
-	private function xmlToArray(\SimpleXMLElement $xml): array {
+	private function xmlToArray(\SimpleXMLElement $xml, ?array $namespaces = null): array {
+		$namespaces ??= $xml->getDocNamespaces(true, true);
 		$result = [];
 
-		// Handle attributes - this preserves namespaced attributes with colons.
-		$attributes = $xml->attributes();
-		if (count($attributes) > 0) {
-			$result['@attributes'] = [];
-			foreach ($attributes as $attrName => $attrValue) {
-				$result['@attributes'][(string)$attrName] = (string)$attrValue;
-			}
+		$attributes = $this->xmlAttributes(xml: $xml, namespaces: $namespaces);
+		if ($attributes !== []) {
+			$result['@attributes'] = $attributes;
 		}
 
-		// Handle namespaced attributes.
-		$namespaces = $xml->getNamespaces(true);
-		foreach ($namespaces as $prefix => $namespace) {
-			$nsAttributes = $xml->attributes($namespace);
-			if (count($nsAttributes) > 0) {
-				if (isset($result['@attributes']) === false) {
-					$result['@attributes'] = [];
-				}
-
-				foreach ($nsAttributes as $attrName => $attrValue) {
-					// Preserve the namespace prefix in the attribute name (with colon).
-					if (empty($prefix) === false) {
-						$nsAttrName = "$prefix:$attrName";
-					} else {
-						$nsAttrName = $attrName;
-					}
-
-					$result['@attributes'][$nsAttrName] = (string)$attrValue;
-				}
-			}
-		}
-
-		// Handle child elements.
-		foreach ($xml->children() as $childName => $child) {
-			$childArray = $this->xmlToArray(xml: $child);
-
-			if (isset($result[$childName]) === true) {
-				// If this child name already exists, convert to or add to array.
-				if (is_array($result[$childName]) === false || isset($result[$childName][0]) === false) {
-					$result[$childName] = [$result[$childName]];
-				}
-
-				$result[$childName][] = $childArray;
-			} else {
-				$result[$childName] = $childArray;
+		foreach ($this->xmlChildLists(xml: $xml, namespaces: $namespaces) as $children) {
+			foreach ($children as $childName => $child) {
+				$result = $this->appendXmlChild(
+					result: $result,
+					name: (string)$childName,
+					child: $this->xmlToArray(xml: $child, namespaces: $namespaces)
+				);
 			}
 		}
 
@@ -13054,6 +14759,87 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $result;
 	}//end xmlToArray()
+
+	/**
+	 * An element's attributes, namespaced ones under `prefix:name`.
+	 *
+	 * @param \SimpleXMLElement    $xml        The element.
+	 * @param array<string, string> $namespaces The document's namespaces, prefix => URI.
+	 *
+	 * @return array<string, string> Attribute name => value; empty when it has none.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 */
+	private function xmlAttributes(\SimpleXMLElement $xml, array $namespaces): array {
+		$attributes = [];
+		foreach ($xml->attributes() as $attrName => $attrValue) {
+			$attributes[(string)$attrName] = (string)$attrValue;
+		}
+
+		foreach ($namespaces as $prefix => $namespace) {
+			foreach ($xml->attributes($namespace) as $attrName => $attrValue) {
+				// Preserve the namespace prefix in the attribute name (with colon).
+				$name = (string)$attrName;
+				if ($prefix !== '') {
+					$name = $prefix . ':' . $name;
+				}
+
+				$attributes[$name] = (string)$attrValue;
+			}
+		}
+
+		return $attributes;
+	}//end xmlAttributes()
+
+	/**
+	 * An element's children: those in its own namespace, then those in every
+	 * other namespace the document declares, each URI once.
+	 *
+	 * @param \SimpleXMLElement    $xml        The element.
+	 * @param array<string, string> $namespaces The document's namespaces, prefix => URI.
+	 *
+	 * @return array<int, \SimpleXMLElement> One child list per namespace.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 */
+	private function xmlChildLists(\SimpleXMLElement $xml, array $namespaces): array {
+		$childLists = [$xml->children()];
+		$ownNamespace = ($namespaces[''] ?? null);
+		foreach (array_unique(array_values($namespaces)) as $namespace) {
+			if ($namespace !== $ownNamespace) {
+				$childLists[] = $xml->children($namespace);
+			}
+		}
+
+		return $childLists;
+	}//end xmlChildLists()
+
+	/**
+	 * Add a converted child under its name; a name seen before collects into a list.
+	 *
+	 * @param array<string, mixed> $result The element converted so far.
+	 * @param string               $name   The child's local name.
+	 * @param array<mixed>         $child  The converted child.
+	 *
+	 * @return array<string, mixed> The element with the child added.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-1--enable-drafts-unblocked-by-now-landed-capabilities
+	 */
+	private function appendXmlChild(array $result, string $name, array $child): array {
+		if (isset($result[$name]) === false) {
+			$result[$name] = $child;
+			return $result;
+		}
+
+		// If this child name already exists, convert to or add to array.
+		if (is_array($result[$name]) === false || isset($result[$name][0]) === false) {
+			$result[$name] = [$result[$name]];
+		}
+
+		$result[$name][] = $child;
+
+		return $result;
+	}//end appendXmlChild()
 
 	/**
 	 * Process a single object during synchronization.
@@ -13103,6 +14889,29 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$item->isNewContract = is_array($contract) === false;
 		if ($item->isNewContract === true) {
 			$contract = ['synchronizationId' => ($synchronization['id'] ?? null), 'originId' => $originId];
+
+			// CONTRACT FIRST (REQ-021): a source object that has no contract yet
+			// gets one BEFORE anything is mapped or written, so whatever fails after
+			// this point, the mapping X -> A can no longer be lost. A test run
+			// writes nothing (REQ-011), so it claims nothing either.
+			if ($request->isTest === false) {
+				$heldTargetId = null;
+				$claimed = $this->claimNewContract(synchronization: $synchronization, contract: $contract, heldTargetId: $heldTargetId);
+				if ($claimed === null) {
+					return $this->skipConcurrentlyClaimedItem(item: $item, object: $object, originId: (string)$originId, targetId: $heldTargetId);
+				}
+
+				// Merged OVER the contract we built, never instead of it: whatever
+				// the save hands back, this object's synchronizationId and originId
+				// stay on the contract, because a contract without them is a lost
+				// mapping all the same.
+				$contract = array_merge($contract, $claimed);
+				if (is_string($contract['targetId'] ?? null) === true && $contract['targetId'] !== '') {
+					$this->claimedTargetIds[(string)$originId] = $contract['targetId'];
+				}
+				// A contract the index missed but an earlier run finished is not new.
+				$item->isNewContract = (($claimed['originHash'] ?? null) === null);
+			}
 		}
 
 		$contractResult = $this->synchronizeContract(
@@ -13112,10 +14921,18 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			object: $object,
 			isTest: $request->isTest,
 			force: $request->force,
-			log: match ($item->isNewContract) { true => null, false => $request->log },
+			log: $request->log,
 			mutationType: $request->mutationType,
 			trace: $request->trace
 		);
+
+		// The synchronizeContract() call RETURNS an Exception for a missing mapping
+		// instead of throwing it. Indexing that as an array failed with "Cannot use object
+		// of type Exception as array", which is what the dead letter then said.
+		// Throw it, so the item is recorded with the real reason.
+		if ($contractResult instanceof \Throwable) {
+			throw $contractResult;
+		}
 
 		$contract = $contractResult['contract'];
 		$this->recordItemResult(item: $item, contractResult: $contractResult);
@@ -13124,6 +14941,178 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return ['result' => $item->result, 'targetId' => ($contract['targetId'] ?? null)];
 	}//end processSynchronizationObject()
+
+	/**
+	 * Claim the contract of a source object that has none yet (REQ-021, contract first).
+	 *
+	 * The contract is created under a uuid derived from (synchronizationId,
+	 * originId) before anything is mapped or written, so the mapping cannot be
+	 * lost by whatever fails afterwards, and two runs that meet the same new
+	 * object end up on one contract row. When the uuid is already taken:
+	 *
+	 * - the contract is finished (it has an `originHash`): an earlier run wrote it
+	 *   and this run's index did not see it; carry on with it as the existing
+	 *   contract, so the hash decides whether anything is written;
+	 * - it is unfinished and its claim is stale: a run died between the claim and
+	 *   the write; take it over;
+	 * - it is unfinished and its claim is fresh: another run is writing this object
+	 *   right now; return null so this run does NOT write it a second time.
+	 *
+	 * @param array       $synchronization The synchronization.
+	 * @param array       $contract        The new contract (synchronizationId, originId).
+	 * @param string|null $heldTargetId    Set to the target uuid of a contract another run holds.
+	 *
+	 * @return array|null The contract to continue with, or null when another run holds it.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function claimNewContract(array $synchronization, array $contract, ?string &$heldTargetId = null): ?array {
+		$synchronizationId = (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''));
+		$originId = (string)($contract['originId'] ?? '');
+
+		$contract['sourceLastChecked'] = (new DateTime())->format(DateTime::ATOM);
+
+		// The target uuid is chosen HERE, at random, and saved with the claim:
+		// the contract knows which object it will point at before that object
+		// exists. A run that dies after the write but before the contract update
+		// leaves a contract that still names the object, so the next run updates
+		// it instead of writing a second one.
+		$contract['targetId'] = (string)Uuid::v4();
+		$contract['targetLastAction'] = self::TARGET_CLAIMED;
+
+		if ($synchronizationId === '' || $originId === '' || $this->synchronizationContractService === null) {
+			// Nothing stable to derive an identity from (or no contract service, as
+			// in a bare unit-test container): still contract first, under a fresh uuid.
+			return $this->persistContract(contract: $contract, ensureUuid: true);
+		}
+
+		$contract['uuid'] = $this->deriveContractUuid(synchronizationId: $synchronizationId, originId: $originId);
+
+		$claimed = $this->synchronizationContractService->claim(contract: $contract);
+		if ($claimed !== null) {
+			return $claimed;
+		}
+
+		return $this->continueTakenClaim(uuid: $contract['uuid'], heldTargetId: $heldTargetId);
+	}//end claimNewContract()
+
+	/**
+	 * Decide what to do with a contract uuid another run has already claimed.
+	 *
+	 * A finished contract (it has an `originHash`) or a stale claim is continued
+	 * with; a fresh unfinished claim belongs to a run writing the object right
+	 * now, so this run leaves it alone and reports that run's target uuid.
+	 *
+	 * @param string      $uuid         The derived contract uuid.
+	 * @param string|null $heldTargetId Set to the target uuid of a contract another run holds.
+	 *
+	 * @return array|null The contract to continue with, or null when another run holds it.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function continueTakenClaim(string $uuid, ?string &$heldTargetId): ?array {
+		$existing = null;
+		try {
+			$existing = $this->findContractObject(id: $uuid);
+		} catch (DoesNotExistException $exception) {
+			$existing = null;
+		}
+
+		if ($existing === null) {
+			// Taken a moment ago and gone again: nothing safe to continue with.
+			return null;
+		}
+
+		$payload = $existing->jsonSerialize();
+		if (($payload['originHash'] ?? null) !== null || $this->contractClaimIsStale(contract: $payload) === true) {
+			return $payload;
+		}
+
+		$heldTargetId = ($payload['targetId'] ?? null);
+
+		return null;
+	}//end continueTakenClaim()
+
+	/**
+	 * Whether an unfinished contract's claim is old enough to belong to a run that died.
+	 *
+	 * Processing one object never takes this long, so a claim older than this
+	 * without an `originHash` was not finished by its run and will not be.
+	 *
+	 * @param array $contract The unfinished contract.
+	 *
+	 * @return bool True when it may be taken over.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function contractClaimIsStale(array $contract): bool {
+		$claimedAt = ($contract['sourceLastChecked'] ?? null);
+		if ($claimedAt === null || $claimedAt === '') {
+			return true;
+		}
+
+		$staleBefore = (new DateTime())->modify('-' . self::CONTRACT_CLAIM_STALE_SECONDS . ' seconds');
+
+		return $this->isBefore(moment: $claimedAt, reference: $staleBefore);
+	}//end contractClaimIsStale()
+
+	/**
+	 * Derive a contract's uuid from the synchronization and the source object it maps.
+	 *
+	 * Same synchronization + same originId always yields the same uuid, so two
+	 * runs that create the contract of one object create ONE row. Distinct from
+	 * {@see deriveTargetUuid()} by its `contract|` prefix.
+	 *
+	 * @param string $synchronizationId The synchronization id.
+	 * @param string $originId          The origin id.
+	 *
+	 * @return string The contract uuid.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function deriveContractUuid(string $synchronizationId, string $originId): string {
+		return SynchronizationContractService::deriveContractUuid(
+			synchronizationId: $synchronizationId,
+			originId: $originId
+		);
+	}//end deriveContractUuid()
+
+	/**
+	 * Skip a source object whose new contract another run holds, and say so.
+	 *
+	 * Counted as skipped, logged, and listed under `conflicts` in the run log.
+	 * The target uuid the other run's contract names is returned as this run's
+	 * target, so the deletion pass does not read an object the other run is
+	 * writing as gone.
+	 *
+	 * @param ItemRun     $item     The item run.
+	 * @param array       $object   The source object.
+	 * @param string      $originId The origin id.
+	 * @param string|null $targetId The target uuid the held contract names.
+	 *
+	 * @return array{result: array, targetId: string|null} The item outcome.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function skipConcurrentlyClaimedItem(ItemRun $item, array $object, string $originId, ?string $targetId): array {
+		$reason = 'Another run is synchronizing this object right now; skipped so it is not written twice.';
+		$item->result['objects']['skipped']++;
+		$item->result['conflicts'][] = ['originId' => $originId, 'reason' => $reason];
+
+		$this->logger->warning(
+			'Synchronization item skipped: its contract is held by a concurrent run',
+			[
+				'synchronization' => ($item->synchronization['name'] ?? ($item->synchronization['id'] ?? null)),
+				'originId' => $originId,
+			]
+		);
+		$this->addItemStep(item: $item, step: ['status' => 'skipped', 'input' => $object]);
+
+		return [
+			'result' => $item->result,
+			'targetId' => $targetId,
+		];
+	}//end skipConcurrentlyClaimedItem()
 
 	/**
 	 * Screen a source item before its contract is looked up.
@@ -13454,9 +15443,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			];
 		}
 
-		$slowestInternship = '';
-		$slowestDuration = 0.0;
-		$slowestDescription = '';
+		// Start from the first stage, so a run whose stages all round to 0 ms
+		// still names one (the first) instead of an empty name.
+		$slowestInternship = (string)array_key_first($stages);
+		$slowestDuration = (float)$stages[$slowestInternship]['duration_ms'];
+		$slowestDescription = $stages[$slowestInternship]['description'];
 
 		foreach ($stages as $stageName => $stageData) {
 			if ($stageData['duration_ms'] > $slowestDuration) {

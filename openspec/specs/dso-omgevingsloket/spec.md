@@ -7,18 +7,18 @@ Integriq receives permit applications, notifications and their attachments from 
 
 ### Requirement: STAM Koppelvlak Endpoint Registration (REQ-DSO-001)
 
-The adapter MUST register a STAM-compliant inbound REST endpoint in Integriq that receives vergunningaanvragen, meldingen, and informatieverzoeken pushed from DSO-LV. The endpoint accepts the DSO-verzoek payload (JSON or XML), **cryptographically verifies the request signature against the configured PKIoverheid certificate chain (or HMAC shared secret in pre-production mode) via `DSOSignatureVerifierService`**, and enqueues it for processing. The endpoint path follows `/api/dso/stam/verzoeken` and returns an HTTP 202 Accepted with verzoekId confirmation. A request whose signature does not verify against the configured trust chain MUST be rejected before any payload parsing occurs.
+The adapter MUST register a STAM-compliant inbound REST endpoint in Integriq that receives vergunningaanvragen, meldingen, and informatieverzoeken pushed from DSO-LV. The endpoint path follows `/api/dso/stam/verzoeken`. The endpoint accepts the DSO-verzoek payload (JSON or XML) and **cryptographically verifies the request signature against the trust configuration of the instance's one `dso-stam` consumer (PKIoverheid certificate chain, or HMAC shared secret in pre-production mode) via `DSOSignatureVerifierService`**. A request whose signature does not verify MUST be rejected with 401 before any payload parsing occurs. A verified request MUST be stored while acting as the consumer's configured Nextcloud account (REQ-DSO-070). The endpoint MUST answer HTTP 202 Accepted with the verzoekId only once the verzoek is stored. When the verzoek is not stored, for any reason other than a bad signature or a malformed payload, the endpoint MUST answer HTTP 503 and log the reason, so that DSO-LV delivers it again. A repeated delivery of a verzoek that is already stored MUST NOT create a second record.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
+@e2e exclude backend DSO/Omgevingsloket STAM integration: covered by PHPUnit, not browser UI
 
 #### Scenario: Valid vergunningaanvraag accepted and enqueued
-- **WHEN** the DSO adapter endpoint is registered in Integriq with valid PKIoverheid certificates and DSO-LV pushes a vergunningaanvraag payload to the STAM endpoint
-- **THEN** the adapter cryptographically verifies the webhook signature against the configured certificate chain, returns HTTP 202, and enqueues the verzoek for asynchronous processing
+- **WHEN** a `dso-stam` consumer with valid trust and a valid account is configured, and DSO-LV pushes a signed vergunningaanvraag to the STAM endpoint
+- **THEN** the adapter verifies the signature, stores the verzoek as the configured account, returns HTTP 202, and enqueues the verzoek for asynchronous processing
 
 #### Scenario: Invalid webhook signature rejected
-- **GIVEN** a request arrives at the STAM endpoint with an `X-DSO-Signature` header that does not verify against the configured PKIoverheid certificate chain (forged, expired certificate, or untrusted issuer)
+- **GIVEN** a request arrives at the STAM endpoint with an `X-DSO-Signature` header that does not verify against the consumer's trust (forged, expired certificate, or untrusted issuer)
 - **WHEN** the adapter validates the signature
-- **THEN** the adapter returns HTTP 401 Unauthorized with a descriptive error message, logs the failed attempt in the CallLog, and does NOT call `DSOParserService::parseVerzoek()`
+- **THEN** the adapter returns HTTP 401 Unauthorized with a descriptive error message, logs the failed attempt, and does NOT call `DSOParserService::parseRequest()`
 
 #### Scenario: Missing signature header rejected
 - **GIVEN** a request arrives at the STAM endpoint with no `X-DSO-Signature` header
@@ -26,7 +26,7 @@ The adapter MUST register a STAM-compliant inbound REST endpoint in Integriq tha
 - **THEN** the adapter returns HTTP 401 Unauthorized without evaluating any payload content
 
 #### Scenario: Pre-production request tagged
-- **WHEN** the DSO adapter is configured for the pre-production environment (HMAC shared-secret mode) and a request arrives from the DSO-LV test environment with a valid HMAC signature
+- **WHEN** the `dso-stam` consumer is in HMAC mode and a request arrives from the DSO-LV test environment with a valid HMAC signature
 - **THEN** it is accepted and processed identically to production requests but tagged with `environment: pre-productie` in the verzoek record
 
 #### Scenario: Malformed payload rejected
@@ -36,6 +36,24 @@ The adapter MUST register a STAM-compliant inbound REST endpoint in Integriq tha
 #### Scenario: Concurrent verzoeken enqueued independently
 - **WHEN** the STAM endpoint receives concurrent verzoeken as multiple DSO-LV pushes arrive simultaneously
 - **THEN** each is enqueued independently using the JobService background job mechanism with unique verzoekIds, preventing duplicate processing
+
+#### Scenario: A verzoek that was not stored is answered with 503
+- **GIVEN** a signed, valid verzoek
+- **WHEN** OpenRegister refuses the save, or ingest returns no stored object
+- **THEN** the endpoint answers HTTP 503 with error `verzoek_not_stored` and no `status: ontvangen`
+- **AND** the reason is logged at error level with the verzoekId
+- **AND** no attachment job is queued
+
+#### Scenario: No DSO connection configured
+- **GIVEN** no `dso-stam` consumer exists
+- **WHEN** a push arrives at the STAM endpoint
+- **THEN** the endpoint answers HTTP 503 with error `dso_connection_not_configured`, stores nothing, and notifies the administrators
+
+#### Scenario: A repeated delivery creates no second record
+- **GIVEN** a verzoek with verzoekId "dso-123" is stored with status `mapped`
+- **WHEN** DSO-LV delivers the same verzoek again
+- **THEN** the endpoint answers HTTP 202 with the existing record's verzoekId
+- **AND** exactly one `dso_verzoek` with verzoekId "dso-123" exists
 
 ### Requirement: Melding Reception (REQ-DSO-002)
 
@@ -52,8 +70,8 @@ The adapter MUST support receiving meldingen (notifications of activities not re
 - **THEN** it creates a melding-zaak for the meldingsplichtige activiteit and flags the vergunningplichtige activiteit for separate aanvraag handling
 
 #### Scenario: Melding bijlagen stored in Files
-- **WHEN** a melding contains bijlagen (asbestinventarisatierapport) and the adapter processes the melding
-- **THEN** bijlagen are downloaded from DSO-LV and stored in a dedicated Nextcloud Files folder linked to the melding-zaak
+- **WHEN** a melding contains bijlagen (asbestinventarisatierapport) and the background job runs
+- **THEN** the bijlagen are downloaded from DSO-LV and attached as files to the melding's `dso_verzoek` object, as REQ-DSO-005 describes
 
 ### Requirement: Informatieverzoek and Vooroverleg Support (REQ-DSO-003)
 
@@ -75,9 +93,9 @@ The adapter MUST support receiving informatieverzoeken (requests for information
 
 ### Requirement: Verzoek Payload Parsing (REQ-DSO-004)
 
-The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data including aanvrager (initiatiefnemer), locatie, activiteiten, bijlagen, and projectbeschrijving. Parsing uses configurable mapping rules stored as OpenRegister mapping objects so municipalities can adapt field extraction to their internal data model.
+The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data including aanvrager (initiatiefnemer), locatie, activiteiten, bijlagen, and projectbeschrijving. Per activiteit the parser MUST keep the STAM identifiers `imowId`, `activityId`, `activityName` and `volgnr`, and the onderliggende activiteit when present. Parsing uses configurable mapping rules stored as OpenRegister mapping objects so municipalities can adapt field extraction to their internal data model.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
+@e2e exclude backend DSO/Omgevingsloket STAM integration: covered by PHPUnit, not browser UI
 
 #### Scenario: Aanvrager block mapped via BRP mapping
 - **WHEN** a DSO-verzoek payload contains an aanvrager with BSN, naam, adres, and contactgegevens and the parser extracts the aanvrager block
@@ -88,8 +106,12 @@ The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data inc
 - **THEN** the BAG-adres is validated against the BAG register (via Integriq source), the GML geometry is converted to GeoJSON, and both are stored on the zaak
 
 #### Scenario: Activiteiten array tagged with zaaktypen
-- **WHEN** a verzoek payload contains multiple activiteiten with DSO activiteitcodes and omschrijvingen and the parser processes the activiteiten array
-- **THEN** each activiteit is looked up in the activiteiten-mapping table and tagged with its corresponding zaaktype
+- **WHEN** a verzoek payload contains multiple activiteiten and the parser processes the activiteiten array
+- **THEN** each activiteit keeps its imowId, activityId, activityName and volgnr, is looked up in the `dso_activity_mapping` table, and is tagged with its zaaktypen
+
+#### Scenario: The old integriq code field still parses
+- **WHEN** a payload carries an activiteit with only a `code` field
+- **THEN** the parser returns that value as `activityId`
 
 #### Scenario: Projectbeschrijving stored with extracted references
 - **WHEN** a verzoek contains a `projectbeschrijving` free-text field with embedded references and the parser processes this field
@@ -101,21 +123,37 @@ The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data inc
 
 ### Requirement: Bijlagen Download and Storage (REQ-DSO-005)
 
-The adapter MUST download bijlagen (documenten, tekeningen, rapporten, berekeningen) referenced in the DSO-verzoek from DSO-LV and store them in Nextcloud Files. Each bijlage is stored in a zaak-specific folder structure following the pattern `/DSO-verzoeken/{year}/{verzoekId}/bijlagen/`.
+The adapter MUST download every bijlage a DSO-verzoek references from DSO-LV in a background job after intake, and MUST attach each one as a file to the request's `dso_verzoek` object through OpenRegister, stored in Nextcloud Files under the object's access rights. It MUST record each bijlage's outcome on the request, and MUST NOT write a bijlage anywhere outside Nextcloud Files.
 
 @e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Multiple bijlagen downloaded and linked
-- **WHEN** a verzoek references 5 bijlagen including PDFs, DWG drawings, and a structural calculation and the adapter processes the verzoek
-- **THEN** each bijlage is downloaded via the DSO-LV document API using mTLS, stored in the zaak folder, and linked to the zaak via Docudesk
+- **WHEN** a verzoek references 5 bijlagen including PDFs, DWG drawings, and a structural calculation and the background job runs
+- **THEN** each bijlage is downloaded via the DSO-LV document API with the source's authentication (mTLS in production)
+- **AND** each is attached to the request object as a file tagged `dso-bijlage`
+- **AND** each entry in the request's `attachments` has status `stored` and the stored file's id
+
+#### Scenario: The endpoint does not wait for the bijlagen
+- **WHEN** DSO-LV pushes a verzoek with bijlagen to the STAM endpoint
+- **THEN** the endpoint answers 202 once the request is saved
+- **AND** every entry in the request's `attachments` has status `pending` until the job has run
 
 #### Scenario: Bijlage download retried and flagged on failure
-- **WHEN** a bijlage download fails due to a network timeout and the adapter retries (up to 3 attempts with exponential backoff)
-- **THEN** on persistent failure the zaak is created with a "bijlage ontbreekt" warning and a notification is sent to the behandelaar
+- **WHEN** a bijlage download fails due to a network timeout and the job retries (up to 3 attempts with exponential backoff)
+- **THEN** on persistent failure its entry has status `failed` with the last error, and the request is flagged "bijlage ontbreekt" for the behandelaar
 
 #### Scenario: Oversized bijlage rejected
 - **WHEN** a bijlage exceeds the configured maximum file size (default: 100MB) and the download is attempted
-- **THEN** the adapter rejects the file, stores a placeholder reference, and flags the zaak for manual bijlage handling
+- **THEN** no file is stored, its entry has status `too-large`, and the request is flagged for manual bijlage handling
+
+#### Scenario: Nothing is written outside Nextcloud Files
+- **WHEN** any verzoek with bijlagen is processed
+- **THEN** no file is created on the server's filesystem outside Nextcloud's data, and no path such as `/DSO-verzoeken` exists afterwards
+
+#### Scenario: A rerun finishes what a crash left
+- **GIVEN** the job stopped after storing 2 of 5 bijlagen
+- **WHEN** the job runs again
+- **THEN** it downloads only the 3 entries that are not `stored`, and stores no duplicate of the first 2
 
 ### Requirement: Verzoek Schema Validation (REQ-DSO-006)
 
@@ -137,47 +175,70 @@ The adapter MUST validate the received verzoek against the DSO-LV STAM schema de
 
 ### Requirement: Activiteiten-to-Zaaktype Mapping (REQ-DSO-010)
 
-The adapter MUST map DSO activiteiten (bouwen, milieu, kappen, uitrit, etc.) to Procest zaaktypen via a configurable mapping table stored as OpenRegister objects. The mapping supports one-to-one (one activiteit to one zaaktype) and one-to-many (one activiteit generates multiple zaaktypen for different behandelende afdelingen).
+The adapter MUST map DSO activiteiten to zaaktypen through a mapping table stored as `dso_activity_mapping` OpenRegister objects. A row MUST identify a DSO activity by the identifiers a STAM verzoekbericht carries: its `imowId` and, as a fallback, its `activityId` (the functionele structuurreferentie). The mapper MUST match the onderliggende activiteit before its parent, then the `imowId`, then the `activityId`, and MUST ignore inactive rows. One row MUST be able to map to one or more zaaktypen, each with the afdeling that handles it. The adapter MUST NOT ship real DSO activity codes, because no public static list exists; the production table MUST start empty.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
+@e2e exclude backend DSO/Omgevingsloket STAM integration: covered by PHPUnit, not browser UI
 
 #### Scenario: One-to-one activiteit mapping creates zaak
-- **WHEN** the mapping table maps DSO activiteitcode "bouwen-01" to zaaktype "Omgevingsvergunning Bouwen" and a verzoek contains activiteit "bouwen-01"
-- **THEN** the adapter creates a zaak with zaaktype "Omgevingsvergunning Bouwen" and populates the zaak-eigenschappen from the verzoek
+- **WHEN** a row maps imowId "nl.imow-gm0000.activiteit.DemoBouwen" to zaaktype "Omgevingsvergunning Bouwen" and a verzoek contains that activiteit
+- **THEN** the verzoek's `mappedCaseTypes` holds "Omgevingsvergunning Bouwen" and its `mappedActivities` entry is `mapped: true`
 
 #### Scenario: One-to-many mapping creates multiple deelzaken
-- **WHEN** the mapping table maps activiteitcode "milieu-complexe-inrichting" to both "Omgevingsvergunning Milieu" and "Omgevingsvergunning Bouwen" and a verzoek contains this activiteit
-- **THEN** two deelzaken are created, each with its own zaaktype and behandelaar assignment
+- **WHEN** a row maps one activity to both "Omgevingsvergunning Milieu" and "Omgevingsvergunning Bouwen", each with its own afdeling, and a verzoek contains this activiteit
+- **THEN** `mappedCaseTypes` holds both zaaktypen, and the `mappedActivities` entry records each with its afdeling
+
+#### Scenario: The fallback identifier matches
+- **WHEN** a verzoek's activiteit has no imowId, and a row has the same `activityId`
+- **THEN** the activiteit is mapped by that row
+
+#### Scenario: The onderliggende activiteit wins
+- **WHEN** a verzoek's activiteit has an onderliggende activiteit, and rows exist for both
+- **THEN** the row of the onderliggende activiteit decides the zaaktypen
 
 #### Scenario: Empty mapping table seeds defaults
-- **WHEN** the mapping table is empty (fresh install) and an administrator navigates to the DSO-adapter settings
-- **THEN** a "Load default mappings" button seeds 25+ common Omgevingswet activiteit-to-zaaktype mappings from the pre-seeded register data
+- **WHEN** the mapping table is empty (fresh install) and an administrator opens the "DSO activities" section
+- **THEN** no default rows are loaded, because no public list of DSO activity codes exists to load them from
+- **AND** the section points to "Unmapped DSO activities", where the activities of real verzoeken appear
+
+#### Scenario: A verzoek that maps nothing stores an empty case type list
+- **WHEN** no active row maps any activiteit of a verzoek
+- **THEN** the verzoek's `mappedCaseTypes` is stored as an empty list `[]`, not `null`
+- **AND** `activityUnmapped` is true and no `samenloopStrategy` is set
+- **AND** a read through OpenRegister's object API shows the empty list only with `_empty=true`, because OpenRegister leaves empty values out of a read by default
+
+#### Scenario: A fresh install ships no activity codes
+- **WHEN** Integriq is installed on a new instance
+- **THEN** the `dso_activity_mapping` table holds no rows
 
 #### Scenario: Modified mapping applied to next verzoek
-- **WHEN** an administrator modifies a mapping to change the target zaaktype for "kappen" from "Omgevingsvergunning Kappen" to a custom zaaktype and the next verzoek with activiteit "kappen" arrives
-- **THEN** the updated zaaktype is used for zaak creation
+- **WHEN** an administrator changes the zaaktype of a row and the next verzoek with that activity arrives
+- **THEN** the updated zaaktype is used
 
 ### Requirement: Samenloop Handling (REQ-DSO-011)
 
-The adapter MUST support samenloop: when one DSO-verzoek contains multiple activiteiten, the adapter creates either multiple deelzaken under one hoofdzaak or one combined zaak, based on the configured samenloop strategy per activiteitcombinatie.
+The adapter MUST support samenloop: when one DSO-verzoek contains multiple activiteiten, the adapter creates either multiple deelzaken under one hoofdzaak or one combined zaak. The strategy MUST come from the mapping table: a `samenloopRules` entry for an activity combination decides for that pair, and without rules every mapped row's own `samenloopStrategy` applies, giving `gecombineerd` only when all of them say so.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
+@e2e exclude backend DSO/Omgevingsloket STAM integration: covered by PHPUnit, not browser UI
 
 #### Scenario: Deelzaken strategy creates hoofdzaak plus deelzaken
-- **WHEN** a verzoek contains activiteiten "bouwen" and "kappen" and samenloop strategy is "deelzaken" and the adapter processes the verzoek
-- **THEN** one hoofdzaak is created plus two deelzaken, each following its own behandelproces while sharing aanvrager and locatie data
+- **WHEN** a verzoek contains two mapped activities whose rows say "deelzaken" and no rule covers the pair, and the adapter processes the verzoek
+- **THEN** the verzoek's `samenloopStrategy` is "deelzaken", and the handoff creates one hoofdzaak plus two deelzaken sharing aanvrager and locatie data
 
 #### Scenario: Gecombineerd strategy creates one combined zaak
-- **WHEN** a verzoek contains activiteiten "bouwen" and "afwijken bestemmingsplan" and samenloop strategy is "gecombineerd" and the adapter processes the verzoek
-- **THEN** one combined zaak is created with both activiteiten as zaak-eigenschappen and a combined behandelproces
+- **WHEN** a verzoek contains two mapped activities whose rows both say "gecombineerd", and the adapter processes the verzoek
+- **THEN** the verzoek's `samenloopStrategy` is "gecombineerd", and the handoff creates one combined zaak with both activiteiten as zaak-eigenschappen
+
+#### Scenario: A samenloop rule combines a pair
+- **WHEN** a verzoek contains two mapped activities whose rows say "deelzaken", and one row has a samenloop rule "gecombineerd" for the other
+- **THEN** the verzoek's `samenloopStrategy` is "gecombineerd"
 
 #### Scenario: Hoofdzaak stays open until all deelzaken besluit
 - **WHEN** a verzoek has a samenloop where one deelzaak is afgerond but another is still in behandeling and the behandelaar marks the first deelzaak as "Besluit genomen"
 - **THEN** the hoofdzaak status remains "In behandeling" until all deelzaken have a besluit
 
 #### Scenario: Deelzaken routed to configured afdelingen
-- **WHEN** samenloop results in deelzaken handled by different afdelingen and deelzaken are created
-- **THEN** each deelzaak is routed to its configured afdeling/team via Procest assignment rules
+- **WHEN** samenloop results in deelzaken whose zaaktypen carry different afdelingen in the mapping table
+- **THEN** each `mappedActivities` entry records the afdeling per zaaktype, so the handoff can route each deelzaak
 
 ### Requirement: Unmapped Activiteit Fallback (REQ-DSO-013)
 
@@ -199,13 +260,13 @@ The adapter MUST handle unmapped activiteiten gracefully: creating a zaak with a
 
 ### Requirement: Automatic Zaak Creation (REQ-DSO-020)
 
-The adapter MUST automatically create a zaak in Procest for each received DSO-verzoek. The zaak includes all parsed data: aanvrager mapped to the zaak (BSN/KVK-nummer, naam, adres, contactgegevens), locatie (BAG-adres, kadastrale aanduiding, GML-geometrie), startdatum set to DSO-verzoek indieningsdatum, linked bijlagen, and the original DSO-verzoek reference (verzoekId, bronorganisatie).
+Each received DSO-verzoek that integriq has mapped MUST become exactly one zaak, created automatically by the case system from the mapped `dso_verzoek`. Integriq prepares the verzoek (parsed data, `mappedCaseTypes`, attachments) and MUST NOT create the zaak itself. The zaak MUST carry the parsed data and the original DSO-verzoek reference, as the first scenario lists.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
+@e2e exclude backend DSO/Omgevingsloket STAM integration, covered by PHPUnit, not browser UI
 
 #### Scenario: Parsed vergunningaanvraag creates fully populated zaak
-- **WHEN** a valid vergunningaanvraag is received and parsed and the adapter creates the zaak in Procest
-- **THEN** the zaak has: zaaktype from the activiteiten-mapping, aanvrager from the verzoek, locatie with BAG-adres and geometrie, startdatum equal to indieningsdatum, all bijlagen linked, and verzoekId stored as external reference
+- **WHEN** a valid vergunningaanvraag is received, parsed and mapped, and the case system reads the mapped verzoek
+- **THEN** the zaak has: zaaktype from the activiteiten-mapping, aanvrager from the verzoek (BSN/KVK-nummer, naam, adres, contactgegevens), locatie (BAG-adres, kadastrale aanduiding, GML-geometrie), startdatum equal to indieningsdatum, all bijlagen linked, and verzoekId and bronorganisatie stored as external reference
 
 #### Scenario: KVK-registered bedrijf mapped to bedrijf fields
 - **WHEN** the verzoek aanvrager is a KVK-registered bedrijf and the zaak is created
@@ -269,7 +330,8 @@ The adapter MUST push zaak status updates back to DSO-LV so that the aanvrager c
 
 ### Requirement: PKIoverheid Certificate Authentication (REQ-DSO-050)
 
-The adapter MUST authenticate with DSO-LV using PKIoverheid certificates for mutual TLS. It MUST validate incoming DSO-LV webhook signatures and support both pre-production and production certificate chains. Certificates are stored securely via Nextcloud's credential store.
+The adapter MUST authenticate with DSO-LV using PKIoverheid certificates for mutual TLS. It MUST validate incoming DSO-LV webhook signatures and support both pre-production and production certificate chains. The outbound certificates are stored on the DSO `source`. The inbound trust (HMAC secret or PKIoverheid chain) MUST be stored on the instance's one `dso-stam` consumer, write-only, and MUST NOT be read from app config once the migration of REQ-DSO-070 has run.
+
 #### Scenario: Certificate used for outbound mTLS call
 - **WHEN** a PKIoverheid certificate and private key are uploaded via the Integriq admin UI and the adapter makes an outbound call to DSO-LV
 - **THEN** the certificate is written to a temporary file by CallService.getCertificate(), used for mTLS, and cleaned up after the request
@@ -281,7 +343,7 @@ The adapter MUST authenticate with DSO-LV using PKIoverheid certificates for mut
 - @e2e exclude mTLS with a real client certificate, and a signed inbound webhook. The e2e instance holds no DSO certificate and receives no signed callback, so neither side of the exchange can be driven from a browser session
 
 #### Scenario: Incoming webhook signature validated
-- **WHEN** an incoming webhook from DSO-LV includes a signature header and the adapter validates the signature against the DSO-LV public certificate
+- **WHEN** an incoming webhook from DSO-LV includes a signature header and the adapter validates it against the `dso-stam` consumer's trust configuration
 - **THEN** requests with valid signatures are processed and requests with invalid signatures are rejected with HTTP 401
 - @e2e exclude mTLS with a real client certificate, and a signed inbound webhook. The e2e instance holds no DSO certificate and receives no signed callback, so neither side of the exchange can be driven from a browser session
 
@@ -352,3 +414,139 @@ browser test, or a reason-bearing `@e2e exclude <reason>` line — except the RE
 - AND the account chosen before is no longer a member
 - AND an account the save refuses is not left in the group
 - @e2e exclude group membership: covered by PHPUnit
+
+### Requirement: A case type entry of a mapping row may name its variant (REQ-DSO-013)
+
+A `dso_activity_mapping` case type entry MAY carry `variant`, the name of the route of that case type a case from the activity takes. The mapper MUST hand the variant on with the case type in `mappedActivities[].caseTypes`. An entry without a variant MUST map as before.
+
+#### Scenario: A row maps an activity to a case type route
+- **GIVEN** a row mapping "Kappen van een houtopstand" to Omgevingsvergunning with variant "regulier"
+- **WHEN** a verzoek with that activity is mapped
+- **THEN** its case type entry carries `variant: "regulier"`
+
+### Requirement: Administrators read the activities with when each last arrived (REQ-DSO-014)
+
+`GET /api/admin/dso-activities` MUST be admin only and MUST return `results`: every `dso_activity_mapping` row with `lastReceivedAt`, the newest `receivedAt` among the latest 500 verzoeken whose mapped activity matched that row (null when none did), followed by one row per unmapped activity of REQ-DSO-012 with `unmapped: true`, `waiting` (how many verzoeken carried it) and `lastReceivedAt` (when it was last seen).
+
+#### Scenario: The overview
+- **GIVEN** two rows, one matched by a verzoek received on 6 October, and one unmapped activity seen once
+- **WHEN** an administrator reads the overview
+- **THEN** the first row has `lastReceivedAt` 6 October, the second null, and the last row is the unmapped activity with `waiting: 1`
+
+### Requirement: The STAM intake acts as the DSO connection's account (REQ-DSO-070)
+
+Every OpenRegister write of the STAM intake and of its attachment job MUST run as the Nextcloud account named in the `dso-stam` consumer's `userId`, inside OpenRegister's `ObjectService::runAs()`. The intake MUST check that the account exists, is enabled, and holds `create` and `update` on `dso_verzoek` before its first write, and MUST answer HTTP 503 and notify the administrators when it does not. The intake and the job MUST NOT write with `_rbac: false` and MUST NOT call `runAsSystem()`. The account MUST be set by an administrator and validated when it is saved. A repair step MUST migrate an existing app-config trust configuration into the consumer and MUST leave the account empty.
+
+@e2e exclude backend identity resolution of an anonymous signed push and a cron job: covered by PHPUnit and the live proof in tasks.md, no browser surface
+
+#### Scenario: The verzoek is stored as the configured account
+- **GIVEN** the `dso-stam` consumer names account `dso-intake`, which holds `create` and `update` on `dso_verzoek`
+- **WHEN** DSO-LV pushes a signed verzoek without a Nextcloud session
+- **THEN** the `dso_verzoek` is created and updated as `dso-intake`
+- **AND** OpenRegister's audit trail names `dso-intake` for both writes
+- **AND** the record's `receivedVia` holds the consumer's uuid and `dso-intake`
+- **AND** after the request the active user is what it was before
+
+#### Scenario: A missing account fails loud
+- **GIVEN** the `dso-stam` consumer has an empty `userId`, or names a user that does not exist or is disabled
+- **WHEN** DSO-LV pushes a signed verzoek
+- **THEN** the endpoint answers HTTP 503 with error `dso_account_unavailable`
+- **AND** nothing is written to OpenRegister
+- **AND** the administrators get one notification naming the problem
+
+#### Scenario: An account without rights writes nothing half
+- **GIVEN** the account holds `create` but not `update` on `dso_verzoek`
+- **WHEN** DSO-LV pushes a signed verzoek
+- **THEN** the endpoint answers HTTP 503 with error `dso_account_lacks_rights`
+- **AND** no `dso_verzoek` is created
+
+#### Scenario: The attachment job runs as the account that stored the verzoek
+- **GIVEN** a verzoek with bijlagen was stored as `dso-intake`
+- **WHEN** cron runs the queued `FetchDsoAttachmentsJob`
+- **THEN** the downloads and the outcome save run as `dso-intake`
+- **AND** the job reads the DSO source as an engine read, so `dso-intake` needs no admin rights
+
+#### Scenario: The attachment job refuses a vanished account
+- **GIVEN** a queued `FetchDsoAttachmentsJob` whose account was deleted
+- **WHEN** cron runs it
+- **THEN** the job writes nothing, logs an error naming the verzoek and the account, and notifies the administrators
+- **AND** every entry stays `pending`
+
+#### Scenario: Existing configuration migrates without an account
+- **GIVEN** an instance with the `dso_pki_*` app config keys set and no `dso-stam` consumer
+- **WHEN** the repair step runs
+- **THEN** one `dso-stam` consumer exists with that trust configuration and an empty `userId`
+- **AND** the administrators get one notification asking them to choose the account
+- **AND** running the repair step again creates nothing
+
+### Requirement: The DSO connection's account is chosen and checked by an administrator (REQ-DSO-071)
+
+The DSO connection settings in the Integriq admin section MUST let an administrator choose the account the STAM intake acts as. On save they MUST refuse a user that does not exist, a disabled user, and a user without `create` and `update` on `dso_verzoek`, each with a field error. They MUST warn, without refusing, when the user is a member of the `admin` group. The section MUST show which account the intake acts as, or that pushes are refused because no account is set.
+
+#### Scenario: Choosing a valid account
+- **GIVEN** an administrator opens the DSO connection settings
+- **WHEN** they choose account `dso-intake`, which holds the required rights, and save
+- **THEN** the setting is stored and the section reads "Intake acts as dso-intake"
+- @e2e tests/e2e/dso-connection-settings.spec.ts
+
+#### Scenario: An account without rights is refused
+- **GIVEN** an administrator opens the DSO connection settings
+- **WHEN** they choose a user without `create` on `dso_verzoek` and save
+- **THEN** the save is refused with a field error naming the missing right
+- **AND** the stored account is unchanged
+- @e2e tests/e2e/dso-connection-settings.spec.ts
+
+#### Scenario: No account set is shown plainly
+- **GIVEN** the `dso-stam` consumer has no account
+- **WHEN** an administrator opens the DSO connection settings
+- **THEN** the section reads "No account set: DSO-LV pushes are refused with 503"
+- @e2e tests/e2e/dso-connection-settings.spec.ts
+
+### Requirement: No case handoff from a DSO verzoek (REQ-DSO-021)
+
+The `dso_verzoek` schema MUST declare no `x-openregister-handoff`, and integriq MUST expose no endpoint that hands a verzoek off to a case. A verzoek MUST NOT become a second zaak through integriq once the case system has made one.
+
+@e2e exclude backend schema declaration and route table; covered by DsoVerzoekDeclaresNoCaseHandoffTest and the live run, no browser surface
+
+#### Scenario: The retired handoff endpoint is called
+- **WHEN** a signed-in user posts to `/apps/integriq/api/dso/verzoeken/{id}/handoff`
+- **THEN** no route answers it and no zaak is created
+
+#### Scenario: OpenRegister lists the handoffs of a verzoek
+- **WHEN** a client asks OpenRegister for the handoffs of a `dso_verzoek`
+- **THEN** none is declared, so none can be executed
+
+### Requirement: Administrators maintain the activity table on the admin settings page (REQ-DSO-012)
+
+Integriq MUST offer a "DSO activities" section on its admin settings page (`/settings/admin/integriq`, ADR-079: the table is instance configuration) where an administrator lists, adds, edits and deactivates `dso_activity_mapping` rows, including several zaaktypen per row and samenloop rules. The same section MUST list "Unmapped DSO activities": the activities seen on recent verzoeken that no active row maps, with how often and when each was last seen, and a row action that opens the add form prefilled with the activity's identifiers and name. Only administrators MAY create, change or delete rows.
+
+#### Scenario: Add a row with two zaaktypen
+- **GIVEN** an administrator opens the "DSO activities" section
+- **WHEN** they add a row with an imowId, an activity name and two zaaktypen, and save
+- **THEN** the row appears in the list with both zaaktypen
+- @e2e tests/e2e/dso-activity-mapping.spec.ts
+
+#### Scenario: An unmapped activity can be mapped from the list
+- **GIVEN** a verzoek arrived with an activity that no row maps
+- **WHEN** an administrator opens the "Unmapped DSO activities" list and chooses that activity's action
+- **THEN** the add form opens with its imowId, activityId and name filled in
+- @e2e tests/e2e/dso-activity-mapping.spec.ts
+
+#### Scenario: A second active row with the same imowId is refused
+- **GIVEN** an active row with imowId "nl.imow-gm0000.activiteit.DemoBouwen"
+- **WHEN** an administrator creates or updates another active row with that imowId
+- **THEN** the save is refused with HTTP 422, and the body's `errors` carries code `dso_activity_imow_id_taken`, the message and status 409
+- **AND** the 422 is an OpenRegister limitation: its object API answers every create or update refused by a save listener with 422, whatever status the listener names
+- **AND** an inactive row with the same imowId saves
+- @e2e exclude refusal on OpenRegister's save path: covered by PHPUnit (DsoActivityMappingGuardListenerTest) and the live proof in tasks.md 6.1
+
+#### Scenario: A row without an identifier is refused
+- **WHEN** an administrator saves a row with neither an imowId nor an activityId
+- **THEN** the save is refused with HTTP 422, and the body's `errors` carries code `dso_activity_identifier_missing`, the message and status 400
+- @e2e exclude refusal on OpenRegister's save path: covered by PHPUnit (DsoActivityMappingGuardListenerTest) and the live proof in tasks.md 6.1
+
+#### Scenario: A non-administrator cannot change the table
+- **GIVEN** a user outside the admin group
+- **WHEN** they try to create or change a `dso_activity_mapping` row through any API
+- **THEN** OpenRegister refuses the write
+- @e2e exclude RBAC refusal is enforced by OpenRegister's schema authorization: covered by PHPUnit against the register fragment

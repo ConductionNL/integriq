@@ -35,7 +35,7 @@ use Throwable;
 /**
  * Answers MappingExecutionRequestedEvent: resolve, check callableBy, run.
  *
- * A mapping can call other mappings and read files (MappingExtension), so it
+ * A mapping can call other mappings and read files (executeMapping, getFiles), so it
  * is not a free function of the instance: only an app the mapping names in
  * `callableBy` may run it. An empty or absent list lets no app in, which is
  * every mapping that existed before this listener.
@@ -75,15 +75,22 @@ class MappingExecutionRequestedListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/specs/woo-index-mapping/spec.md#requirement-a-sibling-app-runs-a-mapping-by-slug-through-a-typed-event-req-woom-001
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#requirement-an-object-type-is-bound-to-a-publication-category-req-woom-004
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof MappingExecutionRequestedEvent) === false) {
 			return;
 		}
 
+		// Already answered or refused by an earlier listener, such as the
+		// binding requests of PublicationBindingRequestListener.
+		if ($event->isHandled() === true || $event->getRefusal() !== null) {
+			return;
+		}
+
 		$slug = $event->getMappingSlug();
 		if (array_key_exists($slug, $this->resolved) === false) {
-			$this->resolved[$slug] = $this->mappingService->findMapping(reference: $slug);
+			$this->resolved[$slug] = $this->mappingService->findMapping(reference: $slug, scoped: false);
 		}
 
 		$mapping = $this->resolved[$slug];

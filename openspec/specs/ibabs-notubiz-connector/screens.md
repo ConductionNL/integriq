@@ -1,4 +1,4 @@
 # Screens
 
-- IqTaken https://identity.conduction.nl/screens/board?id=integriq/IqTaken
-- IqBerichtenverkeer https://identity.conduction.nl/screens/board?id=integriq/IqBerichtenverkeer
+- IqJobs https://identity.conduction.nl/screens/board?id=integriq/IqJobs
+- IqMessageTraffic https://identity.conduction.nl/screens/board?id=integriq/IqMessageTraffic

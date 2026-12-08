@@ -28,7 +28,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ namespace OCA\Integriq\Service;
 /**
  * Derives an object trigger's event, register and schema from an endpoint.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 final class RuleEndpointScope {
 
@@ -82,7 +82,7 @@ final class RuleEndpointScope {
 	 *
 	 * @return string The method.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function methodOf(array $endpoint): string {
 		return strtoupper(trim((string)($endpoint['method'] ?? '')));
@@ -95,7 +95,7 @@ final class RuleEndpointScope {
 	 *
 	 * @return string The target type.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function targetTypeOf(array $endpoint): string {
 		return trim((string)($endpoint['targetType'] ?? ''));
@@ -108,7 +108,7 @@ final class RuleEndpointScope {
 	 *
 	 * @return string|null The event name.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function eventOf(array $endpoint): ?string {
 		return (self::EVENT_FOR_METHOD[$this->methodOf(endpoint: $endpoint)] ?? null);
@@ -119,7 +119,7 @@ final class RuleEndpointScope {
 	 *
 	 * @return array<int, string> The methods.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function writeMethods(): array {
 		return array_keys(self::EVENT_FOR_METHOD);
@@ -136,7 +136,7 @@ final class RuleEndpointScope {
 	 *
 	 * @return array{0: string, 1: string} The register and schema; both empty when unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function targetPairOf(array $endpoint): array {
 		$halves = [];
@@ -159,7 +159,7 @@ final class RuleEndpointScope {
 	 *
 	 * @return boolean Whether the rule runs on the endpoint.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function runsRule(array $rule, array $endpoint): bool {
 		$listed = [];

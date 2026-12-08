@@ -95,11 +95,16 @@ final class SubscriptionChange implements SubscriptionChangeInterface {
 	 * does not list is left out: the target schema does not own it, and
 	 * OpenRegister would refuse the whole update for it.
 	 *
-	 * @param array<string,string> $map Source field to schema property.
+	 * A key with a dot maps one field inside a block: `naam.geslachtsnaam` =>
+	 * `name.surname`. When a block has such entries, only its listed inner
+	 * fields are kept, under their schema names; without them the block goes
+	 * out whole under its mapped name.
+	 *
+	 * @param array<string,string> $map Source field (or block.field) to schema property (or block.field).
 	 *
 	 * @return self The mapped change; empty when no field is kept.
 	 *
-	 * @spec openspec/changes/registry-update-maps-source-fields/specs/registry-subscription-connector/spec.md#requirement-a-change-is-posted-in-each-target-schemas-own-property-names-req-rsc-004
+	 * @spec openspec/specs/registry-subscription-connector/spec.md#requirement-a-change-is-posted-in-each-target-schemas-own-property-names-req-rsc-004
 	 */
 	public function mappedTo(array $map): self {
 		$mapped = [];
@@ -108,9 +113,44 @@ final class SubscriptionChange implements SubscriptionChangeInterface {
 				continue;
 			}
 
-			$mapped[$map[$field]] = $value;
-		}
+			$inner = self::innerMap(map: $map, field: (string)$field);
+			if ($inner === [] || is_array($value) === false) {
+				$mapped[$map[$field]] = $value;
+				continue;
+			}
+
+			foreach ($value as $innerField => $innerValue) {
+				if (isset($inner[$innerField]) === false) {
+					continue;
+				}
+
+				[$block, $property] = $inner[$innerField];
+				$mapped[$block][$property] = $innerValue;
+			}
+		}//end foreach
 
 		return new self(identity: $this->identity, properties: $mapped, eventReference: $this->eventReference);
 	}//end mappedTo()
+
+	/**
+	 * The dotted entries of a map for one source block, by inner source field.
+	 *
+	 * @param array<string,string> $map   The map.
+	 * @param string               $field The source block.
+	 *
+	 * @return array<string,array{0:string,1:string}> Inner source field to [schema block, schema property].
+	 */
+	private static function innerMap(array $map, string $field): array {
+		$inner = [];
+		$prefix = $field . '.';
+		foreach ($map as $source => $target) {
+			if (str_starts_with((string)$source, $prefix) === false || str_contains($target, '.') === false) {
+				continue;
+			}
+
+			$inner[substr((string)$source, strlen($prefix))] = explode('.', $target, 2);
+		}
+
+		return $inner;
+	}//end innerMap()
 }//end class

@@ -13,6 +13,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -30,7 +33,7 @@ interface EnvironmentAllowlistInterface {
 	 *
 	 * @return string|null The reason.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function refusalFor(string $key): ?string;
 
@@ -39,7 +42,7 @@ interface EnvironmentAllowlistInterface {
 	 *
 	 * @return array<string, array{addedBy: string, addedAt: string}> The list.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function entries(): array;
 
@@ -55,7 +58,7 @@ interface EnvironmentAllowlistInterface {
 	 *
 	 * @return bool True when it is listed.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function allows(string $key): bool;
 
@@ -67,7 +70,7 @@ interface EnvironmentAllowlistInterface {
 	 *
 	 * @return array{added: bool, reason: string} What happened.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function add(string $key, string $principal): array;
 
@@ -78,7 +81,7 @@ interface EnvironmentAllowlistInterface {
 	 *
 	 * @return bool True when it was on the list and is not any more.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function remove(string $key): bool;
 }

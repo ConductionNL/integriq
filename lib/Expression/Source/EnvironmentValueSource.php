@@ -3,6 +3,9 @@
 /**
  * `env:` — the process environment, and only what an administrator named.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * 🔴 IT RESOLVES NOTHING THAT IS NOT ON THE LIST, and refuses by throwing
  * rather than by answering empty. A source that returns `''` for a key nobody
  * allowed hands its caller a value that renders as nothing: an email with a
@@ -28,12 +31,9 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+ * @spec openspec/specs/expression-value-sources/spec.md
  */
 
 declare(strict_types=1);
@@ -47,7 +47,7 @@ use OCA\Integriq\Expression\ExpressionValueSourceInterface;
 /**
  * The `env:` value source.
  *
- * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+ * @spec openspec/specs/expression-value-sources/spec.md
  */
 class EnvironmentValueSource implements ExpressionValueSourceInterface {
 
@@ -89,7 +89,7 @@ class EnvironmentValueSource implements ExpressionValueSourceInterface {
 	 *
 	 * @throws ExpressionValueRefused When the key is not allowlisted or is not set.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function resolve(string $key, array $context = []): mixed {
 		$key = trim($key);
@@ -128,7 +128,7 @@ class EnvironmentValueSource implements ExpressionValueSourceInterface {
 	 *
 	 * @return array{prefix: string, writable: bool, allowlisted: bool, description: string} The description.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function describe(): array {
 		return [
@@ -150,7 +150,7 @@ class EnvironmentValueSource implements ExpressionValueSourceInterface {
 	 *
 	 * @return bool Always true.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function isSecret(string $key): bool {
 		return true;
@@ -171,7 +171,7 @@ class EnvironmentValueSource implements ExpressionValueSourceInterface {
 	 *
 	 * @throws ExpressionValueRefused Always.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	public function store(string $key, mixed $value): void {
 		throw new ExpressionValueRefused(

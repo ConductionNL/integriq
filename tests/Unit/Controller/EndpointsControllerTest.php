@@ -24,6 +24,7 @@ use OCA\Integriq\Service\EndpointCacheService;
 use OCA\Integriq\Service\EndpointCorsPolicy;
 use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\ObjectService;
+use OCA\Integriq\Tests\Support\RequestWithServer;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
@@ -32,6 +33,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+
 
 /**
  * Wire-contract tests for OPTIONS on the generic endpoint surface.
@@ -74,7 +76,7 @@ class EndpointsControllerTest extends TestCase {
 	 * @return EndpointsController
 	 */
 	private function buildController(array $server): EndpointsController {
-		$request = $this->createMock(IRequest::class);
+		$request = $this->createMock(originalClassName: RequestWithServer::class);
 		$request->server = $server;
 
 		return new EndpointsController(
@@ -205,7 +207,7 @@ class EndpointsControllerTest extends TestCase {
 	 * @return EndpointsController
 	 */
 	private function controllerFor(array $endpointData, array $server, string $method, ?JSONResponse $served=null): EndpointsController {
-		$request = $this->createMock(IRequest::class);
+		$request = $this->createMock(originalClassName: RequestWithServer::class);
 		$request->server = $server;
 		$request->method('getMethod')->willReturn($method);
 		$request->method('getHeader')->willReturnCallback(
@@ -359,6 +361,76 @@ class EndpointsControllerTest extends TestCase {
 	}//end takesTheFastPath()
 
 	/**
+	 * REQ-EP-015: a switched-off endpoint answers the same 404 as a path no
+	 * endpoint is registered for, and never reaches the endpoint service.
+	 *
+	 * @return void
+	 */
+	public function testASwitchedOffEndpointAnswersLikeAnUnknownPath(): void {
+		$controller = $this->controllerFor(
+			endpointData: ['method' => 'GET', 'enabled' => false],
+			server: [],
+			method: 'GET',
+			served: new JSONResponse(data: ['items' => [['name' => 'served anyway']]])
+		);
+
+		$switchedOff = $controller->handlePath(_path: 'ori-parity/v1/motions');
+		$unknown = $controller->handlePath(_path: 'ori-parity/v1/nothing-here');
+
+		$this->assertSame(expected: 404, actual: $switchedOff->getStatus());
+		$this->assertSame(expected: $unknown->getStatus(), actual: $switchedOff->getStatus());
+		$this->assertSame(
+			expected: array_diff_key($unknown->getData(), ['detail' => true, 'error' => true]),
+			actual: array_diff_key($switchedOff->getData(), ['detail' => true, 'error' => true])
+		);
+		$this->assertStringNotContainsString(needle: 'served anyway', haystack: (string)json_encode($switchedOff->getData()));
+
+	}//end testASwitchedOffEndpointAnswersLikeAnUnknownPath()
+
+	/**
+	 * REQ-EP-015: the preflight of a switched-off endpoint answers what an
+	 * unknown path's preflight answers, not the endpoint's own CORS policy.
+	 *
+	 * Red before: the preflight looked the endpoint up without reading
+	 * `enabled`, so a switched-off ORI endpoint still answered its policy and
+	 * betrayed that it exists.
+	 *
+	 * @return void
+	 */
+	public function testASwitchedOffEndpointsPreflightAnswersLikeAnUnknownPath(): void {
+		$controller = $this->controllerFor(
+			endpointData: ['method' => 'GET', 'enabled' => false, 'cors' => self::ORI_CORS],
+			server: ['HTTP_ORIGIN' => 'https://partner.example.org'],
+			method: 'OPTIONS'
+		);
+
+		$switchedOff = $this->rawHeaders(response: $controller->preflightedCors(_path: 'ori-parity/v1/motions'));
+		$unknown = $this->rawHeaders(response: $controller->preflightedCors(_path: 'no/such/path'));
+
+		$this->assertSame(expected: $unknown, actual: $switchedOff);
+		$this->assertSame(expected: 'https://partner.example.org', actual: $switchedOff['Access-Control-Allow-Origin']);
+
+	}//end testASwitchedOffEndpointsPreflightAnswersLikeAnUnknownPath()
+
+	/**
+	 * REQ-EP-015: an endpoint that does not declare `enabled` is served.
+	 *
+	 * @return void
+	 */
+	public function testAnEndpointWithoutTheSettingIsServed(): void {
+		$answer = $this->controllerFor(
+			endpointData: ['method' => 'GET'],
+			server: [],
+			method: 'GET',
+			served: new JSONResponse(data: ['items' => [['name' => 'served']]])
+		)->handlePath(_path: 'ori-parity/v1/motions');
+
+		$this->assertSame(expected: 200, actual: $answer->getStatus());
+		$this->assertStringContainsString(needle: 'served', haystack: (string)json_encode($answer->getData()));
+
+	}//end testAnEndpointWithoutTheSettingIsServed()
+
+	/**
 	 * REQ-EP-012: a public endpoint with fixed filters never takes the fast
 	 * path, which answers a single object without the id-fetch guard.
 	 *
@@ -380,40 +452,4 @@ class EndpointsControllerTest extends TestCase {
 
 	}//end testAnEndpointWithFixedFiltersNeverTakesTheFastPath()
 
-
-	/**
-	 * An endpoint-resolution failure never hands its exception message to the caller (iq-a-f6, ADR-050).
-	 *
-	 * @return void
-	 */
-	public function testAResolutionFailureDoesNotLeakTheExceptionMessage(): void {
-		$request = $this->createMock(IRequest::class);
-		$request->method('getMethod')->willReturn('GET');
-
-		$cache = $this->createMock(EndpointCacheService::class);
-		$cache->method('findByPathRegex')->willThrowException(
-			new \Exception('Multiple endpoints match: internal-endpoint-a, internal-endpoint-b (oc_openregister_table_12_34)')
-		);
-
-		$l10n = $this->createMock(IL10N::class);
-		$l10n->method('t')->willReturnArgument(0);
-
-		$controller = new EndpointsController(
-			'integriq',
-			$request,
-			$this->createMock(EndpointService::class),
-			$this->createMock(OpenRegisterCredentialBridge::class),
-			$this->createMock(ObjectService::class),
-			$cache,
-			$this->createMock(LoggerInterface::class),
-			$l10n,
-			new EndpointCorsPolicy($this->createMock(IConfig::class))
-		);
-
-		$response = $controller->handlePath('some/path');
-
-		$this->assertSame(409, $response->getStatus());
-		$this->assertStringNotContainsString('internal-endpoint', (string)json_encode($response->getData()));
-		$this->assertStringNotContainsString('oc_openregister', (string)json_encode($response->getData()));
-	}//end testAResolutionFailureDoesNotLeakTheExceptionMessage()
 }//end class

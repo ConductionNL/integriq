@@ -13,6 +13,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -31,6 +34,13 @@ interface WebhookProfilesInterface {
 	public const INTAKE_CHANNEL_PREFIX = 'intake-channel-';
 
 	/**
+	 * The consumer type prefix of a CloudEvents receiver; the source id follows.
+	 *
+	 * @var string
+	 */
+	public const CLOUDEVENTS_SOURCE_PREFIX = 'cloudevents-source-';
+
+	/**
 	 * The consumer types the controllers name. A string, so a controller needs no static call.
 	 *
 	 * @var string
@@ -43,6 +53,15 @@ interface WebhookProfilesInterface {
 	 * @var string
 	 */
 	public const NOTIFYNL = 'notifynl-webhook';
+
+	/**
+	 * CM.com, MessageBird and Twilio delivery receipts. The route token picks
+	 * the source and the source's own signing key checks the vendor, so this
+	 * connection holds only the account the receipt is stored as.
+	 *
+	 * @var string
+	 */
+	public const SMS_STATUS = 'sms-status-webhook';
 
 	/**
 	 * ROD retours.

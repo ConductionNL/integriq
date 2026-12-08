@@ -17,6 +17,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Service\Event;
@@ -52,9 +55,9 @@ namespace OCA\Integriq\Service\Event;
  * This class performs no IO. It is handed the object payload, the schema id
  * and the resolved self-schema ids, and it returns a decision.
  *
- * @spec openspec/changes/stop-cloudevent-recursion/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md#task-1
  */
-class EventLoopGuard {
+class EventLoopGuard implements EventForwardingGuardInterface {
 	/**
 	 * Payload key carrying the marker this app stamps on its own CloudEvents.
 	 *
@@ -99,13 +102,6 @@ class EventLoopGuard {
 	 * @var string
 	 */
 	public const REFUSED_SELF_SCHEMA = 'belongs-to-an-event-machinery-schema';
-
-	/**
-	 * Refused: this request has already produced MAX_CHAIN CloudEvents.
-	 *
-	 * @var string
-	 */
-	public const REFUSED_CEILING = 'chain-ceiling-reached-in-one-request';
 
 	/**
 	 * CloudEvents forwarded so far in this request.

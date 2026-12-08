@@ -3,6 +3,9 @@
 /**
  * Inbound credential checks, pinned through their real callers.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Drives the endpoint runtime's authentication rule
  * (EndpointService::processAuthenticationRule) and the LTI timing check
  * (LtiLaunchService::validateTiming) with REAL signed tokens: HS256 built
@@ -26,7 +29,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/consumer-auth-on-openregister/specs/authorization-jwt/spec.md
+ * @spec openspec/specs/authorization-jwt/spec.md
  */
 
 declare(strict_types=1);

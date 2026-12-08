@@ -11,6 +11,8 @@
  * @spec openspec/specs/registry-field-source/spec.md#requirement-a-resolved-value-carries-its-provenance-req-rfs-003
  */
 
+import { translatePlural as n } from '@nextcloud/l10n'
+
 /**
  * The list a response carries, whichever of the two shapes it has.
  *
@@ -31,24 +33,63 @@ export function listOf(data) {
  * A duration in seconds as a short phrase.
  *
  * @param {number} seconds The age.
- * @param {(app: string, text: string, vars?: object) => string} t The translate function.
  *
- * @return {string} The phrase.
+ * @return {string} The phrase, in the singular for one.
  *
  * @spec openspec/specs/registry-field-source/spec.md#requirement-a-resolved-value-carries-its-provenance-req-rfs-003
  */
-export function ageText(seconds, t) {
+export function ageText(seconds) {
 	const age = Math.max(0, Math.round(Number(seconds) || 0))
 	if (age < 60) {
-		return t('integriq', '{count} seconds', { count: age })
+		return n('integriq', '%n second', '%n seconds', age)
 	}
 	if (age < 3600) {
-		return t('integriq', '{count} minutes', { count: Math.round(age / 60) })
+		return n('integriq', '%n minute', '%n minutes', Math.round(age / 60))
 	}
 	if (age < 86400) {
-		return t('integriq', '{count} hours', { count: Math.round(age / 3600) })
+		return n('integriq', '%n hour', '%n hours', Math.round(age / 3600))
 	}
-	return t('integriq', '{count} days', { count: Math.round(age / 86400) })
+	return n('integriq', '%n day', '%n days', Math.round(age / 86400))
+}
+
+/**
+ * The sentence for a value the registry did not answer for.
+ *
+ * @param {number|null|undefined} age The age of the last value read, in seconds.
+ * @param {(app: string, text: string, vars?: object) => string} t The translate function.
+ *
+ * @return {string} The sentence.
+ *
+ * @spec openspec/specs/registry-field-source/spec.md#requirement-a-resolved-value-carries-its-provenance-req-rfs-003
+ */
+function unreachableText(age, t) {
+	if (age === null || age === undefined) {
+		return t(
+			'integriq',
+			'The registry did not answer and nothing was read before.',
+		)
+	}
+	return t(
+		'integriq',
+		'The registry did not answer. This is the last value read, {age} ago.',
+		{ age: ageText(age) },
+	)
+}
+
+/**
+ * The sentence for a value read from the cache.
+ *
+ * @param {number|null|undefined} age The age of the value, in seconds.
+ * @param {(app: string, text: string, vars?: object) => string} t The translate function.
+ *
+ * @return {string} The sentence.
+ *
+ * @spec openspec/specs/registry-field-source/spec.md#requirement-a-resolved-value-carries-its-provenance-req-rfs-003
+ */
+function cachedText(age, t) {
+	return t('integriq', 'Read from the registry {age} ago.', {
+		age: ageText(age),
+	})
 }
 
 /**
@@ -65,38 +106,42 @@ export function ageText(seconds, t) {
 export function provenanceState(provenance, t) {
 	const age = provenance?.cacheAgeSeconds
 	if (provenance?.unreachable) {
-		if (age === null || age === undefined) {
-			return {
-				state: 'unreachable',
-				text: t(
-					'integriq',
-					'The registry did not answer and nothing was read before.',
-				),
-			}
-		}
-		return {
-			state: 'unreachable',
-			text: t(
-				'integriq',
-				'The registry did not answer. This is the last value read, {age} ago.',
-				{
-					age: ageText(age, t),
-				},
-			),
-		}
+		return { state: 'unreachable', text: unreachableText(age, t) }
 	}
 	if (provenance?.live) {
-		return {
-			state: 'live',
-			text: t('integriq', 'Read from the registry just now.'),
-		}
+		const text = t('integriq', 'Read from the registry just now.')
+		return { state: 'live', text }
 	}
-	return {
-		state: 'cached',
-		text: t('integriq', 'Read from the registry {age} ago.', {
-			age: ageText(age, t),
-		}),
-	}
+	return { state: 'cached', text: cachedText(age, t) }
+}
+
+/**
+ * The text of one value: JSON for anything nested, the plain text otherwise.
+ *
+ * @param {unknown} item The value.
+ *
+ * @return {string} The text.
+ *
+ * @spec openspec/specs/registry-field-source/spec.md#requirement-a-property-source-is-resolved-through-one-provider-contract-req-rfs-001
+ */
+function entryText(item) {
+	return item !== null && typeof item === 'object'
+		? JSON.stringify(item)
+		: String(item ?? '')
+}
+
+/**
+ * The text of a value that is not a flat object: a string as itself,
+ * anything else as JSON.
+ *
+ * @param {unknown} value The value.
+ *
+ * @return {string} The text.
+ *
+ * @spec openspec/specs/registry-field-source/spec.md#requirement-a-property-source-is-resolved-through-one-provider-contract-req-rfs-001
+ */
+function scalarText(value) {
+	return typeof value === 'string' ? value : JSON.stringify(value)
 }
 
 /**
@@ -114,18 +159,10 @@ export function valueRows(value) {
 		return []
 	}
 	if (typeof value !== 'object' || Array.isArray(value)) {
-		return [
-			{
-				key: '',
-				text: typeof value === 'string' ? value : JSON.stringify(value),
-			},
-		]
+		return [{ key: '', text: scalarText(value) }]
 	}
 	return Object.entries(value).map(([key, item]) => ({
 		key,
-		text:
-			item !== null && typeof item === 'object'
-				? JSON.stringify(item)
-				: String(item ?? ''),
+		text: entryText(item),
 	}))
 }

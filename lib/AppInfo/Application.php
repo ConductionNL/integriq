@@ -16,6 +16,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -23,8 +26,9 @@ declare(strict_types=1);
 namespace OCA\Integriq\AppInfo;
 
 // @todo Remove ViewUpdatedOrCreatedEventListener once it lives in the software catalog application.
-use OCA\Integriq\Capabilities;
 use OCA\Integriq\Kernel\AppIdentity;
+use OCA\Integriq\Middleware\ActionRefusalMiddleware;
+use OCA\Integriq\Middleware\ApiContractMiddleware;
 use OCA\Integriq\Outbound\OutboundRegistrar;
 use OCA\Integriq\Expression\ExpressionRegistrar;
 use OCA\Integriq\Flow\FlowRegistrar;
@@ -40,7 +44,6 @@ use OCA\Integriq\Controller\HealthController;
 use OCA\Integriq\Controller\MetricsController;
 use OCA\Integriq\EventListener\EventListenerRegistrar;
 use OCA\Integriq\Gateway\GatewayRegistrar;
-use OCA\Integriq\Mcp\McpRegistrar;
 use OCA\Integriq\Migration\MigrationRegistrar;
 use OCA\Integriq\Notification\NotificationRegistrar;
 use OCA\Integriq\PropertySource\PropertySourceRegistrar;
@@ -51,7 +54,9 @@ use OCA\Integriq\Settings\SettingsRegistrar;
 use OCA\Integriq\SetupCheck\SetupCheckRegistrar;
 use OCA\Integriq\Sources\SourcesRegistrar;
 use OCA\Integriq\Db\DbRegistrar;
+use OCA\Integriq\Service\Job\MovedJobClasses;
 use OCA\Integriq\Service\ServiceRegistrar;
+use OCA\Integriq\BackgroundJob\BackgroundJobRegistrar;
 use OCA\Integriq\WorkflowEngine\RegisterOperationsListener;
 use OCA\OpenRegister\AppHost\Controller\GenericPreferencesController;
 use OCA\OpenRegister\AppHost\Service\GenericActionAuthService;
@@ -121,6 +126,14 @@ class Application extends App implements IBootstrap {
 		// (never throws) when OpenRegister is absent or disabled — fall through
 		// to the degraded path.
 		OpenRegisterAutoloader::register();
+		// Stored job classes may still carry a moved class's old name.
+		MovedJobClasses::registerAliases();
+
+		// API-Version header and problem details on the JSON API (spec api-contract).
+		$context->registerMiddleware(ApiContractMiddleware::class);
+
+		// An action refusal (OCSForbiddenException) from a plain controller answers 403, not 500.
+		$context->registerMiddleware(ActionRefusalMiddleware::class);
 
 		$this->assertStorageMigrated();
 
@@ -150,6 +163,7 @@ class Application extends App implements IBootstrap {
 		(new BridgeRegistrar())->register(context: $context);
 		(new ExpressionRegistrar())->register(context: $context);
 		(new DbRegistrar())->register(context: $context);
+		(new BackgroundJobRegistrar())->register(context: $context);
 
 		/*
 		 * Event dispatcher registration.
@@ -204,6 +218,16 @@ class Application extends App implements IBootstrap {
 		// OR flow engine being present so this app still boots without it.
 		(new FlowRegistrar())->registerListeners(dispatcher: $dispatcher);
 		$this->registerMappingFunctions(dispatcher: $dispatcher);
+
+		// A connector set as an OpenRegister shareable configuration type
+		// (ADR-022: OpenRegister owns the transport, integriq the document).
+		$dispatcher->addServiceListener(
+			eventName: \OCA\OpenRegister\Service\Config\RegisterShareableConfigTypesEvent::class,
+			className: \OCA\Integriq\Service\Sharing\ConnectorSetShareListener::class
+		);
+
+		// OpenTelemetry span command for other apps (REQ-OTEL-007).
+		(new ObservabilityRegistrar())->registerListeners(dispatcher: $dispatcher);
 
 		$this->registerIntegrationScript(dispatcher: $dispatcher);
 	}//end registerListeners()
@@ -305,7 +329,11 @@ class Application extends App implements IBootstrap {
 						appName: self::APP_ID,
 						request: $c->get(IRequest::class),
 						manifestLoader: $orContainer->get(\OCA\OpenRegister\AppHost\Observability\ManifestLoader::class),
-						engine: $orContainer->get(\OCA\OpenRegister\AppHost\Observability\MetricsEngine::class)
+						engine: $orContainer->get(\OCA\OpenRegister\AppHost\Observability\MetricsEngine::class),
+						// Without the guard the engine refuses every caller, the admin
+						// included: it decides who may read (admin session, the app's
+						// scraper token or an allowed address range).
+						accessGuard: self::metricsAccessGuard(orContainer: $orContainer)
 					);
 				}
 
@@ -318,6 +346,27 @@ class Application extends App implements IBootstrap {
 			}
 		);
 	}//end registerAppHostObservability()
+
+	/**
+	 * OpenRegister's metrics access guard, when the installed OpenRegister ships one.
+	 *
+	 * GenericMetricsController takes the guard as an optional argument and answers 403 to
+	 * everyone without it, so a delegate built without it refused the administrator too.
+	 *
+	 * @param \Psr\Container\ContainerInterface $orContainer OpenRegister's app container.
+	 *
+	 * @return \OCA\OpenRegister\AppHost\Observability\MetricsAccessGuard|null The guard, or null on an OpenRegister without it.
+	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md
+	 */
+	private static function metricsAccessGuard(ContainerInterface $orContainer): ?\OCA\OpenRegister\AppHost\Observability\MetricsAccessGuard {
+		if (class_exists(\OCA\OpenRegister\AppHost\Observability\MetricsAccessGuard::class) === false) {
+			return null;
+		}
+
+		return $orContainer->get(\OCA\OpenRegister\AppHost\Observability\MetricsAccessGuard::class);
+
+	}//end metricsAccessGuard()
 
 	/**
 	 * Registers the AppHost preferences controller.
@@ -414,6 +463,10 @@ class Application extends App implements IBootstrap {
 		// registers the resolver in its OWN container, so nothing of that
 		// registration reaches here. What reaches here is this alias plus
 		// autowiring of the concrete class.
+		$context->registerServiceAlias(
+			\OCA\Integriq\Service\Script\ScriptRunnerInterface::class,
+			\OCA\Integriq\Service\Script\ScriptRunnerClient::class
+		);
 		$context->registerServiceAlias(
 			RegisterSlugResolverInterface::class,
 			'OCA\OpenRegister\Service\RegisterSlugResolver'
@@ -615,13 +668,13 @@ class Application extends App implements IBootstrap {
 	 */
 	private function registerMappingFunctions(IEventDispatcher $dispatcher): void {
 		// Same shape, same reasoning, for mapping: the transformation engine is
-		// OpenRegister's, but three Twig functions need services only this app
-		// has — callSource (CallService) and the two synchronisation-contract
-		// id lookups. Contributing them keeps the dependency pointing the right
-		// way; OpenRegister must load on an instance without Integriq.
+		// OpenRegister's, but some Twig functions need services only this app
+		// has (callSource, uuidFor, the file reads, the contract id lookups,
+		// lookup/lookupAll). Contributing them keeps the dependency pointing the
+		// right way; OpenRegister must load on an instance without Integriq.
 		$dispatcher->addServiceListener(
 			eventName: \OCA\OpenRegister\Service\RegisterMappingFunctionsEvent::class,
-			className: \OCA\Integriq\Listener\MappingFunctionRegistrationListener::class
+			className: \OCA\Integriq\Twig\MappingFunctionRegistrationListener::class
 		);
 
 	}//end registerMappingFunctions()

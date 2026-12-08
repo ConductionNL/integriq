@@ -48,6 +48,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 		$profiles = [
 			self::peppol(),
 			self::notifyNl(),
+			self::smsStatus(),
 			self::rod(),
 			self::oso(),
 			self::uwlrEduV(),
@@ -81,6 +82,10 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 		$type = strtolower($authorizationType);
 		if (str_starts_with($type, self::INTAKE_CHANNEL_PREFIX) === true && strlen($type) > strlen(self::INTAKE_CHANNEL_PREFIX)) {
 			return self::intakeChannel(channelId: substr($type, strlen(self::INTAKE_CHANNEL_PREFIX)));
+		}
+
+		if (str_starts_with($type, self::CLOUDEVENTS_SOURCE_PREFIX) === true && strlen($type) > strlen(self::CLOUDEVENTS_SOURCE_PREFIX)) {
+			return self::cloudEventsSource(sourceId: substr($type, strlen(self::CLOUDEVENTS_SOURCE_PREFIX)));
 		}
 
 		return (self::all()[$type] ?? null);
@@ -182,6 +187,28 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 		);
 
 	}//end notifyNl()
+
+	/**
+	 * CM.com, MessageBird and Twilio delivery receipts.
+	 *
+	 * The account finds the SMS source the route token names and updates the
+	 * message the receipt reports on, so it needs read and update on
+	 * `sms_message` (and read on the SMS sources).
+	 *
+	 * @return WebhookProfile
+	 *
+	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 */
+	public static function smsStatus(): WebhookProfile {
+		return new WebhookProfile(
+			authorizationType: self::SMS_STATUS,
+			channel: 'smsstatus',
+			label: 'SMS delivery receipts',
+			schema: 'sms_message',
+			requiredActions: ['read', 'update']
+		);
+
+	}//end smsStatus()
 
 	/**
 	 * ROD retour berichten.
@@ -331,4 +358,25 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 		);
 
 	}//end intakeChannel()
+
+	/**
+	 * The CloudEvents receiver of one source. Each source has its own
+	 * connection, so a credential for one source never admits another.
+	 *
+	 * @param string $sourceId The source id from the receiver URL.
+	 *
+	 * @return WebhookProfile
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-cloudevents-receiver/specs/events-cloudevents/spec.md#requirement-outside-systems-shall-send-cloudevents-to-a-receiver-that-checks-and-routes-them-req-017
+	 */
+	public static function cloudEventsSource(string $sourceId): WebhookProfile {
+		return new WebhookProfile(
+			authorizationType: self::CLOUDEVENTS_SOURCE_PREFIX . $sourceId,
+			channel: 'cloudevents',
+			label: 'CloudEvents source ' . $sourceId,
+			schema: 'event',
+			requiredActions: ['create']
+		);
+
+	}//end cloudEventsSource()
 }//end class

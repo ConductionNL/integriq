@@ -235,7 +235,7 @@
         "Configure where data comes from.": "Konfigurišite odakle podaci dolaze.",
         "Configure where data is written to.": "Konfigurišite gdje se podaci upisuju.",
         "Content path (optional)": "Putanja sadržaja (opcionalno)",
-        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only — tick a group to broaden it.": "Odlučite koje Nextcloud grupe mogu pozvati svaku Integriq akciju (ADR-023). Administratori uvijek prolaze. Svaka akcija je podrazumijevano samo za administratore — označite grupu da je proširite.",
+        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only. Tick a group to broaden it.": "Odlučite koje Nextcloud grupe mogu pozvati svaku Integriq akciju (ADR-023). Administratori uvijek prolaze. Svaka akcija je podrazumijevano samo za administratore: označite grupu da je proširite.",
         "Discard": "Odbaci",
         "Dot-path to the id field in each record": "Dot-path do id polja u svakom zapisu",
         "Dot-path to the id field in the API response": "Dot-path do id polja u API odgovoru",
@@ -244,7 +244,7 @@
         "Duration (seconds, default 3600)": "Trajanje (sekunde, podrazumijevano 3600)",
         "e.g. body.status": "npr. body.status",
         "e.g. user.email": "npr. user.email",
-        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.": "Svako pravilo Mappinga mapira ciljno svojstvo na Twig predložak koji proizvodi njegovu vrijednost iz ulaznog objekta. Prevucite ručicu da promijenite redoslijed pravila — redoslijed je važan za kaskadne transformacije.",
+        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.": "Svako pravilo Mappinga mapira ciljno svojstvo na Twig predložak koji proizvodi njegovu vrijednost iz ulaznog objekta. Prevucite ručicu da promijenite redoslijed pravila: redoslijed je važan za kaskadne transformacije.",
         "Edit": "Uredi",
         "Edit conditions as raw JSON": "Uredi uslove kao sirovi JSON",
         "Edit the JSON Logic directly. Saved into the rule conditions field exactly as typed.": "Uredite JSON Logic direktno. Sačuvano u polje uslova pravila tačno kako je upisano.",
@@ -315,7 +315,7 @@
         "Mapping used to compute the source-side hash for change detection.": "Mapping koji se koristi za izračunavanje hash-a na strani izvora za detekciju promjena.",
         "Max file size (MB)": "Maksimalna veličina datoteke (MB)",
         "merge expects a JSON array": "merge očekuje JSON niz",
-        "No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.": "Još nema prilagođene forme za ovaj tip akcije. Za sada uredite sirovi JSON — upisuje se kao configuration.{type}.",
+        "No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.": "Još nema prilagođene forme za ovaj tip akcije. Za sada uredite sirovi JSON: upisuje se kao configuration.{type}.",
         "No conditions yet": "Još nema uslova",
         "No description": "Nema opisa",
         "No follow-ups linked yet.": "Još nema povezanih praćenja.",
@@ -326,8 +326,8 @@
         "Object ID path (optional)": "Putanja ID-a objekta (opcionalno)",
         "Only needed when changes flow back from target to source.": "Potrebno samo kada promjene teku nazad sa odredišta na izvor.",
         "Operator": "Operator",
-        "Optional — change detection": "Opcionalno — detekcija promjena",
-        "Optional — for bidirectional sync": "Opcionalno — za dvosmjernu sinkronizaciju",
+        "Optional: change detection": "Opcionalno: detekcija promjena",
+        "Optional: for bidirectional sync": "Opcionalno: za dvosmjernu sinkronizaciju",
         "Order": "Redoslijed",
         "Origin ID path (optional)": "Putanja ID-a porijekla (opcionalno)",
         "Origin id:": "Id porijekla:",
@@ -490,7 +490,148 @@
         "What each synchronisation moved, skipped or refused.": "Šta je svaka sinhronizacija premjestila, preskočila ili odbila.",
         "Events published and delivered, with their outcome.": "Objavljeni i isporučeni događaji sa ishodom.",
         "Reports": "Izvještaji",
-        "Pick a report to open it.": "Odaberite izvještaj da biste ga otvorili."
+        "Pick a report to open it.": "Odaberite izvještaj da biste ga otvorili.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "Krajnjoj tački dodano je %n pravilo.",
+            "Krajnjoj tački dodana su %n pravila.",
+            "Krajnjoj tački dodano je %n pravila."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "Obrađena je %n poruka",
+            "Obrađene su %n poruke",
+            "Obrađeno je %n poruka"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Odbaciti %n poruku?",
+            "Odbaciti %n poruke?",
+            "Odbaciti %n poruka?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Ponovo poslati %n poruku sada?",
+            "Ponovo poslati %n poruke sada?",
+            "Ponovo poslati %n poruka sada?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Gotovo: pročitan je {processed} zapisnik, {updated} s novim rokom isteka.",
+            "Gotovo: pročitana su {processed} zapisnika, {updated} s novim rokom isteka.",
+            "Gotovo: pročitano je {processed} zapisnika, {updated} s novim rokom isteka."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "U toku: pročitan je {processed} zapisnik, {updated} s novim rokom isteka.",
+            "U toku: pročitana su {processed} zapisnika, {updated} s novim rokom isteka.",
+            "U toku: pročitano je {processed} zapisnika, {updated} s novim rokom isteka."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "Obrađena je %n stavka",
+            "Obrađene su %n stavke",
+            "Obrađeno je %n stavki"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Odbaciti %n stavku?",
+            "Odbaciti %n stavke?",
+            "Odbaciti %n stavki?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Ponovo poslati %n stavku sada?",
+            "Ponovo poslati %n stavke sada?",
+            "Ponovo poslati %n stavki sada?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "Dodana je %n krajnja tačka",
+            "Dodane su %n krajnje tačke",
+            "Dodano je %n krajnjih tačaka"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Ponovo sinhronizovano. Promijenjen je %n zapis.",
+            "Ponovo sinhronizovano. Promijenjena su %n zapisa.",
+            "Ponovo sinhronizovano. Promijenjeno je %n zapisa."
+        ],
+        "_%n day_::_%n days_": [
+            "%n dan",
+            "%n dana",
+            "%n dana"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n sat",
+            "%n sata",
+            "%n sati"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n minuta",
+            "%n minute",
+            "%n minuta"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n sekunda",
+            "%n sekunde",
+            "%n sekundi"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n poziv sporiji od 1 s",
+            "%n poziva sporija od 1 s",
+            "%n poziva sporijih od 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Uvezi {count} operaciju",
+            "Uvezi {count} operacije",
+            "Uvezi {count} operacija"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "Nije moguće kreirati {count} krajnju tačku.",
+            "Nije moguće kreirati {count} krajnje tačke.",
+            "Nije moguće kreirati {count} krajnjih tačaka."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "Kreirana je {count} krajnja tačka.",
+            "Kreirane su {count} krajnje tačke.",
+            "Kreirano je {count} krajnjih tačaka."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "Preskočena je {count} operacija jer se njena ruta već opslužuje.",
+            "Preskočene su {count} operacije jer se njihove rute već opslužuju.",
+            "Preskočeno je {count} operacija jer se njihove rute već opslužuju."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "API proizvod nije moguće aktivirati: otvorena je %n greška pravila dizajna. Ispravite je ili je izuzmite uz obrazloženje.",
+            "API proizvod nije moguće aktivirati: otvorene su %n greške pravila dizajna. Ispravite ih ili ih izuzmite uz obrazloženje.",
+            "API proizvod nije moguće aktivirati: otvoreno je %n grešaka pravila dizajna. Ispravite ih ili ih izuzmite uz obrazloženje."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "Usmjerena je %n poruka",
+            "Usmjerene su %n poruke",
+            "Usmjereno je %n poruka"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n još čeka",
+            "%n još čekaju",
+            "%n još čeka"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Ponovo usmjeri %n poruku",
+            "Ponovo usmjeri %n poruke",
+            "Ponovo usmjeri %n poruka"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Ponovo pošalji %n poziv",
+            "Ponovo pošalji %n poziva",
+            "Ponovo pošalji %n poziva"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} aktivnost stigla je bez imow-id ili id aktivnosti i ne može se mapirati.",
+            "{count} aktivnosti stigle su bez imow-id ili id aktivnosti i ne mogu se mapirati.",
+            "{count} aktivnosti stiglo je bez imow-id ili id aktivnosti i ne mogu se mapirati."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n Berichtenbox pismo čeka rezultat od Logiusa više od 24 sata. Njegov status ostaje poslano; provjerite ebMS adapter i Leveranciersportaal.",
+            "%n Berichtenbox pisma čekaju rezultat od Logiusa više od 24 sata. Njihov status ostaje poslano; provjerite ebMS adapter i Leveranciersportaal.",
+            "%n Berichtenbox pisama čeka rezultat od Logiusa više od 24 sata. Njihov status ostaje poslano; provjerite ebMS adapter i Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "U ovoj grupi je {count} račun.",
+            "U ovoj grupi su {count} računa.",
+            "U ovoj grupi je {count} računa."
+        ]
     },
-    "plurals": {}
+    "plurals": {},
+    "pluralForm": "nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;"
 }

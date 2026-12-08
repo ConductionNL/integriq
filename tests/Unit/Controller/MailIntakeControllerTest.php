@@ -31,6 +31,7 @@ use OCA\Integriq\Service\Mail\MsgParser;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\OCS\OCSForbiddenException;
 use OCP\IL10N;
@@ -285,6 +286,96 @@ class MailIntakeControllerTest extends TestCase {
 		$this->assertSame(3, $response->getData()['created']);
 
 	}//end testPollReportsWhatItDid()
+
+	/**
+	 * An anonymous poll is refused before any source is looked up.
+	 *
+	 * @return void
+	 */
+	public function testAnonymousPollIsRefused(): void {
+		$this->userSession->method('getUser')->willReturn(null);
+		$this->objectService->expects($this->never())->method('find');
+		$this->mailboxHandler->expects($this->never())->method('poll');
+
+		$response = $this->controller->poll('source-1');
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		$this->assertSame(['error' => 'Not authenticated'], $response->getData());
+
+	}//end testAnonymousPollIsRefused()
+
+	/**
+	 * A blank source id is not looked up and answers 404.
+	 *
+	 * @return void
+	 */
+	public function testPollOfABlankSourceIdIs404(): void {
+		$this->signedInAs('admin');
+		$this->objectService->expects($this->never())->method('find');
+		$this->mailboxHandler->expects($this->never())->method('poll');
+
+		$response = $this->controller->poll('  ');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame(['error' => 'No mailbox source with that id.'], $response->getData());
+
+	}//end testPollOfABlankSourceIdIs404()
+
+	/**
+	 * A source that does not exist answers 404 rather than an error.
+	 *
+	 * @return void
+	 */
+	public function testPollOfAMissingSourceIs404(): void {
+		$this->signedInAs('admin');
+		$this->objectService->expects($this->once())->method('find')->willThrowException(new DoesNotExistException('gone'));
+		$this->mailboxHandler->expects($this->never())->method('poll');
+
+		$response = $this->controller->poll('source-404');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+
+	}//end testPollOfAMissingSourceIs404()
+
+	/**
+	 * A lookup that finds no object entity answers 404.
+	 *
+	 * @return void
+	 */
+	public function testPollOfASourceThatIsNoObjectIs404(): void {
+		$this->signedInAs('admin');
+		$this->objectService->method('find')->willReturn(null);
+		$this->mailboxHandler->expects($this->never())->method('poll');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->controller->poll('source-3')->getStatus());
+
+	}//end testPollOfASourceThatIsNoObjectIs404()
+
+	/**
+	 * A mailbox whose configuration is not a block imports without a case pattern.
+	 *
+	 * @return void
+	 */
+	public function testImportWithAMalformedConfigurationHasNoCasePattern(): void {
+		$this->signedInAs('admin');
+		$this->objectService->method('find')->willReturn(
+			ObjectServiceMockBuilder::objectEntity($this, ['type' => 'Mailbox', 'configuration' => 'broken'], 'source-2')
+		);
+		$path = tempnam(sys_get_temp_dir(), 'mail-intake-');
+		file_put_contents((string)$path, "From: a@example.org\r\nSubject: Hallo\r\nMessage-ID: <m-2@example.org>\r\n\r\nTekst\r\n");
+		$this->request->method('getUploadedFile')->willReturn(['tmp_name' => (string)$path, 'name' => 'bericht.eml']);
+
+		$this->intakeService->expects($this->once())->method('intake')
+			->with('source-2', $this->anything(), null)
+			->willReturnCallback(fn (string $sourceId, $message): ObjectEntity => ObjectServiceMockBuilder::objectEntity($this, $message->toObject(), 'message-2'));
+
+		$response = $this->controller->import('source-2');
+		unlink((string)$path);
+
+		$this->assertSame(Http::STATUS_CREATED, $response->getStatus());
+		$this->assertSame('message-2', $response->getData()['id']);
+
+	}//end testImportWithAMalformedConfigurationHasNoCasePattern()
 
 	/**
 	 * Put a user in the session.

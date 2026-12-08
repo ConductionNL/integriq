@@ -1,4 +1,8 @@
 /**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+/**
  * Where each "View logs" surface navigates, as one table.
  *
  * Keyed by the manifest row-action id. `handlers/actionHandlers.js` resolves
@@ -28,7 +32,6 @@
  * | view-job-logs              | job_log             | jobId             |
  * | view-synchronization-logs  | synchronization_log | synchronizationId |
  * | view-cloud-event-logs      | call_log            | —                 |
- * | view-flow-runs             | flow_run            | flowId            |
  *
  * Two of these filter nothing *yet*, for reasons that are not this table's:
  * no inbound `call_log` rows exist (`EndpointsController::logs()` is still
@@ -63,7 +66,6 @@ export const VIEW_LOGS_TARGETS = {
 		queryParam: 'synchronizationId',
 	},
 	'view-cloud-event-logs': { route: 'CloudEventLogs', queryParam: null },
-	'view-flow-runs': { route: 'FlowRuns', queryParam: 'flowId' },
 }
 
 /**

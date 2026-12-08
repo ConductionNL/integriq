@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
  */
 
 declare(strict_types=1);
@@ -31,18 +31,21 @@ namespace OCA\Integriq\Service\Dso;
 use DateTime;
 use OCA\Integriq\Exception\DsoConnectionUnavailableException;
 use OCA\Integriq\Kernel\AppIdentity;
+use OCA\Integriq\Service\ConnectionAlertNotice;
 use OCA\Integriq\Service\Portal\PortalConnectionAlertsInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
+use OCP\IUser;
 use OCP\Notification\IManager as INotificationManager;
+use OCP\Notification\INotification;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
  * Throttled admin notifications for the DSO connection.
  *
- * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
  */
 class DsoConnectionAlerts implements PortalConnectionAlertsInterface {
 
@@ -72,7 +75,7 @@ class DsoConnectionAlerts implements PortalConnectionAlertsInterface {
 	 * @param ITimeFactory         $timeFactory         The clock.
 	 * @param LoggerInterface      $logger              Diagnostics.
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	public function __construct(
 		private readonly INotificationManager $notificationManager,
@@ -95,19 +98,18 @@ class DsoConnectionAlerts implements PortalConnectionAlertsInterface {
 	 *
 	 * @return bool True when a notification went out.
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/design.md
 	 */
 	public function notify(string $reason, string $channel = DsoConnectionUnavailableException::CHANNEL_DSO): bool {
-		$now = $this->timeFactory->getTime();
-		$channel = (string)preg_replace('/[^a-z]/', '', $channel);
-		$key = $channel . self::LAST_SENT_INFIX . preg_replace('/[^a-z_]/', '', $reason);
-		$last = $this->appConfig->getValueInt(AppIdentity::APP_ID, $key, 0);
-		if ($last > 0 && ($now - $last) < self::THROTTLE_SECONDS) {
+		$notice = new ConnectionAlertNotice(
+			reason: $reason,
+			channel: (string)preg_replace('/[^a-z]/', '', $channel),
+			now: $this->timeFactory->getTime()
+		);
+		if ($this->claimSlot(notice: $notice) === false) {
 			return false;
 		}
-
-		$this->appConfig->setValueInt(AppIdentity::APP_ID, $key, $now);
 
 		$admins = $this->groupManager->get('admin');
 		if ($admins === null) {
@@ -116,24 +118,76 @@ class DsoConnectionAlerts implements PortalConnectionAlertsInterface {
 
 		$sent = false;
 		foreach ($admins->getUsers() as $admin) {
-			try {
-				$notification = $this->notificationManager->createNotification();
-				$notification->setApp(AppIdentity::APP_ID)
-					->setUser($admin->getUID())
-					->setDateTime((new DateTime())->setTimestamp($now))
-					->setObject($channel . '_connection', $reason)
-					->setSubject(self::SUBJECT, ['reason' => $reason, 'channel' => $channel]);
-				$this->notificationManager->notify($notification);
-				$sent = true;
-			} catch (Throwable $exception) {
-				$this->logger->warning(
-					'[DsoConnectionAlerts] could not notify an administrator',
-					['reason' => $reason, 'exception' => $exception->getMessage()]
-				);
-			}
+			$sent = $this->notifyAdmin(admin: $admin, notice: $notice) || $sent;
 		}
 
 		return $sent;
 
 	}//end notify()
+
+	/**
+	 * Remember this send, unless the same channel and reason went out within the hour.
+	 *
+	 * @param ConnectionAlertNotice $notice The alert.
+	 *
+	 * @return bool False when the alert is throttled.
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
+	 */
+	private function claimSlot(ConnectionAlertNotice $notice): bool {
+		$key = $notice->channel . self::LAST_SENT_INFIX . preg_replace('/[^a-z_]/', '', $notice->reason);
+		$last = $this->appConfig->getValueInt(AppIdentity::APP_ID, $key, 0);
+		if ($last > 0 && ($notice->now - $last) < self::THROTTLE_SECONDS) {
+			return false;
+		}
+
+		$this->appConfig->setValueInt(AppIdentity::APP_ID, $key, $notice->now);
+		return true;
+
+	}//end claimSlot()
+
+	/**
+	 * Send the alert to one administrator; a failure is logged, not thrown.
+	 *
+	 * @param IUser          $admin  The administrator.
+	 * @param ConnectionAlertNotice $notice The alert.
+	 *
+	 * @return bool True when the notification went out.
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
+	 */
+	private function notifyAdmin(IUser $admin, ConnectionAlertNotice $notice): bool {
+		try {
+			$this->notificationManager->notify($this->notificationFor(admin: $admin, notice: $notice));
+			return true;
+		} catch (Throwable $exception) {
+			$this->logger->warning(
+				'[DsoConnectionAlerts] could not notify an administrator',
+				['reason' => $notice->reason, 'exception' => $exception->getMessage()]
+			);
+			return false;
+		}
+
+	}//end notifyAdmin()
+
+	/**
+	 * The notification for one administrator.
+	 *
+	 * @param IUser          $admin  The administrator.
+	 * @param ConnectionAlertNotice $notice The alert.
+	 *
+	 * @return INotification
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
+	 */
+	private function notificationFor(IUser $admin, ConnectionAlertNotice $notice): INotification {
+		$notification = $this->notificationManager->createNotification();
+		$notification->setApp(AppIdentity::APP_ID)
+			->setUser($admin->getUID())
+			->setDateTime((new DateTime())->setTimestamp($notice->now))
+			->setObject($notice->channel . '_connection', $notice->reason)
+			->setSubject(self::SUBJECT, ['reason' => $notice->reason, 'channel' => $notice->channel]);
+		return $notification;
+
+	}//end notificationFor()
 }//end class

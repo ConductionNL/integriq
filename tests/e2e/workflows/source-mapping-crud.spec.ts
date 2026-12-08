@@ -244,7 +244,10 @@ async function crudCycle(
 		.then(() => true)
 		.catch(() => false)
 	if (!openedDirectly) {
-		const headerEdit = page.getByRole('button', { name: /^Edit$/ }).first()
+		// The source detail page labels its button "Edit source".
+		const headerEdit = page
+			.getByRole('button', { name: /^Edit( source)?$/ })
+			.first()
 		await expect(
 			headerEdit,
 			'detail page header Edit button visible',

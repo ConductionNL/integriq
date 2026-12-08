@@ -187,16 +187,7 @@ class ScimController extends Controller {
 				consumerLabel: $this->consumerLabel()
 			);
 		} catch (DirectorySyncRefusalException $refusal) {
-			// Same shape as the group route: the log names what was refused, the
-			// body carries only what the refusal decided is safe to tell a caller.
-			$this->logger->warning(
-				'[Scim] refused a user write for consumer ' . $this->consumerLabel() . ': ' . $refusal->getMessage()
-			);
-
-			return $this->scimError(
-				status: Http::STATUS_FORBIDDEN,
-				detail: (string)($refusal->getContext()['detail'] ?? 'This account cannot be managed over SCIM.')
-			);
+			return $this->refusedUserWrite(refusal: $refusal);
 		}
 
 		return new JSONResponse($resource, Http::STATUS_CREATED);
@@ -230,16 +221,7 @@ class ScimController extends Controller {
 				consumerLabel: $this->consumerLabel()
 			);
 		} catch (DirectorySyncRefusalException $refusal) {
-			// Same shape as the group route: the log names what was refused, the
-			// body carries only what the refusal decided is safe to tell a caller.
-			$this->logger->warning(
-				'[Scim] refused a user write for consumer ' . $this->consumerLabel() . ': ' . $refusal->getMessage()
-			);
-
-			return $this->scimError(
-				status: Http::STATUS_FORBIDDEN,
-				detail: (string)($refusal->getContext()['detail'] ?? 'This account cannot be managed over SCIM.')
-			);
+			return $this->refusedUserWrite(refusal: $refusal);
 		}
 
 		return new JSONResponse($updated);
@@ -270,16 +252,7 @@ class ScimController extends Controller {
 				consumerLabel: $this->consumerLabel()
 			);
 		} catch (DirectorySyncRefusalException $refusal) {
-			// Same shape as the group route: the log names what was refused, the
-			// body carries only what the refusal decided is safe to tell a caller.
-			$this->logger->warning(
-				'[Scim] refused a user write for consumer ' . $this->consumerLabel() . ': ' . $refusal->getMessage()
-			);
-
-			return $this->scimError(
-				status: Http::STATUS_FORBIDDEN,
-				detail: (string)($refusal->getContext()['detail'] ?? 'This account cannot be managed over SCIM.')
-			);
+			return $this->refusedUserWrite(refusal: $refusal);
 		}
 
 
@@ -365,7 +338,8 @@ class ScimController extends Controller {
 	}//end updateGroup()
 
 	/**
-	 * Check the SCIM credential, answering a 401 response when it does not hold.
+	 * Check the SCIM credential, answering 401 when it does not hold and 403
+	 * when the consumer may not use SCIM.
 	 *
 	 * @return JSONResponse|null The rejection, or null when the call is authorised.
 	 *
@@ -403,9 +377,9 @@ class ScimController extends Controller {
 			return $this->scimError(status: Http::STATUS_UNAUTHORIZED, detail: 'Unauthorized');
 		}
 
-		// Finding iq-a-f5: any consumer key used to be enough. SCIM creates, lists,
-		// disables and re-addresses accounts, so the consumer must be inside its
-		// own source allow-list and hold the `scim` scope or act as an admin.
+		// Any consumer key used to be enough. SCIM creates, lists, disables and
+		// re-addresses accounts, so the consumer must be inside its own source
+		// allow-list and hold the `scim` scope or act as an admin.
 		if ($this->privilegeGate->mayUse(consumer: $consumer, scope: ConsumerPrivilegeGate::SCOPE_SCIM, request: $this->request) === false) {
 			return $this->scimError(status: Http::STATUS_FORBIDDEN, detail: 'Forbidden');
 		}
@@ -468,6 +442,28 @@ class ScimController extends Controller {
 		return (string)$this->callingConsumer->getUuid();
 
 	}//end consumerLabel()
+
+	/**
+	 * The 403 answer to a refused user write, logged.
+	 *
+	 * Same shape as the group route: the log names what was refused, the body
+	 * carries only what the refusal decided is safe to tell a caller.
+	 *
+	 * @param DirectorySyncRefusalException $refusal The refusal.
+	 *
+	 * @return JSONResponse
+	 */
+	private function refusedUserWrite(DirectorySyncRefusalException $refusal): JSONResponse {
+		$this->logger->warning(
+			'[Scim] refused a user write for consumer ' . $this->consumerLabel() . ': ' . $refusal->getMessage()
+		);
+
+		return $this->scimError(
+			status: Http::STATUS_FORBIDDEN,
+			detail: (string)($refusal->getContext()['detail'] ?? 'This account cannot be managed over SCIM.')
+		);
+
+	}//end refusedUserWrite()
 
 	/**
 	 * Read an exact-match value out of a SCIM `filter` query parameter.

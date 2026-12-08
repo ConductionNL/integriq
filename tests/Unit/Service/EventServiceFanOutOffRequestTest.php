@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+ * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
  */
 
 declare(strict_types=1);
@@ -29,9 +29,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\BackgroundJob\ProcessEventJob;
+use OCA\Integriq\BackgroundJob\ProcessEventJobScheduler;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EventService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Service\WebhookSignatureService;
@@ -44,6 +45,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * The object handlers queue; the queued run resolves subscriptions once.
@@ -110,11 +112,12 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 		$objectService = ObjectServiceMockBuilder::make($this);
 		$names = array_map(
 			static fn (\ReflectionParameter $parameter): string => $parameter->getName(),
-			(new ReflectionMethod(ObjectService::class, 'saveObject'))->getParameters()
+			LegacyObjectArgs::parameters(ObjectService::class, 'saveObject')
 		);
 
 		$objectService->method('saveObject')->willReturnCallback(
 			function (...$args) use ($names) {
+				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
 				$named = array_combine(array_slice($names, 0, count($args)), $args);
 				$this->savedSchemas[] = ($named['schema'] ?? null);
 
@@ -157,8 +160,8 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 			synchronizationService: $this->createMock(SynchronizationService::class),
 			jobService: $this->createMock(JobService::class),
 			callService: $this->createMock(CallService::class),
-			flowRunnerService: $this->createMock(FlowRunnerService::class),
-			jobList: $jobList,
+			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			fanOutScheduler: new ProcessEventJobScheduler($jobList),
 		);
 	}//end setUp()
 
@@ -198,7 +201,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 */
 	public function testAnObjectWriteQueuesOneJobAndCreatesNoMessages(): void {
 		$this->subscriptions = [$this->subscription('sub-1', 'push')];
@@ -225,7 +228,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
 	 */
 	public function testAQueuedRunQueriesTheSubscriptionsOnce(): void {
 		$this->subscriptions = [$this->subscription('sub-1', 'pull'), $this->subscription('sub-2', 'pull')];
@@ -249,7 +252,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 */
 	public function testAMissingEventIsSkipped(): void {
 		$this->subscriptions = [$this->subscription('sub-1', 'pull')];

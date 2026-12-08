@@ -121,10 +121,6 @@ The `/api/user/*` responses allow credentials, so a site that is granted CORS ac
 List each origin as `scheme://host[:port]`, without a path, separated by commas or spaces:
 
 ```bash
-occ config:app:set integriq user_api_allowed_origins --value 'https://portal.example.nl'
-```
-
-```bash
 occ config:app:set integriq user_api_allowed_origins --value 'https://portal.example.nl, https://beheer.example.nl:8443'
 ```
 

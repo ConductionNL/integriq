@@ -193,60 +193,14 @@
                 "userManager.checkPassword",
                 "jan",
                 "geheim"
-            ]
-        ]
-    },
-    "two-factor-disabled-provider": {
-        "outcome": {
-            "status": 200,
-            "data": {
-                "message": "Login successful",
-                "user": {
-                    "uid": "jan",
-                    "displayName": "Jan"
-                },
-                "session_created": true,
-                "session": {
-                    "id": "empty",
-                    "name": "present",
-                    "cookie_instructions": "Use the returned session cookies for subsequent authenticated requests"
-                }
-            },
-            "headers": {
-                "Content-Type": "application/json; charset=utf-8",
-                "X-Frame-Options": "DENY",
-                "X-Content-Type-Options": "nosniff",
-                "X-XSS-Protection": "1; mode=block",
-                "Referrer-Policy": "strict-origin-when-cross-origin",
-                "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none';",
-                "Cache-Control": "no-store, no-cache, must-revalidate, private",
-                "Pragma": "no-cache",
-                "Expires": "0"
-            }
-        },
-        "cache": [],
-        "log": [
-            [
-                "userManager.checkPassword",
-                "jan",
-                "geheim"
             ],
             [
-                "session.setUser",
-                "jan"
-            ],
-            [
-                "session.createSessionToken",
-                "jan",
-                "jan",
-                "geheim"
-            ],
-            [
-                "session.getUser"
-            ],
-            [
-                "userService.buildUserDataArray",
-                "jan"
+                "logger.info",
+                "Integriq API login refused: account requires two-factor authentication",
+                [
+                    "user",
+                    "ip"
+                ]
             ]
         ]
     },
@@ -277,114 +231,14 @@
                 "userManager.checkPassword",
                 "jan",
                 "geheim"
-            ]
-        ]
-    },
-    "two-factor-enforced-other-group": {
-        "outcome": {
-            "status": 200,
-            "data": {
-                "message": "Login successful",
-                "user": {
-                    "uid": "jan",
-                    "displayName": "Jan"
-                },
-                "session_created": true,
-                "session": {
-                    "id": "empty",
-                    "name": "present",
-                    "cookie_instructions": "Use the returned session cookies for subsequent authenticated requests"
-                }
-            },
-            "headers": {
-                "Content-Type": "application/json; charset=utf-8",
-                "X-Frame-Options": "DENY",
-                "X-Content-Type-Options": "nosniff",
-                "X-XSS-Protection": "1; mode=block",
-                "Referrer-Policy": "strict-origin-when-cross-origin",
-                "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none';",
-                "Cache-Control": "no-store, no-cache, must-revalidate, private",
-                "Pragma": "no-cache",
-                "Expires": "0"
-            }
-        },
-        "cache": [],
-        "log": [
-            [
-                "userManager.checkPassword",
-                "jan",
-                "geheim"
             ],
             [
-                "session.setUser",
-                "jan"
-            ],
-            [
-                "session.createSessionToken",
-                "jan",
-                "jan",
-                "geheim"
-            ],
-            [
-                "session.getUser"
-            ],
-            [
-                "userService.buildUserDataArray",
-                "jan"
-            ]
-        ]
-    },
-    "two-factor-enforced-excluded": {
-        "outcome": {
-            "status": 200,
-            "data": {
-                "message": "Login successful",
-                "user": {
-                    "uid": "jan",
-                    "displayName": "Jan"
-                },
-                "session_created": true,
-                "session": {
-                    "id": "empty",
-                    "name": "present",
-                    "cookie_instructions": "Use the returned session cookies for subsequent authenticated requests"
-                }
-            },
-            "headers": {
-                "Content-Type": "application/json; charset=utf-8",
-                "X-Frame-Options": "DENY",
-                "X-Content-Type-Options": "nosniff",
-                "X-XSS-Protection": "1; mode=block",
-                "Referrer-Policy": "strict-origin-when-cross-origin",
-                "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none';",
-                "Cache-Control": "no-store, no-cache, must-revalidate, private",
-                "Pragma": "no-cache",
-                "Expires": "0"
-            }
-        },
-        "cache": [],
-        "log": [
-            [
-                "userManager.checkPassword",
-                "jan",
-                "geheim"
-            ],
-            [
-                "session.setUser",
-                "jan"
-            ],
-            [
-                "session.createSessionToken",
-                "jan",
-                "jan",
-                "geheim"
-            ],
-            [
-                "session.getUser"
-            ],
-            [
-                "userService.buildUserDataArray",
-                "jan"
+                "logger.info",
+                "Integriq API login refused: account requires two-factor authentication",
+                [
+                    "user",
+                    "ip"
+                ]
             ]
         ]
     },
@@ -715,6 +569,14 @@
                 "userManager.checkPassword",
                 "jan",
                 "geheim"
+            ],
+            [
+                "logger.info",
+                "Integriq API login refused: account is disabled",
+                [
+                    "user",
+                    "ip"
+                ]
             ]
         ]
     },

@@ -3,6 +3,9 @@
 /**
  * Integriq Contract Commit flow node.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * `openconnector.contract-commit` — the "[Commit contracts]" step of the
  * decomposed synchronization flow: AFTER the page's objects are written, the
  * decisions the `openconnector.contract` step stamped are upserted as
@@ -60,14 +63,11 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -75,28 +75,31 @@ declare(strict_types=1);
 namespace OCA\Integriq\Flow;
 
 use DateTime;
-use OCA\Integriq\Exception\FlowNodeException;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\OpenRegister\Service\Flow\FlowItems;
-use OCA\OpenRegister\Service\Flow\FlowStepReport;
-use OCA\OpenRegister\Service\Flow\IFlowNode;
+use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
 use OCA\OpenRegister\Service\Flow\IFlowNodeLogActions;
 use OCP\IL10N;
 use OCP\IURLGenerator;
-use OCP\WorkflowEngine\IManager;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
-use Throwable;
 use UnexpectedValueException;
 
 /**
  * Bulk-upserts the page's synchronization contracts after the write step.
  *
- * @spec openspec/changes/flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
-class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions, ContractCommitNodeInterface {
+class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions, ContractCommitNodeInterface {
+	use FlowNodePaletteDefaults;
+
+	/**
+	 * Palette icon: app and image path.
+	 */
+	private const PALETTE_ICON = ['integriq', 'flow-synchronization-run.svg'];
 
 	use SynchronizationLogActions;
 
@@ -131,6 +134,13 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	];
 
 	/**
+	 * Commits the page's contracts: in bulk, else one by one.
+	 *
+	 * @var ContractPageWriter
+	 */
+	private readonly ContractPageWriter $pageWriter;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationContractServiceInterface $synchronizationContractService The contract store.
@@ -146,26 +156,16 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
 	) {
+		$this->pageWriter = new ContractPageWriter(contracts: $synchronizationContractService, l10n: $l10n, logger: $logger);
 
 	}//end __construct()
-
-	/**
-	 * The step type.
-	 *
-	 * @return string The type identifier.
-	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
-	 */
-	public function getId(): string {
-		return self::NODE_ID;
-	}//end getId()
 
 	/**
 	 * Palette name.
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Commit contracts');
@@ -176,7 +176,7 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -186,35 +186,11 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	}//end getDescription()
 
 	/**
-	 * Palette icon.
-	 *
-	 * @return string The icon URL.
-	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
-	 */
-	public function getIcon(): string {
-		return $this->urlGenerator->imagePath('integriq', 'flow-synchronization-run.svg');
-	}//end getIcon()
-
-	/**
-	 * Whether the node is offered in the given scope.
-	 *
-	 * @param int $scope The scope constant.
-	 *
-	 * @return boolean Whether it is available.
-	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
-	 */
-	public function isAvailableForScope(int $scope): bool {
-		return in_array($scope, [IManager::SCOPE_ADMIN, IManager::SCOPE_USER], true);
-	}//end isAvailableForScope()
-
-	/**
 	 * The node's whole config vocabulary.
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configKeys(): array {
 		return [
@@ -231,7 +207,7 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configForm(): array {
 		return [
@@ -272,14 +248,7 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 					. 'hash changes on every pass and nothing is ever skipped.'
 				),
 			],
-			[
-				'key' => 'onError',
-				'label' => $this->l10n->t('On error'),
-				'type' => 'text',
-				'help' => $this->l10n->t(
-					'What a failed item does to the run: stop, continue or dead_letter.'
-				),
-			],
+			FlowNodeSupport::onErrorField(l10n: $this->l10n),
 		];
 	}//end configForm()
 
@@ -292,7 +261,7 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function validateConfig(array $config): void {
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
@@ -309,18 +278,20 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	/**
 	 * Commit the page's contracts in one bulk upsert.
 	 *
-	 * @param array $items The input items.
-	 * @param array $config The step's authored configuration.
-	 * @param array $context Run-level metadata (carries the run owner).
+	 * @param FlowNodeCall $call The input items, the step's configuration and the run context.
 	 *
 	 * @return array The output items, one per input item, in input order.
 	 *
 	 * @throws FlowNodeException On an unattributed run, an uncommittable update
 	 *                           under `onError: stop`, or a failed bulk upsert.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	public function execute(array $items, array $config, array $context): array {
+	public function execute(FlowNodeCall $call): array {
+		$items = $call->items;
+		$config = $call->config;
+		$context = $call->context;
+
 		if ($items === []) {
 			return [];
 		}
@@ -331,8 +302,8 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 
 		return $this->flowOwner->runAs(
 			user: $owner,
-			callback: function () use ($items, $config, $context) {
-				return $this->commitPage(items: $items, config: $config, context: $context);
+			callback: function () use ($call) {
+				return $this->commitPage(call: $call);
 			}
 		);
 
@@ -344,18 +315,19 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * An empty batch — a page of skips — makes no service call at all: the
 	 * items pass through and the run's write count stays zero.
 	 *
-	 * @param array $items The input items.
-	 * @param array $config The step's authored configuration.
-	 * @param array $context Run-level metadata.
+	 * @param FlowNodeCall $call The input items, the step's configuration and the run context.
 	 *
 	 * @return array The output items.
 	 *
 	 * @throws FlowNodeException When a payload cannot be built under `stop`,
 	 *                           or when the bulk upsert itself fails.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function commitPage(array $items, array $config, array $context): array {
+	private function commitPage(FlowNodeCall $call): array {
+		$items = $call->items;
+		$config = $call->config;
+		$context = $call->context;
 		$reference = trim((string)$config['synchronization']);
 		$contractPosition = $this->pathOrDefault(config: $config, key: 'contractPosition', default: self::DEFAULT_CONTRACT_POSITION);
 		$targetIdPosition = $this->pathOrDefault(config: $config, key: 'targetIdPosition', default: self::DEFAULT_TARGET_ID_POSITION);
@@ -372,13 +344,17 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		foreach ($indexed as $index => $item) {
 			$json = (array)($item['json'] ?? []);
 			$decision = FlowTemplate::lookup(path: $contractPosition, json: $json);
-			$outcome = '';
-			if (is_array($decision) === true) {
-				$outcome = (string)($decision['outcome'] ?? '');
-			}
+			// A scalar or missing decision casts to an array without `outcome`.
+			$outcome = (string)(((array)$decision)['outcome'] ?? '');
 
-			if (in_array($outcome, self::COMMITTABLE_OUTCOMES, true) === false) {
-				// `skip`, `invalid`, or no decision at all: pass through.
+			// An item an earlier step failed on (the write, under onError
+			// `continue`) was never written: committing would record a hash
+			// for an object that does not exist. Its contract stays claimed,
+			// so the next run retries it under the same target id.
+			if (in_array($outcome, self::COMMITTABLE_OUTCOMES, true) === false
+				|| isset($json[FlowNodeSupport::ERROR_KEY]) === true
+			) {
+				// `skip`, `invalid`, no decision, or failed upstream: pass through.
 				$plans[$index] = null;
 				continue;
 			}
@@ -410,7 +386,13 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			$payloads[] = $payload;
 		}//end foreach
 
-		$this->persistPage(payloads: $payloads, reference: $reference);
+		$plans = $this->persistPage(
+			payloads: $payloads,
+			plans: $plans,
+			onError: $onError,
+			stepId: $stepId,
+			reference: $reference
+		);
 
 		$out = $this->stampItems(
 			indexed: $indexed,
@@ -424,20 +406,26 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		// persist itself, matching OpenRegister's ObjectWriteNode convention
 		// (and ContractSweepNode's own report call): a report describes a
 		// COMPLETED node execution.
-		$this->writeReport(context: $context, report: $this->commitCounts(plans: $plans));
+		FlowNodeSupport::report(
+			context: $context,
+			key: 'commit',
+			report: $this->commitCounts(plans: $plans)
+		);
 
 		return $out;
 	}//end commitPage()
 
 	/**
-	 * Log a payload that could not be built, before the onError policy decides its fate.
+	 * Log a contract that could not be built or committed, with its step and item.
 	 *
-	 * @param FlowNodeException $failure The build failure.
-	 * @param string $stepId The step id.
-	 * @param string $reference The synchronization reference.
-	 * @param int|string $index The item's index within the page.
+	 * @param FlowNodeException $failure   Why the contract was not committed.
+	 * @param string            $stepId    The step id.
+	 * @param string            $reference The authored synchronization reference.
+	 * @param int|string        $index     The item's position on the page.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
 	private function logBuildFailure(FlowNodeException $failure, string $stepId, string $reference, int|string $index): void {
 		$this->logger->error(
@@ -461,7 +449,7 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * `continue`/`dead_letter` (see commitPage()'s onError handling).
 	 *
 	 * `skipped` is ONE bucket for all three of commitPage()'s non-committable,
-	 * non-error cases — a deliberate `skip` outcome, an `invalid` outcome, and
+	 * non-error cases: a deliberate `skip` outcome, an `invalid` outcome, and
 	 * no decision at all. This is intentional, not an oversight: the report's
 	 * job is "committed vs. not", and an operator chasing a genuine data
 	 * problem already has the per-item `json.contract` state (and the source
@@ -495,26 +483,6 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	}//end commitCounts()
 
 	/**
-	 * Write this hop's commit tally onto the run log, via the context's report handle.
-	 *
-	 * Silently a no-op when the handle is absent — a run from before this
-	 * handle existed, or a caller that never wired one.
-	 *
-	 * @param array $context The run context.
-	 * @param array $report The summary, keyed per {@see FlowStepReport::put()}.
-	 *
-	 * @return void
-	 */
-	private function writeReport(array $context, array $report): void {
-		$handle = ($context[FlowStepReport::CONTEXT_KEY] ?? null);
-		if (($handle instanceof FlowStepReport) === false) {
-			return;
-		}
-
-		$handle->put(key: 'commit', value: $report);
-	}//end writeReport()
-
-	/**
 	 * Build one contract payload from an item's decision block.
 	 *
 	 * `persistBulk()` sets the OpenRegister row id from the uuid itself, so
@@ -535,7 +503,7 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @throws FlowNodeException When an `update` decision names no contract uuid.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function contractPayload(
 		array $decision,
@@ -546,7 +514,14 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		string $outcome,
 		string $now,
 	): array {
-		$uuid = (string)Uuid::v4();
+		// A `create` carries the contract the match step claimed before the
+		// write; committing it updates that row. Only a decision from before
+		// claims existed carries none and gets a fresh uuid.
+		$uuid = trim((string)($decision['contractUuid'] ?? ''));
+		if ($uuid === '') {
+			$uuid = (string)Uuid::v4();
+		}
+
 		$action = 'created';
 
 		if ($outcome === 'update') {
@@ -569,12 +544,19 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			$action = 'updated';
 		}
 
-		$targetId = trim((string)($decision['targetId'] ?? ''));
+		// The uuid the object was actually WRITTEN under wins over the one the
+		// decision planned. They are the same once OpenRegister's upsert
+		// inserts under its matched uuid; on an OpenRegister that still picks a
+		// random uuid, recording the planned one would point the contract at
+		// an object that does not exist, and every next run would create one.
+		$targetId = '';
+		$raw = FlowTemplate::lookup(path: $targetIdPosition, json: $json);
+		if (is_scalar($raw) === true) {
+			$targetId = trim((string)$raw);
+		}
+
 		if ($targetId === '') {
-			$raw = FlowTemplate::lookup(path: $targetIdPosition, json: $json);
-			if (is_scalar($raw) === true) {
-				$targetId = trim((string)$raw);
-			}
+			$targetId = trim((string)($decision['targetId'] ?? ''));
 		}
 
 		$payload = [
@@ -616,7 +598,7 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @return string|null The target hash, or null when there is none to store.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function targetHash(array $json, string $targetHashPosition): ?string {
 		if ($targetHashPosition === '') {
@@ -632,37 +614,42 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	}//end targetHash()
 
 	/**
-	 * Persist the page's payloads in ONE bulk call, or raise.
+	 * Persist the page's payloads in ONE bulk call; on failure, one by one.
 	 *
-	 * @param array<int, array> $payloads The contract payloads.
-	 * @param string $reference The authored synchronization reference.
+	 * A failed bulk call used to fail the whole run. The objects were already
+	 * written by then and their contracts are claimed with the target uuid, so
+	 * nothing is duplicated by retrying per contract. Each contract that still
+	 * fails replaces its item's plan with the reason, and the rest of the page
+	 * commits; under `onError: stop` the first such failure is raised.
 	 *
-	 * @return void
+	 * @param array<int, array>                         $payloads  The contract payloads.
+	 * @param array<int, string|FlowNodeException|null> $plans     Per item: the contract uuid, a failure, or null.
+	 * @param string                                    $onError   The step's onError policy.
+	 * @param string                                    $stepId    The step id, for the log.
+	 * @param string                                    $reference The authored synchronization reference.
 	 *
-	 * @throws FlowNodeException When the bulk upsert fails — a page whose
-	 *                           contracts half-persisted must never report
-	 *                           itself committed.
+	 * @return array<int, string|FlowNodeException|null> The plans.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @throws FlowNodeException Under `onError: stop`, the first contract that was not committed.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
-	private function persistPage(array $payloads, string $reference): void {
-		if ($payloads === []) {
-			return;
+	private function persistPage(array $payloads, array $plans, string $onError, string $stepId, string $reference): array {
+		$failed = $this->pageWriter->persist(payloads: $payloads, reference: $reference);
+
+		// The items whose committed contract is among the failed ones.
+		$failedPlans = array_intersect(array_filter($plans, 'is_string'), array_map('strval', array_keys($failed)));
+		foreach ($failedPlans as $index => $uuid) {
+			$failure = $failed[$uuid];
+			$this->logBuildFailure(failure: $failure, stepId: $stepId, reference: $reference, index: $index);
+			if ($onError === 'stop') {
+				throw $failure;
+			}
+
+			$plans[$index] = $failure;
 		}
 
-		try {
-			$this->synchronizationContractService->persistBulk($payloads);
-		} catch (Throwable $exception) {
-			throw new FlowNodeException(
-				message: $this->l10n->t(
-					'The bulk contract upsert for synchronization "%1$s" failed: %2$s',
-					[$reference, $exception->getMessage()]
-				),
-				details: ['kind' => 'contract', 'synchronization' => $reference],
-				previous: $exception
-			);
-		}
-
+		return $plans;
 	}//end persistPage()
 
 	/**
@@ -678,7 +665,7 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @return array The output items.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function stampItems(
 		array $indexed,
@@ -724,7 +711,7 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @return string|null The value, or null when empty.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function nullIfEmpty(string $value): ?string {
 		if ($value === '') {
@@ -743,7 +730,7 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @return string The path to use.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function pathOrDefault(array $config, string $key, string $default): string {
 		$value = trim((string)($config[$key] ?? ''));
@@ -764,7 +751,7 @@ class ContractCommitNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @throws UnexpectedValueException When the value is set but unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function assertOptionalPath(array $config, string $key): void {
 		if (array_key_exists($key, $config) === false) {

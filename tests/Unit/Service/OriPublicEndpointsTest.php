@@ -20,7 +20,10 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * @spec openspec/changes/ori-public-serving/specs/ori-public-serving/spec.md#requirement-field-projection-to-ori-popolo-json-ld-shape-req-oripub-003
+ * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md#requirement-field-projection-to-ori-popolo-json-ld-shape-req-oripub-003
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -28,13 +31,14 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Rule\AvgBsnPolicyRule;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Rule\CompositeFanoutRule;
 use OCA\Integriq\Rule\ReferenceNumberRule;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\EndpointTargetResolver;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\RateLimit\InboundRateLimitService;
@@ -58,6 +62,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use Twig\Loader\ArrayLoader;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for the seeded ORI endpoints.
@@ -142,6 +147,7 @@ class OriPublicEndpointsTest extends TestCase {
 		$orObjectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
 		$orObjectService->method('find')->willReturnCallback(
 			function (...$args) {
+				$args = LegacyObjectArgs::flatten(args: $args);
 				$id = (string)($args['id'] ?? $args[0]);
 				$schema = (string)($args['schema'] ?? $args[2] ?? '');
 				$object = self::seed(schema: $schema, slug: $id);
@@ -154,8 +160,8 @@ class OriPublicEndpointsTest extends TestCase {
 			}
 		);
 
-		$mappingService = new MappingService(
-			new ArrayLoader([]),
+		$mappingService = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),
 			$this->createMock(ObjectService::class),
@@ -201,7 +207,7 @@ class OriPublicEndpointsTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$consumerScope,
 			$schemaMapper,
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),
@@ -338,6 +344,21 @@ class OriPublicEndpointsTest extends TestCase {
 	}//end testEveryOriEndpointDeclaresDecidiqsCorsValues()
 
 	/**
+	 * REQ-EP-015: the resources decidiq publishes by rule (persons, memberships,
+	 * votes, voteevents) are seeded switched off, because no fixed filter
+	 * expresses those rules yet; the other seven resources are served.
+	 *
+	 * @return void
+	 */
+	public function testOnlyTheRuledEndpointsAreSeededSwitchedOff(): void {
+		foreach (array_keys(self::RESOURCES) as $resource) {
+			$endpoint = self::seed(schema: 'endpoint', slug: 'ori-parity-' . $resource);
+			$expected = (in_array($resource, ['persons', 'memberships', 'votes', 'voteevents'], true) === false);
+			$this->assertSame(expected: $expected, actual: ($endpoint['enabled'] ?? true), message: $resource);
+		}
+	}//end testOnlyTheRuledEndpointsAreSeededSwitchedOff()
+
+	/**
 	 * REQ-EP-014: the endpoint schema types the CORS policy, so a policy that
 	 * would grant credentials or name methods as one string is refused.
 	 *
@@ -416,18 +437,24 @@ class OriPublicEndpointsTest extends TestCase {
 	}//end testOneObjectAnswersTheItemWithoutTheListEnvelope()
 
 	/**
-	 * EMAIL_TYPES: a person carries its email, a membership never does.
+	 * Only an organisation carries its email on the anonymous endpoints. A
+	 * person never does (#3982: decidiq's OriController publishes id, name,
+	 * image and biography only), nor does a membership.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md#requirement-field-projection-to-ori-popolo-json-ld-shape-req-oripub-003
 	 */
-	public function testOnlyOrganizationsAndPersonsCarryAnEmail(): void {
-		$person = $this->afterRules('persons', ['id' => 'p1', 'name' => 'A. Jansen', 'email' => 'a@example.nl']);
-		$membership = $this->afterRules('memberships', ['id' => 'm1', 'email' => 'a@example.nl']);
+	public function testOnlyOrganizationsCarryAnEmail(): void {
+		$organization = $this->afterRules(resource: 'organizations', body: ['id' => 'o1', 'name' => 'Gemeente Zuiddrecht', 'email' => 'info@example.nl']);
+		$person = $this->afterRules(resource: 'persons', body: ['id' => 'p1', 'name' => 'A. Jansen', 'email' => 'a@example.nl']);
+		$membership = $this->afterRules(resource: 'memberships', body: ['id' => 'm1', 'email' => 'a@example.nl']);
 
-		$this->assertSame('A. Jansen', $person['name'], 'name falls back to name when there is no title.');
-		$this->assertSame('a@example.nl', $person['email']);
-		$this->assertArrayNotHasKey('email', $membership);
-	}//end testOnlyOrganizationsAndPersonsCarryAnEmail()
+		$this->assertSame(expected: 'info@example.nl', actual: $organization['email']);
+		$this->assertSame(expected: 'A. Jansen', actual: $person['name'], message: 'name falls back to name when there is no title.');
+		$this->assertArrayNotHasKey(key: 'email', array: $person, message: 'An anonymous endpoint never publishes a person\'s email.');
+		$this->assertArrayNotHasKey(key: 'email', array: $membership);
+	}//end testOnlyOrganizationsCarryAnEmail()
 
 	/**
 	 * A publication payload declares its own @type and keeps its payload

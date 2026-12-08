@@ -9,13 +9,16 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
-use Adbar\Dot;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
@@ -24,7 +27,6 @@ use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use ReflectionMethod;
 use Twig\Loader\ArrayLoader;
 
 /**
@@ -45,8 +47,8 @@ class MappingServiceCastTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->service = new MappingService(
-			new ArrayLoader([]),
+		$this->service = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),
@@ -56,7 +58,9 @@ class MappingServiceCastTest extends TestCase {
 	}//end setUp()
 
 	/**
-	 * Runs handleCast on a single key and returns the resulting array.
+	 * Runs one cast on a single key through a pass-through mapping and returns the result.
+	 *
+	 * The cast runs in OpenRegister's engine, which evaluates every Integriq mapping.
 	 *
 	 * @param array  $data The data to cast in.
 	 * @param string $key  The key to cast.
@@ -65,11 +69,10 @@ class MappingServiceCastTest extends TestCase {
 	 * @return array The data after the cast.
 	 */
 	private function cast(array $data, string $key, string $cast): array {
-		$dot = new Dot(items: $data);
-		$method = new ReflectionMethod(objectOrMethod: MappingService::class, method: 'handleCast');
-		$method->invoke($this->service, $dot, $key, $cast);
-
-		return $dot->all();
+		return $this->service->executeMapping(
+			mapping: ['name' => 'cast', 'passThrough' => true, 'mapping' => [], 'cast' => [$key => $cast]],
+			input: $data
+		);
 	}//end cast()
 
 	/**

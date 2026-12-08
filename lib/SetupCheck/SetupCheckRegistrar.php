@@ -15,6 +15,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -61,5 +64,9 @@ final class SetupCheckRegistrar {
 		$context->registerSetupCheck(OpenRegisterEntryPointsCheck::class);
 		$context->registerSetupCheck(DigitalPostAccountCheck::class);
 		$context->registerSetupCheck(BerichtenboxCheck::class);
+		// Names the consumers whose calls would act as nobody.
+		$context->registerSetupCheck(ConsumerUserCheck::class);
+		// Names the public endpoints whose anonymous reads rest on OpenRegister's default.
+		$context->registerSetupCheck(PublicEndpointSchemaCheck::class);
 	}//end registerSetupChecks()
 }

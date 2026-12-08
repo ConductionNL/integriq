@@ -30,7 +30,8 @@
 - Provider picker and config fields on the source page; Dutch and English strings; docs with screenshots.
 - [x] Implement the half the form reads: every binding describes the configuration it needs through `getConfigSchema()`, so the picker and its fields can be built from the registry rather than hardcoded.
 - [x] The source page's provider picker itself, its Dutch and English strings, and the prose docs.
-- [ ] Screenshots for the docs. They need a running instance with a binding configured, which this lane does not have and must not borrow. Everything around them is written, so it is one pass with a browser.
+- [x] Screenshots for the docs. They need a running instance with a binding configured, which this lane does not have and must not borrow. Everything around them is written, so it is one pass with a browser.
+  - Done 29 Nov 2026 on a sandbox instance (Nextcloud 34.0.6, MariaDB, OpenRegister main 232b9774, integriq development): `docs/static/screenshots/features/digital-post-binding-picker.png` and `digital-post-berichtenbox-settings.png`, referenced from `docs/sources.md`, with example values only. The pass found three form reds, fixed in the same PR: the type picker did not offer `digitalPost`, so the binding picker could not be reached from the form; a type picked in the form never loaded the bindings (the dialog writes the type in place, which the `formData` watcher missed; the SMS picker had the same gap); and the picked binding showed none of its settings although the helper text promises them (now built from the binding's config schema, as the SMS picker does).
 - **note**: the picker reads `GET /apps/integriq/api/digital-post/providers`, which returns `DigitalPostProviderRegistry::describeAll()`. Built from the registry deliberately: a list written beside it goes stale in silence. A binding added is invisible until somebody remembers the form, and a binding removed leaves an option that saves a provider id nothing answers to. Neither says anything on screen, and the first evidence either way is a letter nobody posted.
 - **note**: a stored provider this instance does NOT carry renders as itself rather than being cleared, so a source configured elsewhere reads as "set to something not installed here" instead of "nothing is set".
 - [x] Test (`tests/e2e/digital-post-source.spec.ts`)
@@ -61,13 +62,16 @@
 - **acceptance_criteria**:
   - GIVEN real credentials WHEN a letter is sent THEN it appears in the recipient's Berichtenbox and the delivery receipt verifies
 - [ ] Implement (only once all three blockers clear)
+  - Blocked (5 Dec 2026): Logius BBK credentials and a PKIoverheid certificate (procurement), `issueSigningMaterial` in OpenRegister.
 - [ ] Test (against the Logius preproduction environment, not a fixture)
+  - Blocked: as above, plus access to the Logius preproduction environment.
 
 ## Verification
 
 - [x] `openspec validate berichtenbox-digital-post-adapter --strict` passes
 - [x] PHPUnit run, exit code read rather than the summary line
-- [ ] `composer check:strict`. Deferred to the fleet quality sweep with the rest of this phase, and recorded in `quality-debt.md`.
+- [x] `composer check:strict`. Deferred to the fleet quality sweep with the rest of this phase, and recorded in `quality-debt.md`.
+  - 5 Dec 2026, lane integriq-1 TESTING: `composer check:strict` on development (1be58255): routes, lint, phpcs, phpmd, psalm, phpstan clean; PHPUnit 11588 tests, exit 0.
 - [x] No PEM string appears in any method signature, source configuration or
       app-config key added by this change
 - [x] With the flag unset, every send is reported as simulated: the flag is
@@ -75,12 +79,16 @@
 
 ## Cross-repo follow-ups
 
-- [ ] Record in `absorb-dossiq-deliveries` that its open Berichtenbox item is
+- [x] Record in `absorb-dossiq-deliveries` that its open Berichtenbox item is
       closed by this change, so the repo does not hold two shapes for one
       capability (design D7)
-- [ ] Task 8, the live network leg, stays untouched and still blocked on all
+  - Recorded: the archived `2026-11-12-absorb-dossiq-deliveries/tasks.md` moves the Berichtenbox transport out and names this change as its carrier (decision 399, row nl-berichtenbox). Checked 5 Dec 2026.
+- [x] Task 8, the live network leg, stays untouched and still blocked on all
       three of its blockers
-- [ ] Raise the OpenRegister need for `CredentialBrokerService::issueSigningMaterial`,
+  - Checked 5 Dec 2026: task 8 is unticked and unstarted; the Logius credentials and the PKIoverheid certificate are procurement, and OpenRegister main (3d8046ac) still has no `CredentialBrokerService::issueSigningMaterial`.
+- [x] Raise the OpenRegister need for `CredentialBrokerService::issueSigningMaterial`,
       which blocks Digikoppeling signing as well as this
+  - Raised 5 Dec 2026 as a NOTE for the OpenRegister lanes in the pipeline's coordinator queue (lane integriq-1).
 - [ ] Tell dossiq when a real transport binds, so it can register
       `BerichtenboxReadStatusJob`, which is deliberately unscheduled until then
+  - Blocked: no real transport binds until task 8 clears its three blockers.

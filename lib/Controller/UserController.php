@@ -16,6 +16,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -65,7 +68,7 @@ use Psr\Log\LoggerInterface;
 class UserController extends Controller {
 
 	/**
-	 * Core brute-force throttler action for a refused login (api-f2).
+	 * Core brute-force throttler action for a refused login.
 	 *
 	 * @var string
 	 */
@@ -115,12 +118,14 @@ class UserController extends Controller {
 
 	/**
 	 * Decides whether an account needs a second factor and so cannot log in here
+	 *
 	 * @var SecondFactorGate
 	 */
 	private readonly SecondFactorGate $secondFactorGate;
 
 	/**
 	 * Decides which Origin may be granted CORS access to these endpoints
+	 *
 	 * @var UserApiOriginPolicy
 	 */
 	private readonly UserApiOriginPolicy $originPolicy;
@@ -174,6 +179,8 @@ class UserController extends Controller {
 	 * @psalm-param   LoggerInterface $logger
 	 * @psalm-param   UserServiceInterface $userService
 	 * @psalm-param   IL10N $l
+	 * @psalm-param   SecondFactorGate $secondFactorGate
+	 * @psalm-param   UserApiOriginPolicy $originPolicy
 	 * @psalm-param   string $corsMethods
 	 * @psalm-param   string $corsAllowedHeaders
 	 * @psalm-param   int $corsMaxAge
@@ -185,6 +192,8 @@ class UserController extends Controller {
 	 * @phpstan-param LoggerInterface $logger
 	 * @phpstan-param UserServiceInterface $userService
 	 * @phpstan-param IL10N $l
+	 * @phpstan-param SecondFactorGate $secondFactorGate
+	 * @phpstan-param UserApiOriginPolicy $originPolicy
 	 * @phpstan-param string $corsMethods
 	 * @phpstan-param string $corsAllowedHeaders
 	 * @phpstan-param int $corsMaxAge
@@ -288,10 +297,8 @@ class UserController extends Controller {
 	 *
 	 * These responses carry `Access-Control-Allow-Credentials: true`, so the
 	 * origin they grant can read the signed-in user's profile and drive the
-	 * login with the browser's cookies. Reflecting whatever Origin arrived gave
-	 * that to every site. Only origins listed (comma or whitespace separated, as
-	 * `scheme://host[:port]`) in the app setting `user_api_allowed_origins` are
-	 * granted; the list is empty by default, which grants none.
+	 * login with the browser's cookies. Only origins in the app setting
+	 * `user_api_allowed_origins` are granted (see UserApiOriginPolicy).
 	 *
 	 * @return string|null The origin to grant, or null for no CORS grant.
 	 *
@@ -345,51 +352,99 @@ class UserController extends Controller {
 	#[NoCSRFRequired]
 	public function me(): JSONResponse {
 		try {
-			// First try to get user from session.
-			$currentUser = $this->userService->getCurrentUser();
-
-			// If no session user, try basic authentication.
+			// First try to get user from session; without one, try basic authentication.
+			$currentUser = ($this->userService->getCurrentUser() ?? $this->basicAuthUser());
 			if ($currentUser === null) {
-				$authHeader = $this->request->getHeader('Authorization');
-				if ($authHeader !== '' && str_starts_with($authHeader, 'Basic ') === true) {
-					$credentials = base64_decode(substr($authHeader, 6));
-					if ($credentials !== false && str_contains($credentials, ':') === true) {
-						[$username, $password] = explode(':', $credentials, 2);
-						$checked = $this->userManager->checkPassword($username, $password);
-						if ($checked !== false) {
-							$currentUser = $checked;
-						}
-					}
-				}
-			}
-
-			// Check if user is authenticated (either via session or basic auth).
-			if ($currentUser === null) {
-				$response = new JSONResponse(
-					data: ['message' => $this->l->t('Current user is not logged in')],
-					statusCode: Http::STATUS_UNAUTHORIZED
-				);
-				$response = $this->securityService->addSecurityHeaders($response);
-				return $this->addCorsHeaders(response: $response);
+				return $this->corsResponse(data: ['message' => $this->l->t('Current user is not logged in')], statusCode: Http::STATUS_UNAUTHORIZED);
 			}
 
 			// Build user data array with essential information (already sanitized).
-			$userData = $this->userService->buildUserDataArray($currentUser);
-
-			$response = new JSONResponse($userData);
-			$response = $this->securityService->addSecurityHeaders($response);
-			return $this->addCorsHeaders(response: $response);
+			return $this->corsResponse(data: $this->userService->buildUserDataArray($currentUser), statusCode: Http::STATUS_OK);
 		} catch (\Exception $e) {
-			// Log the error and return generic error response.
-			$response = new JSONResponse(
-				data: ['error' => $this->l->t('Failed to retrieve user information')],
-				statusCode: 500
-			);
-			$response = $this->securityService->addSecurityHeaders($response);
-			return $this->addCorsHeaders(response: $response);
+			// Return a generic error response.
+			return $this->corsResponse(data: ['error' => $this->l->t('Failed to retrieve user information')], statusCode: 500);
 		}//end try
 
 	}//end me()
+
+	/**
+	 * The user a Basic Authorization header authenticates, or null.
+	 *
+	 * @return IUser|null The user, or null without valid Basic credentials.
+	 *
+	 * @spec openspec/specs/user-management-and-login/spec.md
+	 */
+	private function basicAuthUser(): ?IUser {
+		$credentials = $this->basicCredentials();
+		if ($credentials === null) {
+			return null;
+		}
+
+		[$username, $password] = explode(':', $credentials, 2);
+		$checked = $this->userManager->checkPassword($username, $password);
+		if ($checked === false) {
+			return null;
+		}
+
+		return $checked;
+
+	}//end basicAuthUser()
+
+	/**
+	 * The decoded `user:password` of a Basic Authorization header, or null
+	 * when the header is absent, not Basic, not decodable or has no colon.
+	 *
+	 * @return string|null The credentials.
+	 *
+	 * @spec openspec/specs/user-management-and-login/spec.md
+	 */
+	private function basicCredentials(): ?string {
+		$payload = $this->basicAuthPayload();
+		if ($payload === null) {
+			return null;
+		}
+
+		$credentials = base64_decode($payload);
+		if ($credentials === false || str_contains($credentials, ':') === false) {
+			return null;
+		}
+
+		return $credentials;
+
+	}//end basicCredentials()
+
+	/**
+	 * The encoded part of a Basic Authorization header, or null when the
+	 * header is absent or not Basic.
+	 *
+	 * @return string|null The payload after `Basic `.
+	 *
+	 * @spec openspec/specs/user-management-and-login/spec.md
+	 */
+	private function basicAuthPayload(): ?string {
+		$authHeader = $this->request->getHeader('Authorization');
+		if ($authHeader === '' || str_starts_with($authHeader, 'Basic ') === false) {
+			return null;
+		}
+
+		return substr($authHeader, 6);
+
+	}//end basicAuthPayload()
+
+	/**
+	 * A response with the security headers, then the CORS headers.
+	 *
+	 * @param array $data       The response data.
+	 * @param int   $statusCode The HTTP status.
+	 *
+	 * @return JSONResponse
+	 */
+	private function corsResponse(array $data, int $statusCode): JSONResponse {
+		$response = $this->securedResponse(data: $data, statusCode: $statusCode);
+
+		return $this->addCorsHeaders(response: $response);
+
+	}//end corsResponse()
 
 	/**
 	 * Update current user information from JSON object
@@ -417,50 +472,72 @@ class UserController extends Controller {
 		try {
 			// Get the current user from the session.
 			$currentUser = $this->userService->getCurrentUser();
-
-			// Check if user is logged in.
 			if ($currentUser === null) {
-				$response = new JSONResponse(
-					data: ['error' => $this->l->t('User not authenticated')],
-					statusCode: Http::STATUS_UNAUTHORIZED
-				);
-				return $this->securityService->addSecurityHeaders($response);
+				return $this->securedResponse(data: ['error' => $this->l->t('User not authenticated')], statusCode: Http::STATUS_UNAUTHORIZED);
 			}
 
-			// Get and sanitize the request data to prevent XSS.
-			$data = $this->request->getParams();
-			$sanitizedData = $this->securityService->sanitizeInput($data);
-
-			// Remove system parameters that shouldn't be updated.
-			foreach ($sanitizedData as $key => $value) {
-				if (str_starts_with($key, '_') === true) {
-					unset($sanitizedData[$key]);
-				}
-			}
-
-			// Update user properties based on provided data.
+			// Get and sanitize the request data to prevent XSS, without system parameters.
+			$sanitizedData = $this->withoutSystemParameters(data: $this->securityService->sanitizeInput($this->request->getParams()));
 			$updateResult = $this->userService->updateUserProperties($currentUser, $sanitizedData);
 
-			// Build updated user data array.
-			$userData = $this->userService->buildUserDataArray($currentUser);
-
-			// Add update result information to response.
-			$responseData = $userData;
-			if ($updateResult['organisation_updated'] === true) {
-				$responseData['update_message'] = $updateResult['organisation_message'];
-			}
-
-			$response = new JSONResponse($responseData);
-			return $this->securityService->addSecurityHeaders($response);
+			return $this->securedResponse(data: $this->updatedUserData(user: $currentUser, updateResult: $updateResult), statusCode: Http::STATUS_OK);
 		} catch (\Exception $e) {
-			// Log the error and return generic error response.
-			$response = new JSONResponse(
-				data: ['error' => $this->l->t('Failed to update user information')],
-				statusCode: 500
-			);
-			return $this->securityService->addSecurityHeaders($response);
+			// Return a generic error response.
+			return $this->securedResponse(data: ['error' => $this->l->t('Failed to update user information')], statusCode: 500);
 		}//end try
 	}//end updateMe()
+
+	/**
+	 * A response with the security headers.
+	 *
+	 * @param array $data       The response data.
+	 * @param int   $statusCode The HTTP status.
+	 *
+	 * @return JSONResponse
+	 */
+	private function securedResponse(array $data, int $statusCode): JSONResponse {
+		$response = new JSONResponse(data: $data, statusCode: $statusCode);
+
+		return $this->securityService->addSecurityHeaders($response);
+
+	}//end securedResponse()
+
+	/**
+	 * The request data without system parameters (keys starting with `_`).
+	 *
+	 * @param array $data The sanitized request data.
+	 *
+	 * @return array The data that may update the user.
+	 */
+	private function withoutSystemParameters(array $data): array {
+		foreach ($data as $key => $value) {
+			if (str_starts_with($key, '_') === true) {
+				unset($data[$key]);
+			}
+		}
+
+		return $data;
+
+	}//end withoutSystemParameters()
+
+	/**
+	 * The updated user data, with the organisation message when the update
+	 * changed the organisation.
+	 *
+	 * @param IUser $user         The updated user.
+	 * @param array $updateResult What updateUserProperties() answered.
+	 *
+	 * @return array The response data.
+	 */
+	private function updatedUserData(IUser $user, array $updateResult): array {
+		$responseData = $this->userService->buildUserDataArray($user);
+		if ($updateResult['organisation_updated'] === true) {
+			$responseData['update_message'] = $updateResult['organisation_message'];
+		}
+
+		return $responseData;
+
+	}//end updatedUserData()
 
 	/**
 	 * Login a user based on username and password combination
@@ -485,10 +562,10 @@ class UserController extends Controller {
 	 * every refused password guess calls throttle(), which core only registers
 	 * when the method carries the attribute.
 	 *
-	 * An account that needs a second factor is refused with exactly the answer a
-	 * wrong password gets (same status, message and headers) and counts as a
-	 * failed attempt, so the refusal does not confirm a guessed password; the
-	 * real reason is only logged.
+	 * An account that needs a second factor, and a disabled account, are refused
+	 * with exactly the answer a wrong password gets (same status, message and
+	 * headers) and count as a failed attempt, so the refusal does not confirm a
+	 * guessed password; the real reason is only logged.
 	 *
 	 * The AnonRateLimit ceiling below is the volume half, which app-local logic
 	 * did not cover.
@@ -541,8 +618,8 @@ class UserController extends Controller {
 
 			// This endpoint creates a session without core's login chain, so it cannot
 			// ask for a second factor. An account that has one (or must have one)
-			// is refused here and logs in through Nextcloud's own login flow.
-			// It gets the wrong-password answer, so the refusal does not tell an
+			// is refused here and logs in through Nextcloud's own login flow. It
+			// gets the wrong-password answer, so the refusal does not tell an
 			// unauthenticated caller that the guessed password was right.
 			if ($this->secondFactorGate->requiresSecondFactor(user: $user) === true) {
 				$this->logger->info(
@@ -592,7 +669,7 @@ class UserController extends Controller {
 	 * ("Failed login is rate-limited and anti-enumeration") reserves 400 for
 	 * validateLoginCredentials(). A disabled account answers exactly like a wrong
 	 * password, because checkPassword() succeeds for it and a distinct answer
-	 * would confirm the guessed password (pp-f2); the real reason is logged. The
+	 * would confirm the guessed password; the real reason is logged. The
 	 * message is generic, so it does not reveal whether the username exists.
 	 *
 	 * @param array  $credentials The sanitized `username` and `password`.

@@ -54,14 +54,15 @@
 - [x] All tasks checked off
 - [x] `openspec validate` passes
 - [ ] Manual testing against acceptance criteria — for the contributor, on a live instance; an agent's test run is not a substitute
+  - Open for a human contributor (5 Dec 2026, lane integriq-1): the box itself says an agent's run does not count, so no lane ticks it. NOTE in the coordinator queue.
 - [x] Code review against spec requirements
 
 ## Tests (company-wide ADR-009)
 
 - [x] PHPUnit unit tests for new/changed business logic (`tests/Unit/`)
-- [ ] Newman/Postman tests for new/changed API endpoints — no endpoint is added or changed in shape; the two new 403s need a live instance and a real consumer key, and every spec scenario names PHPUnit as its cover
-- [ ] Vitest tests for new/changed frontend logic — N/A, no frontend surface
-- [ ] Playwright e2e for new/changed user journeys — N/A, a SCIM client cannot be staged in a browser; the spec scenarios carry `@e2e exclude` with that reason
+- [x] Newman/Postman tests for new/changed API endpoints: no endpoint is added or changed in shape. The two new 403s were run as requests against a live instance with a real API-key consumer (live pass 2026-11-17): PATCH Groups/admin answers 403 "This group cannot be managed over SCIM.", PATCH Groups/finance answers 403 naming 'finance', a wrong key answers 401, and no membership changed. That run first found every API-key consumer refused (the writeOnly credential is stripped from the list read), fixed in IntegriqConsumerSource.
+- [x] Vitest tests for new/changed frontend logic — N/A, no frontend surface
+- [x] Playwright e2e for new/changed user journeys — N/A, a SCIM client cannot be staged in a browser; the spec scenarios carry `@e2e exclude` with that reason
 
 ## Notes
 

@@ -32,8 +32,11 @@ namespace OCA\Integriq\Service;
 
 use Adbar\Dot;
 use InvalidArgumentException;
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Zgw\ZgwNotificationPullListener;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IURLGenerator;
 use Psr\Log\LoggerInterface;
@@ -85,7 +88,7 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 	 *
 	 * @param ORObjectService $objectService The OR ObjectService for data access.
 	 * @param CallService $callService Outbound HTTP calls against a `Source` (abonnement CRUD, no new client).
-	 * @param EventService $eventService Normalizes inbound notifications into the CloudEvents pipe (REQ-003/REQ-011).
+	 * @param CloudEventEmitterInterface $eventService Normalizes inbound notifications into the CloudEvents pipe (REQ-003/REQ-011).
 	 * @param WebhookSignatureService $signatureService Reused for its secret-generation algorithm only (Decision 2 — no `whsec_` prefix).
 	 * @param IURLGenerator $urlGenerator Builds this app's absolute callback URL per abonnement.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics (cascade-delete failures, etc.).
@@ -95,7 +98,7 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 	public function __construct(
 		private readonly ORObjectService $objectService,
 		private readonly CallService $callService,
-		private readonly EventService $eventService,
+		private readonly CloudEventEmitterInterface $eventService,
 		private readonly WebhookSignatureService $signatureService,
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
@@ -182,12 +185,7 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnement-registration-update-and-deletion-against-the-remote-api-req-001
 	 */
 	public function updateAbonnement(string $id, array $config): ObjectEntity {
-		$abonnement = $this->objectService->find(
-			id: $id,
-			register: 'integriq',
-			schema: 'notificaties_abonnement',
-			_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
-		);
+		$abonnement = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'notificaties_abonnement'));
 		$data = $this->mergeAbonnementConfig(current: $abonnement->getObject(), config: $config);
 
 		$source = $this->resolveSource(sourceId: (string)($data['sourceId'] ?? ''));
@@ -255,9 +253,9 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 				'authScheme' => (string)($config['authScheme'] ?? ''),
 				'status' => self::STATUS_PENDING,
 			],
-			register: 'integriq',
-			schema: 'notificaties_abonnement',
-			_rbac: false, // RBAC bypass: caller authorised by ActionAuth/AuthorizedAdminSetting above; schema write is admin-only (99-engine-config-lockdown).
+			options: RegisterSave::options(register: 'integriq', schema: 'notificaties_abonnement'),
+			// The controller's action gate authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 	}//end persistPendingAbonnement()
@@ -273,10 +271,9 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 	private function persistAbonnement(array $data, string $id): ObjectEntity {
 		return $this->objectService->saveObject(
 			object: $data,
-			register: 'integriq',
-			schema: 'notificaties_abonnement',
-			uuid: $id,
-			_rbac: false, // RBAC bypass: caller authorised by ActionAuth/AuthorizedAdminSetting above; schema write is admin-only (99-engine-config-lockdown).
+			options: RegisterSave::options(register: 'integriq', schema: 'notificaties_abonnement', uuid: $id),
+			// The controller's action gate authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 	}//end persistAbonnement()
@@ -307,8 +304,7 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 				'authorizationType' => 'apiKey',
 				'authorizationConfiguration' => ['apiKey' => $secret],
 			],
-			register: 'integriq',
-			schema: 'consumer'
+			options: RegisterSave::options(register: 'integriq', schema: 'consumer')
 		);
 
 		return ['consumerId' => $consumer->getUuid(), 'secret' => $secret];
@@ -422,12 +418,7 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnement-deletion-cascades-its-companion-consumer-req-004
 	 */
 	public function deleteAbonnement(string $id): ObjectEntity {
-		$abonnement = $this->objectService->find(
-			id: $id,
-			register: 'integriq',
-			schema: 'notificaties_abonnement',
-			_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
-		);
+		$abonnement = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'notificaties_abonnement'));
 		$data = $abonnement->getObject();
 
 		if (($data['status'] ?? '') === self::STATUS_DELETED) {
@@ -476,7 +467,7 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 		}
 
 		try {
-			$this->objectService->deleteObject(uuid: $consumerId);
+			$this->objectService->deleteObject(new ObjectDeletion(uuid: $consumerId));
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'[NotificatiesSubscriberService] failed to cascade-delete companion consumer ' . $consumerId . ': ' . $e->getMessage(),
@@ -504,9 +495,9 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 		try {
 			return $this->objectService->find(
 				id: $abonnementId,
-				register: 'integriq',
-				schema: 'notificaties_abonnement',
-				_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
+				options: new ObjectFindOptions(register: 'integriq', schema: 'notificaties_abonnement'),
+				_rbac: false,
+				_multitenancy: false
 			);
 		} catch (Throwable $e) {
 			return null;
@@ -580,7 +571,7 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	private function handleDestroyed(string $abonnementId, string $resourceUrl): void {
 		if ($this->sourceDestruction === null || $resourceUrl === '') {
@@ -733,7 +724,7 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 		}
 
 		try {
-			return $this->objectService->find(id: $sourceId, register: 'integriq', schema: 'source');
+			return $this->objectService->find(id: $sourceId, options: new ObjectFindOptions(register: 'integriq', schema: 'source'));
 		} catch (Throwable $e) {
 			return null;
 		}

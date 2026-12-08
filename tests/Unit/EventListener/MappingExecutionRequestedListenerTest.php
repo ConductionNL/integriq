@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\EventListener;
 
 use OCA\Integriq\Event\MappingExecutionRequestedEvent;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\EventListener\MappingExecutionRequestedListener;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\MappingService;
@@ -37,6 +38,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Twig\Loader\ArrayLoader;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * A sibling runs an integriq mapping by slug, through the real MappingService
@@ -81,6 +83,7 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 		$this->orObjectService = $this->createMock(OrObjectService::class);
 		$this->orObjectService->method('find')->willReturnCallback(
 			function (...$args): ObjectEntity {
+				$args = LegacyObjectArgs::flatten(args: $args);
 				$id = (string)($args['id'] ?? $args[0]);
 				if (isset($this->stored[$id]) === false) {
 					// What OpenRegister does for an identifier it cannot resolve.
@@ -92,8 +95,8 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 		);
 		$this->orObjectService->method('findAll')->willReturn(['results' => []]);
 
-		$mappingService = new MappingService(
-			new ArrayLoader([]),
+		$mappingService = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),
@@ -269,6 +272,41 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 	 *
 	 * @spec openspec/specs/woo-index-mapping/spec.md#requirement-a-sibling-app-runs-a-mapping-by-slug-through-a-typed-event-req-woom-001
 	 */
+	/**
+	 * The lookup for an app's event is not narrowed to the caller: the Woo-index
+	 * harvester reads opencatalogi's sitemap anonymously, and a lookup scoped to that
+	 * caller found no mapping, so the sitemap fell back to the built-in fields.
+	 * findMapping() for everything else stays scoped by default.
+	 *
+	 * @return void
+	 */
+	public function testAnAppEventLooksTheMappingUpWithoutTheCallersScope(): void {
+		$seen = [];
+		$orObjectService = $this->createMock(originalClassName: OrObjectService::class);
+		$orObjectService->method('find')->willReturnCallback(
+			function (...$args) use (&$seen): ObjectEntity {
+				$seen[] = ['rbac' => ($args['_rbac'] ?? $args[2] ?? true), 'multitenancy' => ($args['_multitenancy'] ?? $args[3] ?? true)];
+				return $this->entity(data: self::seededWooMapping());
+			}
+		);
+		$mappingService = OpenRegisterMappingEngine::mappingService(
+			test: $this,
+			callService: $this->createMock(originalClassName: CallService::class),
+			fileService: $this->createMock(originalClassName: FileService::class),
+			objectService: $this->createMock(originalClassName: ObjectService::class),
+			orObjectService: $orObjectService,
+			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+		);
+		$listener = new MappingExecutionRequestedListener(mappingService: $mappingService, logger: new NullLogger());
+
+		$event = new MappingExecutionRequestedEvent(mappingSlug: 'woo-index-publication', input: ['title' => 'T'], sourceApp: 'opencatalogi');
+		$listener->handle($event);
+		$mappingService->findMapping(reference: 'woo-index-publication');
+
+		$this->assertSame(expected: ['rbac' => false, 'multitenancy' => false], actual: $seen[0]);
+		$this->assertSame(expected: ['rbac' => true, 'multitenancy' => true], actual: $seen[1]);
+	}//end testAnAppEventLooksTheMappingUpWithoutTheCallersScope()
+
 	public function testTheIdentifierFallbackRunsWhenFindThrows(): void {
 		$orObjectService = $this->createMock(OrObjectService::class);
 		$orObjectService->method('find')->willThrowException(new DoesNotExistException('Object not found'));
@@ -283,8 +321,8 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 			}
 		);
 		$listener = new MappingExecutionRequestedListener(
-			mappingService: new MappingService(
-				new ArrayLoader([]),
+			mappingService: OpenRegisterMappingEngine::mappingService(
+				$this,
 				$this->createMock(CallService::class),
 				$this->createMock(FileService::class),
 				$this->createMock(ObjectService::class),

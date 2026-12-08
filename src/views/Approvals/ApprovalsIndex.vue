@@ -22,10 +22,10 @@
 			<h2>{{ t('integriq', 'Approvals') }}</h2>
 			<div class="approvals__filters">
 				<NcSelect
-					v-model="statusFilter"
+					:modelValue="statusFilterOption"
 					:inputLabel="t('integriq', 'Status')"
 					:options="statusOptions"
-					@update:modelValue="reload" />
+					@update:modelValue="onStatusFilter" />
 			</div>
 		</div>
 
@@ -60,7 +60,7 @@
 						<span
 							class="approvals__badge"
 							:class="`approvals__badge--${row.status}`">
-							{{ row.status }}
+							{{ approvalLabel(row.status) }}
 						</span>
 					</td>
 					<td>{{ row.approverGroup }}</td>
@@ -85,6 +85,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import CheckboxMarkedCircleOutline from 'vue-material-design-icons/CheckboxMarkedCircleOutline.vue'
+import { approvalLabel, approvalStatusOptions } from './approvalLabels.js'
 
 export default {
 	name: 'ApprovalsIndex',
@@ -102,14 +103,23 @@ export default {
 			rows: [],
 			loading: false,
 			statusFilter: 'pending',
-			statusOptions: [
-				'pending',
-				'approved',
-				'rejected',
-				'expired',
-				'dead_letter',
-			],
+			statusOptions: approvalStatusOptions(),
 		}
+	},
+
+	computed: {
+		/**
+		 * The option object NcSelect shows for the stored status id.
+		 *
+		 * @return {{id: string, label: string}|null} The selected option.
+		 * @spec openspec/changes/archive/2026-11-29-approvals-verification-pack/tasks.md
+		 */
+		statusFilterOption() {
+			return (
+				this.statusOptions.find((option) => option.id === this.statusFilter)
+				?? null
+			)
+		},
 	},
 
 	mounted() {
@@ -118,6 +128,19 @@ export default {
 
 	methods: {
 		t,
+		approvalLabel,
+		/**
+		 * Keep the status id from the picked option and reload.
+		 *
+		 * @param {{id: string}|string|null} value The picked option, or null when cleared.
+		 * @spec openspec/changes/archive/2026-11-29-approvals-verification-pack/tasks.md
+		 */
+		onStatusFilter(value) {
+			this.statusFilter =
+				typeof value === 'string' ? value : (value?.id ?? null)
+			this.reload()
+		},
+
 		/**
 		 * Navigate to a request's detail page.
 		 *
@@ -195,19 +218,22 @@ export default {
 }
 
 .approvals__badge--pending {
-	background: var(--color-warning, #e9a13b);
-	color: var(--color-primary-text);
+	background: var(--color-warning, #ffeec5);
+	/* The paired text colour: the primary text colour is white and unreadable on the light status backgrounds. */
+	color: var(--color-warning-text, #664700);
 }
 
 .approvals__badge--approved {
-	background: var(--color-success, #46ba61);
-	color: var(--color-primary-text);
+	background: var(--color-success, #d8f3da);
+	/* The paired text colour: the primary text colour is white and unreadable on the light status backgrounds. */
+	color: var(--color-success-text, #005416);
 }
 
 .approvals__badge--rejected,
 .approvals__badge--dead_letter {
-	background: var(--color-error, #e9322d);
-	color: var(--color-primary-text);
+	background: var(--color-error, #ffe7e7);
+	/* The paired text colour: the primary text colour is white and unreadable on the light status backgrounds. */
+	color: var(--color-error-text, #8a0000);
 }
 
 .approvals__badge--expired {

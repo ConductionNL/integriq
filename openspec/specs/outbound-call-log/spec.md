@@ -54,13 +54,16 @@ An administrator holding the replay permission MUST be able to replay a
 failed call from its record, and to select several and replay them together
 with a per-item outcome. The replay MUST use the audited act of
 `dead-letter-replay` REQ-DLR-003 and the original dispatch path of
-`execution-trace` REQ-006. A replay MUST append a new attempt to the same
-record and MUST NOT overwrite the first.
+`execution-trace` REQ-006. The call log is append-only: a replay MUST be
+recorded as a new call_log row whose `replayOf` names the call it replays,
+carrying the replay's own attempt, response and outcome, and MUST NOT change
+the row it replays. A dispatch that never reached the partner MUST be recorded
+the same way. The replay's answer MUST name the new row.
 
 #### Scenario: a notification lost during an outage is sent after the receiver returns
 - GIVEN a ZGW Notificaties delivery that failed while the receiver was down
 - WHEN an administrator replays it
-- THEN a new attempt is appended with its own request, response and outcome, and the original attempt is still readable
+- THEN a new row linked by `replayOf` records the replay's request, response and outcome, and the original row with its failed attempt is unchanged
 - e2e: `tests/e2e/outbound-call-log.spec.ts`
 
 #### Scenario: a replayed delivery is signed like a first one
@@ -101,7 +104,11 @@ The number of retries, the interval and the backoff MUST be configuration on
 a connection, with an instance default. Changing them MUST NOT require a
 release. A call that exhausts its retries MUST land in the dead-letter list
 of `dead-letter-replay` rather than disappearing. The policy in force MUST be
-recorded on the call.
+recorded on the call. A call's attempts are its own row's attempts plus its
+replay rows; when a replay uses up the policy, the dead-letter entry MUST be
+written before the replay's row, and that row MUST carry `deadLettered` and
+`deadLetterRef`. A call that already has a dead-lettered row MUST NOT be
+dead-lettered again.
 
 #### Scenario: a Digikoppeling connection gets its own schedule
 - GIVEN a connection whose partner asks for six attempts over a day
@@ -113,7 +120,7 @@ recorded on the call.
 - GIVEN a call that exhausts its configured retries
 - WHEN the last attempt fails
 - THEN the call appears in the dead-letter list and stays replayable
-- @e2e exclude the dead-letter hand-off; covered by PHPUnit
+- @e2e exclude the dead-letter hand-off; covered by PHPUnit `CallReplayServiceTest::testAnExhaustedCallIsDeadLetteredNotLost`
 
 ### Requirement: A replay names the mapping version it ran under (REQ-OCD-005)
 
@@ -125,7 +132,7 @@ new version rather than mutating the one past calls ran under.
 #### Scenario: a mapping changed between the failure and the replay
 - GIVEN a call recorded under mapping version 3 and a mapping now at version 4
 - WHEN an administrator replays it
-- THEN both versions are offered, the chosen one is recorded on the new attempt, and neither is applied silently
+- THEN both versions are offered, the chosen one is recorded on the replay's row, and neither is applied silently
 - e2e: `tests/e2e/outbound-call-log.spec.ts`
 
 #### Scenario: an edit versions rather than mutates
@@ -220,8 +227,9 @@ The cleanup job MUST remove the request and response bodies, and
 rest of the record until its own retention ends. A failed call MUST keep the
 request it sent as `replayRequest` so REQ-OCD-002 can replay it. `replayRequest`
 MUST be readable only with the replay permission, MUST NOT appear in the call
-log detail outside a window, and MUST be removed when a replay of that call
-succeeds or when the record's error retention ends.
+log detail outside a window, and MUST be removed when the record's error
+retention ends. A replay's row is written like any call: a failed replay keeps
+the request it sent as `replayRequest`, and a successful one carries none.
 
 #### Scenario: bodies captured last week are gone, the record is not
 - GIVEN a record captured during a window, whose `bodyExpiresAt` passed yesterday
@@ -232,8 +240,8 @@ succeeds or when the record's error retention ends.
 #### Scenario: a failed delivery can still be replayed
 - GIVEN a failed call outside any window
 - WHEN an administrator with the replay permission replays it
-- THEN the original request is sent again, and after the replay succeeds the record no longer holds `replayRequest`
-- @e2e exclude a replay payload lifecycle; covered by PHPUnit `CallReplayServiceTest::testASuccessfulReplayRemovesTheReplayRequest`
+- THEN the original request is sent again, and after the replay succeeds its row holds no `replayRequest`
+- @e2e exclude a replay payload lifecycle; covered by PHPUnit `CallReplayServiceTest::testASuccessfulReplayRowCarriesNoReplayRequest`
 
 ### Requirement: Call records are readable only by admins and through integriq's own endpoints (REQ-OCD-012)
 
@@ -263,3 +271,89 @@ the field rule of REQ-OCD-009 holds only when the generic API cannot read the ro
 - WHEN they open a call in integriq
 - THEN CallLogController returns it, read through the recorder past the admin-only rule
 - @e2e exclude an authorization path; covered by PHPUnit `CallRecorderRbacTest::testEveryCallLogAccessBypassesRbac`
+
+### Requirement: Personal data is masked before a body is logged (REQ-PDM-001)
+
+Integriq MUST mask the values of declared personal data fields in every request and response body, header and URL it writes to the call log, to a trace snapshot or to an outbound message record, before the write. The declared list MUST cover at least BSN, name, address, date of birth, e-mail address and telephone number, in JSON and in XML bodies, and an administrator MUST be able to add field names. Masking MUST run in the same pass as the secret masking of REQ-006 and MUST NOT change the message that is sent.
+
+#### Scenario: a StUF call with a BSN is logged without it
+- GIVEN an outbound StUF-ZKN call whose body carries `inp.bsn` and `geslachtsnaam`
+- WHEN the call log record is written
+- THEN both values read `[afgeschermd]` in the stored request
+- AND the partner received the real values
+
+#### Scenario: an administrator adds a field
+- GIVEN an administrator who adds `kenteken` to the personal data list
+- WHEN a call with a `kenteken` field is logged
+- THEN its value is masked in the record
+
+### Requirement: A caller can have a call recorded without any body (REQ-OCD-013)
+
+The call engine SHALL accept a per-call option, `withholdBodies`, set by the calling code. A call
+made with it SHALL be written to the call log as one record that names the source, the direction,
+the status, the moment, and the Nextcloud user in whose session the call ran when there is one.
+That record SHALL keep of the request only the method and the URL without query string or
+fragment, and of the response only the status code, status message, response time, size and
+encoding. It SHALL NOT hold a request body, a response body, request or response headers, query
+parameters, a replay request or a body expiry, and `bodyCaptured` SHALL be false. The option SHALL
+win over an open investigation window on the source and over `logBody` on the same call. No app
+setting, source field or request configuration key SHALL switch the option off. A buffered record
+and the execution trace step of the call SHALL follow the same rule. The caller SHALL still
+receive the full response.
+
+#### Scenario: A call inside an investigation window is recorded without bodies
+
+- **GIVEN** a source with an open investigation window
+- **WHEN** a call is made with `withholdBodies`
+- **THEN** one call log record SHALL be written with the source, the status and the asking user
+- **AND** the stored record, read as one string, SHALL hold no part of the request body or the response body
+
+#### Scenario: A failed call keeps no replay request
+
+- **WHEN** a call made with `withholdBodies` is answered with an error status
+- **THEN** the record SHALL hold no replay request and no body expiry
+
+#### Scenario: Another option cannot put the bodies back
+
+- **WHEN** a call is made with `withholdBodies` and with `logBody`
+- **THEN** the record SHALL hold no body
+
+#### Scenario: A call without a user
+
+- **WHEN** a call is made with `withholdBodies` outside a user session
+- **THEN** the record SHALL be written without a user
+
+### Requirement: Code may keep bodies only for listed public-data callers (REQ-OCD-010)
+
+The per-call `logBody` option MUST be honoured only for callers on an allowlist
+held in one constant. The allowlist MUST contain exactly the callers whose data
+is public. On `development` at the time of writing that is
+`OCA\Integriq\Adapters\Slo\SloCurriculumClientHttp`. A test MUST fail when a
+class outside the allowlist passes `logBody`.
+
+#### Scenario: a new caller cannot switch body logging on in code
+- GIVEN a class outside the allowlist that passes `logBody: true`
+- WHEN the test suite runs
+- THEN `CallServiceBodyCaptureTest::testOnlyListedCallersPassLogBody` fails, naming the class
+- @e2e exclude a source scan; covered by PHPUnit
+
+### Requirement: The source page shows the window and says when no body was stored (REQ-OCD-011)
+
+The source detail page SHALL let an administrator open an investigation window
+(hours and a reason) through the endpoints of REQ-OCD-008, SHALL show
+"Bodies are stored until {time}" while a window is open, and SHALL offer a
+button that closes it early. The call log detail of a record that was not
+captured SHALL say "No body stored: no investigation window was open". A user without the
+administrator permission SHALL NOT see the open button.
+
+#### Scenario: an administrator investigates a partner for a day from the page
+- GIVEN the source `zgw-zaken` without a window, and an administrator on its detail page
+- WHEN she opens a window of 24 hours with the reason "melding 4711: verkeerde zaaktypen"
+- THEN the page shows "Bodies are stored until" with the end time and a stop button, and a call made in that window shows its bodies in the call log detail
+- e2e: `tests/e2e/outbound-call-log.spec.ts`
+
+#### Scenario: a record without a window says why it has no body
+- GIVEN a call log record made while no window was open
+- WHEN an administrator opens its detail
+- THEN the detail says "No body stored: no investigation window was open"
+- e2e: `tests/e2e/outbound-call-log.spec.ts`

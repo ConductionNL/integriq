@@ -1,8 +1,7 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <!-- Copyright (C) 2026 Conduction B.V. -->
 <!--
-  Add Rule to Endpoint modal — manifest-driven replacement for the legacy
-  src/modals/Endpoint/AddEndpointRule.vue (172 LoC). Renders an NcSelect
+  Add Rule to Endpoint modal, manifest-driven. Renders an NcSelect
   of available rules (those not already on the endpoint) and PATCHes the
   endpoint via OR.
 
@@ -17,14 +16,12 @@
   user can attach several rules in one trip.
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="addEndpointRuleModal"
+		:name="t('integriq', 'Add rule to endpoint')"
 		size="normal"
-		@close="onClose">
+		@closing="onClose">
 		<div class="cn-add-endpoint-rule-modal">
-			<h2>{{ t('integriq', 'Add rule to endpoint') }}</h2>
-
 			<NcNoteCard v-if="endpointName" type="info">
 				<p>
 					{{
@@ -36,7 +33,7 @@
 			</NcNoteCard>
 
 			<NcNoteCard v-if="success" type="success">
-				<p>{{ t('integriq', 'Rule(s) added to endpoint.') }}</p>
+				<p>{{ n('integriq', '%n rule added to the endpoint.', '%n rules added to the endpoint.', addedCount) }}</p>
 			</NcNoteCard>
 			<NcNoteCard v-if="error" type="error">
 				<p>{{ error }}</p>
@@ -57,41 +54,41 @@
 					:placeholder="t('integriq', 'Pick one or more rules')"
 					inputId="cn-add-endpoint-rule-select" />
 			</form>
-
-			<div class="cn-add-endpoint-rule-modal__actions">
-				<NcButton v-if="!success" @click="onClose">
-					<template #icon>
-						<CancelIcon :size="20" />
-					</template>
-					{{ t('integriq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					v-if="!success"
-					variant="primary"
-					:disabled="!canSave || saving"
-					@click="onSave">
-					<template #icon>
-						<NcLoadingIcon v-if="saving" :size="20" />
-						<ContentSaveOutline v-else :size="20" />
-					</template>
-					{{ t('integriq', 'Save') }}
-				</NcButton>
-				<NcButton v-if="success" @click="onClose">
-					{{ t('integriq', 'Close') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton v-if="!success" @click="onClose">
+				<template #icon>
+					<CancelIcon :size="20" />
+				</template>
+				{{ t('integriq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				v-if="!success"
+				variant="primary"
+				:disabled="!canSave || saving"
+				@click="onSave">
+				<template #icon>
+					<NcLoadingIcon v-if="saving" :size="20" />
+					<ContentSaveOutline v-else :size="20" />
+				</template>
+				{{ t('integriq', 'Save') }}
+			</NcButton>
+			<NcButton v-if="success" @click="onClose">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
+import { translatePlural as n } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 } from '@nextcloud/vue'
@@ -102,7 +99,7 @@ export default {
 	name: 'AddEndpointRuleModal',
 
 	components: {
-		NcModal,
+		CnDialog,
 		NcButton,
 		NcSelect,
 		NcLoadingIcon,
@@ -125,6 +122,7 @@ export default {
 			loadingRules: false,
 			saving: false,
 			success: false,
+			addedCount: 0,
 			error: '',
 		}
 	},
@@ -172,6 +170,8 @@ export default {
 	},
 
 	methods: {
+		n,
+
 		/** @spec openspec/specs/rule-editor-ui/spec.md */
 		onClose() {
 			this.$emit('close')
@@ -182,6 +182,7 @@ export default {
 			this.selectedRules = []
 			this.saving = false
 			this.success = false
+			this.addedCount = 0
 			this.error = ''
 		},
 
@@ -237,8 +238,10 @@ export default {
 					),
 					{ rules: merged },
 				)
+				// Rules the endpoint already had are not counted as added.
+				this.addedCount = merged.length - new Set(this.existingRuleIds).size
 				this.success = true
-				showSuccess(t('integriq', 'Rule(s) added to endpoint.'))
+				showSuccess(n('integriq', '%n rule added to the endpoint.', '%n rules added to the endpoint.', this.addedCount))
 			} catch (err) {
 				const detail = err?.response?.data?.message || err?.message || ''
 				this.error =
@@ -258,15 +261,7 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	padding: 20px;
 	min-width: 480px;
 	max-width: 720px;
-}
-
-.cn-add-endpoint-rule-modal__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

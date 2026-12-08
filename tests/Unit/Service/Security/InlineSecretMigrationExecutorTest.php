@@ -36,11 +36,16 @@ namespace OCA\Integriq\Tests\Unit\Service\Security;
 
 use OCA\Integriq\Service\Security\InlineSecretMigrationExecutor;
 use OCA\Integriq\Service\Security\InlineSecretMigrationPlanner;
+use OCA\Integriq\Service\Security\InlineSecretMigrationPlannerInterface;
 use OCA\Integriq\Tests\Helpers\MigrationSimulatingObjectService;
+use OCA\OpenRegister\Service\Credential\CredentialMint;
+use OCA\OpenRegister\Service\Credential\CredentialMintOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Contract\ObjectFindOptions as PublishedObjectFindOptions;
 
 /**
  * Records every log call so a test can assert no secret was ever handed to it.
@@ -319,6 +324,73 @@ class TestableInlineSecretMigrationExecutor extends InlineSecretMigrationExecuto
 }//end class
 
 /**
+ * A broker with only OpenRegister main's value-object mint (no positional mint()).
+ *
+ * OpenRegister main removed CredentialBrokerService::mint() on 10 Nov 2026; the
+ * migration must mint through mintCredential(CredentialMint, CredentialMintOptions).
+ */
+class ValueMintBroker {
+
+	/**
+	 * Recorded mintCredential() invocations, flattened.
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	public array $mintCalls = [];
+
+	/**
+	 * uuid => secret, so verify returns the minted secret.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $vault = [];
+
+	/**
+	 * Mint through the value-object API.
+	 *
+	 * @param CredentialMint        $mint    The credential.
+	 * @param CredentialMintOptions $options The options and secret.
+	 *
+	 * @return ObjectEntity The minted credential entity.
+	 */
+	public function mintCredential(CredentialMint $mint, CredentialMintOptions $options): ObjectEntity {
+		$this->mintCalls[] = [
+			'name' => $mint->name,
+			'provider' => $mint->provider,
+			'owner' => $mint->owner,
+			'allowedApps' => $options->allowedApps,
+			'scope' => $options->scope,
+			'organisation' => $options->organisation,
+		];
+		$uuid = 'vcred-' . count($this->mintCalls);
+		$this->vault[$uuid] = (string)$options->secret();
+
+		$entity = new ObjectEntity();
+		$entity->setUuid($uuid);
+		return $entity;
+	}//end mintCredential()
+
+	/**
+	 * Resolve an inject-only credential's secret (4-arg or#450 shape).
+	 *
+	 * @param string      $credentialId         The credential UUID.
+	 * @param string      $appId                The calling app id.
+	 * @param string|null $actingUserId         Sessionless acting user.
+	 * @param string|null $actingOrganisationId Sessionless acting organisation.
+	 *
+	 * @return string|null The resolved secret, or null.
+	 */
+	public function resolveInjectable(
+		string $credentialId,
+		string $appId,
+		?string $actingUserId = null,
+		?string $actingOrganisationId = null,
+	): ?string {
+		return ($this->vault[$credentialId] ?? null);
+	}//end resolveInjectable()
+}//end class
+
+/**
  * @covers \OCA\Integriq\Service\Security\InlineSecretMigrationExecutor
  */
 class InlineSecretMigrationExecutorTest extends TestCase {
@@ -328,6 +400,12 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	private const ORG = 'org-uuid-1234';
 
 	private const OWNER = 'alice';
+
+	private const GOLDEN_FIRST_RUN = '{"sources":[{"uuid":"src-a","name":"Alpha","organisation":"org-uuid-1234","fields":[{"field":"apikey","provider":"generic-apikey","outcome":"migrated","reason":"migrated","credentialId":"cred-1"}]},{"uuid":"src-b","name":"Bravo","organisation":null,"fields":[{"field":"apikey","provider":"generic-apikey","outcome":"blocked","reason":"no-organisation","credentialId":null}]},{"uuid":"src-c","name":"Charlie","organisation":"org-uuid-1234","fields":[{"field":"authenticationConfig","provider":null,"outcome":"blocked","reason":"needs-manual-review","credentialId":null}]}],"totalSources":3,"migrated":1,"failed":0,"blocked":2,"skipped":0,"postRun":{"clean":false,"pending":1,"manual":1}}';
+
+	private const GOLDEN_DECISIONS = '{"schema":"source","objects":[{"uuid":"src-x","name":"X","organisation":"org-uuid-1234","fields":[{"field":"token","provider":null,"outcome":"skipped","reason":"already-migrated","credentialId":null},{"field":"secret","provider":null,"outcome":"blocked","reason":"needs-manual-review","credentialId":null},{"field":"clientSecret","provider":null,"outcome":"skipped","reason":"nothing-to-do","credentialId":null},{"field":"other","provider":"generic-apikey","outcome":"skipped","reason":"nothing-to-do","credentialId":null},{"field":"password","provider":"generic-password","outcome":"skipped","reason":"empty-on-reread","credentialId":null},{"field":"apikey","provider":"generic-apikey","outcome":"migrated","reason":"migrated","credentialId":"cred-1"}]},{"uuid":"src-gone","name":"Gone","organisation":null,"fields":[],"readFailed":true}],"totalObjects":3,"migrated":1,"failed":0,"blocked":1,"skipped":4,"postRun":{"clean":false,"pending":2,"manual":0}}';
+
+	private const GOLDEN_SECOND_RUN = '{"sources":[{"uuid":"src-b","name":"Bravo","organisation":null,"fields":[{"field":"apikey","provider":"generic-apikey","outcome":"blocked","reason":"no-organisation","credentialId":null}]},{"uuid":"src-c","name":"Charlie","organisation":"org-uuid-1234","fields":[{"field":"authenticationConfig","provider":null,"outcome":"blocked","reason":"needs-manual-review","credentialId":null}]}],"totalSources":3,"migrated":0,"failed":0,"blocked":2,"skipped":0,"postRun":{"clean":false,"pending":1,"manual":1}}';
 
 	/**
 	 * @var MigrationSimulatingObjectService
@@ -381,7 +459,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 * @return mixed
 	 */
 	private function rawField(string $uuid, string $field): mixed {
-		$entity = $this->objectService->find(id: $uuid, register: 'integriq', schema: 'source', _render: false);
+		$entity = $this->objectService->find(id: $uuid, options: new ObjectFindOptions(register: 'integriq', schema: 'source', render: false));
 		$object = ($entity?->getObject() ?? []);
 		if (array_key_exists($field, $object) === false) {
 			return '__absent__';
@@ -399,7 +477,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 * @return mixed
 	 */
 	private function rawRef(string $uuid, string $field): mixed {
-		$entity = $this->objectService->find(id: $uuid, register: 'integriq', schema: 'source', _render: false);
+		$entity = $this->objectService->find(id: $uuid, options: new ObjectFindOptions(register: 'integriq', schema: 'source', render: false));
 		return ($entity?->getObject()['configuration']['authentication'][$field] ?? '__absent__');
 	}//end rawRef()
 
@@ -675,6 +753,36 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	}//end testExecutorReadsRawWithRenderFalse()
 
 	/**
+	 * OpenRegister main (no positional mint()): the migration mints through
+	 * mintCredential() at organisation scope with openconnector allowed, then
+	 * verifies and nulls exactly as before.
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+	 *
+	 * @return void
+	 */
+	public function testMintsThroughTheValueObjectApiOnOpenRegisterMain(): void {
+		$this->objectService->seed('src-1', ['name' => 'API source', 'apikey' => self::SECRET], self::OWNER, self::ORG);
+		$broker = new ValueMintBroker();
+		$this->executor->brokerInstance = $broker;
+
+		$result = $this->executor->migrateAll();
+
+		$this->assertSame(expected: 1, actual: $result['migrated']);
+		$this->assertSame(expected: 0, actual: $result['failed']);
+		$this->assertCount(expectedCount: 1, haystack: $broker->mintCalls);
+		$this->assertSame(expected: 'organisation', actual: $broker->mintCalls[0]['scope']);
+		$this->assertSame(expected: self::ORG, actual: $broker->mintCalls[0]['organisation']);
+		$this->assertSame(expected: ['openconnector'], actual: $broker->mintCalls[0]['allowedApps']);
+		$this->assertSame(expected: self::OWNER, actual: $broker->mintCalls[0]['owner']);
+		$this->assertNull(actual: $this->rawField(uuid: 'src-1', field: 'apikey'));
+		$this->assertSame(
+			expected: ['credentialRef' => ['credentialId' => 'vcred-1']],
+			actual: $this->rawRef(uuid: 'src-1', field: 'apikey')
+		);
+	}//end testMintsThroughTheValueObjectApiOnOpenRegisterMain()
+
+	/**
 	 * FAIL CLOSED on an OpenRegister too old to MINT: nothing is rewritten.
 	 *
 	 * @return void
@@ -742,7 +850,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-signing-key-is-held-in-the-broker-not-in-the-register
+	 * @spec openspec/changes/archive/2026-11-20-enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-signing-key-is-held-in-the-broker-not-in-the-register
 	 */
 	public function testASeparateReferenceFieldIsWrittenAndTheKeyEmptied(): void {
 		$this->objectService->seed(
@@ -759,9 +867,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 
 		$entity = $this->objectService->find(
 			id: 'identity-1',
-			register: 'integriq',
-			schema: 'sender_identity',
-			_render: false
+			options: new ObjectFindOptions(register: 'integriq', schema: 'sender_identity', render: false)
 		);
 		$object = ($entity?->getObject() ?? []);
 
@@ -780,7 +886,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-signing-key-is-held-in-the-broker-not-in-the-register
+	 * @spec openspec/changes/archive/2026-11-20-enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-signing-key-is-held-in-the-broker-not-in-the-register
 	 */
 	public function testAFailedVerifyLeavesTheSigningKeyIntact(): void {
 		$this->objectService->seed(
@@ -798,9 +904,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 
 		$entity = $this->objectService->find(
 			id: 'identity-1',
-			register: 'integriq',
-			schema: 'sender_identity',
-			_render: false
+			options: new ObjectFindOptions(register: 'integriq', schema: 'sender_identity', render: false)
 		);
 		$object = ($entity?->getObject() ?? []);
 
@@ -823,7 +927,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-signing-key-is-held-in-the-broker-not-in-the-register
+	 * @spec openspec/changes/archive/2026-11-20-enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-signing-key-is-held-in-the-broker-not-in-the-register
 	 */
 	public function testARealRunMigratesEverySchemaNotJustSource(): void {
 		$this->objectService->seed(
@@ -844,9 +948,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 
 		$entity = $this->objectService->find(
 			id: 'identity-1',
-			register: 'integriq',
-			schema: 'sender_identity',
-			_render: false
+			options: new ObjectFindOptions(register: 'integriq', schema: 'sender_identity', render: false)
 		);
 		$object = ($entity?->getObject() ?? []);
 
@@ -858,4 +960,133 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 		$this->assertSame('', (string)($object['smimePrivateKey'] ?? ''), 'The inline key must be nulled.');
 
 	}//end testARealRunMigratesEverySchemaNotJustSource()
+
+	/**
+	 * GOLDEN: one run over a migratable source, a source without organisation,
+	 * an authenticationConfig source and a source read a second time pins every
+	 * field record, every count and the post-run gate. Migrated and refused
+	 * (blocked, skipped) outcomes are asserted together, so a change to the
+	 * per-field decision order shows up here.
+	 *
+	 * @return void
+	 */
+	public function testGoldenRunPinsEveryFieldOutcomeAndCount(): void {
+		$this->objectService->seed('src-a', ['name' => 'Alpha', 'apikey' => self::SECRET], self::OWNER, self::ORG);
+		$this->objectService->seed('src-b', ['name' => 'Bravo', 'apikey' => 'other-secret'], self::OWNER, null);
+		$this->objectService->seed('src-c', ['name' => 'Charlie', 'authenticationConfig' => ['client_secret' => 'shh']], self::OWNER, self::ORG);
+
+		$first = $this->executor->migrateAll();
+		$second = $this->executor->migrateAll();
+
+		$this->assertSame(self::GOLDEN_FIRST_RUN, json_encode($first));
+		$this->assertSame(self::GOLDEN_SECOND_RUN, json_encode($second));
+		$this->assertCount(1, $this->broker->mintCalls, 'Only the migratable source is ever minted.');
+		$this->assertSame('other-secret', $this->rawField('src-b', 'apikey'), 'The blocked source keeps its secret.');
+	}//end testGoldenRunPinsEveryFieldOutcomeAndCount()
+
+
+	/**
+	 * GOLDEN: every per-field decision the fresh re-plan can lead to, in one
+	 * source, plus a source whose raw read fails. The planner is stubbed so the
+	 * states the real planner only yields under a concurrent change are reached:
+	 * already-migrated, a would-migrate field without provider, a field emptied
+	 * since the plan, and an unknown state.
+	 *
+	 * @return void
+	 */
+	public function testGoldenFieldDecisionsCoverEverySkipAndBlockReason(): void {
+		$this->objectService->seed('src-x', ['name' => 'X', 'apikey' => self::SECRET, 'password' => ''], self::OWNER, self::ORG);
+
+		$planner = $this->createMock(InlineSecretMigrationPlannerInterface::class);
+		$planner->method('planSchema')->willReturn(
+			[
+				'objects' => [['uuid' => 'src-x', 'name' => 'X'], ['uuid' => 'src-gone', 'name' => 'Gone'], ['uuid' => '']],
+				'totalObjects' => 3,
+				'clean' => false,
+				'wouldMigrate' => 2,
+				'needsReview' => 0,
+			]
+		);
+		$planner->method('planSource')->willReturn(
+			[
+				'fields' => [
+					['field' => 'token', 'state' => 'already-migrated', 'provider' => null],
+					['field' => 'secret', 'state' => 'needs-manual-review', 'provider' => null],
+					['field' => 'clientSecret', 'state' => 'would-migrate', 'provider' => null],
+					['field' => 'other', 'state' => 'empty', 'provider' => 'generic-apikey'],
+					['field' => 'password', 'state' => 'would-migrate', 'provider' => 'generic-password'],
+					['field' => 'apikey', 'state' => 'would-migrate', 'provider' => 'generic-apikey'],
+				],
+			]
+		);
+
+		$executor = new TestableInlineSecretMigrationExecutor(
+			$this->objectService,
+			$planner,
+			$this->logger,
+			$this->createMock(ContainerInterface::class)
+		);
+		$executor->brokerInstance = $this->broker;
+		$executor->brokerClassAvailable = true;
+
+		$this->assertSame(self::GOLDEN_DECISIONS, json_encode($executor->migrateSchema(schema: InlineSecretMigrationPlanner::SCHEMA)));
+		$this->assertCount(1, $this->broker->mintCalls, 'Only the field with a provider, an organisation and a live secret is minted.');
+	}//end testGoldenFieldDecisionsCoverEverySkipAndBlockReason()
+
+	/**
+	 * A raw read that throws in the executor (after the plan read it fine) leaves the
+	 * source untouched: nothing minted, nothing saved, logged with the error class only.
+	 *
+	 * @return void
+	 */
+	public function testARawReadThatThrowsInTheExecutorLeavesTheSourceUntouched(): void {
+		$objectService = new class extends MigrationSimulatingObjectService {
+
+			/**
+			 * Throw on the second raw read (the executor's), serve every other read.
+			 *
+			 * @param string|int $id The uuid.
+			 * @param ObjectFindOptions|PublishedObjectFindOptions|null $options The read options.
+			 * @param bool $_rbac Forwarded.
+			 * @param bool $_multitenancy Forwarded.
+			 *
+			 * @return ObjectEntity|null
+			 */
+			public function find(
+				$id,
+				ObjectFindOptions|PublishedObjectFindOptions|null $options = null,
+				bool $_rbac = true,
+				bool $_multitenancy = true
+			): ?ObjectEntity {
+				$entity = parent::find($id, $options, $_rbac, $_multitenancy);
+				if (count($this->reads) === 2) {
+					throw new \DomainException('database gone');
+				}
+
+				return $entity;
+			}
+		};
+		$objectService->seed('src-1', ['name' => 'API source', 'apikey' => self::SECRET], self::OWNER, self::ORG);
+		$executor = new TestableInlineSecretMigrationExecutor(
+			$objectService,
+			new InlineSecretMigrationPlanner($objectService, $this->logger),
+			$this->logger,
+			$this->createMock(ContainerInterface::class)
+		);
+		$executor->brokerInstance = $this->broker;
+		$executor->brokerClassAvailable = true;
+
+		$result = $executor->migrateAll();
+
+		$this->assertSame(0, $result['migrated']);
+		$this->assertTrue($result['sources'][0]['readFailed']);
+		$this->assertSame([], $result['sources'][0]['fields']);
+		$this->assertSame([], $objectService->saves);
+		$this->assertSame(self::SECRET, $objectService->stored['src-1']['object']['apikey']);
+		$this->assertFalse($result['postRun']['clean']);
+		$logged = implode("\n", $this->logger->lines);
+		$this->assertStringContainsString('raw entity read threw', $logged);
+		$this->assertStringContainsString('DomainException', $logged);
+		$this->assertStringNotContainsString(self::SECRET, $logged);
+	}//end testARawReadThatThrowsInTheExecutorLeavesTheSourceUntouched()
 }//end class

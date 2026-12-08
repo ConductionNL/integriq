@@ -29,9 +29,10 @@ use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\ConsumerScopeService;
 use OCA\Integriq\Service\EndpointService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\Helper\FlowToken;
 use OCA\Integriq\Service\MappingService;
+use OCA\Integriq\Service\VngQuery;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\RateLimit\InboundRateLimitService;
 use OCA\Integriq\Service\RuleService;
@@ -79,6 +80,11 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 	private $mappingService;
 
 	/**
+	 * @var VngQuery&MockObject
+	 */
+	private $vngQuery;
+
+	/**
 	 * @var SchemaMapper&MockObject
 	 */
 	private $schemaMapper;
@@ -108,6 +114,7 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 		$orObjectService->method('findAll')->willReturn(['results' => [], 'total' => 0]);
 		$this->objectService = $this->createMock(ObjectService::class);
 		$this->mappingService = $this->createMock(MappingService::class);
+		$this->vngQuery       = $this->createMock(VngQuery::class);
 		$this->schemaMapper = $this->createMock(SchemaMapper::class);
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('getBaseUrl')->willReturn('https://example.org');
@@ -157,10 +164,11 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$this->createMock(ConsumerScopeService::class),
 			$this->schemaMapper,
 			$this->createMock(FileService::class),
+			vngQuery: $this->vngQuery,
 		);
 	}//end setUp()
 
@@ -319,10 +327,10 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 				return ['results' => [$this->entity(['id' => 'a']), $this->entity(['id' => 'b'])], 'total' => 2, 'page' => 1, 'pages' => 1];
 			}
 		);
-		$this->mappingService->expects($this->once())->method('translateVngFilterOperators')
+		$this->vngQuery->expects($this->once())->method('translateVngFilterOperators')
 			->with(['status__in' => 'x'])
 			->willReturn(['status' => ['in' => 'x']]);
-		$this->mappingService->expects($this->exactly(2))->method('expandRelations')->willReturnCallback(
+		$this->vngQuery->expects($this->exactly(2))->method('expandRelations')->willReturnCallback(
 			fn (array $data, array $expand) => $data + ['expanded' => $expand]
 		);
 
@@ -346,8 +354,8 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 	 */
 	public function testVngTranslationWithoutExpandLeavesResultsAndExpandsASingleObject(): void {
 		$this->mapper->method('findAllPaginated')->willReturn(['results' => [$this->entity(['id' => 'a'])], 'total' => 1, 'page' => 1, 'pages' => 1]);
-		$this->mappingService->method('translateVngFilterOperators')->willReturnArgument(0);
-		$this->mappingService->expects($this->never())->method('expandRelations');
+		$this->vngQuery->method('translateVngFilterOperators')->willReturnArgument(0);
+		$this->vngQuery->expects($this->never())->method('expandRelations');
 
 		$response = $this->handle(['vngFilterTranslation' => true], ['method' => 'GET', 'parameters' => ['expand' => '']]);
 		$this->assertSame(['count' => 1, 'results' => [['uuid' => 'a', 'id' => 'a']]], $response->getData());
@@ -359,8 +367,8 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 	 * @return void
 	 */
 	public function testExpandOnASingleObjectAndNotOnAnError(): void {
-		$this->mappingService->method('translateVngFilterOperators')->willReturnArgument(0);
-		$this->mappingService->expects($this->once())->method('expandRelations')->willReturnCallback(
+		$this->vngQuery->method('translateVngFilterOperators')->willReturnArgument(0);
+		$this->vngQuery->expects($this->once())->method('expandRelations')->willReturnCallback(
 			fn (array $data, array $expand) => ['expanded' => $expand]
 		);
 
@@ -387,8 +395,8 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 				return ['results' => [], 'total' => 0, 'page' => 1, 'pages' => 1];
 			}
 		);
-		$this->mappingService->expects($this->never())->method('translateVngFilterOperators');
-		$this->mappingService->expects($this->never())->method('expandRelations');
+		$this->vngQuery->expects($this->never())->method('translateVngFilterOperators');
+		$this->vngQuery->expects($this->never())->method('expandRelations');
 
 		$this->handle([], ['method' => 'GET', 'parameters' => ['expand' => 'a']]);
 		$this->assertSame('a', $requested['expand']);
@@ -416,7 +424,8 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 	 * @return void
 	 */
 	public function testAPutMissingMandatoryFieldsAnswersBadRequest(): void {
-		$this->mapper->expects($this->never())->method('updateFromArray');
+		$this->mapper->expects($this->never())->method('replaceFromArray');
+		$this->mapper->expects($this->never())->method('patchFromArray');
 
 		$response = $this->handle(['putPatchSemantics' => true], ['method' => 'PUT', 'parameters' => ['name' => 'n', 'kind' => null], 'path' => 'things/obj-1']);
 
@@ -434,8 +443,8 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 		$updated = $this->entity(['id' => 'obj-1', 'name' => 'put']);
 		$this->mappingService->method('getMapping')->willReturn($this->createMock(\OCA\OpenRegister\Db\Mapping::class));
 		$this->mappingService->method('executeMapping')->willReturn(['mapped' => true]);
-		$this->mapper->expects($this->once())->method('updateFromArray')
-			->with('obj-1', ['name' => 'put', 'kind' => 'k'], true, false)
+		$this->mapper->expects($this->once())->method('replaceFromArray')
+			->with('obj-1', ['name' => 'put', 'kind' => 'k'])
 			->willReturn($updated);
 
 		$response = $this->handle(
@@ -455,7 +464,7 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 	 */
 	public function testAPutWithoutSemanticsSkipsTheMandatoryCheck(): void {
 		$updated = $this->entity(['id' => 'obj-1']);
-		$this->mapper->expects($this->once())->method('updateFromArray')->with('obj-1', [], true, false)->willReturn($updated);
+		$this->mapper->expects($this->once())->method('replaceFromArray')->with('obj-1', [])->willReturn($updated);
 
 		$this->assertSame(200, $this->handle([], ['method' => 'PUT', 'path' => 'things/obj-1'])->getStatus());
 	}//end testAPutWithoutSemanticsSkipsTheMandatoryCheck()
@@ -467,7 +476,7 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 	 */
 	public function testAPatchUpdatesAsAPatch(): void {
 		$updated = $this->entity(['id' => 'obj-1', 'name' => 'p']);
-		$this->mapper->expects($this->once())->method('updateFromArray')->with('obj-1', ['name' => 'p'], true, true)->willReturn($updated);
+		$this->mapper->expects($this->once())->method('patchFromArray')->with('obj-1', ['name' => 'p'])->willReturn($updated);
 
 		$response = $this->handle(['putPatchSemantics' => true], ['method' => 'PATCH', 'parameters' => ['name' => 'p'], 'path' => 'things/obj-1']);
 

@@ -9,6 +9,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2024 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -23,6 +26,11 @@ use Psr\Log\LoggerInterface;
  * Tests for the DSO payload parser service.
  */
 class DSOParserServiceTest extends TestCase {
+
+	/**
+	 * The base of a toepasbare-regels concept URI, as STAM's activiteitId carries it.
+	 */
+	private const TOEPASBARE_REGELS = 'http://toepasbare-regels.omgevingswet.overheid.nl/';
 
 	/**
 	 * @var DSOParserService
@@ -239,7 +247,7 @@ class DSOParserServiceTest extends TestCase {
 	 * is the name, the URL path is the fallback, and an entry without a URL
 	 * is kept so the download job can record it as failed.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-26-dso-attachments-on-the-request/tasks.md#task-1.2
 	 *
 	 * @return void
 	 */
@@ -305,6 +313,81 @@ class DSOParserServiceTest extends TestCase {
 		);
 
 	}//end testParseRequestKeepsTheStamActivityIdentifiers()
+
+	/**
+	 * A projectactiviteit under STAM 6.3.1's own element names (verzoek-6.3.1.xsd,
+	 * values from the published example "2025073100001_STAM6 Aanvraag vergunning")
+	 * parses to the same fields; the onderliggende activiteit follows the XSD's
+	 * OnderliggendeActiviteit type, which no published example carries.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-1.2
+	 */
+	public function testTheStamElementNamesParse(): void {
+		$request = $this->parser->parseRequest(
+			payload: [
+				'activiteiten' => [
+					[
+						'activiteitId' => self::TOEPASBARE_REGELS . '00000001003214345000/id/concept/'
+							. 'IndieningsvereistenVergunningnl.imow-mnre1034.activiteit.Tankstation',
+						'imowId' => 'nl.imow-mnre1034.activiteit.Tankstation',
+						'activiteitnaam' => 'Tankstation',
+						'volgnummer' => '1',
+					],
+					[
+						'activiteitId' => self::TOEPASBARE_REGELS . '00000001001876387000/id/concept/'
+							. 'IndieningsvereistenVergunningnl.imow-gm0599.activiteit.Zonnecollector',
+						'imowId' => 'nl.imow-gm0599.activiteit.Zonnecollector',
+						'activiteitnaam' => 'Zonnepaneel of zonnecollector bouwen, in stand houden of gebruiken',
+						'volgnummer' => '2',
+						'onderliggendeActiviteit' => [
+							'activiteitId' => self::TOEPASBARE_REGELS . '00000001001876387000/id/concept/'
+								. 'IndieningsvereistenVergunningnl.imow-gm0599.activiteit.Bouwen',
+							'imowId' => 'nl.imow-gm0599.activiteit.Bouwen',
+							'activiteitnaam' => 'Bouwen',
+						],
+					],
+				],
+			]
+		);
+
+		$this->assertSame(expected: 'nl.imow-mnre1034.activiteit.Tankstation', actual: $request['activiteiten'][0]['imowId']);
+		$this->assertStringEndsWith(suffix: 'activiteit.Tankstation', string: $request['activiteiten'][0]['activityId']);
+		$this->assertSame(expected: 'Tankstation', actual: $request['activiteiten'][0]['activityName']);
+		$this->assertSame(expected: '1', actual: $request['activiteiten'][0]['volgnr']);
+		$this->assertNull(actual: $request['activiteiten'][0]['underlying']);
+		$this->assertSame(expected: '2', actual: $request['activiteiten'][1]['volgnr']);
+		$this->assertSame(expected: 'nl.imow-gm0599.activiteit.Bouwen', actual: $request['activiteiten'][1]['underlying']['imowId']);
+		$this->assertSame(expected: 'Bouwen', actual: $request['activiteiten'][1]['underlying']['activityName']);
+
+	}//end testTheStamElementNamesParse()
+
+	/**
+	 * Every imow-id a published STAM 6 example carries fits the
+	 * `dso_activity_mapping.imowId` pattern, so a row can be made for it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-1.1
+	 */
+	public function testRealImowIdsFitTheMappingPattern(): void {
+		$fragment = json_decode(
+			json: (string)file_get_contents(filename: __DIR__ . '/../../../lib/Settings/register.d/dso-activity-mapping.json'),
+			associative: true
+		);
+		$pattern = null;
+		foreach ($fragment['components']['schemas'] as $schema) {
+			$pattern ??= ($schema['properties']['imowId']['pattern'] ?? null);
+		}
+
+		$this->assertIsString(actual: $pattern);
+		$imowIds = ['nl.imow-mnre1034.activiteit.Tankstation', 'nl.imow-gm0599.activiteit.Zonnecollector', 'nl.imow-mnre1034.activiteit.Zendmasten'];
+		foreach ($imowIds as $imowId) {
+			$this->assertMatchesRegularExpression(pattern: '/' . $pattern . '/', string: $imowId);
+		}
+
+	}//end testRealImowIdsFitTheMappingPattern()
 
 	/**
 	 * An activiteit with only the old `code` field returns that value as

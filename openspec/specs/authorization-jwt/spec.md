@@ -10,6 +10,7 @@ Authorizes inbound API requests against Integriq endpoints using consumer-regist
 @e2e exclude backend JWT authorization service (token verification, no browser UI) — covered by PHPUnit/Newman
 
 ## Requirements
+
 ### Requirement: JWT Bearer authorization with consumer-registered public keys (REQ-001)
 
 `authorizeJwt(string $authorization)` MUST extract the JWT from the `Bearer ` prefix,
@@ -228,3 +229,201 @@ does not carry `HTTP_ORIGIN`, the response MUST be returned unchanged.
 - The `$users` parameter on the controller-style middleware does not exist here — CORS
   is unauthenticated. That is correct per CORS semantics.
 
+### Requirement: integriq consumers are checked by OpenRegister (REQ-006)
+
+Integriq MUST verify inbound JWT, Basic, OAuth, API-key and Nextcloud-session credentials by calling OpenRegister's public AuthorizationService entry points, and MUST NOT verify a signature, password or key with code of its own. For JWT and consumer API keys it MUST pass a consumer source that reads integriq's `consumer` schema objects, so integriq keeps its schema and its data. After a check that resolved a consumer, the endpoint runtime MUST receive that consumer's object, so rate limits, quotas, consumer scope and call logs key on the same consumer as before. Every refusal MUST reach the caller as integriq's AuthenticationException and become a 401.
+
+#### Scenario: a token signed with the consumer's key gets in
+- GIVEN integriq consumers `hs-consumer` (HS256 secret), `rs-consumer` (RS256 public key) and `ps-consumer` (PS256 public key), each acting as user `alice`
+- WHEN a caller presents a token signed with the matching key on an endpoint with a `jwt` or `jwt-zgw` authentication rule
+- THEN the call passes, `alice` acts for the request and the runtime's resolved consumer is that consumer's object
+- @e2e exclude token verification has no browser surface; covered by PHPUnit InboundCredentialCallersTest
+
+#### Scenario: a token for the wrong consumer is refused
+- GIVEN the same consumers
+- WHEN the token names an issuer that is no consumer, is signed with another key, or carries a header algorithm other than the consumer's
+- THEN the endpoint answers 401 with "The issuer was not found" or "The token could not be validated" and nobody acts for the request
+- @e2e exclude covered by PHPUnit InboundCredentialCallersTest
+
+#### Scenario: a reused jti and a future iat are refused
+- GIVEN a token with jti `once-only` that was accepted once
+- WHEN it is presented again, or a token is issued an hour in the future
+- THEN the endpoint answers 401 with "The token has already been used (jti replay)" or "The token has an invalid issue time"
+- @e2e exclude covered by PHPUnit InboundCredentialCallersTest
+
+#### Scenario: a consumer API key resolves its consumer
+- GIVEN consumer `key-consumer` of authorizationType `apiKey`
+- WHEN a caller presents its key on an `apikey` rule with no rule-inline keys
+- THEN the call passes as that consumer, and a wrong key is refused with "Invalid API key"
+- @e2e exclude covered by PHPUnit InboundCredentialCallersTest and OpenRegisterCredentialBridgeApiKeyTest
+
+### Requirement: integriq keeps its token lifetime cap (REQ-007)
+
+Integriq MUST refuse a token whose `exp` lies more than 3600 seconds after its `iat`, on the endpoint runtime and on the LTI timing check, after OpenRegister accepted the token. A refusal MUST leave neither the consumer's user acting nor a resolved consumer. A lifetime of exactly 3600 seconds MUST pass.
+
+#### Scenario: a two-hour token is refused
+- GIVEN a token signed correctly for `hs-consumer`, `rs-consumer` or `ps-consumer` with `exp = iat + 7200`
+- WHEN it is presented on a `jwt` rule
+- THEN the endpoint answers 401 with "The token lifetime exceeds the maximum allowed duration", nobody acts for the request and no consumer is resolved
+- @e2e exclude covered by PHPUnit InboundCredentialCallersTest
+
+#### Scenario: the LTI timing check keeps the cap
+- GIVEN an LTI launch payload with `exp = iat + 7200`
+- WHEN `LtiLaunchService::validateTiming()` runs
+- THEN it throws LtiValidationException 401 with the same message
+- @e2e exclude covered by PHPUnit InboundCredentialCallersTest
+
+### Requirement: an OpenRegister without the public checks is refused (REQ-008)
+
+On an OpenRegister that lacks the ConsumerSource interface or any of the public entry points, every inbound credential check MUST be refused with "Inbound authentication is unavailable" and a reason that says to update OpenRegister. Integriq MUST NOT fall back to a check of its own and MUST NOT call OpenRegister's protected methods.
+
+#### Scenario: an OpenRegister from before #4361
+- GIVEN an OpenRegister whose AuthorizationService has the checks protected and no ConsumerSource interface
+- WHEN any of the JWT, API-key, Basic, OAuth, Nextcloud-session or payload checks is called
+- THEN each is refused with integriq's AuthenticationException, nobody acts for the request and no consumer is resolved
+- @e2e exclude covered by PHPUnit OpenRegisterCredentialBridgeOldOpenRegisterTest
+
+### Requirement: An endpoint can require a client certificate (REQ-CRED-004)
+
+Integriq MUST offer an `mtls` authentication type on an endpoint rule. It MUST read the client certificate the web server verified, and from a forwarding header only when the request comes from a configured trusted proxy. A call MUST pass only when the certificate matches a pinned client certificate credential of a consumer allowed on the endpoint.
+
+#### Scenario: a municipality's system calls with its PKIoverheid certificate
+- GIVEN a consumer with a client certificate credential pinned to an issuing CA and a subject with OIN 00000001234567890000
+- WHEN that system calls an endpoint of type `mtls` with the certificate verified by the web server
+- THEN the call passes as that consumer, and the call log shows the OIN
+- @e2e exclude TLS client authentication cannot be driven from the browser test; covered by PHPUnit with fixture certificates
+
+#### Scenario: a forged header from outside is ignored
+- GIVEN a request from an address that is not a trusted proxy
+- WHEN it carries an `X-SSL-Client-Cert` header
+- THEN integriq ignores the header and answers 401
+- @e2e exclude covered by PHPUnit
+
+### Requirement: An endpoint accepts any one of several login methods (REQ-CRED-005)
+
+Integriq MUST let an endpoint's authentication rule list several methods under `anyOf`. A call MUST pass when any one listed method passes. When none passes, the 401 MUST give each method's reason.
+
+#### Scenario: old and new partners share an endpoint
+- GIVEN an endpoint whose rule lists `apikey` and `jwt` under `anyOf`
+- WHEN one partner calls with an API key and another with a JWT
+- THEN both calls pass, and a call with neither gets 401 naming both reasons
+- @e2e exclude request-time check; covered by PHPUnit and Newman
+
+### Requirement: A consumer token is checked against its issuer's JWKS (REQ-TOKV-001)
+
+Integriq MUST verify a consumer's JWT against the keys published at the consumer's configured JWKS address when the consumer's key source is `jwks`. It MUST cache the key set, MUST refetch at most once per configured interval when a token names an unknown `kid`, and MUST refuse a token whose header algorithm differs from the key's algorithm or is an HMAC algorithm.
+
+#### Scenario: a consumer rotates its signing key without calling us
+- GIVEN a consumer with key source `jwks` and a JWKS address that now publishes a new key
+- WHEN the consumer calls a protected endpoint with a token signed by the new key
+- THEN integriq fetches the key set once, finds the new `kid` and the call passes
+- @e2e exclude token verification has no browser surface; covered by PHPUnit and Newman
+
+#### Scenario: an HMAC token against a published key set is refused
+- GIVEN a consumer with key source `jwks`
+- WHEN a caller presents a token with header `alg` HS256
+- THEN the endpoint answers 401 and the reason names the algorithm
+- @e2e exclude covered by PHPUnit on AuthorizationService
+
+### Requirement: A consumer can accept tokens from an outside OpenID Connect provider (REQ-TOKV-002)
+
+Integriq MUST let an administrator set a consumer's key source to `oidc` with an issuer URL and an audience. It MUST read the provider's discovery document, MUST take the JWKS address and the issuer string from it, and MUST refuse a token whose `iss` or `aud` does not match or that lacks a configured required claim.
+
+#### Scenario: an administrator connects a Keycloak realm
+- GIVEN an administrator on the consumers page
+- WHEN they set key source to OpenID Connect, enter the realm's issuer URL and audience `integriq`, and save
+- THEN a token from that realm with audience `integriq` passes, and one with another audience gets 401
+- e2e: `tests/e2e/consumer-oidc.spec.ts`
+
+### Requirement: Integriq issues client credentials tokens to consumers (REQ-TOKV-003)
+
+Integriq MUST serve an OAuth 2.0 token endpoint for the `client_credentials` grant. A consumer with a client secret MUST receive a signed JWT carrying its uuid as subject and its granted scopes. The signing key MUST be held in OpenRegister's credential broker and referenced by `credentialRef`. The public key MUST be published as a JWKS, and integriq MUST accept its own tokens on protected endpoints.
+
+#### Scenario: a partner system gets a token and calls an endpoint
+- GIVEN a consumer with a client secret and scope `zaken:read`
+- WHEN the partner posts `grant_type=client_credentials` with its id and secret to `/api/oauth/token`
+- THEN it receives a JWT that expires in five minutes, and a call with that token to an endpoint requiring `zaken:read` passes
+- @e2e exclude machine-to-machine flow; covered by Newman
+
+#### Scenario: the signing key never appears on an object
+- GIVEN the token issuer has a signing key
+- WHEN any integriq object is read over the OpenRegister object API
+- THEN no private key material appears in the response
+- @e2e exclude covered by PHPUnit
+
+### Requirement: A protected endpoint publishes where to get a token (REQ-TOKV-004)
+
+Integriq MUST serve RFC 9728 protected-resource metadata for every endpoint whose authentication requires a token, naming the authorization servers it accepts and the scopes it supports. A 401 from such an endpoint MUST carry a `WWW-Authenticate` header whose `resource_metadata` parameter points to that document.
+
+#### Scenario: a client discovers the token endpoint from a 401
+- GIVEN an endpoint that requires a token
+- WHEN a client calls it without one
+- THEN the answer is 401 with `WWW-Authenticate: Bearer resource_metadata="..."`, and that URL returns the issuer and the supported scopes
+- @e2e exclude no browser surface; covered by Newman
+
+### Requirement: A consumer without a usable user is named to the administrator (REQ-009)
+
+Integriq SHALL name, in the administration overview, every consumer (register `integriq`, schema `consumer`) that has no Nextcloud user, an unknown user or a disabled user. A credentialed call acts as its consumer's user (REQ-006); a consumer without one reads OpenRegister as nobody, and reads nothing once OpenRegister requires a signed-in caller for a schema without its own rule (openregister change `rbac-default-authenticated`). The check SHALL warn, never refuse a call.
+
+#### Scenario: Every consumer has an enabled user
+- GIVEN the consumer "Zaaksysteem" acts as the enabled user "zs-bot"
+- WHEN the administrator opens the administration overview
+- THEN the check "Integriq: API consumers" passes
+- @e2e exclude a setup check has no integriq page; asserted on ConsumerUserCheck in PHPUnit
+
+#### Scenario: A consumer without a usable user is named
+- GIVEN a consumer "Zonder" with no user and a consumer "Uit" whose user is disabled
+- WHEN the administrator opens the administration overview
+- THEN the check warns, naming "Zonder" and "Uit", and says to link an enabled user to each
+- @e2e exclude a setup check has no integriq page; asserted on ConsumerUserCheck in PHPUnit
+
+#### Scenario: OpenRegister cannot be asked
+- GIVEN the consumers cannot be read
+- WHEN the check runs
+- THEN it warns that the consumers could not be read, never passes
+- @e2e exclude a setup check has no integriq page; asserted on ConsumerUserCheck in PHPUnit
+
+
+### Requirement: An anonymous protocol path acts with the app's authority (REQ-010)
+
+A route that answers a caller without a Nextcloud user, and authenticates that caller through its own protocol (a ZGW notification's abonnement token, an EUDI wallet's pre-authorized code or access token, an EUDI consumer key, an endpoint an administrator published as `isPublic`), SHALL read and write integriq's own protocol state in OpenRegister with the app's authority (`_rbac: false`), not as the anonymous caller. Such a path SHALL keep working when OpenRegister requires a signed-in caller for a schema without its own rule (openregister change `rbac-default-authenticated`). A signed webhook keeps running as its connection's account (REQ-CM-020), and a credentialed call keeps acting as its consumer's user (REQ-006); neither changes here.
+
+#### Scenario: A ZGW notification arrives for an abonnement
+- GIVEN an abonnement on the schema `notificaties_abonnement`, which has no authorization rule
+- WHEN the notification service calls back with the abonnement's token and no Nextcloud user
+- THEN integriq finds the abonnement with the app's authority and handles the notification
+- @e2e exclude the callback needs a ZGW notification service; asserted on the OpenRegister calls in PHPUnit
+
+#### Scenario: A wallet collects a credential
+- GIVEN an offer and an issuance session on `eudi_credential_offer` and `eudi_issuance_session`, which have no authorization rule
+- WHEN a wallet resolves the offer, exchanges its code and collects the credential, with no Nextcloud user
+- THEN each write of the offer, the session and the status list runs with the app's authority
+- @e2e exclude the flow needs an EUDI wallet; asserted on the OpenRegister calls in PHPUnit
+
+#### Scenario: An anonymous caller reads a public endpoint
+- GIVEN an endpoint published with `isPublic: true` that belongs to an API product
+- WHEN a caller without a credential reads it
+- THEN integriq finds the endpoint's product and its GET endpoints with the app's authority, so the deprecation headers and the call log still apply
+- @e2e exclude asserted on the OpenRegister calls in PHPUnit; the endpoint's own target schema is the operator's to mark public
+
+### Requirement: A public endpoint on a schema without a read rule is named to the administrator (REQ-011)
+
+Integriq SHALL name, in the administration overview, every endpoint published with `isPublic: true` and `targetType: register/schema` whose target schema has no authorization of its own and whose register names no `read` rule either (or whose schema's authorization names no `read`). Callers without a credential read such a schema under OpenRegister's default, and read nothing once OpenRegister requires a signed-in caller for a schema without its own rule (openregister change `rbac-default-authenticated`). The check SHALL warn, never refuse a call, and SHALL NOT mark any schema itself: marking a schema public is the operator's decision.
+
+#### Scenario: Every public endpoint serves a schema with a read rule
+- GIVEN the public endpoint "Raadsinformatie" serves a schema with `read: ["public"]`, and "ORI" serves a schema without a rule in a register with `read: ["authenticated", "public"]`
+- WHEN the administrator opens the administration overview
+- THEN the check "Integriq: public endpoints" passes
+- @e2e exclude a setup check has no integriq page; asserted on PublicEndpointSchemaCheck in PHPUnit
+
+#### Scenario: A public endpoint on a schema without a read rule is named
+- GIVEN the public endpoint "Open" serves a schema without authorization in a register without authorization
+- WHEN the administrator opens the administration overview
+- THEN the check warns, naming "Open", and says to give the schema or its register a read rule for the group public
+- @e2e exclude a setup check has no integriq page; asserted on PublicEndpointSchemaCheck in PHPUnit
+
+#### Scenario: OpenRegister cannot be asked
+- GIVEN the endpoints cannot be read
+- WHEN the check runs
+- THEN it warns that the endpoints could not be read, never passes
+- @e2e exclude a setup check has no integriq page; asserted on PublicEndpointSchemaCheck in PHPUnit

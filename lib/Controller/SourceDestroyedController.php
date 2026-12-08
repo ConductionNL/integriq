@@ -37,7 +37,7 @@ use OCP\IRequest;
  * Notificaties component: one call per destroyed record, signed with the
  * synchronization's source's webhook secret.
  *
- * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
  */
 class SourceDestroyedController extends Controller {
 	/**
@@ -77,7 +77,7 @@ class SourceDestroyedController extends Controller {
 	 *
 	 * @return JSONResponse The outcome, or a 400/401/404 error envelope.
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -118,6 +118,10 @@ class SourceDestroyedController extends Controller {
 			return new JSONResponse($outcome, Http::STATUS_NOT_FOUND);
 		}
 
+		if ($outcome['outcome'] === SourceDestructionServiceInterface::OUTCOME_NO_OWNER) {
+			return new JSONResponse($outcome, Http::STATUS_FORBIDDEN);
+		}
+
 		return new JSONResponse($outcome);
 	}//end destroyed()
 
@@ -128,7 +132,7 @@ class SourceDestroyedController extends Controller {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	protected function getRawContent(): string {
 		$content = file_get_contents(filename: 'php://input');

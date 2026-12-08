@@ -20,6 +20,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -27,8 +30,9 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use GuzzleHttp\Psr7\Response;
-use OCA\Integriq\Exception\BrokeredCallConfigurationException;
+use OCA\Integriq\Service\BrokeredCallConfigurationException;
 use OCA\Integriq\Service\BrokeredCallService;
+use OCA\Integriq\Service\PerUserAccountNotConnectedException;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Credential\CredentialAccessDeniedException;
 use OCA\OpenRegister\Service\Credential\CredentialUpstreamException;
@@ -150,6 +154,42 @@ class FakeLegacyBroker {
 
 		return $this->result;
 	}//end request()
+}//end class
+
+/**
+ * Fake broker that holds a user's token and answers only through request(), the way the real one injects it.
+ */
+class FakeTokenHoldingBroker extends FakeLegacyBroker {
+
+	/**
+	 * The token the broker holds for the connected account.
+	 *
+	 * @var string
+	 */
+	public const TOKEN = 'eyJ0b2tlbi12YWx1ZS1mb3ItYWxpY2UifQ.never-leaves-the-broker';
+
+	/**
+	 * Every credential id a caller asked the raw secret for.
+	 *
+	 * @var array<int, string>
+	 */
+	public array $secretsAskedFor = [];
+
+	/**
+	 * The broker's resolveInjectable() shape: hands out the raw token.
+	 *
+	 * @param string      $credentialId         The credential UUID.
+	 * @param string      $appId                The calling app id.
+	 * @param string|null $actingUserId         The acting user.
+	 * @param string|null $actingOrganisationId The acting organisation.
+	 *
+	 * @return string The token.
+	 */
+	public function resolveInjectable(string $credentialId, string $appId, ?string $actingUserId = null, ?string $actingOrganisationId = null): string {
+		$this->secretsAskedFor[] = $credentialId;
+
+		return self::TOKEN;
+	}//end resolveInjectable()
 }//end class
 
 /**
@@ -489,6 +529,212 @@ class BrokeredCallServiceTest extends TestCase {
 		$this->assertSame(self::NIL_UUID, $result['credentialId']);
 		$this->assertNull($result['actingUserId']);
 	}//end testPrepareHappyPathWithCredentialIdAndSession()
+
+	// -------------------------------------------------------------------
+	// prepare(): per-user references (sources-per-user-oauth REQ-PUOA-001).
+	// -------------------------------------------------------------------
+
+	/**
+	 * A config whose credentialRef names a provider per user.
+	 *
+	 * @param array $ref The credentialRef.
+	 *
+	 * @return array The config.
+	 */
+	private static function perUserConfig(array $ref = ['provider' => 'microsoft-entra', 'perUser' => true]): array {
+		return ['authentication' => ['credentialRef' => $ref]];
+	}//end perUserConfig()
+
+	/**
+	 * A broker credential row at a provider.
+	 *
+	 * @param string $uuid  The credential UUID.
+	 * @param string $owner The owner uid.
+	 * @param array  $data  Extra credential data.
+	 *
+	 * @return ObjectEntity The row.
+	 */
+	private static function connectedAccount(string $uuid, string $owner, array $data = []): ObjectEntity {
+		$credential = new ObjectEntity();
+		$credential->setUuid($uuid);
+		$credential->setOwner($owner);
+		$credential->setObject($data + ['provider' => 'microsoft-entra', 'scope' => 'personal']);
+
+		return $credential;
+	}//end connectedAccount()
+
+	/**
+	 * A service whose session user is the given uid, or no user for null.
+	 *
+	 * @param string|null $uid The session user.
+	 *
+	 * @return TestableBrokeredCallService The service.
+	 */
+	private function serviceAs(?string $uid): TestableBrokeredCallService {
+		$this->userSession = $this->createMock(IUserSession::class);
+		$user = null;
+		if ($uid !== null) {
+			$user = $this->makeUser(uid: $uid, enabled: true);
+		}
+
+		$this->userSession->method('getUser')->willReturn($user);
+
+		return $this->buildService();
+	}//end serviceAs()
+
+	/**
+	 * Two users calling the same per-user source each get their own credential, filtered by provider.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#scenario-two-colleagues-each-see-their-own-calendar
+	 */
+	public function testPerUserRefResolvesEachUsersOwnCredential(): void {
+		$rows = [
+			self::connectedAccount(uuid: 'cred-alice', owner: 'alice'),
+			self::connectedAccount(uuid: 'cred-bob', owner: 'bob'),
+		];
+		$this->objectService->expects($this->exactly(2))->method('findAll')
+			->with(['filters' => ['register' => 'credential-broker', 'schema' => 'brokeredcredential', 'provider' => 'microsoft-entra']])
+			->willReturn(['results' => $rows]);
+
+		$alice = $this->serviceAs(uid: 'alice')->prepare(config: self::perUserConfig(), sourceData: [], asynchronous: false);
+		$bob = $this->serviceAs(uid: 'bob')->prepare(config: self::perUserConfig(), sourceData: [], asynchronous: false);
+
+		$this->assertSame(['credentialId' => 'cred-alice', 'actingUserId' => null], $alice);
+		$this->assertSame(['credentialId' => 'cred-bob', 'actingUserId' => null], $bob);
+	}//end testPerUserRefResolvesEachUsersOwnCredential()
+
+	/**
+	 * A per-user call reaches the upstream with the user's token while integriq never holds it.
+	 *
+	 * The prepared call, the broker request, every log line and the answer carry
+	 * the credential id at most, and the raw token is never asked for.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sources-per-user-oauth/tasks.md#verification
+	 */
+	public function testNoTokenValueReachesAnObjectALogOrTheAnswer(): void {
+		$this->objectService->method('findAll')->willReturn(['results' => [self::connectedAccount(uuid: 'cred-alice', owner: 'alice')]]);
+		$logged = [];
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		foreach (['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug', 'log'] as $level) {
+			$logger->method($level)->willReturnCallback(
+				function (...$arguments) use (&$logged): void {
+					$logged[] = json_encode(value: $arguments);
+				}
+			);
+		}
+
+		$service = new TestableBrokeredCallService(
+			$this->objectService,
+			$this->appManager,
+			$this->userSession,
+			$this->userManager,
+			$logger,
+			$this->createMock(originalClassName: ContainerInterface::class),
+		);
+		$broker = new FakeTokenHoldingBroker();
+		$broker->result = ['status' => 200, 'headers' => ['Content-Type' => 'application/json'], 'body' => '{"events":[]}'];
+		$service->brokerInstance = $broker;
+
+		$prepared = $service->prepare(config: self::perUserConfig(), sourceData: [], asynchronous: false);
+		$response = $service->dispatch(
+			credentialId: $prepared['credentialId'],
+			actingUserId: $prepared['actingUserId'],
+			method: 'GET',
+			url: 'https://graph.example.org/v1.0/me/events',
+			config: ['headers' => ['Accept' => 'application/json']],
+		);
+
+		$this->assertSame(expected: ['credentialId' => 'cred-alice', 'actingUserId' => null], actual: $prepared);
+		$this->assertSame(expected: [], actual: $broker->secretsAskedFor);
+		$this->assertSame(expected: 'cred-alice', actual: $broker->calls[0]['credentialId']);
+		$seen = json_encode(value: [$prepared, $broker->calls, $logged, $response->getHeaders(), (string) $response->getBody(), self::perUserConfig()]);
+		$this->assertStringNotContainsString(needle: FakeTokenHoldingBroker::TOKEN, haystack: (string) $seen);
+		$this->assertStringNotContainsString(needle: 'Bearer', haystack: (string) $seen);
+	}//end testNoTokenValueReachesAnObjectALogOrTheAnswer()
+
+	/**
+	 * A user without their own credential is told to connect, and nobody else's credential or an organisation one is used.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-without-a-connected-account-is-sent-to-connect-it-req-puoa-002
+	 */
+	public function testPerUserRefNeverFallsBackToAnotherCredential(): void {
+		$this->objectService->method('findAll')->willReturn(
+			[
+				'results' => [
+					self::connectedAccount(uuid: 'cred-bob', owner: 'bob'),
+					self::connectedAccount(uuid: 'cred-org', owner: 'carol', data: ['scope' => 'organisation']),
+					self::connectedAccount(uuid: 'cred-off', owner: 'carol', data: ['status' => 'disabled']),
+				],
+			]
+		);
+
+		try {
+			$this->serviceAs(uid: 'carol')->prepare(config: self::perUserConfig(), sourceData: [], asynchronous: false);
+			$this->fail('a user without their own account must not borrow one');
+		} catch (PerUserAccountNotConnectedException $exception) {
+			$this->assertSame('microsoft-entra', $exception->getProvider());
+			$this->assertStringContainsString('not connected', $exception->getMessage());
+		}
+	}//end testPerUserRefNeverFallsBackToAnotherCredential()
+
+	/**
+	 * A sessionless call on a per-user source is refused with the reason, before any lookup.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+	 */
+	public function testPerUserRefRefusesASessionlessCall(): void {
+		$this->objectService->expects($this->never())->method('findAll');
+		$service = $this->serviceAs(uid: null);
+
+		$this->expectException(BrokeredCallConfigurationException::class);
+		$this->expectExceptionMessage('without a signed-in user');
+
+		$service->prepare(config: self::perUserConfig(), sourceData: [], asynchronous: false);
+	}//end testPerUserRefRefusesASessionlessCall()
+
+	/**
+	 * Two connected accounts at one provider are refused rather than guessed between.
+	 *
+	 * @return void
+	 */
+	public function testPerUserRefRefusesTwoAccounts(): void {
+		$this->objectService->method('findAll')->willReturn(
+			[self::connectedAccount(uuid: 'one', owner: 'alice'), self::connectedAccount(uuid: 'two', owner: 'alice')]
+		);
+
+		$this->expectException(BrokeredCallConfigurationException::class);
+		$this->expectExceptionMessage('You have 2 connected accounts at "microsoft-entra"');
+
+		$this->serviceAs(uid: 'alice')->prepare(config: self::perUserConfig(), sourceData: [], asynchronous: false);
+	}//end testPerUserRefRefusesTwoAccounts()
+
+	/**
+	 * A per-user reference of any other shape is a config error.
+	 *
+	 * @return void
+	 */
+	public function testPerUserRefOfAnotherShapeIsRefused(): void {
+		foreach ([
+			['provider' => 'microsoft-entra', 'perUser' => 'yes'],
+			['provider' => '', 'perUser' => true],
+			['provider' => 'microsoft-entra', 'perUser' => true, 'credentialId' => self::NIL_UUID],
+		] as $ref) {
+			try {
+				$this->service->prepare(config: self::perUserConfig(ref: $ref), sourceData: [], asynchronous: false);
+				$this->fail('refused shape accepted: ' . json_encode($ref));
+			} catch (BrokeredCallConfigurationException $exception) {
+				$this->assertStringContainsString('"perUser": true', $exception->getMessage());
+			}
+		}
+	}//end testPerUserRefOfAnotherShapeIsRefused()
 
 	/**
 	 * Sibling embedded secret fields are a hard config error naming only KEYS.
@@ -968,6 +1214,45 @@ class BrokeredCallServiceTest extends TestCase {
 		$this->assertSame('{"hello":"world"}', $call['body']);
 		$this->assertSame(200, $response->getStatusCode());
 	}//end testDispatchDerivesPathQueryHeadersAndBody()
+
+	/**
+	 * A multipart call reaches the broker as a multipart body with its boundary,
+	 * the file part keeping its filename, and a configured JSON Content-Type is
+	 * replaced. The parts used to be dropped, so a Documenten API bestandsdeel
+	 * went out with no body.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 */
+	public function testDispatchEncodesMultipartPartsWithTheirBoundary(): void {
+		$broker = new FakeLegacyBroker();
+		$this->service->brokerInstance = $broker;
+
+		$this->service->dispatch(
+			credentialId: self::NIL_UUID,
+			actingUserId: null,
+			method: 'PUT',
+			url: 'https://open-zaak.example.nl/documenten/api/v1/bestandsdelen/b1',
+			config: [
+				'headers' => ['content-type' => 'application/json', 'Accept' => 'application/json'],
+				'multipart' => [
+					['name' => 'inhoud', 'contents' => 'PDF-BYTES', 'filename' => 'besluit.pdf'],
+					['name' => 'lock', 'contents' => 'lock-1'],
+				],
+			],
+		);
+
+		$call = $broker->calls[0];
+		$this->assertArrayNotHasKey(key: 'content-type', array: $call['headers']);
+		$this->assertMatchesRegularExpression(pattern: '#^multipart/form-data; boundary=(\S+)$#', string: $call['headers']['Content-Type']);
+		$boundary = substr($call['headers']['Content-Type'], strlen('multipart/form-data; boundary='));
+		$this->assertStringContainsString(needle: '--' . $boundary, haystack: $call['body']);
+		$this->assertStringContainsString(needle: 'name="inhoud"; filename="besluit.pdf"', haystack: $call['body']);
+		$this->assertStringContainsString(needle: 'PDF-BYTES', haystack: $call['body']);
+		$this->assertStringContainsString(needle: 'name="lock"', haystack: $call['body']);
+		$this->assertSame(expected: 'application/json', actual: $call['headers']['Accept']);
+	}//end testDispatchEncodesMultipartPartsWithTheirBoundary()
 
 	/**
 	 * The broker's array return adapts to a PSR-7 response (status/headers/body).
@@ -1489,4 +1774,341 @@ class BrokeredCallServiceTest extends TestCase {
 		$this->assertSame($plain, $this->service->hydrateInjectableTlsIdentity($plain));
 		$this->assertCount(1, $broker->resolveCalls);
 	}//end testHydrateTlsIdentityOnTheCallConfiguration()
+
+	/**
+	 * The scope guards refuse in their order (authentication shape, credentialRef, SOAP,
+	 * asynchronous, certificate), each before anything is resolved, with its whole message.
+	 *
+	 * @return void
+	 */
+	public function testPrepareRefusesInGuardOrder(): void {
+		$cases = [
+			'authentication-not-object' => [['authentication' => 'token'], ['type' => 'soap'], true],
+			'soap-before-async' => [$this->brokeredConfig(['cert' => '/tmp/c.pem']), ['type' => 'soap'], true],
+			'async-before-cert' => [$this->brokeredConfig(['cert' => '/tmp/c.pem']), [], true],
+			'cert' => [$this->brokeredConfig(['cert' => '/tmp/c.pem']), [], false],
+		];
+		$messages = [];
+		foreach ($cases as $name => [$config, $sourceData, $asynchronous]) {
+			try {
+				$this->service->prepare(config: $config, sourceData: $sourceData, asynchronous: $asynchronous);
+				$messages[$name] = 'prepared';
+			} catch (BrokeredCallConfigurationException $exception) {
+				$messages[$name] = $exception->getMessage();
+			}
+		}
+
+		$this->assertSame(
+			[
+				'authentication-not-object' => 'credentialRef requires `authentication` to be an object in the source configuration.',
+				'soap-before-async' => 'credentialRef is not supported on SOAP sources (v1 scope) — the SOAP transport bypasses the brokered HTTP path.',
+				'async-before-cert' => 'credentialRef does not support asynchronous dispatch (v1 scope) — the brokered call is synchronous in-process.',
+				'cert' => 'A TLS client certificate (cert / ssl_key) cannot be used with a top-level authentication.credentialRef: '
+					. 'the broker makes that call and cannot present the certificate. Use app-injected credentials instead: '
+					. 'put a {"credentialRef": {...}} placeholder at the secret\'s own position under authentication, and at cert and ssl_key.',
+			],
+			$messages
+		);
+
+	}//end testPrepareRefusesInGuardOrder()
+
+	// -------------------------------------------------------------------
+	// Remaining guards: nested TLS placeholders, resolveCredentialRef(),
+	// lookup failures, the real broker seams, and request derivation edges.
+	// -------------------------------------------------------------------
+
+	/**
+	 * A TLS identity placeholder nested inside an array (at any depth) is injectable.
+	 *
+	 * @return void
+	 */
+	public function testANestedTlsIdentityPlaceholderIsInjectable(): void {
+		$placeholder = ['credentialRef' => ['credentialId' => self::NIL_UUID]];
+
+		$this->assertTrue(condition: $this->service->hasInjectableTlsIdentity(['cert' => [$placeholder, 'passphrase']]));
+		$this->assertTrue(condition: $this->service->hasInjectableTlsIdentity(['ssl_key' => [['wrapped' => $placeholder]]]));
+		$this->assertFalse(condition: $this->service->hasInjectableTlsIdentity(['ssl_key' => [['wrapped' => 'literal']]]));
+	}//end testANestedTlsIdentityPlaceholderIsInjectable()
+
+	/**
+	 * resolveCredentialRef() resolves a reference to its injected secret through the broker.
+	 *
+	 * @return void
+	 */
+	public function testResolveCredentialRefReturnsTheInjectedSecret(): void {
+		$broker = new FakeInjectingBroker();
+		$broker->secret = 'event-broker-password';
+		$this->service->brokerInstance = $broker;
+
+		$this->assertSame(expected: 'event-broker-password', actual: $this->service->resolveCredentialRef(['credentialId' => self::NIL_UUID]));
+		$this->assertSame(
+			expected: [['credentialId' => self::NIL_UUID, 'appId' => 'openconnector', 'actingUserId' => null]],
+			actual: $broker->resolveCalls
+		);
+	}//end testResolveCredentialRefReturnsTheInjectedSecret()
+
+	/**
+	 * resolveCredentialRef() refuses before resolving when the broker is unavailable.
+	 *
+	 * @return void
+	 */
+	public function testResolveCredentialRefRefusesWithoutABroker(): void {
+		$broker = new FakeInjectingBroker();
+		$this->service->brokerInstance = $broker;
+		$this->service->brokerClassAvailable = false;
+
+		try {
+			$this->service->resolveCredentialRef(['credentialId' => self::NIL_UUID]);
+			$this->fail(message: 'resolved without a broker');
+		} catch (BrokeredCallConfigurationException $exception) {
+			$this->assertStringContainsString(needle: 'credential broker is unavailable', haystack: $exception->getMessage());
+		}
+
+		$this->assertSame(expected: [], actual: $broker->resolveCalls);
+	}//end testResolveCredentialRefRefusesWithoutABroker()
+
+	/**
+	 * A sessionless injection passes the pinned owner to resolveInjectable() as the acting user.
+	 *
+	 * @return void
+	 */
+	public function testSessionlessInjectionPassesTheOwnerAsActingUser(): void {
+		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
+		$this->userSession->method('getUser')->willReturn(null);
+		$service = $this->buildService();
+		$broker = new FakeInjectingBroker();
+		$service->brokerInstance = $broker;
+
+		$this->assertSame(expected: 'VAULT-SECRET', actual: $service->resolveCredentialRef(['credentialId' => self::NIL_UUID]));
+		$this->assertSame(expected: 'alice', actual: $broker->resolveCalls[0]['actingUserId']);
+	}//end testSessionlessInjectionPassesTheOwnerAsActingUser()
+
+	/**
+	 * A placeholder reference with an unknown key is refused, naming the key only.
+	 *
+	 * @return void
+	 */
+	public function testAPlaceholderWithAnUnknownKeyIsRefused(): void {
+		$broker = new FakeInjectingBroker();
+		$this->service->brokerInstance = $broker;
+
+		$this->expectException(exception: BrokeredCallConfigurationException::class);
+		$this->expectExceptionMessage(message: 'A credentialRef placeholder only accepts credentialId or credentialName (found: secret).');
+
+		$this->service->hydrateInjectableCredentials(
+			$this->injectableSource(authentication: ['apikey' => ['credentialRef' => ['credentialId' => self::NIL_UUID, 'secret' => 'leak']]])
+		);
+	}//end testAPlaceholderWithAnUnknownKeyIsRefused()
+
+	/**
+	 * A credentialRef with neither credentialId nor credentialName is refused.
+	 *
+	 * @return void
+	 */
+	public function testPrepareRejectsARefWithoutIdOrName(): void {
+		$this->expectException(exception: BrokeredCallConfigurationException::class);
+		$this->expectExceptionMessage(message: 'credentialRef must set credentialId or credentialName.');
+
+		$this->service->prepare(
+			config: ['authentication' => ['credentialRef' => []]],
+			sourceData: [],
+			asynchronous: false
+		);
+	}//end testPrepareRejectsARefWithoutIdOrName()
+
+	/**
+	 * A per-user lookup that fails is a config error naming the provider; a malformed answer means no account.
+	 *
+	 * @return void
+	 */
+	public function testPerUserLookupFailureAndMalformedAnswer(): void {
+		$this->objectService->method('findAll')->willReturnOnConsecutiveCalls(
+			$this->throwException(exception: new \RuntimeException('db down')),
+			['results' => 'not-a-list']
+		);
+
+		try {
+			$this->serviceAs(uid: 'alice')->prepare(config: self::perUserConfig(), sourceData: [], asynchronous: false);
+			$this->fail(message: 'a failed lookup must refuse');
+		} catch (BrokeredCallConfigurationException $exception) {
+			$this->assertSame(
+				expected: 'The connected accounts at "microsoft-entra" could not be read: db down',
+				actual: $exception->getMessage()
+			);
+		}
+
+		$this->expectException(exception: PerUserAccountNotConnectedException::class);
+		$this->serviceAs(uid: 'alice')->prepare(config: self::perUserConfig(), sourceData: [], asynchronous: false);
+	}//end testPerUserLookupFailureAndMalformedAnswer()
+
+	/**
+	 * A credentialName lookup that fails is a config error naming the reference.
+	 *
+	 * @return void
+	 */
+	public function testCredentialNameLookupFailureIsAConfigError(): void {
+		$this->objectService->method('findAll')->willThrowException(new \RuntimeException('index offline'));
+
+		$this->expectException(exception: BrokeredCallConfigurationException::class);
+		$this->expectExceptionMessage(message: 'credentialRef.credentialName "doffin" could not be resolved: index offline');
+
+		$this->service->prepare(
+			config: ['authentication' => ['credentialRef' => ['credentialName' => 'doffin']]],
+			sourceData: [],
+			asynchronous: false
+		);
+	}//end testCredentialNameLookupFailureIsAConfigError()
+
+	/**
+	 * A malformed credentialName lookup answer resolves to zero credentials.
+	 *
+	 * @return void
+	 */
+	public function testCredentialNameMalformedAnswerResolvesToZero(): void {
+		$this->objectService->method('findAll')->willReturn(['results' => 'not-a-list']);
+
+		$this->expectException(exception: BrokeredCallConfigurationException::class);
+		$this->expectExceptionMessage(message: 'credentialRef.credentialName "doffin" resolves to 0 credentials');
+
+		$this->service->prepare(
+			config: ['authentication' => ['credentialRef' => ['credentialName' => 'doffin']]],
+			sourceData: [],
+			asynchronous: false
+		);
+	}//end testCredentialNameMalformedAnswerResolvesToZero()
+
+	/**
+	 * A credential load that throws is reported as a missing credential.
+	 *
+	 * @return void
+	 */
+	public function testACredentialLoadThatThrowsIsNotFound(): void {
+		$this->objectService = $this->createMock(originalClassName: ObjectService::class);
+		$this->objectService->method('find')->willThrowException(new \RuntimeException('gone'));
+		$service = $this->buildService();
+
+		$this->expectException(exception: BrokeredCallConfigurationException::class);
+		$this->expectExceptionMessage(message: 'The credential referenced by credentialRef ("' . self::NIL_UUID . '") was not found');
+
+		$service->prepare(config: $this->brokeredConfig(), sourceData: [], asynchronous: false);
+	}//end testACredentialLoadThatThrowsIsNotFound()
+
+	/**
+	 * A sessionless call on a broker without request() is refused, not a fatal error.
+	 *
+	 * @return void
+	 */
+	public function testSessionlessBrokerWithoutRequestIsRefused(): void {
+		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
+		$this->userSession->method('getUser')->willReturn(null);
+		$service = $this->buildService();
+		$service->brokerInstance = new \stdClass();
+
+		$this->expectException(exception: BrokeredCallConfigurationException::class);
+		$this->expectExceptionMessage(message: 'does not support the acting-user parameter');
+
+		$service->prepare(config: $this->brokeredConfig(), sourceData: [], asynchronous: false);
+	}//end testSessionlessBrokerWithoutRequestIsRefused()
+
+	/**
+	 * The production seams: the broker class is detected, and the broker is resolved from the container once.
+	 *
+	 * @return void
+	 */
+	public function testTheRealSeamsResolveTheBrokerFromTheContainerOnce(): void {
+		$broker = new FakeLegacyBroker();
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->expects($this->once())
+			->method('get')
+			->with(BrokeredCallService::BROKER_CLASS)
+			->willReturn($broker);
+		$service = new BrokeredCallService(
+			objectService: $this->objectService,
+			appManager: $this->appManager,
+			userSession: $this->userSession,
+			userManager: $this->userManager,
+			logger: $this->logger,
+			container: $container,
+		);
+
+		$this->assertSame(
+			expected: ['credentialId' => self::NIL_UUID, 'actingUserId' => null],
+			actual: $service->prepare(config: $this->brokeredConfig(), sourceData: [], asynchronous: false)
+		);
+		$service->dispatch(credentialId: self::NIL_UUID, actingUserId: null, method: 'GET', url: 'https://x.example/a', config: []);
+
+		$this->assertSame(expected: '/a', actual: $broker->calls[0]['path']);
+	}//end testTheRealSeamsResolveTheBrokerFromTheContainerOnce()
+
+	/**
+	 * A container that cannot resolve the broker is a config error carrying the reason.
+	 *
+	 * @return void
+	 */
+	public function testTheRealSeamRefusesWhenTheContainerCannotResolveTheBroker(): void {
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willThrowException(new \RuntimeException('no such service'));
+		$service = new BrokeredCallService(
+			objectService: $this->objectService,
+			appManager: $this->appManager,
+			userSession: $this->userSession,
+			userManager: $this->userManager,
+			logger: $this->logger,
+			container: $container,
+		);
+
+		$this->expectException(exception: BrokeredCallConfigurationException::class);
+		$this->expectExceptionMessage(
+			message: 'credentialRef is configured but the OpenRegister credential broker could not be resolved: no such service'
+		);
+
+		$service->prepare(config: $this->brokeredConfig(), sourceData: [], asynchronous: false);
+	}//end testTheRealSeamRefusesWhenTheContainerCannotResolveTheBroker()
+
+	/**
+	 * Derivation edges: an unparsable URL, a relative path, a string query, non-array headers,
+	 * an unencodable JSON body, and a lowercase Content-Type that is kept.
+	 *
+	 * @return void
+	 */
+	public function testDispatchDerivationEdges(): void {
+		$broker = new FakeLegacyBroker();
+		$this->service->brokerInstance = $broker;
+
+		$this->service->dispatch(credentialId: self::NIL_UUID, actingUserId: null, method: 'GET', url: 'http:///broken', config: ['query' => 'c=3']);
+		$this->service->dispatch(credentialId: self::NIL_UUID, actingUserId: null, method: 'GET', url: 'v1/items', config: ['headers' => 'Accept: x']);
+		$this->service->dispatch(credentialId: self::NIL_UUID, actingUserId: null, method: 'POST', url: '/p', config: ['json' => NAN]);
+		$this->service->dispatch(
+			credentialId: self::NIL_UUID,
+			actingUserId: null,
+			method: 'POST',
+			url: '/p',
+			config: ['headers' => ['content-type' => 'application/vnd.api+json'], 'json' => ['a' => 1]]
+		);
+
+		$this->assertSame(expected: '/?c=3', actual: $broker->calls[0]['path']);
+		$this->assertSame(expected: '/v1/items', actual: $broker->calls[1]['path']);
+		$this->assertSame(expected: [], actual: $broker->calls[1]['headers']);
+		$this->assertNull(actual: $broker->calls[2]['body']);
+		$this->assertSame(expected: [], actual: $broker->calls[2]['headers']);
+		$this->assertSame(expected: ['content-type' => 'application/vnd.api+json'], actual: $broker->calls[3]['headers']);
+		$this->assertSame(expected: '{"a":1}', actual: $broker->calls[3]['body']);
+	}//end testDispatchDerivationEdges()
+
+	/**
+	 * A broker answer without a status or with malformed headers adapts to a 502 with no headers.
+	 *
+	 * @return void
+	 */
+	public function testDispatchAdaptsAMalformedBrokerAnswer(): void {
+		$broker = new FakeLegacyBroker();
+		$broker->result = ['headers' => 'X-Bad: 1', 'body' => 'partial'];
+		$this->service->brokerInstance = $broker;
+
+		$response = $this->service->dispatch(credentialId: self::NIL_UUID, actingUserId: null, method: 'GET', url: '/', config: []);
+
+		$this->assertSame(expected: 502, actual: $response->getStatusCode());
+		$this->assertSame(expected: [], actual: $response->getHeaders());
+		$this->assertSame(expected: 'partial', actual: (string) $response->getBody());
+	}//end testDispatchAdaptsAMalformedBrokerAnswer()
 }//end class

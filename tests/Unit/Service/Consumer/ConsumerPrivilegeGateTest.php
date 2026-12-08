@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for ConsumerPrivilegeGate (iq-a-f5).
+ * Unit tests for ConsumerPrivilegeGate.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Service\Consumer
@@ -11,6 +11,9 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://conduction.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -26,8 +29,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * A privileged consumer operation needs the scope or an admin-acting consumer,
- * and always the consumer's own source allow-list.
+ * A privileged consumer operation needs the stored scope or an admin-acting
+ * consumer, and always the consumer's own source allow-list.
  */
 final class ConsumerPrivilegeGateTest extends TestCase {
 
@@ -74,7 +77,7 @@ final class ConsumerPrivilegeGateTest extends TestCase {
 		$plain = $this->consumer(['userId' => 'service-account']);
 		$this->assertFalse($this->gate()->mayUse($plain, ConsumerPrivilegeGate::SCOPE_SCIM, $request), 'a plain consumer key is not enough');
 
-		$scoped = $this->consumer(['userId' => 'service-account', 'authorizationConfiguration' => ['scopes' => ['scim']]]);
+		$scoped = $this->consumer(['userId' => 'service-account', 'scopes' => ['zaken:read', 'scim']]);
 		$this->assertTrue($this->gate()->mayUse($scoped, ConsumerPrivilegeGate::SCOPE_SCIM, $request));
 		$this->assertFalse($this->gate()->mayUse($scoped, ConsumerPrivilegeGate::SCOPE_EUDI_ISSUE, $request), 'a scope grants only itself');
 
@@ -82,5 +85,21 @@ final class ConsumerPrivilegeGateTest extends TestCase {
 		$this->assertTrue($this->gate()->mayUse($admin, ConsumerPrivilegeGate::SCOPE_EUDI_ISSUE, $request));
 
 		$this->assertFalse($this->gate(sourceAllowed: false)->mayUse($admin, ConsumerPrivilegeGate::SCOPE_SCIM, $request), 'the source allow-list always applies');
+		$this->assertFalse($this->gate(sourceAllowed: false)->mayUse($scoped, ConsumerPrivilegeGate::SCOPE_SCIM, $request));
 	}//end testDecisions()
+
+	/**
+	 * A token's own scope claim is not a grant: a consumer signing its own JWT
+	 * could name any scope there. Only the admin-set stored scopes count.
+	 *
+	 * @return void
+	 */
+	public function testABearerTokenClaimDoesNotGrantTheScope(): void {
+		$request = $this->createMock(IRequest::class);
+		$request->method('getHeader')->willReturn('Bearer x.' . base64_encode('{"scope":"scim eudi.issue"}') . '.y');
+
+		$consumer = $this->consumer(['userId' => 'service-account']);
+
+		$this->assertFalse($this->gate()->mayUse($consumer, ConsumerPrivilegeGate::SCOPE_SCIM, $request));
+	}//end testABearerTokenClaimDoesNotGrantTheScope()
 }//end class

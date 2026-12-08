@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Synchronization;
 
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
 
 /**
@@ -131,9 +132,9 @@ class RunPrerequisiteGuard {
 		try {
 			$found = $this->objectService->find(
 				id: $mapping,
-				register: 'integriq',
-				schema: 'mapping',
-				_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
+				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'),
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
 			);
 		} catch (\Throwable) {
 			return null;

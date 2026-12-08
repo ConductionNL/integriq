@@ -17,7 +17,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
+ * @spec openspec/changes/archive/2026-11-24-zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
  */
 
 declare(strict_types=1);
@@ -26,6 +26,7 @@ namespace OCA\Integriq\Service\Zgw;
 
 use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\SynchronizationService;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use Psr\Log\LoggerInterface;
@@ -43,7 +44,7 @@ use Throwable;
  * message; the pull is an outbound call carrying the set's credentials. A url
  * on any other host would hand those credentials to whoever sent it.
  *
- * @spec openspec/changes/zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
+ * @spec openspec/changes/archive/2026-11-24-zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
  */
 class ZgwNotificationPullListener {
 
@@ -55,7 +56,7 @@ class ZgwNotificationPullListener {
 	 * @param IAppConfig             $appConfig              Holds the set bindings (which sets are installed).
 	 * @param LoggerInterface        $logger                 Records what was not pulled, and why.
 	 *
-	 * @spec openspec/changes/zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
+	 * @spec openspec/changes/archive/2026-11-24-zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
@@ -75,7 +76,7 @@ class ZgwNotificationPullListener {
 	 *
 	 * @return string|null The url that was pulled, or null when nothing was.
 	 *
-	 * @spec openspec/changes/zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
+	 * @spec openspec/changes/archive/2026-11-24-zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
 	 */
 	public function handle(array $notification): ?string {
 		$set = $this->installedSetFor(kanaal: (string)($notification['kanaal'] ?? ''));
@@ -87,9 +88,9 @@ class ZgwNotificationPullListener {
 		try {
 			$synchronization = $this->objectService->find(
 				id: $set . '-pull',
-				register: 'integriq',
-				schema: 'synchronization',
-				_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
+				options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization'),
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
 			);
 			if ($synchronization === null) {
 				$this->logger->warning('[ZgwNotificationPullListener] The pull synchronization of '.$set.' is missing; '.$url.' was not pulled.');
@@ -171,7 +172,7 @@ class ZgwNotificationPullListener {
 	 * @return bool True when the url is on that source.
 	 */
 	private function isUnderSource(string $url, string $sourceId): bool {
-		$source = $this->objectService->find(id: $sourceId, register: 'integriq', schema: 'source');
+		$source = $this->objectService->find(id: $sourceId, options: new ObjectFindOptions(register: 'integriq', schema: 'source'));
 		if ($source === null) {
 			return false;
 		}

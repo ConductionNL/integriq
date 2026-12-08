@@ -13,6 +13,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -75,33 +78,12 @@ interface ApprovalServiceInterface {
 	public function announce(ObjectEntity $approvalRequest): ObjectEntity;
 
 	/**
-	 * Suspend a `FlowRunnerService::run()` invocation on an `approval` flow
-	 * step: persist a `pending` `approval_request` carrying `flowRunId`/
-	 * `resumeStepOrder` and a sensitive-header-stripped `FlowToken`
-	 * snapshot, and notify the configured approver group. Mirrors
-	 * {@see suspend()}'s own persistence shape exactly (design.md Decision
-	 * 4) — the only difference is which FK is set (`flowRunId` here vs.
-	 * `endpointId`/`ruleId` there), since a flow step has no `rule` object
-	 * of its own.
-	 *
-	 * @param ObjectEntity $flowRun The in-flight flow_run being suspended.
-	 * @param integer $resumeStepOrder The step `order` to resume at once approved.
-	 * @param array $config The approval step's `config` block (`approverGroup`/`onReject`/`onTimeout`/`ttlSeconds`).
-	 * @param FlowToken $flowToken The in-flight FlowToken at suspension time.
-	 *
-	 * @return ObjectEntity The created, `pending` approval_request.
-	 *
-	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-approval-step-suspends-and-resumes-the-flow-run-req-005
-	 */
-	public function suspendForFlow(ObjectEntity $flowRun, int $resumeStepOrder, array $config, FlowToken $flowToken): ObjectEntity;
-
-	/**
 	 * Suspend an OpenRegister ENGINE flow run on an
 	 * `openconnector.approval-request` step: persist a `pending`
 	 * `approval_request` carrying `engineRunUuid`/`signalNodeId` instead of
 	 * `flowRunId`/`resumeStepOrder`, and notify the configured approver
 	 * group. The engine run resumes through
-	 * `FlowRunSignalService::signalAs()` (delivered by
+	 * `FlowRunSignalService::answerByUuid()` (delivered by
 	 * `ApprovalsController`), never through a FlowToken rehydration — the
 	 * engine holds the run's own state, so `snapshot` stays empty and this
 	 * record remains purely the human-decision system of record
@@ -116,7 +98,7 @@ interface ApprovalServiceInterface {
 	 *
 	 * @return ObjectEntity The created, `pending` approval_request.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	public function suspendForEngineRun(
 		string $engineRunUuid,
@@ -201,15 +183,21 @@ interface ApprovalServiceInterface {
 	/**
 	 * Find an approval_request by id.
 	 *
-	 * @param string $id The approval_request uuid.
+	 * Within the caller's organisation by default: a request of another
+	 * organisation answers 404. `$asSystem` reads across organisations, for a
+	 * path that runs without a user or re-reads a request already found in scope.
+	 *
+	 * @param string $id       The approval_request uuid.
+	 * @param bool   $asSystem Whether to read without the organisation filter.
 	 *
 	 * @return ObjectEntity
 	 *
 	 * @throws ApprovalStateException (404) When no such request exists.
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-hitl-approval-rule-action/design.md#api-design
+	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
-	public function find(string $id): ObjectEntity;
+	public function find(string $id, bool $asSystem = false): ObjectEntity;
 
 	/**
 	 * Whether the given user may act on this specific approval_request:

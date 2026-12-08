@@ -13,13 +13,15 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/dso-attachments-on-the-request/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-26-dso-attachments-on-the-request/tasks.md#task-2.1
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\Dso;
 
+use OCA\OpenRegister\Service\File\FileUpload;
+use OCA\OpenRegister\Service\File\FileTarget;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
@@ -45,6 +47,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests the download, the retry, the size cap, the addFile() call shape and
@@ -53,7 +56,7 @@ use RuntimeException;
  * The DsoClient is the real class over a Guzzle MockHandler, so the token
  * header, the GET and the streamed body are what production sends.
  *
- * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#requirement-bijlagen-download-and-storage-req-dso-005
+ * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-bijlagen-download-and-storage-req-dso-005
  */
 class DsoAttachmentFetcherTest extends TestCase {
 
@@ -160,7 +163,10 @@ class DsoAttachmentFetcherTest extends TestCase {
 		$objectService = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor()->getMock();
 		$objectService->method('find')->willReturnCallback(fn () => $this->stored);
 		$objectService->method('saveObject')->willReturnCallback(
-			function ($object, ?string $register = null, ?string $schema = null, ?string $uuid = null) {
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$entity = new ObjectEntity();
 				$entity->setUuid((string)$uuid);
 				$entity->setObject((array)$object);
@@ -181,7 +187,12 @@ class DsoAttachmentFetcherTest extends TestCase {
 
 		$fileService = $this->getMockBuilder(FileService::class)->disableOriginalConstructor()->getMock();
 		$fileService->method('addFile')->willReturnCallback(
-			function ($objectEntity, string $fileName, mixed $content, bool $share = false, array $tags = []) {
+			function (FileTarget $target, FileUpload $upload) {
+				$objectEntity = $target->object;
+				$fileName = $upload->fileName;
+				$content = $upload->content;
+				$share = $upload->share;
+				$tags = $upload->tags;
 				if ($this->dieOnAddFile !== null && count($this->addFileCalls) + 1 === $this->dieOnAddFile) {
 					throw new \Error('worker killed');
 				}
@@ -236,7 +247,7 @@ class DsoAttachmentFetcherTest extends TestCase {
 	 * addFile() on the request object, tagged dso-bijlage, and its entry ends
 	 * `stored` with the file id. The register accepts what is written.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#scenario-multiple-bijlagen-downloaded-and-linked
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-multiple-bijlagen-downloaded-and-linked
 	 *
 	 * @return void
 	 */
@@ -277,12 +288,12 @@ class DsoAttachmentFetcherTest extends TestCase {
 	/**
 	 * A source in mTLS mode downloads through the mTLS transport, without a token.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#scenario-multiple-bijlagen-downloaded-and-linked
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-multiple-bijlagen-downloaded-and-linked
 	 *
 	 * @return void
 	 */
 	public function testMtlsSourceDownloadsThroughTheMtlsTransport(): void {
-		$this->sourceConfiguration = ['authentication' => ['mode' => 'mtls', 'mtls' => []]];
+		$this->sourceConfiguration = ['baseUrl' => 'https://dso-lv.example.nl/api/v1', 'authentication' => ['mode' => 'mtls', 'mtls' => []]];
 		$this->storeRequest([$this->pending('tekening.pdf')]);
 
 		$resolver = $this->createMock(MtlsConfigResolver::class);
@@ -311,7 +322,7 @@ class DsoAttachmentFetcherTest extends TestCase {
 	 * A download that keeps failing is tried three times with exponential
 	 * backoff, then ends `failed` with the last error.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#scenario-bijlage-download-retried-and-flagged-on-failure
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-bijlage-download-retried-and-flagged-on-failure
 	 *
 	 * @return void
 	 */
@@ -345,7 +356,7 @@ class DsoAttachmentFetcherTest extends TestCase {
 	/**
 	 * A failure followed by a success ends `stored`, with the error cleared.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#scenario-bijlage-download-retried-and-flagged-on-failure
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-bijlage-download-retried-and-flagged-on-failure
 	 *
 	 * @return void
 	 */
@@ -366,7 +377,7 @@ class DsoAttachmentFetcherTest extends TestCase {
 	 * A bijlage above the source's maxFileSize is not stored and not retried,
 	 * whether the size is declared up front or only seen while streaming.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#scenario-oversized-bijlage-rejected
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-oversized-bijlage-rejected
 	 *
 	 * @return void
 	 */
@@ -393,7 +404,7 @@ class DsoAttachmentFetcherTest extends TestCase {
 	/**
 	 * The default cap is 100 MB when the source sets none.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#scenario-oversized-bijlage-rejected
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-oversized-bijlage-rejected
 	 *
 	 * @return void
 	 */
@@ -412,7 +423,7 @@ class DsoAttachmentFetcherTest extends TestCase {
 	 * A URL that is missing or not https is refused without a request, and
 	 * without attempts left.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#scenario-nothing-is-written-outside-nextcloud-files
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-nothing-is-written-outside-nextcloud-files
 	 *
 	 * @return void
 	 */
@@ -431,6 +442,71 @@ class DsoAttachmentFetcherTest extends TestCase {
 		$this->assertSame([3, 3, 3], array_column($attachments, 'attempts'));
 
 	}//end testMissingOrNonHttpsUrlIsRefusedWithoutARequest()
+
+	/**
+	 * A bijlage URL off the DSO source's host and port, or with credentials in
+	 * it, is refused before any request carries the source's credential.
+	 *
+	 * @return void
+	 */
+	public function testBijlageOffTheSourceHostIsRefusedWithoutARequest(): void {
+		$this->storeRequest(attachments: [
+			['name' => 'a.pdf', 'url' => 'https://elsewhere.example.com/docs/a.pdf', 'status' => 'pending', 'attempts' => 0],
+			['name' => 'b.pdf', 'url' => 'https://dso-lv.example.nl.elsewhere.example.com/b.pdf', 'status' => 'pending', 'attempts' => 0],
+			['name' => 'c.pdf', 'url' => 'https://dso-lv.example.nl:8443/docs/c.pdf', 'status' => 'pending', 'attempts' => 0],
+			['name' => 'd.pdf', 'url' => 'https://user@elsewhere.example.com/docs/d.pdf', 'status' => 'pending', 'attempts' => 0],
+			['name' => 'e.pdf', 'url' => 'https://dso-lv.example.nl@elsewhere.example.com/e.pdf', 'status' => 'pending', 'attempts' => 0],
+		]);
+		$fetcher = $this->buildFetcher(responses: array_fill(start_index: 0, count: 5, value: new Response(status: 200, headers: [], body: 'PDF')));
+
+		$attachments = $fetcher->fetchPending(requestUuid: 'verzoek-1');
+
+		$this->assertSame(expected: [], actual: $this->history);
+		$this->assertSame(expected: ['failed', 'failed', 'failed', 'failed', 'failed'], actual: array_column(array: $attachments, column_key: 'status'));
+		$this->assertSame(expected: [3, 3, 3, 3, 3], actual: array_column(array: $attachments, column_key: 'attempts'));
+		$this->assertSame(expected: [], actual: $this->addFileCalls);
+
+	}//end testBijlageOffTheSourceHostIsRefusedWithoutARequest()
+
+	/**
+	 * Without a usable `baseUrl` on the source no bijlage is downloaded.
+	 *
+	 * @return void
+	 */
+	public function testSourceWithoutBaseUrlDownloadsNothing(): void {
+		$this->sourceConfiguration = ['authentication' => ['encryptedToken' => 'ciphertext-blob']];
+		$this->storeRequest(attachments: [$this->pending(name: 'tekening.pdf')]);
+		$fetcher = $this->buildFetcher(responses: [new Response(status: 200, headers: [], body: 'PDF')]);
+
+		$attachments = $fetcher->fetchPending(requestUuid: 'verzoek-1');
+
+		$this->assertSame(expected: [], actual: $this->history);
+		$this->assertSame(expected: 'failed', actual: $attachments[0]['status']);
+
+	}//end testSourceWithoutBaseUrlDownloadsNothing()
+
+	/**
+	 * The host comparison ignores case and an explicit default port.
+	 *
+	 * @return void
+	 */
+	public function testSameHostInOtherCaseOrWithDefaultPortIsDownloaded(): void {
+		$this->storeRequest(attachments: [
+			['name' => 'a.pdf', 'url' => 'https://DSO-LV.example.nl/docs/a.pdf', 'status' => 'pending', 'attempts' => 0],
+			['name' => 'b.pdf', 'url' => 'https://dso-lv.example.nl:443/docs/b.pdf', 'status' => 'pending', 'attempts' => 0],
+		]);
+		$fetcher = $this->buildFetcher(
+			responses: [
+				new Response(status: 200, headers: [], body: 'PDF'),
+				new Response(status: 200, headers: [], body: 'PDF'),
+			]
+		);
+
+		$attachments = $fetcher->fetchPending(requestUuid: 'verzoek-1');
+
+		$this->assertSame(expected: ['stored', 'stored'], actual: array_column(array: $attachments, column_key: 'status'));
+
+	}//end testSameHostInOtherCaseOrWithDefaultPortIsDownloaded()
 
 	/**
 	 * Without OpenRegister's FileService nothing is downloaded and every entry stays pending.
@@ -456,7 +532,7 @@ class DsoAttachmentFetcherTest extends TestCase {
 	 * The death is an Error thrown by the third addFile(): the fetcher retries
 	 * exceptions, not Errors, so it ends the run the way a killed worker does.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#scenario-a-rerun-finishes-what-a-crash-left
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-rerun-finishes-what-a-crash-left
 	 *
 	 * @return void
 	 */
@@ -494,7 +570,7 @@ class DsoAttachmentFetcherTest extends TestCase {
 	/**
 	 * The flag clears once a rerun stores the bijlage that had failed.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#scenario-bijlage-download-retried-and-flagged-on-failure
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-bijlage-download-retried-and-flagged-on-failure
 	 *
 	 * @return void
 	 */

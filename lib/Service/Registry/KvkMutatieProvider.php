@@ -51,6 +51,14 @@ class KvkMutatieProvider extends AbstractSourceSubscriptionProvider implements M
 			'rechtsvorm' => 'legalForm',
 			'adres' => 'address',
 			'bezoekadres' => 'address',
+			'adres.straatnaam' => 'address.streetName',
+			'adres.huisnummer' => 'address.houseNumber',
+			'adres.postcode' => 'address.postcode',
+			'adres.plaats' => 'address.place',
+			'bezoekadres.straatnaam' => 'address.streetName',
+			'bezoekadres.huisnummer' => 'address.houseNumber',
+			'bezoekadres.postcode' => 'address.postcode',
+			'bezoekadres.plaats' => 'address.place',
 		],
 	];
 
@@ -89,7 +97,7 @@ class KvkMutatieProvider extends AbstractSourceSubscriptionProvider implements M
 		$outcome = $this->callSource(
 			endpoint: '/abonnementen',
 			method: 'POST',
-			config: ['body' => ['kvkNummer' => $identity]]
+			config: ['json' => ['kvkNummer' => $identity]]
 		);
 
 		if ($outcome['error'] !== '') {
@@ -137,22 +145,9 @@ class KvkMutatieProvider extends AbstractSourceSubscriptionProvider implements M
 			return [];
 		}
 
-		$changes = [];
-		foreach (($outcome['body']['mutaties'] ?? $outcome['body']['results'] ?? []) as $row) {
-			if (is_array($row) === false) {
-				continue;
-			}
+		$shape = new ChangeRowShape(identityKey: 'kvkNummer', referenceKey: 'mutatieId');
 
-			$kvk = (string)($row['kvkNummer'] ?? '');
-			$properties = ($row['gewijzigd'] ?? []);
-			if ($kvk === '' || is_array($properties) === false || $properties === []) {
-				continue;
-			}
-
-			$changes[] = new SubscriptionChange($kvk, $properties, (string)($row['mutatieId'] ?? $row['eventReference'] ?? ''));
-		}
-
-		return $changes;
+		return $shape->changesIn(rows: ($outcome['body']['mutaties'] ?? $outcome['body']['results'] ?? []));
 	}//end pollChanges()
 
 	/**
@@ -162,7 +157,7 @@ class KvkMutatieProvider extends AbstractSourceSubscriptionProvider implements M
 	 *
 	 * @return array<string,string>|null The map, or null when this binding has none for that schema.
 	 *
-	 * @spec openspec/changes/registry-update-maps-source-fields/specs/registry-subscription-connector/spec.md#requirement-a-change-is-posted-in-each-target-schemas-own-property-names-req-rsc-004
+	 * @spec openspec/specs/registry-subscription-connector/spec.md#requirement-a-change-is-posted-in-each-target-schemas-own-property-names-req-rsc-004
 	 */
 	public function fieldMapFor(string $targetSchema): ?array {
 		return (self::FIELD_MAPS[$targetSchema] ?? null);

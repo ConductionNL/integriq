@@ -62,7 +62,7 @@
 				:options="mappingOptions"
 				:loading="loading"
 				:clearable="true"
-				:placeholder="t('integriq', 'Optional — for bidirectional sync')"
+				:placeholder="t('integriq', 'Optional: for bidirectional sync')"
 				@update:modelValue="
 					(option) => $emit('update:targetSourceValue', option?.id || '')
 				" />
@@ -87,7 +87,7 @@
 				:options="mappingOptions"
 				:loading="loading"
 				:clearable="true"
-				:placeholder="t('integriq', 'Optional — change detection')"
+				:placeholder="t('integriq', 'Optional: change detection')"
 				@update:modelValue="
 					(option) => $emit('update:hashValue', option?.id || '')
 				" />

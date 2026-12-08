@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/messaging-payments-review/design.md
+ * @spec openspec/changes/archive/2026-11-24-messaging-payments-review/design.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -30,6 +30,8 @@ use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 
 /**
  * An OpenRegister object service that behaves like the lockdown for a caller
@@ -107,14 +109,15 @@ class LockdownSimulatingObjectService extends OrObjectService {
 	 */
 	public function saveObject(
 		$object,
-		?string $register = null,
-		?string $schema = null,
-		?string $uuid = null,
+		ObjectSaveOptions|PublishedObjectSaveOptions $options = new ObjectSaveOptions(),
 		bool $_rbac = true,
-		bool $_multitenancy = true,
-		bool $silent = false,
-		bool $_validation = true,
+		bool $_multitenancy = true
 	): ObjectEntity {
+		$register = $options->target->register;
+		$schema = $options->target->schema;
+		$uuid = $options->uuid;
+		$silent = $options->policy->silent ?? false;
+		$_validation = $options->policy->validation ?? true;
 		if ($_rbac === true && in_array((string)$schema, self::LOCKED, true) === true) {
 			throw new RuntimeException('Permission denied: create/update on ' . $schema);
 		}
@@ -135,7 +138,7 @@ class LockdownSimulatingObjectService extends OrObjectService {
  * service reads and writes both schemas in system context; the ADR-023 action
  * check and the webhook signature are what gate them.
  *
- * @spec openspec/changes/messaging-payments-review/design.md
+ * @spec openspec/changes/archive/2026-11-24-messaging-payments-review/design.md
  */
 class PaymentIntentServiceLockdownTest extends TestCase {
 

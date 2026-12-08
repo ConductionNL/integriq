@@ -205,7 +205,7 @@
         "Configure where data comes from.": "Configure de dónde provienen los datos.",
         "Configure where data is written to.": "Configure dónde se escriben los datos.",
         "Content path (optional)": "Ruta del contenido (opcional)",
-        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only — tick a group to broaden it.": "Decida qué grupos de Nextcloud pueden invocar cada acción de Integriq (ADR-023). Los administradores siempre pasan. Cada acción está restringida a administradores de forma predeterminada — marque un grupo para ampliarla.",
+        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only. Tick a group to broaden it.": "Decida qué grupos de Nextcloud pueden invocar cada acción de Integriq (ADR-023). Los administradores siempre pasan. Cada acción está restringida a administradores de forma predeterminada: marque un grupo para ampliarla.",
         "Discard": "Descartar",
         "Dot-path to the id field in each record": "Ruta de puntos al campo id en cada registro",
         "Dot-path to the id field in the API response": "Ruta de puntos al campo id en la respuesta de la API",
@@ -214,7 +214,7 @@
         "Duration (seconds, default 3600)": "Duración (segundos, predeterminado 3600)",
         "e.g. body.status": "p. ej. body.status",
         "e.g. user.email": "p. ej. user.email",
-        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.": "Cada regla de Mapping asigna una propiedad de destino a una plantilla Twig que produce su valor a partir del objeto de entrada. Arrastre el controlador para cambiar el orden de las reglas — el orden importa para las transformaciones en cascada.",
+        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.": "Cada regla de Mapping asigna una propiedad de destino a una plantilla Twig que produce su valor a partir del objeto de entrada. Arrastre el controlador para cambiar el orden de las reglas: el orden importa para las transformaciones en cascada.",
         "Edit": "Editar",
         "Edit conditions as raw JSON": "Editar condiciones como JSON sin procesar",
         "Edit the JSON Logic directly. Saved into the rule conditions field exactly as typed.": "Edite el JSON Logic directamente. Se guarda en el campo de condiciones de la regla exactamente como se escribe.",
@@ -285,7 +285,7 @@
         "Mapping used to compute the source-side hash for change detection.": "Mapping utilizado para calcular el hash del lado de origen para la detección de cambios.",
         "Max file size (MB)": "Tamaño máximo de archivo (MB)",
         "merge expects a JSON array": "merge espera un array JSON",
-        "No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.": "Aún no hay un formulario específico para este tipo de acción. Edite el JSON sin procesar por ahora — se escribe de vuelta como configuration.{type}.",
+        "No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.": "Aún no hay un formulario específico para este tipo de acción. Edite el JSON sin procesar por ahora: se escribe de vuelta como configuration.{type}.",
         "No conditions yet": "Aún no hay condiciones",
         "No description": "Sin descripción",
         "No follow-ups linked yet.": "Aún no hay seguimientos vinculados.",
@@ -296,8 +296,8 @@
         "Object ID path (optional)": "Ruta del ID de objeto (opcional)",
         "Only needed when changes flow back from target to source.": "Solo es necesario cuando los cambios vuelven del Destino a la Fuente.",
         "Operator": "Operador",
-        "Optional — change detection": "Opcional — detección de cambios",
-        "Optional — for bidirectional sync": "Opcional — para sincronización bidireccional",
+        "Optional: change detection": "Opcional: detección de cambios",
+        "Optional: for bidirectional sync": "Opcional: para sincronización bidireccional",
         "Order": "Orden",
         "Origin ID path (optional)": "Ruta del ID de origen (opcional)",
         "Origin id:": "ID de origen:",
@@ -490,7 +490,119 @@
         "What each synchronisation moved, skipped or refused.": "Qué movió, omitió o rechazó cada sincronización.",
         "Events published and delivered, with their outcome.": "Eventos publicados y entregados, con su resultado.",
         "Reports": "Informes",
-        "Pick a report to open it.": "Elija un informe para abrirlo."
+        "Pick a report to open it.": "Elija un informe para abrirlo.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "%n regla añadida al punto de conexión.",
+            "%n reglas añadidas al punto de conexión."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n mensaje procesado",
+            "%n mensajes procesados"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "¿Descartar %n mensaje?",
+            "¿Descartar %n mensajes?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "¿Reenviar %n mensaje ahora?",
+            "¿Reenviar %n mensajes ahora?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Hecho: {processed} registro leído, {updated} con una nueva caducidad.",
+            "Hecho: {processed} registros leídos, {updated} con una nueva caducidad."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "En curso: {processed} registro leído, {updated} con una nueva caducidad.",
+            "En curso: {processed} registros leídos, {updated} con una nueva caducidad."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n elemento procesado",
+            "%n elementos procesados"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "¿Descartar %n elemento?",
+            "¿Descartar %n elementos?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "¿Reenviar %n elemento ahora?",
+            "¿Reenviar %n elementos ahora?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "%n punto de conexión añadido",
+            "%n puntos de conexión añadidos"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Resincronizado. %n entrada modificada.",
+            "Resincronizado. %n entradas modificadas."
+        ],
+        "_%n day_::_%n days_": [
+            "%n día",
+            "%n días"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n hora",
+            "%n horas"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n minuto",
+            "%n minutos"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n segundo",
+            "%n segundos"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n llamada más lenta que 1 s",
+            "%n llamadas más lentas que 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Importar {count} operación",
+            "Importar {count} operaciones"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "No se ha podido crear {count} punto de conexión.",
+            "No se han podido crear {count} puntos de conexión."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "{count} punto de conexión creado.",
+            "{count} puntos de conexión creados."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "{count} operación omitida porque su ruta ya está servida.",
+            "{count} operaciones omitidas porque sus rutas ya están servidas."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "El producto API no se puede activar: hay %n error de regla de diseño abierto. Corregirlo o eximirlo con un motivo.",
+            "El producto API no se puede activar: hay %n errores de reglas de diseño abiertos. Corregirlos o eximirlos con un motivo."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "%n mensaje enrutado",
+            "%n mensajes enrutados"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n aún en espera",
+            "%n aún en espera"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Volver a enrutar %n mensaje",
+            "Volver a enrutar %n mensajes"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Reenviar %n llamada",
+            "Reenviar %n llamadas"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} actividad llegó sin imow-id ni id de actividad y no se puede asignar.",
+            "{count} actividades llegaron sin imow-id ni id de actividad y no se pueden asignar."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n carta de Berichtenbox lleva más de 24 horas esperando un resultado de Logius. Su estado sigue como enviada; comprobar el adaptador ebMS y el Leveranciersportaal.",
+            "%n cartas de Berichtenbox llevan más de 24 horas esperando un resultado de Logius. Su estado sigue como enviadas; comprobar el adaptador ebMS y el Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "{count} cuenta está en este grupo.",
+            "{count} cuentas están en este grupo."
+        ]
     },
     "plurals": {}
 }

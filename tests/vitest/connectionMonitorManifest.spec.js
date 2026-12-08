@@ -6,7 +6,7 @@
  * every widget reading the monitor endpoint for the source in the route, and
  * the BRP monitor a menu entry that names its source as configuration.
  *
- * Spec coverage: openspec/changes/brp-connection-monitor-from-pipelinq/specs/connection-run-monitoring/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-21-brp-connection-monitor-from-pipelinq/specs/connection-run-monitoring/spec.md
  */
 
 import { buildManifest } from '@conduction/nextcloud-vue/src/utils/buildManifest.js'
@@ -48,7 +48,7 @@ describe('connection monitor manifest fragment', () => {
 	})
 
 	it('makes the BRP monitor a menu entry naming its source', () => {
-		const entry = merged.menu.find((m) => m.id === 'BrpMonitor')
+		const entry = brpEntry()
 		expect(entry).toMatchObject({
 			route: 'ConnectionMonitor',
 			params: { id: 'brp-haalcentraal' },
@@ -78,11 +78,38 @@ describe('connection monitor manifest fragment', () => {
 			expect([s, typeof nl[s]]).toEqual([s, 'string'])
 		}
 	})
+
+	it('files the BRP monitor under the Operations group, not loose in the main list', () => {
+		expect(merged.menu.find((m) => m.id === 'BrpMonitor')).toBeUndefined()
+		const group = merged.menu.find((m) => m.id === 'OperationsGroup')
+		expect(group.children.map((c) => c.id)).toContain('BrpMonitor')
+	})
 })
+
+/**
+ * The BRP monitor's menu entry, wherever in the menu tree it sits.
+ *
+ * @return {object|undefined} The entry.
+ */
+function brpEntry() {
+	const walk = (entries) => {
+		for (const entry of entries || []) {
+			if (entry.id === 'BrpMonitor') {
+				return entry
+			}
+			const found = walk(entry.children)
+			if (found) {
+				return found
+			}
+		}
+		return undefined
+	}
+	return walk(merged.menu)
+}
 
 /**
  * @return {string} The BRP monitor's menu label.
  */
 function entryLabel() {
-	return merged.menu.find((m) => m.id === 'BrpMonitor').label
+	return brpEntry().label
 }

@@ -1,33 +1,33 @@
 {
   "$schema": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
-    "setup": {
-      "version": 1,
-      "completionConfigKey": "setup_completed_version",
-      "steps": [
-        {
-          "id": "welcome",
-          "type": "info",
-          "title": "Welcome",
-          "body": "A short setup to get this app ready. Nothing here is required; you can close it and come back later."
-        },
-        {
-          "id": "demo-data",
-          "type": "choice",
-          "display": "cards",
-          "optionsSource": "datasets",
-          "configKey": "demo_dataset",
-          "loadAction": "load-demo-data",
-          "title": "Load example data?",
-          "required": false,
-          "body": "Example data fills the lists, detail pages and dashboards so you can see the app working straight away. Each card has its own Load button. Pick \"None\" on a production install."
-        },
-        {
-          "id": "done",
-          "type": "summary",
-          "title": "All set"
-        }
-      ]
-    },
+  "setup": {
+    "version": 1,
+    "completionConfigKey": "setup_completed_version",
+    "steps": [
+      {
+        "id": "welcome",
+        "type": "info",
+        "title": "Welcome",
+        "body": "A short setup to get this app ready. Nothing here is required; you can close it and come back later."
+      },
+      {
+        "id": "demo-data",
+        "type": "choice",
+        "display": "cards",
+        "optionsSource": "datasets",
+        "configKey": "demo_dataset",
+        "loadAction": "load-demo-data",
+        "title": "Load example data?",
+        "required": false,
+        "body": "Example data fills the lists, detail pages and dashboards so you can see the app working straight away. Each card has its own Load button. Pick \"None\" on a production install."
+      },
+      {
+        "id": "done",
+        "type": "summary",
+        "title": "All set"
+      }
+    ]
+  },
   "version": "2.1.0",
   "dependencies": [
     "openregister"
@@ -190,6 +190,57 @@
       }
     ]
   },
+  "connectors": [
+    {
+      "id": "data-infra-s3",
+      "category": "data-infra",
+      "subCategory": "objectstore",
+      "adapterClass": "OCA\\Integriq\\Service\\Adapter\\DataInfra\\S3Adapter",
+      "label": "S3-compatible storage with an API key (not AWS S3)",
+      "icon": "Cloud",
+      "authModes": [
+        "apiKey"
+      ],
+      "capabilities": [
+        "object-read",
+        "object-write",
+        "object-list"
+      ],
+      "rateLimits": {
+        "requestsPerSecond": null,
+        "burst": null,
+        "dailyQuota": null
+      },
+      "pollingMode": "pull",
+      "schemaDiscovery": "none",
+      "documentationUrl": "https://docs.aws.amazon.com/AmazonS3/latest/API/Welcome.html"
+    },
+    {
+      "id": "data-infra-database",
+      "category": "data-infra",
+      "subCategory": "rdbms",
+      "adapterClass": "OCA\\Integriq\\Service\\Adapter\\DataInfra\\DatabaseAdapter",
+      "label": "Relational database (PostgreSQL, MySQL, MariaDB, SQL Server)",
+      "icon": "DatabaseOutline",
+      "authModes": [
+        "basicAuth"
+      ],
+      "capabilities": [
+        "read",
+        "write",
+        "schema-discover",
+        "query"
+      ],
+      "rateLimits": {
+        "requestsPerSecond": null,
+        "burst": null,
+        "dailyQuota": null
+      },
+      "pollingMode": "pull",
+      "schemaDiscovery": "introspection",
+      "documentationUrl": "https://www.doctrine-project.org/projects/doctrine-dbal/en/current/reference/configuration.html"
+    }
+  ],
   "menu": [
     {
       "id": "Dashboard",
@@ -200,7 +251,7 @@
     },
     {
       "id": "Store",
-      "label": "Store",
+      "label": "Marketplace",
       "icon": "StoreOutline",
       "route": "Store",
       "order": 92,
@@ -218,6 +269,16 @@
           "icon": "Api",
           "route": "Endpoints",
           "order": 10
+        },
+        {
+          "id": "Feeds",
+          "label": "Data feeds",
+          "icon": "DatabaseExportOutline",
+          "route": "Endpoints",
+          "query": {
+            "targetType": "feed"
+          },
+          "order": 15
         },
         {
           "id": "ApiProducts",
@@ -239,6 +300,13 @@
           "icon": "CheckDecagramOutline",
           "route": "Approvals",
           "order": 40
+        },
+        {
+          "id": "DeveloperPortal",
+          "label": "Developer portal",
+          "icon": "AccountKeyOutline",
+          "route": "DeveloperPortal",
+          "order": 50
         }
       ]
     },
@@ -264,13 +332,6 @@
           "permission": "admin"
         },
         {
-          "id": "Synchronizations",
-          "label": "Synchronizations",
-          "icon": "CloudSyncOutline",
-          "route": "Synchronizations",
-          "order": 20
-        },
-        {
           "id": "Migrations",
           "label": "Migrations",
           "icon": "DatabaseImportOutline",
@@ -284,6 +345,21 @@
           "icon": "BellRingOutline",
           "route": "NotificatiesAbonnementen",
           "order": 30
+        },
+        {
+          "id": "ServiceFetches",
+          "label": "Service fetches",
+          "icon": "CloudSearchOutline",
+          "route": "ServiceFetches",
+          "order": 35
+        },
+        {
+          "id": "EgressDestinations",
+          "label": "Outbound destinations",
+          "icon": "EarthArrowRight",
+          "route": "EgressDestinations",
+          "order": 40,
+          "permission": "admin"
         }
       ]
     },
@@ -321,27 +397,6 @@
           "icon": "SitemapOutline",
           "route": "Flows",
           "order": 10
-        },
-        {
-          "id": "Jobs",
-          "label": "Jobs",
-          "icon": "ClockOutline",
-          "route": "Jobs",
-          "order": 20
-        },
-        {
-          "id": "Rules",
-          "label": "Rules",
-          "icon": "ScaleBalance",
-          "route": "Rules",
-          "order": 30
-        },
-        {
-          "id": "Mappings",
-          "label": "Mappings",
-          "icon": "SwapHorizontal",
-          "route": "Mappings",
-          "order": 40
         }
       ]
     },
@@ -523,7 +578,7 @@
             "type": "stats-block",
             "props": {
               "route": {
-                "name": "Mappings"
+                "name": "Flows"
               }
             },
             "dataSource": {
@@ -538,7 +593,7 @@
             "type": "stats-block",
             "props": {
               "route": {
-                "name": "Synchronizations"
+                "name": "Flows"
               }
             },
             "dataSource": {
@@ -568,7 +623,7 @@
             "type": "stats-block",
             "props": {
               "route": {
-                "name": "Jobs"
+                "name": "Flows"
               }
             },
             "dataSource": {
@@ -934,7 +989,17 @@
           "description",
           "type",
           "location",
-          "isEnabled"
+          "isEnabled",
+          "retryPolicy",
+          "circuitBreakerThreshold",
+          "circuitBreakerCooldownSeconds",
+          "logRetention",
+          "errorRetention",
+          "alertThresholds",
+          "pace",
+          "reference",
+          "version",
+          "configuration"
         ],
         "sidebar": {
           "enabled": true,
@@ -965,6 +1030,13 @@
             "label": "Statutory gateways",
             "icon": "ScaleBalance",
             "handler": "openGatewayCatalogueHandler"
+          },
+          {
+            "id": "openapi-import",
+            "label": "Import an OpenAPI description",
+            "icon": "Api",
+            "handler": "openOpenApiImportHandler",
+            "adminOnly": true
           }
         ],
         "showViewAction": false,
@@ -981,6 +1053,12 @@
             "label": "Test connection",
             "icon": "CheckCircleOutline",
             "handler": "testSourceHandler"
+          },
+          {
+            "id": "set-residency",
+            "label": "Set residency",
+            "icon": "MapMarkerRadiusOutline",
+            "handler": "setSourceResidencyHandler"
           },
           {
             "id": "preview-directory-run",
@@ -1013,6 +1091,8 @@
       "type": "detail",
       "title": "Source",
       "config": {
+        "showEditAction": true,
+        "editLabel": "Edit source",
         "register": "integriq",
         "schema": "source",
         "headerActions": [
@@ -1124,6 +1204,48 @@
             }
           },
           {
+            "id": "src-kpis-pacing",
+            "type": "stats-block",
+            "icon": "Gauge",
+            "title": "Pacing",
+            "_note": "sources-outbound-rate-limit-pacing REQ-RLPC-001: the budget the source announced (rateLimitRemaining, reset by the engine when the window passes) and the time calls waited for their paced turn over the last day (sum of call_log.pacedMs, the pacedMsPerSource aggregation). The configured pace itself is a source field and shows in the Connection widget.",
+            "content": {
+              "entries": [
+                {
+                  "title": "Budget left",
+                  "countLabel": "calls in this window",
+                  "register": "integriq",
+                  "schema": "source",
+                  "metric": "sum",
+                  "field": "rateLimitRemaining",
+                  "filter": {
+                    "id": "@objectId"
+                  }
+                },
+                {
+                  "title": "Waited",
+                  "countLabel": "ms for a paced turn, last day",
+                  "register": "integriq",
+                  "schema": "call_log",
+                  "metric": "sum",
+                  "field": "pacedMs",
+                  "filter": {
+                    "source": "@objectId",
+                    "created": {
+                      "gte": "@today-1d"
+                    }
+                  },
+                  "route": {
+                    "name": "SourceLogs",
+                    "query": {
+                      "source": "@objectId"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
             "id": "src-calls",
             "type": "object-list",
             "icon": "Timeline",
@@ -1170,8 +1292,22 @@
             "type": "data",
             "icon": "DatabaseOutline",
             "title": "Connection",
+            "_note": "sources-outbound-rate-limit-pacing REQ-RLPC-001: the configured pace is an object property, which the data widget leaves out unless a field names it; the dotted overrides show its three numbers. The budget left and the time waited are in src-kpis-pacing. Only the main fields and the pace, read-only: login, headers, query parameters and the rest of a source are edited through the header Edit button, which opens SourceFormDialog (the same guided form as the list page). The schema-driven inline editor showed every field, the deprecated ones (headers, auth, apikey, ...) included, and could not edit configuration.",
             "content": {
-              "columns": 3
+              "columns": 3,
+              "include": ["name", "description", "type", "location", "isEnabled", "pace.maxCalls", "pace.perSeconds", "pace.burst"],
+              "editable": false,
+              "overrides": {
+                "pace.maxCalls": {
+                  "label": "Pace: calls per window"
+                },
+                "pace.perSeconds": {
+                  "label": "Pace: window (seconds)"
+                },
+                "pace.burst": {
+                  "label": "Pace: burst"
+                }
+              }
             }
           },
           {
@@ -1237,6 +1373,88 @@
             "icon": "ForumOutline",
             "title": "Incident war-room",
             "_note": "Deck and Talk are runtime-optional: OpenRegister's providers report isEnabled() false when the Nextcloud app is absent and the widget does not render. That is why the e2e spec tolerates their absence rather than asserting three widgets unconditionally."
+          },
+          {
+            "id": "src-workspace-devices",
+            "type": "record-list",
+            "icon": "Laptop",
+            "title": "Devices",
+            "_note": "connectors-endpoint-workspace-adapters (REQ-EWC-008): what the connected workspace manager reports, read through GET /api/sources/{id}/workspace-entries, which calls the vendor through the credential broker. Shown only on a source whose configuration.workspaceAdapter names one of these adapters. Each row names the Nextcloud user it maps to, or says that no user matched.",
+            "visibleWhen": {
+              "field": "configuration.workspaceAdapter",
+              "op": "in",
+              "value": [
+                "intune",
+                "jamf-pro"
+              ]
+            },
+            "content": {
+              "endpointSource": {
+                "url": "/apps/integriq/api/sources/@objectId/workspace-entries",
+                "responsePath": "entries"
+              },
+              "presentation": "rows",
+              "title": "{name}",
+              "meta": "{remoteUser} · {lastSeen|datetime}",
+              "pill": {
+                "label": "{user.displayName}",
+                "variant": "success",
+                "cases": [
+                  {
+                    "when": {
+                      "field": "userFound",
+                      "op": "eq",
+                      "value": false
+                    },
+                    "label": "No user found",
+                    "variant": "warning"
+                  }
+                ]
+              },
+              "emptyText": "No devices listed. A source without a credential calls nothing: add a credential to see what it reports.",
+              "errorText": "The workspace manager could not be read."
+            }
+          },
+          {
+            "id": "src-workspace-sessions",
+            "type": "record-list",
+            "icon": "MonitorAccount",
+            "title": "Sessions",
+            "_note": "connectors-endpoint-workspace-adapters (REQ-EWC-008): what the connected workspace manager reports, read through GET /api/sources/{id}/workspace-entries, which calls the vendor through the credential broker. Shown only on a source whose configuration.workspaceAdapter names one of these adapters. Each row names the Nextcloud user it maps to, or says that no user matched.",
+            "visibleWhen": {
+              "field": "configuration.workspaceAdapter",
+              "op": "in",
+              "value": [
+                "azure-virtual-desktop",
+                "citrix-daas"
+              ]
+            },
+            "content": {
+              "endpointSource": {
+                "url": "/apps/integriq/api/sources/@objectId/workspace-entries",
+                "responsePath": "entries"
+              },
+              "presentation": "rows",
+              "title": "{name}",
+              "meta": "{remoteUser} · {lastSeen|datetime}",
+              "pill": {
+                "label": "{user.displayName}",
+                "variant": "success",
+                "cases": [
+                  {
+                    "when": {
+                      "field": "userFound",
+                      "op": "eq",
+                      "value": false
+                    },
+                    "label": "No user found",
+                    "variant": "warning"
+                  }
+                ]
+              },
+              "emptyText": "No sessions listed. A source without a credential calls nothing: add a credential to see what it reports.",
+              "errorText": "The workspace manager could not be read."
+            }
           }
         ],
         "layout": [
@@ -1289,12 +1507,20 @@
             "gridHeight": 6
           },
           {
-            "id": "4",
-            "widgetId": "src-related",
+            "id": "2e",
+            "widgetId": "src-kpis-pacing",
             "gridX": 8,
             "gridY": 8,
             "gridWidth": 4,
-            "gridHeight": 6
+            "gridHeight": 3
+          },
+          {
+            "id": "4",
+            "widgetId": "src-related",
+            "gridX": 8,
+            "gridY": 11,
+            "gridWidth": 4,
+            "gridHeight": 3
           },
           {
             "id": "5",
@@ -1327,6 +1553,22 @@
             "gridY": 25,
             "gridWidth": 6,
             "gridHeight": 6
+          },
+          {
+            "id": "9",
+            "widgetId": "src-workspace-devices",
+            "gridX": 0,
+            "gridY": 31,
+            "gridWidth": 12,
+            "gridHeight": 6
+          },
+          {
+            "id": "10",
+            "widgetId": "src-workspace-sessions",
+            "gridX": 0,
+            "gridY": 37,
+            "gridWidth": 12,
+            "gridHeight": 6
           }
         ],
         "bodyWidgets": [
@@ -1335,6 +1577,25 @@
             "component": "CircuitBreakerBadge",
             "title": "Circuit breaker",
             "placement": "before-body",
+            "colSpan": 12
+          },
+          {
+            "id": "src-body-capture",
+            "component": "BodyCaptureWindow",
+            "title": "Investigation window",
+            "placement": "before-body",
+            "colSpan": 12
+          },
+          {
+            "id": "src-host-key",
+            "component": "SourceHostKeyPanel",
+            "placement": "after-data",
+            "colSpan": 12
+          },
+          {
+            "id": "src-database",
+            "component": "DatabaseSourcePanel",
+            "placement": "after-data",
             "colSpan": 12
           },
           {
@@ -1348,6 +1609,15 @@
             "component": "SourceRunSummaryWidget",
             "placement": "after-data",
             "colSpan": 12
+          },
+          {
+            "id": "src-cloudevent-receiver",
+            "component": "CloudEventReceiverUrl",
+            "placement": "after-data",
+            "colSpan": 12,
+            "props": {
+              "sourceId": "@objectId"
+            }
           }
         ],
         "sidebar": {
@@ -1367,6 +1637,9 @@
           ]
         },
         "documentationUrl": "https://integriq.conduction.nl"
+      },
+      "slots": {
+        "form-dialog": "SourceFormDialog"
       }
     },
     {
@@ -1376,9 +1649,13 @@
       "title": "Source logs",
       "actionsComponent": "CallLogActions",
       "slots": {
-        "row-actions": "CallLogRowActions"
+        "row-actions": "CallLogRowActions",
+        "row-detail": "CallLogDetail"
       },
       "config": {
+        "filter": {
+          "direction": "outbound"
+        },
         "filterControls": [
           {
             "key": "statusCode",
@@ -1421,7 +1698,59 @@
               "register": "integriq",
               "schema": "source",
               "labelKey": "name",
-              "valueKey": "uuid"
+              "valueKey": "id"
+            }
+          },
+          {
+            "key": "mcpMethod",
+            "label": "MCP method",
+            "type": "select",
+            "options": [
+              {
+                "label": "Session start",
+                "filter": {
+                  "mcpMethod": "initialize"
+                }
+              },
+              {
+                "label": "Tool list",
+                "filter": {
+                  "mcpMethod": "tools/list"
+                }
+              },
+              {
+                "label": "Tool call",
+                "filter": {
+                  "mcpMethod": "tools/call"
+                }
+              },
+              {
+                "label": "Resource request",
+                "filter": {
+                  "mcpMethod": "resources/read"
+                }
+              },
+              {
+                "label": "Prompt request",
+                "filter": {
+                  "mcpMethod": "prompts/get"
+                }
+              }
+            ]
+          },
+          {
+            "key": "mcpTool",
+            "label": "MCP tool",
+            "type": "reference",
+            "optionsFrom": {
+              "register": "integriq",
+              "schema": "call_log",
+              "labelKey": "mcpTool",
+              "valueKey": "mcpTool",
+              "filter": {
+                "direction": "outbound",
+                "mcpMethod": "tools/call"
+              }
             }
           },
           {
@@ -1516,8 +1845,14 @@
             "key": "request.url",
             "label": "URL",
             "sortable": false,
-            "width": "40%",
+            "width": "28%",
             "cellClass": "cn-cell--truncate"
+          },
+          {
+            "key": "mcpTool",
+            "label": "MCP tool",
+            "sortable": true,
+            "width": "12%"
           },
           {
             "key": "response.responseTime",
@@ -1537,7 +1872,27 @@
       "route": "/endpoints",
       "type": "index",
       "title": "Endpoints",
+      "_note": "gateway-declared-data-feeds task 4: the Data feeds menu entry opens Endpoints with ?targetType=feed, so the list holds only the read-only endpoints FeedDeclarationService keeps in step with each app's lib/Settings/feeds.json: the declaring app, the address, the declared fields and the page size. Nothing is created here: a feed exists because an app declares it. The consumers subscribed to an app's feeds are on its API product (<app> data feeds).",
       "config": {
+        "queryPresets": [
+          {
+            "match": {
+              "targetType": "feed"
+            },
+            "title": "Data feeds",
+            "columns": [
+              "name",
+              "feed.app",
+              "endpoint",
+              "feed.fields",
+              "feed.pageSize",
+              "updated"
+            ],
+            "showAdd": false,
+            "searchPlaceholder": "Search data feeds",
+            "footerNote": "A feed is declared by its app in lib/Settings/feeds.json. The consumers that may read it are those subscribed to the app's API product, each within the scope values bound to it."
+          }
+        ],
         "register": "integriq",
         "schema": "endpoint",
         "columns": [
@@ -1557,7 +1912,17 @@
           "method",
           "targetType",
           "targetId",
-          "configurations"
+          "configurations",
+          "allowedOperations",
+          "maxDepth",
+          "introspection",
+          "operationLimits",
+          "streamProtocol",
+          "streamRoute",
+          "streamUpstream",
+          "allowedConsumers",
+          "requiredScopes",
+          "connectionRateLimit"
         ],
         "fieldOverrides": {
           "name": {
@@ -1591,6 +1956,76 @@
           },
           "configurations": {
             "order": 10
+          },
+          "allowedOperations": {
+            "order": 11,
+            "visibleWhen": {
+              "field": "targetType",
+              "equals": "graphql"
+            }
+          },
+          "maxDepth": {
+            "order": 12,
+            "visibleWhen": {
+              "field": "targetType",
+              "equals": "graphql"
+            }
+          },
+          "introspection": {
+            "order": 13,
+            "visibleWhen": {
+              "field": "targetType",
+              "equals": "graphql"
+            }
+          },
+          "operationLimits": {
+            "order": 14,
+            "visibleWhen": {
+              "field": "targetType",
+              "equals": "graphql"
+            }
+          },
+          "streamProtocol": {
+            "order": 15,
+            "visibleWhen": {
+              "field": "targetType",
+              "equals": "stream"
+            }
+          },
+          "streamRoute": {
+            "order": 16,
+            "visibleWhen": {
+              "field": "targetType",
+              "equals": "stream"
+            }
+          },
+          "streamUpstream": {
+            "order": 17,
+            "visibleWhen": {
+              "field": "targetType",
+              "equals": "stream"
+            }
+          },
+          "allowedConsumers": {
+            "order": 18,
+            "visibleWhen": {
+              "field": "targetType",
+              "equals": "stream"
+            }
+          },
+          "requiredScopes": {
+            "order": 19,
+            "visibleWhen": {
+              "field": "targetType",
+              "equals": "stream"
+            }
+          },
+          "connectionRateLimit": {
+            "order": 20,
+            "visibleWhen": {
+              "field": "targetType",
+              "equals": "stream"
+            }
           }
         },
         "sidebar": {
@@ -1658,6 +2093,38 @@
             "type": "related",
             "icon": "LinkVariant",
             "title": "Wired to"
+          },
+          {
+            "id": "ep-target-split",
+            "type": "chart",
+            "icon": "ChartBoxOutline",
+            "title": "Calls per target",
+            "_note": "gateway-upstream-routing REQ-UPRT-003: how many calls each target of an endpoint with several targets served, from call_log.routedTarget (the callsPerTarget grouping), labelled with the source's name. Shown only when the endpoint has targets; an endpoint with one source has no split to show.",
+            "visibleWhen": {
+              "field": "targets",
+              "op": "notEmpty"
+            },
+            "content": {
+              "chartKind": "donut",
+              "legendPosition": "bottom",
+              "emptyLabel": "No call has been routed to a target yet.",
+              "dataSource": {
+                "register": "integriq",
+                "schema": "call_log",
+                "filter": {
+                  "endpoint": "@objectId"
+                },
+                "aggregate": {
+                  "groupBy": "routedTarget",
+                  "metric": "count",
+                  "labelResolve": {
+                    "register": "integriq",
+                    "schema": "source",
+                    "labelField": "name"
+                  }
+                }
+              }
+            }
           }
         ],
         "layout": [
@@ -1676,6 +2143,22 @@
             "gridY": 0,
             "gridWidth": 4,
             "gridHeight": 7
+          },
+          {
+            "id": "3",
+            "widgetId": "ep-target-split",
+            "gridX": 0,
+            "gridY": 7,
+            "gridWidth": 6,
+            "gridHeight": 5
+          }
+        ],
+        "bodyWidgets": [
+          {
+            "id": "ep-cloudevent-receiver",
+            "component": "CloudEventReceiverUrl",
+            "placement": "after-data",
+            "colSpan": 12
           }
         ],
         "sidebar": {
@@ -1748,7 +2231,21 @@
               "register": "integriq",
               "schema": "endpoint",
               "labelKey": "name",
-              "valueKey": "uuid"
+              "valueKey": "id"
+            }
+          },
+          {
+            "key": "graphqlOperationName",
+            "label": "GraphQL operation",
+            "type": "reference",
+            "optionsFrom": {
+              "register": "integriq",
+              "schema": "call_log",
+              "labelKey": "graphqlOperationName",
+              "valueKey": "graphqlOperationName",
+              "filter": {
+                "direction": "inbound"
+              }
             }
           },
           {
@@ -1831,11 +2328,17 @@
             "key": "statusMessage",
             "label": "Result",
             "sortable": true,
-            "width": "25%"
+            "width": "19%"
           },
           {
             "key": "direction",
             "label": "Direction",
+            "sortable": true,
+            "width": "12%"
+          },
+          {
+            "key": "graphqlOperationName",
+            "label": "Operation",
             "sortable": true,
             "width": "12%"
           },
@@ -1853,7 +2356,7 @@
             "key": "product",
             "label": "API product",
             "sortable": true,
-            "width": "24%",
+            "width": "18%",
             "widget": "fkResolve",
             "widgetProps": {
               "register": "integriq",
@@ -2057,6 +2560,15 @@
             }
           }
         ],
+        "bodyWidgets": [
+          {
+            "id": "con-credentials",
+            "component": "ConsumerCredentialsPanel",
+            "title": "Credentials",
+            "placement": "after-data",
+            "colSpan": 12
+          }
+        ],
         "layout": [
           {
             "id": "1",
@@ -2233,116 +2745,6 @@
       }
     },
     {
-      "id": "Jobs",
-      "route": "/jobs",
-      "type": "index",
-      "title": "Jobs",
-      "config": {
-        "register": "integriq",
-        "schema": "job",
-        "columns": [
-          "name",
-          "jobClass",
-          "interval",
-          "isEnabled",
-          "lastRun",
-          "status"
-        ],
-        "includeFields": [
-          "name",
-          "description",
-          "jobClass",
-          "arguments",
-          "interval",
-          "timeSensitive",
-          "allowParallelRuns",
-          "isEnabled",
-          "singleRun",
-          "scheduleAfter",
-          "userId",
-          "logRetention",
-          "errorRetention"
-        ],
-        "_fieldOverridesNote": "Field ORDER and the logRetention default live in the job schema (lib/Settings/register.d/job-form-fields.json), not here — the schema owns the properties, so every surface reading it agrees. What is left here is only what a schema cannot or must not express: `jobClass`'s dropdown list (an enum in the schema would be enforced on save, breaking the seeded Example*Job rows and forbidding third-party Action classes), the `group` key that lays the four scheduling flags out two-up (JobFormFields reads it — fieldsFromSchema ends with Object.assign(field, overrides[key]), so arbitrary keys reach the field descriptor), and the two form-only prefills. Those two are here rather than in the schema because a schema default reaches every API-, MCP- and seed-created job as well: errorRetention would cut those from 30-day to 1-day error-log retention, and interval would reschedule an intervalless job from 'next tick' (JobService reads `$jobData['interval'] ?? 0`) to hourly.",
-        "fieldOverrides": {
-          "description": {
-            "widget": "textarea"
-          },
-          "jobClass": {
-            "widget": "select",
-            "enum": [
-              "OCA\\Integriq\\Action\\SynchronizationAction",
-              "OCA\\Integriq\\Action\\FlowAction",
-              "OCA\\Integriq\\Action\\EventAction",
-              "OCA\\Integriq\\Action\\PingAction",
-              "OCA\\Integriq\\Action\\ExchangeJobAction"
-            ]
-          },
-          "arguments": {
-            "widget": "json"
-          },
-          "interval": {
-            "default": 3600
-          },
-          "timeSensitive": {
-            "group": "flags"
-          },
-          "allowParallelRuns": {
-            "group": "flags"
-          },
-          "isEnabled": {
-            "group": "flags"
-          },
-          "singleRun": {
-            "group": "flags"
-          },
-          "errorRetention": {
-            "default": 86400
-          }
-        },
-        "sidebar": {
-          "enabled": true,
-          "showMetadata": true
-        },
-        "headerActions": [
-          {
-            "id": "view-logs",
-            "label": "View logs",
-            "icon": "TextBoxOutline",
-            "type": "open-page",
-            "target": "JobLogs"
-          }
-        ],
-        "actions": [
-          {
-            "id": "run",
-            "label": "Run now",
-            "icon": "PlayOutline",
-            "handler": "runJobHandler"
-          },
-          {
-            "id": "test",
-            "label": "Force run (ignore schedule)",
-            "icon": "CheckCircleOutline",
-            "handler": "testJobHandler",
-            "_note": "NOT a dry run. JobsController::test() calls the same executeJob() run() does with forceRun hardcoded true (job-scheduling REQ-002); the job executes for real and there is no dry-run mode for jobs anywhere in the engine. The label read 'Test (dry run)' until the shared run/test modal (REQ-SHELLUI-004) made the claim visible enough to be worth correcting — it now matches runTargets.js's 'job/test' descriptor, which titles the modal 'Force run job'. The Synchronizations row action keeps the 'Test (dry run)' label because a synchronization dry run is real: it persists no contract and does not touch the target."
-          },
-          {
-            "id": "view-job-logs",
-            "label": "View logs",
-            "icon": "TextBoxOutline",
-            "handler": "viewLogsHandler"
-          }
-        ],
-        "documentationUrl": "https://integriq.conduction.nl"
-      },
-      "_note": "flow-native-synchronization task 3.2: Jobs become trigger-schedule flows (task 3.3). The page, its actions and the job runner all stay — `below-header` renders AutomationDeprecationNotice between the header and the actions bar, stating the direction of travel and offering a way to the Flows index. Nothing is removed here; page removal is task 3.4, gated on the task-2.2 benchmark.",
-      "slots": {
-        "form-fields": "JobFormFields",
-        "below-header": "AutomationDeprecationNotice"
-      }
-    },
-    {
       "id": "JobLogs",
       "route": "/jobs/logs",
       "type": "logs",
@@ -2388,7 +2790,7 @@
               "register": "integriq",
               "schema": "job",
               "labelKey": "name",
-              "valueKey": "uuid"
+              "valueKey": "id"
             }
           },
           {
@@ -2410,7 +2812,7 @@
         "rowDetail": true,
         "fixedLayout": true,
         "_columnsNote": "No `jobId` column: this page is not in the menu, so it is only ever reached from the Jobs row action or the run modal — both of which push `?jobId=` (see handlers/logTargets.js), making the column the same value on every row. `level` needs an explicit `widget: badge` because the job_log schema property carries no `enum`, so CnCellRenderer's auto-enum-badge path never fires; CnStatusBadge matches colorMap case-insensitively, which is what lets the lowercase keys resolve the uppercase INFO/WARNING/ERROR values JobService writes. `executionTime` is an integer of MILLISECONDS (JobService rounds `($end-$start)*1000`), hence the unit. `created` uses the absolute `datetime` formatter rather than the schema's relative-time default — a log wants a timestamp, not \"3 hours ago\".",
-        "_widthsNote": "Percentages summing to 100, paired with `fixedLayout` so they are honoured exactly. Under the default auto layout a table column's `width` is only a hint: `message` was the one unsized column so it absorbed every spare pixel, while `jobClass` — an unbreakable 41-char FQCN like OCA\\Integriq\\Action\\SynchronizationAction — was squeezed narrower than its own text and painted over the `stackTrace` cell next to it. Fixed layout makes the widths binding and lets long values wrap inside their cell. Keep the six summing to 100 when editing.",
+        "_widthsNote": "Percentages summing to 100, paired with `fixedLayout` so they are honoured exactly. Under the default auto layout a table column's `width` is only a hint: `message` was the one unsized column so it absorbed every spare pixel, while `jobClass` — an unbreakable 46-char FQCN like OCA\\Integriq\\Service\\Job\\SynchronizationAction — was squeezed narrower than its own text and painted over the `stackTrace` cell next to it. Fixed layout makes the widths binding and lets long values wrap inside their cell. Keep the six summing to 100 when editing.",
         "columns": [
           {
             "key": "created",
@@ -2476,18 +2878,20 @@
       }
     },
     {
-      "id": "Mappings",
-      "route": "/mappings",
+      "id": "ServiceFetches",
+      "route": "/service-fetches",
       "type": "index",
-      "title": "Mappings",
+      "title": "Service fetches",
+      "_note": "Beheer > Service fetches (forms-service-fetch-for-apps Task 5, REQ-SF-001, design D5). The serviceFetch schema is readable by administrators only, so the list is empty for everyone else. Create, edit, enable and disable are the index page's built-in form over the schema; Testen is a row action opening TestServiceFetchModal, which posts sample inputs to the admin-only POST /api/service-fetches/{slug}/test and shows the raw answer next to the mapped outputs.",
       "config": {
         "register": "integriq",
-        "schema": "mapping",
+        "schema": "serviceFetch",
         "columns": [
-          "name",
-          "description",
-          "passThrough",
-          "dateModified"
+          "slug",
+          "title",
+          "source",
+          "allowedApps",
+          "enabled"
         ],
         "sidebar": {
           "enabled": true,
@@ -2495,41 +2899,15 @@
         },
         "showViewAction": false,
         "showEditAction": true,
-        "exportFormats": [
-          {
-            "id": "json",
-            "label": "JSON (.json)"
-          },
-          {
-            "id": "excel",
-            "label": "Excel (.xlsx)"
-          },
-          {
-            "id": "csv",
-            "label": "CSV (.csv)"
-          }
-        ],
         "actions": [
           {
-            "id": "view",
-            "label": "View",
-            "icon": "EyeOutline",
-            "handler": "navigate",
-            "route": "MappingDetail"
-          },
-          {
             "id": "test",
-            "label": "Test mapping",
-            "icon": "CheckCircleOutline",
-            "handler": "testMappingModalHandler"
+            "label": "Test",
+            "icon": "PlayOutline",
+            "handler": "testServiceFetchHandler"
           }
         ],
         "documentationUrl": "https://integriq.conduction.nl"
-      },
-      "_note": "Edit is the built-in row action (`showEditAction`), which opens the form dialog — overridden below by the wide 3-column MappingEditorModal. View still navigates to the MappingDetail page for a deep-linkable URL.",
-      "slots": {
-        "form-dialog": "MappingEditorModal",
-        "below-header": "AutomationDeprecationNotice"
       }
     },
     {
@@ -2545,44 +2923,6 @@
       }
     },
     {
-      "id": "Rules",
-      "route": "/rules",
-      "type": "index",
-      "title": "Rules",
-      "config": {
-        "register": "integriq",
-        "schema": "rule",
-        "columns": [
-          "name",
-          "action",
-          "timing",
-          "type",
-          "order"
-        ],
-        "sidebar": {
-          "enabled": true,
-          "showMetadata": true
-        },
-        "showViewAction": false,
-        "showEditAction": true,
-        "actions": [
-          {
-            "id": "view",
-            "label": "View",
-            "icon": "EyeOutline",
-            "handler": "navigate",
-            "route": "RuleDetail"
-          }
-        ],
-        "documentationUrl": "https://integriq.conduction.nl"
-      },
-      "_note": "Edit is the built-in row action (`showEditAction`), which opens the form dialog — overridden below by RuleEditorModal. The `includeFields` list that used to sit here is gone with it: it produced free-text inputs for the enum-less `action`/`timing`/`type` strings and could reach neither `conditions` (a `type: object` property, dropped by fieldsFromSchema) nor `order` nor the nested `configuration.error.*` fields. Per-type parameters beyond `error` are authored on the RuleDetail page, which hosts all 18 views/Rule/actionForms/ components — that is what \"Open full editor\" navigates to.",
-      "slots": {
-        "form-dialog": "RuleEditorModal",
-        "below-header": "AutomationDeprecationNotice"
-      }
-    },
-    {
       "id": "RuleDetail",
       "route": "/rules/:id",
       "type": "custom",
@@ -2592,90 +2932,6 @@
       "config": {
         "register": "integriq",
         "schema": "rule"
-      }
-    },
-    {
-      "id": "Synchronizations",
-      "route": "/synchronizations",
-      "type": "index",
-      "title": "Synchronizations",
-      "config": {
-        "register": "integriq",
-        "schema": "synchronization",
-        "columns": [
-          "name",
-          "sourceType",
-          "targetType",
-          "status",
-          "sourceLastSynced"
-        ],
-        "sidebar": {
-          "enabled": true,
-          "showMetadata": true
-        },
-        "showViewAction": false,
-        "showEditAction": true,
-        "rowAction": {
-          "id": "edit",
-          "handler": "navigate",
-          "route": "SynchronizationDetail"
-        },
-        "headerActions": [
-          {
-            "id": "view-logs",
-            "label": "View logs",
-            "icon": "TextBoxOutline",
-            "type": "open-page",
-            "target": "SynchronizationLogs"
-          },
-          {
-            "id": "view-contracts",
-            "label": "View contracts",
-            "icon": "EyeOutline",
-            "type": "open-page",
-            "target": "SynchronizationContracts"
-          }
-        ],
-        "actions": [
-          {
-            "id": "edit",
-            "label": "Open editor",
-            "icon": "PencilOutline",
-            "handler": "navigate",
-            "route": "SynchronizationDetail"
-          },
-          {
-            "id": "run",
-            "label": "Run now",
-            "icon": "PlayOutline",
-            "handler": "runSynchronizationHandler"
-          },
-          {
-            "id": "test",
-            "label": "Test (dry run)",
-            "icon": "CheckCircleOutline",
-            "handler": "testSynchronizationHandler"
-          },
-          {
-            "id": "view-synchronization-logs",
-            "label": "View logs",
-            "icon": "TextBoxOutline",
-            "handler": "viewLogsHandler"
-          },
-          {
-            "id": "view-contracts",
-            "label": "View contracts",
-            "icon": "EyeOutline",
-            "type": "open-page",
-            "target": "SynchronizationContracts"
-          }
-        ],
-        "documentationUrl": "https://integriq.conduction.nl"
-      },
-      "_note": "Edit is the built-in row action (`showEditAction`), which opens the form dialog — overridden below by the wide 3-column SynchronizationEditorModal. `open-editor` and the row click still navigate to the SynchronizationDetail page, which carries what the modal omits (cursor reset, live subscription).",
-      "slots": {
-        "form-dialog": "SynchronizationEditorModal",
-        "below-header": "AutomationDeprecationNotice"
       }
     },
     {
@@ -2715,7 +2971,7 @@
               "register": "integriq",
               "schema": "synchronization",
               "labelKey": "name",
-              "valueKey": "uuid"
+              "valueKey": "id"
             }
           },
           {
@@ -3141,6 +3397,19 @@
       }
     },
     {
+      "id": "DeveloperPortal",
+      "route": "/developer-portal",
+      "type": "custom",
+      "component": "DeveloperPortalPage",
+      "_note": "Custom page: the developer portal (access-developer-portal-and-subscriptions). A developer holds no rights on the integriq register, so the page cannot be a CnIndexPage over OpenRegister's object API; it reads the developer-group-checked /api/portal routes, which return only public products and the developer's own applications, and requests access through the product's approval.",
+      "title": "Developer portal",
+      "config": {
+        "register": "integriq",
+        "schema": "api_product",
+        "documentationUrl": "https://integriq.conduction.nl"
+      }
+    },
+    {
       "id": "Approvals",
       "route": "/approvals",
       "type": "custom",
@@ -3158,10 +3427,11 @@
       "route": "/flows",
       "type": "index",
       "title": "Flows",
-      "_note": "Ordinary index over a NAMED SOURCE, not a custom page. A flow lives in OpenRegister's native flow table rather than a register/schema pair, so an object-backed index had nothing to address and this was type:custom over FlowsIndex.vue. config.entitySource names the collection and the index loads it. No columns are stated: the source's defaults are exactly the five this app rendered, and they arrive already translated. config.app stays \"openconnector\" — see FlowDetail.",
+      "_note": "Ordinary index over a NAMED SOURCE, not a custom page. A flow lives in OpenRegister's native flow table rather than a register/schema pair, so an object-backed index had nothing to address and this was type:custom over FlowsIndex.vue. config.entitySource names the collection and the index loads it. No columns are stated: the source's defaults are exactly the five this app rendered, and they arrive already translated. config.app stays \"openconnector\" — see FlowDetail. rowRoute names the FlowDetail page (a route name, not a path): a named-source page has no register and schema, so without it a row click opens nothing and Edit falls back to the source's own /flows path.",
       "config": {
         "entitySource": "flows",
-        "app": "openconnector"
+        "app": "openconnector",
+        "rowRoute": "FlowDetail"
       }
     },
     {
@@ -3172,6 +3442,8 @@
       "_note": "The shared `flow` page type, replacing a hand-written wrapper around the same CnFlowDetail canvas. config.app is LOAD-BEARING and deliberately still \"openconnector\", not \"integriq\": CnFlowEditorPage stamps it on a flow created here, and the Flows index filters on it. Every flow already stored carries the old literal, so renaming it to match the app id would orphan them all — the list would go empty and new flows would be invisible to it. The id moves only with a migration of the stored rows.",
       "sidebarComponent": "FlowDetailSidebar",
       "config": {
+        "listMode": true,
+        "testPayload": true,
         "app": "openconnector"
       }
     },
@@ -3264,6 +3536,14 @@
             "icon": "FileSendOutline",
             "category": "protocols",
             "route": "PeppolTransmissions"
+          },
+          {
+            "id": "DigipoortFilings",
+            "label": "Digipoort filings",
+            "description": "Filings sent to the Belastingdienst and the KvK, and what each recipient answered.",
+            "icon": "FileSendOutline",
+            "category": "protocols",
+            "route": "DigipoortFilings"
           },
           {
             "id": "IwmoMessages",
@@ -3689,97 +3969,27 @@
     {
       "id": "FlowRuns",
       "route": "/flow-runs",
-      "type": "logs",
+      "type": "index",
       "title": "Flow runs",
-      "_note": "A flow you could draw and never watch. flow_run carries a six-state lifecycle including dead_letter and suspended, and nothing in src/ read it, so a run that failed overnight left no trace a user could reach. This is the flow counterpart of Sync runs and sits beside it in Operations.",
+      "_note": "Ordinary index over the flowRuns NAMED SOURCE, like Flows beside it. It used to be a logs page over the integriq `flow_run` schema, which belongs to the retired integriq flow engine: since the flows moved to OpenRegister's native flow table (see Flows) nothing writes that schema, so every run - the generated synchronization flows included - was invisible here. The source reads OpenRegister's run history for this app's flows (config.app, the same load-bearing \"openconnector\" as Flows and FlowDetail) since the start of the week, and a row click only selects it, so the row actions open the run: on its flow's canvas (/flows/:id?run=), or its full log on OpenRegister's run page.",
       "config": {
-        "filterControls": [
+        "entitySource": "flowRuns",
+        "app": "openconnector",
+        "runsRoute": "/flow-runs",
+        "flowsRoute": "/flows",
+        "counters": true,
+        "actions": [
           {
-            "key": "flowId",
-            "label": "Flow",
-            "type": "reference",
-            "optionsFrom": {
-              "register": "integriq",
-              "schema": "flow",
-              "labelKey": "name",
-              "valueKey": "uuid"
-            }
+            "id": "open-run",
+            "label": "Open run",
+            "icon": "PlayCircleOutline",
+            "handler": "openFlowRunHandler"
           },
           {
-            "key": "startedAt",
-            "label": "Time",
-            "type": "dateRange",
-            "range": {
-              "defaultDays": 7
-            }
-          }
-        ],
-        "register": "integriq",
-        "schema": "flow_run",
-        "sortKey": "startedAt",
-        "sortOrder": "desc",
-        "pagination": {
-          "limit": 50
-        },
-        "rowDetail": true,
-        "fixedLayout": true,
-        "columns": [
-          {
-            "key": "startedAt",
-            "label": "Started",
-            "sortable": true,
-            "width": "16%",
-            "formatter": "datetime"
-          },
-          {
-            "key": "flowId",
-            "label": "Flow",
-            "sortable": true,
-            "width": "22%"
-          },
-          {
-            "key": "triggerSource",
-            "label": "Started by",
-            "sortable": true,
-            "width": "16%"
-          },
-          {
-            "key": "status",
-            "label": "Status",
-            "sortable": true,
-            "width": "12%",
-            "widget": "badge",
-            "widgetProps": {
-              "variant": "default",
-              "colorMap": {
-                "failed": "error",
-                "rejected": "error",
-                "abandoned": "error",
-                "conflict": "error",
-                "sent": "info",
-                "queued": "info",
-                "pending": "info",
-                "running": "info",
-                "received": "info",
-                "mapped": "info",
-                "passthrough": "info",
-                "skipped": "info",
-                "delivered": "success",
-                "processed": "success",
-                "accepted": "success",
-                "success": "success",
-                "synced": "success",
-                "completed": "success",
-                "handed_off": "success"
-              }
-            }
-          },
-          {
-            "key": "finishedAt",
-            "label": "Finished",
-            "sortable": true,
-            "width": "16%",
-            "formatter": "datetime"
+            "id": "open-run-log",
+            "label": "Run log",
+            "icon": "TextBoxOutline",
+            "handler": "openFlowRunLogHandler"
           }
         ]
       }
@@ -3937,6 +4147,68 @@
       }
     },
     {
+      "id": "DigipoortFilings",
+      "route": "/messages/digipoort",
+      "type": "logs",
+      "title": "Digipoort filings",
+      "_note": "connectors-digipoort-sbr-filing REQ-DPS-004: every SBR filing integriq delivered through Digipoort. The row detail shows the status history with its times and the recipient's errors. Columns are declared schema properties; the status colours map the schema's own enum members.",
+      "config": {
+        "register": "integriq",
+        "schema": "sbr_filing",
+        "sortKey": "created",
+        "sortOrder": "desc",
+        "pagination": {
+          "limit": 50
+        },
+        "rowDetail": true,
+        "fixedLayout": true,
+        "columns": [
+          {
+            "key": "created",
+            "label": "Time",
+            "sortable": true,
+            "width": "15%",
+            "formatter": "datetime"
+          },
+          {
+            "key": "recipient",
+            "label": "Recipient",
+            "sortable": true,
+            "width": "14%"
+          },
+          {
+            "key": "filingType",
+            "label": "Filing type",
+            "sortable": true,
+            "width": "16%"
+          },
+          {
+            "key": "deliveryReference",
+            "label": "Delivery reference",
+            "sortable": true,
+            "width": "25%"
+          },
+          {
+            "key": "status",
+            "label": "Status",
+            "sortable": true,
+            "width": "12%",
+            "widget": "badge",
+            "widgetProps": {
+              "variant": "default",
+              "colorMap": {
+                "queued": "info",
+                "delivered": "info",
+                "accepted": "success",
+                "rejected": "error",
+                "failed": "error"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "id": "IwmoMessages",
       "route": "/messages/iwmo",
       "type": "logs",
@@ -4040,7 +4312,7 @@
             "key": "recipientMsisdn",
             "label": "Recipient",
             "sortable": true,
-            "width": "18%"
+            "width": "14%"
           },
           {
             "key": "provider",
@@ -4049,10 +4321,16 @@
             "width": "13%"
           },
           {
+            "key": "sourceSlug",
+            "label": "Source",
+            "sortable": true,
+            "width": "12%"
+          },
+          {
             "key": "templateId",
             "label": "Template",
             "sortable": true,
-            "width": "18%"
+            "width": "10%"
           },
           {
             "key": "status",
@@ -4402,7 +4680,7 @@
       "id": "Store",
       "route": "/store",
       "type": "index",
-      "title": "Store",
+      "title": "Marketplace",
       "_note": "ADR-080 store plane: renamed from 'Catalog'. A store is 'browse a registry and install into this instance'; a CATALOGUE is an outward-facing published catalogue (OpenCatalogi's concept) and TEMPLATES are runtime content blueprints. The old name claimed the wrong concept and the old ViewGridOutline glyph is the vocabulary's 'apps' icon, which OpenBuild uses for its Apps page. Card grid over catalog_item, kind-driven quick filters (ADR-080 Decision 5); Enable/Instantiate lives in CatalogItemDetailDialog. Old /catalog route redirects here.",
       "config": {
         "register": "integriq",
@@ -4597,6 +4875,18 @@
       }
     },
     {
+      "id": "EgressDestinations",
+      "route": "/egress-destinations",
+      "type": "custom",
+      "component": "EgressDestinationsPage",
+      "title": "Outbound destinations",
+      "_note": "Custom page (connections-declare-data-residency REQ-RES-002/003): lists GET /api/egress/destinations (every enabled source plus call log hosts of the last 30 days that no source covers) with its verdict, the count per zone and the EU-only switch (PUT /api/egress/eu-only). Admin only, as the endpoints are. Not an index page: the rows are not OpenRegister objects but a computed list, and the switch is refused while a destination is not shown to be in the EU.",
+      "config": {
+        "register": "integriq",
+        "documentationUrl": "https://integriq.conduction.nl"
+      }
+    },
+    {
       "id": "SynchronizationRuns",
       "route": "/synchronization-runs",
       "type": "index",
@@ -4762,15 +5052,15 @@
             "id": "open-syncs",
             "sinceVersion": "0.3.4",
             "placement": "right",
-            "body": "A synchronization is the rule that moves records from a source into a register, including the mapping that reshapes each record on the way.",
-            "task": "Open Synchronizations",
+            "body": "Synchronizations, jobs and rules now run as flows: a generated flow moves records from a source into a register, with a mapping step that reshapes each record on the way.",
+            "task": "Open Flows",
             "target": {
               "kind": "nav-item",
-              "ref": "Synchronizations"
+              "ref": "Flows"
             },
             "advanceOn": {
               "type": "route-match",
-              "route": "Synchronizations"
+              "route": "Flows"
             }
           },
           {

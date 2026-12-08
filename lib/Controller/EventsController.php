@@ -15,6 +15,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Controller;
@@ -22,13 +25,15 @@ namespace OCA\Integriq\Controller;
 use DateTime;
 use Exception;
 use OCA\Integriq\Exception\EgressRefusedException;
-use OCA\Integriq\Exception\InvalidMessageStateException;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\EventServiceInterface;
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCA\Integriq\Service\Security\SubscriptionSecretMasker;
 use OCA\Integriq\Service\Subscriptions\SubscriptionSigningPolicyInterface;
 use OCA\Integriq\Settings\IntegriqAdmin;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -61,6 +66,16 @@ use OCP\IUserSession;
  * @spec openspec/specs/nextcloud-event-triggers/spec.md#requirement-non-admin-subscription-requests-for-nc-native-types-must-be-gated-via-the-existing-adr-023-action-matrix-req-005
  */
 class EventsController extends Controller {
+	/**
+	 * The action that may name the user an event-triggered flow runs as.
+	 *
+	 * Seeded admin-only in lib/actions.seed.json (decision 30 Nov 2026,
+	 * retire-integriq-flow-schema 3.2): an administrator names the user.
+	 *
+	 * @var string
+	 */
+	public const RUN_AS_ACTION = 'event.subscription-run-as';
+
 	/**
 	 * NC-native domains gated by a per-family `event.subscribe-nextcloud-<domain>`
 	 * action (REQ-005), each mapping to a `com.nextcloud.<domain>.*` type prefix.
@@ -122,7 +137,11 @@ class EventsController extends Controller {
 		$this->actionAuth->requireAction(user: $user, action: 'event.messages');
 
 		try {
-			$event = $this->orObjectService->find(id: (string)$id, register: 'integriq', schema: 'event', _rbac: false, _multitenancy: false);
+			$event = $this->orObjectService->find(
+				id: (string)$id,
+				options: new ObjectFindOptions(register: 'integriq', schema: 'event'),
+				_rbac: false
+			);
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(['error' => $this->l->t('Event not found')], 404);
 		}
@@ -185,7 +204,7 @@ class EventsController extends Controller {
 		// caught and downgraded to a 400 by the generic Exception handler.
 		$this->requireNextcloudEventFamilyActions(user: $user, data: $data);
 
-		$refusal = $this->refuseUnsafeSink(data: $data);
+		$refusal = ($this->refuseRunAsFromNonAdmin(user: $user, data: $data) ?? $this->refuseUnsafeSink(data: $data));
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -195,9 +214,9 @@ class EventsController extends Controller {
 			// push subscription its signing secret on OpenRegister's create path.
 			$subscription = $this->orObjectService->saveObject(
 				object: $data,
-				register: 'integriq',
-				schema: 'event_subscription',
-				_rbac: false, // RBAC bypass: caller authorised by ActionAuth/AuthorizedAdminSetting above; schema is admin-only (99-engine-config-lockdown).
+				options: RegisterSave::options(register: 'integriq', schema: 'event_subscription'),
+				// The action gate above authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+				_rbac: false
 			);
 
 			// REQ-SOW-001: the one reveal of a generated secret. protocolSettings is
@@ -206,11 +225,8 @@ class EventsController extends Controller {
 			if ($this->signingPolicy->generatesSecret(subscription: $data) === true) {
 				$stored = $this->orObjectService->find(
 					id: (string)$subscription->getUuid(),
-					register: 'integriq',
-					schema: 'event_subscription',
-					_rbac: false,
-					_multitenancy: false,
-					_render: false
+					options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription', render: false),
+					_rbac: false
 				);
 				$response += $this->signingPolicy->reveal(stored: (array)$stored?->getObject());
 			}
@@ -258,19 +274,24 @@ class EventsController extends Controller {
 		// rationale; deliberately outside the try/catch below.
 		$this->requireNextcloudEventFamilyActions(user: $user, data: $data);
 
-		$refusal = $this->refuseUnsafeSink(data: $data);
+		$refusal = ($this->refuseRunAsFromNonAdmin(user: $user, data: $data) ?? $this->refuseUnsafeSink(data: $data));
 		if ($refusal !== null) {
 			return $refusal;
+		}
+
+		// An update never creates: saveObject() with a uuid would upsert a new
+		// subscription under any id the caller makes up, past subscribe()'s checks.
+		if ($this->subscriptionExists(subscriptionId: (string)$subscriptionId) === false) {
+			return new JSONResponse(['error' => $this->l->t('Subscription not found')], Http::STATUS_NOT_FOUND);
 		}
 
 		try {
 			// Update subscription.
 			$subscription = $this->orObjectService->saveObject(
 				object: $data,
-				register: 'integriq',
-				schema: 'event_subscription',
-				uuid: (string)$subscriptionId,
-				_rbac: false, // RBAC bypass: caller authorised by ActionAuth/AuthorizedAdminSetting above; schema is admin-only (99-engine-config-lockdown).
+				options: RegisterSave::options(register: 'integriq', schema: 'event_subscription', uuid: (string)$subscriptionId),
+				// The action gate above authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+				_rbac: false
 			);
 
 			return new JSONResponse($this->redactSubscription(subscription: $subscription->getObject()));
@@ -279,6 +300,27 @@ class EventsController extends Controller {
 		}//end try
 
 	}//end updateSubscription()
+
+	/**
+	 * Whether a subscription with this id exists in the register.
+	 *
+	 * @param string $subscriptionId The subscription id.
+	 *
+	 * @return bool
+	 */
+	private function subscriptionExists(string $subscriptionId): bool {
+		try {
+			$found = $this->orObjectService->find(
+				id: $subscriptionId,
+				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
+				_rbac: false
+			);
+		} catch (DoesNotExistException $e) {
+			return false;
+		}
+
+		return $found !== null;
+	}//end subscriptionExists()
 
 	/**
 	 * Delete a subscription.
@@ -305,18 +347,17 @@ class EventsController extends Controller {
 		try {
 			$subscription = $this->orObjectService->find(
 				id: (string)$subscriptionId,
-				register: 'integriq',
-				schema: 'event_subscription',
-				_rbac: false,
-				_multitenancy: false
+				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
+				_rbac: false
 			);
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
 		}
 
 		$this->orObjectService->deleteObject(
-			uuid: $subscription->getUuid(),
-			_rbac: false, // RBAC bypass: caller authorised by ActionAuth/AuthorizedAdminSetting above; schema is admin-only (99-engine-config-lockdown).
+			new ObjectDeletion(uuid: $subscription->getUuid()),
+			// The action gate above authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
 		);
 		return new JSONResponse([]);
 	}//end unsubscribe()
@@ -396,10 +437,8 @@ class EventsController extends Controller {
 		try {
 			$subscription = $this->orObjectService->find(
 				id: (string)$subscriptionId,
-				register: 'integriq',
-				schema: 'event_subscription',
-				_rbac: false,
-				_multitenancy: false
+				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
+				_rbac: false
 			);
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
@@ -449,10 +488,8 @@ class EventsController extends Controller {
 		try {
 			$subscription = $this->orObjectService->find(
 				id: (string)$subscriptionId,
-				register: 'integriq',
-				schema: 'event_subscription',
-				_rbac: false,
-				_multitenancy: false
+				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
+				_rbac: false
 			);
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
@@ -489,10 +526,8 @@ class EventsController extends Controller {
 		try {
 			$subscription = $this->orObjectService->find(
 				id: $subscriptionId,
-				register: 'integriq',
-				schema: 'event_subscription',
-				_rbac: false,
-				_multitenancy: false
+				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
+				_rbac: false
 			);
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
@@ -511,10 +546,9 @@ class EventsController extends Controller {
 
 		$saved = $this->orObjectService->saveObject(
 			object: $data,
-			register: 'integriq',
-			schema: 'event_subscription',
-			uuid: $subscription->getUuid(),
-			_rbac: false, // RBAC bypass: caller authorised by ActionAuth/AuthorizedAdminSetting above; schema is admin-only (99-engine-config-lockdown).
+			options: RegisterSave::options(register: 'integriq', schema: 'event_subscription', uuid: $subscription->getUuid()),
+			// A delegated admin passed the setting gate; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return new JSONResponse(
@@ -544,10 +578,8 @@ class EventsController extends Controller {
 		try {
 			$subscription = $this->orObjectService->find(
 				id: $subscriptionId,
-				register: 'integriq',
-				schema: 'event_subscription',
-				_rbac: false,
-				_multitenancy: false
+				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
+				_rbac: false
 			);
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
@@ -569,10 +601,9 @@ class EventsController extends Controller {
 
 		$saved = $this->orObjectService->saveObject(
 			object: $data,
-			register: 'integriq',
-			schema: 'event_subscription',
-			uuid: $subscription->getUuid(),
-			_rbac: false, // RBAC bypass: caller authorised by ActionAuth/AuthorizedAdminSetting above; schema is admin-only (99-engine-config-lockdown).
+			options: RegisterSave::options(register: 'integriq', schema: 'event_subscription', uuid: $subscription->getUuid()),
+			// A delegated admin passed the setting gate; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return new JSONResponse(
@@ -635,6 +666,39 @@ class EventsController extends Controller {
 	}//end requireNextcloudEventFamilyActions()
 
 	/**
+	 * Refuse a body that sets `action.runAs` when the caller is not an administrator.
+	 *
+	 * An event-triggered flow runs as the user its subscription names, so
+	 * naming one is an administrator's act (decision 30 Nov 2026,
+	 * retire-integriq-flow-schema 3.2, option (b)): anyone else could make a
+	 * flow act as another person. The check is the action
+	 * `event.subscription-run-as`, seeded admin-only. A body without
+	 * `action.runAs` passes.
+	 *
+	 * @param IUser $user The authenticated caller.
+	 * @param array $data The (already-cleaned) request body.
+	 *
+	 * @return JSONResponse|null A 403, or null when the body may be saved.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 */
+	private function refuseRunAsFromNonAdmin(IUser $user, array $data): ?JSONResponse {
+		$action = ($data['action'] ?? null);
+		if (is_array($action) === false || trim((string)($action['runAs'] ?? '')) === '') {
+			return null;
+		}
+
+		if ($this->actionAuth->can(user: $user, action: self::RUN_AS_ACTION) === true) {
+			return null;
+		}
+
+		return new JSONResponse(
+			['error' => $this->l->t('Only an administrator sets the user a flow runs as')],
+			Http::STATUS_FORBIDDEN
+		);
+	}//end refuseRunAsFromNonAdmin()
+
+	/**
 	 * Refuse a subscription body whose sink the egress guard refuses.
 	 *
 	 * The delivery engine checks the sink again before every post, because a
@@ -647,7 +711,7 @@ class EventsController extends Controller {
 	 * @return JSONResponse|null A 400 naming the refused rule, or null when the
 	 *                           body has no sink or its sink may be called.
 	 *
-	 * @spec openspec/changes/events-async-api-products/design.md
+	 * @spec openspec/changes/archive/2026-11-20-events-async-api-products/design.md
 	 */
 	private function refuseUnsafeSink(array $data): ?JSONResponse {
 		$sink = ($data['sink'] ?? null);
@@ -699,6 +763,7 @@ class EventsController extends Controller {
 	 *
 	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
 	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-dead-letter-listing-and-detail-must-surface-action-kind-and-nextcloud-event-provenance-req-dlr-013
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-dead-letter-ui-in-the-events-section-req-dlr-006
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function deadLetterIndex(): JSONResponse {
@@ -725,6 +790,9 @@ class EventsController extends Controller {
 		$matches = $this->orObjectService->findAll(
 			config: [
 				'filters' => $filters,
+				// Newest failures first: on an instance with more than one page of
+				// dead letters, the one an operator came for is the latest.
+				'sort' => ['created' => 'DESC'],
 				'limit' => (int)$this->request->getParam('limit', 50),
 				'offset' => (int)$this->request->getParam('offset', 0),
 			]
@@ -807,10 +875,8 @@ class EventsController extends Controller {
 		try {
 			$subscription = $this->orObjectService->find(
 				id: $subscriptionId,
-				register: 'integriq',
-				schema: 'event_subscription',
-				_rbac: false,
-				_multitenancy: false
+				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
+				_rbac: false
 			);
 		} catch (DoesNotExistException $e) {
 			return 'webhook';
@@ -837,28 +903,7 @@ class EventsController extends Controller {
 	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
 	 */
 	private function withinWindow(?string $lastAttempt, ?string $from, ?string $to): bool {
-		if (($from === null || $from === '') && ($to === null || $to === '')) {
-			return true;
-		}
-
-		if ($lastAttempt === null || $lastAttempt === '') {
-			return false;
-		}
-
-		$ts = strtotime($lastAttempt);
-		if ($ts === false) {
-			return false;
-		}
-
-		if ($from !== null && $from !== '' && $ts < strtotime($from)) {
-			return false;
-		}
-
-		if ($to !== null && $to !== '' && $ts > strtotime($to)) {
-			return false;
-		}
-
-		return true;
+		return (new TimeWindow(from: $from, to: $to))->contains(timestamp: $lastAttempt);
 	}//end withinWindow()
 
 	/**
@@ -874,7 +919,11 @@ class EventsController extends Controller {
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function deadLetterShow(string $id): JSONResponse {
 		try {
-			$message = $this->orObjectService->find(id: $id, register: 'integriq', schema: 'event_message', _rbac: false, _multitenancy: false);
+			$message = $this->orObjectService->find(
+				id: $id,
+				options: new ObjectFindOptions(register: 'integriq', schema: 'event_message'),
+				_rbac: false
+			);
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(['error' => $this->l->t('Message not found')], 404);
 		}
@@ -886,10 +935,8 @@ class EventsController extends Controller {
 			try {
 				$subscription = $this->orObjectService->find(
 					id: (string)$subscriptionId,
-					register: 'integriq',
-					schema: 'event_subscription',
-					_rbac: false,
-					_multitenancy: false
+					options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
+					_rbac: false
 				);
 				$subData = $subscription->getObject();
 				$subscriptionCtx = [
@@ -925,17 +972,7 @@ class EventsController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function replay(string $id): JSONResponse {
-		$actor = $this->currentUid();
-
-		try {
-			$updated = $this->eventService->replayMessage(id: $id, actorUid: $actor);
-		} catch (DoesNotExistException $e) {
-			return new JSONResponse(['error' => $this->l->t('Message not found')], 404);
-		} catch (InvalidMessageStateException $e) {
-			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
-		}
-
-		return new JSONResponse($updated->getObject());
+		return $this->deadLetters()->single(verb: 'replay', id: $id);
 	}//end replay()
 
 	/**
@@ -949,17 +986,7 @@ class EventsController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function discard(string $id): JSONResponse {
-		$actor = $this->currentUid();
-
-		try {
-			$updated = $this->eventService->discardMessage(id: $id, actorUid: $actor);
-		} catch (DoesNotExistException $e) {
-			return new JSONResponse(['error' => $this->l->t('Message not found')], 404);
-		} catch (InvalidMessageStateException $e) {
-			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
-		}
-
-		return new JSONResponse($updated->getObject());
+		return $this->deadLetters()->single(verb: 'discard', id: $id);
 	}//end discard()
 
 	/**
@@ -971,7 +998,7 @@ class EventsController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function bulkReplay(): JSONResponse {
-		return $this->bulkApply(verb: 'replay');
+		return $this->deadLetters()->bulk(verb: 'replay', ids: $this->request->getParam('ids'));
 	}//end bulkReplay()
 
 	/**
@@ -983,69 +1010,23 @@ class EventsController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function bulkDiscard(): JSONResponse {
-		return $this->bulkApply(verb: 'discard');
+		return $this->deadLetters()->bulk(verb: 'discard', ids: $this->request->getParam('ids'));
 	}//end bulkDiscard()
 
 	/**
-	 * Apply a dead-letter verb to an explicit, capped set of message UUIDs.
+	 * The dead-letter actions of this controller.
 	 *
-	 * Partial failures never abort the batch; each id reports its own outcome
-	 * (`ok`, `not-found`, `invalid-state`, or `error`). A filter-predicate form
-	 * is deliberately NOT accepted — only an explicit `ids[]` array.
-	 *
-	 * @param string $verb Either `replay` or `discard`.
-	 *
-	 * @return JSONResponse Per-id result map, or 400 on cap/shape violations.
-	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
+	 * @return DeadLetterActions
 	 */
-	private function bulkApply(string $verb): JSONResponse {
-		$ids = $this->request->getParam('ids');
-		if (is_array($ids) === false) {
-			return new JSONResponse(['error' => $this->l->t('ids must be an array of message UUIDs')], 400);
-		}
-
-		if (count($ids) > 100) {
-			return new JSONResponse(['error' => $this->l->t('A maximum of 100 ids may be processed per call')], 400);
-		}
-
-		$actor = $this->currentUid();
-		$results = [];
-		foreach ($ids as $id) {
-			$id = (string)$id;
-			try {
-				if ($verb === 'replay') {
-					$this->eventService->replayMessage(id: $id, actorUid: $actor);
-				} else {
-					$this->eventService->discardMessage(id: $id, actorUid: $actor);
-				}
-
-				$results[$id] = 'ok';
-			} catch (DoesNotExistException $e) {
-				$results[$id] = 'not-found';
-			} catch (InvalidMessageStateException $e) {
-				$results[$id] = 'invalid-state';
-			} catch (Exception $e) {
-				$results[$id] = 'error';
-			}//end try
-		}//end foreach
-
-		return new JSONResponse(['results' => $results]);
-	}//end bulkApply()
-
-	/**
-	 * Resolve the acting operator's user id for audit stamping.
-	 *
-	 * @return string The current user's uid, or 'unknown' when unavailable.
-	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
-	 */
-	private function currentUid(): string {
-		$user = $this->userSession->getUser();
-		if ($user === null) {
-			return 'unknown';
-		}
-
-		return $user->getUID();
-	}//end currentUid()
+	private function deadLetters(): DeadLetterActions {
+		return new DeadLetterActions(
+			entries: $this->eventService,
+			userSession: $this->userSession,
+			l: $this->l,
+			wording: new DeadLetterWording(
+				notFound: $this->l->t('Message not found'),
+				idsNotAList: $this->l->t('ids must be an array of message UUIDs')
+			)
+		);
+	}//end deadLetters()
 }//end class

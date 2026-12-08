@@ -17,10 +17,14 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Service\ConfigurationHandlers;
 
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
@@ -89,21 +93,45 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 
 		unset($syncArray['id'], $syncArray['uuid']);
 
-		// Ensure slug is set.
-		if (empty($syncArray['slug']) === true && $entity instanceof ObjectEntity) {
-			$syncArray['slug'] = $entity->getUuid();
-		}
+		$syncArray = $this->withSlug(syncArray: $syncArray, entity: $entity);
 
 		// Redact secret-shaped values from the nested configuration array (secret-hygiene).
-		if (isset($syncArray['configuration']) === true && is_array($syncArray['configuration']) === true) {
-			$syncArray['configuration'] = $this->sensitiveFieldRegistry->redactArray(data: $syncArray['configuration']);
-		}
+		// Redact every field, not one block: the schema may hold secrets outside `configuration`.
+		$syncArray = $this->sensitiveFieldRegistry->redactConfiguration(data: $syncArray);
 
 		$lookup    = $this->directionOf(mappings: $mappings, direction: 'idToSlug');
 		$syncArray = $this->translateEndpoints(data: $syncArray, lookup: $lookup);
 
 		$syncArray = $this->exportMappingIds(syncArray: $syncArray, idToSlug: $lookup['mapping']);
 
+		return $this->exportIdLists(syncArray: $syncArray, lookup: $lookup);
+	}//end export()
+
+	/**
+	 * Ensure the slug is set: an object entity without one takes its uuid.
+	 *
+	 * @param array  $syncArray The serialised synchronization.
+	 * @param Entity $entity    The synchronization entity.
+	 *
+	 * @return array
+	 */
+	private function withSlug(array $syncArray, Entity $entity): array {
+		if (empty($syncArray['slug']) === true && $entity instanceof ObjectEntity) {
+			$syncArray['slug'] = $entity->getUuid();
+		}
+
+		return $syncArray;
+	}//end withSlug()
+
+	/**
+	 * The rule and synchronization id lists exported as their slugs.
+	 *
+	 * @param array               $syncArray The synchronization configuration.
+	 * @param array<string,mixed> $lookup    The id-to-slug lookup, per type.
+	 *
+	 * @return array
+	 */
+	private function exportIdLists(array $syncArray, array $lookup): array {
 		foreach (self::ID_LIST_TYPES as $arrayKey => $type) {
 			if (isset($syncArray[$arrayKey]) === true && is_array($syncArray[$arrayKey]) === true) {
 				$syncArray[$arrayKey] = $this->exportIdList(ids: $syncArray[$arrayKey], idToSlug: $lookup[$type]);
@@ -111,7 +139,7 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 		}
 
 		return $syncArray;
-	}//end export()
+	}//end exportIdLists()
 
 	/**
 	 * Import a synchronization configuration into a synchronization entity.
@@ -125,6 +153,8 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 	 * @spec openspec/specs/configuration-export-import/spec.md
 	 */
 	public function import(array $data, array $mappings): Entity {
+		$data = $this->sensitiveFieldRegistry->withoutRedactedValues(data: $data);
+
 		$lookup = $this->directionOf(mappings: $mappings, direction: 'slugToId');
 		$data   = $this->translateEndpoints(data: $data, lookup: $lookup);
 
@@ -142,14 +172,15 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 			// Update existing synchronization.
 			return $this->orObjectService->saveObject(
 				object: $data,
-				register: 'integriq',
-				schema: 'synchronization',
-				uuid: $lookup['synchronization'][$slug]
+				options: RegisterSave::options(register: 'integriq', schema: 'synchronization', uuid: $lookup['synchronization'][$slug])
 			);
 		}
 
 		// Create new synchronization.
-		return $this->orObjectService->saveObject(object: $data, register: 'integriq', schema: 'synchronization');
+		return $this->orObjectService->saveObject(
+			object: $data,
+			options: RegisterSave::options(register: 'integriq', schema: 'synchronization')
+		);
 	}//end import()
 
 	/**
@@ -186,28 +217,12 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 	 * @spec openspec/specs/configuration-export-import/spec.md
 	 */
 	private function translateEndpoints(array $data, array $lookup): array {
+		$translator = EndpointReferenceTranslator::withLookup(lookup: $lookup);
 		foreach (['sourceId' => 'sourceType', 'targetId' => 'targetType'] as $idField => $typeField) {
-			if (isset($data[$idField]) === false || isset($data[$typeField]) === false) {
-				continue;
+			if (isset($data[$idField]) === true && isset($data[$typeField]) === true) {
+				$data[$idField] = $translator->translate(type: $data[$typeField], reference: $data[$idField]);
 			}
-
-			$reference = $data[$idField];
-			switch ($data[$typeField]) {
-				case 'api':
-				case 'database':
-					if (isset($lookup['source'][$reference]) === true) {
-						$data[$idField] = $lookup['source'][$reference];
-					}
-					break;
-
-				case 'register/schema':
-					if (str_contains($reference, '/') === true) {
-						[$register, $schema] = explode('/', $reference);
-						$data[$idField]      = ($lookup['register'][$register] ?? $register) . '/' . ($lookup['schema'][$schema] ?? $schema);
-					}
-					break;
-			}//end switch
-		}//end foreach
+		}
 
 		return $data;
 	}//end translateEndpoints()
@@ -244,7 +259,7 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 	 */
 	private function importMappingSlugs(array $data, mixed $slugToId): array {
 		foreach (['sourceTargetMapping', 'targetSourceMapping'] as $field) {
-			if (isset($data[$field]) === true && isset($slugToId[$data[$field]]) === true) {
+			if (isset($data[$field]) === true && self::isLookupKey(value: $data[$field]) === true && isset($slugToId[$data[$field]]) === true) {
 				$data[$field] = $slugToId[$data[$field]];
 			}
 		}
@@ -272,7 +287,7 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 					return $id;
 				}
 
-				if (isset($idToSlug[$id]) === true) {
+				if (self::isLookupKey(value: $id) === true && isset($idToSlug[$id]) === true) {
 					return $idToSlug[$id];
 				}
 
@@ -296,7 +311,7 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 		return array_map(
 			function ($slug) use ($slugToId) {
 				// Skip non-scalar entries (nested arrays, objects) — can't be slugs.
-				if (is_scalar($slug) === true && isset($slugToId[$slug]) === true) {
+				if (self::isLookupKey(value: $slug) === true && isset($slugToId[$slug]) === true) {
 					return $slugToId[$slug];
 				}
 
@@ -305,6 +320,23 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 			$slugs
 		);
 	}//end importSlugList()
+
+	/**
+	 * Whether a value can be looked up as a key as it is. PHP turns a float
+	 * or bool array key into an int (2.5 and true become 2 and 1), so such a
+	 * value would be answered with the slug or id of a different entry.
+	 * Only an int or a string is looked up; anything else passes through.
+	 *
+	 * @param mixed $value The id or slug.
+	 *
+	 * @return bool True for an int or a string.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md
+	 * @spec openspec/specs/configuration-export-import/spec.md
+	 */
+	private static function isLookupKey(mixed $value): bool {
+		return is_int($value) === true || is_string($value) === true;
+	}//end isLookupKey()
 
 	/**
 	 * Get the entity type this handler is responsible for.

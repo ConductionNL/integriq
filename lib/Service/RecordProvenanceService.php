@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IL10N;
 
@@ -63,7 +64,7 @@ class RecordProvenanceService implements RecordProvenanceServiceInterface {
 	 *
 	 * @return array<string, mixed> `synced: false` for a record no synchronization wrote, else the provenance.
 	 *
-	 * @spec openspec/changes/record-provenance-tab/specs/synchronization/spec.md#requirement-a-record-says-where-it-was-synchronized-from
+	 * @spec openspec/specs/synced-from-tab/spec.md#requirement-a-record-says-where-it-was-synchronized-from
 	 */
 	public function provenance(string $recordId): array {
 		$contract = ($this->read(schema: 'synchronization_contract', filters: ['targetId' => $recordId], limit: 1)[0] ?? null);
@@ -128,7 +129,7 @@ class RecordProvenanceService implements RecordProvenanceServiceInterface {
 		}
 
 		try {
-			return $this->objectService->find(id: $id, register: self::REGISTER, schema: $schema, _rbac: false, _multitenancy: false);
+			return $this->objectService->find(id: $id, options: new ObjectFindOptions(register: self::REGISTER, schema: $schema), _rbac: false);
 		} catch (\Throwable) {
 			return null;
 		}
@@ -150,8 +151,7 @@ class RecordProvenanceService implements RecordProvenanceServiceInterface {
 				'limit' => $limit,
 				'sort' => ['created' => 'DESC'],
 			],
-			_rbac: false,
-			_multitenancy: false
+			_rbac: false
 		);
 
 		return array_values(array_filter(($result['results'] ?? $result), static fn ($item): bool => $item instanceof ObjectEntity));

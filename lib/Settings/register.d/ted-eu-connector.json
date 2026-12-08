@@ -1,0 +1,110 @@
+{
+  "$comment": "Wave-1 Integriq ingestion connector for TED (Tenders Electronic Daily, the EU-wide notice aggregator), ported from spectr/connectors/ted_eu.json (native-data-gathering-provider, Wave 1). TED's v3 search is POST-only with a static JSON body and pages by a `page` field inside that body, so the Source sets `listMethod: POST` and the Synchronization sets `paginationIn: \"body\"` with `paginationQuery: \"page\"` (oc#94, `post-body-pagination`); CallService::applyBodyPagination() writes the page number into the body for every page after the first. Public and unauthenticated: no secrets. The search body filters on software and IT-services CPV codes (48000000*, 72000000*), mirroring concurrentie-analyse/scripts/sync/sync_ted_eu.py, and sorts by publication number, newest first (`SORT BY publication-number DESC`): without a sort TED answers oldest first and a five-page run reads notices from 2016, and sorting by publication date pages unstably (most notices share a date; measured 30 Nov 2026: 32 of page 2's 50 notices repeated page 1), while the publication number is unique and sorts year first. The country maps TED's three-letter code to the two-letter one through a table of the EU, EEA and candidate countries (the first two letters are wrong for POL, AUT, EST, SWE, PRT, SVN and others), falling back to the first two letters for a code outside it. Known mapping limit, unchanged from the spectr draft: the title, buyer name and description take the first language TED returns rather than preferring English. The Source ships enabled and the Job disabled (version 1.0.1, like the Wave-0 jobs): a fresh install pulls nothing from TED until an administrator enables the weekly job. LIVE-VERIFIED 2026-11-30 past page 1 on a sandbox (Nextcloud 34, OpenRegister main, Integriq development, spectr register imported): see the change's tasks.md for the run counts.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "ted-eu"
+        },
+        "name": "TED (Tenders Electronic Daily)",
+        "description": "EU-wide procurement notice aggregator, API v3 search endpoint. Public, unauthenticated, POST-only with a JSON body. Feeds the spectr `tender` register/schema via the ted-eu-to-spectr-tender synchronization, filtered to software/IT-services CPV codes (48000000*, 72000000*) matching concurrentie-analyse/scripts/sync/sync_ted_eu.py. Multi-page pagination through the POST body (oc#94).",
+        "type": "api",
+        "location": "https://api.ted.europa.eu/v3/notices",
+        "auth": "none",
+        "documentation": "https://ted.europa.eu",
+        "configuration": {
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "listMethod": "POST",
+          "body": "{\"query\":\"(classification-cpv = 48000000* OR classification-cpv = 72000000*) SORT BY publication-number DESC\",\"page\":1,\"limit\":50,\"scope\":\"ALL\",\"fields\":[\"notice-title\",\"title-proc\",\"buyer-name\",\"buyer-country\",\"classification-cpv\",\"contract-nature\",\"procedure-type\",\"notice-type\",\"deadline-receipt-tender-date-lot\",\"description-proc\",\"publication-date\",\"publication-number\",\"notice-identifier\",\"links\"]}"
+        },
+        "isEnabled": true,
+        "test": false,
+        "version": "1.1.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "ted-eu-to-tender"
+        },
+        "name": "TED to Spectr Tender",
+        "description": "Maps a raw TED v3 notice onto the spectr `tender` schema. TED returns dates as a date with an offset (`2026-11-30+01:00`): `publicationDate` keeps the date part (the schema's `date` format) and `closingDate` becomes the start of the first lot's deadline day with that offset (`date-time`), both found by the sandbox run of 30 Nov 2026, where every row of the unchanged spectr mapping failed the `date` format. `title`, `organisation` and `description` are language dictionaries and take the first language TED returns. `cpvCodes` passes through: the search filters on classification-cpv, so every notice carries it. Optional fields (title-proc, description-proc, deadline-receipt-tender-date-lot, notice-identifier) are absent on some notices, so they go through `attribute()|default()` and an empty result is unset rather than written: a bare dot-path that misses renders the path itself.",
+        "mapping": {
+          "sourceRef": "publication-number",
+          "publicatieId": "TED-{{ attribute(_context, 'publication-number')|default(attribute(_context, 'notice-identifier'))|default('unknown') }}",
+          "source": "ted",
+          "title": "{{ attribute(_context, 'notice-title')|default({'x': 'Untitled TED notice'})|first }}",
+          "displayName": "{{ (attribute(_context, 'notice-title')|default({'x': 'Untitled TED notice'})|first)|slice(0, 250) }}",
+          "organisation": "{{ (attribute(_context, 'buyer-name')|default({'x': ['']})|first)|first }}",
+          "country": "{% set code = attribute(_context, 'buyer-country')|default([''])|first %}{{ attribute({'AUT': 'AT', 'BEL': 'BE', 'BGR': 'BG', 'HRV': 'HR', 'CYP': 'CY', 'CZE': 'CZ', 'DNK': 'DK', 'EST': 'EE', 'FIN': 'FI', 'FRA': 'FR', 'DEU': 'DE', 'GRC': 'GR', 'HUN': 'HU', 'IRL': 'IE', 'ITA': 'IT', 'LVA': 'LV', 'LTU': 'LT', 'LUX': 'LU', 'MLT': 'MT', 'NLD': 'NL', 'POL': 'PL', 'PRT': 'PT', 'ROU': 'RO', 'SVK': 'SK', 'SVN': 'SI', 'ESP': 'ES', 'SWE': 'SE', 'ISL': 'IS', 'LIE': 'LI', 'NOR': 'NO', 'CHE': 'CH', 'GBR': 'GB', 'ALB': 'AL', 'BIH': 'BA', 'MKD': 'MK', 'MNE': 'ME', 'SRB': 'RS', 'TUR': 'TR', 'UKR': 'UA', 'MDA': 'MD', 'GEO': 'GE', 'XKX': 'XK', 'ARM': 'AM', 'AZE': 'AZ', 'BLR': 'BY', 'TZA': 'TZ'}, code)|default(code|slice(0, 2)) }}",
+          "description": "{{ attribute(_context, 'description-proc')|default({'x': ''})|first }}",
+          "publicationDate": "{{ attribute(_context, 'publication-date')|default('')|slice(0, 10) }}",
+          "closingDate": "{% set deadline = attribute(_context, 'deadline-receipt-tender-date-lot')|default([''])|first %}{{ deadline is empty ? '' : deadline|slice(0, 10) ~ 'T00:00:00' ~ (deadline|slice(10) ?: 'Z') }}",
+          "status": "new",
+          "procedure": "procedure-type",
+          "typeOpdracht": "{{ attribute(_context, 'contract-nature')|default([''])|first }}",
+          "isEuropean": true,
+          "cpvCodes": "classification-cpv",
+          "tenderUrl": "{{ attribute(attribute(_context, 'links')|default({}), 'xml')|default({'x': 'https://ted.europa.eu'})|first }}"
+        },
+        "unset": [],
+        "cast": {
+          "isEuropean": "bool",
+          "publicationDate": "unsetIfValue==",
+          "closingDate": "unsetIfValue==",
+          "description": "unsetIfValue==",
+          "country": "unsetIfValue=="
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "ted-eu-to-spectr-tender"
+        },
+        "name": "TED to Spectr Tender",
+        "description": "Wave-1 ingestion sync: TED /search (CPV-filtered) -> spectr register, tender schema. `paginationIn: \"body\"` with `paginationQuery: \"page\"` (oc#94) writes the page number into the static JSON body's `page` field through CallService::applyBodyPagination(), so a run pages through TED's result set instead of fetching page 1 only. `maxPages: 5` (~250 notices per run) for the weekly cadence.",
+        "sourceId": "ted-eu",
+        "sourceType": "api",
+        "sourceTargetMapping": "ted-eu-to-tender",
+        "sourceConfig": {
+          "endpoint": "/search",
+          "idPosition": "publication-number",
+          "resultsPosition": "notices",
+          "maxPages": 5,
+          "usesPagination": true,
+          "paginationIn": "body",
+          "paginationQuery": "page"
+        },
+        "targetId": "spectr/tender",
+        "targetType": "register/schema",
+        "version": "1.1.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "job",
+          "slug": "ted-eu-weekly-sync"
+        },
+        "name": "TED Weekly Sync",
+        "description": "Runs the ted-eu-to-spectr-tender synchronization weekly: pages 1-5 of the CPV-filtered results (~250 notices) per run, advancing through TED's POST body (oc#94). Ships disabled: a fresh install pulls no external feed until an administrator enables this job.",
+        "jobClass": "OCA\\Integriq\\Service\\Job\\SynchronizationAction",
+        "arguments": {
+          "synchronizationId": "ted-eu-to-spectr-tender"
+        },
+        "interval": 604800,
+        "isEnabled": false,
+        "singleRun": false,
+        "allowParallelRuns": false,
+        "version": "1.0.1"
+      }
+    ]
+  }
+}

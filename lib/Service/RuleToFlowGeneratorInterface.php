@@ -13,6 +13,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -37,7 +40,7 @@ interface RuleToFlowGeneratorInterface {
 	 *                                      rule uses a feature the flow vocabulary
 	 *                                      cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFor(string $ruleReference, string $endpointReference): array;
 
@@ -52,7 +55,7 @@ interface RuleToFlowGeneratorInterface {
 	 * @throws EntityNotMigratableException When the rule uses a feature the flow
 	 *                                      vocabulary cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFrom(array $rule, array $endpoint): array;
 
@@ -64,7 +67,7 @@ interface RuleToFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> One sentence per unsupported feature.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function refusalsFor(array $rule, array $endpoint): array;
 }

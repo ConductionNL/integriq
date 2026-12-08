@@ -26,7 +26,7 @@
  *
  * @version GIT: <git_id>
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use OCP\IL10N;
 /**
  * Refusals about what a synchronization MEANS, as opposed to how it is wired.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 class SynchronizationSemanticRefusals {
 
@@ -71,7 +71,7 @@ class SynchronizationSemanticRefusals {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function refusalsFor(array $synchronization): array {
 		$sourceConfig = (array)($synchronization['sourceConfig'] ?? []);
@@ -85,13 +85,8 @@ class SynchronizationSemanticRefusals {
 			);
 		}
 
-		if (trim((string)($synchronization['sourceHashMapping'] ?? '')) !== '') {
-			$reasons[] = $this->l10n->t(
-				'sourceHashMapping: the contract step hashes a dot-path on the item, not the output of a mapping, '
-				. 'so change detection would compare a different value than the stored contract.'
-			);
-		}
-
+		// `sourceHashMapping` is no refusal any more: the contract step runs it
+		// before the hash (`hashMapping`), as the legacy engine does.
 		if (trim((string)($synchronization['targetSourceMapping'] ?? '')) !== '') {
 			$reasons[] = $this->l10n->t(
 				'targetSourceMapping: the reverse (target→source) leg of a bidirectional sync has no decomposed steps.'
@@ -126,7 +121,7 @@ class SynchronizationSemanticRefusals {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function sourceConfigRefusals(array $sourceConfig): array {
 		$reasons = [];

@@ -11,6 +11,9 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @spec openspec/specs/outbound-call-log/spec.md#requirement-an-administrator-opens-a-bounded-investigation-window-per-source-req-ocd-008
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -34,6 +37,7 @@ use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use ReflectionMethod;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Opening and closing a source's investigation window.
@@ -69,6 +73,20 @@ class BodyCaptureControllerTest extends TestCase {
 	private bool $failSave = false;
 
 	/**
+	 * Whether a user is signed in.
+	 *
+	 * @var boolean
+	 */
+	private bool $signedIn = true;
+
+	/**
+	 * Whether the object service's find answers null instead of the source.
+	 *
+	 * @var boolean
+	 */
+	private bool $findsNothing = false;
+
+	/**
 	 * Build the controller.
 	 *
 	 * @param array<string,mixed> $params The request parameters.
@@ -85,7 +103,7 @@ class BodyCaptureControllerTest extends TestCase {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('beheerder');
 		$session = $this->createMock(IUserSession::class);
-		$session->method('getUser')->willReturn($user);
+		$session->method('getUser')->willReturn($this->signedIn === true ? $user : null);
 
 		$groups = $this->createMock(IGroupManager::class);
 		$groups->method('isAdmin')->with('beheerder')->willReturn($admin);
@@ -93,6 +111,10 @@ class BodyCaptureControllerTest extends TestCase {
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('find')->willReturnCallback(
 			function ($id) {
+				if ($this->findsNothing === true) {
+					return null;
+				}
+
 				$entity = new ObjectEntity();
 				$entity->setUuid((string)$id);
 				$entity->setObject($this->source);
@@ -100,7 +122,11 @@ class BodyCaptureControllerTest extends TestCase {
 			}
 		);
 		$objectService->method('saveObject')->willReturnCallback(
-			function ($object, $register = null, $schema = null, $uuid = null, $_rbac = true, $_multitenancy = true, $silent = false) {
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
+				$silent = $options->policy->silent ?? false;
 				if ($this->failSave === true) {
 					throw new \RuntimeException('database unavailable');
 				}
@@ -195,6 +221,32 @@ class BodyCaptureControllerTest extends TestCase {
 		$this->assertSame(400, $this->controller(['reason' => 'onderzoek'])->open(self::SOURCE)->getStatus());
 		$this->assertSame([], $this->saves);
 	}//end testAnEmptyReasonOrNoHoursIsRefused()
+
+	/**
+	 * Nobody signed in: both actions answer 401 and nothing is saved.
+	 *
+	 * @return void
+	 */
+	public function testNobodySignedInIsRefused(): void {
+		$this->signedIn = false;
+
+		$this->assertSame(401, $this->controller(['hours' => 24, 'reason' => 'onderzoek'])->open(self::SOURCE)->getStatus());
+		$this->assertSame(401, $this->controller([])->close(self::SOURCE)->getStatus());
+		$this->assertSame([], $this->saves);
+	}//end testNobodySignedInIsRefused()
+
+	/**
+	 * A find that answers null instead of throwing is a missing source.
+	 *
+	 * @return void
+	 */
+	public function testAFindWithoutAnObjectIsNotFound(): void {
+		$this->findsNothing = true;
+
+		$this->assertSame(404, $this->controller(['hours' => 24, 'reason' => 'onderzoek'])->open(self::SOURCE)->getStatus());
+		$this->assertSame(404, $this->controller([])->close(self::SOURCE)->getStatus());
+		$this->assertSame([], $this->saves);
+	}//end testAFindWithoutAnObjectIsNotFound()
 
 	/**
 	 * A principal who is not an administrator cannot open or close a window.

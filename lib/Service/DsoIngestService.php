@@ -3,6 +3,9 @@
 /**
  * Integriq DSO Ingest Service.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Completes the dso-connector-adapter: persists an already-verified,
  * already-parsed DSO Verzoek ({@see DSOParserService::parseRequest()}) as a
  * `dso_verzoek` OR record (`received` -> `mapped`|`failed`). Integriq makes
@@ -27,9 +30,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://www.Integriq.nl
  *
  * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md
@@ -40,7 +40,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use DateTime;
-use OCA\Integriq\BackgroundJob\FetchDsoAttachmentsJob;
+use OCA\Integriq\BackgroundJob\AttachmentFetchSchedulerInterface;
 use OCA\Integriq\Exception\DsoProviderException;
 use OCA\Integriq\Exception\DsoTranslationException;
 use OCA\Integriq\Service\Dso\DsoActivityMapper;
@@ -49,10 +49,12 @@ use OCA\Integriq\Service\Dso\DsoConnectorProviderInterface;
 use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\Dso\DsoRequestTranslator;
 use OCA\Integriq\Service\Dso\LogDsoConnectorProvider;
+use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\Portal\PortalRequestIntakeInterface;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
-use OCP\BackgroundJob\IJobList;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -64,7 +66,7 @@ use Throwable;
  *
  * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md
  */
-class DsoIngestService implements DsoIngestServiceInterface {
+class DsoIngestService implements PortalRequestIntakeInterface {
 
 	/**
 	 * OpenRegister register slug holding sources, verzoeken, and outbound messages.
@@ -117,7 +119,7 @@ class DsoIngestService implements DsoIngestServiceInterface {
 	 * @param DsoClient $restProvider The generic REST outbound provider binding.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
-	 * @param IJobList $jobList Queues the bijlage download after intake.
+	 * @param AttachmentFetchSchedulerInterface $attachmentFetches Queues the bijlage download after intake.
 	 * @param DsoActivityMapper $activityMapper Maps the activiteiten to zaaktypen (REQ-DSO-010).
 	 */
 	public function __construct(
@@ -127,7 +129,7 @@ class DsoIngestService implements DsoIngestServiceInterface {
 		private readonly DsoClient $restProvider,
 		private readonly LoggerInterface $logger,
 		private readonly RawSourceResolver $rawSourceResolver,
-		private readonly IJobList $jobList,
+		private readonly AttachmentFetchSchedulerInterface $attachmentFetches,
 		private readonly DsoActivityMapper $activityMapper,
 	) {
 
@@ -152,7 +154,7 @@ class DsoIngestService implements DsoIngestServiceInterface {
 	 * @return ObjectEntity The persisted `dso_verzoek` record (any status).
 	 *
 	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	public function ingest(array $parsedRequest, ?DsoIdentity $identity = null): ObjectEntity {
 		$actingUserId = '';
@@ -185,9 +187,7 @@ class DsoIngestService implements DsoIngestServiceInterface {
 						$request->getObject(),
 						['status' => 'failed', 'errorDetail' => $exception->getMessage()]
 					),
-					register: self::REGISTER,
-					schema: self::SCHEMA_VERZOEK,
-					uuid: $request->getUuid()
+					options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_VERZOEK, uuid: $request->getUuid())
 				),
 				actingUserId: $actingUserId
 			);
@@ -208,9 +208,7 @@ class DsoIngestService implements DsoIngestServiceInterface {
 		return $this->enqueueAttachmentFetch(
 			request: $this->objectService->saveObject(
 				object: $data,
-				register: self::REGISTER,
-				schema: self::SCHEMA_VERZOEK,
-				uuid: $request->getUuid()
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_VERZOEK, uuid: $request->getUuid())
 			),
 			actingUserId: $actingUserId
 		);
@@ -224,7 +222,7 @@ class DsoIngestService implements DsoIngestServiceInterface {
 	 *
 	 * @return ObjectEntity|null The stored record, or null when this is a first delivery.
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	private function findDelivered(array $parsedRequest): ?ObjectEntity {
 		$verzoekId = (string)($parsedRequest['verzoekId'] ?? '');
@@ -267,7 +265,7 @@ class DsoIngestService implements DsoIngestServiceInterface {
 	 *
 	 * @return ObjectEntity The stored record.
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	private function createReceived(array $parsedRequest, ?DsoIdentity $identity): ObjectEntity {
 		$object = [
@@ -298,14 +296,13 @@ class DsoIngestService implements DsoIngestServiceInterface {
 
 		return $this->objectService->saveObject(
 			object: $object,
-			register: self::REGISTER,
-			schema: self::SCHEMA_VERZOEK
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_VERZOEK)
 		);
 
 	}//end createReceived()
 
 	/**
-	 * Queue one {@see FetchDsoAttachmentsJob} for a request that has bijlagen.
+	 * Queue one {@see \OCA\Integriq\BackgroundJob\FetchDsoAttachmentsJob} for a request that has bijlagen.
 	 *
 	 * Queued after the last intake save, so the job never races the intake
 	 * for the request object. The endpoint answers without waiting for it.
@@ -319,8 +316,8 @@ class DsoIngestService implements DsoIngestServiceInterface {
 	 *
 	 * @return ObjectEntity The same request.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/specs/dso-omgevingsloket/spec.md#scenario-the-endpoint-does-not-wait-for-the-bijlagen
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-3
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-endpoint-does-not-wait-for-the-bijlagen
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-3
 	 */
 	private function enqueueAttachmentFetch(ObjectEntity $request, string $actingUserId): ObjectEntity {
 		if (empty($request->getObject()['attachments'] ?? []) === true) {
@@ -328,10 +325,7 @@ class DsoIngestService implements DsoIngestServiceInterface {
 		}
 
 		try {
-			$this->jobList->add(
-				FetchDsoAttachmentsJob::class,
-				['requestUuid' => $request->getUuid(), 'actingUserId' => $actingUserId]
-			);
+			$this->attachmentFetches->scheduleFetch(requestUuid: $request->getUuid(), actingUserId: $actingUserId);
 		} catch (Throwable $exception) {
 			$this->logger->warning(
 				'[DsoIngestService] could not queue the bijlage download for verzoek ' . $request->getUuid(),
@@ -354,7 +348,7 @@ class DsoIngestService implements DsoIngestServiceInterface {
 	 *
 	 * @return array<int, array{name: string, url: string, status: string, attempts: int}> The entries.
 	 *
-	 * @spec openspec/changes/dso-attachments-on-the-request/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-26-dso-attachments-on-the-request/tasks.md#task-1.2
 	 */
 	private function pendingAttachments(mixed $references): array {
 		if (is_array($references) === false) {
@@ -419,7 +413,7 @@ class DsoIngestService implements DsoIngestServiceInterface {
 	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
 	 */
 	public function getRequest(string $uuid): array {
-		$request = $this->objectService->find(id: $uuid, register: self::REGISTER, schema: self::SCHEMA_VERZOEK);
+		$request = $this->objectService->find(id: $uuid, options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA_VERZOEK));
 		if ($request instanceof ObjectEntity === false) {
 			throw new DsoTranslationException(message: 'No dso_verzoek found for uuid "' . $uuid . '".');
 		}
@@ -480,7 +474,10 @@ class DsoIngestService implements DsoIngestServiceInterface {
 			);
 		}
 
-		$request = $this->objectService->find(id: $requestUuid, register: self::REGISTER, schema: self::SCHEMA_VERZOEK);
+		$request = $this->objectService->find(
+			id: $requestUuid,
+			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA_VERZOEK)
+		);
 		if ($request instanceof ObjectEntity === false) {
 			throw new DsoTranslationException(message: 'No dso_verzoek found for uuid "' . $requestUuid . '".');
 		}
@@ -517,8 +514,7 @@ class DsoIngestService implements DsoIngestServiceInterface {
 				'error' => $error,
 				'syncedAt' => (new DateTime())->format('c'),
 			],
-			register: self::REGISTER,
-			schema: self::SCHEMA_MESSAGE
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE)
 		);
 
 		if ($status === 'failed') {
@@ -562,9 +558,10 @@ class DsoIngestService implements DsoIngestServiceInterface {
 	 *
 	 * @throws DsoProviderException When no active source is configured.
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/design.md#contract-gaps
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/design.md#contract-gaps
 	 */
 	public function resolveActiveSourceAsEngine(): ObjectEntity {
+		// Unscoped: the DSO ingest engine resolves its active source as the system.
 		$matches = $this->objectService->findAll(config: $this->activeSourceQuery(), _rbac: false, _multitenancy: false);
 		$results = ($matches['results'] ?? $matches);
 
@@ -579,11 +576,9 @@ class DsoIngestService implements DsoIngestServiceInterface {
 
 		$raw = $this->objectService->find(
 			id: $uuid,
-			register: self::REGISTER,
-			schema: self::SCHEMA_SOURCE,
+			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA_SOURCE, render: false),
 			_rbac: false,
-			_multitenancy: false,
-			_render: false
+			_multitenancy: false
 		);
 		if ($raw instanceof ObjectEntity === false) {
 			return $results[0];

@@ -149,8 +149,8 @@ class BrpRelationReader {
 			return $this->notAvailable(reason: self::REASON_UNREACHABLE, sourceSlug: $sourceSlug);
 		}
 
-		$person = current(array_filter((array)($body['personen'] ?? []), 'is_array'));
-		if ($person === false) {
+		$person = self::personAsked(personen: (array)($body['personen'] ?? []), burgerservicenummer: $burgerservicenummer);
+		if ($person === null) {
 			return $this->notAvailable(reason: self::REASON_UNREACHABLE, sourceSlug: $sourceSlug);
 		}
 
@@ -158,6 +158,32 @@ class BrpRelationReader {
 
 		return ['available' => true, 'reason' => '', 'relations' => $this->relationsOf(person: $person)];
 	}//end read()
+
+	/**
+	 * The person asked for in the answer.
+	 *
+	 * A registry answers the one person asked for, and with only relation
+	 * fields asked it carries no burgerservicenummer of its own: that person
+	 * is the first. A mock answer can hold several people; one carrying the
+	 * number asked for is taken before the first.
+	 *
+	 * @param array<mixed> $personen            The answer's `personen`.
+	 * @param string       $burgerservicenummer The number asked for.
+	 *
+	 * @return array<string,mixed>|null The person, or null when the answer holds none.
+	 *
+	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 */
+	private static function personAsked(array $personen, string $burgerservicenummer): ?array {
+		$people = array_values(array_filter($personen, 'is_array'));
+		foreach ($people as $person) {
+			if ((string)($person['burgerservicenummer'] ?? '') === $burgerservicenummer) {
+				return $person;
+			}
+		}
+
+		return ($people[0] ?? null);
+	}//end personAsked()
 
 	/**
 	 * The relations in a person as Haal Centraal answers it.

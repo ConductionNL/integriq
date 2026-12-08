@@ -101,14 +101,16 @@ function yesNo(value) {
 function objectCounters(objects) {
 	const counts = objects || {}
 
-	return [
-		{ label: t('integriq', 'Found'), value: counts.found ?? 0 },
-		{ label: t('integriq', 'Skipped'), value: counts.skipped ?? 0 },
-		{ label: t('integriq', 'Created'), value: counts.created ?? 0 },
-		{ label: t('integriq', 'Updated'), value: counts.updated ?? 0 },
-		{ label: t('integriq', 'Deleted'), value: counts.deleted ?? 0 },
-		{ label: t('integriq', 'Invalid'), value: counts.invalid ?? 0 },
+	const labels = [
+		['found', t('integriq', 'Found')],
+		['skipped', t('integriq', 'Skipped')],
+		['created', t('integriq', 'Created')],
+		['updated', t('integriq', 'Updated')],
+		['deleted', t('integriq', 'Deleted')],
+		['invalid', t('integriq', 'Invalid')],
 	]
+
+	return labels.map(([key, label]) => ({ label, value: counts[key] ?? 0 }))
 }
 
 /**
@@ -129,6 +131,18 @@ function forceOption() {
 }
 
 /**
+ * The banner for a run that returned nothing.
+ *
+ * @return {{type: string, text: string}} Banner type and text.
+ */
+function noResultStatus() {
+	return {
+		type: 'warning',
+		text: t('integriq', 'The run returned no result.'),
+	}
+}
+
+/**
  * Status derivation for a synchronization run log, shared by both modes.
  *
  * The engine sets `message` to 'Success' on a clean finish and to
@@ -141,34 +155,49 @@ function forceOption() {
  */
 function synchronizationStatus(payload) {
 	if (payload === null || payload === undefined) {
-		return {
-			type: 'warning',
-			text: t('integriq', 'The run returned no result.'),
-		}
+		return noResultStatus()
 	}
 
-	const message = payload.message || ''
+	return synchronizationMessageStatus(payload.message || '')
+}
 
-	if (message === 'pending_approval') {
-		return {
-			type: 'warning',
-			text: t(
-				'integriq',
-				'The run is waiting for approval and made no changes. Approve the request to let it continue.',
-			),
-		}
-	}
-
-	if (message === 'Success') {
-		return {
-			type: 'success',
-			text: t('integriq', 'The synchronization completed successfully.'),
-		}
+/**
+ * The banner for a run-log message: a known outcome, or the message itself as
+ * an error.
+ *
+ * @param {string} message The run-log message.
+ * @return {{type: string, text: string}} Banner type and text.
+ */
+function synchronizationMessageStatus(message) {
+	const known = synchronizationOutcomes()
+	if (Object.hasOwn(known, message)) {
+		return known[message]
 	}
 
 	return {
 		type: 'error',
 		text: message || t('integriq', 'The synchronization did not complete.'),
+	}
+}
+
+/**
+ * The banners for the run-log messages that are not a failure, keyed by message.
+ *
+ * @return {{[message: string]: {type: string, text: string}}} Banner per message.
+ */
+function synchronizationOutcomes() {
+	return {
+		pending_approval: {
+			type: 'warning',
+			text: t(
+				'integriq',
+				'The run is waiting for approval and made no changes. Approve the request to let it continue.',
+			),
+		},
+		Success: {
+			type: 'success',
+			text: t('integriq', 'The synchronization completed successfully.'),
+		},
 	}
 }
 
@@ -187,63 +216,81 @@ function deletionGuardNote(guard) {
 		return null
 	}
 
-	if (guard.reason === 'incremental_mode') {
-		return {
-			text: t(
-				'integriq',
-				'No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that — set the sync mode to full first.',
-			),
-			rows: [],
-		}
-	}
+	const rows =
+		guard.reason === 'ratio_threshold_exceeded' ? ratioGuardRows(guard) : []
 
-	if (guard.reason === 'fetch_incomplete') {
-		return {
-			text: t(
-				'integriq',
-				'No objects were deleted: the fetch from the source did not complete, so the engine could not tell a genuinely removed record from one it simply never saw.',
-			),
-			rows: [],
-		}
-	}
+	return { text: deletionGuardText(guard.reason), rows }
+}
 
-	if (guard.reason === 'ratio_threshold_exceeded') {
-		const rows = []
-		if (guard.candidateCount !== null && guard.candidateCount !== undefined) {
-			rows.push({
-				label: t('integriq', 'Would have deleted'),
-				value: `${guard.candidateCount} / ${guard.totalContracts ?? '?'}`,
-			})
-		}
-		if (guard.ratio !== null && guard.ratio !== undefined) {
-			rows.push({
-				label: t('integriq', 'Share of existing objects'),
-				value: `${Math.round(Number(guard.ratio) * 1000) / 10}%`,
-			})
-		}
-		if (guard.threshold !== null && guard.threshold !== undefined) {
-			rows.push({
-				label: t('integriq', 'Guard threshold'),
-				value: `${Math.round(Number(guard.threshold) * 1000) / 10}%`,
-			})
-		}
-
-		return {
-			text: t(
-				'integriq',
-				'No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below — if the deletions are correct, run again with force deletion.',
-			),
-			rows,
-		}
-	}
-
-	return {
-		text: t(
+/**
+ * The explanation for one deletion-guard reason.
+ *
+ * @param {string|undefined} reason The `deletionGuard.reason` value.
+ * @return {string} Localised explanation.
+ */
+function deletionGuardText(reason) {
+	const texts = {
+		incremental_mode: t(
 			'integriq',
-			'No objects were deleted: a guard stopped the cleanup pass.',
+			'No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that. Set the sync mode to full first.',
 		),
-		rows: [],
+		fetch_incomplete: t(
+			'integriq',
+			'No objects were deleted: the fetch from the source did not complete, so the engine could not tell a genuinely removed record from one it simply never saw.',
+		),
+		ratio_threshold_exceeded: t(
+			'integriq',
+			'No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.',
+		),
 	}
+	if (Object.hasOwn(texts, reason)) {
+		return texts[reason]
+	}
+
+	return t(
+		'integriq',
+		'No objects were deleted: a guard stopped the cleanup pass.',
+	)
+}
+
+/**
+ * Format a 0..1 ratio as a percentage with one decimal.
+ *
+ * @param {number|string} ratio The ratio.
+ * @return {string} The percentage.
+ */
+function percent(ratio) {
+	return `${Math.round(Number(ratio) * 1000) / 10}%`
+}
+
+/**
+ * The numbers behind a tripped deletion-ratio guard, one row per known value.
+ *
+ * @param {object} guard The deletionGuard sub-object.
+ * @return {Array<{label: string, value: string}>} Rows for the values that are set.
+ */
+function ratioGuardRows(guard) {
+	const rows = [
+		[
+			'candidateCount',
+			t('integriq', 'Would have deleted'),
+			() => `${guard.candidateCount} / ${guard.totalContracts ?? '?'}`,
+		],
+		[
+			'ratio',
+			t('integriq', 'Share of existing objects'),
+			() => percent(guard.ratio),
+		],
+		[
+			'threshold',
+			t('integriq', 'Guard threshold'),
+			() => percent(guard.threshold),
+		],
+	]
+
+	return rows
+		.filter(([key]) => guard[key] !== null && guard[key] !== undefined)
+		.map(([, label, value]) => ({ label, value: value() }))
 }
 
 /**
@@ -259,20 +306,10 @@ function synchronizationSections(payload) {
 
 	const result = payload.result || {}
 	const guard = deletionGuardNote(result.objects?.deletionGuard)
-	const sections = []
 
 	// Ahead of the counters: `deleted: 0` next to a large `found` looks like a
 	// clean no-op, and the reason it is not one is the whole point.
-	if (guard !== null) {
-		sections.push({
-			id: 'deletionGuard',
-			title: t('integriq', 'Deletion guarded'),
-			kind: 'note',
-			noteType: 'warning',
-			value: guard.text,
-			rows: guard.rows,
-		})
-	}
+	const sections = guard === null ? [] : [deletionGuardSection(guard)]
 
 	return sections.concat([
 		{
@@ -285,34 +322,54 @@ function synchronizationSections(payload) {
 			id: 'run',
 			title: t('integriq', 'Run'),
 			kind: 'meta',
-			value: [
-				{
-					label: t('integriq', 'Execution time'),
-					value: formatMs(payload.executionTime),
-				},
-				{
-					label: t('integriq', 'Direction'),
-					value: result.type || '—',
-				},
-				{
-					label: t('integriq', 'Test mode'),
-					value: yesNo(payload.test === true),
-				},
-				{
-					label: t('integriq', 'Forced'),
-					value: yesNo(payload.force === true),
-				},
-				{
-					label: t('integriq', 'Contracts'),
-					value: String(countUuids(result.contracts)),
-				},
-				{
-					label: t('integriq', 'Contract logs'),
-					value: String(countUuids(result.logs)),
-				},
-			],
+			value: synchronizationRunMeta(payload),
 		},
 	])
+}
+
+/**
+ * The note section for a tripped deletion guard.
+ *
+ * @param {{text: string, rows: Array<object>}} guard The guard explanation.
+ * @return {object} A render section.
+ */
+function deletionGuardSection(guard) {
+	return {
+		id: 'deletionGuard',
+		title: t('integriq', 'Deletion guarded'),
+		kind: 'note',
+		noteType: 'warning',
+		value: guard.text,
+		rows: guard.rows,
+	}
+}
+
+/**
+ * The meta rows of a synchronization run log.
+ *
+ * @param {object} payload The returned run log.
+ * @return {Array<{label: string, value: string}>} Meta rows.
+ */
+function synchronizationRunMeta(payload) {
+	const result = payload.result || {}
+
+	return [
+		{
+			label: t('integriq', 'Execution time'),
+			value: formatMs(payload.executionTime),
+		},
+		{ label: t('integriq', 'Direction'), value: result.type || '—' },
+		{ label: t('integriq', 'Test mode'), value: yesNo(payload.test === true) },
+		{ label: t('integriq', 'Forced'), value: yesNo(payload.force === true) },
+		{
+			label: t('integriq', 'Contracts'),
+			value: String(countUuids(result.contracts)),
+		},
+		{
+			label: t('integriq', 'Contract logs'),
+			value: String(countUuids(result.logs)),
+		},
+	]
 }
 
 /**
@@ -353,27 +410,27 @@ function jobStatus(payload) {
 		}
 	}
 
-	const level = String(payload.level || '').toUpperCase()
+	const [type, fallback] = jobLevelOutcome(payload.level)
 
-	if (level === 'ERROR') {
-		return {
-			type: 'error',
-			text: payload.message || t('integriq', 'The job failed.'),
-		}
+	return { type, text: payload.message || fallback }
+}
+
+/**
+ * The banner type and fallback text for a job-log level, case-insensitive.
+ *
+ * @param {string|undefined} level The job-log level.
+ * @return {Array<string>} The banner type and the text used when the log has no message.
+ */
+function jobLevelOutcome(level) {
+	const key = String(level || '').toUpperCase()
+	const levels = {
+		ERROR: ['error', t('integriq', 'The job failed.')],
+		WARNING: ['warning', t('integriq', 'The job finished with a warning.')],
 	}
 
-	if (level === 'WARNING') {
-		return {
-			type: 'warning',
-			text:
-				payload.message || t('integriq', 'The job finished with a warning.'),
-		}
-	}
-
-	return {
-		type: 'success',
-		text: payload.message || t('integriq', 'The job ran successfully.'),
-	}
+	return Object.hasOwn(levels, key)
+		? levels[key]
+		: ['success', t('integriq', 'The job ran successfully.')]
 }
 
 /**
@@ -397,25 +454,7 @@ function jobSections(payload) {
 			id: 'run',
 			title: t('integriq', 'Run'),
 			kind: 'meta',
-			value: [
-				{ label: t('integriq', 'Level'), value: payload.level || '—' },
-				{
-					label: t('integriq', 'Execution time'),
-					value: formatMs(payload.executionTime),
-				},
-				{
-					label: t('integriq', 'Job class'),
-					value: payload.jobClass || '—',
-				},
-				{
-					label: t('integriq', 'Last run'),
-					value: payload.lastRun || '—',
-				},
-				{
-					label: t('integriq', 'Next run'),
-					value: payload.nextRun || '—',
-				},
-			],
+			value: jobRunMeta(payload),
 		},
 	]
 
@@ -433,6 +472,25 @@ function jobSections(payload) {
 }
 
 /**
+ * The meta rows of a job log.
+ *
+ * @param {object} payload The returned job log.
+ * @return {Array<{label: string, value: string}>} Meta rows.
+ */
+function jobRunMeta(payload) {
+	return [
+		{ label: t('integriq', 'Level'), value: payload.level || '—' },
+		{
+			label: t('integriq', 'Execution time'),
+			value: formatMs(payload.executionTime),
+		},
+		{ label: t('integriq', 'Job class'), value: payload.jobClass || '—' },
+		{ label: t('integriq', 'Last run'), value: payload.lastRun || '—' },
+		{ label: t('integriq', 'Next run'), value: payload.nextRun || '—' },
+	]
+}
+
+/**
  * Where "View full log" goes for a job.
  *
  * @param {object} item The job row.
@@ -443,65 +501,308 @@ function jobLogsLink(item) {
 }
 
 /**
- * Status derivation for a flow_run.
+ * How a synchronization run's result is read, shared by both modes.
  *
- * `completed` is the only outright success; `suspended` is a mid-flight wait
- * on an `approval` step's resolution, not a failure (flow-orchestration
- * REQ-005) and must not be reported as one. Everything else (`failed`,
- * `stopped`, `dead_letter`, or an unrecognised status) reports as a generic
- * error — `FlowRunnerService::appendLog()` only ever stamps an `error` on a
- * `flow_run_log` entry, never on the flow_run itself, so there is nothing to
- * read off `payload` here. "View full log" is how the user gets the detail.
- *
- * @param {object|null} payload The returned flow_run.
- * @return {{type: string, text: string}} Banner type and text.
+ * @return {object} The status, sections and logsLink fields of a descriptor.
  */
-function flowStatus(payload) {
-	if (payload === null || payload === undefined) {
-		return {
-			type: 'warning',
-			text: t('integriq', 'The run returned no result.'),
-		}
-	}
-
-	const status = String(payload.status || '')
-
-	if (status === 'completed') {
-		return {
-			type: 'success',
-			text: t('integriq', 'The flow completed successfully.'),
-		}
-	}
-
-	if (status === 'suspended') {
-		return {
-			type: 'warning',
-			text: t(
-				'integriq',
-				'The flow is waiting on an approval step and has not finished yet.',
-			),
-		}
-	}
-
+function synchronizationResult() {
 	return {
-		type: 'error',
-		text: t('integriq', 'The flow did not complete.'),
+		status: synchronizationStatus,
+		sections: synchronizationSections,
+		logsLink: synchronizationLogsLink,
 	}
 }
 
 /**
- * Section list for a flow_run.
+ * How a job run's result is read, shared by both modes.
  *
- * Per-step detail (node-by-node status, item counts, FlowStepReport output)
- * lives on `flow_run_log`/`flow_run_steps`, not on this row — rendering it
- * here would mean re-deriving CnRunDetailSidebar's own query. "View full log"
- * takes the user to that detail instead of this modal re-describing it thinly.
+ * @return {object} The status, sections and logsLink fields of a descriptor.
+ */
+function jobResult() {
+	return {
+		status: jobStatus,
+		sections: jobSections,
+		logsLink: jobLogsLink,
+	}
+}
+
+/**
+ * The `test` switch of the synchronization Run modal.
  *
- * `triggerSource`/`startedAt`/`finishedAt` are the flow_run's real fields
- * (`FlowRunnerService::run()`/`finalizeFlowRun()`) — there is no `trigger` or
- * `triggeredBy` field on this row.
+ * @return {object} An options entry.
+ */
+function testModeOption() {
+	return {
+		key: 'test',
+		label: t('integriq', 'Test mode'),
+		note: t(
+			'integriq',
+			'Run every step of the synchronization without saving anything: no contract is written and the target system is left untouched. Use it to verify a mapping or condition before a real run.',
+		),
+		noteType: 'info',
+	}
+}
+
+/**
+ * The `forceDeletion` switch of the synchronization Run modal.
  *
- * @param {object|null} payload The returned flow_run.
+ * @return {object} An options entry.
+ */
+function forceDeletionOption() {
+	return {
+		key: 'forceDeletion',
+		label: t('integriq', 'Force deletion'),
+		note: t(
+			'integriq',
+			'Override the deletion-ratio guard, which aborts a cleanup pass that would delete an unusually large share of the existing objects. Only use this when you already know the deletions are correct.',
+		),
+		noteType: 'warning',
+		// REQ-018 hard-blocks deletion while syncMode is 'incremental', and
+		// forceDeletion explicitly cannot override that check — it only
+		// overrides the ratio guard. Absent syncMode means 'full' (the
+		// engine's own default), so only an explicit 'incremental' disables.
+		disabledWhen: (item) => item?.syncMode === 'incremental',
+		disabledNote: t(
+			'integriq',
+			'Not available while this synchronization is in incremental mode: deletion detection is switched off entirely and force deletion cannot override that. Set the sync mode to full first.',
+		),
+		// Run-only: the controller documents forceDeletion as not applicable
+		// to test runs, which make no deletions to guard in the first place.
+		hiddenWhen: (values) => values?.test === true,
+	}
+}
+
+/**
+ * The request of the synchronization Run modal.
+ *
+ * @param {object} item   The synchronization row.
+ * @param {object} values The switch values.
+ * @return {{url: string, body: object}} The request to POST.
+ */
+function synchronizationRunRequest(item, values) {
+	const id = rowId(item)
+
+	// Re-route rather than pass `test: true` — see the module docblock.
+	if (values.test === true) {
+		return {
+			url: `/apps/integriq/api/synchronizations/${id}/test`,
+			body: { force: values.force === true },
+		}
+	}
+
+	return {
+		url: `/apps/integriq/api/synchronizations/${id}/run`,
+		body: {
+			test: false,
+			force: values.force === true,
+			forceDeletion: values.forceDeletion === true,
+		},
+	}
+}
+
+/**
+ * The retry offer of the synchronization Run modal.
+ *
+ * The one case where the run tells us exactly which switch would have changed
+ * the outcome, so the modal can offer it directly rather than making the user
+ * work out that `forceDeletion` is what the guard message is referring to.
+ *
+ * @param {object|null} payload The returned run log.
+ * @return {{label: string, values: object}|null} The retry offer, or null.
+ */
+function forceDeletionRetry(payload) {
+	const guard = payload?.result?.objects?.deletionGuard || null
+	if (guard?.guarded !== true || guard.reason !== 'ratio_threshold_exceeded') {
+		return null
+	}
+
+	return {
+		label: t('integriq', 'Run again with force deletion'),
+		values: { forceDeletion: true },
+	}
+}
+
+/**
+ * The `synchronization/run` descriptor.
+ *
+ * @return {object} The descriptor.
+ */
+function synchronizationRunDescriptor() {
+	return {
+		title: t('integriq', 'Run synchronization'),
+		runLabel: t('integriq', 'Run'),
+		options: [testModeOption(), forceOption(), forceDeletionOption()],
+		request: synchronizationRunRequest,
+		...synchronizationResult(),
+		retry: forceDeletionRetry,
+	}
+}
+
+/**
+ * The `synchronization/test` descriptor.
+ *
+ * @return {object} The descriptor.
+ */
+function synchronizationTestDescriptor() {
+	return {
+		title: t('integriq', 'Test synchronization (dry run)'),
+		runLabel: t('integriq', 'Run test'),
+		intro: t(
+			'integriq',
+			'A dry run executes all the synchronization logic but saves nothing: no contract is written and the target system is not touched.',
+		),
+		options: [forceOption()],
+		request: (item, values) => ({
+			url: `/apps/integriq/api/synchronizations/${rowId(item)}/test`,
+			body: { force: values.force === true },
+		}),
+		...synchronizationResult(),
+	}
+}
+
+/**
+ * The `job/run` descriptor.
+ *
+ * @return {object} The descriptor.
+ */
+function jobRunDescriptor() {
+	const forceRun = {
+		key: 'forceRun',
+		label: t('integriq', 'Force run'),
+		note: t(
+			'integriq',
+			'Ignore both the schedule and the enabled flag, and execute the job right now. Without it, a job that is disabled or not yet due does nothing at all.',
+		),
+		noteType: 'info',
+	}
+
+	return {
+		title: t('integriq', 'Run job'),
+		runLabel: t('integriq', 'Run'),
+		options: [forceRun],
+		request: (item, values) => ({
+			url: `/apps/integriq/api/jobs/run/${rowId(item)}`,
+			body: { forceRun: values.forceRun === true },
+		}),
+		...jobResult(),
+	}
+}
+
+/**
+ * The `job/test` descriptor.
+ *
+ * Deliberately NOT called a dry run. JobsController::test() calls the same
+ * executeJob() that run() does with forceRun hardcoded to true
+ * (job-scheduling REQ-002: *"MUST ALWAYS pass forceRun: true"*) — the job
+ * executes for real. There is no dry-run mode for jobs anywhere in the
+ * engine, so neither this modal nor the row-action label may claim one.
+ *
+ * @return {object} The descriptor.
+ */
+function jobTestDescriptor() {
+	const forceRun = {
+		key: 'forceRun',
+		label: t('integriq', 'Force run'),
+		note: t(
+			'integriq',
+			'Always on for this action: the endpoint ignores the schedule and the enabled flag by definition.',
+		),
+		noteType: 'info',
+		locked: true,
+	}
+
+	return {
+		title: t('integriq', 'Force run job'),
+		runLabel: t('integriq', 'Force run'),
+		intro: t(
+			'integriq',
+			'This executes the job for real. It is not a dry run. The only difference from a normal run is that the schedule and the enabled flag are ignored.',
+		),
+		options: [forceRun],
+		request: (item) => ({
+			url: `/apps/integriq/api/jobs/test/${rowId(item)}`,
+			body: {},
+		}),
+		...jobResult(),
+	}
+}
+
+/**
+ * Status derivation for an OpenRegister flow-engine run (`FlowRun`).
+ *
+ * The Flows table lists OpenRegister's own flows, so a run is OpenRegister's
+ * `FlowRun`, with its own status vocabulary. `completed` is the only success.
+ * `queued` and `running` are in-flight states (the engine runs a flow
+ * asynchronously unless the flow says otherwise), not failures. `suspended`
+ * and `awaiting_consent` wait on a person and have not failed either.
+ * Everything else (`failed`, `stopped`, `dead_letter`, or an unknown status)
+ * reports as an error, with the engine's own `error` text when the run
+ * carries one.
+ *
+ * @param {object|null} payload The returned FlowRun.
+ * @return {{type: string, text: string}} Banner type and text.
+ */
+function flowStatus(payload) {
+	if (payload === null || payload === undefined) {
+		return noResultStatus()
+	}
+
+	const known = flowKnownStatus(String(payload.status || ''))
+	if (known !== null) {
+		return known
+	}
+
+	const error = typeof payload.error === 'string' ? payload.error : ''
+
+	return {
+		type: 'error',
+		text: error || t('integriq', 'The flow did not complete.'),
+	}
+}
+
+/**
+ * The banner for a FlowRun status that is not a failure: `completed`, an
+ * in-flight status (`queued`, `running`) or one that waits on a person
+ * (`suspended`, `awaiting_consent`).
+ *
+ * @param {string} status The FlowRun status.
+ * @return {{type: string, text: string}|null} Banner type and text, or null for a failure or an unknown status.
+ */
+function flowKnownStatus(status) {
+	const inFlight = () => ({
+		type: 'info',
+		text: t('integriq', 'The flow is running. Check back for its result.'),
+	})
+	const waiting = () => ({
+		type: 'warning',
+		text: t(
+			'integriq',
+			'The flow is waiting on an approval step and has not finished yet.',
+		),
+	})
+	const banners = {
+		completed: () => ({
+			type: 'success',
+			text: t('integriq', 'The flow completed successfully.'),
+		}),
+		queued: inFlight,
+		running: inFlight,
+		suspended: waiting,
+		awaiting_consent: waiting,
+	}
+
+	return Object.hasOwn(banners, status) ? banners[status]() : null
+}
+
+/**
+ * Section list for an OpenRegister flow-engine run.
+ *
+ * Field names are those of OpenRegister's `FlowRun::jsonSerialize()`:
+ * `triggeredBy`, `created` and `updated` (not the retired integriq flow_run's
+ * `triggerSource`, `startedAt` and `finishedAt`). Per-step detail lives on the
+ * flow's canvas, which "View full log" opens on this run.
+ *
+ * @param {object|null} payload The returned FlowRun.
  * @return {Array<object>} Render sections.
  */
 function flowSections(payload) {
@@ -515,45 +816,57 @@ function flowSections(payload) {
 			title: t('integriq', 'Run'),
 			kind: 'meta',
 			value: [
-				{ label: t('integriq', 'Status'), value: payload.status || '—' },
+				{ label: t('integriq', 'Status'), value: payload.status || t('integriq', 'Unknown') },
 				{
-					label: t('integriq', 'Trigger source'),
-					value: payload.triggerSource || '—',
+					label: t('integriq', 'Triggered by'),
+					value: payload.triggeredBy || t('integriq', 'Unknown'),
 				},
-				{
-					label: t('integriq', 'Started'),
-					value: payload.startedAt || '—',
-				},
-				{
-					label: t('integriq', 'Finished'),
-					value: payload.finishedAt || '—',
-				},
+				{ label: t('integriq', 'Started'), value: payload.created || t('integriq', 'Unknown') },
+				{ label: t('integriq', 'Updated'), value: payload.updated || t('integriq', 'Unknown') },
 			],
 		},
 	]
 }
 
 /**
- * Where "View full log" goes for a flow.
+ * Where "View full log" goes for a flow: the flow's own page, opened on the
+ * run just started when the answer names it.
  *
- * @param {object} item The flow row.
+ * Not a logs page. OpenRegister keeps a flow's runs, and the flow page
+ * (`FlowDetail`, nextcloud-vue's flow editor) shows a run on its canvas from
+ * `?run=<uuid>`, the same link the shared flow runs list builds. The FlowRuns
+ * logs page lists integriq's retired flow_run history, which an engine run
+ * never writes to, so a flow filter there would always come up empty.
+ *
+ * @param {object}      item    The flow row.
+ * @param {object|null} payload The returned FlowRun, when there is one.
  * @return {object|null} A router location, or null without an id.
  */
-function flowLogsLink(item) {
-	return logsLocation('view-flow-runs', rowId(item))
+function flowLogsLink(item, payload = null) {
+	const id = rowId(item)
+	if (id === null) {
+		return null
+	}
+
+	const location = { name: 'FlowDetail', params: { id: String(id) } }
+	if (payload?.uuid) {
+		location.query = { run: String(payload.uuid) }
+	}
+
+	return location
 }
 
 /**
- * Recover a flow_run payload from a failed request.
+ * Recover a FlowRun from a failed request.
  *
- * `FlowsController::run()` maps a `failed`/`stopped`/`dead_letter` flow_run to
- * HTTP 500, but the response body is still the full flow_run — not an
- * `{ error, message }` shape. Without this, `RunActionModal` would fall
- * through to `extractError()` and show a bare string instead of the real
- * status()/sections() the modal already knows how to render.
+ * A flow run that ends `failed`, `stopped` or `dead_letter` can answer HTTP 500
+ * while the body is still the full run, not an `{ error, message }` shape.
+ * Without this the modal would collapse a real result into a bare error string
+ * instead of showing its status and sections. A body without a `status` (a
+ * refusal such as `{ error }`) is left to the modal's own error text.
  *
  * @param {object} err The Axios error.
- * @return {object|null} The flow_run payload, or null when the body isn't one.
+ * @return {object|null} The run, or null when the body is not one.
  */
 function flowPayloadFromError(err) {
 	const data = err?.response?.data
@@ -563,6 +876,32 @@ function flowPayloadFromError(err) {
 	}
 
 	return null
+}
+
+/**
+ * The `openregister-flow/run` descriptor: the Flows table's "Force run".
+ *
+ * The Flows table's rows are OpenRegister flow-engine flows (the `flows` named
+ * source reads them through nextcloud-vue's useFlowStore), so the run goes to
+ * OpenRegister's own run endpoint, the same one the flow page's Run button
+ * posts to. No options: a manual flow run has nothing to gate behind a switch.
+ *
+ * @return {object} The descriptor.
+ */
+function openRegisterFlowRunDescriptor() {
+	return {
+		title: t('integriq', 'Run flow'),
+		runLabel: t('integriq', 'Run'),
+		options: [],
+		request: (item) => ({
+			url: `/apps/openregister/api/flows/${encodeURIComponent(rowId(item))}/run`,
+			body: {},
+		}),
+		status: flowStatus,
+		sections: flowSections,
+		logsLink: flowLogsLink,
+		payloadFromError: flowPayloadFromError,
+	}
 }
 
 /**
@@ -577,183 +916,19 @@ function flowPayloadFromError(err) {
  */
 function buildDescriptors() {
 	return {
-		'synchronization/run': {
-			title: t('integriq', 'Run synchronization'),
-			runLabel: t('integriq', 'Run'),
-			options: [
-				{
-					key: 'test',
-					label: t('integriq', 'Test mode'),
-					note: t(
-						'integriq',
-						'Run every step of the synchronization without saving anything: no contract is written and the target system is left untouched. Use it to verify a mapping or condition before a real run.',
-					),
-					noteType: 'info',
-				},
-				forceOption(),
-				{
-					key: 'forceDeletion',
-					label: t('integriq', 'Force deletion'),
-					note: t(
-						'integriq',
-						'Override the deletion-ratio guard, which aborts a cleanup pass that would delete an unusually large share of the existing objects. Only use this when you already know the deletions are correct.',
-					),
-					noteType: 'warning',
-					// REQ-018 hard-blocks deletion while syncMode is 'incremental', and
-					// forceDeletion explicitly cannot override that check — it only
-					// overrides the ratio guard. Absent syncMode means 'full' (the
-					// engine's own default), so only an explicit 'incremental' disables.
-					disabledWhen: (item) => item?.syncMode === 'incremental',
-					disabledNote: t(
-						'integriq',
-						'Not available while this synchronization is in incremental mode: deletion detection is switched off entirely and force deletion cannot override that. Set the sync mode to full first.',
-					),
-					// Run-only: the controller documents forceDeletion as not applicable
-					// to test runs, which make no deletions to guard in the first place.
-					hiddenWhen: (values) => values?.test === true,
-				},
-			],
-			request: (item, values) => {
-				const id = rowId(item)
-
-				// Re-route rather than pass `test: true` — see the module docblock.
-				if (values.test === true) {
-					return {
-						url: `/apps/integriq/api/synchronizations/${id}/test`,
-						body: { force: values.force === true },
-					}
-				}
-
-				return {
-					url: `/apps/integriq/api/synchronizations/${id}/run`,
-					body: {
-						test: false,
-						force: values.force === true,
-						forceDeletion: values.forceDeletion === true,
-					},
-				}
-			},
-			status: synchronizationStatus,
-			sections: synchronizationSections,
-			logsLink: synchronizationLogsLink,
-			// The one case where the run tells us exactly which switch would
-			// have changed the outcome, so the modal can offer it directly
-			// rather than making the user work out that `forceDeletion` is
-			// what the guard message is referring to.
-			retry: (payload) => {
-				const guard = payload?.result?.objects?.deletionGuard || null
-				if (
-					guard?.guarded !== true
-					|| guard.reason !== 'ratio_threshold_exceeded'
-				) {
-					return null
-				}
-
-				return {
-					label: t('integriq', 'Run again with force deletion'),
-					values: { forceDeletion: true },
-				}
-			},
-		},
-
-		'synchronization/test': {
-			title: t('integriq', 'Test synchronization (dry run)'),
-			runLabel: t('integriq', 'Run test'),
-			intro: t(
-				'integriq',
-				'A dry run executes all the synchronization logic but saves nothing: no contract is written and the target system is not touched.',
-			),
-			options: [forceOption()],
-			request: (item, values) => ({
-				url: `/apps/integriq/api/synchronizations/${rowId(item)}/test`,
-				body: { force: values.force === true },
-			}),
-			status: synchronizationStatus,
-			sections: synchronizationSections,
-			logsLink: synchronizationLogsLink,
-		},
-
-		'job/run': {
-			title: t('integriq', 'Run job'),
-			runLabel: t('integriq', 'Run'),
-			options: [
-				{
-					key: 'forceRun',
-					label: t('integriq', 'Force run'),
-					note: t(
-						'integriq',
-						'Ignore both the schedule and the enabled flag, and execute the job right now. Without it, a job that is disabled or not yet due does nothing at all.',
-					),
-					noteType: 'info',
-				},
-			],
-			request: (item, values) => ({
-				url: `/apps/integriq/api/jobs/run/${rowId(item)}`,
-				body: { forceRun: values.forceRun === true },
-			}),
-			status: jobStatus,
-			sections: jobSections,
-			logsLink: jobLogsLink,
-		},
-
-		// Deliberately NOT called a dry run. JobsController::test() calls the same
-		// executeJob() that run() does with forceRun hardcoded to true
-		// (job-scheduling REQ-002: *"MUST ALWAYS pass forceRun: true"*) — the job
-		// executes for real. There is no dry-run mode for jobs anywhere in the
-		// engine, so neither this modal nor the row-action label may claim one.
-		'job/test': {
-			title: t('integriq', 'Force run job'),
-			runLabel: t('integriq', 'Force run'),
-			intro: t(
-				'integriq',
-				'This executes the job for real — it is not a dry run. The only difference from a normal run is that the schedule and the enabled flag are ignored.',
-			),
-			options: [
-				{
-					key: 'forceRun',
-					label: t('integriq', 'Force run'),
-					note: t(
-						'integriq',
-						'Always on for this action: the endpoint ignores the schedule and the enabled flag by definition.',
-					),
-					noteType: 'info',
-					locked: true,
-				},
-			],
-			request: (item) => ({
-				url: `/apps/integriq/api/jobs/test/${rowId(item)}`,
-				body: {},
-			}),
-			status: jobStatus,
-			sections: jobSections,
-			logsLink: jobLogsLink,
-		},
-
-		// FlowsController::run() (flow-orchestration REQ-007d) runs the flow
-		// inline and returns the finished flow_run — no queue, no polling.
-		// No options: unlike a synchronization or job, a manual flow run has
-		// nothing to gate behind a switch.
-		'flow/run': {
-			title: t('integriq', 'Run flow'),
-			runLabel: t('integriq', 'Run'),
-			options: [],
-			request: (item) => ({
-				url: `/apps/integriq/api/flows/${rowId(item)}/run`,
-				body: {},
-			}),
-			status: flowStatus,
-			sections: flowSections,
-			logsLink: flowLogsLink,
-			payloadFromError: flowPayloadFromError,
-		},
+		'synchronization/run': synchronizationRunDescriptor(),
+		'synchronization/test': synchronizationTestDescriptor(),
+		'job/run': jobRunDescriptor(),
+		'job/test': jobTestDescriptor(),
+		'openregister-flow/run': openRegisterFlowRunDescriptor(),
 	}
 }
 
 /**
  * Look up the descriptor for a run-action bus payload.
  *
- * @param {string} target The entity, `synchronization`, `job`, or `flow`.
- * @param {string} mode   The action, `run` or `test` (`flow` supports only `run`).
+ * @param {string} target The entity, `synchronization`, `job` or `openregister-flow`.
+ * @param {string} mode   The action, `run` or `test` (`openregister-flow` has only `run`).
  * @return {object|null} The descriptor, or null when the pair is unknown.
  */
 export function getRunDescriptor(target, mode) {

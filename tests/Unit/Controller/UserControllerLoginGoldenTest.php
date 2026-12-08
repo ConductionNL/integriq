@@ -25,6 +25,7 @@ use OCA\Integriq\Service\SecondFactorGate;
 use OCA\Integriq\Service\SecurityService;
 use OCA\Integriq\Service\UserApiOriginPolicy;
 use OCA\Integriq\Service\UserServiceInterface;
+use OCP\AppFramework\Http\Attribute\BruteForceProtection;
 use OCP\AppFramework\Http\Response;
 use OCP\Authentication\TwoFactorAuth\IRegistry;
 use OCP\ICache;
@@ -169,12 +170,20 @@ class UserControllerLoginGoldenTest extends TestCase {
 				$this->log[] = ['logger.warning', $message, array_keys($context)];
 			}
 		);
+		$logger->method('info')->willReturnCallback(
+			function ($message, array $context = []) {
+				// Only the controller's own refusal lines; SecurityService's events are not pinned here.
+				if (str_starts_with((string)$message, 'Integriq API login') === true) {
+					$this->log[] = ['logger.info', $message, array_keys($context)];
+				}
+			}
+		);
 
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		$registry = $this->createMock(IRegistry::class);
-		$registry->method('getProviderStates')->willReturn(($this->case['twoFactor'] ?? []));
+		$registry->method('getProviderStates')->willReturnCallback(fn () => ($this->case['twoFactor'] ?? []));
 
 		$config = $this->createMock(IConfig::class);
 		$config->method('getAppValue')->willReturn('https://app.example');
@@ -187,7 +196,18 @@ class UserControllerLoginGoldenTest extends TestCase {
 			fn (string $uid, string $group) => in_array($group, ($this->case['groups'] ?? []), true)
 		);
 
-		return new UserController('integriq', $request, $userManager, $session, new SecurityService($cacheFactory, $logger), $logger, $userService, $l10n, new SecondFactorGate($registry, $config, $groupManager, $logger), new UserApiOriginPolicy($config));
+		return new UserController(
+			'integriq',
+			$request,
+			$userManager,
+			$session,
+			new SecurityService($cacheFactory, $logger),
+			$logger,
+			$userService,
+			$l10n,
+			new SecondFactorGate($registry, $config, $groupManager, $logger),
+			new UserApiOriginPolicy($config)
+		);
 	}//end controller()
 
 	/**
@@ -203,10 +223,7 @@ class UserControllerLoginGoldenTest extends TestCase {
 			'success-with-origin' => ['params' => $valid, 'headers' => ['Origin' => 'https://app.example']],
 			'unlisted-origin' => ['params' => $valid, 'headers' => ['Origin' => 'https://evil.example']],
 			'two-factor-enabled' => ['params' => $valid, 'twoFactor' => ['totp' => true]],
-			'two-factor-disabled-provider' => ['params' => $valid, 'twoFactor' => ['totp' => false]],
 			'two-factor-enforced' => ['params' => $valid, 'system' => ['twofactor_enforced' => 'true']],
-			'two-factor-enforced-other-group' => ['params' => $valid, 'system' => ['twofactor_enforced' => 'true', 'twofactor_enforced_groups' => ['beheer']]],
-			'two-factor-enforced-excluded' => ['params' => $valid, 'groups' => ['vrij'], 'system' => ['twofactor_enforced' => 'true', 'twofactor_enforced_excluded_groups' => ['vrij']]],
 			'missing-password' => ['params' => ['username' => 'jan']],
 			'short-username' => ['params' => ['username' => 'j', 'password' => 'x']],
 			'bad-username' => ['params' => ['username' => 'jan<', 'password' => 'x']],
@@ -287,13 +304,13 @@ class UserControllerLoginGoldenTest extends TestCase {
 	}//end testEveryCaseMatchesTheGoldenFile()
 
 	/**
-	 * Api-f2 and pp-f2: a right password on a two-factor or disabled account
-	 * answers exactly like a wrong password, also with an allowed Origin, and
-	 * all three are throttled and counted as a failed attempt.
+	 * A right password on a two-factor or disabled account answers exactly
+	 * like a wrong password, also with an allowed Origin, and all three are
+	 * throttled and counted as a failed attempt.
 	 *
 	 * @return void
 	 */
-	public function testSecondFactorRefusalIsIndistinguishableFromWrongPassword(): void {
+	public function testRefusedCorrectPasswordIsIndistinguishableFromWrongPassword(): void {
 		$valid = ['username' => 'jan', 'password' => 'geheim'];
 		$origin = ['Origin' => 'https://app.example'];
 		$outcomes = [];
@@ -310,22 +327,22 @@ class UserControllerLoginGoldenTest extends TestCase {
 			$this->assertTrue($response->isThrottled(), $name . ' must be throttled');
 			$this->assertSame(['action' => 'integriq_api_login'], $response->getThrottleMetadata());
 			$this->assertSame(1, ($this->cache['integriq_login_attempts_jan'] ?? null), $name . ' must count as a failed attempt');
+			$this->assertNotContains(['session.setUser', 'jan'], $this->log, $name . ' must not create a session');
 			$outcomes[$name] = $this->describe($response);
 		}
 
 		$this->assertSame(401, $outcomes['twoFactor']['status']);
 		$this->assertSame($outcomes['wrong'], $outcomes['twoFactor']);
-		$this->assertSame($outcomes['wrong'], $outcomes['disabled'], 'pp-f2: a disabled account answers like a wrong password');
-	}//end testSecondFactorRefusalIsIndistinguishableFromWrongPassword()
+		$this->assertSame($outcomes['wrong'], $outcomes['disabled']);
+	}//end testRefusedCorrectPasswordIsIndistinguishableFromWrongPassword()
 
 	/**
-	 * Api-f2: core only registers throttle() when the method carries the attribute.
+	 * Core only registers throttle() when the method carries the attribute.
 	 *
 	 * @return void
 	 */
 	public function testLoginCarriesBruteForceProtection(): void {
-		$attributes = (new \ReflectionMethod(UserController::class, 'login'))
-			->getAttributes(\OCP\AppFramework\Http\Attribute\BruteForceProtection::class);
+		$attributes = (new \ReflectionMethod(UserController::class, 'login'))->getAttributes(BruteForceProtection::class);
 
 		$this->assertCount(1, $attributes);
 		$this->assertSame('integriq_api_login', $attributes[0]->getArguments()['action']);

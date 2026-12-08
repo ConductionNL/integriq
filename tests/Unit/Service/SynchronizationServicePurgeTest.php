@@ -16,8 +16,8 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
- * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-every-purge-is-recorded-and-a-refused-purge-stays-visible-req-sdp-003
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -43,6 +43,7 @@ use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * The purge policy through the real deleteInvalidObjects() and updateTarget().
@@ -102,6 +103,7 @@ class SynchronizationServicePurgeTest extends TestCase {
 		$orObjectService->method('find')->willReturnCallback(fn (...$args) => ($objects[(string)$args[0]] ?? null));
 		$orObjectService->method('saveObject')->willReturnCallback(
 			function (...$args) {
+				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
 				// A mock callback receives its arguments by position; the
 				// schema is looked up by value so the stub's and OpenRegister's
 				// parameter orders both work.
@@ -114,6 +116,7 @@ class SynchronizationServicePurgeTest extends TestCase {
 		);
 		$orObjectService->method('deleteObject')->willReturnCallback(
 			function (...$args) use ($refuseUuid): bool {
+				$args = LegacyObjectArgs::positional(method: 'deleteObject', args: $args);
 				// By position: 0 is the uuid, 7 is `permanent` (openregister 98a3469c0f).
 				$args = ['uuid' => $args[0], 'permanent' => ($args[7] ?? false)];
 				if ($refuseUuid !== null && $args['uuid'] === $refuseUuid) {
@@ -126,12 +129,15 @@ class SynchronizationServicePurgeTest extends TestCase {
 		);
 
 		$contractLogService = $this->createMock(SynchronizationContractLogService::class);
-		$contractLogService->method('createFromArray')->willReturnCallback(
-			function (array $object): array {
-				$this->contractLogs[] = $object;
-				return $object;
-			}
-		);
+		// The builder createFromArray() only builds an entry; an entry counts as written once it is
+		// stored, so the log is captured at insert()/update(), not at the builder.
+		$contractLogService->method('createFromArray')->willReturnArgument(0);
+		$store = function (array $log): array {
+			$this->contractLogs[] = $log;
+			return $log;
+		};
+		$contractLogService->method('insert')->willReturnCallback($store);
+		$contractLogService->method('update')->willReturnCallback($store);
 
 		// The source answers one complete page that no longer lists anything.
 		$callService = $this->createMock(CallService::class);

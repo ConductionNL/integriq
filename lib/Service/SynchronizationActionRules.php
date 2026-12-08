@@ -3,6 +3,9 @@
 /**
  * The rules half of the synchronization → flow migration.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * WHY THIS IS ITS OWN CLASS. `SynchronizationFlowGenerator` had reached its
  * phpmd class-complexity budget once already — the `payloadFrom` support tipped
  * it from 49 to 54 against a threshold of 50, and moving the semantic refusals
@@ -29,12 +32,9 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @version GIT: <git_id>
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ use OCP\IL10N;
  * Judges a synchronization's `actions`, and emits the steps for the ones that
  * have an equivalent.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 class SynchronizationActionRules {
 
@@ -76,12 +76,12 @@ class SynchronizationActionRules {
 	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationService $synchronizations Resolves a rule by id.
+	 * @param SynchronizationLookupInterface $synchronizations Resolves a rule by id.
 	 * @param IL10N $l10n Translations, so a refusal reads as a sentence.
 	 * @param SynchronizationSemanticRefusals $semantic The meaning-level refusals, fronted here.
 	 */
 	public function __construct(
-		private readonly SynchronizationService $synchronizations,
+		private readonly SynchronizationLookupInterface $synchronizations,
 		private readonly IL10N $l10n,
 		private readonly SynchronizationSemanticRefusals $semantic,
 	) {
@@ -103,7 +103,7 @@ class SynchronizationActionRules {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function refusalsFor(array $synchronization): array {
 		// The semantic refusals are FRONTED here rather than injected into the
@@ -141,7 +141,7 @@ class SynchronizationActionRules {
 	 *
 	 * @return string The refusal sentence, or ''.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function refusalFor(array $rule, string $ruleId): string {
 		$type = trim((string)($rule['type'] ?? ''));
@@ -198,7 +198,7 @@ class SynchronizationActionRules {
 	 *
 	 * @return array<int, array<string, mixed>> The steps, possibly none.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function stepsFor(array $synchronization, string $reference): array {
 		$rules = [];
@@ -236,7 +236,7 @@ class SynchronizationActionRules {
 	 *
 	 * @return array<int, string> The rule references.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function ruleIdsOf(array $synchronization): array {
 		$ids = [];

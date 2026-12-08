@@ -18,7 +18,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * @spec openspec/changes/native-data-gathering-provider/specs/native-data-gathering-provider/spec.md
+ * @spec openspec/specs/native-data-gathering-provider/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -40,7 +40,7 @@ use ReflectionMethod;
  * and that concatenating all ten via the real ADR-037 deep-merge produces
  * no slug collisions.
  *
- * @spec openspec/changes/native-data-gathering-provider/tasks.md#wave-0--formalize-the-ten-live-verified-connectors-as-registerd-fragments
+ * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md#wave-0--formalize-the-ten-live-verified-connectors-as-registerd-fragments
  */
 class Wave0GatheringConnectorRegisterFragmentTest extends TestCase {
 

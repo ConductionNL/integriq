@@ -3,6 +3,9 @@
 /**
  * Integriq Flow Node Support.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * The two small run-time questions both contributed nodes have to answer, and
  * the honest answer to each given what OpenRegister's engine hands a node.
  *
@@ -34,9 +37,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
@@ -48,6 +48,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
+use OCA\OpenRegister\Service\Flow\FlowStepReport;
 use OCP\IL10N;
 use UnexpectedValueException;
 
@@ -162,7 +163,7 @@ final class FlowNodeSupport {
 	 *
 	 * @throws UnexpectedValueException When the value is not a known policy.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public static function assertOnError(array $config, IL10N $l10n): void {
 		if (array_key_exists('onError', $config) === false) {
@@ -182,6 +183,26 @@ final class FlowNodeSupport {
 	}//end assertOnError()
 
 	/**
+	 * The config-form field of a page-level node's on-error policy.
+	 *
+	 * @param IL10N $l10n Translates the label and help.
+	 *
+	 * @return array<string, string> The field definition.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	public static function onErrorField(IL10N $l10n): array {
+		return [
+			'key' => 'onError',
+			'label' => $l10n->t('On error'),
+			'type' => 'text',
+			'help' => $l10n->t(
+				'What a failed item does to the run: stop, continue or dead_letter.'
+			),
+		];
+	}//end onErrorField()
+
+	/**
 	 * Reject a reference field that is inline or empty, at flow-save time.
 	 *
 	 * Every page-level sync node names an ALREADY-CONFIGURED object — a
@@ -197,7 +218,7 @@ final class FlowNodeSupport {
 	 *
 	 * @throws UnexpectedValueException When the reference is inline or empty.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public static function assertReference(array $config, string $key, IL10N $l10n): void {
 		$reference = ($config[$key] ?? null);
@@ -221,4 +242,30 @@ final class FlowNodeSupport {
 		}
 
 	}//end assertReference()
+
+	/**
+	 * Write a node's own summary for this hop onto the run log.
+	 *
+	 * The engine hands a {@see FlowStepReport} through the context and drains
+	 * it onto the step's log entry after each hop. Silently a no-op when the
+	 * handle is absent: a run from before this handle existed, or a caller
+	 * that never wired one. The report must stay small and JSON-serialisable;
+	 * the run log is kept for months.
+	 *
+	 * @param array $context The run context.
+	 * @param string $key The entry's key within the step's `report` map.
+	 * @param array $report The summary, in `{bucket: {count: n}}` shape.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	public static function report(array $context, string $key, array $report): void {
+		$handle = ($context[FlowStepReport::CONTEXT_KEY] ?? null);
+		if (($handle instanceof FlowStepReport) === false) {
+			return;
+		}
+
+		$handle->put(key: $key, value: $report);
+	}//end report()
 }//end class

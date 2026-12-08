@@ -20,7 +20,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -51,6 +51,7 @@ use Psr\Container\ContainerInterface;
 use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Verifies that the registered factories wire every seam (REQ-OAF-002..005).
@@ -312,6 +313,8 @@ class ObjectenWiringTest extends TestCase {
 			}
 		}
 
+		// Each method is routed twice: under /api/ and under the versioned /api/v1/.
+		$methods = array_values(array_unique($methods));
 		$this->assertCount(10, $methods);
 		foreach ($methods as $method) {
 			$attributes = (new \ReflectionMethod(ObjectenApiController::class, $method))->getAttributes(AnonRateLimit::class);
@@ -510,7 +513,7 @@ class ObjectenWiringTest extends TestCase {
 						'register' => 'meldingen',
 						'schema' => 'melding',
 					]]],
-					ObjectenOpenRegisterAccess::TOKEN_SCHEMA => ['results' => [[
+					ObjectenOpenRegisterAccess::CREDENTIAL_SCHEMA => ['results' => [[
 						'@self' => ['id' => 'token-1'],
 						'name' => 'Leverancier meldingen',
 						'credential' => 'cred-1',
@@ -525,8 +528,26 @@ class ObjectenWiringTest extends TestCase {
 				};
 			}
 		);
+		// The paged list read scopes the service, then counts in that scope.
+		$scope = ['schema' => ''];
+		$service->method('setRegister')->willReturnSelf();
+		$service->method('setSchema')->willReturnCallback(
+			function (string $schema) use (&$scope, $service): ObjectService {
+				$scope['schema'] = $schema;
+				return $service;
+			}
+		);
+		$service->method('count')->willReturnCallback(
+			function () use (&$scope): int {
+				return match ($scope['schema']) {
+					'melding' => 1,
+					default => 0,
+				};
+			}
+		);
 		$service->method('saveObject')->willReturnCallback(
 			function (...$arguments): ObjectEntity {
+				$arguments = LegacyObjectArgs::positional(method: 'saveObject', args: $arguments);
 				$this->saved[] = [
 					'register' => $arguments[1],
 					'schema' => $arguments[2],

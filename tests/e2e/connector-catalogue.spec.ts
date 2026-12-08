@@ -25,6 +25,23 @@ async function listObjects(request, schema: string, query = '') {
 }
 
 test.describe('connector catalogue', () => {
+	/** The sources this file instantiated, removed when it ends. */
+	const instantiated: string[] = []
+
+	test.afterAll(async ({ request }) => {
+		for (const id of instantiated.splice(0)) {
+			// Without the OCS header a delete fails OpenRegister's CSRF check (412).
+			const resp = await request.delete(`${OBJECTS}/source/${id}`, {
+				failOnStatusCode: false,
+				headers: { 'OCS-APIRequest': 'true' },
+			})
+			expect(
+				resp.status(),
+				`removing the instantiated source: ${await resp.text()}`,
+			).toBeLessThan(300)
+		}
+	})
+
 	// @e2e connector-catalog::a-fresh-install-has-no-template-sources
 	test('the library is in the Store and not among the sources', async ({
 		page,
@@ -54,6 +71,17 @@ test.describe('connector catalogue', () => {
 		page,
 		request,
 	}) => {
+		// Only the source this click makes counts: an instance a run used before
+		// may hold one already, and the first test of this file asserts a fresh
+		// install has none, so the source made here is removed again afterwards.
+		const idOf = (source: Record<string, any>) =>
+			String(source.id ?? source['@self']?.id ?? source.uuid ?? '')
+		const before = new Set(
+			(await listObjects(request, 'source'))
+				.filter((source) => source.name === 'Salesforce')
+				.map(idOf),
+		)
+
 		await searchStore(page, 'Salesforce')
 		await page
 			.getByRole('button', { name: 'Open catalog item Salesforce' })
@@ -64,10 +92,12 @@ test.describe('connector catalogue', () => {
 		// until it lands rather than once.
 		const salesforceSources = async () =>
 			(await listObjects(request, 'source')).filter(
-				(source) => source.name === 'Salesforce',
+				(source) =>
+					source.name === 'Salesforce' && !before.has(idOf(source)),
 			)
 		await expect.poll(async () => (await salesforceSources()).length).toBe(1)
 		const created = await salesforceSources()
+		instantiated.push(...created.map(idOf))
 		expect(created[0].location).toBe(
 			'https://MyDomainName.my.salesforce.com/services/data/v68.0',
 		)

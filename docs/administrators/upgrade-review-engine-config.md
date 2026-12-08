@@ -1,18 +1,35 @@
 # Review engine configuration after upgrading
 
 Integriq stores its engine configuration (endpoints, mappings, jobs,
-synchronizations, contracts, flows, event subscriptions, ZGW notification
+synchronizations, contracts, event subscriptions, ZGW notification
 subscriptions, environments, LTI and EUDI rows) as OpenRegister objects. Before
 this release those schemas carried no authorization block, so **every signed-in
 account could create and change them** through OpenRegister's generic objects
 API. The release makes create, update and delete administrator-only
-(`lib/Settings/register.d/99-engine-config-lockdown.json`).
+(`lib/Settings/register.d/99-engine-config-lockdown.json`). Signed-in accounts
+can still read the engine configuration; the LTI identity links and the EUDI
+rows are readable by administrators only.
+
+## What changes for delegated teams
+
+Mappings, synchronizations, jobs, endpoints and event subscriptions are on the
+action matrix (Configuration objects). Their write rights used to default to
+every signed-in user. The upgrade narrows each of those rights to `admin`, but
+only where it still held that old default: a right you granted to a named group
+is kept.
+
+The old default cannot be told apart from a deliberate choice for every
+signed-in user. If a team relied on it, grant the right again on the action
+matrix, preferably to that team's group instead of to everyone. The upgrade
+narrows once, so a right you grant afterwards stays.
+
+## What the lockdown does not change
 
 The lockdown does not touch what already exists. An object a non-administrator
 created before the upgrade:
 
-- keeps working, because the engine reads its own configuration in system
-  context: a planted endpoint keeps answering, a planted subscription keeps
+- keeps working, because the engine reads its own configuration with the app's
+  authority: a planted endpoint keeps answering, a planted subscription keeps
   delivering;
 - stays editable by the account that created it, because OpenRegister lets an
   object's owner change it.
@@ -30,7 +47,7 @@ NC=https://nextcloud.example.org          # your instance
 AUTH='admin:<app-password>'               # an administrator app password
 ADMINS=$(occ group:list --output=json | jq -c '.admin')   # or list them by hand
 
-for schema in endpoint mapping job synchronization synchronization_contract flow \
+for schema in endpoint mapping job synchronization synchronization_contract \
     event_subscription notificaties_abonnement environment lti_deployment \
     lti_identity_link eudi_credential_offer eudi_issuance_session eudi_status_list; do
   curl -s -u "$AUTH" -H 'OCS-APIRequest: true' \
@@ -43,26 +60,13 @@ done
 ```
 
 `occ` stands for `php occ` as the web server user (for example
-`sudo -u www-data php occ`). Each line is `schema`, object id, owner, name.
+`sudo -u www-data php occ`). Each line is the schema, the object id, the owner
+and the name.
 
 ## 2. Decide per object
 
-- **You recognise it**: leave it. To take it out of the owner's hands, open it in
-  Integriq as an administrator and save it, or ask the owner who it serves.
+- **You recognise it**: leave it, or ask the owner who it serves.
 - **You do not recognise it**: disable or delete it in Integriq. Pay most
   attention to `endpoint` (it can serve anonymous traffic with a source's stored
   credentials), `event_subscription` and `notificaties_abonnement` (they deliver
   data to a URL of their creator's choice) and `job` (it runs an action).
-
-## 3. Optional: end sessions opened through the old login
-
-Before this release `POST /api/user/login` signed in accounts with two-factor
-authentication on their password alone. Sessions opened that way are not ended
-by the upgrade. To end them for an account that uses two-factor authentication:
-
-```bash
-occ user:auth-tokens:list <uid>
-occ user:auth-tokens:delete <uid> <token-id>
-```
-
-The account signs in again through Nextcloud's own login, with its second factor.

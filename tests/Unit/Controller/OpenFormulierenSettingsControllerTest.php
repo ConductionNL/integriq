@@ -17,6 +17,9 @@
  * @link https://conduction.nl
  *
  * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-connections-account-is-chosen-and-checked-by-an-administrator-req-007
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -317,4 +320,47 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 		$this->assertSame(['id' => 'openformulieren-behandelaars', 'empty' => false], $data['handlerGroup']);
 
 	}//end testGetReportsWhetherTheHandlerGroupIsEmpty()
+	/**
+	 * A save OpenRegister refuses is answered with 400 and the reason, and nothing is stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
+	 */
+	public function testARefusedSaveIsReported(): void {
+		$this->worldRefuseWritesTo = ['consumer'];
+		$this->params = ['scheme' => 'openconnector', 'secret' => 's', 'userId' => 'of-intake'];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(
+			['errors' => ['The Open Formulieren connection was not saved: OpenRegister refused the create on consumer']],
+			$response->getData()
+		);
+		$this->assertSame([], $this->worldConsumers);
+
+	}//end testARefusedSaveIsReported()
+
+	/**
+	 * When the account's rights cannot be checked, the save goes through with a warning.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
+	 */
+	public function testUncheckableRightsSaveWithAWarning(): void {
+		$this->worldHasPermissionHandler = false;
+		$this->params = ['scheme' => 'openconnector', 'secret' => 's', 'userId' => 'of-intake'];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(
+			['The rights of account of-intake could not be checked. Submissions are refused until they can be.'],
+			$response->getData()['warnings']
+		);
+		$this->assertSame('of-intake', array_values($this->worldConsumers)[0]['userId']);
+
+	}//end testUncheckableRightsSaveWithAWarning()
 }//end class

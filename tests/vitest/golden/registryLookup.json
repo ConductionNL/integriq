@@ -1,0 +1,381 @@
+{
+	"ageText 0": {
+		"result": "0 seconds",
+		"calls": []
+	},
+	"ageText 1": {
+		"result": "0 seconds",
+		"calls": []
+	},
+	"ageText 2": {
+		"result": "0 seconds",
+		"calls": []
+	},
+	"ageText 3": {
+		"result": "0 seconds",
+		"calls": []
+	},
+	"ageText 4": {
+		"result": "0 seconds",
+		"calls": []
+	},
+	"ageText 5": {
+		"result": "0 seconds",
+		"calls": []
+	},
+	"ageText 6": {
+		"result": "29 seconds",
+		"calls": []
+	},
+	"ageText 7": {
+		"result": "1 minute",
+		"calls": []
+	},
+	"ageText 8": {
+		"result": "1 minute",
+		"calls": []
+	},
+	"ageText 9": {
+		"result": "1 minute",
+		"calls": []
+	},
+	"ageText 10": {
+		"result": "60 minutes",
+		"calls": []
+	},
+	"ageText 11": {
+		"result": "1 hour",
+		"calls": []
+	},
+	"ageText 12": {
+		"result": "24 hours",
+		"calls": []
+	},
+	"ageText 13": {
+		"result": "1 day",
+		"calls": []
+	},
+	"ageText 14": {
+		"result": "2 days",
+		"calls": []
+	},
+	"ageText 15": {
+		"result": "2 minutes",
+		"calls": []
+	},
+	"provenanceState none": {
+		"result": {
+			"state": "cached",
+			"text": "Read from the registry {age} ago. {\"age\":\"0 seconds\"}"
+		},
+		"calls": [
+			[
+				"integriq",
+				"Read from the registry {age} ago.",
+				{
+					"age": "0 seconds"
+				}
+			]
+		]
+	},
+	"provenanceState null": {
+		"result": {
+			"state": "cached",
+			"text": "Read from the registry {age} ago. {\"age\":\"0 seconds\"}"
+		},
+		"calls": [
+			[
+				"integriq",
+				"Read from the registry {age} ago.",
+				{
+					"age": "0 seconds"
+				}
+			]
+		]
+	},
+	"provenanceState empty": {
+		"result": {
+			"state": "cached",
+			"text": "Read from the registry {age} ago. {\"age\":\"0 seconds\"}"
+		},
+		"calls": [
+			[
+				"integriq",
+				"Read from the registry {age} ago.",
+				{
+					"age": "0 seconds"
+				}
+			]
+		]
+	},
+	"provenanceState unreachableNoAge": {
+		"result": {
+			"state": "unreachable",
+			"text": "The registry did not answer and nothing was read before."
+		},
+		"calls": [
+			[
+				"integriq",
+				"The registry did not answer and nothing was read before.",
+				"__undefined__"
+			]
+		]
+	},
+	"provenanceState unreachableNullAge": {
+		"result": {
+			"state": "unreachable",
+			"text": "The registry did not answer and nothing was read before."
+		},
+		"calls": [
+			[
+				"integriq",
+				"The registry did not answer and nothing was read before.",
+				"__undefined__"
+			]
+		]
+	},
+	"provenanceState unreachableZeroAge": {
+		"result": {
+			"state": "unreachable",
+			"text": "The registry did not answer. This is the last value read, {age} ago. {\"age\":\"0 seconds\"}"
+		},
+		"calls": [
+			[
+				"integriq",
+				"The registry did not answer. This is the last value read, {age} ago.",
+				{
+					"age": "0 seconds"
+				}
+			]
+		]
+	},
+	"provenanceState unreachableAged": {
+		"result": {
+			"state": "unreachable",
+			"text": "The registry did not answer. This is the last value read, {age} ago. {\"age\":\"2 hours\"}"
+		},
+		"calls": [
+			[
+				"integriq",
+				"The registry did not answer. This is the last value read, {age} ago.",
+				{
+					"age": "2 hours"
+				}
+			]
+		]
+	},
+	"provenanceState unreachableAndLive": {
+		"result": {
+			"state": "unreachable",
+			"text": "The registry did not answer. This is the last value read, {age} ago. {\"age\":\"5 seconds\"}"
+		},
+		"calls": [
+			[
+				"integriq",
+				"The registry did not answer. This is the last value read, {age} ago.",
+				{
+					"age": "5 seconds"
+				}
+			]
+		]
+	},
+	"provenanceState unreachableFalsy": {
+		"result": {
+			"state": "cached",
+			"text": "Read from the registry {age} ago. {\"age\":\"1 minute\"}"
+		},
+		"calls": [
+			[
+				"integriq",
+				"Read from the registry {age} ago.",
+				{
+					"age": "1 minute"
+				}
+			]
+		]
+	},
+	"provenanceState live": {
+		"result": {
+			"state": "live",
+			"text": "Read from the registry just now."
+		},
+		"calls": [
+			[
+				"integriq",
+				"Read from the registry just now.",
+				"__undefined__"
+			]
+		]
+	},
+	"provenanceState liveTruthy": {
+		"result": {
+			"state": "live",
+			"text": "Read from the registry just now."
+		},
+		"calls": [
+			[
+				"integriq",
+				"Read from the registry just now.",
+				"__undefined__"
+			]
+		]
+	},
+	"provenanceState cachedNoAge": {
+		"result": {
+			"state": "cached",
+			"text": "Read from the registry {age} ago. {\"age\":\"0 seconds\"}"
+		},
+		"calls": [
+			[
+				"integriq",
+				"Read from the registry {age} ago.",
+				{
+					"age": "0 seconds"
+				}
+			]
+		]
+	},
+	"provenanceState cachedAged": {
+		"result": {
+			"state": "cached",
+			"text": "Read from the registry {age} ago. {\"age\":\"1 day\"}"
+		},
+		"calls": [
+			[
+				"integriq",
+				"Read from the registry {age} ago.",
+				{
+					"age": "1 day"
+				}
+			]
+		]
+	},
+	"provenanceState cachedString": {
+		"result": {
+			"state": "cached",
+			"text": "Read from the registry {age} ago. {\"age\":\"45 seconds\"}"
+		},
+		"calls": [
+			[
+				"integriq",
+				"Read from the registry {age} ago.",
+				{
+					"age": "45 seconds"
+				}
+			]
+		]
+	},
+	"valueRows undefined": [],
+	"valueRows null": [],
+	"valueRows emptyString": [
+		{
+			"key": "",
+			"text": ""
+		}
+	],
+	"valueRows string": [
+		{
+			"key": "",
+			"text": "Amsterdam"
+		}
+	],
+	"valueRows zero": [
+		{
+			"key": "",
+			"text": "0"
+		}
+	],
+	"valueRows number": [
+		{
+			"key": "",
+			"text": "42"
+		}
+	],
+	"valueRows boolFalse": [
+		{
+			"key": "",
+			"text": "false"
+		}
+	],
+	"valueRows boolTrue": [
+		{
+			"key": "",
+			"text": "true"
+		}
+	],
+	"valueRows emptyArray": [
+		{
+			"key": "",
+			"text": "[]"
+		}
+	],
+	"valueRows array": [
+		{
+			"key": "",
+			"text": "[1,\"a\",null]"
+		}
+	],
+	"valueRows emptyObject": [],
+	"valueRows flat": [
+		{
+			"key": "a",
+			"text": "x"
+		},
+		{
+			"key": "b",
+			"text": "2"
+		},
+		{
+			"key": "c",
+			"text": "true"
+		},
+		{
+			"key": "d",
+			"text": ""
+		},
+		{
+			"key": "e",
+			"text": ""
+		},
+		{
+			"key": "f",
+			"text": ""
+		}
+	],
+	"valueRows nested": [
+		{
+			"key": "a",
+			"text": "{\"b\":1}"
+		},
+		{
+			"key": "c",
+			"text": "[1,2]"
+		},
+		{
+			"key": "d",
+			"text": "[]"
+		},
+		{
+			"key": "e",
+			"text": "{}"
+		}
+	],
+	"valueRows emptyKey": [
+		{
+			"key": "",
+			"text": "blank"
+		}
+	],
+	"listOf undefined": [],
+	"listOf null": [],
+	"listOf array": [
+		1,
+		2
+	],
+	"listOf results": [
+		3
+	],
+	"listOf resultsNotArray": [],
+	"listOf object": [],
+	"listOf string": []
+}

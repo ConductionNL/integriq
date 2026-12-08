@@ -21,7 +21,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Builds the facade's services with every seam wired.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 class OpenRegisterObjectenGateway {
 
@@ -64,7 +64,7 @@ class OpenRegisterObjectenGateway {
 	 *
 	 * @return ObjecttypeRegistry The registry.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-an-objecttype-is-a-declared-mapping-onto-a-register-and-schema-req-oaf-001
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-an-objecttype-is-a-declared-mapping-onto-a-register-and-schema-req-oaf-001
 	 */
 	public function registry(): ObjecttypeRegistry {
 		if ($this->registry !== null) {
@@ -91,15 +91,18 @@ class OpenRegisterObjectenGateway {
 	 *
 	 * @return ObjectenTokenService The service.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-token-carries-a-permission-per-objecttype-req-oaf-005
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-token-carries-a-permission-per-objecttype-req-oaf-005
 	 */
 	public function tokens(): ObjectenTokenService {
 		$tokens = new ObjectenTokenService(
 			objecttypes: $this->registry(),
-			credentialRead: fn (string $reference): ?string => $this->access->readCredential(reference: $reference)
+			credentialRead: fn (string $reference, string $principal = ''): ?string => $this->access->readCredential(
+				reference: $reference,
+				principal: $principal
+			)
 		);
 
-		foreach ($tokens->load(declarations: $this->access->declarations(schema: ObjectenOpenRegisterAccess::TOKEN_SCHEMA)) as $reason) {
+		foreach ($tokens->load(declarations: $this->access->declarations(schema: ObjectenOpenRegisterAccess::CREDENTIAL_SCHEMA)) as $reason) {
 			$this->logger->warning('Integriq objecten: a token declaration was refused: ' . $reason);
 		}
 
@@ -114,7 +117,7 @@ class OpenRegisterObjectenGateway {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The seam hands (register, schema); a schema
 	 * slug resolves on its own in OpenRegister's schema mapper, so the register is not needed.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecttypen-api-serves-the-schema-it-stands-for-req-oaf-002
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-the-objecttypen-api-serves-the-schema-it-stands-for-req-oaf-002
 	 */
 	public function types(): ObjecttypeEndpointHandler {
 		return new ObjecttypeEndpointHandler(
@@ -128,7 +131,7 @@ class OpenRegisterObjectenGateway {
 	 *
 	 * @return ObjectEndpointHandler The handler.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
 	 */
 	public function objects(): ObjectEndpointHandler {
 		return new ObjectEndpointHandler(
@@ -138,6 +141,20 @@ class OpenRegisterObjectenGateway {
 				register: $register,
 				schema: $schema,
 				principal: $principal
+			),
+			narrowed: new NarrowedObjectReads(
+				page: fn (string $register, string $schema, string $principal, array $window): array => $this->access->readObjectsPage(
+					register: $register,
+					schema: $schema,
+					principal: $principal,
+					window: $window
+				),
+				id: fn (string $register, string $schema, string $uuid, string $principal): array => $this->access->readObjectById(
+					register: $register,
+					schema: $schema,
+					uuid: $uuid,
+					principal: $principal
+				)
 			)
 		);
 	}//end objects()
@@ -147,7 +164,7 @@ class OpenRegisterObjectenGateway {
 	 *
 	 * @return ObjectWriteHandler The handler.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-write-lands-in-openregister-and-announces-req-oaf-004
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-write-lands-in-openregister-and-announces-req-oaf-004
 	 */
 	public function writes(): ObjectWriteHandler {
 		return new ObjectWriteHandler(
@@ -180,13 +197,18 @@ class OpenRegisterObjectenGateway {
 	 *
 	 * @return array<int, mixed> The declarations.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
 	 */
 	private function objecttypeDeclarations(): array {
 		$declarations = [];
 		foreach ($this->access->declarations(schema: ObjectenOpenRegisterAccess::OBJECTTYPE_SCHEMA) as $row) {
 			$row['uuid'] = (string)($row['publishedUuid'] ?? '');
-			unset($row['publishedUuid']);
+			// OpenRegister drops `register` and `schema` from an object body,
+			// so a configured objecttype stores them as objectsRegister and
+			// objectsSchema; a row under the first names is still read.
+			$row['register'] = (string)($row['objectsRegister'] ?? ($row['register'] ?? ''));
+			$row['schema'] = (string)($row['objectsSchema'] ?? ($row['schema'] ?? ''));
+			unset($row['publishedUuid'], $row['objectsRegister'], $row['objectsSchema']);
 			$declarations[] = $row;
 		}
 

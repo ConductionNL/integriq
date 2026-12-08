@@ -12,7 +12,10 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -100,7 +103,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/specs/consumer-management/spec.md#scenario-the-trust-configuration-is-never-returned
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/specs/consumer-management/spec.md#scenario-the-trust-configuration-is-never-returned
 	 */
 	public function testGetNeverReturnsTheSecret(): void {
 		$this->addDsoConsumer(userId: 'dso-intake');
@@ -119,7 +122,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-no-account-set-is-shown-plainly
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-no-account-set-is-shown-plainly
 	 */
 	public function testNoConsumerReadsAsNoAccount(): void {
 		$data = $this->controller()->getConfig()->getData();
@@ -134,7 +137,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-choosing-a-valid-account
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-choosing-a-valid-account
 	 */
 	public function testSavingAValidAccountCreatesTheConnection(): void {
 		$this->params = ['mode' => 'hmac', 'hmacSecret' => 'new-secret', 'userId' => 'dso-intake'];
@@ -158,7 +161,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	public function testAnEmptySecretKeepsTheStoredOne(): void {
 		$this->addDsoConsumer(userId: '');
@@ -178,7 +181,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-an-account-without-rights-is-refused
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-an-account-without-rights-is-refused
 	 */
 	public function testUnusableAccountsAreRefused(): void {
 		$this->addDsoConsumer(userId: 'dso-intake');
@@ -203,7 +206,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-intake-through-an-integriq-connection/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	public function testAnAdministratorAccountSavesWithAWarning(): void {
 		$this->params = ['mode' => 'hmac', 'hmacSecret' => 's', 'userId' => 'admin'];
@@ -299,4 +302,84 @@ class DsoPkiSettingsControllerTest extends TestCase {
 		$this->assertSame(['id' => 'dso-behandelaars', 'empty' => false], $data['handlerGroup']);
 
 	}//end testGetReportsWhetherTheHandlerGroupIsEmpty()
+
+	/**
+	 * PKIoverheid mode with an unusable chain is refused with the chain errors,
+	 * and nothing is written.
+	 *
+	 * @return void
+	 */
+	public function testAnUnusablePkiChainIsRefused(): void {
+		$this->params = ['mode' => 'pkioverheid', 'signingCertificate' => 'not a pem', 'rootCa' => '', 'userId' => 'dso-intake'];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertNotEmpty($response->getData()['errors']);
+		$this->assertContainsOnly('string', $response->getData()['errors']);
+		$this->assertSame([[], []], [$this->worldConsumers, $this->worldWrites]);
+
+	}//end testAnUnusablePkiChainIsRefused()
+
+	/**
+	 * A save OpenRegister refuses answers 400 with the reason.
+	 *
+	 * @return void
+	 */
+	public function testARefusedSaveAnswers400(): void {
+		$this->worldRefuseWritesTo = ['consumer'];
+		$this->params = ['mode' => 'hmac', 'hmacSecret' => 's', 'userId' => ''];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(
+			['errors' => ['The DSO connection was not saved: OpenRegister refused the create on consumer']],
+			$response->getData()
+		);
+		$this->assertSame([], $this->worldConsumers);
+
+	}//end testARefusedSaveAnswers400()
+
+	/**
+	 * Rights that cannot be checked save with a warning instead of a refusal.
+	 *
+	 * @return void
+	 */
+	public function testUncheckableRightsSaveWithAWarning(): void {
+		$this->worldHasPermissionHandler = false;
+		$this->params = ['mode' => 'hmac', 'hmacSecret' => 's', 'userId' => 'dso-intake'];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(
+			['The rights of account dso-intake could not be checked. Pushes are refused until they can be.'],
+			$response->getData()['warnings']
+		);
+		$this->assertSame('dso-intake', array_values($this->worldConsumers)[0]['userId']);
+
+	}//end testUncheckableRightsSaveWithAWarning()
+
+	/**
+	 * Two DSO connections are ambiguous: reading and saving both answer 409.
+	 *
+	 * @return void
+	 */
+	public function testTwoConnectionsAreAConflict(): void {
+		$this->addDsoConsumer(userId: 'dso-intake');
+		$this->addDsoConsumer(userId: 'dso-intake', uuid: 'consumer-dso-2');
+		$this->params = ['mode' => 'hmac', 'hmacSecret' => 's', 'userId' => ''];
+
+		foreach ([$this->controller()->getConfig(), $this->controller()->setConfig()] as $response) {
+			$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+			$this->assertSame(
+				['errors' => ['More than one DSO connection exists. Remove all but one on the Consumers page.']],
+				$response->getData()
+			);
+		}
+
+		$this->assertSame([], $this->worldWrites);
+
+	}//end testTwoConnectionsAreAConflict()
 }//end class

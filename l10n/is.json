@@ -235,7 +235,7 @@
         "Configure where data comes from.": "Stilltu hvaðan gögn koma.",
         "Configure where data is written to.": "Stilltu hvert gögn eru skrifuð.",
         "Content path (optional)": "Efnisslóð (valkvætt)",
-        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only — tick a group to broaden it.": "Ákveddu hvaða Nextcloud-hópar mega kalla á hverja Integriq-aðgerð (ADR-023). Kerfisstjórar standast alltaf. Hver aðgerð er sjálfgefið aðeins fyrir kerfisstjóra — merktu við hóp til að víkka hana.",
+        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only. Tick a group to broaden it.": "Ákveddu hvaða Nextcloud-hópar mega kalla á hverja Integriq-aðgerð (ADR-023). Kerfisstjórar standast alltaf. Hver aðgerð er sjálfgefið aðeins fyrir kerfisstjóra: merktu við hóp til að víkka hana.",
         "Discard": "Henda",
         "Dot-path to the id field in each record": "Punktaslóð að auðkennisreitnum í hverri færslu",
         "Dot-path to the id field in the API response": "Punktaslóð að auðkennisreitnum í API-svarinu",
@@ -244,7 +244,7 @@
         "Duration (seconds, default 3600)": "Tímalengd (sekúndur, sjálfgefið 3600)",
         "e.g. body.status": "t.d. body.status",
         "e.g. user.email": "t.d. user.email",
-        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.": "Hver Mapping-regla varpar markmiðseigind yfir á Twig-sniðmát sem framleiðir gildi hennar úr inntakshlutnum. Dragðu handfangið til að breyta röð reglna — röðin skiptir máli fyrir keðjaðar umbreytingar.",
+        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.": "Hver Mapping-regla varpar markmiðseigind yfir á Twig-sniðmát sem framleiðir gildi hennar úr inntakshlutnum. Dragðu handfangið til að breyta röð reglna: röðin skiptir máli fyrir keðjaðar umbreytingar.",
         "Edit": "Breyta",
         "Edit conditions as raw JSON": "Breyta skilyrðum sem hráu JSON",
         "Edit the JSON Logic directly. Saved into the rule conditions field exactly as typed.": "Breyttu JSON Logic beint. Vistað í skilyrðareit reglunnar nákvæmlega eins og slegið er inn.",
@@ -315,7 +315,7 @@
         "Mapping used to compute the source-side hash for change detection.": "Mapping notað til að reikna tætigildi uppsprettumegin fyrir breytingagreiningu.",
         "Max file size (MB)": "Hámarksskráarstærð (MB)",
         "merge expects a JSON array": "merge býst við JSON-fylki",
-        "No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.": "Ekkert sérsniðið form enn fyrir þessa aðgerðategund. Breyttu hráu JSON í bili — það er skrifað til baka sem configuration.{type}.",
+        "No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.": "Ekkert sérsniðið form enn fyrir þessa aðgerðategund. Breyttu hráu JSON í bili: það er skrifað til baka sem configuration.{type}.",
         "No conditions yet": "Engin skilyrði enn",
         "No description": "Engin lýsing",
         "No follow-ups linked yet.": "Engin eftirfylgni tengd enn.",
@@ -326,8 +326,8 @@
         "Object ID path (optional)": "Slóð hlutarauðkennis (valkvætt)",
         "Only needed when changes flow back from target to source.": "Aðeins nauðsynlegt þegar breytingar flæða til baka frá markmiði til uppsprettu.",
         "Operator": "Virki",
-        "Optional — change detection": "Valkvætt — breytingagreining",
-        "Optional — for bidirectional sync": "Valkvætt — fyrir tvíátta samstillingu",
+        "Optional: change detection": "Valkvætt: breytingagreining",
+        "Optional: for bidirectional sync": "Valkvætt: fyrir tvíátta samstillingu",
         "Order": "Röð",
         "Origin ID path (optional)": "Slóð upprunaauðkennis (valkvætt)",
         "Origin id:": "Upprunaauðkenni:",
@@ -489,7 +489,119 @@
         "What each synchronisation moved, skipped or refused.": "Hvað hver samstilling flutti, sleppti eða hafnaði.",
         "Events published and delivered, with their outcome.": "Birt og afhent atvik, með niðurstöðu.",
         "Reports": "Skýrslur",
-        "Pick a report to open it.": "Veldu skýrslu til að opna hana."
+        "Pick a report to open it.": "Veldu skýrslu til að opna hana.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "%n reglu bætt við endapunktinn.",
+            "%n reglum bætt við endapunktinn."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n skeyti afgreitt",
+            "%n skeyti afgreidd"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Henda %n skeyti?",
+            "Henda %n skeytum?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Endursenda %n skeyti núna?",
+            "Endursenda %n skeyti núna?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Lokið: {processed} skrá lesin, {updated} með nýjan gildistíma.",
+            "Lokið: {processed} skrár lesnar, {updated} með nýjan gildistíma."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "Í gangi: {processed} skrá lesin, {updated} með nýjan gildistíma.",
+            "Í gangi: {processed} skrár lesnar, {updated} með nýjan gildistíma."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n atriði afgreitt",
+            "%n atriði afgreidd"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Henda %n atriði?",
+            "Henda %n atriðum?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Endursenda %n atriði núna?",
+            "Endursenda %n atriði núna?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "%n endapunkti bætt við",
+            "%n endapunktum bætt við"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Endursamstillt. %n færslu breytt.",
+            "Endursamstillt. %n færslum breytt."
+        ],
+        "_%n day_::_%n days_": [
+            "%n dagur",
+            "%n dagar"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n klukkustund",
+            "%n klukkustundir"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n mínúta",
+            "%n mínútur"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n sekúnda",
+            "%n sekúndur"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n kall hægara en 1 s",
+            "%n köll hægari en 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Flytja inn {count} aðgerð",
+            "Flytja inn {count} aðgerðir"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "Ekki tókst að búa til {count} endapunkt.",
+            "Ekki tókst að búa til {count} endapunkta."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "{count} endapunktur búinn til.",
+            "{count} endapunktar búnir til."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "{count} aðgerð sleppt því leið hennar er þegar þjónustuð.",
+            "{count} aðgerðum sleppt því leiðir þeirra eru þegar þjónustaðar."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "Ekki er hægt að virkja API-vöruna: %n villa gegn hönnunarreglu er opin. Lagaðu hana eða veittu undanþágu með rökstuðningi.",
+            "Ekki er hægt að virkja API-vöruna: %n villur gegn hönnunarreglum eru opnar. Lagaðu þær eða veittu undanþágu með rökstuðningi."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "%n skeyti beint áfram",
+            "%n skeytum beint áfram"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n bíður enn",
+            "%n bíða enn"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Beina %n skeyti aftur",
+            "Beina %n skeytum aftur"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Endursenda %n kall",
+            "Endursenda %n köll"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} athöfn barst án imow-id eða athafnarauðkennis og ekki er hægt að varpa henni.",
+            "{count} athafnir bárust án imow-id eða athafnarauðkennis og ekki er hægt að varpa þeim."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n Berichtenbox-bréf hefur beðið í meira en 24 klukkustundir eftir niðurstöðu frá Logius. Staða þess helst „sent“; athugaðu ebMS-millistykkið og Leveranciersportaal.",
+            "%n Berichtenbox-bréf hafa beðið í meira en 24 klukkustundir eftir niðurstöðu frá Logius. Staða þeirra helst „sent“; athugaðu ebMS-millistykkið og Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "{count} aðgangur er í þessum hópi.",
+            "{count} aðgangar eru í þessum hópi."
+        ]
     },
     "plurals": {}
 }

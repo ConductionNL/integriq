@@ -24,7 +24,7 @@ use OCA\Integriq\Exception\FormsFeatureDisabledException;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Event\ActionDelivery;
 use OCA\Integriq\Service\EventService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\Forms\FormsAnswerResolver;
 use OCA\Integriq\Service\Forms\FormsSyncAdapter;
 use OCA\Integriq\Service\JobService;
@@ -39,6 +39,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Every branch of dispatchMappingAction(), recorded against a golden file:
@@ -74,7 +76,9 @@ class EventServiceMappingActionTest extends TestCase {
 	private function service(): EventService {
 		$objects = $this->createMock(ORObjectService::class);
 		$objects->method('find')->willReturnCallback(
-			function ($id, $register = null, $schema = null) {
+			function ($id, ?ObjectFindOptions $options = null) {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				$this->log[] = ['or.find', $id, $schema];
 				$found = ($this->case['found'][$schema] ?? null);
 				if ($found === 'throws') {
@@ -89,7 +93,10 @@ class EventServiceMappingActionTest extends TestCase {
 			}
 		);
 		$objects->method('saveObject')->willReturnCallback(
-			function ($object, $register = null, $schema = null, $uuid = null) {
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$this->log[] = ['or.saveObject', $object, $schema, $uuid];
 				return ObjectServiceMockBuilder::objectEntity($this, $object, $uuid);
 			}
@@ -169,7 +176,7 @@ class EventServiceMappingActionTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$call,
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$mapping,
 			$resolver,
 			$adapter,

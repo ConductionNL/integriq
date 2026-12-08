@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
  */
 
 declare(strict_types=1);
@@ -35,9 +35,10 @@ use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
  */
 class SynchronizationZgwDocumentPushTest extends TestCase {
 
@@ -123,7 +124,8 @@ class SynchronizationZgwDocumentPushTest extends TestCase {
 		);
 		$or->method('findAll')->willReturn(['results' => [], 'total' => 0]);
 		$or->method('saveObject')->willReturnCallback(
-			function ($object, ?string $register=null, ?string $schema=null, ?string $uuid=null, bool $_rbac=true, bool $_multitenancy=true, bool $silent=false) {
+			function (...$legacyArgs) {
+				[$object, $register, $schema, $uuid, $_rbac, $_multitenancy, $silent] = LegacyObjectArgs::positional(method: 'saveObject', args: $legacyArgs);
 				$this->saves[] = ['object' => $object, 'uuid' => $uuid, 'silent' => $silent];
 				return new ObjectEntity();
 			}
@@ -280,6 +282,27 @@ class SynchronizationZgwDocumentPushTest extends TestCase {
 		$this->assertSame('written_back', $this->saves[0]['object']['status']);
 		$this->assertSame(self::DOCUMENT, $this->saves[0]['object']['resultExternalId']);
 	}//end testALetterLandsInTheCaseFileAndTheDeliveryIsWrittenBack()
+
+	/**
+	 * The shipped mapping leaves a field the delivery does not carry empty, not
+	 * absent. An empty name and format fall back to the file's own, so the part
+	 * goes out with a filename: without one the Documenten API refuses it as
+	 * "not a file" (found against Open Zaak).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 */
+	public function testAnEmptyNameAndFormatFallBackToTheFile(): void {
+		$this->mappedExtra = ['bestandsnaam' => '', 'formaat' => ' '];
+
+		$this->pushOnce();
+
+		$create = $this->sent[0]['options']['json'];
+		$this->assertSame(expected: 'bevestiging.pdf', actual: $create['bestandsnaam']);
+		$this->assertSame(expected: 'application/pdf', actual: $create['formaat']);
+		$this->assertSame(expected: 'bevestiging.pdf', actual: $this->sent[1]['options']['multipart'][0]['filename']);
+	}//end testAnEmptyNameAndFormatFallBackToTheFile()
 
 	/**
 	 * A delivery that already has its document never updates or replaces it.

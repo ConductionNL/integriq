@@ -11,6 +11,9 @@
  * @license   EUPL-1.2
  *
  * @spec openspec/specs/environments-and-promotion/spec.md#requirement-named-environments-are-openregister-objects-that-wrap-an-existing-source-for-connectivity-req-001
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -22,6 +25,7 @@ use OCA\Integriq\Controller\EnvironmentController;
 use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\EnvironmentService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use OCA\OpenRegister\Exception\ValidationException;
 use OCP\AppFramework\Http;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
@@ -153,6 +157,29 @@ class EnvironmentControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 	}//end testCreateReturns400OnInvalidSourceRef()
+
+	/**
+	 * A payload the environment schema refuses (a role outside source, target
+	 * and both) is the caller's error: 400 with OpenRegister's message, not 500.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#requirement-named-environments-are-openregister-objects-that-wrap-an-existing-source-for-connectivity-req-001
+	 */
+	public function testCreateReturns400WhenTheSchemaRefusesThePayload(): void {
+		$this->environmentService->method('create')
+			->willThrowException(new ValidationException(message: "The property 'role' must be one of source, target, both."));
+
+		$controller = $this->makeController(requestParams: ['name' => 'Acceptance', 'role' => 'acceptance', 'sourceRef' => 'source-uuid']);
+		$response   = $controller->create();
+
+		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $response->getStatus());
+		$this->assertSame(
+			expected: "The property 'role' must be one of source, target, both.",
+			actual: $response->getData()['error']
+		);
+
+	}//end testCreateReturns400WhenTheSchemaRefusesThePayload()
 
 	/**
 	 * REQ-001: a non-admin without environment.manage is rejected with 403

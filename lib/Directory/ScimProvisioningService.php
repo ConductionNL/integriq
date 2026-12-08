@@ -191,7 +191,9 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	}//end refuse()
 
 	/**
-	 * Refuse the write when the named account holds a privileged group membership.
+	 * Refuse the write when the named account is privileged: a member of a
+	 * privileged group, a group sub-admin, or an account with delegated admin
+	 * settings (see PrivilegedAccountGuard).
 	 *
 	 * The consumer resolved by {@see \OCA\Integriq\Controller\ScimController}
 	 * was recorded in the log line and nothing else, so a valid consumer key
@@ -229,11 +231,11 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 
 		$this->logger->warning(
 			'[Scim] consumer ' . $consumerLabel . ' was refused a write to the account ' . $userId
-			. ': the account holds a privileged group membership'
+			. ': the account is privileged'
 		);
 
 		throw new DirectorySyncRefusalException(
-			message: 'the account holds a privileged group membership and is never writable over SCIM',
+			message: 'the account is privileged and is never writable over SCIM',
 			context: [
 				'user' => $userId,
 				'consumer' => $consumerLabel,

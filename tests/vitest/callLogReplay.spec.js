@@ -31,6 +31,7 @@ vi.mock('@nextcloud/axios', () => ({ default: { get, post } }))
 // The @nextcloud/vue barrel registers its own l10n on import, which the node
 // l10n stub cannot serve. Stand-ins keep the real names and the props these
 // components bind, and render their default slot so the text is asserted on.
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props, tag = 'div') =>
@@ -39,11 +40,11 @@ vi.mock('@nextcloud/vue', async () => {
 			props,
 			emits: ['click', 'close', 'update:modelValue'],
 			render() {
-				return h(tag, { class: name }, this.$slots.default?.())
+				return h(tag, { class: name }, this.$slots.actions ? [this.$slots.default?.(), this.$slots.actions()] : this.$slots.default?.())
 			},
 		})
 	return {
-		NcModal: stub('NcModal', ['labelId']),
+		CnDialog: stub('CnDialog', ['name', 'size']),
 		NcButton: stub('NcButton', ['variant', 'disabled', 'type'], 'button'),
 		NcCheckboxRadioSwitch: stub('NcCheckboxRadioSwitch', [
 			'modelValue',
@@ -376,15 +377,15 @@ describe('the SourceLogs page wiring', () => {
 		expect(page.actionsComponent).toBe('CallLogActions')
 
 		// Importing the registry pulls in the whole published component
-		// library, so its wiring is read from the source: both components are
-		// imported from their files and exported under the names the manifest
-		// uses.
+		// library, so its wiring is read from the source: both components load
+		// lazily from their files and are exported under the names the
+		// manifest uses.
 		const registry = readFileSync(join(root, 'src/registry.js'), 'utf8')
-		expect(registry).toContain(
-			"import CallLogRowActions from './components/callLog/CallLogRowActions.vue'",
+		expect(registry).toMatch(
+			/const CallLogRowActions = lazyComponent\(\s*\(\) => import\('\.\/components\/callLog\/CallLogRowActions\.vue'\),\s*'CallLogRowActions',?\s*\)/,
 		)
-		expect(registry).toContain(
-			"import CallLogActions from './components/callLog/CallLogActions.vue'",
+		expect(registry).toMatch(
+			/const CallLogActions = lazyComponent\(\s*\(\) => import\('\.\/components\/callLog\/CallLogActions\.vue'\),\s*'CallLogActions',?\s*\)/,
 		)
 		expect(registry).toMatch(/^\tCallLogRowActions,$/m)
 		expect(registry).toMatch(/^\tCallLogActions,$/m)

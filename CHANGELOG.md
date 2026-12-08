@@ -11,6 +11,13 @@
   it too from the release that carries the same check.
 
 ### Changed
+- Every error a gateway endpoint answers itself is now an RFC 9457 problem
+  document with content type `application/problem+json`: `type` a URI under
+  `https://integriq.nl/problems/` (documented in `docs/problems/`), `title`,
+  `status`, `detail`, `instance` (the request id), and `invalid-params` for
+  validation errors. The old `error` and `details` members stay for one
+  release and are deprecated; read `detail` instead. An error the proxied
+  source answered is passed through unchanged.
 - Integriq's inbound authentication (endpoints, SCIM, Notificaties callbacks,
   EUDI, LTI) is delegated to OpenRegister and needs OpenRegister 2.1.35 or
   newer (the release with the public credential checks, OR#4361). On an older
@@ -19,6 +26,12 @@
   does. Install or update OpenRegister first.
 
 ### Added
+- Script rules: a rule of type `script` reshapes a request or an answer with a
+  few lines of JavaScript, run in OpenRegister's `flow-code-runner` app, never
+  in Nextcloud. No network, no credentials, time and memory limits capped per
+  instance (`script_max_timeout_ms`, `script_max_memory_mb`), a call log entry
+  per run. Offered only when `flow-code-runner` is installed; see
+  `docs/features/rules.md`.
 - An install guide for the ZGW consumer sets (`docs/features/zgw-sets.md`), and
   the installer's refusals in Dutch and English. A schema bound to a ZGW store
   holds the store's own shape: the sets no longer name a translator.

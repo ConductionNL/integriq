@@ -13,6 +13,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Tests\Unit\Settings;
@@ -76,7 +79,7 @@ class EventSubscriptionActionKindTest extends TestCase {
 		$end = strpos($source, 'Unrecognised action.kind', $start);
 		$this->assertNotFalse($end, 'the switch must end in the unrecognised-kind arm');
 
-		preg_match_all("/case '([a-z_]+)':/", substr($source, $start, ($end - $start)), $matches);
+		preg_match_all("/case '([a-z_-]+)':/", substr($source, $start, ($end - $start)), $matches);
 
 		return $matches[1];
 	}//end dispatchedKinds()

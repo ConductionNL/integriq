@@ -15,12 +15,18 @@
  * @license   EUPL-1.2
  *
  * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-a-login-starts-at-integriq-with-a-signed-single-use-state-req-idp-001
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Auth\Idp;
 
+use OCA\Integriq\Auth\Idp\Adapter\IdpAdapterServices;
+use OCA\Integriq\Auth\Idp\Adapter\IdpKindAdapterFactories;
+use OCA\Integriq\Auth\Idp\Adapter\SamlServiceProviderAdapterFactory;
 use OCA\Integriq\Auth\Idp\AssertionGuard;
 use OCA\Integriq\Auth\Idp\EnvelopeCodeStore;
 use OCA\Integriq\Auth\Idp\EnvelopeExchangeService;
@@ -31,12 +37,21 @@ use OCA\Integriq\Auth\Idp\IdpBrokerConfig;
 use OCA\Integriq\Auth\Idp\IdpConsumerSecretResolver;
 use OCA\Integriq\Auth\Idp\IdpLoginService;
 use OCA\Integriq\Auth\Idp\IdpLoginStateStore;
+use OCA\Integriq\Auth\Idp\IdpMetadataService;
+use OCA\Integriq\Auth\Idp\IdpReadiness;
+use OCA\Integriq\Auth\Idp\IdpRegistration;
+use OCA\Integriq\Auth\Idp\IdpRegistrationService;
+use OCA\Integriq\Auth\Idp\IdpSecretSeam;
+use OCA\Integriq\Auth\Idp\LogGovernmentIdpAdapter;
 use OCA\Integriq\Auth\Idp\SubjectEnvelopeService;
 use OCA\Integriq\Auth\Idp\SubjectPseudonymService;
 use OCA\Integriq\Auth\Idp\TrustLevelMapper;
 use OCA\Integriq\Exception\IdpAssertionException;
+use OCA\Integriq\Exception\IdpAssuranceBelowFloorException;
+use OCP\Http\Client\IClientService;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
+use OCP\IURLGenerator;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -104,10 +119,6 @@ class IdpBrowserLoginTest extends TestCase {
 					'legacyapp' => 'legacy-exchange-secret-0123456789abc',
 					'dossiq' => ['enabled' => false, 'returnUrls' => ['https://dossiq.example.nl/cb'], 'secretRef' => ''],
 				]
-			),
-			IdpBrokerConfig::KEY_SALTS => (string)json_encode(['gemeente-x' => str_repeat('s', 40)]),
-			IdpBrokerConfig::KEY_ENTITY_IDS => (string)json_encode(
-				['digid' => self::ENTITY_ID, 'eherkenning' => self::ENTITY_ID]
 			),
 		];
 	}//end setUp()
@@ -206,7 +217,9 @@ class IdpBrowserLoginTest extends TestCase {
 			trustMapper: new TrustLevelMapper(),
 			pseudonyms: new SubjectPseudonymService(),
 			exchange: $this->exchange(),
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class),
+			registrations: $this->registrations(),
+			secrets: $this->secrets()
 		);
 	}//end service()
 
@@ -460,7 +473,6 @@ class IdpBrowserLoginTest extends TestCase {
 	public function testAFailedCallbackReturnsOneGenericError(): void {
 		$cases = [
 			'wrong audience' => ['audience' => 'https://other.example/sp'],
-			'trust below the request' => ['assuranceLevel' => 'Basis'],
 			'unknown level' => ['assuranceLevel' => 'urn:unknown'],
 			'expired assertion' => ['notOnOrAfter' => (time() - 1)],
 			'wrong subject type' => ['subType' => 'kvk'],
@@ -482,6 +494,14 @@ class IdpBrowserLoginTest extends TestCase {
 				$name
 			);
 		}
+
+		// Above the floor but below what the login asked for stays generic.
+		$this->setUp();
+		$adapter = $this->digid(['assuranceLevel' => 'Substantieel']);
+		$service = $this->service($adapter);
+		$service->start(provider: 'digid', params: $this->startParams(['trust' => 'high']));
+		$redirect = $service->callback(provider: 'digid', callback: ['inResponseTo' => $adapter->lastRequestId]);
+		$this->assertSame(['error' => 'login_failed', 'relayState' => 'portal-relay-42'], $this->queryOf($redirect));
 	}//end testAFailedCallbackReturnsOneGenericError()
 
 	/**
@@ -671,5 +691,494 @@ class IdpBrowserLoginTest extends TestCase {
 			}
 		}
 	}//end testADisabledOrUnresolvableConsumerCannotRedeem()
+
+	/**
+	 * The service with a logger that records every warning.
+	 *
+	 * @param GovernmentIdpAdapterInterface $adapter The adapter.
+	 * @param \ArrayObject<int, array{0: string, 1: array<string, mixed>}> $warnings Where warnings go.
+	 *
+	 * @return IdpLoginService The service.
+	 */
+	private function recordingService(GovernmentIdpAdapterInterface $adapter, \ArrayObject $warnings): IdpLoginService {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			static function (string $message, array $context = []) use ($warnings): void {
+				$warnings->append([$message, $context]);
+			}
+		);
+		$factory = $this->cacheFactory();
+		return new IdpLoginService(
+			config: $this->config(),
+			adapters: new IdpAdapterRegistry(boundAdapter: $adapter, logger: $this->createMock(LoggerInterface::class)),
+			states: new IdpLoginStateStore($factory),
+			assertionGuard: new AssertionGuard(replayGuard: new EnvelopeReplayGuard($factory)),
+			trustMapper: new TrustLevelMapper(),
+			pseudonyms: new SubjectPseudonymService(),
+			exchange: $this->exchange(),
+			logger: $logger,
+			registrations: $this->registrations(),
+			secrets: $this->secrets()
+		);
+	}//end recordingService()
+
+	/**
+	 * Each refusal at the callback logs its own reason, and a start hands the
+	 * adapter exactly the organisation, consumer, trust and a fresh nonce.
+	 *
+	 * @return void
+	 */
+	public function testEachCallbackRefusalLogsItsReason(): void {
+		$cases = [
+			'trust below the request' => [['assuranceLevel' => 'Substantieel'], 'The assurance level is below the trust the login asked for.', ' High '],
+			'wrong subject type' => [['subType' => 'kvk'], 'The assertion carries no subject this provider may deliver.'],
+			'empty subject' => [['subject' => '  '], 'The assertion carries no subject this provider may deliver.'],
+			'another organisation' => [['organisation' => 'Gemeente-Y'], 'The assertion names another organisation than the login started for.'],
+		];
+
+		foreach ($cases as $name => $case) {
+			[$overrides, $reason] = $case;
+			$trust = ($case[2] ?? ' Substantial ');
+			$this->setUp();
+			$warnings = new \ArrayObject();
+			$adapter = $this->digid($overrides);
+			$service = $this->recordingService($adapter, $warnings);
+			$service->start(provider: 'digid', params: $this->startParams(['organisation' => ' Gemeente-X ', 'trust' => $trust]));
+
+			$this->assertCount(1, $adapter->begun, $name);
+			$begun = $adapter->begun[0];
+			$this->assertSame(['gemeente-x', 'portaliq', strtolower(trim($trust))], [$begun['organisation'], $begun['consumer'], $begun['trust']], $name);
+			$this->assertNotSame('portal-relay-42', $begun['relayState'], $name);
+
+			$redirect = $service->callback(provider: 'digid', callback: ['inResponseTo' => $adapter->lastRequestId]);
+
+			$this->assertSame(['error' => 'login_failed', 'relayState' => 'portal-relay-42'], $this->queryOf($redirect), $name);
+			$this->assertSame(
+				[['Integriq idp-broker: a login was refused at the callback: ' . $reason, ['provider' => 'digid', 'consumer' => 'portaliq']]],
+				$warnings->getArrayCopy(),
+				$name
+			);
+		}
+
+		$this->setUp();
+		$warnings = new \ArrayObject();
+		$adapter = $this->digid(['organisation' => 'GEMEENTE-X']);
+		$service = $this->recordingService($adapter, $warnings);
+		$service->start(provider: 'digid', params: $this->startParams());
+		$redirect = $service->callback(provider: 'digid', callback: ['inResponseTo' => $adapter->lastRequestId]);
+		$this->assertSame(['code', 'relayState'], array_keys($this->queryOf($redirect)));
+		$this->assertSame([], $warnings->getArrayCopy());
+	}//end testEachCallbackRefusalLogsItsReason()
+
+	/**
+	 * An adapter for any provider answering one assurance level.
+	 *
+	 * @param string $provider The provider.
+	 * @param string $level    The assurance level the assertion carries.
+	 *
+	 * @return ScriptedGovernmentIdpAdapter The adapter.
+	 */
+	private function adapterAt(string $provider, string $level): ScriptedGovernmentIdpAdapter {
+		$subjects = [
+			'digid' => ['999993653', 'bsn'],
+			'eherkenning' => ['12345678', 'kvk'],
+			'eidas' => ['NL/DE/1234', 'eidas-person-identifier'],
+		];
+		return new ScriptedGovernmentIdpAdapter(
+			providerId: $provider,
+			assertion: [
+				'id' => '_a' . bin2hex(random_bytes(8)),
+				'audience' => self::ENTITY_ID,
+				'notBefore' => (time() - 10),
+				'notOnOrAfter' => (time() + 300),
+				'subject' => $subjects[$provider][0],
+				'subType' => $subjects[$provider][1],
+				'assuranceLevel' => $level,
+				'organisation' => '',
+			]
+		);
+	}//end adapterAt()
+
+	/**
+	 * A start that asks for less than substantial is refused before anything
+	 * reaches the identity provider.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 */
+	public function testAStartBelowTheFloorIsRefused(): void {
+		$this->assertSame('substantial', TrustLevelMapper::FLOOR);
+
+		$adapter = $this->digid();
+		try {
+			$this->service($adapter)->start(provider: 'digid', params: $this->startParams(['trust' => ' LOW ']));
+			$this->fail('A start asking for low was not refused.');
+		} catch (IdpAssertionException $exception) {
+			$this->assertSame('The login asks for a trust level below the floor of substantial, so no login starts.', $exception->getMessage());
+		}
+
+		$this->assertSame([], $adapter->begun);
+		$this->assertSame([], $this->cache->entries);
+
+		$this->service($this->digid())->start(provider: 'digid', params: $this->startParams(['trust' => 'high']));
+		$this->assertNotSame([], $this->cache->entries, 'A start asking for high must be allowed.');
+	}//end testAStartBelowTheFloorIsRefused()
+
+	/**
+	 * Every level below the floor is refused at the callback, with no code,
+	 * and the refusal carries the level used and the way back.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 */
+	public function testEveryLevelBelowTheFloorIsRefusedWithTheWayBack(): void {
+		$cases = [
+			['digid', 'Basis', 'basis'],
+			['digid', 'Midden', 'midden'],
+			['eherkenning', 'EH2', 'eh2'],
+			['eherkenning', 'EH2+', 'eh2+'],
+			['eherkenning', 'urn:etoegang:core:assurance-class:loa2plus', 'urn:etoegang:core:assurance-class:loa2plus'],
+			['eidas', 'low', 'low'],
+		];
+
+		foreach ($cases as [$provider, $level, $canonical]) {
+			$this->setUp();
+			$adapter = $this->adapterAt(provider: $provider, level: $level);
+			$service = $this->service($adapter);
+			$service->start(provider: $provider, params: $this->startParams());
+			$codesBefore = $this->cache->entries;
+
+			try {
+				$service->callback(provider: $provider, callback: ['inResponseTo' => $adapter->lastRequestId]);
+				$this->fail($provider . ' ' . $level . ' was not refused.');
+			} catch (IdpAssuranceBelowFloorException $refusal) {
+				$this->assertSame($provider, $refusal->getProvider(), $level);
+				$this->assertSame($canonical, $refusal->getLevelUsed(), $level);
+				$this->assertStringStartsWith(self::RETURN_URL . '?', $refusal->getReturnUrl(), $level);
+				$this->assertSame(
+					['error' => 'assurance_below_floor', 'relayState' => 'portal-relay-42'],
+					$this->queryOf($refusal->getReturnUrl()),
+					$level
+				);
+			}
+
+			// The state is consumed (with its relay entry) and the assertion id
+			// burnt; no code is stored on top.
+			$this->assertCount(
+				expectedCount: 1,
+				haystack: array_diff_key($this->cache->entries, $codesBefore),
+				message: $level . ': a code was issued.'
+			);
+		}
+	}//end testEveryLevelBelowTheFloorIsRefusedWithTheWayBack()
+
+	/**
+	 * Every level at or above the floor logs in when it meets the trust asked for.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 */
+	public function testEveryLevelAtOrAboveTheFloorIsAccepted(): void {
+		$cases = [
+			['digid', 'Substantieel', 'substantial'],
+			['digid', 'Hoog', 'high'],
+			['eherkenning', 'EH3', 'substantial'],
+			['eherkenning', 'EH4', 'high'],
+			['eidas', 'substantial', 'substantial'],
+			['eidas', 'http://eidas.europa.eu/LoA/high', 'high'],
+		];
+
+		foreach ($cases as [$provider, $level, $trust]) {
+			$this->setUp();
+			$adapter = $this->adapterAt(provider: $provider, level: $level);
+			$service = $this->service($adapter);
+			$service->start(provider: $provider, params: $this->startParams(['trust' => $trust]));
+
+			$redirect = $service->callback(provider: $provider, callback: ['inResponseTo' => $adapter->lastRequestId]);
+
+			$this->assertSame(['code', 'relayState'], array_keys($this->queryOf($redirect)), $provider . ' ' . $level);
+		}
+	}//end testEveryLevelAtOrAboveTheFloorIsAccepted()
+
+	/**
+	 * A refusal below the floor is logged with the level and without the subject.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 */
+	public function testARefusalBelowTheFloorIsLoggedWithoutTheSubject(): void {
+		$warnings = new \ArrayObject();
+		$adapter = $this->digid(['assuranceLevel' => 'Midden']);
+		$service = $this->recordingService($adapter, $warnings);
+		$service->start(provider: 'digid', params: $this->startParams());
+
+		try {
+			$service->callback(provider: 'digid', callback: ['inResponseTo' => $adapter->lastRequestId]);
+			$this->fail('Midden was not refused.');
+		} catch (IdpAssuranceBelowFloorException $refusal) {
+			$this->assertSame('midden', $refusal->getLevelUsed());
+		}
+
+		$this->assertSame(
+			expected: [[
+				'Integriq idp-broker: a login was refused at the callback: The assurance level is below the floor of substantial.',
+				['provider' => 'digid', 'consumer' => 'portaliq', 'assuranceLevel' => 'midden'],
+			]],
+			actual: $warnings->getArrayCopy()
+		);
+		// Nextcloud's PsrLoggerAdapter reads a context `level` as the log level
+		// and throws on any value it does not know, so the key must not be used.
+		$this->assertArrayNotHasKey(key: 'level', array: $warnings->getArrayCopy()[0][1]);
+		$this->assertStringNotContainsString('999993653', serialize($warnings->getArrayCopy()));
+	}//end testARefusalBelowTheFloorIsLoggedWithoutTheSubject()
+
+	/**
+	 * The registrations: gemeente-x has an enabled `hmac` registration for DigiD,
+	 * eHerkenning and eIDAS, with our EntityID and a salt credential.
+	 *
+	 * @return IdpRegistrationService
+	 */
+	private function registrations(): IdpRegistrationService {
+		$registrations = $this->createMock(IdpRegistrationService::class);
+		$registrations->method('find')->willReturnCallback(
+			static function (string $organisation, string $provider): ?IdpRegistration {
+				if ($organisation !== 'gemeente-x' || in_array($provider, ['digid', 'eherkenning', 'eidas'], true) === false) {
+					return null;
+				}
+
+				return new IdpRegistration(
+					id: 'reg-' . $provider,
+					data: [
+						'organisation' => $organisation,
+						'provider' => $provider,
+						'enabled' => true,
+						'spEntityId' => self::ENTITY_ID,
+						'pseudonymisation' => 'hmac',
+						'credentials' => ['salt' => 'cred-salt'],
+					]
+				);
+			}
+		);
+
+		return $registrations;
+
+	}//end registrations()
+
+	/**
+	 * The secret seam, answering the salt credential.
+	 *
+	 * @return IdpSecretSeam
+	 */
+	private function secrets(): IdpSecretSeam {
+		$secrets = $this->createMock(IdpSecretSeam::class);
+		$secrets->method('read')->willReturnCallback(
+			static fn (string $registration, string $organisation, string $role, string $reference): string => str_repeat('s', 40)
+		);
+
+		return $secrets;
+
+	}//end secrets()
+
+	/**
+	 * The login service with nothing live bound: the adapter comes from the
+	 * organisation's own ready registration (a saml-sp registration for
+	 * gemeente-x whose kind builds $adapter).
+	 *
+	 * @param GovernmentIdpAdapterInterface $adapter The adapter the registration's kind builds.
+	 *
+	 * @return IdpLoginService The service.
+	 */
+	private function serviceThroughRegistration(GovernmentIdpAdapterInterface $adapter): IdpLoginService {
+		$registrations = $this->createMock(originalClassName: IdpRegistrationService::class);
+		$registrations->method('find')->willReturnCallback(
+			static function (string $organisation, string $provider): ?IdpRegistration {
+				if ($organisation !== 'gemeente-x' || $provider !== 'digid') {
+					return null;
+				}
+
+				return new IdpRegistration(
+					id: 'reg-digid',
+					data: [
+						'organisation' => $organisation,
+						'provider' => $provider,
+						'kind' => 'saml-sp',
+						'enabled' => true,
+						'spEntityId' => self::ENTITY_ID,
+						'pseudonymisation' => 'hmac',
+						'credentials' => ['salt' => 'cred-salt'],
+					]
+				);
+			}
+		);
+		$registrations->method('readiness')->willReturn(new IdpReadiness(status: IdpReadiness::READY));
+
+		$factory = $this->cacheFactory();
+		$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+		return new IdpLoginService(
+			config: $this->config(),
+			adapters: new IdpAdapterRegistry(
+				boundAdapter: new LogGovernmentIdpAdapter(logger: $logger),
+				logger: $logger,
+				registrations: $registrations,
+				kindAdapters: ['saml-sp' => static fn (IdpRegistration $registration): GovernmentIdpAdapterInterface => $adapter]
+			),
+			states: new IdpLoginStateStore(cacheFactory: $factory),
+			assertionGuard: new AssertionGuard(replayGuard: new EnvelopeReplayGuard(cacheFactory: $factory)),
+			trustMapper: new TrustLevelMapper(),
+			pseudonyms: new SubjectPseudonymService(),
+			exchange: $this->exchange(),
+			logger: $logger,
+			registrations: $registrations,
+			secrets: $this->secrets()
+		);
+	}//end serviceThroughRegistration()
+
+	/**
+	 * With nothing live bound, the login starts and finishes through the
+	 * organisation's own registration: the relay state the identity provider
+	 * hands back picks that registration's adapter for the callback.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 */
+	public function testALoginRunsThroughTheOrganisationsOwnRegistration(): void {
+		$adapter = $this->digid();
+		$service = $this->serviceThroughRegistration(adapter: $adapter);
+
+		$toIdp = $service->start(provider: 'digid', params: $this->startParams());
+		$this->assertStringStartsWith(prefix: 'https://idp.example.nl/sso', string: $toIdp);
+		$this->assertCount(expectedCount: 1, haystack: $adapter->begun);
+		$relay = (string)$adapter->begun[0]['relayState'];
+
+		foreach (['RelayState', 'state'] as $name) {
+			if ($name === 'state') {
+				// A fresh assertion id: the first one is burnt by the replay guard.
+				$adapter->assertion['id'] = '_b' . bin2hex(random_bytes(8));
+				$service->start(provider: 'digid', params: $this->startParams());
+				$relay = (string)$adapter->begun[1]['relayState'];
+			}
+
+			$back = $service->callback(provider: 'digid', callback: ['inResponseTo' => $adapter->lastRequestId, $name => $relay]);
+
+			$query = $this->queryOf(url: $back);
+			$this->assertArrayNotHasKey(key: 'error', array: $query, message: 'A ' . $name . ' callback was refused.');
+			$this->assertSame(expected: 'portal-relay-42', actual: $query['relayState']);
+			$this->assertNotSame(expected: '', actual: (string)($query['code'] ?? ''));
+		}
+	}//end testALoginRunsThroughTheOrganisationsOwnRegistration()
+
+	/**
+	 * With nothing live bound, a start for an organisation without a
+	 * registration reaches no identity provider, and a callback without a
+	 * relay state, or with the relay of another login, earns no code.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 */
+	public function testARegistrationLoginNeedsItsOwnRelay(): void {
+		$adapter = $this->digid();
+		$service = $this->serviceThroughRegistration(adapter: $adapter);
+
+		try {
+			$service->start(provider: 'digid', params: $this->startParams(overrides: ['organisation' => 'gemeente-y']));
+			$this->fail(message: 'A start for an organisation without a registration was not refused.');
+		} catch (IdpAssertionException $exception) {
+			$this->assertSame(expected: [], actual: $adapter->begun);
+		}
+
+		$service->start(provider: 'digid', params: $this->startParams());
+		$first = $adapter->lastRequestId;
+		$service->start(provider: 'digid', params: $this->startParams());
+
+		try {
+			$service->callback(provider: 'digid', callback: ['inResponseTo' => $first]);
+			$this->fail(message: 'A callback without a relay state reached a live adapter.');
+		} catch (IdpAssertionException $exception) {
+			$this->assertNotSame(expected: '', actual: $exception->getMessage());
+		}
+
+		$back = $service->callback(
+			provider: 'digid',
+			callback: ['inResponseTo' => $first, 'RelayState' => (string)$adapter->begun[1]['relayState']]
+		);
+
+		$this->assertStringStartsWith(prefix: self::RETURN_URL . '?', string: $back);
+		$query = $this->queryOf(url: $back);
+		$this->assertSame(expected: IdpLoginService::ERROR_LOGIN_FAILED, actual: $query['error']);
+		$this->assertSame(expected: 'portal-relay-42', actual: $query['relayState']);
+		$this->assertArrayNotHasKey(key: 'code', array: $query);
+	}//end testARegistrationLoginNeedsItsOwnRelay()
+
+	/**
+	 * A `saml-sp` registration that leaves `spEntityId` empty takes its
+	 * metadata address as its EntityID (D3), so an assertion naming that
+	 * address is its own audience and earns a code; without this app's SAML
+	 * factory only an explicit `spEntityId` counts, and the same login is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 */
+	public function testASamlRegistrationWithoutAnEntityIdAcceptsItsMetadataAddress(): void {
+		$metadataUrl = 'https://integriq.example.nl/apps/integriq/api/idp/metadata/gemeente-x/digid';
+		$registrations = $this->createMock(originalClassName: IdpRegistrationService::class);
+		$registrations->method('find')->willReturn(
+			new IdpRegistration(
+				id: 'reg-digid',
+				data: [
+					'organisation' => 'gemeente-x',
+					'provider' => 'digid',
+					'kind' => 'saml-sp',
+					'enabled' => true,
+					'pseudonymisation' => 'hmac',
+					'credentials' => ['salt' => 'cred-salt'],
+				]
+			)
+		);
+		$metadata = $this->createMock(originalClassName: IdpMetadataService::class);
+		$metadata->method('entityId')->willReturn($metadataUrl);
+		$samlFactory = new SamlServiceProviderAdapterFactory(
+			services: new IdpAdapterServices(
+				secrets: $this->secrets(),
+				http: $this->createMock(originalClassName: IClientService::class),
+				trust: new TrustLevelMapper()
+			),
+			urlGenerator: $this->createMock(originalClassName: IURLGenerator::class),
+			metadata: $metadata
+		);
+
+		foreach ([[new IdpKindAdapterFactories(saml: $samlFactory), true], [null, false]] as [$builtIn, $accepted]) {
+			$this->setUp();
+			$adapter = $this->digid(overrides: ['audience' => $metadataUrl]);
+			$factory = $this->cacheFactory();
+			$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+			$service = new IdpLoginService(
+				config: $this->config(),
+				adapters: new IdpAdapterRegistry(boundAdapter: $adapter, logger: $logger, builtInAdapters: $builtIn),
+				states: new IdpLoginStateStore(cacheFactory: $factory),
+				assertionGuard: new AssertionGuard(replayGuard: new EnvelopeReplayGuard(cacheFactory: $factory)),
+				trustMapper: new TrustLevelMapper(),
+				pseudonyms: new SubjectPseudonymService(),
+				exchange: $this->exchange(),
+				logger: $logger,
+				registrations: $registrations,
+				secrets: $this->secrets()
+			);
+
+			$service->start(provider: 'digid', params: $this->startParams());
+			$query = $this->queryOf(
+				url: $service->callback(provider: 'digid', callback: ['inResponseTo' => $adapter->lastRequestId])
+			);
+
+			$this->assertSame(expected: $accepted, actual: isset($query['code']), message: 'built-in SAML factory given: '.var_export($accepted, true));
+			$this->assertSame(expected: !$accepted, actual: isset($query['error']));
+		}
+	}//end testASamlRegistrationWithoutAnEntityIdAcceptsItsMetadataAddress()
 
 }//end class

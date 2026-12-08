@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
  */
 
 declare(strict_types=1);
@@ -28,7 +28,7 @@ use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
  */
 class ZgwDocumentDeliveryTest extends TestCase {
 
@@ -241,9 +241,8 @@ class ZgwDocumentDeliveryTest extends TestCase {
 			$this->assertStringContainsString('Lock id is niet correct', $refusal->getMessage());
 		}
 
-		$last = end($this->sent);
-		$this->assertSame(['DELETE', self::DOCUMENT], [$last['method'], $last['address']]);
-		$this->assertNull($this->sentTo('POST', '/zaakinformatieobjecten'));
+		$this->assertCleanupUnlocksThenDeletes();
+		$this->assertNull(actual: $this->sentTo(method: 'POST', address: '/zaakinformatieobjecten'));
 	}//end testARefusedPartRemovesTheDocumentAndSaysWhy()
 
 	/**
@@ -292,10 +291,27 @@ class ZgwDocumentDeliveryTest extends TestCase {
 		try {
 			$this->delivery()->deliver(document: self::LETTER, content: 'ABCDEFGHIJKL', settings: self::settings());
 		} finally {
-			$this->assertNull($this->sentTo('POST', self::DOCUMENT . '/unlock'));
-			$this->assertNotNull($this->sentTo('DELETE', self::DOCUMENT));
+			// The document is never completed: the only unlock is the cleanup's, right before the delete.
+			$this->assertCleanupUnlocksThenDeletes();
 		}
 	}//end testPartsThatDoNotAddUpAreRefusedAndTheDocumentRemoved()
+
+	/**
+	 * The last two requests are the cleanup: unlock with the delivery's lock,
+	 * then delete. A document still locked for its parts cannot be deleted
+	 * (Open Zaak answers 400), which left a locked, empty document behind.
+	 *
+	 * @return void
+	 */
+	private function assertCleanupUnlocksThenDeletes(): void {
+		$count = count($this->sent);
+		$this->assertGreaterThanOrEqual(expected: 2, actual: $count);
+		$unlock = $this->sent[($count - 2)];
+		$delete = $this->sent[($count - 1)];
+		$this->assertSame(expected: ['POST', self::DOCUMENT . '/unlock'], actual: [$unlock['method'], $unlock['address']]);
+		$this->assertNotSame(expected: '', actual: (string)($unlock['options']['json']['lock'] ?? ''));
+		$this->assertSame(expected: ['DELETE', self::DOCUMENT], actual: [$delete['method'], $delete['address']]);
+	}//end assertCleanupUnlocksThenDeletes()
 
 	/**
 	 * A case without a Zaken source, or no Documenten source, is named.
@@ -314,6 +330,72 @@ class ZgwDocumentDeliveryTest extends TestCase {
 		$this->expectExceptionMessage('zakenSource');
 		$this->delivery()->deliver(document: self::LETTER, content: '', settings: ['documentenSource' => 'drc-uuid', 'zaakUrl' => self::ZAAK]);
 	}//end testMissingSourcesAreNamed()
+
+	/**
+	 * GIVEN a delivery that names its case only by identificatie WHEN it is
+	 * pushed THEN the case is looked up once in the Zaken API and the document
+	 * is related to the url it answered (a filinq externalDocument carries
+	 * zaakIdentificatie, not the case's url).
+	 *
+	 * @return void
+	 */
+	public function testACaseNamedByIdentificatieIsLookedUpAndRelated(): void {
+		$found         = ['count' => 1, 'results' => [['url' => self::ZAAK, 'identificatie' => 'ZAAK-2026-0001']]];
+		$this->answers = ['GET /zaken' => self::answer(200, $found)] + $this->answers;
+
+		$result = $this->delivery()->deliver(
+			document: self::LETTER,
+			content: 'ABCDEFGHIJ',
+			settings: self::settings(['zaakUrl' => '', 'zaakIdentificatie' => 'ZAAK-2026-0001'])
+		);
+
+		$lookup = $this->sentTo('GET', '/zaken');
+		$this->assertNotNull($lookup);
+		$this->assertSame('zrc-uuid', $lookup['source']);
+		$this->assertSame(['identificatie' => 'ZAAK-2026-0001'], $lookup['options']['query']);
+		$this->assertSame('GET', $this->sent[0]['method'], 'The case is looked up before the document is created.');
+		$this->assertSame(self::ZAAK, $this->sentTo('POST', '/zaakinformatieobjecten')['options']['json']['zaak']);
+		$this->assertSame('https://open-zaak.example.nl/zaken/api/v1/zaakinformatieobjecten/7', $result['zaakinformatieobject']);
+	}//end testACaseNamedByIdentificatieIsLookedUpAndRelated()
+
+	/**
+	 * GIVEN an identificatie the Zaken API does not know, or knows twice WHEN
+	 * the delivery is pushed THEN it is refused and no document is created.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownOrAmbiguousIdentificatieCreatesNothing(): void {
+		$cases = [
+			[[], 404, 'knows no case'],
+			[[['url' => self::ZAAK], ['url' => self::ZAAK . 'x']], 409, 'more than one'],
+		];
+		foreach ($cases as [$results, $status, $words]) {
+			$this->sent    = [];
+			$this->answers = ['GET /zaken' => self::answer(200, ['count' => count($results), 'results' => $results])] + $this->answers;
+			try {
+				$this->delivery()->deliver(document: self::LETTER, content: 'x', settings: self::settings(['zaakUrl' => '', 'zaakIdentificatie' => 'ZAAK-X']));
+				$this->fail('An unresolved case must be refused.');
+			} catch (CaseSystemRefusal $refusal) {
+				$this->assertSame($status, $refusal->getStatus());
+				$this->assertStringContainsString($words, $refusal->getMessage());
+			}
+
+			$this->assertNull($this->sentTo('POST', '/enkelvoudiginformatieobjecten'), 'Nothing is created for an unresolved case.');
+		}
+	}//end testAnUnknownOrAmbiguousIdentificatieCreatesNothing()
+
+	/**
+	 * GIVEN a delivery that carries both a url and an identificatie WHEN it is
+	 * pushed THEN the url wins and the Zaken API is not searched.
+	 *
+	 * @return void
+	 */
+	public function testAUrlWinsOverAnIdentificatie(): void {
+		$this->delivery()->deliver(document: self::LETTER, content: 'ABCDEFGHIJ', settings: self::settings(['zaakIdentificatie' => 'ZAAK-2026-0001']));
+
+		$this->assertNull($this->sentTo('GET', '/zaken'));
+		$this->assertSame(self::ZAAK, $this->sentTo('POST', '/zaakinformatieobjecten')['options']['json']['zaak']);
+	}//end testAUrlWinsOverAnIdentificatie()
 
 	/**
 	 * The recorded request whose method and address match.

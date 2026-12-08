@@ -22,7 +22,7 @@ Both ship switched off. They have no source schema yet, and the sources they sen
 2. Integriq creates a new document in the Documenten API.
 3. When the API asks for parts, integriq uploads the file in those parts and unlocks the document. A Documenten API 1.0 takes the file in one go instead: set `inline` to `true`.
 4. When the object has a `zaakUrl`, integriq relates the document to that case on the Zaken API.
-5. Integriq writes the outcome onto the object. Success sets the state to `written_back` and `resultExternalId` to the document's address. Failure sets `writeback_failed` and `writeBackError` to the case system's message.
+5. Integriq writes the outcome onto the object. Success sets the state to `written_back` and the document's address, failure sets `writeback_failed` and the case system's message. The fields are the source schema's own: `externalUrl` and `errorMessage` on a `caseSystemDelivery`, `resultExternalId` and `writeBackError` on an `externalDocument`.
 
 Integriq never updates, versions or replaces a document in the case system. A retry in filinq moves the object back to `ready_for_writeback`, and integriq creates the document then.
 
@@ -38,7 +38,7 @@ Integriq never updates, versions or replaces a document in the case system. A re
 
 | Synchronization | File |
 |---|---|
-| `filinq-case-system-delivery` | the first file attached to the delivery |
+| `filinq-case-system-delivery` | the file whose id is in `fileId`, set in `targetConfig.zgwDocument.fileIdField`; the document fields come from the delivery's `metadata` |
 | `filinq-redacted-writeback` | the file whose id is in `resultFileRef`, set in `targetConfig.zgwDocument.fileIdField` |
 
 An object without its file is not sent. It reads `writeback_failed` with the reason.

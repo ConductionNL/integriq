@@ -23,11 +23,23 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Service;
 
+use InvalidArgumentException;
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Exception\ObjectExistsException;
+use OCA\OpenRegister\Kernel\Contracts\Value\BulkBatchDefaults;
+use OCA\OpenRegister\Kernel\Contracts\Value\BulkSaveOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use Symfony\Component\Uid\Uuid;
@@ -36,8 +48,8 @@ use Symfony\Component\Uid\Uuid;
  * Read/write lifecycle for synchronization contracts.
  *
  * @SuppressWarnings(PHPMD.StaticAccess)
- * @SuppressWarnings(PHPMD.TooManyPublicMethods) 11 against a threshold of 10, and the
- *   eleventh is not a design smell: this class is the contract's CRUD surface, so its
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods) 13 against a threshold of 10, and the
+ *   extra ones are not a design smell: this class is the contract's CRUD surface, so its
  *   public methods are one-per-lifecycle-operation rather than a grab bag. Splitting it
  *   to satisfy the count would put half the lifecycle behind a second collaborator that
  *   every caller of the first also needs, which is a worse shape than the number.
@@ -59,6 +71,16 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @var string
 	 */
 	private const SCHEMA = 'synchronization_contract';
+
+	/**
+	 * The uuid v5 namespace contract uuids are derived in.
+	 *
+	 * The same namespace SynchronizationService derives target uuids in; the
+	 * `contract|` prefix keeps the two apart.
+	 *
+	 * @var string
+	 */
+	private const CONTRACT_UUID_NAMESPACE = '6f9a1f8e-4a2b-5c3d-9e7f-1b2c3d4e5f60';
 
 	/**
 	 * Constructor.
@@ -88,10 +110,10 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 		// and every one of those inserts maintained nine indexes.
 		return $this->orObjectService->find(
 			id: (string)$id,
-			register: self::REGISTER,
-			schema: self::SCHEMA,
-			_audit: false,
-			_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
+			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA, audit: false),
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			_rbac: false,
+			_multitenancy: false // See findAllObjects(): contract identity is never organisation-scoped.
 		);
 
 	}//end findObject()
@@ -99,12 +121,21 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	/**
 	 * Find all contract objects matching the supplied filters.
 	 *
+	 * Contracts are the engine's own bookkeeping, so the read never applies
+	 * OpenRegister's RBAC: the schema refuses a caller without a user (cron, a
+	 * public route), and the rows are not handed back to that caller.
+	 *
+	 * Nor does it apply the multitenancy filter: a contract's identity is
+	 * (synchronizationId, originId), so a cron run, a manual run and a signed
+	 * destruction notice on a public route (no user, no organisation) all have
+	 * to find the same contract (REQ-027, REQ-SDP-002).
+	 *
 	 * @param array $filters Additional `filters` payload (register+schema injected).
 	 *
 	 * @return array<ObjectEntity> The matching contract objects.
 	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-duplicate-synchronization-contracts-are-surfaced-never-silently-removed-req-013
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-contract-is-upserted-on-its-own-identity-req-025
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
 	public function findAllObjects(array $filters = []): array {
 		$config = [
@@ -113,10 +144,15 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 				$filters
 			),
 		];
-		$matches = $this->orObjectService->findAll(
-			config: $config,
-			_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
-		);
+		// Never organisation-scoped: a contract's identity is (synchronizationId,
+		// originId), not the organisation of whoever happened to start the run.
+		// OpenRegister's upsert already looks an existing object up without the
+		// organisation filter, so the read has to as well. Otherwise a cron run
+		// with no active organisation cannot see the contracts a manual run wrote
+		// (or the other way round), treats every object as new, and writes it
+		// again (REQ-027). RBAC is off as well: the contract schema refuses a
+		// caller without a user, and a cron run has none (99-engine-config-lockdown).
+		$matches = $this->orObjectService->findAll(config: $config, _rbac: false, _multitenancy: false);
 
 		return array_values(($matches['results'] ?? $matches));
 	}//end findAllObjects()
@@ -222,18 +258,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	/**
 	 * The OpenRegister identifier to upsert a contract on.
 	 *
-	 * WHY THIS EXISTS. `persist()` used to read `$object['uuid']` alone and then
-	 * drop `$object['id']`, on the reasoning that `id` was a legacy *integer* and
-	 * not an OpenRegister identifier. A contract payload carries no `uuid`
-	 * property at all — its identity comes back from OpenRegister AS `id`, and
-	 * that `id` is a uuid string. So the upsert key was always null and every
-	 * save CREATED: four distinct contract objects for one
-	 * (synchronizationId, originId), one per run, each carrying an identical
-	 * `originHash`. `synchronization_contract` grew without bound — 528,656 rows
-	 * on the dev instance.
-	 *
-	 * A numeric `id` is still refused, which is what the original comment was
-	 * actually protecting against.
+	 * The `uuid`, else a non-numeric `id`; see {@see ContractIdentity} for why.
 	 *
 	 * @param array $object The contract payload.
 	 *
@@ -242,22 +267,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-contract-is-upserted-on-its-own-identity-req-025
 	 */
 	public function contractIdentity(array $object): ?string {
-		$uuid = ($object['uuid'] ?? null);
-		if ($uuid !== null && (string)$uuid !== '') {
-			return (string)$uuid;
-		}
-
-		$id = ($object['id'] ?? null);
-		if ($id === null || is_numeric($id) === true) {
-			return null;
-		}
-
-		$id = (string)$id;
-		if ($id === '') {
-			return null;
-		}
-
-		return $id;
+		return ContractIdentity::forUpsert(object: $object);
 	}//end contractIdentity()
 
 	/**
@@ -310,30 +320,89 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 			what: 'a synchronization contract',
 			operation: fn (): mixed => $this->orObjectService->saveObject(
 				object: $object,
-				register: self::REGISTER,
-				schema: self::SCHEMA,
-				uuid: $uuidParam,
-				// A contract is the engine's own bookkeeping: its shape is generated
-				// here, not authored, and nothing subscribes to its lifecycle. So it
-				// pays for neither.
-				//
-				// `silent` drops the audit row and the lifecycle event. Auditing
-				// contract WRITES is the same argument already applied to contract
-				// READS, which were 91% of this instance's audit table — a mapping
-				// row the engine wrote for itself is not the thing an audit trail
-				// exists to record.
-				//
-				// `_validation: false` skips re-validating that shape against the
-				// contract schema on every record. Unlike a target object, whose
-				// content comes from an external source and is exactly what
-				// validation is for, this payload never leaves the engine's hands.
-				silent: true,
-				_validation: false
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
+					uuid: $uuidParam,
+					policy: new SavePolicy(silent: true, validation: false)
+				),
+				// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+				_rbac: false
 			)
 		);
 
 		return $saved->jsonSerialize();
 	}//end persist()
+
+	/**
+	 * The uuid a new contract is claimed under.
+	 *
+	 * Same synchronization + same origin id always yields the same uuid, so two
+	 * runs that meet one new source object both try to create ONE row, and
+	 * claim() lets exactly one of them win. Shared by the synchronization
+	 * engine and the flow contract step, so both claim the same row.
+	 *
+	 * @param string $synchronizationId The synchronization id or reference.
+	 * @param string $originId          The origin id.
+	 *
+	 * @return string The contract uuid.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	public static function deriveContractUuid(string $synchronizationId, string $originId): string {
+		return (string)Uuid::v5(
+			Uuid::fromString(self::CONTRACT_UUID_NAMESPACE),
+			'contract|' . $synchronizationId . '|' . $originId
+		);
+	}//end deriveContractUuid()
+
+	/**
+	 * Claim a new contract: create it under its own uuid, or report that it exists.
+	 *
+	 * The engine derives a new contract's uuid from (synchronizationId, originId),
+	 * so two runs that meet the same new source object both try to create the
+	 * same row. OpenRegister's `failIfExists` save policy lets exactly one of them
+	 * win: the losing INSERT is refused with ObjectExistsException, and the loser
+	 * is told instead of silently upserting. The claim, not the look-up before it,
+	 * is where a double write is ruled out.
+	 *
+	 * @param array $contract The new contract; MUST carry its derived `uuid`.
+	 *
+	 * @return array|null The created contract, or null when one with that uuid already exists.
+	 *
+	 * @throws InvalidArgumentException When the contract carries no uuid.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	public function claim(array $contract): ?array {
+		$uuid = (string)($contract['uuid'] ?? '');
+		if ($uuid === '') {
+			throw new InvalidArgumentException('A contract can only be claimed under its derived uuid.');
+		}
+
+		$object = $contract;
+		unset($object['id']);
+		if (empty($object['version']) === true) {
+			$object['version'] = '0.0.1';
+		}
+
+		try {
+			$saved = SystemWrite::run(
+				what: 'a new synchronization contract',
+				operation: fn (): mixed => $this->orObjectService->saveObject(
+					object: $object,
+					options: new ObjectSaveOptions(
+						target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
+						uuid: $uuid,
+						policy: new SavePolicy(silent: true, validation: false, failIfExists: true)
+					)
+				)
+			);
+		} catch (ObjectExistsException $exception) {
+			return null;
+		}
+
+		return $saved->jsonSerialize();
+	}//end claim()
 
 	/**
 	 * Persist a batch of contract payloads in one bulk write.
@@ -391,11 +460,12 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 			what: 'a batch of synchronization contracts',
 			operation: fn (): array => $this->orObjectService->saveObjects(
 				objects: $rows,
-				register: self::REGISTER,
-				schema: self::SCHEMA,
-				validation: false,
-				events: false,
-				_audit: false
+				options: new BulkSaveOptions(
+					defaults: new BulkBatchDefaults(register: self::REGISTER, schema: self::SCHEMA),
+					audit: false
+				),
+				// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+				_rbac: false
 			)
 		);
 	}//end persistBulk()
@@ -425,10 +495,9 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 		$uuid = $object['uuid'];
 		$saved = $this->orObjectService->saveObject(
 			object: $object,
-			register: self::REGISTER,
-			schema: self::SCHEMA,
-			uuid: $uuid,
-			_rbac: false, // RBAC bypass: engine bookkeeping from source data, no caller fields; webhooks/object events/cron too (99-engine-config-lockdown).
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $uuid),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return $saved->jsonSerialize();
@@ -470,10 +539,9 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 
 		$saved = $this->orObjectService->saveObject(
 			object: $merged,
-			register: self::REGISTER,
-			schema: self::SCHEMA,
-			uuid: $uuidParam,
-			_rbac: false, // RBAC bypass: engine bookkeeping from source data, no caller fields; webhooks/object events/cron too (99-engine-config-lockdown).
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $uuidParam),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return $saved->jsonSerialize();

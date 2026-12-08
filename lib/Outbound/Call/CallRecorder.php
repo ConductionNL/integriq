@@ -35,8 +35,10 @@ namespace OCA\Integriq\Outbound\Call;
 use DateTimeImmutable;
 use OCA\Integriq\Outbound\BodyRedactor;
 use OCA\Integriq\Outbound\MessageRecorder;
-use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\Security\SecretRedactorInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use Throwable;
@@ -101,13 +103,13 @@ class CallRecorder implements CallRecorderInterface {
 	 * @param ORObjectService $objectService Persists the records.
 	 * @param BodyRedactor $redactor Redacts before the write, never after.
 	 * @param BodyCapturePolicy $bodyCapturePolicy Keeps bodies only inside a source's investigation window.
-	 * @param SensitiveFieldRegistry $sensitiveFields The header-name and issued-token rules CallService's call log uses.
+	 * @param SecretRedactorInterface $sensitiveFields The header-name and issued-token rules CallService's call log uses.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
 		private readonly BodyRedactor $redactor,
 		private readonly BodyCapturePolicy $bodyCapturePolicy,
-		private readonly SensitiveFieldRegistry $sensitiveFields = new SensitiveFieldRegistry(),
+		private readonly SecretRedactorInterface $sensitiveFields,
 	) {
 
 	}//end __construct()
@@ -137,8 +139,9 @@ class CallRecorder implements CallRecorderInterface {
 			'target' => (string)($call['target'] ?? ''),
 			'traceId' => (string)($call['traceId'] ?? ''),
 			'direction' => 'outbound',
-			// The stored request is what a replay sends, so it keeps BodyRedactor's rules only.
-			'request' => $this->redactor->redactContext($this->asArray(value: ($call['request'] ?? []))),
+			// The stored request is what a replay sends, so it keeps BodyRedactor's secret
+			// rules only until the body policy has copied it to `replayRequest`.
+			'request' => $this->redactor->redactContext($this->asArray(value: ($call['request'] ?? [])), personalData: false),
 			'response' => $this->redactExchange(exchange: $this->asArray(value: ($call['response'] ?? []))),
 			'statusCode' => $statusCode,
 			'statusMessage' => (string)($call['statusMessage'] ?? ''),
@@ -148,7 +151,7 @@ class CallRecorder implements CallRecorderInterface {
 			'retryPolicy' => $this->asArray(value: ($call['retryPolicy'] ?? [])),
 			'mapping' => (string)($call['mapping'] ?? ''),
 			'mappingVersion' => (string)($call['mappingVersion'] ?? ''),
-			'deadLettered' => false,
+			'deadLettered' => (($call['deadLetterRef'] ?? '') !== ''),
 			'created' => $now,
 			'attempts' => [
 				[
@@ -168,6 +171,12 @@ class CallRecorder implements CallRecorderInterface {
 			$record['source'] = $source;
 		}
 
+		// A replay's row names the call it replays, and the dead-letter entry it landed in.
+		$record += array_filter(
+			['replayOf' => (string)($call['replayOf'] ?? ''), 'deadLetterRef' => (string)($call['deadLetterRef'] ?? '')],
+			static fn (string $value): bool => $value !== ''
+		);
+
 		// Bodies only inside the source's investigation window; a failure keeps
 		// its request for a replay (REQ-OCD-001, REQ-OCD-009).
 		$record = $this->bodyCapturePolicy->apply(
@@ -177,12 +186,15 @@ class CallRecorder implements CallRecorderInterface {
 			errorExpires: null
 		);
 
+		// Personal data is masked in what an administrator reads; `replayRequest`
+		// keeps the values a replay sends, and is never listed (REQ-PDM-001).
+		$record = $this->maskPersonalData(record: $record);
+
 		return $this->objectService->saveObject(
 			object: $record,
-			register: MessageRecorder::REGISTER,
-			schema: self::SCHEMA,
+			options: RegisterSave::options(register: MessageRecorder::REGISTER, schema: self::SCHEMA),
 			_rbac: false,
-			_multitenancy: false,
+			_multitenancy: false
 		);
 
 	}//end record()
@@ -227,7 +239,7 @@ class CallRecorder implements CallRecorderInterface {
 				unset($response['body']);
 			}
 
-			$record['response'] = $response;
+			$record['response'] = $this->redactor->maskPersonalData(context: $response);
 		}
 
 		// A replay that succeeded no longer needs the request it replayed (REQ-OCD-009).
@@ -241,6 +253,47 @@ class CallRecorder implements CallRecorderInterface {
 		return $this->write(uuid: $uuid, record: $record);
 
 	}//end appendAttempt()
+
+	/**
+	 * Record a replay of a call as a row of its own, linked to the call by `replayOf`.
+	 *
+	 * The call log is append-only: a replay never changes the row it replays, so the
+	 * attempt that failed first stays exactly as it was. The replay's row is written the
+	 * way a first call is (redacted, its body only inside the source's window), with the
+	 * replay's attempt, response and status, the mapping version it ran under, who ran
+	 * it, and, when it used up the call's retry policy, the dead-letter entry.
+	 *
+	 * @param string              $uuid    The uuid of the call that was replayed.
+	 * @param array<string,mixed> $attempt The attempt: by, request, statusCode, detail, mappingVersion,
+	 *                                     response, deadLetterRef.
+	 *
+	 * @return ObjectEntity The replay's row.
+	 *
+	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
+	 */
+	public function recordReplay(string $uuid, array $attempt): ObjectEntity {
+		$original = $this->read(uuid: $uuid);
+
+		return $this->record(
+			call: [
+				'replayOf' => $uuid,
+				'kind' => self::KIND_REPLAYED,
+				'firedBy' => ($attempt['by'] ?? ''),
+				'target' => ($original['target'] ?? ''),
+				'source' => ($original['source'] ?? null),
+				'traceId' => ($original['traceId'] ?? ''),
+				'request' => ($attempt['request'] ?? []),
+				'response' => ($attempt['response'] ?? []),
+				'statusCode' => ($attempt['statusCode'] ?? 0),
+				'statusMessage' => ($attempt['detail'] ?? ''),
+				'retryPolicy' => ($original['retryPolicy'] ?? []),
+				'mapping' => ($original['mapping'] ?? ''),
+				'mappingVersion' => ($attempt['mappingVersion'] ?? ''),
+				'deadLetterRef' => ($attempt['deadLetterRef'] ?? ''),
+			]
+		);
+
+	}//end recordReplay()
 
 	/**
 	 * Mark a call as having exhausted its retries.
@@ -269,12 +322,45 @@ class CallRecorder implements CallRecorderInterface {
 	 * @throws DoesNotExistException When there is no such call.
 	 */
 	public function read(string $uuid): array {
+		// Unscoped: read by the forward and hold queues and the replay as the system; a user read goes through readInOrganisation().
+		return $this->readRecord(uuid: $uuid, multitenancy: false);
+
+	}//end read()
+
+	/**
+	 * Read one call record of the caller's organisation, for a user request.
+	 *
+	 * Another organisation's call answers exactly as an unknown one.
+	 *
+	 * @param string $uuid The record uuid.
+	 *
+	 * @return array<string,mixed> The record.
+	 *
+	 * @throws DoesNotExistException When there is no such call in the caller's organisation.
+	 *
+	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 */
+	public function readInOrganisation(string $uuid): array {
+		return $this->readRecord(uuid: $uuid, multitenancy: true);
+
+	}//end readInOrganisation()
+
+	/**
+	 * Read one call record, with or without the organisation filter.
+	 *
+	 * @param string $uuid         The record uuid.
+	 * @param bool   $multitenancy Whether OpenRegister keeps the read to the caller's organisation.
+	 *
+	 * @return array<string,mixed> The record.
+	 *
+	 * @throws DoesNotExistException When there is no such call.
+	 */
+	private function readRecord(string $uuid, bool $multitenancy): array {
 		$entity = $this->objectService->find(
 			id: $uuid,
-			register: MessageRecorder::REGISTER,
-			schema: self::SCHEMA,
+			options: new ObjectFindOptions(register: MessageRecorder::REGISTER, schema: self::SCHEMA),
 			_rbac: false,
-			_multitenancy: false,
+			_multitenancy: $multitenancy
 		);
 
 		if (($entity instanceof ObjectEntity) === false) {
@@ -288,7 +374,7 @@ class CallRecorder implements CallRecorderInterface {
 
 		return $record;
 
-	}//end read()
+	}//end readRecord()
 
 	/**
 	 * The source relation for a call, when there is one.
@@ -336,10 +422,9 @@ class CallRecorder implements CallRecorderInterface {
 		try {
 			$source = $this->objectService->find(
 				id: $uuid,
-				register: MessageRecorder::REGISTER,
-				schema: 'source',
+				options: new ObjectFindOptions(register: MessageRecorder::REGISTER, schema: 'source'),
 				_rbac: false,
-				_multitenancy: false,
+				_multitenancy: false
 			);
 		} catch (Throwable) {
 			return [];
@@ -405,6 +490,26 @@ class CallRecorder implements CallRecorderInterface {
 	}//end redactExchange()
 
 	/**
+	 * A record with the personal data in its stored request and response masked.
+	 *
+	 * @param array<string,mixed> $record The record.
+	 *
+	 * @return array<string,mixed> The masked record.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-call-log-personal-data-masking/specs/outbound-call-log/spec.md#requirement-personal-data-is-masked-before-a-body-is-logged-req-pdm-001
+	 */
+	private function maskPersonalData(array $record): array {
+		foreach (['request', 'response'] as $bag) {
+			if (is_array(($record[$bag] ?? null)) === true) {
+				$record[$bag] = $this->redactor->maskPersonalData(context: $record[$bag]);
+			}
+		}
+
+		return $record;
+
+	}//end maskPersonalData()
+
+	/**
 	 * Coerce a request or response bag to an array.
 	 *
 	 * @param mixed $value The bag.
@@ -435,11 +540,9 @@ class CallRecorder implements CallRecorderInterface {
 	private function write(string $uuid, array $record): ObjectEntity {
 		return $this->objectService->saveObject(
 			object: $record,
-			register: MessageRecorder::REGISTER,
-			schema: self::SCHEMA,
-			uuid: $uuid,
+			options: RegisterSave::options(register: MessageRecorder::REGISTER, schema: self::SCHEMA, uuid: $uuid),
 			_rbac: false,
-			_multitenancy: false,
+			_multitenancy: false
 		);
 
 	}//end write()

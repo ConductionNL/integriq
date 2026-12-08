@@ -62,6 +62,11 @@
 		<div v-else-if="actionType === 'flow'" class="rule-action-config__params">
 			<FlowForm :id="configuration.flow || ''" @update:id="onFlowIdUpdate" />
 		</div>
+		<!-- `script` keeps source and limits at the root of configuration,
+		     which is what EndpointService::processScriptRule reads. -->
+		<div v-else-if="actionType === 'script'" class="rule-action-config__params">
+			<ScriptForm :value="scriptValue" @update:value="onScriptUpdate" />
+		</div>
 		<div
 			v-else-if="actionType === 'javascript'"
 			class="rule-action-config__params">
@@ -104,7 +109,7 @@
 					rawError
 					|| t(
 						'integriq',
-						'No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.',
+						'No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.',
 						{ type: actionType },
 					)
 				}}
@@ -128,11 +133,12 @@ import FlowForm from './actionForms/FlowForm.vue'
 import LockingForm from './actionForms/LockingForm.vue'
 import MappingForm from './actionForms/MappingForm.vue'
 import SaveObjectForm from './actionForms/SaveObjectForm.vue'
+import ScriptForm from './actionForms/ScriptForm.vue'
 import SynchronizationForm from './actionForms/SynchronizationForm.vue'
 import UploadForm from './actionForms/UploadForm.vue'
 import WebhookSignatureForm from './actionForms/WebhookSignatureForm.vue'
 import WriteFileForm from './actionForms/WriteFileForm.vue'
-import { ACTION_TYPES } from './ruleDraft.js'
+import { offeredActionTypes } from './ruleDraft.js'
 
 /**
  * Map from action-type id to the component name to render. Forms that need to
@@ -184,6 +190,7 @@ export default {
 		WebhookSignatureForm,
 		ApprovalForm,
 		FlowForm,
+		ScriptForm,
 	},
 
 	props: {
@@ -247,7 +254,7 @@ export default {
 
 		/** @spec openspec/specs/rule-editor-ui/spec.md */
 		typeOptions() {
-			return ACTION_TYPES.map((entry) => ({
+			return offeredActionTypes().map((entry) => ({
 				id: entry.id,
 				label: this.t('integriq', entry.label),
 			}))
@@ -259,6 +266,12 @@ export default {
 				this.typeOptions.find((option) => option.id === this.actionType)
 				|| null
 			)
+		},
+
+		/** @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004 */
+		scriptValue() {
+			const { source, timeoutMs, memoryMb } = this.configuration || {}
+			return Object.fromEntries(Object.entries({ source, timeoutMs, memoryMb }).filter(([, v]) => v !== undefined))
 		},
 
 		/** @spec openspec/specs/rule-editor-ui/spec.md */
@@ -360,6 +373,24 @@ export default {
 		 *
 		 * @spec openspec/specs/rule-editor-ui/spec.md#requirement-an-administrator-can-start-a-flow-from-an-endpoint-rule-req-aft-001
 		 */
+		/**
+		 * Write the script form's source and limits to the root of configuration.
+		 *
+		 * @param {object} value `{source, timeoutMs, memoryMb}`; a missing limit is removed.
+		 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
+		 */
+		onScriptUpdate(value) {
+			const next = { ...(this.configuration || {}) }
+			for (const key of ['source', 'timeoutMs', 'memoryMb']) {
+				if (value?.[key] === undefined) {
+					delete next[key]
+				} else {
+					next[key] = value[key]
+				}
+			}
+			this.$emit('update', next)
+		},
+
 		onFlowIdUpdate(id) {
 			const next = { ...(this.configuration || {}) }
 			if (id) {

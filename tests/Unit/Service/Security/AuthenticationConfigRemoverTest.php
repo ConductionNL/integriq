@@ -35,6 +35,9 @@ use OCA\Integriq\Service\Security\AuthenticationConfigRemover;
 use OCA\Integriq\Service\Security\InlineSecretMigrationPlanner;
 use OCA\Integriq\Tests\Helpers\MigrationSimulatingObjectService;
 use OCA\Integriq\Tests\Helpers\RecordingLogger;
+use OCA\OpenRegister\Contract\ObjectFindOptions as PublishedObjectFindOptions;
+use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -351,4 +354,60 @@ class AuthenticationConfigRemoverTest extends TestCase {
 		$this->assertSame(0, $result['removed']);
 		$this->assertSame([], $this->objectService->saves, 'An unreadable source must never be blind-written.');
 	}//end testAnUnreadableSourceFailsClosed()
+
+	/**
+	 * A source that vanishes between the audit and the removal's own raw read fails
+	 * closed: nothing is written and it is not counted as removed.
+	 *
+	 * @return void
+	 */
+	public function testASourceGoneAtTheRemovalReadFailsWithoutAWrite(): void {
+		$objectService = new class extends MigrationSimulatingObjectService {
+
+			/**
+			 * Serve the audit's raw read, then report the source as gone.
+			 *
+			 * @param string|int $id The uuid.
+			 * @param ObjectFindOptions|PublishedObjectFindOptions|null $options The read options.
+			 * @param bool $_rbac Forwarded.
+			 * @param bool $_multitenancy Forwarded.
+			 *
+			 * @return ObjectEntity|null
+			 */
+			public function find(
+				$id,
+				ObjectFindOptions|PublishedObjectFindOptions|null $options = null,
+				bool $_rbac = true,
+				bool $_multitenancy = true
+			): ?ObjectEntity {
+				$entity = parent::find($id, $options, $_rbac, $_multitenancy);
+				if (count($this->reads) > 1) {
+					return null;
+				}
+
+				return $entity;
+			}
+		};
+		$objectService->seed(
+			uuid: 'src-1',
+			object: ['name' => 'OAuth Source', 'authenticationConfig' => ['client_secret' => self::SECRET]],
+			owner: null,
+			organisation: null
+		);
+		$logger = new RecordingLogger();
+		$remover = new AuthenticationConfigRemover(
+			new AuthenticationConfigAuditor(new InlineSecretMigrationPlanner($objectService, $logger)),
+			$objectService,
+			$logger
+		);
+
+		$result = $remover->removeAll(limit: 100, optIn: true);
+
+		$this->assertCount(2, $objectService->reads, 'The audit read and the removal read must both happen.');
+		$this->assertSame(1, $result['failed']);
+		$this->assertSame(0, $result['removed']);
+		$this->assertSame(AuthenticationConfigRemover::OUTCOME_FAILED, $result['sources'][0]['outcome']);
+		$this->assertSame('raw read failed', $result['sources'][0]['reason']);
+		$this->assertSame([], $objectService->saves, 'A source that could not be re-read must never be written.');
+	}//end testASourceGoneAtTheRemovalReadFailsWithoutAWrite()
 }//end class

@@ -1,0 +1,428 @@
+{
+    "every-type": {
+        "graph": {
+            "nodes": [
+                {
+                    "id": "trigger",
+                    "type": "openregister.trigger-manual",
+                    "config": []
+                },
+                {
+                    "id": "step-10",
+                    "type": "openconnector.source-call",
+                    "config": {
+                        "source": "src",
+                        "endpoint": "/x",
+                        "method": "POST",
+                        "output": "response"
+                    }
+                },
+                {
+                    "id": "step-20",
+                    "type": "openconnector.apply-mapping",
+                    "config": {
+                        "mapping": "m"
+                    }
+                },
+                {
+                    "id": "step-30",
+                    "type": "openconnector.synchronization-run",
+                    "config": {
+                        "synchronization": "s",
+                        "output": "syncResult",
+                        "force": true
+                    }
+                },
+                {
+                    "id": "step-40",
+                    "type": "openconnector.event-emit",
+                    "config": {
+                        "type": "nl.x",
+                        "source": "integriq",
+                        "subject": "abc"
+                    }
+                },
+                {
+                    "id": "step-50",
+                    "type": "openconnector.approval-request",
+                    "config": {
+                        "question": "Approve step 50 of this flow.",
+                        "approverGroup": "admin",
+                        "ttlSeconds": 60,
+                        "failOnReject": false
+                    },
+                    "onError": "continue"
+                },
+                {
+                    "id": "step-60",
+                    "type": "openconnector.approval-request",
+                    "config": {
+                        "question": "Mag dit?",
+                        "approverGroup": "g",
+                        "ttlSeconds": 86400,
+                        "failOnReject": true
+                    }
+                },
+                {
+                    "id": "end",
+                    "type": "openregister.end",
+                    "config": []
+                }
+            ],
+            "edges": [
+                {
+                    "id": "trigger-step-10",
+                    "from": "trigger",
+                    "to": "step-10"
+                },
+                {
+                    "id": "step-10-step-20",
+                    "from": "step-10",
+                    "to": "step-20"
+                },
+                {
+                    "id": "step-20-step-30",
+                    "from": "step-20",
+                    "to": "step-30"
+                },
+                {
+                    "id": "step-30-step-40",
+                    "from": "step-30",
+                    "to": "step-40"
+                },
+                {
+                    "id": "step-40-step-50",
+                    "from": "step-40",
+                    "to": "step-50"
+                },
+                {
+                    "id": "step-50-step-60",
+                    "from": "step-50",
+                    "to": "step-60"
+                },
+                {
+                    "id": "step-60-end",
+                    "from": "step-60",
+                    "to": "end"
+                }
+            ]
+        }
+    },
+    "defaults": {
+        "graph": {
+            "nodes": [
+                {
+                    "id": "trigger",
+                    "type": "openregister.trigger-manual",
+                    "config": []
+                },
+                {
+                    "id": "step-1",
+                    "type": "openconnector.source-call",
+                    "config": {
+                        "source": "src",
+                        "endpoint": "",
+                        "method": "GET",
+                        "output": "response"
+                    }
+                },
+                {
+                    "id": "step-2",
+                    "type": "openconnector.synchronization-run",
+                    "config": {
+                        "synchronization": "s",
+                        "output": "syncResult"
+                    }
+                },
+                {
+                    "id": "step-3",
+                    "type": "openconnector.event-emit",
+                    "config": {
+                        "type": "nl.y",
+                        "source": ""
+                    }
+                },
+                {
+                    "id": "end",
+                    "type": "openregister.end",
+                    "config": []
+                }
+            ],
+            "edges": [
+                {
+                    "id": "trigger-step-1",
+                    "from": "trigger",
+                    "to": "step-1"
+                },
+                {
+                    "id": "step-1-step-2",
+                    "from": "step-1",
+                    "to": "step-2"
+                },
+                {
+                    "id": "step-2-step-3",
+                    "from": "step-2",
+                    "to": "step-3"
+                },
+                {
+                    "id": "step-3-end",
+                    "from": "step-3",
+                    "to": "end"
+                }
+            ]
+        }
+    },
+    "branch-middle": {
+        "graph": {
+            "nodes": [
+                {
+                    "id": "trigger",
+                    "type": "openregister.trigger-manual",
+                    "config": []
+                },
+                {
+                    "id": "step-1",
+                    "type": "openconnector.apply-mapping",
+                    "config": {
+                        "mapping": "m"
+                    }
+                },
+                {
+                    "id": "step-2",
+                    "type": "openregister.switch",
+                    "config": [],
+                    "exits": [
+                        {
+                            "id": "branch-0",
+                            "condition": {
+                                "==": [
+                                    1,
+                                    1
+                                ]
+                            }
+                        },
+                        {
+                            "id": "branch-4",
+                            "condition": {
+                                "!": {
+                                    "var": "y"
+                                }
+                            }
+                        },
+                        {
+                            "id": "default"
+                        }
+                    ]
+                },
+                {
+                    "id": "step-3",
+                    "type": "openconnector.apply-mapping",
+                    "config": {
+                        "mapping": "m3"
+                    }
+                },
+                {
+                    "id": "step-4",
+                    "type": "openconnector.apply-mapping",
+                    "config": {
+                        "mapping": "m4"
+                    }
+                },
+                {
+                    "id": "end",
+                    "type": "openregister.end",
+                    "config": []
+                }
+            ],
+            "edges": [
+                {
+                    "id": "trigger-step-1",
+                    "from": "trigger",
+                    "to": "step-1"
+                },
+                {
+                    "id": "step-1-step-2",
+                    "from": "step-1",
+                    "to": "step-2"
+                },
+                {
+                    "id": "step-2-step-4-0",
+                    "from": "step-2",
+                    "fromExit": "branch-0",
+                    "to": "step-4"
+                },
+                {
+                    "id": "step-2-step-3-4",
+                    "from": "step-2",
+                    "fromExit": "branch-4",
+                    "to": "step-3"
+                },
+                {
+                    "id": "step-2-step-3-default",
+                    "from": "step-2",
+                    "fromExit": "default",
+                    "to": "step-3"
+                },
+                {
+                    "id": "step-3-step-4",
+                    "from": "step-3",
+                    "to": "step-4"
+                },
+                {
+                    "id": "step-4-end",
+                    "from": "step-4",
+                    "to": "end"
+                }
+            ]
+        }
+    },
+    "branch-last-with-default": {
+        "graph": {
+            "nodes": [
+                {
+                    "id": "trigger",
+                    "type": "openregister.trigger-manual",
+                    "config": []
+                },
+                {
+                    "id": "step-1",
+                    "type": "openconnector.apply-mapping",
+                    "config": {
+                        "mapping": "m"
+                    }
+                },
+                {
+                    "id": "step-2",
+                    "type": "openregister.switch",
+                    "config": [],
+                    "exits": [
+                        {
+                            "id": "branch-0",
+                            "condition": {
+                                "var": "a"
+                            }
+                        },
+                        {
+                            "id": "default"
+                        }
+                    ]
+                },
+                {
+                    "id": "end",
+                    "type": "openregister.end",
+                    "config": []
+                }
+            ],
+            "edges": [
+                {
+                    "id": "trigger-step-1",
+                    "from": "trigger",
+                    "to": "step-1"
+                },
+                {
+                    "id": "step-1-step-2",
+                    "from": "step-1",
+                    "to": "step-2"
+                },
+                {
+                    "id": "step-2-step-1-0",
+                    "from": "step-2",
+                    "fromExit": "branch-0",
+                    "to": "step-1"
+                },
+                {
+                    "id": "step-2-step-1-default",
+                    "from": "step-2",
+                    "fromExit": "default",
+                    "to": "step-1"
+                }
+            ]
+        }
+    },
+    "branch-first": {
+        "graph": {
+            "nodes": [
+                {
+                    "id": "trigger",
+                    "type": "openregister.trigger-manual",
+                    "config": []
+                },
+                {
+                    "id": "step-5",
+                    "type": "openregister.switch",
+                    "config": [],
+                    "exits": [
+                        {
+                            "id": "default"
+                        }
+                    ]
+                },
+                {
+                    "id": "step-6",
+                    "type": "openconnector.apply-mapping",
+                    "config": {
+                        "mapping": "m"
+                    }
+                },
+                {
+                    "id": "end",
+                    "type": "openregister.end",
+                    "config": []
+                }
+            ],
+            "edges": [
+                {
+                    "id": "trigger-step-5",
+                    "from": "trigger",
+                    "to": "step-5"
+                },
+                {
+                    "id": "step-5-step-6-default",
+                    "from": "step-5",
+                    "fromExit": "default",
+                    "to": "step-6"
+                },
+                {
+                    "id": "step-6-end",
+                    "from": "step-6",
+                    "to": "end"
+                }
+            ]
+        }
+    },
+    "no-steps": {
+        "refused": "The flow \"Leeg\" cannot be migrated to a graph yet: 1 unsupported feature(s).",
+        "reasons": [
+            "The flow has no steps; there is nothing to migrate."
+        ]
+    },
+    "no-steps-key": {
+        "refused": "The flow \"unnamed\" cannot be migrated to a graph yet: 1 unsupported feature(s).",
+        "reasons": [
+            "The flow has no steps; there is nothing to migrate."
+        ]
+    },
+    "duplicates-and-unsupported": {
+        "refused": "The flow \"Fout\" cannot be migrated to a graph yet: 4 unsupported feature(s).",
+        "reasons": [
+            "Duplicate step order 1: the retired step-list runner rejected this flow, and a graph would silently lose one of the two nodes.",
+            "Step 0 carries a run-if `condition`; the graph expresses conditions on branch edges, not as step skips, so this flow needs a manual re-model.",
+            "Step 1 (call) names no `configRef`; the node it maps to requires the referenced entity.",
+            "Step 1 has unsupported type \"webhook\"."
+        ]
+    },
+    "every-config-refusal": {
+        "refused": "The flow \"unnamed\" cannot be migrated to a graph yet: 9 unsupported feature(s).",
+        "reasons": [
+            "Step 1 (call) carries a raw `requestConfig`; the source-call node expresses requests as endpoint/method/query/body/headers, so this step needs a manual re-model.",
+            "Step 2 (synchronization) names no `configRef`; the node it maps to requires the referenced entity.",
+            "Step 2 (synchronization) runs in `isTest` mode, which the synchronization-run node does not offer.",
+            "Step 2 (synchronization) sets a `mutationType`, which the synchronization-run node does not offer.",
+            "Step 3 (event) names no event `type`.",
+            "Step 4 (approval) names no `approverGroup`; the approval-request node requires an audience, because a request nobody owns never resolves.",
+            "Step 5 (branch) targets step order 9, which does not exist.",
+            "Step 5 (branch) targets step order 8, which does not exist.",
+            "Step 6 (mapping) names no `configRef`; the node it maps to requires the referenced entity."
+        ]
+    }
+}

@@ -18,7 +18,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/mapping-message-schema-validation/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
+ * @spec openspec/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
  */
 
 declare(strict_types=1);
@@ -27,6 +27,10 @@ namespace OCA\Integriq\Service\MessageValidation;
 
 use OCA\Integriq\Service\MessageValidationService;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Http\JSONResponse;
 use Psr\Log\LoggerInterface;
@@ -41,7 +45,7 @@ use Throwable;
  * Mode `refuse` answers a failing request 400 and a failing proxied answer
  * 502, both as `application/problem+json` listing the first twenty errors.
  *
- * @spec openspec/changes/mapping-message-schema-validation/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
+ * @spec openspec/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
  *
  * @SuppressWarnings(PHPMD.StaticAccess) ValidationOutcome::failure is the value object's named constructor.
  */
@@ -87,7 +91,7 @@ class EndpointMessageGate {
 	 *
 	 * @return ValidationOutcome|null Null when the endpoint declares nothing for this direction.
 	 *
-	 * @spec openspec/changes/mapping-message-schema-validation/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
+	 * @spec openspec/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
 	 */
 	public function check(array $endpointData, string $direction, mixed $body, array $context = []): ?ValidationOutcome {
 		$declared = ($endpointData['validation'][$direction] ?? null);
@@ -111,7 +115,7 @@ class EndpointMessageGate {
 	 *
 	 * @return ValidationOutcome
 	 *
-	 * @spec openspec/changes/mapping-message-schema-validation/specs/message-schema-validation/spec.md#requirement-a-synchronization-validates-source-objects-and-target-bodies-req-msv-003
+	 * @spec openspec/specs/message-schema-validation/spec.md#requirement-a-synchronization-validates-source-objects-and-target-bodies-req-msv-003
 	 */
 	public function checkDeclared(array $declared, string $direction, mixed $body, array $context = []): ValidationOutcome {
 		$messageSchema = $this->messageSchema(uuid: (string)$declared['messageSchema']);
@@ -144,7 +148,7 @@ class EndpointMessageGate {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/mapping-message-schema-validation/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
+	 * @spec openspec/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
 	 */
 	public function refuses(array $endpointData): bool {
 		return ($endpointData['validation']['mode'] ?? 'record') === 'refuse';
@@ -158,7 +162,7 @@ class EndpointMessageGate {
 	 *
 	 * @return JSONResponse
 	 *
-	 * @spec openspec/changes/mapping-message-schema-validation/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
+	 * @spec openspec/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
 	 */
 	public function refusal(ValidationOutcome $outcome, string $direction): JSONResponse {
 		$status = 400;
@@ -191,7 +195,7 @@ class EndpointMessageGate {
 	 *
 	 * @return array{direction: string, messageSchema: string, errors: array}
 	 *
-	 * @spec openspec/changes/mapping-message-schema-validation/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
+	 * @spec openspec/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
 	 */
 	public function finding(ValidationOutcome $outcome, string $direction, array $endpointData): array {
 		return [
@@ -213,7 +217,7 @@ class EndpointMessageGate {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/mapping-message-schema-validation/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
+	 * @spec openspec/specs/message-schema-validation/spec.md#requirement-an-endpoint-validates-its-request-and-its-proxied-answer-req-msv-002
 	 */
 	public function record(?ObjectEntity $callLog, array $findings, string $endpoint): void {
 		if ($findings === []) {
@@ -237,13 +241,13 @@ class EndpointMessageGate {
 		try {
 			$this->objects->saveObject(
 				object: array_merge($stored, ['validation' => $findings]),
-				register: 'integriq',
-				schema: 'call_log',
-				uuid: (string)$callLog->getUuid(),
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: 'integriq', schema: 'call_log'),
+					uuid: (string)$callLog->getUuid(),
+					policy: new SavePolicy(silent: true, validation: false)
+				),
 				_rbac: false,
-				_multitenancy: false,
-				silent: true,
-				_validation: false
+				_multitenancy: false
 			);
 		} catch (Throwable $failure) {
 			$this->logger->error('[integriq] could not write validation findings to call log ' . $callLog->getUuid() . ': ' . $failure->getMessage());
@@ -268,8 +272,7 @@ class EndpointMessageGate {
 		try {
 			$entity = $this->objects->find(
 				id: $uuid,
-				register: 'integriq',
-				schema: 'call_log',
+				options: new ObjectFindOptions(register: 'integriq', schema: 'call_log'),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -297,8 +300,7 @@ class EndpointMessageGate {
 		try {
 			$entity = $this->objects->find(
 				id: $uuid,
-				register: 'integriq',
-				schema: 'message_schema',
+				options: new ObjectFindOptions(register: 'integriq', schema: 'message_schema'),
 				_rbac: false,
 				_multitenancy: false
 			);

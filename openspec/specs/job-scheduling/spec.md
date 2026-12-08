@@ -8,7 +8,9 @@ status: done
 Schedules, runs, and logs Integriq background jobs. It registers jobs as Nextcloud timed tasks, sweeps and executes due jobs on a cron cadence (honouring enablement, next-run time, single-run, and force-run semantics), exposes manual run/test endpoints and a paginated job-log API, and periodically deletes expired call, job, and synchronization logs according to per-job and global retention.
 
 @e2e exclude backend job log API + cron scheduling internals (no browser UI) — covered by PHPUnit/Newman
+
 ## Requirements
+
 ### Requirement: Job log listing with pagination and filter parameters (REQ-001)
 
 `JobsController::logs(SearchService $searchService): JSONResponse` MUST
@@ -532,7 +534,6 @@ record was closed**. A sweep that closes nothing logs nothing.
 - `STALE_AFTER_SECONDS` is `public`, so a test may assert against it rather than
   hard-coding 1800.
 
-
 ### Requirement: Work deferred off a request runs on the cron worker with its dispatch-time context (REQ-007)
 
 Work that an event listener triggers but that cannot change the outcome of the
@@ -580,3 +581,136 @@ A deferred job of this kind SHALL:
 - **THEN** the entries are dropped
 - **AND** the reason is recorded in the log rather than the job reporting a
   successful cascade
+
+### Requirement: A job can carry a calendar schedule instead of an interval (REQ-JCAL-001)
+
+The `job` schema MUST accept a `schedule` object whose `type` is `interval` or
+`calendar`. A calendar MUST carry weekdays, an optional day-of-month rule
+(`first`, `last`, `firstWorkingDay`, `lastWorkingDay` or a day number from 1
+to 31), one or more times of day, an IANA time zone and an optional list of
+dates to skip. A job without `schedule` MUST behave as `type: interval`.
+
+#### Scenario: a pull runs at seven on working days
+- GIVEN an administrator on the Jobs page editing a synchronization job
+- WHEN they choose "On a calendar", tick Monday to Friday, set 07:00 and time zone Europe/Amsterdam, and save
+- THEN the job's next run is the next weekday at 07:00 Amsterdam time
+- e2e: tests/e2e/job-calendar-schedule.spec.ts
+
+#### Scenario: an existing interval job is unchanged
+- GIVEN a job saved before this change with `interval` 3600 and no `schedule`
+- WHEN it runs
+- THEN its next run is one hour later, as before
+- @e2e exclude a regression on the run loop; covered by PHPUnit on JobService
+
+### Requirement: The next run follows the calendar after success and after failure (REQ-JCAL-002)
+
+After a calendar job runs, `JobService` MUST set `nextRun` to the first
+calendar slot after the current time, whether the run succeeded or failed. A
+calendar job with no `nextRun`, or whose schedule changed since `nextRun` was
+computed, MUST get its next run computed and MUST NOT run on that tick.
+
+#### Scenario: the last working day of the month
+- GIVEN a job with `dayOfMonth: lastWorkingDay` at 18:00 and 31 October 2026 falling on a Saturday
+- WHEN the calculator computes the next run from 1 October 2026
+- THEN the result is Friday 30 October 2026 at 18:00
+- @e2e exclude a date calculation; covered by PHPUnit on JobCalendarSchedule
+
+#### Scenario: a skipped date is skipped
+- GIVEN a working-day job at 07:00 with 25 December 2026 in its skipped dates
+- WHEN the calculator computes the next run from 24 December 2026 at 08:00
+- THEN the result is Monday 28 December 2026 at 07:00
+- @e2e exclude a date calculation; covered by PHPUnit on JobCalendarSchedule
+
+#### Scenario: a failure waits for the next slot
+- GIVEN a calendar job at 07:00 on working days whose run fails on Tuesday
+- WHEN `JobService` advances the timeline
+- THEN the next run is Wednesday at 07:00, not the next tick
+- @e2e exclude a failure path; covered by PHPUnit on JobService
+
+#### Scenario: an edited calendar is picked up
+- GIVEN a calendar job whose next run is Monday at 07:00
+- WHEN an administrator changes its time to 09:00
+- THEN on the next tick the next run becomes Monday at 09:00 and the job does not run early
+- @e2e exclude a cron tick; covered by PHPUnit on JobService::run
+
+### Requirement: The job form previews the next five run times (REQ-JCAL-003)
+
+The job form MUST show the next five run times of a calendar as the
+administrator edits it, computed by the same calculator the run loop uses,
+through `POST /api/jobs/schedule-preview`. The route MUST require the action
+`job.schedule-preview`.
+
+#### Scenario: the preview answers "which days"
+- GIVEN an administrator editing a calendar with `dayOfMonth: first` at 06:00
+- WHEN they change the rule to `firstWorkingDay`
+- THEN the preview lists the next five first working days at 06:00
+- e2e: tests/e2e/job-calendar-schedule.spec.ts
+
+### Requirement: A calendar job migrates to a flow only when a cron can say it (REQ-JCAL-004)
+
+The job to flow generator MUST translate a calendar with weekdays and whole
+times, and no day-of-month rule and no skipped dates, into a five-field cron
+per time of day. It MUST refuse any other calendar with a reason that names the
+field a cron cannot express, and MUST NOT round or drop it.
+
+#### Scenario: a weekday calendar becomes a cron
+- GIVEN a job at 07:00 on Monday to Friday
+- WHEN the generator runs
+- THEN the generated flow's cron is `0 7 * * 1-5`
+- @e2e exclude a document generator; covered by PHPUnit on JobToFlowGenerator
+
+#### Scenario: the last day of the month is refused
+- GIVEN a job with `dayOfMonth: last`
+- WHEN the generator runs
+- THEN it refuses with a reason naming `dayOfMonth`, and no flow document is produced
+- @e2e exclude a refusal; covered by PHPUnit on JobToFlowGenerator
+
+### Requirement: A scheduled job without a user acts as the system (REQ-JSYS-001)
+
+A job run started by the cron loop (`JobService::run()`) for a job without
+`userId` MUST call its action inside OpenRegister's `SystemOperationContext`
+(through `SystemWrite::run()`), for integriq's own bookkeeping and its target
+writes alike. A job with `userId` MUST keep acting as that user. A run started
+by a person (the run and test endpoints) or by an event delivery MUST NOT act as
+the system, whatever the job carries. When OpenRegister cannot grant the
+context, the run MUST be logged as an ERROR rather than run without it.
+
+#### Scenario: a shipped synchronization job runs on a clean cron
+- GIVEN an enabled, due job without `userId` and a cron process with no session user
+- WHEN the cron loop runs it
+- THEN its action runs inside the system-operation context and its writes are not refused as Anonymous
+- AND the context has ended when the action returns or throws
+
+#### Scenario: a job with a user keeps that user
+- GIVEN an enabled, due job with `userId: alice`
+- WHEN the cron loop runs it
+- THEN its action runs as alice, not as the system
+
+#### Scenario: a person cannot run a job as the system
+- GIVEN a job without `userId`
+- WHEN a signed-in user runs it through the run or test endpoint
+- THEN its action runs as that user, not as the system
+
+### Requirement: A job with work left runs again on the next tick (REQ-JRES-001)
+
+When a job's action returns `resumeSoon: true`, the scheduler SHALL set the
+job's `nextRun` to now, so the next cron tick runs it again, instead of
+advancing it by the job's interval. `SynchronizationAction` SHALL return
+`resumeSoon: true` when the synchronization run's result carries `resume`
+(a batched source with batches left; a batch whose download failed does not
+carry it). A job that does not return the flag SHALL keep its interval.
+
+@e2e exclude Scheduler timing with no browser surface; covered by PHPUnit (JobServiceTest, SynchronizationActionTest).
+
+#### Scenario: a batched synchronization continues on the next tick
+
+- **GIVEN** a synchronization job with a weekly interval whose run read one
+  batch of a larger JSONL file
+- **WHEN** the scheduler records the run
+- **THEN** the job's `nextRun` is no later than the next minute
+
+#### Scenario: a finished run keeps the interval
+
+- **GIVEN** the same job whose run read the last batch
+- **WHEN** the scheduler records the run
+- **THEN** the job's `nextRun` is the run time plus its interval

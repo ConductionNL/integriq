@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\NotificatiesSubscriberService;
+use OCA\Integriq\Service\ActingUser;
 use OCA\Integriq\Service\SourceDestructionService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Service\WebhookSignatureService;
@@ -30,6 +31,9 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for the ZGW Notificaties API abonnement lifecycle + notification
@@ -83,7 +87,10 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 
 		$this->objectService = ObjectServiceMockBuilder::make($this);
 		$this->objectService->method('saveObject')->willReturnCallback(
-			function (array $object, string $register, string $schema, ?string $uuid = null) {
+			function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions()) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$id = ($uuid ?? ('generated-' . $schema . '-' . count($this->savedObjects)));
 				$this->savedObjects[] = ['schema' => $schema, 'object' => $object, 'uuid' => $id];
 
@@ -118,7 +125,9 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	private function stubSourceFound(string $location = 'https://notificaties.example'): void {
 		$source = ObjectServiceMockBuilder::objectEntity($this, ['location' => $location], 'source-1');
 		$this->objectService->method('find')->willReturnCallback(
-			function (string $id, string $register, string $schema) use ($source) {
+			function (string $id, ?ObjectFindOptions $options = null) use ($source) {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				if ($schema === 'source') {
 					return $source;
 				}
@@ -287,7 +296,9 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 			'abon-1'
 		);
 		$this->objectService->method('find')->willReturnCallback(
-			function (string $id, string $register, string $schema) use ($abonnement) {
+			function (string $id, ?ObjectFindOptions $options = null) use ($abonnement) {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				if ($schema === 'notificaties_abonnement') {
 					return $abonnement;
 				}
@@ -313,6 +324,130 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	}//end testDeleteAbonnementFailsSafelyOnRemote500()
 
 	/**
+	 * Stub the store with one abonnement and, unless null, one source.
+	 *
+	 * @param array<string, mixed>      $abonnement The abonnement's data.
+	 * @param array<string, mixed>|null $source     The source's data, or null for none.
+	 *
+	 * @return void
+	 */
+	private function stubAbonnementAndSource(array $abonnement, ?array $source): void {
+		$this->objectService->method('find')->willReturnCallback(
+			function (string $id, ?ObjectFindOptions $options = null) use ($abonnement, $source) {
+				$register = $options?->register;
+				$schema = $options?->schema;
+				if ($schema === 'notificaties_abonnement' && $id === 'abon-1') {
+					return ObjectServiceMockBuilder::objectEntity($this, $abonnement, 'abon-1');
+				}
+
+				if ($schema === 'source' && $source !== null) {
+					return ObjectServiceMockBuilder::objectEntity($this, $source, 'source-1');
+				}
+
+				throw new \OCP\AppFramework\Db\DoesNotExistException('not found');
+			}
+		);
+	}//end stubAbonnementAndSource()
+
+	/**
+	 * An update merges only the known keys, PATCHes the kanalen to the
+	 * abonnement's path under the source, and persists it active.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnement-registration-update-and-deletion-against-the-remote-api-req-001
+	 */
+	public function testUpdateAbonnementPatchesTheKanalenAndPersistsActive(): void {
+		$this->stubAbonnementAndSource(
+			['name' => 'oud', 'status' => 'error', 'lastError' => 'eerder', 'sourceId' => 'source-1', 'url' => 'https://notificaties.example/abonnement/uuid-1', 'kanalen' => []],
+			['location' => 'https://notificaties.example']
+		);
+		$kanalen = [['naam' => 'zaken', 'filters' => ['bronorganisatie' => '123']]];
+		$this->callService->expects($this->once())->method('call')
+			->with(
+				$this->anything(),
+				'/abonnement/uuid-1',
+				'PATCH',
+				['json' => ['kanalen' => $kanalen]]
+			)
+			->willReturn(ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 200], 'call-log-1'));
+
+		$data = $this->service->updateAbonnement('abon-1', ['name' => 'nieuw', 'kanalen' => $kanalen, 'sourceId' => 'elders', 'url' => 'https://evil.example'])->getObject();
+
+		$this->assertSame('active', $data['status']);
+		$this->assertSame('', $data['lastError']);
+		$this->assertSame('nieuw', $data['name']);
+		$this->assertSame($kanalen, $data['kanalen']);
+		$this->assertSame('source-1', $data['sourceId'], 'only name, kanalen and the auth header settings are taken from the caller');
+		$this->assertSame('https://notificaties.example/abonnement/uuid-1', $data['url']);
+		$this->assertSame('abon-1', end($this->savedObjects)['uuid']);
+		$this->assertSame('notificaties_abonnement', end($this->savedObjects)['schema']);
+	}//end testUpdateAbonnementPatchesTheKanalenAndPersistsActive()
+
+	/**
+	 * A refused update is persisted as an error naming the status; a call that
+	 * throws records the exception's message.
+	 *
+	 * @return void
+	 */
+	public function testUpdateAbonnementRecordsARefusalOrAFailedCall(): void {
+		$this->stubAbonnementAndSource(
+			['status' => 'active', 'sourceId' => 'source-1', 'url' => 'https://notificaties.example/abonnement/uuid-1'],
+			['location' => 'https://notificaties.example']
+		);
+		$this->callService->method('call')->willReturnOnConsecutiveCalls(
+			ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 503], 'call-log-2'),
+			$this->throwException(new \RuntimeException('connection reset'))
+		);
+
+		$refused = $this->service->updateAbonnement('abon-1', ['kanalen' => []])->getObject();
+		$this->assertSame('error', $refused['status']);
+		$this->assertSame('Remote API returned status 503 during update', $refused['lastError']);
+
+		$failed = $this->service->updateAbonnement('abon-1', ['kanalen' => []])->getObject();
+		$this->assertSame('error', $failed['status']);
+		$this->assertSame('connection reset', $failed['lastError']);
+	}//end testUpdateAbonnementRecordsARefusalOrAFailedCall()
+
+	/**
+	 * Without its source the update calls nothing and is persisted as an error.
+	 *
+	 * @return void
+	 */
+	public function testUpdateAbonnementWithoutItsSourceCallsNothing(): void {
+		$this->stubAbonnementAndSource(['status' => 'active', 'sourceId' => 'source-9'], null);
+		$this->callService->expects($this->never())->method('call');
+
+		$data = $this->service->updateAbonnement('abon-1', ['name' => 'x'])->getObject();
+
+		$this->assertSame('error', $data['status']);
+		$this->assertSame('Source not found: source-9', $data['lastError']);
+	}//end testUpdateAbonnementWithoutItsSourceCallsNothing()
+
+	/**
+	 * A remote url outside the source's location is called as it is; an
+	 * abonnement without one is patched at the collection path.
+	 *
+	 * @return void
+	 */
+	public function testUpdateAbonnementAddressesTheRemoteUrl(): void {
+		$this->stubAbonnementAndSource(
+			['status' => 'active', 'sourceId' => 'source-1', 'url' => 'https://other.example/abonnement/uuid-2'],
+			['location' => 'https://notificaties.example']
+		);
+		$endpoints = [];
+		$this->callService->method('call')->willReturnCallback(
+			function ($source, string $endpoint) use (&$endpoints) {
+				$endpoints[] = $endpoint;
+				return ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 204], 'call-log-3');
+			}
+		);
+
+		$this->assertSame('active', $this->service->updateAbonnement('abon-1', [])->getObject()['status']);
+		$this->assertSame(['https://other.example/abonnement/uuid-2'], $endpoints);
+	}//end testUpdateAbonnementAddressesTheRemoteUrl()
+
+	/**
 	 * TC-9: deleting an abonnement removes its companion consumer.
 	 *
 	 * @return void
@@ -326,7 +461,9 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 			'abon-2'
 		);
 		$this->objectService->method('find')->willReturnCallback(
-			function (string $id, string $register, string $schema) use ($abonnement) {
+			function (string $id, ?ObjectFindOptions $options = null) use ($abonnement) {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				if ($schema === 'notificaties_abonnement') {
 					return $abonnement;
 				}
@@ -341,7 +478,9 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 
 		$callLog = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 200], 'call-log-5');
 		$this->callService->method('call')->willReturn($callLog);
-		$this->objectService->expects($this->once())->method('deleteObject')->with($this->equalTo('consumer-1'));
+		$this->objectService->expects($this->once())->method('deleteObject')->with(...LegacyObjectArgs::with(method: 'deleteObject', expected: [
+				'uuid' => $this->equalTo('consumer-1'),
+			]));
 
 		$result = $this->service->deleteAbonnement('abon-2');
 		$data = $result->getObject();
@@ -364,7 +503,9 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 			'abon-3'
 		);
 		$this->objectService->method('find')->willReturnCallback(
-			function (string $id, string $register, string $schema) use ($abonnement) {
+			function (string $id, ?ObjectFindOptions $options = null) use ($abonnement) {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				if ($schema === 'notificaties_abonnement') {
 					return $abonnement;
 				}
@@ -427,7 +568,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
+	 * @spec openspec/changes/archive/2026-11-24-zgw-connectors-for-dossiq/specs/zgw-consumer-connectors/spec.md#requirement-an-external-change-shows-within-a-minute-and-a-local-change-writes-back-req-zgwc-003
 	 */
 	public function testHandleInboundNotificationHandsItToTheZgwPull(): void {
 		$order    = [];
@@ -499,16 +640,33 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 			$this->urlGenerator,
 			$logger,
 			null,
-			new SourceDestructionService($objects, $engine, $logger)
+			new SourceDestructionService(
+				objectService: $objects,
+				engine: $engine,
+				logger: $logger,
+				actingUser: new ActingUser(userManager: $this->createMock(originalClassName: \OCP\IUserManager::class), userSession: $this->signedInSession())
+			)
 		);
 	}//end serviceWithDestruction()
+
+	/**
+	 * A session with a signed-in user, so the destruction path keeps the caller's identity.
+	 *
+	 * @return \OCP\IUserSession
+	 */
+	private function signedInSession(): \OCP\IUserSession {
+		$session = $this->createMock(originalClassName: \OCP\IUserSession::class);
+		$session->method('getUser')->willReturn($this->createMock(originalClassName: \OCP\IUser::class));
+
+		return $session;
+	}//end signedInSession()
 
 	/**
 	 * A ZGW notification with actie destroy hands the document to the destruction path of the abonnement's source.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function testADestroyNotificationReachesTheDestructionPath(): void {
 		$url    = 'https://drc.example.nl/api/v1/enkelvoudiginformatieobjecten/doc-2';
@@ -541,7 +699,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function testAnUpdateNotificationDoesNotReachTheDestructionPath(): void {
 		$engine = $this->createMock(SynchronizationService::class);
@@ -563,7 +721,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function testAFailingDestructionDoesNotFailTheNotification(): void {
 		$engine = $this->createMock(SynchronizationService::class);
@@ -677,4 +835,187 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 		);
 
 	}//end testBuildNotificationBodyKenmerkenMergeEventWins()
+	/**
+	 * A create without a source id persists the abonnement as an error and
+	 * never calls the remote API.
+	 *
+	 * @return void
+	 */
+	public function testCreateAbonnementWithoutASourceRecordsAnError(): void {
+		$this->objectService->expects($this->never())->method('find');
+		$this->callService->expects($this->never())->method('call');
+
+		$data = $this->service->createAbonnement(['name' => 'x', 'kanalen' => [['naam' => 'zaken']]])->getObject();
+
+		$this->assertSame('error', $data['status']);
+		$this->assertSame('Source not found: ', $data['lastError']);
+		$this->assertNotEmpty($data['consumerId']);
+		$this->assertSame('https://cloud.example/apps/integriq/api/notificaties/callback/abon-1', $data['callbackUrl']);
+
+	}//end testCreateAbonnementWithoutASourceRecordsAnError()
+
+	/**
+	 * The remote url is read from an already-decoded body; a body that is
+	 * not JSON settles active without a url.
+	 *
+	 * @return void
+	 */
+	public function testCreateAbonnementReadsTheUrlFromDecodedOrUndecodableBodies(): void {
+		$this->stubSourceFound();
+		$this->callService->method('call')->willReturnOnConsecutiveCalls(
+			ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 201, 'response' => ['body' => ['url' => 'https://n.example/abonnement/a']]], 'log-a'),
+			ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 201, 'response' => ['body' => 'Created']], 'log-b'),
+		);
+
+		$first = $this->service->createAbonnement(['sourceId' => 'source-1', 'kanalen' => []])->getObject();
+		$second = $this->service->createAbonnement(['sourceId' => 'source-1', 'kanalen' => []])->getObject();
+
+		$this->assertSame('active', $first['status']);
+		$this->assertSame('https://n.example/abonnement/a', $first['url']);
+		$this->assertSame('active', $second['status']);
+		$this->assertSame('', $second['url']);
+
+	}//end testCreateAbonnementReadsTheUrlFromDecodedOrUndecodableBodies()
+
+	/**
+	 * Deleting an already-deleted abonnement is idempotent: nothing is called
+	 * or written.
+	 *
+	 * @return void
+	 */
+	public function testDeleteAbonnementIsIdempotentForADeletedRecord(): void {
+		$this->stubAbonnementAndSource(['status' => 'deleted', 'sourceId' => 'source-1'], ['location' => 'https://n.example']);
+		$this->callService->expects($this->never())->method('call');
+		$this->objectService->expects($this->never())->method('deleteObject');
+
+		$result = $this->service->deleteAbonnement('abon-1');
+
+		$this->assertSame('deleted', $result->getObject()['status']);
+		$this->assertSame([], $this->savedObjects);
+
+	}//end testDeleteAbonnementIsIdempotentForADeletedRecord()
+
+	/**
+	 * Deleting without a resolvable source records the error and keeps the
+	 * abonnement's status.
+	 *
+	 * @return void
+	 */
+	public function testDeleteAbonnementWithoutItsSourceRecordsAnError(): void {
+		$this->stubAbonnementAndSource(['status' => 'active', 'sourceId' => 'source-9', 'consumerId' => 'c-1'], null);
+		$this->callService->expects($this->never())->method('call');
+		$this->objectService->expects($this->never())->method('deleteObject');
+
+		$data = $this->service->deleteAbonnement('abon-1')->getObject();
+
+		$this->assertSame('active', $data['status']);
+		$this->assertSame('Source not found: source-9', $data['lastError']);
+
+	}//end testDeleteAbonnementWithoutItsSourceRecordsAnError()
+
+	/**
+	 * An abonnement never registered remotely is deleted at the collection
+	 * path; a remote 404 settles it, and without a consumer nothing is
+	 * cascaded.
+	 *
+	 * @return void
+	 */
+	public function testDeleteAbonnementWithoutRemoteUrlSettlesOnA404(): void {
+		$this->stubAbonnementAndSource(['status' => 'error', 'sourceId' => 'source-1'], ['location' => 'https://n.example']);
+		$this->callService->expects($this->once())->method('call')
+			->with($this->anything(), '/abonnement', 'DELETE')
+			->willReturn(ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 404], 'log-404'));
+		$this->objectService->expects($this->never())->method('deleteObject');
+
+		$data = $this->service->deleteAbonnement('abon-1')->getObject();
+
+		$this->assertSame('deleted', $data['status']);
+		$this->assertSame('', $data['lastError']);
+
+	}//end testDeleteAbonnementWithoutRemoteUrlSettlesOnA404()
+
+	/**
+	 * findAbonnement() answers the record, or null when the lookup throws.
+	 *
+	 * @return void
+	 */
+	public function testFindAbonnementReturnsNullWhenTheLookupFails(): void {
+		$this->stubAbonnementAndSource(['status' => 'active'], null);
+
+		$this->assertSame('abon-1', $this->service->findAbonnement('abon-1')?->getUuid());
+		$this->assertNull($this->service->findAbonnement('abon-unknown'));
+
+	}//end testFindAbonnementReturnsNullWhenTheLookupFails()
+
+	/**
+	 * Without a destruction service a destroy notification is only emitted:
+	 * the abonnement is not even looked up.
+	 *
+	 * @return void
+	 */
+	public function testADestroyNotificationWithoutADestructionServiceOnlyEmits(): void {
+		$this->eventService->expects($this->once())->method('emitCloudEvent')->willReturn(['msg']);
+		$this->objectService->expects($this->never())->method('find');
+
+		$messages = $this->service->handleInboundNotification(
+			'abon-1',
+			['kanaal' => 'documenten', 'resource' => 'document', 'resourceUrl' => 'https://drc.example/d/1', 'actie' => 'destroy']
+		);
+
+		$this->assertSame(['msg'], $messages);
+
+	}//end testADestroyNotificationWithoutADestructionServiceOnlyEmits()
+
+	/**
+	 * Configured main-object and resource fields are read from the event
+	 * data, and `attributes.url` wins over the subject as resource url.
+	 *
+	 * @return void
+	 */
+	public function testBuildNotificationBodyReadsConfiguredFields(): void {
+		$event = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'type' => 'com.nextcloud.openregister.object.created',
+				'subject' => 'uuid-1',
+				'data' => ['zaak' => ['url' => 'https://z.example/zaken/1'], 'kind' => 'status', 'attributes' => ['url' => 'https://z.example/statussen/2']],
+			],
+			'event-3'
+		);
+
+		$body = NotificatiesSubscriberService::buildNotificationBody(
+			$event,
+			['channel' => 'zaken', 'mainObjectField' => 'zaak.url', 'resourceField' => 'kind', 'actionMap' => ['created' => 'nieuw']]
+		);
+
+		$this->assertSame('https://z.example/zaken/1', $body['hoofdObject']);
+		$this->assertSame('status', $body['resource']);
+		$this->assertSame('https://z.example/statussen/2', $body['resourceUrl']);
+		$this->assertSame('nieuw', $body['actie']);
+
+	}//end testBuildNotificationBodyReadsConfiguredFields()
+
+	/**
+	 * A single-segment type is its own resource and actie; an empty type
+	 * yields resource `object` and an empty actie.
+	 *
+	 * @return void
+	 */
+	public function testBuildNotificationBodyDerivesResourceFromShortTypes(): void {
+		$single = NotificatiesSubscriberService::buildNotificationBody(
+			ObjectServiceMockBuilder::objectEntity($this, ['type' => 'ping', 'subject' => 's'], 'event-4'),
+			['channel' => 'c']
+		);
+		$empty = NotificatiesSubscriberService::buildNotificationBody(
+			ObjectServiceMockBuilder::objectEntity($this, ['subject' => 's'], 'event-5'),
+			['channel' => 'c']
+		);
+
+		$this->assertSame('ping', $single['resource']);
+		$this->assertSame('ping', $single['actie']);
+		$this->assertSame('s', $single['resourceUrl']);
+		$this->assertSame('object', $empty['resource']);
+		$this->assertSame('', $empty['actie']);
+
+	}//end testBuildNotificationBodyDerivesResourceFromShortTypes()
 }//end class

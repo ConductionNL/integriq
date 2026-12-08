@@ -23,6 +23,9 @@
  * @link https://conduction.nl
  *
  * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -187,17 +190,7 @@ class EudiWalletController extends Controller {
 	 * @return string|null The token value, or null when absent/malformed.
 	 */
 	private function extractBearerToken(): ?string {
-		$header = $this->request->getHeader('Authorization');
-		if (str_starts_with($header, 'Bearer ') === false) {
-			return null;
-		}
-
-		$token = trim(substr($header, strlen('Bearer ')));
-		if ($token === '') {
-			return null;
-		}
-
-		return $token;
+		return BearerToken::fromRequest(request: $this->request);
 	}//end extractBearerToken()
 
 	/**
@@ -245,8 +238,8 @@ class EudiWalletController extends Controller {
 			);
 		}
 
-		// Finding iq-a-f5: an offer is signed with the municipality's issuer key, so any
-		// consumer JWT is not enough: the consumer must be inside its own source
+		// An offer is signed with the municipality's issuer key, so any consumer
+		// JWT is not enough: the consumer must be inside its own source
 		// allow-list and hold the `eudi.issue` scope or act as an admin.
 		if ($this->privilegeGate->mayUse(consumer: $consumer, scope: ConsumerPrivilegeGate::SCOPE_EUDI_ISSUE, request: $this->request) === false) {
 			return new JSONResponse(

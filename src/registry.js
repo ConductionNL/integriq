@@ -32,64 +32,241 @@
 //   2. Built-in widget types        (version-info, register-mapping, …)
 //   3. customComponents (this file) — escape hatch for handlers + future widgets
 
-import AutomationDeprecationNotice from './components/AutomationDeprecationNotice.vue'
-import CallLogActions from './components/callLog/CallLogActions.vue'
-import CallLogRowActions from './components/callLog/CallLogRowActions.vue'
-import CatalogItemCard from './components/CatalogItemCard.vue'
-import CircuitBreakerBadge from './components/CircuitBreakerBadge.vue'
-import DocumentGenerationSourcePanel from './components/DocumentGenerationSourcePanel.vue'
-import LtiPlatformDetails from './components/LtiPlatformDetails.vue'
-import MigrationTestRunPanel from './components/MigrationTestRunPanel.vue'
-import SourceRunSummaryWidget from './components/SourceRunSummaryWidget.vue'
-import SubscriptionActionFields from './modals/EventSubscription/SubscriptionActionFields.vue'
-import ColumnMappingEditorModal from './modals/Migration/ColumnMappingEditorModal.vue'
-import ConsumerEditorModal from './modals/v2/ConsumerEditorModal.vue'
-import EndpointFormFields from './modals/v2/EndpointFormFields.vue'
-import JobFormFields from './modals/v2/JobFormFields.vue'
-import MappingEditorModal from './modals/v2/MappingEditorModal.vue'
-import RuleEditorModal from './modals/v2/RuleEditorModal.vue'
-import SourceFormFields from './modals/v2/SourceFormFields.vue'
-import SynchronizationEditorModal from './modals/v2/SynchronizationEditorModal.vue'
-import ApiProductDetail from './views/ApiProducts/ApiProductDetail.vue'
-import ApprovalDetail from './views/Approvals/ApprovalDetail.vue'
-import ApprovalsIndex from './views/Approvals/ApprovalsIndex.vue'
-import EventDeliveriesPage from './views/EventDelivery/EventDeliveriesPage.vue'
-import TraceDetailPage from './views/ExecutionTrace/TraceDetailPage.vue'
-import FlowDetailSidebar from './views/Flow/FlowDetailSidebar.vue'
-import NotificatiesAbonnementenPage from './views/NotificatiesAbonnement/NotificatiesAbonnementenPage.vue'
-import DeadLettersPage from './views/Operations/DeadLettersPage.vue'
-import RecipientOptOutsPage from './views/RecipientOptOuts/RecipientOptOutsPage.vue'
-import RuleDetailPage from './views/Rule/RuleDetailPage.vue'
-import SyncDeadLetterPage from './views/Synchronization/SyncDeadLetterPage.vue'
-import SynchronizationDetailPage from './views/Synchronization/SynchronizationDetailPage.vue'
-import MappingDetailPage from './views/wrappers/MappingDetailPage.vue'
+import { lazyComponent } from '@conduction/nextcloud-vue'
 import {
 	addEndpointRuleHandler,
+	bringApiBehindIntegriqHandler,
 	manageSigningHandler,
 	openConfigurationExportHandler,
 	openConfigurationImportHandler,
+	openFlowRunHandler,
+	openFlowRunLogHandler,
 	openGatewayCatalogueHandler,
 	openLinkSourceHandler,
+	openOpenApiImportHandler,
 	openPromotionHandler,
 	openRegistryLookupHandler,
 	previewDirectorySyncHandler,
+	refreshPaymentHandler,
+	releaseHeldMessageHandler,
 	rerunFailedRunHandler,
 	runDirectorySyncHandler,
 	runFlowHandler,
 	runJobHandler,
 	runSynchronizationHandler,
+	setSourceResidencyHandler,
 	testJobHandler,
 	testMappingModalHandler,
+	testRegistrationTargetHandler,
+	testServiceFetchHandler,
 	testSourceHandler,
 	testSynchronizationHandler,
 	viewLogsHandler,
+	withdrawHeldMessageHandler,
 } from './handlers/actionHandlers.js'
+import {
+	moveIntakeRuleDownHandler,
+	moveIntakeRuleUpHandler,
+	toggleIntakeRuleHandler,
+} from './handlers/intakeRuleHandlers.js'
+
+// Every component below loads on first render (nextcloud-vue's
+// `lazyComponent`), not with the main bundle: a page, panel or editor
+// modal is fetched when the manifest first mounts it. Imported eagerly,
+// these components and the library parts only they use put ~2.2 MB on
+// integriq-main.js (8.5 -> 6.3 MB), parsed on every page before the
+// shell can draw (ADR-124 speed budget). The wrapper forwards every
+// attribute, listener, slot and template ref to the loaded component,
+// and nextcloud-vue reads the loaded definition through
+// `resolveLazyComponent`, so the renderer treats an entry as the
+// component itself. Handlers stay static imports: they are plain
+// functions, not components. tests/vitest/registryLazy.spec.js keeps
+// this file free of eager .vue imports.
+const AutomationDeprecationNotice = lazyComponent(
+	() => import('./components/AutomationDeprecationNotice.vue'),
+	'AutomationDeprecationNotice',
+)
+const BodyCaptureWindow = lazyComponent(
+	() => import('./components/BodyCaptureWindow.vue'),
+	'BodyCaptureWindow',
+)
+const CallLogActions = lazyComponent(
+	() => import('./components/callLog/CallLogActions.vue'),
+	'CallLogActions',
+)
+const CallLogDetail = lazyComponent(
+	() => import('./components/callLog/CallLogDetail.vue'),
+	'CallLogDetail',
+)
+const CallLogRowActions = lazyComponent(
+	() => import('./components/callLog/CallLogRowActions.vue'),
+	'CallLogRowActions',
+)
+const CatalogItemCard = lazyComponent(
+	() => import('./components/CatalogItemCard.vue'),
+	'CatalogItemCard',
+)
+const CircuitBreakerBadge = lazyComponent(
+	() => import('./components/CircuitBreakerBadge.vue'),
+	'CircuitBreakerBadge',
+)
+const CloudEventReceiverUrl = lazyComponent(
+	() => import('./components/CloudEventReceiverUrl.vue'),
+	'CloudEventReceiverUrl',
+)
+const ConsumerCredentialsPanel = lazyComponent(
+	() => import('./components/ConsumerCredentialsPanel.vue'),
+	'ConsumerCredentialsPanel',
+)
+const DatabaseSourcePanel = lazyComponent(
+	() => import('./components/DatabaseSourcePanel.vue'),
+	'DatabaseSourcePanel',
+)
+const DocumentGenerationSourcePanel = lazyComponent(
+	() => import('./components/DocumentGenerationSourcePanel.vue'),
+	'DocumentGenerationSourcePanel',
+)
+const IntakeMessageActions = lazyComponent(
+	() => import('./components/intake/IntakeMessageActions.vue'),
+	'IntakeMessageActions',
+)
+const IntakeMessageRowActions = lazyComponent(
+	() => import('./components/intake/IntakeMessageRowActions.vue'),
+	'IntakeMessageRowActions',
+)
+const MailImportAction = lazyComponent(
+	() => import('./components/intake/MailImportAction.vue'),
+	'MailImportAction',
+)
+const LtiPlatformDetails = lazyComponent(
+	() => import('./components/LtiPlatformDetails.vue'),
+	'LtiPlatformDetails',
+)
+const MigrationTestRunPanel = lazyComponent(
+	() => import('./components/MigrationTestRunPanel.vue'),
+	'MigrationTestRunPanel',
+)
+const SourceHostKeyPanel = lazyComponent(
+	() => import('./components/SourceHostKeyPanel.vue'),
+	'SourceHostKeyPanel',
+)
+const SourceRunSummaryWidget = lazyComponent(
+	() => import('./components/SourceRunSummaryWidget.vue'),
+	'SourceRunSummaryWidget',
+)
+const SubscriptionActionFields = lazyComponent(
+	() => import('./modals/EventSubscription/SubscriptionActionFields.vue'),
+	'SubscriptionActionFields',
+)
+const ColumnMappingEditorModal = lazyComponent(
+	() => import('./modals/Migration/ColumnMappingEditorModal.vue'),
+	'ColumnMappingEditorModal',
+)
+const ConsumerEditorModal = lazyComponent(
+	() => import('./modals/v2/ConsumerEditorModal.vue'),
+	'ConsumerEditorModal',
+)
+const EndpointFormFields = lazyComponent(
+	() => import('./modals/v2/EndpointFormFields.vue'),
+	'EndpointFormFields',
+)
+const IntakeRuleEditorModal = lazyComponent(
+	() => import('./modals/v2/IntakeRuleEditorModal.vue'),
+	'IntakeRuleEditorModal',
+)
+const JobFormFields = lazyComponent(
+	() => import('./modals/v2/JobFormFields.vue'),
+	'JobFormFields',
+)
+const MappingEditorModal = lazyComponent(
+	() => import('./modals/v2/MappingEditorModal.vue'),
+	'MappingEditorModal',
+)
+const RuleEditorModal = lazyComponent(
+	() => import('./modals/v2/RuleEditorModal.vue'),
+	'RuleEditorModal',
+)
+const SourceFormFields = lazyComponent(
+	() => import('./modals/v2/SourceFormFields.vue'),
+	'SourceFormFields',
+)
+const SourceFormDialog = lazyComponent(
+	() => import('./modals/v2/SourceFormDialog.vue'),
+	'SourceFormDialog',
+)
+const SynchronizationEditorModal = lazyComponent(
+	() => import('./modals/v2/SynchronizationEditorModal.vue'),
+	'SynchronizationEditorModal',
+)
+const ApiProductDetail = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductDetail.vue'),
+	'ApiProductDetail',
+)
+const ApprovalDetail = lazyComponent(
+	() => import('./views/Approvals/ApprovalDetail.vue'),
+	'ApprovalDetail',
+)
+const ApprovalsIndex = lazyComponent(
+	() => import('./views/Approvals/ApprovalsIndex.vue'),
+	'ApprovalsIndex',
+)
+const DeveloperPortalPage = lazyComponent(
+	() => import('./views/DeveloperPortal/DeveloperPortalPage.vue'),
+	'DeveloperPortalPage',
+)
+const EgressDestinationsPage = lazyComponent(
+	() => import('./views/EgressDestinations/EgressDestinationsPage.vue'),
+	'EgressDestinationsPage',
+)
+const EventDeliveriesPage = lazyComponent(
+	() => import('./views/EventDelivery/EventDeliveriesPage.vue'),
+	'EventDeliveriesPage',
+)
+const TraceDetailPage = lazyComponent(
+	() => import('./views/ExecutionTrace/TraceDetailPage.vue'),
+	'TraceDetailPage',
+)
+const FlowDetailSidebar = lazyComponent(
+	() => import('./views/Flow/FlowDetailSidebar.vue'),
+	'FlowDetailSidebar',
+)
+const NotificatiesAbonnementenPage = lazyComponent(
+	() => import('./views/NotificatiesAbonnement/NotificatiesAbonnementenPage.vue'),
+	'NotificatiesAbonnementenPage',
+)
+const DeadLettersPage = lazyComponent(
+	() => import('./views/Operations/DeadLettersPage.vue'),
+	'DeadLettersPage',
+)
+const RecipientOptOutsPage = lazyComponent(
+	() => import('./views/RecipientOptOuts/RecipientOptOutsPage.vue'),
+	'RecipientOptOutsPage',
+)
+const RuleDetailPage = lazyComponent(
+	() => import('./views/Rule/RuleDetailPage.vue'),
+	'RuleDetailPage',
+)
+const SyncDeadLetterPage = lazyComponent(
+	() => import('./views/Synchronization/SyncDeadLetterPage.vue'),
+	'SyncDeadLetterPage',
+)
+const SynchronizationDetailPage = lazyComponent(
+	() => import('./views/Synchronization/SynchronizationDetailPage.vue'),
+	'SynchronizationDetailPage',
+)
+const MappingDetailPage = lazyComponent(
+	() => import('./views/wrappers/MappingDetailPage.vue'),
+	'MappingDetailPage',
+)
 
 export default {
 	// Row-action handlers — referenced by manifest `config.actions[].handler` strings.
 	// Modal-opening row-action handlers — emit on the shared modal bus,
 	// the App.vue-mounted ModalHost picks up and renders the modal.
 	testSourceHandler,
+	// Flow runs page: open a run on its canvas, or its full log in OpenRegister.
+	openFlowRunHandler,
+	openFlowRunLogHandler,
 	// The four run/test actions all open RunActionModal (REQ-SHELLUI-004), which
 	// owns the POST so the run can be gated behind the force flags the endpoints
 	// accept and the returned run log can be rendered rather than discarded.
@@ -97,14 +274,24 @@ export default {
 	testJobHandler,
 	runSynchronizationHandler,
 	testSynchronizationHandler,
-	// Flows table's "Force run" row action (nextcloud-vue's indexSources.js
-	// flowsSource() names this handler by registry string — see
-	// handlers/actionHandlers.js's runFlowHandler docblock).
+	// The Flows table's "Force run" row action: nextcloud-vue's `flows` source
+	// names this handler by registry string and hides the action in an app
+	// that registers nothing under it. Opens RunActionModal on the
+	// `openregister-flow/run` descriptor.
 	runFlowHandler,
 	// Run again on a failed run: one POST, no dialog (connection-run-monitoring
 	// REQ-CRUN-003). Shown only on failed rows through the action's visibleWhen.
 	rerunFailedRunHandler,
+	// Refresh a payment's status from its provider (messaging-payments-review
+	// D2): one POST, no dialog, the webhook's own re-derive on the server.
+	refreshPaymentHandler,
+	// Release or withdraw a message a send check held for review: one POST each,
+	// gated on the send right server-side (REQ-OSI-010).
+	releaseHeldMessageHandler,
+	withdrawHeldMessageHandler,
 	testMappingModalHandler,
+	// Beheer > Service fetches: "Testen" opens TestServiceFetchModal (REQ-SF-001).
+	testServiceFetchHandler,
 	addEndpointRuleHandler,
 	// Directory connections are Sources, so their run and preview actions sit on
 	// the Sources index. Both open DirectoryRunModal, which owns the POST so a
@@ -114,6 +301,9 @@ export default {
 	// Webhook signing-secret manager (opens SubscriptionSigningModal via
 	// the modal bus). See openconnector-webhook-signing.
 	manageSigningHandler,
+	// Registration target dry run (form-submission-registration-targets D6):
+	// opens RegistrationTargetTestModal, which owns the POST.
+	testRegistrationTargetHandler,
 	// Query-aware navigation handler for "View logs" row actions on
 	// parent index pages (#837). Pushes `?<queryParam>=<rowId>` onto the
 	// destination *Logs route. Will be retired once nc-vue#330 lands a
@@ -130,9 +320,24 @@ export default {
 	// Sources page header action (statutory-gateways-and-frameworks): the
 	// gateway catalogue and where data goes.
 	openGatewayCatalogueHandler,
+	// Sources page header action (gateway-openapi-import-and-publish): import
+	// a vendor's OpenAPI document as a source and endpoints.
+	openOpenApiImportHandler,
+	// API inventory row action (gateway-federated-api-discovery REQ-FEDG-003):
+	// open that import with the description a discovered API's gateway exported.
+	bringApiBehindIntegriqHandler,
+	// Intake routing page row actions (messaging-intake-routing-rules REQ-IRE-001):
+	// reorder and enable/disable a rule, each written through saveRule() so
+	// its validation runs on every write.
+	moveIntakeRuleUpHandler,
+	moveIntakeRuleDownHandler,
+	toggleIntakeRuleHandler,
 	// App connections page header action (connection-registry D9): open the
 	// link-a-source dialog via the modal bus.
 	openLinkSourceHandler,
+	// Sources page row action (connections-declare-data-residency): set where a
+	// source processes the data, through the modal bus.
+	setSourceResidencyHandler,
 
 	// Card component for the Catalog index page (connector-catalog-ui):
 	// referenced by `pages[].config.cardComponent: "CatalogItemCard"`.
@@ -154,6 +359,22 @@ export default {
 	// document-generation-vendor-adapter REQ-DGV-004.
 	DocumentGenerationSourcePanel,
 
+	// SourceDetail body widget: the host key an SFTP source's server presents,
+	// and pinning it once the administrator checked it with the partner
+	// (GET/POST /api/sources/{id}/host-key). Renders nothing for any other
+	// kind of source. sources-sftp-adapter REQ-SFTP-001.
+	SourceHostKeyPanel,
+	// ConsumerDetail body widget: the consumer's API keys (generated, shown
+	// once with a copy button, last used, revoked) and its pinned client
+	// certificates, over /api/consumers/{id}/credentials (administrator only).
+	// access-consumer-credentials REQ-CRED-002 to REQ-CRED-004.
+	ConsumerCredentialsPanel,
+	// SourceDetail body widget for a database source: its declared statements,
+	// a test run of a read statement (first page and duration) and the tables
+	// and columns (databaseSource#testStatement and #schema). Renders nothing
+	// for any other kind of source. sources-database-adapter REQ-DBSF-001.
+	DatabaseSourcePanel,
+
 	// SourceDetail body widget: the source's pulls per day and its latest
 	// runs, with Run again on a failed one. Reads runSummary#show.
 	// connection-run-monitoring REQ-CRUN-002 and REQ-CRUN-003.
@@ -164,29 +385,59 @@ export default {
 	// connectors-lti-platform-launch REQ-LTIL-004.
 	LtiPlatformDetails,
 
+	// SourceDetail and EndpointDetail body widget: the CloudEvents receiver URL
+	// of the source (or its pattern on an endpoint), with a copy action.
+	// cloudevents-receiver task 1.4, REQ-017.
+	CloudEventReceiverUrl,
+
 	// The outbound call log (SourceLogs) acts on its calls: a per-row replay
 	// through `slots["row-actions"]`, and bulk replay plus firing by hand
 	// through `actionsComponent`. The API behind them is CallLogController.
 	// outbound-call-delivery-and-replay REQ-OCD-002 and REQ-OCD-003.
 	CallLogRowActions,
+	// Source logs row detail: says when a record has no body because no
+	// investigation window was open (outbound-call-log-investigation-window-page-and-allowlist).
+	CallLogDetail,
 	CallLogActions,
+
+	// The intake inbox (IntakeMessages) routes a held or failed message again:
+	// per row through `slots["row-actions"]`, a selection through
+	// `actionsComponent`. messaging-intake-routing-rules REQ-IRE-003.
+	IntakeMessageRowActions,
+	IntakeMessageActions,
+	// The mail inbox (MailMessages) imports a saved .eml or .msg file, offered
+	// only to a holder of the mail import right. The intake inbox shows the
+	// same action inside IntakeMessageActions. mail-intake REQ-MAIL-002.
+	MailImportAction,
+
+	// The Intake routing page wires `form-dialog` to IntakeRuleEditorModal,
+	// which owns its submit: it saves through saveRule() so validateRule()
+	// refuses a channel without an adapter and a mapping onto a field the case
+	// type lacks, and reads the list again through the slot's `refresh`.
+	// messaging-intake-routing-rules REQ-IRE-001 and REQ-IRE-002.
+	IntakeRuleEditorModal,
 
 	// Slot-override components — referenced by manifest `pages[].slots`
 	// keys. The Jobs page wires `form-fields` to JobFormFields so the
 	// CnFormDialog inner content renders a Synchronization picker when
-	// `jobClass === OCA\Integriq\Action\SynchronizationAction`
+	// `jobClass === OCA\Integriq\Service\Job\SynchronizationAction`
 	// (per #847). Open follow-up upstream: CnFormDialog has no native
 	// per-field `condition`/`visibleWhen` prop — tracked as a ncv issue.
 	JobFormFields,
 
-	// The Sources page wires `form-fields` to SourceFormFields so the
-	// CnFormDialog authentication section can offer a brokered-credential
-	// (credentialRef) picker backed by OpenRegister's credential broker, and
-	// hide the embedded-secret fields while brokered (integriq#102).
+	// The Sources page wires `form-fields` to SourceFormFields: the guided
+	// source form (headers, login, query parameters, advanced settings), all
+	// written into `configuration`, with the brokered-credential
+	// (credentialRef) picker as one of its login methods (integriq#102).
 	SourceFormFields,
 
-	// The Endpoints page wires `form-fields` to EndpointFormFields to restore
-	// the field set the pre-manifest EditEndpoint modal had: Register + Schema
+	// The Source DETAIL page has only a `form-dialog` slot; this wraps the
+	// same CnFormDialog + SourceFormFields so its Edit button opens the
+	// guided form instead of the full schema form.
+	SourceFormDialog,
+
+	// The Endpoints page wires `form-fields` to EndpointFormFields for the
+	// fields the schema-driven form cannot express: Register + Schema
 	// pickers composing the polymorphic `targetId`, `endpointArray` as a
 	// comma-separated list, method/targetType selects (the schema declares both
 	// as plain strings, no enum), and a configurations multiselect.
@@ -230,9 +481,9 @@ export default {
 	// The Rules page wires `form-dialog` to RuleEditorModal for the same reason:
 	// it hosts RuleConditionGroup, whose leaf rows lay out field + operator +
 	// value and whose operator select alone carries `min-width: 220px`, so the
-	// dialog has to be wider than NcDialog's `normal`. It restores the field set
-	// the pre-manifest EditRule modal had — conditions, order and the error
-	// response were all unreachable through the schema-driven form (enum-less
+	// dialog has to be wider than NcDialog's `normal`. It carries
+	// conditions, order and the error response, which are all unreachable
+	// through the schema-driven form (enum-less
 	// `action`/`timing`/`type` strings, a `type: object` conditions property
 	// that fieldsFromSchema drops, and a nested `configuration.error.*` path).
 	// Per-type parameters beyond `error` stay on RuleDetailPage, which already
@@ -262,6 +513,12 @@ export default {
 	ApprovalsIndex,
 	ApprovalDetail,
 
+	// Developer portal (custom page): public API products and the developer's
+	// own applications, read from the developer-group-checked /api/portal
+	// routes because a developer holds no register rights. See
+	// access-developer-portal-and-subscriptions.
+	DeveloperPortalPage,
+
 	// API Products gateway detail (custom page): endpoint picker, tier
 	// editor, gateway analytics panel, and pending-subscription approve/
 	// reject actions for one api_product. Not expressible as a generic
@@ -280,6 +537,10 @@ export default {
 	// different schemas behind different admin-only endpoints.
 	DeadLettersPage,
 
+	// Outbound destinations (connections-declare-data-residency, custom page):
+	// every place integriq sends data, the verdict and the EU-only switch.
+	EgressDestinationsPage,
+
 	// Migrations index over column_mapping: the form-dialog slot checks a
 	// mapping before every save, and the below-header slot picks a migration
 	// source and runs the read-only test.
@@ -291,6 +552,9 @@ export default {
 	// count + cooldown countdown with a Reset action. See
 	// retry-and-circuit-breaker-policies (REQ-009).
 	CircuitBreakerBadge,
+	// Source detail investigation window (body section): open a window,
+	// see until when bodies are stored, stop early (REQ-OCD-011).
+	BodyCaptureWindow,
 
 	// ZGW Notificaties API Abonnementen (custom page): abonnement CRUD
 	// backed by the dedicated NotificatiesSubscriberController endpoints
@@ -346,8 +610,10 @@ export const registry = {
 	},
 	EventDeliveriesPage: { kind: 'page', component: EventDeliveriesPage },
 	ApprovalsIndex: { kind: 'page', component: ApprovalsIndex },
+	DeveloperPortalPage: { kind: 'page', component: DeveloperPortalPage },
 	SyncDeadLetterPage: { kind: 'page', component: SyncDeadLetterPage },
 	DeadLettersPage: { kind: 'page', component: DeadLettersPage },
+	EgressDestinationsPage: { kind: 'page', component: EgressDestinationsPage },
 	FlowDetailSidebar: { kind: 'page', component: FlowDetailSidebar },
 	ApprovalDetail: { kind: 'page', component: ApprovalDetail },
 	TraceDetailPage: { kind: 'page', component: TraceDetailPage },

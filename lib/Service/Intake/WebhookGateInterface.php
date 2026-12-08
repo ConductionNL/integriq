@@ -13,6 +13,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -39,6 +42,17 @@ interface WebhookGateInterface {
 	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
 	 */
 	public function identify(WebhookProfile|string $profile, string $rawBody, IRequest $request): DsoIdentity|JSONResponse;
+
+	/**
+	 * Resolve the account of a webhook whose delivery the caller checks itself.
+	 *
+	 * @param WebhookProfile|string $profile The webhook, or its consumer type.
+	 *
+	 * @return DsoIdentity|JSONResponse The identity, or the 503 answer.
+	 *
+	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 */
+	public function identifyAccount(WebhookProfile|string $profile): DsoIdentity|JSONResponse;
 
 	/**
 	 * Run the webhook's work as the connection's account.

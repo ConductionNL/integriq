@@ -17,7 +17,6 @@
 	<section
 		class="integriq-admin__section"
 		data-testid="admin-dso-activities-section">
-		<h3>{{ t('integriq', 'DSO activities') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(

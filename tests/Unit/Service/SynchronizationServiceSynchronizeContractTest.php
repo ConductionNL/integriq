@@ -13,6 +13,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -36,6 +39,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * The paths of synchronizeContract().
@@ -88,6 +92,7 @@ class SynchronizationServiceSynchronizeContractTest extends TestCase {
 		$this->orObjectService = ObjectServiceMockBuilder::make($this);
 		$this->orObjectService->method('saveObject')->willReturnCallback(
 			function (...$args) {
+				$args = LegacyObjectArgs::flatten(args: $args);
 				$object = ($args['object'] ?? $args[0]);
 				$this->saved[] = $object;
 
@@ -96,6 +101,7 @@ class SynchronizationServiceSynchronizeContractTest extends TestCase {
 		);
 		$this->orObjectService->method('find')->willReturnCallback(
 			function (...$args) {
+				$args = LegacyObjectArgs::flatten(args: $args);
 				$id = ($args['id'] ?? $args[0]);
 				$schema = ($args['schema'] ?? $args[2] ?? null);
 				if ($schema === 'rule') {
@@ -440,17 +446,22 @@ class SynchronizationServiceSynchronizeContractTest extends TestCase {
 	}//end testAnUpdateWithoutRulesPersistsOnce()
 
 	/**
-	 * With `after` rules and a target id, the contract is persisted before and after them,
-	 * and the rules run once before and once after for a register/schema target.
+	 * With `after` rules, the contract is persisted ONCE, straight after the target
+	 * write and before the rules (REQ-021), and the rules run once before and once
+	 * after for a register/schema target.
+	 *
+	 * It used to be saved twice, before and after the rules; the second save wrote
+	 * nothing the first had not, because the rules do not change the contract.
 	 *
 	 * @return void
 	 */
-	public function testAfterRulesPersistTwiceAndRunForARegisterTarget(): void {
+	public function testAfterRulesRunAfterTheSingleContractPersistForARegisterTarget(): void {
 		$this->runContract($this->service(), ['id' => 'c-1'], ['id' => 's-1', 'actions' => ['r-1'], 'targetType' => 'register/schema', 'targetId' => '1/2']);
 
-		$this->assertCount(2, $this->saved);
+		$this->assertCount(1, $this->saved);
+		$this->assertSame('target-1', $this->saved[0]['targetId']);
 		$this->assertSame(['r-1', 'r-1'], $this->ruleLookups);
-	}//end testAfterRulesPersistTwiceAndRunForARegisterTarget()
+	}//end testAfterRulesRunAfterTheSingleContractPersistForARegisterTarget()
 
 	/**
 	 * An api target with a register/schema source also runs the `after` rules.
@@ -510,23 +521,28 @@ class SynchronizationServiceSynchronizeContractTest extends TestCase {
 	}//end testAMissingMappingIsReturnedAsException()
 
 	/**
-	 * While the target write is buffered, the contract joins the contract buffer instead of being saved.
+	 * A contract is never parked in the contract buffer (REQ-021): should a target
+	 * write ever be buffered again, recording its contract fails loudly instead.
+	 *
+	 * A contract waiting for a later flush is one a throw can lose, and a lost
+	 * contract is an object the next run writes again.
 	 *
 	 * @return void
 	 */
-	public function testABufferedTargetWriteBuffersTheContract(): void {
+	public function testTheContractIsNeverBuffered(): void {
 		$service = $this->service();
 		$class = new \ReflectionClass(SynchronizationService::class);
 		$class->getProperty('lastTargetWriteBuffered')->setValue($service, true);
 
-		$result = $this->runContract($service, ['id' => 'c-1'], ['id' => 's-1']);
+		try {
+			$this->runContract($service, ['id' => 'c-1'], ['id' => 's-1']);
+			$this->fail('A contract next to a buffered target write must not be recorded');
+		} catch (\LogicException $exception) {
+			$this->assertStringContainsString('REQ-021', $exception->getMessage());
+		}
 
-		$this->assertSame([], $this->saved);
-		$buffer = $class->getProperty('contractWriteBuffer')->getValue($service);
-		$this->assertCount(1, $buffer);
-		$this->assertSame($result['contract'], $buffer[0]);
-		$this->assertNotEmpty($buffer[0]['uuid']);
-	}//end testABufferedTargetWriteBuffersTheContract()
+		$this->assertSame([], $class->getProperty('contractWriteBuffer')->getValue($service));
+	}//end testTheContractIsNeverBuffered()
 
 	/**
 	 * The caller's object ends up mapped, and the `after` rules see the object before mapping.

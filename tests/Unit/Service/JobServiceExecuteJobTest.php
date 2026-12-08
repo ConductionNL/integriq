@@ -9,6 +9,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -21,15 +24,19 @@ use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService;
+use OCA\OpenRegister\Service\SystemOperationContext;
+use OCP\IUser;
 use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Pins the job log, the job timeline and the trace that executeJob writes.
@@ -64,6 +71,13 @@ class JobServiceExecuteJobTest extends TestCase {
 	private array $saved = [];
 
 	/**
+	 * The `_rbac` and `_multitenancy` flags of each save, keyed by schema, in call order.
+	 *
+	 * @var array<string, list<array{0: bool, 1: bool}>>
+	 */
+	private array $saveFlags = [];
+
+	/**
 	 * Arguments the job action received.
 	 *
 	 * @var array|null
@@ -78,6 +92,18 @@ class JobServiceExecuteJobTest extends TestCase {
 	private mixed $actionOutcome = null;
 
 	/**
+	 * Whether the system-operation context was active while the action ran.
+	 *
+	 * @var bool|null
+	 */
+	private ?bool $actionRanAsSystem = null;
+
+	/**
+	 * @var IUserManager&MockObject
+	 */
+	private $userManager;
+
+	/**
 	 * Set up test fixtures.
 	 *
 	 * @return void
@@ -88,7 +114,9 @@ class JobServiceExecuteJobTest extends TestCase {
 		$this->objectService = ObjectServiceMockBuilder::make($this);
 		$this->objectService->method('saveObject')->willReturnCallback(
 			function (...$args) {
+				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
 				$this->saved[$args[2]][] = $args[0];
+				$this->saveFlags[$args[2]][] = [$args[4], $args[5]];
 				return ObjectServiceMockBuilder::objectEntity($this, $args[0], 'saved-' . $args[2]);
 			}
 		);
@@ -110,13 +138,15 @@ class JobServiceExecuteJobTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
 
+		$this->userManager = $this->createMock(originalClassName: IUserManager::class);
+
 		$this->service = new JobService(
 			$this->createMock(IJobList::class),
 			$this->objectService,
 			$this->createMock(IDBConnection::class),
 			$this->container,
 			$this->createMock(IUserSession::class),
-			$this->createMock(IUserManager::class),
+			$this->userManager,
 			$appConfig,
 		);
 	}//end setUp()
@@ -130,6 +160,7 @@ class JobServiceExecuteJobTest extends TestCase {
 	 */
 	public function runAction(array $args): mixed {
 		$this->receivedArguments = $args;
+		$this->actionRanAsSystem = SystemOperationContext::isActive();
 		if ($this->actionOutcome instanceof \Throwable) {
 			throw $this->actionOutcome;
 		}
@@ -146,7 +177,7 @@ class JobServiceExecuteJobTest extends TestCase {
 	 */
 	private function job(array $overrides = []): \OCA\OpenRegister\Db\ObjectEntity {
 		$body = array_merge(
-			['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Action\\SomeAction', 'interval' => 3600, 'arguments' => ['a' => 1]],
+			['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Service\\Job\\SynchronizationAction', 'interval' => 3600, 'arguments' => ['a' => 1]],
 			$overrides
 		);
 
@@ -219,6 +250,23 @@ class JobServiceExecuteJobTest extends TestCase {
 		$this->assertTrue($job['isEnabled']);
 		$this->assertSame(['job_log', 'job'], array_keys($this->saved));
 	}//end testSuccessfulRunWritesSuccessLogAndAdvancesTimeline()
+
+	/**
+	 * A cron run has no user, so its log and its new schedule are system writes.
+	 *
+	 * Without them OpenRegister refuses the anonymous cron process ("User
+	 * 'Anonymous' does not have permission to 'create' objects in schema
+	 * 'JobLog'"), the job never records a run and runs again on every tick.
+	 *
+	 * @return void
+	 */
+	public function testACronRunRecordsItsLogAndScheduleAsSystemWrites(): void {
+		$this->actionOutcome = ['level' => 'INFO'];
+		$this->service->executeJob($this->job());
+
+		$this->assertSame([[false, false]], $this->saveFlags['job_log']);
+		$this->assertSame([[false, false]], $this->saveFlags['job']);
+	}//end testACronRunRecordsItsLogAndScheduleAsSystemWrites()
 
 	/**
 	 * Test that the result level, message and stack trace end up in the log.
@@ -382,27 +430,81 @@ class JobServiceExecuteJobTest extends TestCase {
 	}//end testTracePersistenceFailureIsSwallowed()
 
 	/**
-	 * Build a service whose user and group managers know the given users (iq-b-f3).
+	 * A cron run of a job without userId acts as the system, so a clean cron
+	 * (no session user) can write integriq's bookkeeping and its targets.
 	 *
-	 * @param array<int, string> $admins The uids that are administrators.
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-scheduled-jobs-without-a-user-run-as-system/specs/job-scheduling/spec.md
+	 */
+	public function testAScheduledRunWithoutAUserActsAsTheSystem(): void {
+		$this->actionOutcome = ['level' => 'SUCCESS'];
+		$this->service->executeJob(job: $this->job(), scheduled: true);
+
+		$this->assertTrue(condition: $this->actionRanAsSystem);
+		$this->assertFalse(condition: SystemOperationContext::isActive(), message: 'the context ends with the action');
+	}//end testAScheduledRunWithoutAUserActsAsTheSystem()
+
+	/**
+	 * A cron run of a job with userId keeps acting as that user.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-scheduled-jobs-without-a-user-run-as-system/specs/job-scheduling/spec.md
+	 */
+	public function testAScheduledRunWithAUserActsAsThatUser(): void {
+		$this->userManager->method('get')->with('alice')->willReturn($this->createMock(originalClassName: IUser::class));
+		$this->actionOutcome = ['level' => 'SUCCESS'];
+		$this->service->executeJob(job: $this->job(overrides: ['userId' => 'alice']), scheduled: true);
+
+		$this->assertFalse(condition: $this->actionRanAsSystem);
+	}//end testAScheduledRunWithAUserActsAsThatUser()
+
+	/**
+	 * A run started by a person (the run/test endpoints) or an event delivery
+	 * never acts as the system, even for a job without userId.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-scheduled-jobs-without-a-user-run-as-system/specs/job-scheduling/spec.md
+	 */
+	public function testAManualRunWithoutAUserActsAsTheCaller(): void {
+		$this->actionOutcome = ['level' => 'SUCCESS'];
+		$this->service->executeJob(job: $this->job(), forceRun: true);
+		$this->assertFalse(condition: $this->actionRanAsSystem);
+
+		$this->actionRanAsSystem = null;
+		$this->service->executeJob(job: $this->job());
+		$this->assertFalse(condition: $this->actionRanAsSystem);
+	}//end testAManualRunWithoutAUserActsAsTheCaller()
+
+	/**
+	 * A scheduled action that throws inside the system context is logged as an
+	 * error like any other, and leaves no context behind.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-scheduled-jobs-without-a-user-run-as-system/specs/job-scheduling/spec.md
+	 */
+	public function testAThrowingScheduledActionIsLoggedAndLeavesNoContext(): void {
+		$this->actionOutcome = new RuntimeException('boom');
+		$this->service->executeJob(job: $this->job(), scheduled: true);
+
+		$this->assertTrue(condition: $this->actionRanAsSystem);
+		$this->assertFalse(condition: SystemOperationContext::isActive());
+		$this->assertSame(expected: 'ERROR', actual: $this->saved['job_log'][0]['level']);
+	}//end testAThrowingScheduledActionIsLoggedAndLeavesNoContext()
+
+	/**
+	 * The service with a group manager that knows `beheer` as the only administrator.
 	 *
 	 * @return JobService
 	 */
-	private function serviceWithUsers(array $admins): JobService {
-		$userManager = $this->createMock(IUserManager::class);
-		$userManager->method('get')->willReturnCallback(
-			function (string $uid) {
-				$user = $this->createMock(\OCP\IUser::class);
-				$user->method('getUID')->willReturn($uid);
-				return $user;
-			}
-		);
-
-		$groupManager = $this->createMock(\OCP\IGroupManager::class);
-		$groupManager->method('isAdmin')->willReturnCallback(fn (string $uid): bool => in_array($uid, $admins, true));
-
+	private function serviceWithAdmins(): JobService {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
+		$groupManager = $this->createMock(IGroupManager::class);
+		$groupManager->method('isAdmin')->willReturnCallback(fn (string $uid): bool => $uid === 'beheer');
 
 		return new JobService(
 			$this->createMock(IJobList::class),
@@ -410,61 +512,94 @@ class JobServiceExecuteJobTest extends TestCase {
 			$this->createMock(IDBConnection::class),
 			$this->container,
 			$this->createMock(IUserSession::class),
-			$userManager,
+			$this->userManager,
 			$appConfig,
+			null,
+			null,
 			$groupManager,
 		);
-	}//end serviceWithUsers()
+	}//end serviceWithAdmins()
 
 	/**
-	 * A jobClass outside integriq's own actions is never resolved or run.
+	 * A job owned by the given account.
+	 *
+	 * @param string|null $owner     The owner.
+	 * @param array       $overrides Job fields to override.
+	 *
+	 * @return \OCA\OpenRegister\Db\ObjectEntity
+	 */
+	private function ownedJob(?string $owner, array $overrides = []): \OCA\OpenRegister\Db\ObjectEntity {
+		$job = $this->job($overrides);
+		$job->setOwner($owner);
+
+		return $job;
+	}//end ownedJob()
+
+	/**
+	 * Only integriq's own job actions run; any other container class is
+	 * skipped with a WARNING and never resolved.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
 	 */
-	public function testJobClassOutsideTheActionNamespaceIsRefused(): void {
-		$this->actionOutcome = ['level' => 'SUCCESS'];
+	public function testAJobClassOutsideTheJobActionsIsSkipped(): void {
+		foreach (['OCP\\IConfig', 'OCA\\Integriq\\Service\\SettingsService', 'OCA\\Integriq\\Service\\Job\\Sub\\Thing', ''] as $class) {
+			$this->saved = [];
+			$this->receivedArguments = null;
+			$this->serviceWithAdmins()->executeJob($this->job(['jobClass' => $class]), true);
 
-		foreach (['OCA\\Files\\Command\\Scan', 'OC\\Core\\Command\\Maintenance\\Mode', 'OCA\\IntegriqEvil\\Action\\X'] as $class) {
-			$this->service->executeJob($this->job(['jobClass' => $class]));
 			$this->assertNull($this->receivedArguments, $class . ' must not run');
+			$this->assertSame('WARNING', $this->saved['job_log'][0]['level']);
 		}
 
-		$this->assertStringContainsString('is not an integriq action', (string)end($this->saved['job_log'])['message']);
-	}//end testJobClassOutsideTheActionNamespaceIsRefused()
+		$this->serviceWithAdmins()->executeJob($this->job(['jobClass' => 'OCA\\Integriq\\Action\\SynchronizationAction']), true);
+		$this->assertNotNull($this->receivedArguments, 'an old name MovedJobClasses maps to a job action still runs');
+	}//end testAJobClassOutsideTheJobActionsIsSkipped()
 
 	/**
-	 * A non-admin job owner cannot make the job run as somebody else.
+	 * A non-admin owner cannot make a job run as someone else, nor as the
+	 * system through a scheduled run without userId.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
 	 */
-	public function testNonAdminOwnerCannotRunAsAnotherUser(): void {
-		$this->actionOutcome = ['level' => 'SUCCESS'];
-		$job = $this->job(['userId' => 'admin']);
-		$job->setOwner('mallory');
+	public function testANonAdminOwnerCannotRunAJobAsAnotherIdentity(): void {
+		$this->userManager->method('get')->willReturn($this->createMock(originalClassName: IUser::class));
 
-		$this->serviceWithUsers(admins: ['admin'])->executeJob($job);
-
+		$this->serviceWithAdmins()->executeJob($this->ownedJob('mallory', ['userId' => 'admin']), true);
 		$this->assertNull($this->receivedArguments);
-		$this->assertStringContainsString('may not run this job as', (string)end($this->saved['job_log'])['message']);
-	}//end testNonAdminOwnerCannotRunAsAnotherUser()
+		$this->assertSame('WARNING', $this->saved['job_log'][0]['level']);
+		$this->assertStringContainsString('"mallory" may not run this job as "admin"', $this->saved['job_log'][0]['message']);
+
+		$this->saved = [];
+		$this->serviceWithAdmins()->executeJob(job: $this->ownedJob('mallory'), scheduled: true);
+		$this->assertNull($this->receivedArguments);
+		$this->assertStringContainsString('as "the system"', $this->saved['job_log'][0]['message']);
+	}//end testANonAdminOwnerCannotRunAJobAsAnotherIdentity()
 
 	/**
-	 * An administrator may set another user, and an owner may run a job as themself.
+	 * The owner itself, an administrator owner and an app-seeded job without
+	 * owner keep running as configured.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
 	 */
-	public function testAdminOwnerOrSelfMayRunAsTheConfiguredUser(): void {
-		$this->actionOutcome = ['level' => 'SUCCESS'];
-
-		$byAdmin = $this->job(['userId' => 'service-account']);
-		$byAdmin->setOwner('admin');
-		$this->serviceWithUsers(admins: ['admin'])->executeJob($byAdmin);
-		$this->assertNotNull($this->receivedArguments);
-
-		$this->receivedArguments = null;
-		$bySelf = $this->job(['userId' => 'jan']);
-		$bySelf->setOwner('jan');
-		$this->serviceWithUsers(admins: ['admin'])->executeJob($bySelf);
-		$this->assertNotNull($this->receivedArguments);
-	}//end testAdminOwnerOrSelfMayRunAsTheConfiguredUser()
+	public function testOwnAdminAndUnownedJobsRun(): void {
+		$this->userManager->method('get')->willReturn($this->createMock(originalClassName: IUser::class));
+		$jobs = [
+			'self' => $this->ownedJob('alice', ['userId' => 'alice']),
+			'admin owner' => $this->ownedJob('beheer', ['userId' => 'alice']),
+			'admin owner, system' => $this->ownedJob('beheer'),
+			'no owner' => $this->ownedJob(null, ['userId' => 'alice']),
+			'manual run without user' => $this->ownedJob('mallory'),
+		];
+		foreach ($jobs as $label => $job) {
+			$this->receivedArguments = null;
+			$this->serviceWithAdmins()->executeJob(job: $job, forceRun: true, scheduled: $label === 'admin owner, system');
+			$this->assertNotNull($this->receivedArguments, $label . ' must run');
+		}
+	}//end testOwnAdminAndUnownedJobsRun()
 }//end class

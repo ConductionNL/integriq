@@ -29,7 +29,8 @@ templated value the source itself authored via `renderConfiguration` (Twig over
 `{{ ... }}`), and MUST NOT render request data passed with the call (`query`,
 `headers`, `json`, `body`, `form_params`, `multipart`, the `callerInput` key, and
 the pagination page value): that data is merged into the rendered config
-unrendered, the per-call value winning over the source's for the same key. It MUST invoke
+unrendered, the per-call value winning over the source's for the same key and the
+`callerInput` value losing to it. It MUST invoke
 `getCertificate` to materialise any inline cert/ssl_key/verify blobs to temp files,
 strip every config key whose name (case-insensitively) contains `authentication`
 before dispatch, and resolve the effective HTTP method via `decideMethod` from
@@ -902,26 +903,115 @@ re-derive redaction from the pre-redaction config.
 
 ### Requirement: A source logs in with the login it declares (REQ-SDL-001)
 
-When a source declares `auth: basic` with a username, integriq MUST send the username and password as HTTP Basic credentials on every call to it. When a source declares `auth: apikey` with a key, integriq MUST send the key in the header the source names in `authorizationHeader`, or in `Authorization` when it names none. The call log MUST NOT hold the password or the key.
+A source's request settings MUST come from `configuration` only: headers
+(`headers.<name>`, or a nested `headers` object), query parameters, an HTTP Basic
+login (`auth: [username, password]`) and, for OAuth, JWT and other token flows,
+`configuration.authentication`, whose token a header uses through Twig
+(`Authorization: Bearer {{ oauthToken(source) }}`). A credential held by the
+OpenRegister credential broker (`configuration.authentication.credentialRef`) MAY
+replace the embedded secret once the broker is usable. The call log MUST NOT hold a
+password or key.
 
-#### Scenario: an administrator sets up a source with a username and password
-- GIVEN a source with `auth` basic, username `koppeling` and a password
+The deprecated top-level fields (`headers`, `auth`, `apikey`, `authorizationHeader`,
+`username`, `password`) MUST NOT be read when a call is built, and the source form
+MUST NOT offer them. Values stored in them are moved into `configuration` once, by a
+repair step (REQ-SDL-002).
+
+#### Scenario: an administrator sets up a source with an API key header
+- GIVEN a source whose configuration has the header `API-KEY` with a key
 - WHEN integriq calls the source
-- THEN the request carries HTTP Basic credentials for `koppeling`, and the call log shows the call with the credentials replaced by a placeholder
+- THEN the request carries the key in `API-KEY`, and the call log does not show it
 - @e2e exclude outbound request shape; covered by PHPUnit on CallService
 
-#### Scenario: an administrator sets up a source with an API key
-- GIVEN a source with `auth` apikey, `authorizationHeader` `X-Api-Key` and a key
+#### Scenario: a deprecated field is ignored
+- GIVEN a source with `auth` apikey and a key in the deprecated `apikey` field, and nothing in configuration
 - WHEN integriq calls the source
-- THEN the request carries the key in `X-Api-Key`, and the call log does not show it
+- THEN the request carries no key
 - @e2e exclude outbound request shape; covered by PHPUnit on CallService
 
-### Requirement: An explicit login and the broker win (REQ-SDL-002)
+### Requirement: Logins in deprecated fields are moved into configuration (REQ-SDL-002)
 
-A source whose `configuration.auth` is set, whose headers already carry the header the key would go in, or that holds a broker `credentialRef`, MUST be called exactly as before this requirement.
+On upgrade, a repair step MUST move what a source holds in the deprecated fields into
+`configuration`, without overwriting anything `configuration` already sets: `headers`
+into `configuration.headers`; `auth: basic` with a username into `configuration.auth`;
+`auth: apikey` with a key into the header named by `authorizationHeader` (or
+`Authorization`). It MUST then clear the moved values, MUST be idempotent, and MUST NOT
+log a secret.
 
-#### Scenario: a source that already works keeps working
-- GIVEN a source that sends its key through a hand-written header `{{ source.apikey }}`
+#### Scenario: an existing API key source keeps working after the upgrade
+- GIVEN a source with `auth` apikey, `authorizationHeader` `X-Api-Key` and a key, and no such header in configuration
+- WHEN the repair step runs
+- THEN `configuration.headers.X-Api-Key` holds the key, the deprecated fields are empty, and a call sends the key
+- @e2e exclude repair step; covered by PHPUnit
+
+### Requirement: Templated call values are rendered at call time (REQ-SCB-001)
+
+Integriq MUST render every value in a source's own configuration and headers that is written as a template, just before it sends the call. The template MUST see the source's own data. Rendering MUST run in a sandbox that allows only the functions integriq declares. Request data passed with the call (its query, headers, body, a proxy caller's input, a paging cursor) MUST be sent as written and never rendered, and a template found there MUST be logged as a warning that names the source and the keys but not the values.
+
+#### Scenario: a header carries a value from the source's settings
+- GIVEN a source with header `X-Tenant: {{ source.configuration.tenant }}` and tenant `zuiddrecht`
 - WHEN integriq calls the source
-- THEN the request carries that header once, as rendered from the hand-written template
-- @e2e exclude outbound request shape; covered by PHPUnit on CallService
+- THEN the request carries `X-Tenant: zuiddrecht`
+- @e2e exclude outbound request rendering; covered by PHPUnit on CallService
+
+#### Scenario: a body field is worked out per call
+- GIVEN a source whose configured body holds a field written as a template
+- WHEN integriq sends the call
+- THEN the body carries the rendered value, not the template text
+- @e2e exclude outbound request rendering; covered by PHPUnit on CallService
+
+#### Scenario: data passed with a call is never rendered
+- GIVEN a consumer calling a proxy endpoint with the query `q={{ source.configuration.authentication.password }}`
+- WHEN integriq forwards the call to the source
+- THEN the source receives the literal text, the source's credentials stay out of the request, and the consumer's cookies and Authorization header are not forwarded
+- @e2e exclude outbound request rendering; covered by PHPUnit on CallService (CallServiceCallerInputTest)
+
+### Requirement: Calls to a source are spaced to stay under its limit (REQ-RLPC-001)
+
+Integriq MUST pace calls to a source by a configured rate, held in a budget shared by all workers, and by the remaining calls and reset time the source announces, using whichever gives the larger gap. It MUST record the waiting time on each call log and MUST show the pace, the remaining budget and the waiting time on the source page.
+
+#### Scenario: a nightly synchronization no longer fails halfway
+- GIVEN a source that allows 100 calls a minute and a synchronization that needs 5,000 calls
+- WHEN the synchronization runs
+- THEN the calls are spread over about fifty minutes, none is refused by integriq, and the source page shows the waiting time
+- @e2e exclude timing behaviour; covered by PHPUnit with a fake clock
+
+### Requirement: A live call waits briefly, background work waits for the window (REQ-RLPC-002)
+
+Integriq MUST let a live gateway call wait at most a configured short time for its turn and otherwise answer 429 with `Retry-After`, without sending the call. Synchronizations, jobs and flows MUST wait as long as the window requires up to a configured maximum, after which a synchronization MUST stop and resume from its cursor on its next run.
+
+#### Scenario: a busy gateway call is told when to come back
+- GIVEN a paced source whose next turn is five seconds away and a live wait limit of two seconds
+- WHEN a consumer calls an endpoint proxied to that source
+- THEN the answer is 429 with `Retry-After: 5`, and the source received nothing
+- @e2e exclude covered by PHPUnit and Newman
+
+### Requirement: A source can call with the signed-in user's own account (REQ-PUOA-001)
+
+Integriq MUST let a source reference an OAuth 2.0 provider per user instead of one shared credential. For such a source it MUST use the calling user's own `personal` token set from the credential broker, through the broker's proxy, and MUST NOT fall back to any other credential. A call without a signed-in user MUST be refused with the reason.
+
+#### Scenario: two colleagues each see their own calendar
+- GIVEN a source on a calendar API set to each user's own account, and two users who connected their accounts
+- WHEN each opens a buildiq page that calls the endpoint `me/calendar`
+- THEN each sees their own events, and the call log names the user each call ran as
+- @e2e exclude cross-app flow; covered by PHPUnit with a fake broker and a Playwright run against a mock provider
+
+### Requirement: A user without a connected account is sent to connect it (REQ-PUOA-002)
+
+When a user calls through a per-user source without a connected account, integriq MUST answer 401 with a problem document that names the provider and gives a link to the credential broker's connect flow.
+
+#### Scenario: a first call leads to the connect screen
+- GIVEN a user who never connected their account
+- WHEN they call the endpoint `me/calendar`
+- THEN the answer is 401 with type `connect-account-required` and a `connectUrl`, and after connecting the same call succeeds
+- @e2e exclude covered by Newman and the Playwright run in task 3
+
+### Requirement: A user sees and disconnects their own accounts (REQ-PUOA-003)
+
+Integriq MUST show each user, in their personal settings, the accounts they connected for integriq sources with the account identity and the last use, and MUST let them disconnect one, which revokes it in the credential broker.
+
+#### Scenario: a user disconnects an account
+- GIVEN a user with a connected Microsoft account
+- WHEN they open personal settings and disconnect it
+- THEN it is gone from the list, and their next call gets the connect prompt
+- e2e: `tests/e2e/personal-connected-accounts.spec.ts`

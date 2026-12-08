@@ -26,13 +26,14 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
+ * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Kiss;
 
+use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Service\WebhookSignatureService;
 
 /**
@@ -59,7 +60,7 @@ class WebhookCtiProvider implements CtiProviderInterface {
 	 *
 	 * @return string The id.
 	 *
-	 * @spec openspec/changes/kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
+	 * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
 	 */
 	public function getProviderId(): string {
 		return 'webhook';
@@ -71,7 +72,7 @@ class WebhookCtiProvider implements CtiProviderInterface {
 	 *
 	 * @return array<string, mixed> The JSON Schema fragment.
 	 *
-	 * @spec openspec/changes/kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
+	 * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
 	 */
 	public function getConfigSchema(): array {
 		return [
@@ -118,7 +119,7 @@ class WebhookCtiProvider implements CtiProviderInterface {
 	 *
 	 * @return boolean True when the request is genuine.
 	 *
-	 * @spec openspec/changes/kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
+	 * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
 	 */
 	public function verify(array $sourceConfiguration, array $headers, string $rawBody): bool {
 		$signatureSecret = (string) ($sourceConfiguration['signatureSecret'] ?? '');
@@ -130,8 +131,9 @@ class WebhookCtiProvider implements CtiProviderInterface {
 			);
 		}
 
+		// A shared secret equal to the export placeholder is a public string, so it is not configured.
 		$sharedSecret = (string) ($sourceConfiguration['sharedSecret'] ?? '');
-		if ($sharedSecret !== '') {
+		if ($sharedSecret !== '' && $sharedSecret !== SensitiveFieldRegistry::PLACEHOLDER) {
 			return hash_equals($sharedSecret, (string) ($headers['x-api-key'] ?? ''));
 		}
 
@@ -150,7 +152,7 @@ class WebhookCtiProvider implements CtiProviderInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The normalised events.
 	 *
-	 * @spec openspec/changes/kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
+	 * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
 	 */
 	public function normalize(array $sourceConfiguration, array $payload): array {
 		$items = $this->itemsFrom(
@@ -158,18 +160,8 @@ class WebhookCtiProvider implements CtiProviderInterface {
 			path: (string) ($sourceConfiguration['eventsPath'] ?? '')
 		);
 
-		$mapping = ($sourceConfiguration['fieldMapping'] ?? []);
-		$kindMap = ($sourceConfiguration['kindMapping'] ?? []);
-
-		$safeMapping = [];
-		if (is_array($mapping) === true) {
-			$safeMapping = $mapping;
-		}
-
-		$safeKindMap = [];
-		if (is_array($kindMap) === true) {
-			$safeKindMap = $kindMap;
-		}
+		$safeMapping = self::arraySetting(sourceConfiguration: $sourceConfiguration, key: 'fieldMapping');
+		$safeKindMap = self::arraySetting(sourceConfiguration: $sourceConfiguration, key: 'kindMapping');
 
 		$events = [];
 		foreach ($items as $item) {
@@ -191,6 +183,24 @@ class WebhookCtiProvider implements CtiProviderInterface {
 		return $events;
 
 	}//end normalize()
+
+	/**
+	 * A setting that must be a map, or an empty one when it is not.
+	 *
+	 * @param array  $sourceConfiguration The source's configuration.
+	 * @param string $key                 The setting.
+	 *
+	 * @return array The map.
+	 */
+	private static function arraySetting(array $sourceConfiguration, string $key): array {
+		$value = ($sourceConfiguration[$key] ?? []);
+		if (is_array($value) === false) {
+			return [];
+		}
+
+		return $value;
+
+	}//end arraySetting()
 
 	/**
 	 * The events in a payload.

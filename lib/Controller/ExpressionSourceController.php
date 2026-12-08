@@ -28,7 +28,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+ * @spec openspec/specs/expression-value-sources/spec.md
  */
 
 declare(strict_types=1);
@@ -51,7 +51,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Reads and edits the environment allowlist, and lists the registered sources.
  *
- * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+ * @spec openspec/specs/expression-value-sources/spec.md
  */
 class ExpressionSourceController extends Controller {
 
@@ -81,7 +81,7 @@ class ExpressionSourceController extends Controller {
 	 *
 	 * @return JSONResponse The list.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function index(): JSONResponse {
@@ -106,7 +106,7 @@ class ExpressionSourceController extends Controller {
 	 *
 	 * @return JSONResponse The outcome.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function add(): JSONResponse {
@@ -140,7 +140,7 @@ class ExpressionSourceController extends Controller {
 	 *
 	 * @return JSONResponse The outcome.
 	 *
-	 * @spec openspec/changes/allowlisted-expression-sources/specs/expression-value-sources/spec.md
+	 * @spec openspec/specs/expression-value-sources/spec.md
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function remove(string $key): JSONResponse {

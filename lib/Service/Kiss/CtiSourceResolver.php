@@ -23,13 +23,14 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
+ * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Kiss;
 
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -89,7 +90,7 @@ class CtiSourceResolver {
 	 *
 	 * @return array<string, mixed>|null The source, or null.
 	 *
-	 * @spec openspec/changes/kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
+	 * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
 	 */
 	public function find(string $sourceId): ?array {
 		if (trim($sourceId) === '') {
@@ -97,10 +98,10 @@ class CtiSourceResolver {
 		}
 
 		try {
+			// Unscoped: CTI event intake resolves its source as the system, before any user is known.
 			$entity = $this->objectService->find(
 				id: $sourceId,
-				register: self::REGISTER,
-				schema: self::SCHEMA_SOURCE,
+				options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA_SOURCE),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -136,7 +137,7 @@ class CtiSourceResolver {
 	 *
 	 * @return CtiProviderInterface|null The binding, or null.
 	 *
-	 * @spec openspec/changes/kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
+	 * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
 	 */
 	public function provider(array $source): ?CtiProviderInterface {
 		$named = (string) (($source['configuration'] ?? [])['provider'] ?? '');

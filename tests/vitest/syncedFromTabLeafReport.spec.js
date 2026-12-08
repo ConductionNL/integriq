@@ -112,9 +112,9 @@ describe('SyncedFromTab in a linked card (onSummary)', () => {
 				{
 					label: 'Zaken API: read',
 					href: '/apps/integriq/synchronizations/sync-1',
-					icon: 'SyncOutline',
+					icon: 'CloudSyncOutline',
 				},
-				{ label: 'Synchronization', href: '', icon: 'SyncOutline' },
+				{ label: 'Synchronization', href: '', icon: 'CloudSyncOutline' },
 			],
 			actions: [],
 		})

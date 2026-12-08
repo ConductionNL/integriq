@@ -11,6 +11,9 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @spec openspec/changes/stuf-adapter/tasks.md#task-9
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -303,4 +306,47 @@ class StUFXMLBuilderTest extends TestCase {
 		$this->assertStringNotContainsString(needle: '19900515', haystack: $xml);
 
 	}//end testNpsLa01WithScopeFiltersFields()
+	/**
+	 * A person's verblijfsadres is rendered as a BG:verblijfsadres carrying
+	 * only the address fields that are present, and is left out when the
+	 * scope does not ask for it.
+	 *
+	 * @return void
+	 */
+	public function testNpsLa01RendersTheVerblijfsadresUnlessScopedOut(): void {
+		$persons = [
+			[
+				'inp.bsn' => '999993653',
+				'verblijfsadres' => [
+					'gor.straatnaam' => 'Dorpsstraat',
+					'aoa.postcode' => '1234AB',
+					'wpl.woonplaatsNaam' => 'Ons Dorp',
+				],
+			],
+		];
+
+		// Asserted on the text: the envelope declares xmlns:StUF twice, so a
+		// strict XML parser refuses the whole message (reported separately).
+		$xml = $this->builder->buildNpsLa01(persons: $persons, stuurgegevens: $this->stuurgegevens);
+		$this->assertSame(1, preg_match('#<BG:verblijfsadres>(.*?)</BG:verblijfsadres>#s', $xml, $match));
+		$this->assertSame(1, substr_count($xml, '<BG:verblijfsadres>'));
+		preg_match_all('#<BG:([\w.]+)>([^<]*)</BG:\1>#', $match[1], $fields, PREG_SET_ORDER);
+		$children = [];
+		foreach ($fields as $field) {
+			$children[$field[1]] = $field[2];
+		}
+
+		$this->assertSame(
+			['gor.straatnaam' => 'Dorpsstraat', 'aoa.postcode' => '1234AB', 'wpl.woonplaatsNaam' => 'Ons Dorp'],
+			$children
+		);
+
+		$scoped = $this->builder->buildNpsLa01(persons: $persons, stuurgegevens: $this->stuurgegevens, scope: ['inp.bsn']);
+		$this->assertStringNotContainsString('verblijfsadres', $scoped);
+		$this->assertStringNotContainsString('Dorpsstraat', $scoped);
+
+		$included = $this->builder->buildNpsLa01(persons: $persons, stuurgegevens: $this->stuurgegevens, scope: ['inp.bsn', 'verblijfsadres']);
+		$this->assertStringContainsString('<BG:gor.straatnaam>Dorpsstraat</BG:gor.straatnaam>', $included);
+
+	}//end testNpsLa01RendersTheVerblijfsadresUnlessScopedOut()
 }//end class

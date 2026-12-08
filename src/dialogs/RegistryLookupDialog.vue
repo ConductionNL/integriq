@@ -16,7 +16,7 @@
   @spec openspec/specs/registry-field-source/spec.md#requirement-a-property-source-is-resolved-through-one-provider-contract-req-rfs-001
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('integriq', 'Look up in a base registry')"
 		size="normal"
@@ -147,20 +147,21 @@
 				{{ t('integriq', 'Close') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcDialog,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
 } from '@nextcloud/vue'
+import closableDialog from '../mixins/closableDialog.js'
 import { listOf, provenanceState, valueRows } from './registryLookup.js'
 
 const API = '/apps/integriq/api/property-sources'
@@ -170,11 +171,13 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,
 	},
+
+	mixins: [closableDialog],
 
 	props: {
 		/** Whether the dialog is shown. */
@@ -246,9 +249,7 @@ export default {
 					},
 				)
 			}
-			return t('integriq', 'Resynced. {count} entries changed.', {
-				count: report.changed ?? 0,
-			})
+			return n('integriq', 'Resynced. %n entry changed.', 'Resynced. %n entries changed.', report.changed ?? 0)
 		},
 	},
 
@@ -389,22 +390,6 @@ export default {
 			} finally {
 				this.busy = false
 			}
-		},
-
-		/**
-		 * @param {boolean} isOpen The dialog's new open state.
-		 *
-		 * @spec openspec/specs/registry-field-source/spec.md#requirement-a-property-source-is-resolved-through-one-provider-contract-req-rfs-001
-		 */
-		onOpenChanged(isOpen) {
-			if (!isOpen) {
-				this.close()
-			}
-		},
-
-		/** @spec openspec/specs/registry-field-source/spec.md#requirement-a-property-source-is-resolved-through-one-provider-contract-req-rfs-001 */
-		close() {
-			this.$emit('close')
 		},
 	},
 }

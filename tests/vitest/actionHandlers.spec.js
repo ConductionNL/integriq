@@ -10,10 +10,10 @@
  * Every handler in this file now opens a modal or navigates rather than
  * POSTing directly — the four run/test handlers moved to the modal bus
  * (REQ-SHELLUI-004): they used to POST and toast, and now open
- * RunActionModal, which owns the request. `runFlowHandler`, the last
- * handler that still POSTed+toasted directly, was removed 2026-08-16 — its
- * manifest action no longer exists (Flows moved to the shared canvas,
- * flow-engine-unification task 6.2; see integriq#1255).
+ * RunActionModal, which owns the request. `runFlowHandler` is back in that
+ * shape: the Flows table's "Force run" (nextcloud-vue's `flows` source) names
+ * it, and it opens RunActionModal on `openregister-flow/run` rather than
+ * POSTing and toasting as the handler removed 2026-08-16 did.
  *
  * @nextcloud/axios + @nextcloud/dialogs are still mocked (kept for the
  * "fires no request and no toast" assertions below) even though nothing
@@ -21,6 +21,8 @@
  * aliased to deterministic stubs in vitest.config.js.
  */
 
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const post = vi.fn()
@@ -35,6 +37,8 @@ vi.mock('@nextcloud/dialogs', () => ({
 
 import {
 	addEndpointRuleHandler,
+	openFlowRunHandler,
+	openFlowRunLogHandler,
 	runFlowHandler,
 	runJobHandler,
 	runSynchronizationHandler,
@@ -107,7 +111,7 @@ describe('run/test handlers — open the shared run modal instead of posting', (
 		],
 		['runJobHandler', runJobHandler, 'job', 'run'],
 		['testJobHandler', testJobHandler, 'job', 'test'],
-		['runFlowHandler', runFlowHandler, 'flow', 'run'],
+		['runFlowHandler', runFlowHandler, 'openregister-flow', 'run'],
 	])('%s emits open-run-action for %s/%s', (_name, handler, target, mode) => {
 		const item = { id: 9, name: 'row' }
 		const payload = captureRunAction(() => handler({ item }))
@@ -129,6 +133,17 @@ describe('run/test handlers — open the shared run modal instead of posting', (
 		const item = { id: 9, name: 'row', syncMode: 'incremental' }
 		const payload = captureRunAction(() => runSynchronizationHandler({ item }))
 		expect(payload.item.syncMode).toBe('incremental')
+	})
+})
+
+describe('the Flows table "Force run" row action', () => {
+	it('is registered under the name nextcloud-vue\'s flows source asks for', () => {
+		// CnIndexPage hides a source action whose handler name the app has not
+		// registered, so without this entry the action never shows. Read as
+		// source: importing registry.js pulls in every lazy component.
+		const registry = readFileSync(join(__dirname, '..', '..', 'src/registry.js'), 'utf8')
+		const exported = registry.slice(registry.indexOf('export default {'))
+		expect(exported).toMatch(/^\trunFlowHandler,$/m)
 	})
 })
 
@@ -225,5 +240,36 @@ describe('viewLogsHandler — actionId → route + query', () => {
 		expect(() =>
 			viewLogsHandler({ actionId: 'view-job-logs', item: { id: 1 } }),
 		).not.toThrow()
+	})
+})
+
+describe('flow run row actions', () => {
+	it("opens a run on its flow's canvas", () => {
+		const push = vi.fn().mockResolvedValue()
+		setRouter({ push })
+		openFlowRunHandler({
+			item: { id: 'run-1', uuid: 'run-1', flowId: 'flow-a' },
+		})
+		expect(push).toHaveBeenCalledWith({
+			path: '/flows/flow-a',
+			query: { run: 'run-1' },
+		})
+	})
+
+	it('does not navigate for a row without its flow', () => {
+		const push = vi.fn().mockResolvedValue()
+		setRouter({ push })
+		openFlowRunHandler({ item: { uuid: 'run-1' } })
+		expect(push).not.toHaveBeenCalled()
+	})
+
+	it("opens the run log on OpenRegister's run page", () => {
+		const assign = vi.fn()
+		vi.stubGlobal('window', { location: { assign } })
+		openFlowRunLogHandler({ item: { uuid: 'run-1' } })
+		expect(assign).toHaveBeenCalledWith(
+			expect.stringContaining('/apps/openregister/flow-runs/run-1'),
+		)
+		vi.unstubAllGlobals()
 	})
 })

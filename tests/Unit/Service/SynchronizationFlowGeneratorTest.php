@@ -21,6 +21,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -557,6 +560,30 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 	}//end testContractStepUsesTheConfiguredIdPosition()
 
 	/**
+	 * A synchronization with a hash mapping generates: the contract step runs
+	 * the same mapping before the hash, as the legacy engine does, and the
+	 * generated config passes the node's own validation.
+	 *
+	 * @return void
+	 */
+	public function testAHashMappingReachesTheContractStep(): void {
+		$synchronization = $this->synchronization(overrides: ['sourceHashMapping' => 'tender-hash']);
+
+		$this->assertSame([], $this->generator->refusalsFor(synchronization: $synchronization));
+
+		$config = $this->node(
+			flow: $this->generator->generateFrom(synchronization: $synchronization),
+			id: 'contract'
+		)['config'];
+
+		$this->assertSame('tender-hash', $config['hashMapping']);
+		$this->assertSame($synchronization['sourceTargetMapping'], $config['mapping']);
+		$this->assertSame('source', $config['hashPosition']);
+		$this->nodesUnderTest()[ContractMatchNode::NODE_ID]->validateConfig(config: $config);
+
+	}//end testAHashMappingReachesTheContractStep()
+
+	/**
 	 * An unset `idPosition` falls back to the legacy default.
 	 *
 	 * @return void
@@ -622,10 +649,8 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 				['syncMode' => 'incremental'],
 				'syncMode "incremental"',
 			],
-			'a hash computed through a mapping' => [
-				['sourceHashMapping' => 'tender-hash'],
-				'sourceHashMapping',
-			],
+			// 'a hash computed through a mapping' is gone: the contract step runs
+			// the hash mapping itself (`hashMapping`), see the test below.
 			'a reverse mapping' => [
 				['targetSourceMapping' => 'tender-to-tenderned'],
 				'targetSourceMapping',

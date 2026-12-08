@@ -28,7 +28,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -50,7 +50,7 @@ use OCP\IRequest;
 /**
  * Serves both standards' read routes.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  *
  * @SuppressWarnings(PHPMD.TooManyPublicMethods) Ten of the eleven are the VNG standard's own
  * routes. Splitting the controller to get under the threshold would put the one token check
@@ -60,6 +60,13 @@ use OCP\IRequest;
  * both questions. Two methods would be two chances to call the wrong one.
  */
 class ObjectenApiController extends Controller {
+
+	/**
+	 * The path every route of this controller sits under.
+	 *
+	 * @var string
+	 */
+	private const API_PATH = '/api/v2';
 
 	/**
 	 * Constructor.
@@ -93,7 +100,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -117,7 +124,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -142,7 +149,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -164,7 +171,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -202,7 +209,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -233,7 +240,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -264,7 +271,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -297,7 +304,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -336,7 +343,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -384,7 +391,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -472,8 +479,8 @@ class ObjectenApiController extends Controller {
 	 */
 	private function detailFor(string $verdict): string {
 		return match ($verdict) {
-			ObjectenTokenServiceInterface::NO_TOKEN,
-			ObjectenTokenServiceInterface::UNKNOWN_TOKEN => 'This API is reached with an "Authorization: Token <key>" header.',
+			ObjectenTokenServiceInterface::NO_CREDENTIAL,
+			ObjectenTokenServiceInterface::UNKNOWN_CREDENTIAL => 'This API is reached with an "Authorization: Token <key>" header.',
 			ObjectenTokenServiceInterface::UNKNOWN_OBJECTTYPE => 'No such objecttype is published here.',
 			ObjectenTokenServiceInterface::REFUSED_OBJECTTYPE => 'This token does not carry a permission for that objecttype.',
 			ObjectenTokenServiceInterface::READ_ONLY => 'This token may read that objecttype but not write it.',
@@ -527,11 +534,25 @@ class ObjectenApiController extends Controller {
 	}//end typeParam()
 
 	/**
-	 * The base a returned `url` is built from.
+	 * The base a returned `url` is built from: the absolute `/api/v2` URL.
 	 *
-	 * @return string The base.
+	 * The server host alone gave `localhost:8080/objects/<uuid>`, with no
+	 * scheme and no route, which a counterparty cannot follow.
+	 *
+	 * @return string The base, without a trailing slash.
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	private function baseUrl(): string {
-		return rtrim((string)$this->request->getServerHost(), '/');
+		// Every route of this controller sits under `/api/v2`; the request's own
+		// path up to it carries the web root and `index.php` as the client used them.
+		$uri = (string)$this->request->getRequestUri();
+		$at = strpos($uri, self::API_PATH);
+		$path = '';
+		if ($at !== false) {
+			$path = substr($uri, 0, ($at + strlen(self::API_PATH)));
+		}
+
+		return $this->request->getServerProtocol() . '://' . $this->request->getServerHost() . $path;
 	}//end baseUrl()
 }//end class

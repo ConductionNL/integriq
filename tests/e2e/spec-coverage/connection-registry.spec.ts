@@ -91,6 +91,17 @@ test.describe('Add integration (connection-registry)', () => {
 		// No free-form rows: the dialog has no text field to type a new connection key.
 		await expect(dialog.getByRole('textbox', { name: /key/i })).toHaveCount(0)
 
+		// NcModal traps focus once its enter transition has ended. Closing it
+		// before then unmounts the mask under the pending trap, which throws
+		// "fallbackFocus was specified but was not a node". Wait for the trap
+		// (focus inside the dialog), as a person's click would.
+		await expect
+			.poll(() =>
+				page.evaluate(() =>
+					Boolean(document.activeElement?.closest('[role="dialog"]')),
+				),
+			)
+			.toBe(true)
 		await dialog.getByRole('button', { name: /Cancel/i }).click()
 		await expect(dialog).toBeHidden({ timeout: 10_000 })
 

@@ -28,9 +28,12 @@ namespace OCA\Integriq\Controller;
 use OCA\Integriq\Exception\DocumentGenerationException;
 use OCA\Integriq\Service\DocumentGeneration\DocumentProviderRegistryInterface;
 use OCA\Integriq\Service\DocumentGeneration\DocumentGenerationServiceInterface;
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Settings\IntegriqAdmin;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\JSONResponse;
@@ -94,6 +97,9 @@ class DocumentGenerationController extends Controller {
 				['error' => $exception->getMessage(), 'unreachable' => $exception->isUnreachable()],
 				Http::STATUS_BAD_REQUEST
 			);
+		} catch (DoesNotExistException $exception) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $exception;
 		} catch (Throwable $exception) {
 			$this->logger->error(
 				'[integriq] the vendor templates could not be listed: ' . $exception->getMessage(),
@@ -130,9 +136,11 @@ class DocumentGenerationController extends Controller {
 			$object['isEnabled'] = true;
 			$this->objectService->saveObject(
 				object: $object,
-				register: DocumentGenerationServiceInterface::REGISTER,
-				schema: DocumentGenerationServiceInterface::SCHEMA_SOURCE,
-				uuid: $source->getUuid()
+				options: RegisterSave::options(
+					register: DocumentGenerationServiceInterface::REGISTER,
+					schema: DocumentGenerationServiceInterface::SCHEMA_SOURCE,
+					uuid: $source->getUuid()
+				)
 			);
 
 			return new JSONResponse(['isEnabled' => true, 'providerId' => $provider->getProviderId()]);
@@ -143,6 +151,9 @@ class DocumentGenerationController extends Controller {
 				['error' => $exception->getMessage()],
 				Http::STATUS_BAD_REQUEST
 			);
+		} catch (DoesNotExistException $exception) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $exception;
 		} catch (Throwable $exception) {
 			$this->logger->error(
 				'[integriq] a document generation source could not be activated: ' . $exception->getMessage(),
@@ -205,8 +216,10 @@ class DocumentGenerationController extends Controller {
 	private function source(string $sourceId) {
 		$source = $this->objectService->find(
 			id: $sourceId,
-			register: DocumentGenerationServiceInterface::REGISTER,
-			schema: DocumentGenerationServiceInterface::SCHEMA_SOURCE
+			options: new ObjectFindOptions(
+				register: DocumentGenerationServiceInterface::REGISTER,
+				schema: DocumentGenerationServiceInterface::SCHEMA_SOURCE
+			)
 		);
 
 		if ($source === null) {

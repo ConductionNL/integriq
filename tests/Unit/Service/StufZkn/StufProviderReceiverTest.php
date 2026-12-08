@@ -50,11 +50,14 @@ use OCP\Security\ICrypto;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * @covers \OCA\Integriq\Service\StufZkn\StufProviderReceiver
  * @covers \OCA\Integriq\Service\StufZkn\StufProviderRequestReader
  * @covers \OCA\Integriq\Service\StufZkn\StufProviderOperationMapper
+ * @covers \OCA\Integriq\Service\StufZkn\ProviderRequest
+ * @covers \OCA\Integriq\Service\StufZkn\ProviderRequestRun
  * @covers \OCA\Integriq\Controller\StufProviderController
  * @covers \OCA\Integriq\Event\StufProviderQueryEvent
  * @covers \OCA\Integriq\Event\StufCaseQueryEvent
@@ -178,6 +181,14 @@ class StufProviderReceiverTest extends TestCase {
 			'tokenless' => [
 				'type' => 'stuf-zkn',
 				'configuration' => ['organisatie' => '0363', 'acceptsProviderRequests' => true, 'authentication' => ['mode' => 'token']],
+			],
+			'blankpass' => [
+				'type' => 'stuf-zkn',
+				'configuration' => [
+					'organisatie' => '0363',
+					'acceptsProviderRequests' => true,
+					'authentication' => ['mode' => 'wsse', 'wsse' => ['username' => 'zsh', 'encryptedPassword' => 'blank']],
+				],
 			],
 			'rest' => [
 				'type' => 'rest',
@@ -572,6 +583,49 @@ class StufProviderReceiverTest extends TestCase {
 	}//end testACreateMessageMapsToAGenericCaseOperation()
 
 	/**
+	 * An organisation known only by its branch is the initiator by its vestigingsnummer; an impossible date is left out.
+	 *
+	 * @return void
+	 */
+	public function testABranchInitiatorIsMappedAndAnImpossibleDateLeftOut(): void {
+		$xml = str_replace('<ZKN:startdatum>20261012</ZKN:startdatum>', '<ZKN:startdatum>20261332</ZKN:startdatum>', self::creeerZaak());
+		$xml = preg_replace(
+			'#<ZKN:natuurlijkPersoon .*</ZKN:natuurlijkPersoon>#',
+			'<ZKN:vestiging StUF:entiteittype="VES" StUF:verwerkingssoort="I"><BG:vestigingsNummer>000012345678</BG:vestigingsNummer>'
+				. '<BG:handelsnaam>Boomverzorging BV</BG:handelsnaam></ZKN:vestiging>',
+			$xml
+		);
+
+		$answer = $this->receiver()->receive(rawXml: $xml, sourceId: 'zsh', service: 'cases');
+
+		$this->assertSame(200, $answer['statusCode']);
+		$operation = $this->events[0]->getOperation();
+		$this->assertSame(['type' => 'company', 'sourceId' => '000012345678', 'name' => 'Boomverzorging BV'], $operation['initiator']);
+		$this->assertArrayNotHasKey('startDate', $operation, 'A date that does not exist is not passed on');
+		$this->assertSame('2026-10-12', $operation['registrationDate']);
+	}//end testABranchInitiatorIsMappedAndAnImpossibleDateLeftOut()
+
+	/**
+	 * An initiator that carries neither a BSN nor an organisation number is left out rather than guessed.
+	 *
+	 * @return void
+	 */
+	public function testAnInitiatorWithoutANumberIsLeftOut(): void {
+		$xml = preg_replace(
+			'#<ZKN:natuurlijkPersoon .*</ZKN:natuurlijkPersoon>#',
+			'<ZKN:nietNatuurlijkPersoon StUF:entiteittype="NNP" StUF:verwerkingssoort="I"><BG:statutaireNaam>Naamloos</BG:statutaireNaam></ZKN:nietNatuurlijkPersoon>',
+			self::creeerZaak()
+		);
+
+		$answer = $this->receiver()->receive(rawXml: $xml, sourceId: 'zsh', service: 'cases');
+
+		$this->assertSame(200, $answer['statusCode']);
+		$operation = $this->events[0]->getOperation();
+		$this->assertSame('create', $operation['action']);
+		$this->assertArrayNotHasKey('initiator', $operation);
+	}//end testAnInitiatorWithoutANumberIsLeftOut()
+
+	/**
 	 * An updateZaak (zakLk01, W) sends the old object and then the new one: the new one counts.
 	 *
 	 * @return void
@@ -600,7 +654,7 @@ class StufProviderReceiverTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
 	 */
 	public function testAnUpdateThatClearsAFieldIsRefusedWithoutAsking(): void {
 		$body = '<ZKN:zakLk01>' . self::stuurgegevens(code: 'Lk01') . '<ZKN:parameters><StUF:mutatiesoort>W</StUF:mutatiesoort></ZKN:parameters>'
@@ -625,7 +679,7 @@ class StufProviderReceiverTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
 	 */
 	public function testAnUpdateWithEmptyElementsTheOldObjectDidNotHoldIsPassedOn(): void {
 		$nil  = ' StUF:noValue="geenWaarde" xsi:nil="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"';
@@ -651,7 +705,7 @@ class StufProviderReceiverTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
 	 */
 	public function testClearingARelationANestedValueOrWithoutAnOldObjectIsRefused(): void {
 		$nil       = ' StUF:noValue="geenWaarde" xsi:nil="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"';
@@ -687,7 +741,7 @@ class StufProviderReceiverTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
 	 */
 	public function testEmptyingARelationThatHeldNothingIsPassedOn(): void {
 		$nil  = ' StUF:noValue="geenWaarde" xsi:nil="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"';
@@ -708,7 +762,7 @@ class StufProviderReceiverTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-write-message-reaches-the-owning-app-as-a-generic-case-operation
 	 */
 	public function testAWWithThousandsOfEmptyElementsIsCheckedInLinearTime(): void {
 		$nil  = ' StUF:noValue="geenWaarde" xsi:nil="true"';
@@ -736,7 +790,7 @@ class StufProviderReceiverTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-refused-write-is-a-stuf-fault-with-a-refusing-status
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-refused-write-is-a-stuf-fault-with-a-refusing-status
 	 */
 	public function testARefusalLeavesAsOneBoundedLine(): void {
 		$outward = new \ReflectionMethod(StufProviderReceiver::class, 'outwardReason');
@@ -760,7 +814,7 @@ class StufProviderReceiverTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-refused-write-is-a-stuf-fault-with-a-refusing-status
+	 * @spec openspec/changes/archive/2026-11-28-stuf-provider-writes/specs/stuf-provider-receiver/spec.md#requirement-a-refused-write-is-a-stuf-fault-with-a-refusing-status
 	 */
 	public function testARefusedWriteSendsTheRefusalOutAsOneLine(): void {
 		$records = [];
@@ -834,6 +888,22 @@ class StufProviderReceiverTest extends TestCase {
 
 		$this->assertSame([], $this->events);
 	}//end testAWriteThisAdapterDoesNotCarryOutIsRefusedWithoutAsking()
+
+	/**
+	 * A kennisgeving that names no mutatiesoort, neither as parameter nor as verwerkingssoort, is refused without asking.
+	 *
+	 * @return void
+	 */
+	public function testAKennisgevingWithoutAMutatiesoortIsRefusedWithoutAsking(): void {
+		$xml = str_replace(' StUF:verwerkingssoort="W"', '', self::zakLk01());
+
+		$answer = $this->receiver()->receive(rawXml: $xml, sourceId: 'zsh', service: 'cases');
+
+		$this->assertSame(400, $answer['statusCode']);
+		$this->assertStringContainsString('Fo03Bericht', $answer['body']);
+		$this->assertStringContainsString('StUF058', $answer['body']);
+		$this->assertSame([], $this->events, 'The owning app is not asked');
+	}//end testAKennisgevingWithoutAMutatiesoortIsRefusedWithoutAsking()
 
 	/**
 	 * A write without the source's UsernameToken, or on a source that did not opt in, never reaches the owning app.
@@ -962,11 +1032,13 @@ class StufProviderReceiverTest extends TestCase {
 	 */
 	private function receiver(): StufProviderReceiver {
 		$crypto = $this->createMock(ICrypto::class);
-		$crypto->method('decrypt')->willReturn('secret');
+		$crypto->method('decrypt')->willReturnCallback(static fn (string $cipher): string => ($cipher === 'blank' ? '' : 'secret'));
 
 		$objects = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor()->getMock();
 		$objects->method('find')->willReturnCallback(
-			function ($id, ?string $register=null, ?string $schema=null) {
+			function ($id, ?ObjectFindOptions $options = null) {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				$this->assertSame('integriq', $register);
 				$this->assertSame('source', $schema);
 				return isset($this->sources[$id]) === true ? ObjectServiceMockBuilder::objectEntity($this, $this->sources[$id], $id) : null;
@@ -1191,4 +1263,95 @@ class StufProviderReceiverTest extends TestCase {
 			. ' xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd">'
 			. $header . '<soapenv:Body>' . $body . '</soapenv:Body></soapenv:Envelope>';
 	}//end envelope()
+	/**
+	 * Golden transcript: the answer (status and body, with the generated reference and the time
+	 * masked) and every log line of each outcome, pinned against a fixture.
+	 *
+	 * @return void
+	 */
+	public function testGoldenTranscriptOfEveryOutcome(): void {
+		$scenarios = [
+			['answer', 'zsh', 'cases', self::zakLv01(), false],
+			['empty', 'zsh', 'cases', self::zakLv01(), false],
+			['many', 'zsh', 'cases', self::zakLv01(), false],
+			['silent', 'zsh', 'cases', self::zakLv01(), false],
+			['throw', 'zsh', 'cases', self::zakLv01(), false],
+			['refuse', 'zsh', 'cases', self::zakLv01(), false],
+			['forbidden', 'zsh', 'cases', self::zakLv01(), false],
+			['not-found', 'zsh', 'cases', self::zakLv01(), false],
+			['conflict', 'zsh', 'cases', self::zakLv01(), false],
+			['leaky', 'zsh', 'cases', self::zakLv01(), false],
+			['intruder', 'zsh', 'cases', self::zakLv01(), false],
+			['answer', 'zsh', 'cases', self::zakLv01(criteria: ''), false],
+			['answer', 'zsh', 'persons', self::npsLv01(), false],
+			['silent', 'zsh', 'persons', self::npsLv01(), false],
+			['answer', 'zsh', 'cases', self::zakLk01(), false],
+			['refuse', 'zsh', 'cases', self::zakLk01(), false],
+			['silent', 'zsh', 'cases', self::zakLk01(), false],
+			['answer', 'zsh', 'cases', self::edcLk01(), false],
+			['answer', 'zsh', 'cases', self::creeerZaak(), false],
+			['answer', 'zsh', 'cases', self::voegZaakdocumentToe(inhoud: 'aGFsbG8='), false],
+			['answer', 'zsh', 'cases', self::creeerZaak(), true],
+			['answer', 'zsh', 'cases', self::zakLv01(), true],
+			['answer', 'zsh', 'cases', self::zakLv01(password: 'wrong'), false],
+			['answer', 'zsh', 'cases', self::zakLv01(password: null), false],
+			['answer', 'closed', 'cases', self::zakLv01(), false],
+			['answer', 'tokenless', 'cases', self::zakLv01(), false],
+			['answer', 'missing', 'cases', self::zakLv01(), false],
+			['answer', 'rest', 'cases', self::zakLv01(), false],
+			['answer', 'blankpass', 'cases', self::zakLv01(password: ''), false],
+			['answer', 'zsh', 'cases', self::npsLv01(), false],
+			['answer', 'zsh', 'persons', self::zakLv01(), false],
+			['answer', 'zsh', 'cases', self::envelope(body: '<ZKN:adrLv01/>'), false],
+			['answer', 'zsh', 'cases', '<not-xml', false],
+			['answer', 'zsh', 'cases', '', false],
+			['answer', 'zsh', 'cases', str_repeat('a', 2097153), false],
+		];
+
+		$transcript = [];
+		foreach ($scenarios as $index => [$owner, $sourceId, $service, $xml, $forwarded]) {
+			$lines = [];
+			$this->logger = new class($lines) extends \Psr\Log\AbstractLogger {
+				/**
+				 * Constructor.
+				 *
+				 * @param array $lines The shared log line list.
+				 */
+				public function __construct(private array &$lines) {
+				}
+
+				/**
+				 * Record one log line.
+				 *
+				 * @param mixed              $level   The level.
+				 * @param string|\Stringable $message The message.
+				 * @param array              $context The context.
+				 *
+				 * @return void
+				 */
+				public function log($level, string|\Stringable $message, array $context = []): void {
+					$this->lines[] = [$level, (string)$message, $context];
+				}
+			};
+			$this->owner = $owner;
+			$this->nonces = [];
+			$this->events = [];
+			$receiver = $this->receiver();
+			if ($forwarded === true) {
+				$answer = $receiver->receiveForwarded(rawXml: $xml, sourceId: $sourceId, service: $service);
+			} else {
+				$answer = $receiver->receive(rawXml: $xml, sourceId: $sourceId, service: $service);
+			}
+
+			$body = preg_replace('/<StUF:(referentienummer|tijdstipBericht)>[^<]*</', '<StUF:$1>X<', (string)$answer['body']);
+			$transcript[] = ['scenario' => $index, 'status' => $answer['statusCode'], 'body' => $body, 'events' => count($this->events), 'log' => $lines];
+		}
+
+		$fixture = __DIR__ . '/../../../fixtures/stuf-provider/receiver-transcript.json';
+		$this->assertSame(
+			(string)file_get_contents($fixture),
+			json_encode($transcript, (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) . "\n"
+		);
+
+	}//end testGoldenTranscriptOfEveryOutcome()
 }//end class

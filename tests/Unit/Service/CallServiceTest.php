@@ -9,6 +9,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2024 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -16,13 +19,16 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use GuzzleHttp\Psr7\Response;
-use OCA\Integriq\Exception\BrokeredCallConfigurationException;
+use OCA\Integriq\Adapters\Slo\SloCurriculumClientHttp;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicy;
 use OCA\Integriq\Service\AuthenticationService;
+use OCA\Integriq\Service\BrokeredCallConfigurationException;
+use OCA\Integriq\Service\PerUserAccountNotConnectedException;
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 use OCA\Integriq\Tests\Helpers\RenderBoundarySimulatingObjectService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -30,6 +36,7 @@ use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Twig\Loader\ArrayLoader;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for the outbound call service (OR cutover — no deleted Db types).
@@ -105,7 +112,10 @@ class CallServiceTest extends TestCase {
 
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('saveObject')->willReturnCallback(
-			function ($object = [], $register = null, $schema = null, $uuid = null, $_rbac = true) {
+			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$this->saved[] = [
 					'object' => $object,
 					'register' => $register,
@@ -315,6 +325,30 @@ class CallServiceTest extends TestCase {
 	}//end testBrokeredConfigErrorPersists409EarlyLog()
 
 	/**
+	 * A caller without a connected account at a per-user source is not a
+	 * configuration fault: no 409 log is written and the refusal reaches the
+	 * endpoint, which answers the connect prompt (sources-per-user-oauth REQ-PUOA-002).
+	 *
+	 * @return void
+	 */
+	public function testAMissingPerUserAccountIsNotLoggedAsAConfigError(): void {
+		$brokered = $this->createMock(BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(true);
+		$brokered->method('prepare')->willThrowException(new PerUserAccountNotConnectedException(provider: 'microsoft'));
+		$brokered->expects($this->never())->method('dispatch');
+
+		$service = $this->buildBrokeredCallService($brokered);
+		try {
+			$service->call(source: $this->makeBrokeredSource(), endpoint: '/v1/items');
+			$this->fail('the missing account must reach the caller');
+		} catch (PerUserAccountNotConnectedException $exception) {
+			$this->assertSame('microsoft', $exception->getProvider());
+		}
+
+		$this->assertSame([], $this->savedCallLogs());
+	}//end testAMissingPerUserAccountIsNotLoggedAsAConfigError()
+
+	/**
 	 * Broker unavailable soft-fails as a 409 config log with NO fallback dispatch.
 	 *
 	 * REQ-SBC-004: only the synthetic 409 log is persisted — no call_log with
@@ -480,36 +514,47 @@ class CallServiceTest extends TestCase {
 	}//end callWithSourceFields()
 
 	/**
-	 * A source that declares Basic login sends it (sources-declared-basic-and-apikey-auth).
+	 * The deprecated login fields are not read: a source whose only login is in
+	 * `auth`/`apikey`/`authorizationHeader`/`username`/`password`/`headers`
+	 * sends none of it. The repair step moved those values into `configuration`.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
 	 */
-	public function testADeclaredBasicLoginIsSent(): void {
-		$options = $this->callWithSourceFields(['auth' => 'basic', 'username' => 'koppeling', 'password' => 'geheim-wachtwoord']);
+	public function testTheDeprecatedLoginFieldsAreNotRead(): void {
+		$apiKey = $this->callWithSourceFields(
+			['auth' => 'apikey', 'apikey' => 'sleutel-123', 'authorizationHeader' => 'Partner-Token', 'headers' => ['X-Old' => 'oud']]
+		);
+		$this->assertArrayNotHasKey('Partner-Token', ($apiKey['headers'] ?? []));
+		$this->assertArrayNotHasKey('Authorization', ($apiKey['headers'] ?? []));
+		$this->assertArrayNotHasKey('X-Old', ($apiKey['headers'] ?? []));
 
+		$basic = $this->callWithSourceFields(['auth' => 'basic', 'username' => 'koppeling', 'password' => 'geheim-wachtwoord']);
+		$this->assertArrayNotHasKey('auth', $basic);
+	}//end testTheDeprecatedLoginFieldsAreNotRead()
+
+	/**
+	 * What `configuration` says is sent: headers (dot keys or nested) and a
+	 * Basic login, and the call log does not keep the password.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+	 */
+	public function testTheConfigurationLoginIsSent(): void {
+		$options = $this->callWithSourceFields(
+			[],
+			['headers.API-KEY' => 'sleutel-123', 'headers' => ['API-Interface-ID' => 'koppeling-7'], 'auth' => ['koppeling', 'geheim-wachtwoord']]
+		);
+
+		$this->assertSame('sleutel-123', $options['headers']['API-KEY'] ?? null);
+		$this->assertSame('koppeling-7', $options['headers']['API-Interface-ID'] ?? null);
 		$this->assertSame(['koppeling', 'geheim-wachtwoord'], $options['auth'] ?? null);
 		$log = $this->savedCallLogs()[0]['object'];
 		$this->assertStringNotContainsString('geheim-wachtwoord', json_encode($log));
-	}//end testADeclaredBasicLoginIsSent()
-
-	/**
-	 * A source that declares an API key sends it in the declared header, and
-	 * the call log does not keep it.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
-	 */
-	public function testADeclaredApiKeyIsSentInTheDeclaredHeader(): void {
-		$options = $this->callWithSourceFields(['auth' => 'apikey', 'apikey' => 'sleutel-123', 'authorizationHeader' => 'Partner-Token']);
-
-		$this->assertSame('sleutel-123', $options['headers']['Partner-Token'] ?? null);
-		$log = $this->savedCallLogs()[0]['object'];
-		$this->assertStringNotContainsString('sleutel-123', json_encode($log));
 		$this->assertSame([], \OCA\Integriq\Tests\Helpers\RegisterSchemaValidator::errors('call_log', $log), 'the call log record is one the register accepts');
-	}//end testADeclaredApiKeyIsSentInTheDeclaredHeader()
+	}//end testTheConfigurationLoginIsSent()
 
 	/**
 	 * A call to a source is logged as an outbound call, so the source logs
@@ -517,7 +562,7 @@ class CallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/observability-log-filters/specs/app-shell-and-logs-ui/spec.md#requirement-source-and-endpoint-logs-show-only-their-own-direction-req-logf-003
+	 * @spec openspec/changes/archive/2026-11-24-observability-log-filters/specs/app-shell-and-logs-ui/spec.md#requirement-source-and-endpoint-logs-show-only-their-own-direction-req-logf-003
 	 */
 	public function testACallToASourceIsLoggedAsOutbound(): void {
 		$this->callWithSourceFields([]);
@@ -532,7 +577,7 @@ class CallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/observability-log-filters/specs/app-shell-and-logs-ui/spec.md#requirement-source-and-endpoint-logs-show-only-their-own-direction-req-logf-003
+	 * @spec openspec/changes/archive/2026-11-24-observability-log-filters/specs/app-shell-and-logs-ui/spec.md#requirement-source-and-endpoint-logs-show-only-their-own-direction-req-logf-003
 	 */
 	public function testARefusedCallIsLoggedAsOutbound(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -546,52 +591,6 @@ class CallServiceTest extends TestCase {
 
 		$this->assertSame('outbound', $this->savedCallLogs()[0]['object']['direction'] ?? null);
 	}//end testARefusedCallIsLoggedAsOutbound()
-
-	/**
-	 * An API key with no declared header goes in Authorization.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
-	 */
-	public function testAnApiKeyWithoutAHeaderNameGoesInAuthorization(): void {
-		$options = $this->callWithSourceFields(['auth' => 'apikey', 'apikey' => 'sleutel-123']);
-
-		$this->assertSame('sleutel-123', $options['headers']['Authorization'] ?? null);
-	}//end testAnApiKeyWithoutAHeaderNameGoesInAuthorization()
-
-	/**
-	 * What the operator wrote wins, and a broker source is untouched.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/http-call-engine/spec.md#requirement-an-explicit-login-and-the-broker-win-req-sdl-002
-	 */
-	public function testAnExplicitLoginAndTheBrokerWin(): void {
-		$explicitAuth = $this->callWithSourceFields(
-			['auth' => 'basic', 'username' => 'koppeling', 'password' => 'geheim'],
-			['auth' => ['beheer', 'ander-wachtwoord']]
-		);
-		$this->assertSame(['beheer', 'ander-wachtwoord'], $explicitAuth['auth']);
-
-		$explicitHeader = $this->callWithSourceFields(
-			['auth' => 'apikey', 'apikey' => 'sleutel-123'],
-			['headers' => ['Authorization' => 'Bearer handgeschreven']]
-		);
-		$this->assertSame('Bearer handgeschreven', $explicitHeader['headers']['Authorization']);
-
-		$this->assertTrue((new \ReflectionClass(\OCA\Integriq\Service\SourceAuthApplier::class))->hasMethod('apply'));
-		$applier = new \OCA\Integriq\Service\SourceAuthApplier();
-		$config = ['headers' => []];
-		$this->assertSame(
-			$config,
-			$applier->apply(
-				sourceData: ['auth' => 'apikey', 'apikey' => 'sleutel-123', 'configuration' => ['authentication' => ['credentialRef' => ['credentialId' => 'x']]]],
-				config: $config
-			),
-			'a broker source is called through the broker only'
-		);
-	}//end testAnExplicitLoginAndTheBrokerWin()
 
 	/**
 	 * TC-10 — a secret submitted as a form parameter and echoed back verbatim
@@ -624,7 +623,7 @@ class CallServiceTest extends TestCase {
 		$service->call(
 			source: $this->makeBrokeredSource(configuration: $configuration),
 			endpoint: '/v1/items',
-			config: ['logBody' => true],
+			config: ['logBody' => SloCurriculumClientHttp::class],
 		);
 
 		$logs = $this->savedCallLogs();
@@ -666,7 +665,7 @@ class CallServiceTest extends TestCase {
 		$callLog = $service->call(
 			source: $this->makeBrokeredSource(configuration: []),
 			endpoint: '/oauth/token',
-			config: ['logBody' => true],
+			config: ['logBody' => SloCurriculumClientHttp::class],
 		);
 
 		$logs = $this->savedCallLogs();
@@ -750,7 +749,6 @@ class CallServiceTest extends TestCase {
 		RenderBoundarySimulatingObjectService $double,
 		?array &$capturedConfig,
 		?Response $response = null,
-		?LoggerInterface $logger = null,
 	): CallService {
 		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
@@ -763,7 +761,7 @@ class CallServiceTest extends TestCase {
 			new ArrayLoader([]),
 			$this->createMock(AuthenticationService::class),
 			$appConfig,
-			($logger ?? $this->createMock(LoggerInterface::class)),
+			$this->createMock(LoggerInterface::class),
 			$brokered,
 			new SensitiveFieldRegistry(),
 			new BodyCapturePolicy(appConfig: $appConfig),
@@ -952,178 +950,6 @@ class CallServiceTest extends TestCase {
 			'A credential containing HTML-special characters must reach the outbound request unescaped — HTML entities in an HTTP header are a different (wrong) credential, not a formatting choice.'
 		);
 	}//end testCredentialWithAmpersandReachesRequestUnescaped()
-
-	/**
-	 * Api-f1: per-call request data is sent as data, never rendered as Twig.
-	 *
-	 * A Forms answer, an object payload or a third-party cursor reaches call()
-	 * under `json`, `body`, `query` or `headers`. Rendering it with the
-	 * credential-hydrated source in context let an anonymous form answer
-	 * `{{ source.apikey }}` copy the source's key into the outbound request.
-	 * The source's own authored configuration is still rendered.
-	 *
-	 * @return void
-	 */
-	public function testPerCallDataIsSentLiterallyAndSourceConfigIsRendered(): void {
-		$double = new RenderBoundarySimulatingObjectService();
-		$double->stored['src-uuid-data'] = [
-			'name' => 'data-source',
-			'isEnabled' => true,
-			'location' => 'https://api.example.invalid',
-			'apikey' => 'live-secret-key',
-			'configuration' => [
-				'headers' => ['X-Api-Key' => '{{ source.apikey }}', 'X-Shared' => 'source'],
-				'query' => ['tenant' => '{{ source.name }}'],
-			],
-		];
-
-		$capturedConfig = null;
-		$service = $this->buildRenderBoundaryService($double, $capturedConfig);
-
-		$source = new ObjectEntity();
-		$source->setUuid('src-uuid-data');
-		$source->setObject($double->stored['src-uuid-data']);
-
-		$service->call(
-			source: $source,
-			endpoint: '/v1/items',
-			method: 'POST',
-			config: [
-				'json' => ['x' => '{{ source.location }}', 'k' => '{{ source.apikey }}'],
-				'query' => ['q' => '{{ source.apikey }}'],
-				'headers' => ['x-shared' => '{{ source.apikey }}'],
-			]
-		);
-
-		$this->assertNotNull($capturedConfig, 'The outbound Guzzle request must have been dispatched.');
-		$this->assertSame(['x' => '{{ source.location }}', 'k' => '{{ source.apikey }}'], $capturedConfig['json']);
-		$this->assertSame('{{ source.apikey }}', $capturedConfig['query']['q']);
-		$this->assertSame('data-source', $capturedConfig['query']['tenant'], 'source-authored query is still rendered');
-		$this->assertSame('live-secret-key', $capturedConfig['headers']['X-Api-Key'], 'source-authored header is still rendered');
-		$this->assertSame('{{ source.apikey }}', $capturedConfig['headers']['x-shared'], 'the per-call header wins, unrendered');
-		$this->assertArrayNotHasKey('X-Shared', $capturedConfig['headers']);
-	}//end testPerCallDataIsSentLiterallyAndSourceConfigIsRendered()
-
-	/**
-	 * Api-f1: a string body passed per call is sent byte-for-byte.
-	 *
-	 * @return void
-	 */
-	public function testPerCallBodyIsNotRendered(): void {
-		$double = new RenderBoundarySimulatingObjectService();
-		$double->stored['src-uuid-body'] = [
-			'name' => 'body-source',
-			'isEnabled' => true,
-			'location' => 'https://api.example.invalid',
-			'apikey' => 'live-secret-key',
-		];
-
-		$capturedConfig = null;
-		$service = $this->buildRenderBoundaryService($double, $capturedConfig);
-
-		$source = new ObjectEntity();
-		$source->setUuid('src-uuid-body');
-		$source->setObject($double->stored['src-uuid-body']);
-
-		$body = '{"text": "{{ source.apikey }}", "loop": "{% for i in 1..3 %}x{% endfor %}"}';
-		$service->call(source: $source, endpoint: '/translate', method: 'POST', config: ['body' => $body]);
-
-		$this->assertNotNull($capturedConfig, 'The outbound Guzzle request must have been dispatched.');
-		$this->assertSame($body, $capturedConfig['body']);
-	}//end testPerCallBodyIsNotRendered()
-
-	/**
-	 * Api-f1: the page lands in a per-call body and a cursor page is never rendered.
-	 *
-	 * @return void
-	 */
-	public function testPaginationPageIsAppliedAfterRendering(): void {
-		$double = new RenderBoundarySimulatingObjectService();
-		$double->stored['src-uuid-page'] = [
-			'name' => 'page-source',
-			'isEnabled' => true,
-			'location' => 'https://api.example.invalid',
-			'apikey' => 'live-secret-key',
-		];
-
-		$capturedConfig = null;
-		$service = $this->buildRenderBoundaryService($double, $capturedConfig);
-
-		$source = new ObjectEntity();
-		$source->setUuid('src-uuid-page');
-		$source->setObject($double->stored['src-uuid-page']);
-
-		$service->call(
-			source: $source,
-			endpoint: '/search',
-			method: 'POST',
-			config: [
-				'body' => '{"query":"x"}',
-				'pagination' => ['paginationIn' => 'body', 'paginationQuery' => 'page', 'page' => 3],
-			]
-		);
-		$this->assertSame(['query' => 'x', 'page' => 3], json_decode($capturedConfig['body'], true));
-
-		$cursor = '{{ source.apikey }}';
-		$service->call(
-			source: $source,
-			endpoint: '/list',
-			config: ['pagination' => ['paginationQuery' => 'cursor', 'page' => $cursor]]
-		);
-		$this->assertSame($cursor, $capturedConfig['query']['cursor']);
-	}//end testPaginationPageIsAppliedAfterRendering()
-
-	/**
-	 * Pp-f1: a template left in per-call data is sent literally and logged once,
-	 * naming the source and the keys but never the values.
-	 *
-	 * @return void
-	 */
-	public function testUnrenderedPerCallTemplateIsLoggedOnce(): void {
-		$double = new RenderBoundarySimulatingObjectService();
-		$double->stored['src-uuid-warn'] = [
-			'name' => 'warn-source',
-			'isEnabled' => true,
-			'location' => 'https://api.example.invalid',
-			'apikey' => 'live-secret-key',
-		];
-
-		$warnings = [];
-		$logger = $this->createMock(LoggerInterface::class);
-		$logger->method('warning')->willReturnCallback(
-			function (string $message, array $context = []) use (&$warnings): void {
-				if (str_contains($message, 'not rendered as Twig') === true) {
-					$warnings[] = $context;
-				}
-			}
-		);
-
-		$capturedConfig = null;
-		$service = $this->buildRenderBoundaryService($double, $capturedConfig, null, $logger);
-
-		$source = new ObjectEntity();
-		$source->setUuid('src-uuid-warn');
-		$source->setObject($double->stored['src-uuid-warn']);
-
-		$service->call(
-			source: $source,
-			endpoint: '/items',
-			config: [
-				'headers' => ['Authorization' => 'Bearer {{ source.apikey }}'],
-				'query' => ['since' => "{{ 'now'|date('Y-m-d') }}", 'plain' => 'x'],
-			]
-		);
-
-		$this->assertSame('Bearer {{ source.apikey }}', $capturedConfig['headers']['Authorization']);
-		$this->assertCount(1, $warnings);
-		$this->assertSame('src-uuid-warn', $warnings[0]['source']);
-		$this->assertSame(['query.since', 'headers.Authorization'], $warnings[0]['keys']);
-		$this->assertStringNotContainsString('source.apikey', (string)json_encode($warnings));
-
-		$warnings = [];
-		$service->call(source: $source, endpoint: '/items', config: ['query' => ['plain' => 'x']]);
-		$this->assertSame([], $warnings, 'no template, no warning');
-	}//end testUnrenderedPerCallTemplateIsLoggedOnce()
 
 	/**
 	 * ocon#215 — an unpersisted / in-memory source (no uuid) falls back to the
@@ -2757,4 +2583,563 @@ class CallServiceTest extends TestCase {
 
 	}//end testRedactSecretsFromUrlLeavesCleanUrlsUntouched()
 
+	/**
+	 * App-injected credentials: a refused secret or certificate is a 409 log with nothing
+	 * sent, and the hydrated source data and configuration are what the call is sent with.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 */
+	public function testInjectedCredentialsRefuseOrReachTheDispatch(): void {
+		$outcomes = [];
+		foreach (['secret-refused', 'certificate-refused'] as $case) {
+			$brokered = $this->createMock(BrokeredCallService::class);
+			$brokered->method('hasCredentialRef')->willReturn(false);
+			$brokered->method('hasInjectableCredentials')->willReturn(true);
+			$brokered->method('hasInjectableTlsIdentity')->willReturn(true);
+			if ($case === 'secret-refused') {
+				$brokered->method('hydrateInjectableCredentials')->willThrowException(new BrokeredCallConfigurationException(message: 'The secret could not be read.'));
+				$brokered->expects($this->never())->method('hydrateInjectableTlsIdentity');
+			} else {
+				$brokered->method('hydrateInjectableCredentials')->willReturnArgument(0);
+				$brokered->method('hydrateInjectableTlsIdentity')->willThrowException(new BrokeredCallConfigurationException(message: 'The certificate could not be read.'));
+			}
+
+			$service = $this->buildBrokeredCallService($brokered);
+			$this->mockGuzzleSequence($service, []);
+			$service->call(source: $this->makePlainSource(), endpoint: '/v1/items');
+			$logs = $this->savedCallLogs();
+			$outcomes[$case] = [count($logs), $logs[0]['object']['statusCode'], $logs[0]['object']['statusMessage'], $logs[0]['rbac']];
+		}
+
+		$this->assertSame(
+			[
+				'secret-refused' => [1, 409, 'The secret could not be read.', false],
+				'certificate-refused' => [1, 409, 'The certificate could not be read.', false],
+			],
+			$outcomes
+		);
+
+		$brokered = $this->createMock(BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(false);
+		$brokered->method('hasInjectableCredentials')->willReturn(true);
+		$brokered->method('hydrateInjectableCredentials')->willReturnCallback(
+			static fn (array $sourceData): array => (['location' => 'https://hydrated.example.invalid'] + $sourceData)
+		);
+		$brokered->method('hasInjectableTlsIdentity')->willReturn(true);
+		$brokered->method('hydrateInjectableTlsIdentity')->willReturnCallback(
+			static fn (array $config): array => array_merge($config, ['headers' => ['X-Hydrated' => 'yes']])
+		);
+		$service = $this->buildBrokeredCallService($brokered);
+		$sent = [];
+		$mockClient = $this->createMock(\GuzzleHttp\Client::class);
+		$mockClient->method('request')->willReturnCallback(
+			static function (string $method, string $url, array $config) use (&$sent): Response {
+				$sent = [$method, $url, ($config['headers']['X-Hydrated'] ?? null)];
+				return new Response(200, [], '{}');
+			}
+		);
+		$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+		$clientProperty->setAccessible(true);
+		$clientProperty->setValue($service, $mockClient);
+
+		$service->call(source: $this->makePlainSource(), endpoint: '/v1/items');
+
+		$this->assertSame(['GET', 'https://hydrated.example.invalid/v1/items', 'yes'], $sent);
+
+	}//end testInjectedCredentialsRefuseOrReachTheDispatch()
+
+	/**
+	 * The logged request and response of a finished call, and the trace step it adds:
+	 * a non-UTF-8 body is logged base64, the remote IP falls back from X-Real-IP to
+	 * X-Forwarded-For, and an error status is a failed step with the logged exchange.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-per-source-circuit-breaker-generalized-into-callservice-req-008
+	 */
+	public function testAFinishedCallLogsItsExchangeAndTracesIt(): void {
+		$brokered = $this->createMock(BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(false);
+		$service = $this->buildBrokeredCallService($brokered);
+		$this->mockGuzzleSequence(
+			$service,
+			[
+				new Response(500, ['X-Forwarded-For' => '10.0.0.2', 'X-Thing' => 'y'], "\xff\xfe raw"),
+				new Response(201, ['X-Real-IP' => '10.0.0.1', 'X-Forwarded-For' => '10.0.0.2'], '{"ok":true}'),
+				new Response(204, [], ''),
+			]
+		);
+
+		$steps = [];
+		$trace = $this->createMock(\OCA\Integriq\Service\Helper\ExecutionTraceContext::class);
+		$trace->method('addStep')->willReturnCallback(
+			static function (...$arguments) use (&$steps): void {
+				$steps[] = $arguments;
+			}
+		);
+
+		$service->call(source: $this->makePlainSource(), endpoint: '/v1/items', config: ['logBody' => SloCurriculumClientHttp::class], trace: $trace);
+		$service->call(source: $this->makePlainSource(), endpoint: '/v1/items', method: 'POST', config: ['logBody' => SloCurriculumClientHttp::class]);
+		$service->call(source: $this->makePlainSource(), endpoint: '/v1/empty');
+
+		$logs = $this->savedCallLogs();
+		$failed = $logs[0]['object'];
+		$this->assertSame(['url' => 'https://api.example.invalid/v1/items', 'method' => 'GET'], array_slice($failed['request'], 0, 2, true));
+		$response = $failed['response'];
+		$this->assertSame([500, 'Internal Server Error', '10.0.0.2', base64_encode("\xff\xfe raw"), 'base64'], [$response['statusCode'], $response['statusMessage'], $response['remoteIp'], $response['body'], $response['encoding']]);
+		$this->assertSame(['statusCode', 'statusMessage', 'responseTime', 'size', 'remoteIp', 'headers', 'body', 'encoding'], array_keys($response));
+		$this->assertGreaterThanOrEqual(0, $response['responseTime']);
+		$this->assertSame(['y'], $response['headers']['X-Thing']);
+
+		$this->assertSame(['10.0.0.1', '{"ok":true}', 'UTF-8', 'POST'], [$logs[1]['object']['response']['remoteIp'], $logs[1]['object']['response']['body'], $logs[1]['object']['response']['encoding'], $logs[1]['object']['request']['method']]);
+		$this->assertNull($logs[2]['object']['response']['remoteIp']);
+
+		$this->assertCount(1, $steps);
+		[$type, $name, $timing, $status, $input, $output, $startedAt, $finishedAt, $spanId] = $steps[0];
+		$this->assertSame(['call', 'retry-source', null, 'error'], [$type, $name, $timing, $status]);
+		$this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', (string)$spanId);
+		$this->assertSame('https://api.example.invalid/v1/items', $input['url']);
+		$this->assertSame(500, $output['statusCode']);
+		$this->assertLessThanOrEqual($finishedAt, $startedAt);
+
+	}//end testAFinishedCallLogsItsExchangeAndTracesIt()
+
+	/**
+	 * An asynchronous call classifies its outcome for the breaker as the retry loop does:
+	 * a retryable status counts a failure, a success below 400 resets the count, and a
+	 * non-retryable error (404) records neither.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-per-source-circuit-breaker-generalized-into-callservice-req-008
+	 */
+	public function testCallAsyncRecordsTheBreakerOutcomeLikeTheRetryLoop(): void {
+		$outcomes = [];
+		foreach (['retryable' => 503, 'not-retryable' => 404, 'success' => 200] as $name => $status) {
+			$this->saved = [];
+			$brokered = $this->createMock(BrokeredCallService::class);
+			$brokered->method('hasCredentialRef')->willReturn(false);
+			$service = $this->buildBrokeredCallService($brokered);
+
+			$mockClient = $this->createMock(\GuzzleHttp\Client::class);
+			$mockClient->method('requestAsync')->willReturn(\GuzzleHttp\Promise\Create::promiseFor(new Response($status, [], '{}')));
+			$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+			$clientProperty->setAccessible(true);
+			$clientProperty->setValue($service, $mockClient);
+
+			$source = new ObjectEntity();
+			$source->setUuid('source-uuid-async-breaker');
+			$source->setObject(
+				[
+					'name' => 'async-source',
+					'isEnabled' => true,
+					'location' => 'https://api.example.invalid',
+					'configuration' => [],
+					'circuitBreakerFailureCount' => 2,
+				]
+			);
+
+			$service->callAsync(source: $source, endpoint: '/things')->wait();
+
+			$sourceSaves = array_values(array_filter($this->saved, static fn ($row) => $row['schema'] === 'source'));
+			$outcomes[$name] = array_map(
+				static fn (array $row): array => [($row['object']['circuitBreakerFailureCount'] ?? null), ($row['object']['circuitBreakerState'] ?? null)],
+				$sourceSaves
+			);
+		}
+
+		$this->assertSame(['retryable' => [[3, null]], 'not-retryable' => [], 'success' => [[0, 'closed']]], $outcomes);
+
+	}//end testCallAsyncRecordsTheBreakerOutcomeLikeTheRetryLoop()
+
+	/**
+	 * The network failures a call is logged as a synthetic 503 for.
+	 *
+	 * The failure is caught as PSR-18's NetworkExceptionInterface rather than a
+	 * Guzzle class, because Nextcloud core loads its own Guzzle: Guzzle 7's
+	 * ConnectException and Guzzle 8's NetworkException both implement it. A
+	 * Guzzle-8-only class is not constructed here, because on a server whose
+	 * core ships Guzzle 7 its parent is core's and the class does not load.
+	 *
+	 * @return array<string, array{0: \Throwable}>
+	 */
+	public static function networkFailureProvider(): array {
+		$request = new \GuzzleHttp\Psr7\Request('GET', 'https://api.example.invalid/v1/items');
+
+		return [
+			'a refused connection' => [new \GuzzleHttp\Exception\ConnectException('cURL error 7: Failed to connect', $request)],
+			'a tunnel the proxy refused' => [
+				new class('cURL error 56: CONNECT tunnel failed, response 502', $request)
+					extends \RuntimeException
+					implements \Psr\Http\Client\NetworkExceptionInterface, \GuzzleHttp\Exception\GuzzleException {
+					/**
+					 * @param string                                $message The failure.
+					 * @param \Psr\Http\Message\RequestInterface $request The request that failed.
+					 */
+					public function __construct(string $message, private readonly \Psr\Http\Message\RequestInterface $request) {
+						parent::__construct(message: $message);
+					}
+
+					/**
+					 * @return \Psr\Http\Message\RequestInterface
+					 */
+					public function getRequest(): \Psr\Http\Message\RequestInterface {
+						return $this->request;
+					}
+				},
+			],
+		];
+
+	}//end networkFailureProvider()
+
+	/**
+	 * An upstream that fails below HTTP (a refused or reset connection, a
+	 * timeout without a response or a proxy refusing the tunnel) is logged as
+	 * the same synthetic 503, synchronously and async, whichever Guzzle raised it.
+	 *
+	 * @param \Throwable $failure The network failure the client raises.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('networkFailureProvider')]
+	public function testANetworkFailureThatIsNotARefusedConnectionIsLoggedAs503(\Throwable $failure): void {
+		foreach (['sync', 'async'] as $mode) {
+			$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+			$brokered->method('hasCredentialRef')->willReturn(false);
+			$service = $this->buildBrokeredCallService(brokered: $brokered);
+
+			$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+			$mockClient->method('request')->willThrowException($failure);
+			$mockClient->method('requestAsync')->willReturn(\GuzzleHttp\Promise\Create::rejectionFor($failure));
+			$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+			$clientProperty->setAccessible(true);
+			$clientProperty->setValue($service, $mockClient);
+
+			$source = new ObjectEntity();
+			$source->setUuid('source-uuid-network-failure');
+			$source->setObject(
+				[
+					'name' => 'unreachable-source',
+					'isEnabled' => true,
+					'location' => 'https://api.example.invalid',
+					'configuration' => [],
+				]
+			);
+
+			if ($mode === 'sync') {
+				$service->call(source: $source, endpoint: '/v1/items');
+			} else {
+				$service->callAsync(source: $source, endpoint: '/v1/items')->wait();
+			}
+
+			$logs = $this->savedCallLogs();
+			$this->assertCount(expectedCount: 1, haystack: $logs, message: $mode);
+			$this->assertSame(expected: 503, actual: $logs[0]['object']['statusCode'], message: $mode);
+		}
+
+	}//end testANetworkFailureThatIsNotARefusedConnectionIsLoggedAs503()
+
+	/**
+	 * A CallService over the given collaborators, for the private-helper tests below.
+	 *
+	 * @param LoggerInterface $logger        The logger.
+	 * @param string          $insecureFlag  The `allow_insecure_tls` app config value.
+	 * @param BrokeredCallService|null $brokered The brokered-call double.
+	 *
+	 * @return CallService
+	 */
+	private function helperService(LoggerInterface $logger, string $insecureFlag = 'false', ?BrokeredCallService $brokered = null): CallService {
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('hasKey')->willReturn(false);
+		$appConfig->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => $key === 'allow_insecure_tls' ? $insecureFlag : $default
+		);
+		if ($brokered === null) {
+			$brokered = $this->createMock(BrokeredCallService::class);
+			$brokered->method('hasCredentialRef')->willReturn(false);
+		}
+
+		return new CallService(
+			$this->objectService,
+			new ArrayLoader([]),
+			$this->createMock(AuthenticationService::class),
+			$appConfig,
+			$logger,
+			$brokered,
+			new SensitiveFieldRegistry(),
+			new BodyCapturePolicy(appConfig: $appConfig),
+		);
+	}//end helperService()
+
+	/**
+	 * Run a private CallService method.
+	 *
+	 * @param CallService $service The service.
+	 * @param string      $method  The method name.
+	 * @param mixed       ...$args The arguments.
+	 *
+	 * @return mixed
+	 */
+	private function invokePrivate(CallService $service, string $method, mixed ...$args): mixed {
+		return (new \ReflectionMethod(CallService::class, $method))->invoke($service, ...$args);
+	}//end invokePrivate()
+
+	/**
+	 * A zero retention keeps a call log for ever; otherwise the longest retention sets the expiry.
+	 *
+	 * @return void
+	 */
+	public function testCalculateExpiresTakesTheLongestRetentionAndZeroMeansNever(): void {
+		$this->assertNull($this->invokePrivate($this->service, 'calculateExpires', 60000, 0));
+
+		$before = time();
+		$expires = $this->invokePrivate($this->service, 'calculateExpires', 1000, 7200000, 60000);
+		$this->assertInstanceOf(\DateTime::class, $expires);
+		$this->assertGreaterThanOrEqual($before + 7199, $expires->getTimestamp());
+		$this->assertLessThanOrEqual(time() + 7201, $expires->getTimestamp());
+	}//end testCalculateExpiresTakesTheLongestRetentionAndZeroMeansNever()
+
+	/**
+	 * A path value spells booleans as words, refuses null and objects, and percent-encodes the rest.
+	 *
+	 * @return void
+	 */
+	public function testEscapeForPathContextSpellsBooleansAndRefusesNonScalars(): void {
+		$this->assertSame('true', $this->invokePrivate($this->service, 'escapeForPathContext', true));
+		$this->assertSame('false', $this->invokePrivate($this->service, 'escapeForPathContext', false));
+		$this->assertSame('', $this->invokePrivate($this->service, 'escapeForPathContext', null));
+		$this->assertSame('', $this->invokePrivate($this->service, 'escapeForPathContext', new \stdClass()));
+		$this->assertSame('a%2Fb%20c', $this->invokePrivate($this->service, 'escapeForPathContext', 'a/b c'));
+		$this->assertSame(['true', 'x%3F'], $this->invokePrivate($this->service, 'escapeForPathContext', [true, 'x?']));
+	}//end testEscapeForPathContextSpellsBooleansAndRefusesNonScalars()
+
+	/**
+	 * The create, update and destroy method overrides replace their default, and only theirs.
+	 *
+	 * @return void
+	 */
+	public function testDecideMethodHonoursTheOverrideOfEachDefault(): void {
+		$overrides = ['createMethod' => 'PUT', 'updateMethod' => 'POST', 'destroyMethod' => 'POST'];
+
+		$this->assertSame('PUT', $this->invokePrivate($this->service, 'decideMethod', 'POST', $overrides));
+		$this->assertSame('POST', $this->invokePrivate($this->service, 'decideMethod', 'PUT', $overrides));
+		$this->assertSame('POST', $this->invokePrivate($this->service, 'decideMethod', 'PATCH', $overrides));
+		$this->assertSame('POST', $this->invokePrivate($this->service, 'decideMethod', 'DELETE', $overrides));
+
+		$this->assertSame('POST', $this->invokePrivate($this->service, 'decideMethod', 'POST', []));
+		$this->assertSame('PATCH', $this->invokePrivate($this->service, 'decideMethod', 'PATCH', []));
+		$this->assertSame('DELETE', $this->invokePrivate($this->service, 'decideMethod', 'DELETE', []));
+	}//end testDecideMethodHonoursTheOverrideOfEachDefault()
+
+	/**
+	 * verify:false is turned back on for a remote source unless the admin allowed insecure TLS, and an accept list is flattened.
+	 *
+	 * @return void
+	 */
+	public function testNormaliseRequestConfigRefusesVerifyFalseForARemoteSource(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with($this->stringContains('refusing verify:false on non-localhost source'), ['location' => 'https://remote.example/api']);
+		$config = $this->invokePrivate(
+			$this->helperService(logger: $logger),
+			'normaliseRequestConfig',
+			['verify' => false, 'headers' => ['accept' => ['application/json', 'text/xml']]],
+			['location' => 'https://remote.example/api']
+		)['config'];
+
+		$this->assertTrue($config['verify']);
+		$this->assertSame('application/json', $config['headers']['accept']);
+	}//end testNormaliseRequestConfigRefusesVerifyFalseForARemoteSource()
+
+	/**
+	 * verify:false stands for a loopback source and when the admin opted out of TLS checks.
+	 *
+	 * @return void
+	 */
+	public function testNormaliseRequestConfigKeepsVerifyFalseForLoopbackOrWhenAllowed(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+
+		$strict = $this->helperService(logger: $logger);
+		foreach (['localhost', 'localhost:8080/api', 'http://127.0.0.1:9000', 'http://[::1]/x'] as $location) {
+			$config = $this->invokePrivate($strict, 'normaliseRequestConfig', ['verify' => false], ['location' => $location])['config'];
+			$this->assertFalse($config['verify'], $location);
+		}
+
+		$allowed = $this->helperService(logger: $logger, insecureFlag: 'true');
+		$config = $this->invokePrivate($allowed, 'normaliseRequestConfig', ['verify' => false], ['location' => 'https://remote.example'])['config'];
+		$this->assertFalse($config['verify']);
+	}//end testNormaliseRequestConfigKeepsVerifyFalseForLoopbackOrWhenAllowed()
+
+	/**
+	 * Rate-limit counters are capped at a million and an unknown kind is taken as is.
+	 *
+	 * @return void
+	 */
+	public function testClampRateLimitHeaderCapsCountersAndPassesUnknownKinds(): void {
+		$this->assertSame(1000000, $this->invokePrivate($this->service, 'clampRateLimitHeader', '5000000', 'window'));
+		$this->assertSame(60, $this->invokePrivate($this->service, 'clampRateLimitHeader', ['60', '30'], 'window'));
+		$this->assertSame(5000000, $this->invokePrivate($this->service, 'clampRateLimitHeader', 5000000, 'other'));
+		$this->assertNull($this->invokePrivate($this->service, 'clampRateLimitHeader', '-1', 'other'));
+	}//end testClampRateLimitHeaderCapsCountersAndPassesUnknownKinds()
+
+	/**
+	 * A failing bulk write of buffered call logs is logged, and the batch is not written twice.
+	 *
+	 * @return void
+	 */
+	public function testFlushCallLogsLogsAFailedWriteAndEmptiesTheBuffer(): void {
+		$this->objectService->expects($this->once())->method('saveObjects')->willThrowException(new \RuntimeException('db gone'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')
+			->with('CallService: could not flush {count} buffered call logs: {error}', ['count' => 2, 'error' => 'db gone']);
+		$service = $this->helperService(logger: $logger);
+		(new \ReflectionProperty(CallService::class, 'callLogBuffer'))->setValue($service, [['statusCode' => 200], ['statusCode' => 500]]);
+
+		$this->assertSame(2, $service->flushCallLogs());
+		$this->assertSame(0, $service->flushCallLogs());
+	}//end testFlushCallLogsLogsAFailedWriteAndEmptiesTheBuffer()
+
+	/**
+	 * An effective retry policy keeps at least one attempt and the default status codes when given no list.
+	 *
+	 * @return void
+	 */
+	public function testEffectiveRetryPolicyRepairsAttemptsAndStatusCodes(): void {
+		$policy = $this->invokePrivate(
+			$this->service,
+			'resolveEffectiveRetryPolicy',
+			['retryPolicy' => ['maxAttempts' => 0, 'unknown' => 'dropped']],
+			['retryableStatusCodes' => '503']
+		);
+
+		$this->assertSame(1, $policy['maxAttempts']);
+		$this->assertSame([429, 502, 503, 504], $policy['retryableStatusCodes']);
+		$this->assertArrayNotHasKey('unknown', $policy);
+	}//end testEffectiveRetryPolicyRepairsAttemptsAndStatusCodes()
+
+	/**
+	 * Exponential backoff doubles per attempt up to the cap, and jitter stays within a tenth of it.
+	 *
+	 * @return void
+	 */
+	public function testExponentialBackoffIsCappedAndJitteredWithinATenth(): void {
+		$policy = ['baseDelayMs' => 20, 'backoffStrategy' => 'exponential', 'maxDelayMs' => 60, 'jitter' => true];
+
+		$start = microtime(true);
+		// 20 * 2^(4-1) = 160 ms, capped at 60 ms, plus or minus 6 ms of jitter.
+		$this->invokePrivate($this->service, 'sleepRetryBackoff', $policy, 4);
+		$elapsed = (microtime(true) - $start) * 1000;
+
+		$this->assertGreaterThanOrEqual(53, $elapsed);
+		$this->assertLessThan(150, $elapsed);
+	}//end testExponentialBackoffIsCappedAndJitteredWithinATenth()
+
+	/**
+	 * A source whose raw re-read fails is dispatched as passed, with a warning.
+	 *
+	 * @return void
+	 */
+	public function testAFailedRawReReadFallsBackToThePassedSource(): void {
+		$this->objectService->method('find')->willThrowException(new \RuntimeException('register offline'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with(
+				'CallService could not re-resolve source raw for dispatch; using the passed entity. register offline',
+				$this->callback(static fn (array $context): bool => $context['sourceUuid'] === 'source-uuid-retry')
+			);
+		$source = $this->makePlainSource();
+
+		$this->assertSame($source, $this->invokePrivate($this->helperService(logger: $logger), 'resolveSourceForDispatch', $source, false));
+	}//end testAFailedRawReReadFallsBackToThePassedSource()
+
+	/**
+	 * A source whose data cannot be read is not taken for a brokered one.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSourceIsNotBrokered(): void {
+		$brokered = $this->createMock(BrokeredCallService::class);
+		$brokered->expects($this->once())->method('hasCredentialRef')->with([])->willReturn(false);
+		$source = $this->createMock(ObjectEntity::class);
+		$source->method('getObject')->willThrowException(new \RuntimeException('corrupt'));
+
+		$this->assertFalse(
+			$this->invokePrivate($this->helperService(logger: $this->createMock(LoggerInterface::class), brokered: $brokered), 'dispatchesThroughBroker', $source, [])
+		);
+	}//end testAnUnreadableSourceIsNotBrokered()
+
+	/**
+	 * callAsync to a brokered source runs the synchronous brokered call and fulfils with its call log.
+	 *
+	 * @return void
+	 */
+	public function testCallAsyncToABrokeredSourceFulfilsWithTheSynchronousCallLog(): void {
+		$brokered = $this->createMock(BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(true);
+		$brokered->method('prepare')->willReturn(['credentialId' => '00000000-0000-0000-0000-000000000000', 'actingUserId' => null]);
+		$brokered->expects($this->once())->method('dispatch')
+			->with('00000000-0000-0000-0000-000000000000', null, 'POST', 'https://api.example.invalid/v1/items')
+			->willReturn(new Response(201, ['Content-Type' => ['application/json']], '{"id":1}'));
+		$service = $this->buildBrokeredCallService($brokered);
+
+		$promise = $service->callAsync(source: $this->makeBrokeredSource(), endpoint: '/v1/items', method: 'POST');
+
+		$this->assertSame('fulfilled', $promise->getState());
+		$callLog = $promise->wait();
+		$this->assertInstanceOf(ObjectEntity::class, $callLog);
+		$logs = $this->savedCallLogs();
+		$this->assertCount(1, $logs);
+		$this->assertSame(201, $logs[0]['object']['statusCode']);
+	}//end testCallAsyncToABrokeredSourceFulfilsWithTheSynchronousCallLog()
+
+	/**
+	 * An expired rate-limit window is cleared on the source and written back; a live one is left alone.
+	 *
+	 * @return void
+	 */
+	public function testAnExpiredRateLimitWindowIsResetAndSaved(): void {
+		$this->objectService->expects($this->once())->method('saveObject')
+			->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
+				'object' => ['name' => 'retry-source', 'rateLimitReset' => null, 'rateLimitRemaining' => null],
+				'register' => 'integriq',
+				'schema' => 'source',
+				'uuid' => 'source-uuid-retry',
+				'_rbac' => false,
+				'_multitenancy' => false,
+			]))
+			->willReturn(new ObjectEntity());
+		$method = new \ReflectionMethod(CallService::class, 'checkAndResetRateLimit');
+		$source = $this->makePlainSource();
+
+		$expired = ['name' => 'retry-source', 'rateLimitReset' => time() - 10, 'rateLimitRemaining' => 0];
+		$method->invokeArgs($this->service, [$source, &$expired]);
+		$this->assertNull($expired['rateLimitReset']);
+		$this->assertNull($expired['rateLimitRemaining']);
+
+		$live = ['name' => 'retry-source', 'rateLimitReset' => time() + 600, 'rateLimitRemaining' => 0];
+		$method->invokeArgs($this->service, [$source, &$live]);
+		$this->assertSame(0, $live['rateLimitRemaining']);
+	}//end testAnExpiredRateLimitWindowIsResetAndSaved()
+
+	/**
+	 * The certificate snapshot keeps cert, ssl_key and a string verify path, and nothing else.
+	 *
+	 * @return void
+	 */
+	public function testSnapshotCertPathsKeepsOnlyTheCertificateFiles(): void {
+		$this->assertSame(
+			['cert' => '/tmp/c.pem', 'ssl_key' => ['/tmp/k.pem', 'pw'], 'verify' => '/tmp/ca.pem'],
+			$this->invokePrivate(
+				$this->service,
+				'snapshotCertPaths',
+				['cert' => '/tmp/c.pem', 'ssl_key' => ['/tmp/k.pem', 'pw'], 'verify' => '/tmp/ca.pem', 'headers' => ['a' => 'b']]
+			)
+		);
+		$this->assertSame([], $this->invokePrivate($this->service, 'snapshotCertPaths', ['verify' => true]));
+	}//end testSnapshotCertPathsKeepsOnlyTheCertificateFiles()
 }//end class

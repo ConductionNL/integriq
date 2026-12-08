@@ -21,7 +21,7 @@ code already exists.
 
 ## Requirements
 
-### REQ-UI-001: Mapping Management UI
+### Requirement: Mapping Management UI (REQ-UI-001)
 
 Integriq MUST provide a Mappings section in its SPA where administrators can
 browse, create, edit, and test mapping configurations.
@@ -44,7 +44,7 @@ browse, create, edit, and test mapping configurations.
 - WHEN the user clicks on a mapping row or card in the Mappings list
 - THEN the mapping detail view renders without error
 
-### REQ-001: Apply a mapping recipe to an input payload
+### Requirement: Apply a mapping recipe to an input payload (REQ-001)
 
 The system MUST transform an input array into an output array according to a mapping
 recipe. `executeMapping()` is the public entry point: it normalises an `ObjectEntity`
@@ -85,7 +85,7 @@ decoded back afterward.
 - WHEN the local engine renders it
 - THEN an `Exception` is thrown naming the mapping, the key, and the failing value
 
-### REQ-002: Cast a mapped value to a declared type
+### Requirement: Cast a mapped value to a declared type (REQ-002)
 
 The system MUST coerce a mapped value according to its `cast` directive. `handleCast()`
 supports scalar casts (`string`, `int`/`integer`, `float`, `bool`/`boolean` and their
@@ -119,7 +119,7 @@ checks.
 - WHEN `handleCast()` runs
 - THEN the value passes through unmodified (default branch)
 
-### REQ-003: Resolve mappings through the OpenRegister object shim
+### Requirement: Resolve mappings through the OpenRegister object shim (REQ-003)
 
 The system MUST expose mapping entities only through the service layer, never via direct
 storage access. `getMapping()` resolves a single mapping by id from the `openconnector`
@@ -141,7 +141,7 @@ when present.
 - WHEN `getMappings()` is called
 - THEN the inner `results` array is returned
 
-### REQ-004: Test, persist, and list mappings via the controller
+### Requirement: Test, persist, and list mappings via the controller (REQ-004)
 
 The system MUST provide `@NoAdminRequired @NoCSRFRequired` endpoints for the mapping UI.
 `test()` requires `inputObject` and `mapping` in the request (throwing
@@ -175,7 +175,7 @@ registers via `RegisterMapper::findAll()`.
 - WHEN `saveObject()` runs
 - THEN it returns HTTP 412 (no OpenRegister) or HTTP 400 (missing object) respectively
 
-### REQ-005: Compile request filters into search queries and merge facets
+### Requirement: Compile request filters into search queries and merge facets (REQ-005)
 
 The system MUST translate request query parameters into backend-specific query fragments
 and merge results from multiple sources. `parseQueryString()` (with
@@ -265,6 +265,124 @@ search cost predictable.
 
 **Implementation:** `MappingService::expandRelations()` — default depth cap 2
 (orchestrator ruling), same opt-in flag as REQ-006.
+
+### Requirement: One mapping is reused by id (REQ-SCB-007)
+
+A mapping MUST be its own object, referenced by id. A synchronization, an endpoint rule and a flow step MUST be able to point at the same mapping. A change to that mapping MUST apply everywhere it is referenced.
+
+#### Scenario: a synchronization and a flow share a mapping
+- GIVEN a mapping referenced by a synchronization and by a flow's apply-mapping step
+- WHEN an administrator renames one output field in the mapping
+- THEN the next synchronization run and the next flow run both write the new field name
+- @e2e exclude cross-reference resolution; covered by PHPUnit
+
+### Requirement: The unset list leaves fields out (REQ-SCB-008)
+
+A mapping MAY list fields to unset. Integriq MUST remove every listed field from the mapped output, also when the field came through a pass-through copy of the input.
+
+#### Scenario: an internal field is not passed on
+- GIVEN a pass-through mapping that unsets `interneNotitie`
+- WHEN a record with `interneNotitie` is mapped
+- THEN the output carries every other field and no `interneNotitie`
+- @e2e exclude mapping engine; covered by PHPUnit on MappingService
+
+### Requirement: A synchronization reads a CSV source response (REQ-MFL-001)
+
+A synchronization whose `sourceConfig.format` is `csv` MUST parse the source
+response as CSV with the configured delimiter, enclosure and header flag, and
+MUST hand one array per row to the mapping. A quoted field containing a line
+break MUST stay one field. The synchronization settings MUST offer the format
+as a select of `json`, `jsonl`, `xml` and `csv`.
+
+#### Scenario: a municipal code list served as CSV
+- GIVEN a source answering `code;naam` with two rows, and a synchronization with format `csv` and delimiter `;`
+- WHEN an integration engineer runs the synchronization test
+- THEN two objects reach the mapping with keys `code` and `naam`
+- e2e: tests/e2e/mapping-formats-and-lookups.spec.ts
+
+#### Scenario: a quoted line break survives
+- GIVEN a CSV row whose address field is quoted and holds a line break
+- WHEN it is decoded
+- THEN the row has one address value containing the line break
+- @e2e exclude a parser rule; covered by PHPUnit on CsvCodec
+
+### Requirement: A mapping declares its output format (REQ-MFL-002)
+
+A mapping MUST accept `outputFormat` of `json`, `xml` or `csv`, defaulting to
+`json`, with `outputOptions` for the XML root element and the CSV delimiter and
+header. XML output MUST follow the `@root`, `@attributes` and `#text`
+conventions of `xml-response`. The mapping test MUST return the rendered text
+next to the array, and the mapping detail page MUST show it.
+
+#### Scenario: an engineer previews XML output
+- GIVEN the mapping `person-to-xml` with root element `persoon`
+- WHEN an integration engineer enters a sample input on the mapping detail page
+- THEN the preview shows an XML document with root `persoon` next to the mapped array
+- e2e: tests/e2e/mapping-formats-and-lookups.spec.ts
+
+#### Scenario: CSV output with a header row
+- GIVEN a mapping with `outputFormat: csv`, delimiter `;` and header on
+- WHEN it is rendered for two rows
+- THEN the text has a header line and two data lines separated by `;`
+- @e2e exclude a writer rule; covered by PHPUnit on MappingService::renderOutput
+
+### Requirement: A synchronization sends the mapping's output format to an API target (REQ-MFL-003)
+
+When a synchronization writes to an API target and the target mapping declares
+`xml` or `csv`, integriq MUST send the rendered text as the request body with
+`application/xml` or `text/csv` as its content type, and MUST NOT send JSON.
+A mapping without `outputFormat` MUST be sent as JSON, as before.
+
+#### Scenario: an XML API receives XML
+- GIVEN a synchronization to an API target whose mapping declares `xml`
+- WHEN an object is written
+- THEN the call log shows a request with `Content-Type: application/xml` and an XML body
+- @e2e exclude an outbound call; covered by PHPUnit on SynchronizationService with a mocked CallService
+
+### Requirement: A mapping can look up a value in an allowed register schema (REQ-MFL-004)
+
+A mapping template MUST be able to call `lookup(schema, filters, field, default)`.
+It MUST return `field` of the single object in `schema` matching `filters`, and
+`default` when none match. When more than one object matches it MUST return
+`default` and record a warning on the execution trace. It MUST refuse any
+schema not on the lookup allowlist, and MUST NOT make an outbound HTTP call.
+Results MUST be cached for the duration of one mapping run.
+
+#### Scenario: a gemeentecode becomes a name
+- GIVEN `codelijsten/gemeenten` on the lookup allowlist holding an object with `code` `0363` and `naam` `Amsterdam`
+- WHEN a mapping rule `{{ lookup('codelijsten/gemeenten', {'code': gemeente}, 'naam', '') }}` runs on input `gemeente: 0363`
+- THEN the output value is `Amsterdam`
+- e2e: tests/e2e/mapping-formats-and-lookups.spec.ts
+
+#### Scenario: a schema off the allowlist is refused
+- GIVEN a schema that is not on the lookup allowlist
+- WHEN a mapping calls `lookup` on it
+- THEN the mapping fails with a message naming the schema and no object is read
+- @e2e exclude a refusal; covered by PHPUnit on MappingRuntime
+
+#### Scenario: two matches do not pick one
+- GIVEN two objects in an allowed schema matching the filters
+- WHEN `lookup` runs
+- THEN it returns the default and the trace step carries a warning naming the filters
+- @e2e exclude a trace warning; covered by PHPUnit on MappingRuntime
+
+### Requirement: The lookup allowlist is administered and every change is recorded (REQ-MFL-005)
+
+Only an administrator MUST be able to add or remove a schema on the lookup
+allowlist, through `/api/admin/mapping-lookups`, and every change MUST be
+recorded with the administrator and the time.
+
+#### Scenario: an administrator allows a code list
+- GIVEN an administrator on the integriq admin page
+- WHEN they add `codelijsten/gemeenten` to the lookup allowlist
+- THEN it is listed and the change is recorded with their user id
+- e2e: tests/e2e/mapping-formats-and-lookups.spec.ts
+
+#### Scenario: a non-administrator cannot change the allowlist
+- GIVEN a signed-in user who is not an administrator
+- WHEN they post to `/api/admin/mapping-lookups`
+- THEN the response is 403 and the allowlist is unchanged
+- @e2e exclude an authorization refusal; covered by PHPUnit on the controller
 
 ## Non-Functional Requirements
 

@@ -33,6 +33,7 @@ use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for enrollment, the scheduled cardfeed sync, and transaction-id idempotency.
@@ -149,7 +150,10 @@ class CardfeedSyncServiceTest extends TestCase {
 	 */
 	private function captureSaves(): void {
 		$this->objectService->method('saveObject')->willReturnCallback(
-			function ($object, $register = null, $schema = null, $uuid = null): ObjectEntity {
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()): ObjectEntity {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$key = (string)$schema;
 				$this->saved[$key][] = $object;
 				return $this->entity($object, ($uuid ?? 'saved-uuid-' . count($this->saved[$key])));
@@ -442,4 +446,101 @@ class CardfeedSyncServiceTest extends TestCase {
 		$this->assertSame([], $this->events);
 
 	}//end testSyncAllFailedPullDoesNotAdvanceWatermark()
+	// ---- source resolution and edge cases ------------------------------------
+
+	/**
+	 * An empty slug, an unresolvable source and a disabled source are each
+	 * refused with their own actionable message.
+	 *
+	 * @return void
+	 */
+	public function testResolveSourceRefusesEmptyUnresolvableAndDisabledSources(): void {
+		$cause = new \RuntimeException('no such object');
+		$this->objectService->method('find')->willReturnOnConsecutiveCalls(
+			$this->throwException($cause),
+			$this->entity(['type' => 'cardfeed', 'isEnabled' => false], 'source-uuid'),
+		);
+
+		try {
+			$this->service->resolveSource(sourceSlug: '');
+			$this->fail('Expected refusal of an empty slug');
+		} catch (CardfeedProviderException $exception) {
+			$this->assertSame('A cardfeed source slug is required.', $exception->getMessage());
+		}
+
+		try {
+			$this->service->resolveSource(sourceSlug: 'gone');
+			$this->fail('Expected refusal of an unresolvable source');
+		} catch (CardfeedProviderException $exception) {
+			$this->assertStringContainsString('Cardfeed source "gone" could not be resolved', $exception->getMessage());
+			$this->assertSame($cause, $exception->getPrevious());
+		}
+
+		try {
+			$this->service->resolveSource(sourceSlug: 'off');
+			$this->fail('Expected refusal of a disabled source');
+		} catch (CardfeedProviderException $exception) {
+			$this->assertStringContainsString('Cardfeed source "off" is disabled', $exception->getMessage());
+		}
+
+	}//end testResolveSourceRefusesEmptyUnresolvableAndDisabledSources()
+
+	/**
+	 * Without an explicit cardProvider label a REST source is named
+	 * `stripe-issuing` and a log source `sandbox`; cards without an id are
+	 * dropped from the enrolled set.
+	 *
+	 * @return void
+	 */
+	public function testEnrollDerivesTheProviderNameAndDropsCardsWithoutId(): void {
+		$this->objectService->method('find')->willReturnOnConsecutiveCalls(
+			$this->entity(['type' => 'cardfeed', 'configuration' => ['provider' => 'rest']], 'source-rest'),
+			$this->entity(['type' => 'cardfeed', 'configuration' => []], 'source-log'),
+		);
+		$this->objectService->method('findAll')->willReturn(['results' => [], 'total' => 0]);
+		$this->captureSaves();
+		$this->restProvider->expects($this->once())->method('listCards')->willReturn(
+			[['cardId' => '', 'last4' => '0000'], ['cardId' => 'C-1', 'last4' => '1111']]
+		);
+		$this->logProvider->expects($this->once())->method('listCards')->willReturn([]);
+
+		$rest = $this->service->enrollSource(sourceSlug: 'rest-src');
+		$this->service->enrollSource(sourceSlug: 'log-src');
+
+		$this->assertSame([['cardId' => 'C-1', 'last4' => '1111', 'cardholderName' => '', 'currency' => '']], $rest['cards']);
+		$this->assertSame('stripe-issuing', $this->saved['cardfeed_account'][0]['provider']);
+		$this->assertSame('sandbox', $this->saved['cardfeed_account'][1]['provider']);
+
+	}//end testEnrollDerivesTheProviderNameAndDropsCardsWithoutId()
+
+	/**
+	 * A stored card without an id is never pulled, and the seen-id set is
+	 * trimmed to its bound keeping the newest ids.
+	 *
+	 * @return void
+	 */
+	public function testSyncAllSkipsCardsWithoutIdAndTrimsTheSeenSet(): void {
+		$seen = array_map(static fn (int $i): string => 'OLD-' . $i, range(1, CardfeedSyncService::MAX_SEEN_TRANSACTION_IDS));
+		$account = $this->activeAccount(
+			[
+				'cards' => [['cardId' => ''], ['cardId' => 'SANDBOX-CARD-1']],
+				'seenTransactionIds' => $seen,
+			]
+		);
+		$this->objectService->method('findAll')->willReturn(['results' => [$account], 'total' => 1]);
+		$this->objectService->method('find')->willReturn($this->sourceEntity());
+		$this->captureSaves();
+		$this->logProvider->expects($this->once())->method('listTransactions')
+			->with($this->anything(), 'SANDBOX-CARD-1')
+			->willReturn([['transactionId' => 'NEW-1'], ['transactionId' => 'NEW-2']]);
+
+		$this->assertSame(1, $this->service->syncAll());
+
+		$accountSaves = $this->saved['cardfeed_account'];
+		$stored = end($accountSaves)['seenTransactionIds'];
+		$this->assertCount(CardfeedSyncService::MAX_SEEN_TRANSACTION_IDS, $stored);
+		$this->assertSame('OLD-3', $stored[0]);
+		$this->assertSame(['NEW-1', 'NEW-2'], array_slice($stored, -2));
+
+	}//end testSyncAllSkipsCardsWithoutIdAndTrimsTheSeenSet()
 }//end class

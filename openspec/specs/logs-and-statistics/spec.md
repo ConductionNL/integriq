@@ -10,6 +10,7 @@ Exposes the log, statistics, and retention-management APIs for Integriq. It list
 @e2e exclude backend logs/statistics API (LogsController + StatisticsService aggregation + CSV export, no browser UI) — covered by Newman/PHPUnit; the log sub-pages render is covered by manifest-pages e2e
 
 ## Requirements
+
 ### Requirement: Synchronization log listing, retrieval and deletion (REQ-001)
 
 The system MUST provide listing, retrieval and deletion of synchronization logs as follows.
@@ -355,3 +356,75 @@ operation', message: <e->getMessage()> }`. Carries `@NoAdminRequired`
   (REQ-003) uses MySQL-specific `JSON_EXTRACT(response,
   '$.responseTime')` — would fail under Postgres.
 
+### Requirement: The dashboard shows traffic over a chosen period (REQ-SCB-010)
+
+Integriq's start page MUST be a dashboard with a date range. It MUST show lead counts of synchronization runs, dead letters, event deliveries and source circuit breakers by status. It MUST show volume charts over time for the chosen range.
+
+#### Scenario: an administrator looks at last week
+- GIVEN an administrator on the dashboard
+- WHEN they set the date range to the last seven days
+- THEN the counts and the volume charts cover those seven days
+- @e2e exclude retroactive requirement for a built page; a Playwright test is a follow-up
+
+### Requirement: One page shows operational health (REQ-SCB-011)
+
+Integriq MUST offer an operational health page under Reports. It MUST bring together the status of synchronization runs, execution traces, event deliveries and dead letters in one view, so an administrator sees how all integrations are doing without opening each log.
+
+#### Scenario: an administrator checks how things are going
+- GIVEN failed runs and pending deliveries in the logs
+- WHEN an administrator opens the operational health page
+- THEN the page shows the failed runs and the pending deliveries next to the other statuses
+- @e2e exclude retroactive requirement for a built page; a Playwright test is a follow-up
+
+### Requirement: One resolver supplies retention, with the schemas' defaults (REQ-ADEF-001)
+
+Integriq MUST read log retention through one resolver for success logs, call
+logs, job logs, synchronization logs, synchronization contract logs, event
+messages and execution traces. When no value is configured, the resolver MUST
+return the default declared in that schema's `x-openregister-archival` block.
+A unit test MUST fail when a resolver default and a schema default differ.
+
+#### Scenario: an unset synchronization log retention is 30 days
+- GIVEN an instance with no `retention` app config key
+- WHEN a synchronization run writes its log
+- THEN the log's `expires` is 30 days after its creation, not 3
+- @e2e exclude a computed expiry; covered by PHPUnit on SynchronizationService with the resolver
+
+#### Scenario: the defaults cannot drift again
+- GIVEN a resolver default changed to 14 days for call logs while `call_log` still declares `P30D`
+- WHEN the unit suite runs
+- THEN the drift test fails naming `call_log`
+- @e2e exclude a build guard; covered by PHPUnit
+
+### Requirement: An administrator sets retention on the admin page (REQ-ADEF-002)
+
+The integriq section of the Nextcloud admin settings MUST show each retention
+value in days or hours with its default beside it, and MUST save changes
+through an admin-only settings route. A non-administrator MUST NOT be able to
+read or change these values. Saved values MUST apply to logs written after the
+save.
+
+#### Scenario: an administrator keeps call logs for 90 days
+- GIVEN an administrator on the integriq admin settings
+- WHEN they set call log retention to 90 days and save
+- THEN the page shows 90 days after a reload, and a call made afterwards is logged with an expiry 90 days out
+- e2e: tests/e2e/admin-retention-defaults.spec.ts
+
+#### Scenario: a user cannot change retention
+- GIVEN a signed-in user who is not an administrator
+- WHEN they send an update to the settings route
+- THEN the response is 403 and the stored value is unchanged
+- @e2e exclude an authorization refusal; covered by PHPUnit on SettingsController
+
+### Requirement: Changed retention can be applied to existing logs (REQ-ADEF-003)
+
+The admin page MUST offer "Apply to existing logs", which MUST queue a
+background job that recomputes `expires` from `created` for the existing log
+objects of each changed kind, in bounded pages, and MUST show its progress.
+Integriq MUST NOT update the legacy `openconnector_*` tables for this.
+
+#### Scenario: existing call logs follow the new value
+- GIVEN 10,000 call logs created under a 30-day retention and a new value of 90 days
+- WHEN the administrator chooses "Apply to existing logs"
+- THEN a job is queued, the page shows its progress, and afterwards each call log's `expires` is 90 days after its creation
+- @e2e exclude a background job over many objects; covered by PHPUnit on RetentionRebaseJob and a Playwright check that the button queues it

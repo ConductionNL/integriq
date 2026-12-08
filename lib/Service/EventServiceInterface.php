@@ -13,6 +13,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -28,7 +31,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 /**
  * Public operations of {@see EventService} that other components call.
  */
-interface EventServiceInterface {
+interface EventServiceInterface extends CloudEventEmitterInterface {
 	/**
 	 * Default maximum number of delivery attempts before a message reaches
 	 * terminal `abandoned`, used when a subscription declares no
@@ -89,7 +92,7 @@ interface EventServiceInterface {
 	 *
 	 * @return array<int, string> Schema ids as strings; empty when unresolvable.
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md
 	 */
 	public function getSelfSchemaIds(): array;
 
@@ -120,8 +123,8 @@ interface EventServiceInterface {
 	 *
 	 * @return integer The number of `event_message` objects created.
 	 *
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
 	 */
 	public function processQueuedEvents(array $eventIds): int;
 
@@ -243,30 +246,6 @@ interface EventServiceInterface {
 	public function pullEvents(ObjectEntity $subscription, ?int $limit = 100, ?string $cursor = null): array;
 
 	/**
-	 * Construct and process an arbitrary CloudEvent.
-	 *
-	 * Generalises the `handleObjectCreated`/`Updated`/`Deleted` shape (build a
-	 * CloudEvents-shaped `event` OR object, then fan it out via
-	 * {@see processEvent}) for connectors that need to emit a domain-specific
-	 * event `type` — e.g. `nl.conduction.peppol.delivery.status` — rather than
-	 * one of the fixed `com.nextcloud.openregister.object.*` types.
-	 *
-	 * @param string $type The CloudEvents `type` attribute (e.g. `nl.conduction.peppol.delivery.status`).
-	 * @param string $source The CloudEvents `source` attribute (the producing component identity).
-	 * @param string|null $subject The CloudEvents `subject` attribute, or null when not applicable.
-	 * @param array $data The CloudEvents `data` payload.
-	 * @param string|null $userId The Nextcloud user id that produced this event, or null for system-produced.
-	 *
-	 * @return ObjectEntity[] The created CloudEvent messages.
-	 *
-	 * @throws Exception On event processing failure.
-	 * @throws \OCP\DB\Exception On persistence failure.
-	 *
-	 * @spec openspec/specs/peppol-access-point-connector/spec.md#requirement-delivery-status-cloudevents-on-every-state-change-req-004
-	 */
-	public function emitCloudEvent(string $type, string $source, ?string $subject, array $data, ?string $userId = null): array;
-
-	/**
 	 * Ingest an ADR-041 cross-app delivery request into the CloudEvents
 	 * pipeline.
 	 *
@@ -341,7 +320,7 @@ interface EventServiceInterface {
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 */
 	public function handleObjectCreated(ObjectEntity $object): array;
 
@@ -357,7 +336,7 @@ interface EventServiceInterface {
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 */
 	public function handleObjectUpdated(ObjectEntity $oldObject, ObjectEntity $newObject): array;
 
@@ -372,7 +351,7 @@ interface EventServiceInterface {
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
-	 * @spec openspec/changes/stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
 	 */
 	public function handleObjectDeleted(ObjectEntity $object): array;
 }

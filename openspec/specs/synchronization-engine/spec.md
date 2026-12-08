@@ -19,7 +19,9 @@ This spec retroactively describes 97 existing methods across
 `SynchronizationService`, two controllers, and the integration provider. It is a
 behavioral retrofit — REQ language matches observed code, and the Notes sections
 flag observed-but-suspicious behavior rather than silently correcting it.
+
 ## Requirements
+
 ### Requirement: Synchronization Management UI (REQ-UI-001)
 
 Integriq MUST provide a Synchronizations section in its SPA where administrators
@@ -548,6 +550,16 @@ incomplete fetch by the caller catching it.
   the caller (so the fetch failure is visible without discarding partial
   results)
 
+#### Scenario: a refused page closes the run as failed, not as a success that found nothing
+
+- GIVEN an `api` source synchronization whose first page answers `400` (for example WooCommerce `rest_invalid_param`)
+- WHEN the run closes
+- THEN the run log message is `Source fetch failed: the source answered HTTP 400. Nothing was read.`, never `Success`
+- AND the run log result carries `fetch` with `complete: false`, `failureReason: page_fetch_failed` and the `status` the source gave
+- AND the run's progress record finishes with status `failed`, so the run list offers Run again
+- AND when pages were read before the refused one, the message names how many and says nothing was deleted
+- AND a fetch stopped by the page cap, or a complete fetch, still closes as `Success`
+
 #### Scenario: a natural end of pagination is marked complete
 
 - GIVEN an `api` source synchronization whose last page returns zero objects
@@ -767,11 +779,26 @@ source object finds more than one `SynchronizationContract` for the same
 
 ### Requirement: The contract is persisted before the after-rules run (REQ-021)
 
-The system SHALL persist the `SynchronizationContract` as soon as the target write
-has established a `targetId`, BEFORE the `after`-timed rules (which fetch files)
-run, and SHALL then update that same contract row — matched on its `uuid`, so no
-second row is created — with the rule outcomes and log references once those rules
-complete.
+A synchronization SHALL NEVER write a target object for a source object that
+already has one. To make that structural rather than reportable:
+
+1. **Contract first.** Before a new source object is mapped or written, the system
+   SHALL claim its `SynchronizationContract` under a uuid derived from
+   `(synchronizationId, originId)`, with an insert that fails when that uuid
+   already exists (OpenRegister's `failIfExists` save policy). A run that
+   loses the claim SHALL NOT write the object.
+2. **Target uuid known before the write.** The target uuid is random, but it
+   SHALL be chosen when the contract is claimed and saved with it (marked
+   `targetLastAction: claimed`), before the object is written. A contract without
+   a target uuid (its target was deleted and the source record came back) SHALL
+   be saved with a new random uuid before the write. A contract update lost after
+   the write therefore leads to an update of the same object, never a second one.
+3. **Persist right after the write.** The contract SHALL be persisted with its
+   `targetId` immediately after the target write, BEFORE the `after`-timed rules
+   (which fetch files) run, and updated in place (matched on its `uuid`) with the
+   rule outcomes afterwards.
+4. **No buffered writes.** A target write SHALL NOT be deferred to a later batch
+   flush; a contract MAY NOT be recorded while its target write is pending.
 
 A contract records ONLY that source object X maps to target object A, so that a
 re-run writes X's changes to A instead of creating a second A. It is NOT a record
@@ -799,7 +826,7 @@ impossible rather than merely reportable.
 
 - GIVEN a synchronization whose `after` rules complete without error
 - WHEN a run creates a new target object
-- THEN the contract is written once before the rules and updated once after them
+- THEN the contract is claimed once before the write and updated after it
 - AND exactly one contract row exists for that `(synchronizationId, originId)`
 
 #### Scenario: an unchanged object still skips without writing a contract
@@ -808,6 +835,24 @@ impossible rather than merely reportable.
 - WHEN a run processes it
 - THEN the run returns `skip` before the target write
 - AND no contract write occurs
+
+#### Scenario: a contract that cannot be saved fails the item, not the run
+
+- GIVEN the target write succeeds but saving its contract throws
+- WHEN the run processes that object
+- THEN the item is reported as `invalid` with a reason naming the target object
+- AND the run continues with the next object
+- AND the deletion pass of that run does not delete the written object
+- AND the next run updates that same object, because the claimed contract names it
+
+#### Scenario: a concurrently claimed object is skipped
+
+- GIVEN another run claimed the contract for an `originId` less than an hour ago
+  and has not yet recorded its result
+- WHEN this run processes that object
+- THEN it does not write the object and reports a conflict
+- AND the deletion pass keeps the target that run's contract names
+- AND a claim older than an hour is taken over
 
 ### Requirement: Batch-level approval gate before target writes (REQ-015)
 
@@ -876,41 +921,114 @@ value, to cover `/download?name=full.jsonl.gz`-shaped registry endpoints);
 or an `application/gzip` response Content-Type header (case-insensitive
 substring match). When any signal is present, the method MUST first
 base64-decode the body when the call-log response's `encoding` field is
-`"base64"` (the marker `CallService::buildResponseData()` already records
-for any response body that fails UTF-8 validation, which gzip-compressed
-binary always does), then gunzip it via `gzdecode()` before any parse
-attempt. When `Synchronization.sourceConfig.format === "jsonl"`, the method
-MUST parse the (decompressed, or already-plain) body as line-delimited
-JSON — each non-empty, non-whitespace line independently `json_decode`d,
-malformed or non-array lines skipped rather than aborting the page — instead
-of the whole-document JSON/XML parse attempts, and MUST feed the resulting
-records array through the existing `getAllObjectsFromArray()` /
-`resultsPosition` extraction unchanged. An endpoint identified as a
-`.tar.gz`/`.tar` archive (by the same endpoint-suffix check) MUST short-circuit
-with a logged warning and an empty result instead of attempting to parse the
-undecoded tar byte stream. A source presenting none of these signals MUST
-take the exact pre-existing JSON-then-XML-fallback code path, unchanged.
+`"base64"`, then gunzip it via `gzdecode()` before any parse attempt.
 
-@e2e exclude backend bulk gzip/JSONL ingestion internals — covered by PHPUnit, not browser UI
+When `Synchronization.sourceConfig.format === "jsonl"`, the engine MUST NOT
+hold a streamed response body in memory (a body an in-process source returns on
+the call log is written to the temporary file first). It MUST stream the response to a
+temporary file through the call engine's `sink`, read that file back one
+line at a time (gzip-compressed or plain), decode each non-empty line
+independently, and skip malformed or non-array lines rather than abort. One
+run MUST read at most one batch of `sourceConfig.pageSize` records (default
+5,000): batch N holds records `(N - 1) * pageSize` up to `N * pageSize`. The
+next batch MUST be persisted in the synchronization's `currentPage`, and
+returns to 1 after the last batch. Only a run that read the whole file from
+its first record is a complete fetch; every other batch MUST be reported
+incomplete with `failureReason: "batch_limit_reached"`, so the deletion
+pass never runs on part of the source (REQ-009). A JSONL source larger than
+one batch therefore never runs the disappearance pass: a record removed
+upstream is not removed here. A `batch_limit_reached` run is expected, so it
+MUST NOT log the fetch-incomplete warning or dispatch the deletion-guarded
+event; its deletion guard reads `batch_run`. A failed download MUST be
+incomplete and keep its batch, and MUST NOT report `resume`, so its job waits
+for its own interval. Each download's version (the ETag, else Last-Modified
+with Content-Length) MUST be kept in the synchronization's
+`currentPageVersion`; when a batch after the first finds another version, the
+file changed under the cursor, and the run MUST log it and start the cycle
+again at batch 1 of the new file. A source that sends neither header cannot
+show a change, and its cursor is used as is. The temporary file MUST be removed when the
+batch has been read. The records MUST pass through the existing
+`getAllObjectsFromArray()` / `resultsPosition` extraction unchanged.
+
+An endpoint identified as a `.tar.gz`/`.tar` archive (by the same
+endpoint-suffix check) MUST short-circuit with a logged warning and an
+empty result, for a `format: "jsonl"` synchronization too, before anything
+is downloaded; that batch is incomplete and keeps its cursor. A source presenting none of these signals MUST take the
+exact pre-existing JSON-then-XML-fallback code path, unchanged.
+
+@e2e exclude backend bulk gzip/JSONL ingestion internals, covered by PHPUnit, not browser UI
 
 #### Scenario: gzip-compressed JSONL bulk file is decompressed and parsed line-by-line
 
-- **GIVEN** a source whose fetched response has `encoding: "base64"` (a
-  non-UTF8 body) and a `.gz`-suffixed endpoint (or an `application/gzip`
-  Content-Type, or `configuration.decompress: "gzip"`)
+- **GIVEN** a source whose endpoint is `.gz`-suffixed (or answers
+  `application/gzip`, or has `configuration.decompress: "gzip"`)
 - **AND** `sourceConfig.format` is `"jsonl"`
-- **WHEN** `fetchSinglePageData()` runs
-- **THEN** the body is base64-decoded, gunzipped, and each non-empty line
-  parsed as one JSON record
+- **WHEN** the synchronization runs
+- **THEN** the gzip file is read decompressed, one line at a time, each
+  non-empty line parsed as one JSON record
 - **AND** a blank line between two records does not drop the record that follows it
 
 #### Scenario: JSONL parsing works without gzip
 
 - **GIVEN** a source with `sourceConfig.format: "jsonl"` and a plain
-  (UTF-8, uncompressed) line-delimited JSON body
-- **WHEN** `fetchSinglePageData()` runs
+  (uncompressed) line-delimited JSON body
+- **WHEN** the synchronization runs
 - **THEN** each line is parsed as one record, identically to the gzip case
-  minus the decompression step
+- **AND** a body a source answered in-process, on the call log rather than
+  through the sink, is read the same way
+
+#### Scenario: a large gzip JSONL file is read with bounded memory
+
+- **GIVEN** a synchronization with `sourceConfig.format: "jsonl"` and a gzip
+  body that decompresses to far more than PHP's memory limit allows
+- **WHEN** the synchronization runs
+- **THEN** the body is streamed to a temporary file and read one line at a time
+- **AND** memory use does not grow with the size of the file
+- **AND** the temporary file is gone after the run
+
+#### Scenario: one run reads one batch and the next run resumes
+
+- **GIVEN** a JSONL file of five records and `sourceConfig.pageSize: 2`
+- **WHEN** three runs follow each other
+- **THEN** they read records 1-2, 3-4 and 5
+- **AND** `currentPage` is 2, then 3, then 1
+- **AND** a blank or malformed line does not shift a batch boundary
+
+#### Scenario: a batch of a larger file deletes nothing
+
+- **GIVEN** a JSONL file larger than one batch and existing contracts for
+  records outside the batch
+- **WHEN** a run reads one batch
+- **THEN** the fetch is incomplete with `failureReason: "batch_limit_reached"`
+- **AND** the deletion pass does not run, its guard reads `batch_run`, and no
+  fetch-incomplete warning is logged
+- **AND** the run result carries `resume: {page, reason}`
+
+#### Scenario: a file larger than one batch never runs the disappearance pass
+
+- **GIVEN** a JSONL file larger than one batch, and a contract for a record
+  that is no longer in the file
+- **WHEN** every batch of a cycle has run
+- **THEN** no run deleted that record's target
+
+#### Scenario: the file changes between two batches
+
+- **GIVEN** batch 1 of a cycle read a file with ETag `"a"`
+- **WHEN** the run for batch 2 downloads the file and it answers ETag `"b"`
+- **THEN** the run reads batch 1 of the new file, logs the restart, and the
+  next batch is 2
+
+#### Scenario: a failed download does not come back on the next tick
+
+- **GIVEN** a synchronization at batch 4 whose download answers 503
+- **WHEN** the run ends
+- **THEN** `currentPage` stays 4 and the result carries no `resume`
+
+#### Scenario: a file that fits one batch is a complete fetch
+
+- **GIVEN** a JSONL file no larger than one batch
+- **WHEN** a run reads it from its first record
+- **THEN** the fetch is complete and `currentPage` stays 1
 
 #### Scenario: gzip decompression works independently of JSONL, for an ordinary JSON body
 
@@ -928,6 +1046,14 @@ take the exact pre-existing JSON-then-XML-fallback code path, unchanged.
 - **AND** the method returns an empty `objects`/`result` pair without
   attempting to gunzip-then-parse the tar byte stream
 
+#### Scenario: a JSONL synchronization refuses a `.tar.gz` endpoint too
+
+- **GIVEN** a synchronization with `sourceConfig.format: "jsonl"` whose
+  endpoint identifies a `.tar.gz` archive
+- **WHEN** the synchronization runs
+- **THEN** a warning is logged once, nothing is downloaded, no objects are
+  returned, and the fetch is incomplete with the batch kept
+
 #### Scenario: a source with none of the new signals is unaffected
 
 - **GIVEN** a source with an ordinary JSON (or XML) body, no `.gz`/`.tar`
@@ -936,26 +1062,7 @@ take the exact pre-existing JSON-then-XML-fallback code path, unchanged.
 - **WHEN** `fetchSinglePageData()` runs
 - **THEN** the result is byte-identical to the pre-existing
   json_decode-then-simplexml-fallback behaviour
-- @e2e exclude backend regression — covered by PHPUnit
-
-**Notes:**
-
-- `.tar.gz`/`.csv.tar.gz` archives are explicitly NOT unpacked by this
-  requirement — gzip decompression alone yields a tar byte stream, not
-  parseable JSON. A genuine tar-extraction capability is deferred; an
-  ETL-style loader remains the documented workaround for `.tar.gz`-only
-  sources (e.g. the OCP-mirror path for `croatia_eojn`) until/unless a
-  follow-up change adds one.
-- The JSONL parser tokenises line-by-line (`strtok`) rather than
-  `explode()`-ing a second full in-memory copy of the body, but the body
-  itself is still one fully-buffered string by the time this code runs
-  (Guzzle/`CallService` already materialise the whole HTTP response) — this
-  is a partial memory mitigation, not true streaming. A lower-level change
-  to how `CallService` hands off the response body would be needed for
-  genuine streaming decompression/parsing; out of scope here.
-- Methods added: `isGzipPayload()`, `isTarGzEndpoint()`,
-  `endpointSuggestsSuffix()`, `parseJsonLines()` (all private, alongside the
-  existing `fetchSinglePageData()`).
+- @e2e exclude backend regression, covered by PHPUnit
 
 ### Requirement: Markdown and HTML source extraction (REQ-007)
 
@@ -1401,7 +1508,6 @@ target/write direction).
   `register/schema`/`database` — this requirement does not change that
   fallthrough behaviour for any type outside `nextcloud-form`
 
-
 ### Requirement: Mid-run progress is observable without slowing the run (REQ-022)
 
 A synchronization run SHALL record how far it has got **while it is still
@@ -1563,6 +1669,45 @@ silently skip a write.
 - **WHEN** the object is processed
 - **THEN** the run takes the update path rather than skipping
 
+### Requirement: The flow synchronization steps claim the contract before the write (REQ-028)
+
+When a synchronization runs as a flow, the contract step SHALL record each item's
+target uuid in its contract before the item reaches the write, in the same way
+the engine does under REQ-021, and the commit step SHALL record the uuid the
+object was written under.
+
+#### Scenario: the flow steps claim the contract before the write
+
+- GIVEN a synchronization runs as a flow (`openconnector.contract`, then
+  `openregister.object-write`, then `openconnector.contract-commit`)
+- WHEN the contract step meets a source object without a contract
+- THEN it claims the contract under the derived uuid, carrying a random target
+  uuid and `targetLastAction: claimed`, before the item reaches the write
+- AND the write's upsert creates the object under that target uuid
+- AND the commit step updates that same contract with the uuid the object was
+  written under
+- AND a contract without a target uuid gets one saved before the write
+
+#### Scenario: an item the flow cannot secure is not written
+
+- GIVEN an item without an origin id, or whose contract cannot be saved
+- WHEN the contract step runs
+- THEN the item is left out of the write, with its reason in the log
+- AND the other items on the page are written
+
+#### Scenario: an item an earlier step failed on is not committed
+
+- GIVEN the write step failed on an item under `onError: continue`
+- THEN the commit step does not commit it, so its contract stays claimed
+- AND the fetch-file step passes it on without running the rule
+
+#### Scenario: a failed contract commit does not stop the page
+
+- GIVEN the bulk contract commit of a page fails
+- THEN the contracts are committed one by one
+- AND each contract that still fails is stamped on its item with the reason
+- AND under `onError: stop` the step raises that failure; otherwise the run goes on
+
 ### Requirement: A contract is upserted on its own identity (REQ-025)
 
 Persisting a `SynchronizationContract` SHALL key the upsert on the contract's
@@ -1622,3 +1767,207 @@ Integriq SHALL support distributing base data from one central store: a synchron
 - **WHEN** the next synchronization run writes a changed value from the source
 - **THEN** both subscriptions receive one CloudEvent for that object's update
 - @e2e exclude event delivery to outside subscribers has no page; covered by the events-cloudevents fan-out tests
+
+### Requirement: Synchronization conditions skip records (REQ-SCB-009)
+
+A synchronization MAY carry conditions, written as JsonLogic in the conditions builder. Integriq MUST test each source record against them. A record that does not meet them MUST be skipped and not written to the target.
+
+#### Scenario: only open cases are copied
+- GIVEN a synchronization with the condition `status == "open"` and a source with three open and two closed cases
+- WHEN the synchronization runs
+- THEN three objects are written and the two closed cases are skipped
+- @e2e exclude synchronization run; covered by PHPUnit on SynchronizationService
+
+### Requirement: A synchronization runs on its job's schedule (REQ-SCB-012)
+
+A job whose `jobClass` is `SynchronizationAction` MUST run the synchronization named by its `synchronizationId` argument each time the job is due. The job's interval decides when it is due. A disabled job MUST NOT run unless the run is forced. A job without a `synchronizationId` MUST fail with a job log that says so, and run nothing.
+
+#### Scenario: a nightly job copies new records
+- GIVEN a synchronization from a source into a register schema
+- AND an enabled job with `jobClass` `SynchronizationAction` and that `synchronizationId`
+- WHEN the cron pass reaches the job's next run
+- THEN the synchronization runs and its new records are written to the register
+- AND the job log records the run
+- @e2e exclude cron-driven; covered by PHPUnit on JobService and SynchronizationAction
+
+#### Scenario: a disabled job leaves the source alone
+- GIVEN the same job with `isEnabled` false
+- WHEN the cron pass runs
+- THEN the synchronization does not run
+
+#### Scenario: a job without a synchronization says so
+- GIVEN a `SynchronizationAction` job without a `synchronizationId` argument
+- WHEN the job runs
+- THEN the job log reads "No synchronization ID provided" and nothing is synchronised
+
+### Requirement: A push can carry the objects that point at the pushed object (REQ-HRX-003)
+
+A push from a `register/schema` source MUST be able to declare, in `sourceConfig.embedRelated`, objects of another register schema to embed before mapping, each found by filters whose values are read from the pushed object. The engine MUST embed them only after the synchronization's conditions hold, MUST embed nothing for a filter that reads no value instead of querying the whole schema, and MUST refuse the push rather than send a partial list when more objects match than the engine's cap.
+
+#### Scenario: a handoff carries its mutations
+- GIVEN a push declaring `mutations` as the `PayrollHandoffMutation` objects whose `handoffId` is the pushed object's `id`
+- WHEN a handoff with three such mutations is pushed
+- THEN the mapping reads the three mutations under `mutations`
+- @e2e exclude backend synchronization; covered by PHPUnit on RelatedObjectEmbedder and the payroll set
+
+#### Scenario: a filter reads nothing
+- GIVEN a declared relation whose filter path is empty on the pushed object
+- WHEN the object is pushed
+- THEN the relation is embedded empty and no query is made
+- @e2e exclude backend synchronization; covered by PHPUnit on RelatedObjectEmbedder
+
+### Requirement: A pull can move the object its written objects point at (REQ-HRX-004)
+
+A pull into a register schema MUST be able to declare, in `targetConfig.relatedWriteBack`, a related schema, the property of a written object that holds the related object's id, the state the related object must be in, and the fields to set. The engine MUST apply it once per run, after every write of the run, through a normal save so listeners on the related object run, and MUST NOT apply it in a test run. A related object that cannot be read or saved MUST be logged and MUST NOT fail the run.
+
+#### Scenario: two payslips move their handoff once
+- GIVEN a `verzonden` handoff and a pull that writes two payslips naming it
+- WHEN the run finishes
+- THEN the handoff is saved once with status `ontvangen` and `receivedAt`
+- @e2e exclude backend synchronization; covered by PHPUnit on RelatedWriteBack and the payroll set
+
+### Requirement: A push can deliver a file to an SFTP or FTPS server (REQ-HRX-005)
+
+A push MUST accept the target types `sftp` and `ftps`. The mapped object MUST name the file and hold its rows; the engine MUST write the rows as CSV with a header row into the configured folder on the target source through the remote file client, so the egress guard, the root path, the host key pin and the brokered credential apply. It MUST refuse a file name that carries a path, MUST record the written path as the contract's target id and as `{{ response.path }}` for the write-back, and a delete MUST remove nothing on the server.
+
+#### Scenario: a handoff becomes a file in the bureau's drop
+- GIVEN a push with target type `sftp` and path `incoming`
+- WHEN a handoff mapped to `812345671L01-2026-09.csv` with three rows is pushed
+- THEN `incoming/812345671L01-2026-09.csv` holds a header and three rows, and the handoff's delivery reference is that path
+- @e2e exclude backend synchronization; covered by PHPUnit on RemoteFileTarget and SynchronizationService
+
+### Requirement: A write-back can stamp the time (REQ-HRX-006)
+
+A push's `writeBack` MUST offer `{{ now }}`, the time of the write-back in ISO 8601, beside the outcome placeholders.
+
+#### Scenario: the delivery time is recorded
+- GIVEN a push whose write-back sets `deliveredAt` to `{{ now }}`
+- WHEN the target accepts the object
+- THEN the source object's `deliveredAt` holds the time of the delivery
+- @e2e exclude backend synchronization; covered by PHPUnit on SynchronizationService
+
+### Requirement: A synchronization can purge a vanished record and its files (REQ-SDP-001)
+
+The disappearance policy MUST accept `purge`. Under `purge`, a target object
+whose source record is gone MUST be deleted permanently, including its
+files, and MUST keep every guard a delete has: no purge in incremental mode,
+on an incomplete fetch, or past the deletion ratio.
+
+#### Scenario: a destroyed Woo document leaves no file behind
+- GIVEN a publication synchronization with `disappearancePolicy` `purge` and a published document with an attached PDF
+- WHEN the source no longer lists the document and a complete full run finishes
+- THEN the publication object and its PDF are gone from OpenRegister and from Nextcloud Files, and the run reports one purged object
+- e2e: `tests/e2e/source-destruction-purge.spec.ts`
+
+#### Scenario: an incomplete run purges nothing
+- GIVEN a `purge` synchronization whose fetch stopped halfway
+- WHEN the run finishes
+- THEN no object is purged, and the run log gives the incomplete fetch as the reason
+- @e2e exclude a fetch completeness branch; covered by PHPUnit on SynchronizationService
+
+### Requirement: A destruction notice purges one object without a full run (REQ-SDP-002)
+
+A ZGW notification with `actie` `destroy`, or a signed call to
+`POST /api/synchronizations/{id}/destroyed`, MUST resolve the one
+synchronization contract whose `originId` names the destroyed record and,
+when the synchronization's `onSourceDestroyed` is `purge`, purge that object
+at once. Otherwise it MUST apply the synchronization's disappearance policy
+to that object. It MUST NOT run a full synchronization and MUST NOT touch an
+object without a contract. An unsigned or wrongly signed call MUST be refused
+before its body is read. A notice that arrives without a signed-in user MUST
+act as the synchronization's owner, with that owner's rights, and MUST act on
+nothing when the synchronization has no owner that still exists.
+
+#### Scenario: the DMS destroys a document and the publication follows
+- GIVEN a publication synchronization with `onSourceDestroyed` `purge` and a ZGW abonnement on the source
+- WHEN the source's Notificaties component sends `actie` `destroy` for the document
+- THEN the publication made from it is purged with its files within the same request, and no other publication changes
+- e2e: `tests/e2e/source-destruction-purge.spec.ts`
+
+#### Scenario: a forged destruction call is refused
+- GIVEN a call to the destroyed route with a bad signature
+- WHEN it arrives
+- THEN it is refused before the body is read, and nothing is deleted
+- @e2e exclude a refused public request; covered by PHPUnit on the controller
+
+#### Scenario: a signed notice acts as the synchronization's owner
+- GIVEN a synchronization owned by its administrator, and a signed destruction call with no signed-in user
+- WHEN it arrives
+- THEN the object is purged with the owner's rights, and with no owner left the call is answered 403 and nothing is deleted
+- e2e: `tests/e2e/source-destruction-purge.spec.ts` (the notice is posted with no signed-in user and purges); the no-owner refusal is covered by PHPUnit on SourceDestructionService and the controller
+
+### Requirement: Every purge is recorded and a refused purge stays visible (REQ-SDP-003)
+
+Each purge MUST write a contract log entry naming the synchronization, the
+source record, the purged object and the trigger, and MUST keep the contract
+with `targetLastAction` `purge`. When OpenRegister refuses the permanent
+delete, the engine MUST record the refusal and leave the object as it was,
+and MUST NOT fall back to a soft delete.
+
+#### Scenario: an auditor finds what was purged
+- GIVEN a purge on a destruction notice last week
+- WHEN an administrator opens the synchronization's contract logs
+- THEN the entry shows the source record, the purged object id, the notice and the time
+- e2e: `tests/e2e/source-destruction-purge.spec.ts`
+
+#### Scenario: a restricted object is not quietly soft deleted
+- GIVEN a publication another object restricts
+- WHEN a purge is attempted
+- THEN the publication stays with its files, and the run lists the refusal with OpenRegister's reason
+- @e2e exclude a referential integrity branch; covered by an integration test against OpenRegister
+
+### Requirement: Run on a register/schema synchronization pushes the ready objects (REQ-RSR-001)
+
+Running a `register/schema` synchronization without an object SHALL send every object of
+that register and schema through the intern-to-extern path a save uses, under one run log.
+An object whose conditions do not hold SHALL be skipped, never withdrawn.
+
+#### Scenario: an object saved before the synchronization existed goes out on Run
+
+- **GIVEN** a `register/schema` synchronization whose conditions require `deliveryStatus = ready_for_writeback`
+- **AND** an object in that state saved before the synchronization was created
+- **WHEN** the synchronization is run
+- **THEN** the object SHALL be pushed to the target
+- **AND** the run log SHALL count it as pushed
+
+#### Scenario: a delivered object is left alone
+
+- **GIVEN** the same synchronization with `targetConfig.deleteWhenConditionsFail: true`
+- **AND** an object in `written_back` whose contract names a target id
+- **WHEN** the synchronization is run
+- **THEN** the object SHALL be skipped
+- **AND** nothing SHALL be deleted at the target
+
+### Requirement: One full run of a synchronization at a time, and a failed run is recorded (REQ-027)
+
+Two runs of one synchronization SHALL NOT write the same object twice, and a run
+that fails SHALL say why:
+
+- **One run at a time.** A full run SHALL hold an exclusive lock per
+  synchronization; an overlapping run SHALL be refused with `already_running`
+  and write nothing. Test runs and single-object runs take no lock.
+- **Contracts are read across tenants.** Contract lookups SHALL NOT be filtered
+  by multitenancy, so an existing contract is always found, whoever started the run.
+- **A failed run is recorded.** A run that throws SHALL save its run log with the
+  exception class, message and place, finish its progress record and trace as
+  `failed`, and release its lock.
+
+#### Scenario: an overlapping run is refused
+
+- **GIVEN** a full run of a synchronization is in progress
+- **WHEN** a second full run of the same synchronization starts
+- **THEN** it returns `already_running` and writes nothing
+- **AND** the cron action reports it as a skip, not a failure
+
+#### Scenario: a failed run is visible
+
+- **GIVEN** a run throws outside per-item isolation
+- **THEN** a run log is saved with the exception class, message and place
+- **AND** the run progress and trace are finished as `failed`
+- **AND** the run lock is released
+
+#### Scenario: a cron run finds the contracts a manual run wrote
+
+- **GIVEN** a manual run in an organisation wrote contracts
+- **WHEN** a cron run with no active organisation runs the same synchronization
+- **THEN** it finds those contracts and does not write their objects again

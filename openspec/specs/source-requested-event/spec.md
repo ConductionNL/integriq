@@ -60,3 +60,40 @@ is the whole value, compact JSON inside text. No other path under `@item` is res
 - **GIVEN** an `openconnector.source-call` step with body `{"case": "{{ @item }}"}`
 - **WHEN** it runs on an item whose record is a case
 - **THEN** the request body MUST be `{"case": <that case>}`
+
+### Requirement: A record can have a Source of its own that follows it
+
+A request that names a `discriminator` (letters, digits and dashes, at most 64) SHALL find or
+create a Source of its own for that record of the requesting app: its slug is the base slug plus
+the discriminator, its location keeps the URL's path and query (a fragment is refused), and its
+`configuration.requestedBy` names the app and the discriminator. A non-empty `authorization`
+value SHALL be stored on the Source's write-only `apikey` field and sent as the `Authorization`
+header; only its sha256 is kept readable. A later request with a changed location or
+authorization SHALL update that Source in place. A Source under that slug that another app (or
+nobody) owns SHALL be refused, never taken over. A discriminator of other characters SHALL be
+refused.
+
+#### Scenario: An abonnement's callback becomes a Source of its own
+
+- **GIVEN** no Source with slug `url-https-hooks-example-org-abonnement-ab12`
+- **WHEN** dossiq requests `https://hooks.example.org/api/callback?tenant=7` with discriminator
+  `abonnement-ab12` and authorization `Bearer s3cret`
+- **THEN** a Source with that slug MUST be created at that location, with `auth` `apikey`, the
+  value write-only, and `configuration.requestedBy.app` `dossiq`
+- **AND** a second request with a changed authorization MUST update the same Source
+
+### Requirement: A delivery request can name a Source of its own as its target
+
+A `DeliveryRequestedEvent` whose payload names `targetSource` (a Source uuid) and a `body` SHALL
+be routed by integriq's own push subscription (`reference`
+`integriq-requested-source-deliveries`, `action.kind` `requested-source`), created the first
+time such a request arrives, so it gets the pipeline's retry, dead-letter and replay. The
+dispatch SHALL POST the body to the Source's location with the Source's own authentication. A
+target that does not exist, is disabled, or is not a Source of its own of the requesting app
+SHALL fail once as a configuration error, without a call.
+
+#### Scenario: A Source owned by another app is not called
+
+- **GIVEN** a Source whose `configuration.requestedBy.app` is `pipelinq`
+- **WHEN** dossiq's delivery request names it as `targetSource`
+- **THEN** no call MUST be made and the message MUST fail without a retry

@@ -20,7 +20,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+ * @spec openspec/specs/intake-channels/spec.md
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ namespace OCA\Integriq\Intake;
 /**
  * One normalised inbound message.
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-channel-is-a-declared-adapter-behind-one-contract-req-ic-001
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-channel-is-a-declared-adapter-behind-one-contract-req-ic-001
  */
 final class InboundMessage {
 
@@ -232,6 +232,35 @@ final class InboundMessage {
 		);
 
 	}//end fromObject()
+
+	/**
+	 * The same message with its attachments and media replaced.
+	 *
+	 * A message rebuilt from its stored object has metadata only; a held
+	 * message routed again gets its kept bytes back through this.
+	 *
+	 * @param array<int,array<string,mixed>> $attachments The attachments, with content.
+	 * @param array<int,array<string,mixed>> $media       The media, with content.
+	 *
+	 * @return self The message with those files.
+	 *
+	 * @spec openspec/changes/messaging-intake-routing-rules/tasks.md#task-5-route-a-held-message-again
+	 */
+	public function withFiles(array $attachments, array $media): self {
+		return new self(
+			$this->channelId,
+			$this->externalId,
+			$this->correspondent,
+			$this->text,
+			array_values($attachments),
+			$this->location,
+			array_values($media),
+			$this->rawPayload,
+			$this->receivedAt,
+			$this->fields,
+		);
+
+	}//end withFiles()
 
 	/**
 	 * The value when it is a list of records, an empty list otherwise.

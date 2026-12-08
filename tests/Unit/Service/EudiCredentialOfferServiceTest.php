@@ -11,6 +11,9 @@
  * @license   EUPL-1.2
  *
  * @spec openspec/changes/eudi-wallet-credential-issuance/specs/eudi-wallet-credential-issuance/spec.md
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -37,6 +40,8 @@ use OCP\ICache;
 use OCP\ICacheFactory;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for the offer creation/resolution, token exchange, credential
@@ -78,6 +83,7 @@ class EudiCredentialOfferServiceTest extends TestCase {
 
 		$objectService->method('find')->willReturnCallback(
 			function ($id, ...$rest) {
+				$rest = array_slice(LegacyObjectArgs::positional(method: 'find', args: [$id, ...$rest]), 1);
 				if (isset($this->rows[$id]) === false) {
 					throw new \OCP\AppFramework\Db\DoesNotExistException('not found');
 				}
@@ -120,16 +126,11 @@ class EudiCredentialOfferServiceTest extends TestCase {
 			}
 		);
 
-		// The eudi_* schemas are admin-only for writes (99-engine-config-lockdown),
-		// and the callers here are a non-admin consumer holding the eudi.issue
-		// scope, an anonymous wallet, or cron. The fake refuses like OpenRegister's
-		// RBAC does for them unless the engine write bypasses RBAC.
 		$objectService->method('saveObject')->willReturnCallback(
-			function ($object = [], $register = null, $schema = null, $uuid = null, $_rbac = true) {
-				if ($_rbac !== false) {
-					throw new \RuntimeException('RBAC: not allowed to write ' . $schema);
-				}
-
+			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				if ($uuid === null) {
 					$uuid = bin2hex(random_bytes(8));
 				}

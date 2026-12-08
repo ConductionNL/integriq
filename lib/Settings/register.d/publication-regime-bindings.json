@@ -1,0 +1,244 @@
+{
+	"$comment": "ADR-037 register fragment (publication-regime-mappings-from-decidiq, REQ-WOOM-004 to REQ-WOOM-006). Two administrator-filled binding tables that integriq answers through MappingExecutionRequestedEvent: `publication_category_binding` binds a publishable object type (a schema slug, a payload discriminator, or both) to a national publication category and its label, and `organisation_identifier_binding` binds a governance body to its national organisation identifier. PublicationBindingTable reads the active rows as an engine read (_rbac false, read only). Admin-only on every verb: the rows decide what a sibling app publishes under. One rule the schema cannot carry lives in IdentifierBindingGuardListener on OpenRegister's save path: one active identifier binding per body. A one-time read-across (PublicationRegimeReadAcross, REQ-WOOM-007) copies the retired rows of the sibling app that held these tables, keyed on their uuid in `migratedFrom`. `publication_delivery_package` bundles sealed governing-document versions into a delivery for a national register; DeliveryPackageBuildListener checks every referenced version is sealed when a package is moved to built, and records the package as refused with its validation errors otherwise. Ships NO rows: an administrator adds them, nothing derives them. Does NOT edit lib/Settings/integriq_register.json.",
+	"components": {
+		"schemas": {
+			"publication_category_binding": {
+				"slug": "publication_category_binding",
+				"title": "Publication category binding",
+				"icon": "TagOutline",
+				"version": "1.0.0",
+				"summary": "Which publication category an object type is published under",
+				"description": "One row per publishable object type. A request for the category of an object matches a row on a payload discriminator first, then on the object's schema slug. Inactive rows are ignored, and a type without an active row has no category.",
+				"type": "object",
+				"required": ["category"],
+				"authorization": {
+					"create": ["admin"],
+					"read": ["admin"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				},
+				"properties": {
+					"objectSchema": {
+						"type": "string",
+						"title": "Object schema",
+						"description": "The schema slug of the object type, such as decision. Leave it empty to match on the discriminator alone."
+					},
+					"discriminatorField": {
+						"type": "string",
+						"title": "Discriminator field",
+						"description": "A field of the object's payload that tells its type apart, such as documentType."
+					},
+					"discriminatorValue": {
+						"type": "string",
+						"title": "Discriminator value",
+						"description": "The value the discriminator field has for this type."
+					},
+					"category": {
+						"type": "string",
+						"title": "Category",
+						"description": "The publication category, as the national standard names it."
+					},
+					"label": {
+						"type": "string",
+						"title": "Label",
+						"description": "The category's readable label."
+					},
+					"callableBy": {
+						"type": "array",
+						"items": {"type": "string"},
+						"default": [],
+						"title": "Apps that may ask",
+						"description": "App ids allowed to ask for this binding, such as decidiq. Leave it empty and no app can."
+					},
+					"migratedFrom": {
+						"type": "string",
+						"title": "Read across from",
+						"description": "The uuid of the retired row this binding was read across from, if any."
+					},
+					"isActive": {
+						"type": "boolean",
+						"default": true,
+						"title": "Active",
+						"description": "Inactive rows are never answered."
+					}
+				}
+			},
+			"publication_delivery_package": {
+				"slug": "publication_delivery_package",
+				"title": "Publication delivery package",
+				"icon": "PackageVariantClosed",
+				"version": "1.0.0",
+				"summary": "Sealed document versions bundled for delivery to a national register",
+				"description": "One package per delivery. It references the sealed versions of a governing document that the caller hands over. Moving it to built checks every version: a version that is missing or not sealed refuses the package and is named in its validation errors. A built package is delivered through the configured source, and keeps the reference the register returns.",
+				"type": "object",
+				"required": ["versions", "status"],
+				"authorization": {
+					"create": ["admin"],
+					"read": ["admin"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				},
+				"x-openregister-lifecycle": {
+					"field": "status",
+					"initial": "draft",
+					"createStates": ["built", "delivered", "refused"],
+					"final": ["delivered"],
+					"transitions": {
+						"build": {"from": ["draft"], "to": "built", "description": "Build the package from its sealed versions; a version that is not sealed saves it refused."},
+						"deliver": {"from": ["built"], "to": "delivered", "description": "Send the package through its delivery source."},
+						"refuse": {"from": ["draft", "built"], "to": "refused", "description": "Record that the package did not build or was not accepted."},
+						"reopen": {"from": ["refused"], "to": "draft", "description": "Take a refused package back to draft to correct it."}
+					}
+				},
+				"properties": {
+					"title": {
+						"type": "string",
+						"title": "Title",
+						"description": "A readable name for the delivery."
+					},
+					"document": {
+						"type": "string",
+						"title": "Governing document",
+						"description": "The reference of the governing document the versions belong to."
+					},
+					"versions": {
+						"type": "array",
+						"items": {"type": "string"},
+						"default": [],
+						"title": "Versions",
+						"description": "The references of the sealed versions this package delivers. At least one."
+					},
+					"versionRegister": {
+						"type": "string",
+						"default": "decidiq",
+						"title": "Version register",
+						"description": "The register slug the versions are read from."
+					},
+					"versionSchema": {
+						"type": "string",
+						"default": "governing-document-versie",
+						"title": "Version schema",
+						"description": "The schema slug the versions are read from."
+					},
+					"versionStatusField": {
+						"type": "string",
+						"default": "status",
+						"title": "Version status field",
+						"description": "The field of a version that holds its lifecycle state."
+					},
+					"sealedStates": {
+						"type": "array",
+						"items": {"type": "string"},
+						"default": ["in-effect", "replaced", "lapsed"],
+						"title": "Sealed states",
+						"description": "The version states that count as sealed."
+					},
+					"status": {
+						"type": "string",
+						"enum": ["draft", "built", "delivered", "refused"],
+						"default": "draft",
+						"title": "Status",
+						"description": "draft, built (every version sealed), delivered (the register accepted it) or refused."
+					},
+					"validationErrors": {
+						"type": "array",
+						"items": {"type": "object"},
+						"default": [],
+						"title": "Validation errors",
+						"description": "Why the last build or delivery was refused, one entry per problem, naming the version."
+					},
+					"sourceSlug": {
+						"type": "string",
+						"title": "Delivery source",
+						"description": "The slug of the source the package is delivered through."
+					},
+					"deliveryEndpoint": {
+						"type": "string",
+						"default": "",
+						"title": "Delivery endpoint",
+						"description": "The path on the delivery source the package is posted to."
+					},
+					"remoteReferenceField": {
+						"type": "string",
+						"default": "reference",
+						"title": "Reference field",
+						"description": "The field of the register's answer that holds its reference for the delivery."
+					},
+					"remoteReference": {
+						"type": "string",
+						"title": "Remote reference",
+						"description": "The reference the register returned on delivery."
+					},
+					"builtAt": {
+						"type": "string",
+						"format": "date-time",
+						"title": "Built at",
+						"description": "When the package last built from sealed versions."
+					},
+					"deliveredAt": {
+						"type": "string",
+						"format": "date-time",
+						"title": "Delivered at",
+						"description": "When the register accepted the package."
+					},
+					"migratedFrom": {
+						"type": "string",
+						"title": "Read across from",
+						"description": "The uuid of the row this package was read across from, if any."
+					}
+				}
+			},
+			"organisation_identifier_binding": {
+				"slug": "organisation_identifier_binding",
+				"title": "Organisation identifier binding",
+				"icon": "OfficeBuildingOutline",
+				"version": "1.0.0",
+				"summary": "Which national organisation identifier a governance body has",
+				"description": "One active row per governance body, binding it to its identifier in the national organisation thesaurus, so a publication can name the body. Inactive rows are ignored.",
+				"type": "object",
+				"required": ["body", "identifier"],
+				"authorization": {
+					"create": ["admin"],
+					"read": ["admin"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				},
+				"properties": {
+					"body": {
+						"type": "string",
+						"title": "Governance body",
+						"description": "The reference of the governance body, as the asking app knows it."
+					},
+					"identifier": {
+						"type": "string",
+						"title": "Organisation identifier",
+						"description": "The body's identifier in the national organisation thesaurus, such as gm0000."
+					},
+					"label": {
+						"type": "string",
+						"title": "Label",
+						"description": "The body's readable name."
+					},
+					"callableBy": {
+						"type": "array",
+						"items": {"type": "string"},
+						"default": [],
+						"title": "Apps that may ask",
+						"description": "App ids allowed to ask for this binding, such as decidiq. Leave it empty and no app can."
+					},
+					"migratedFrom": {
+						"type": "string",
+						"title": "Read across from",
+						"description": "The uuid of the retired row this binding was read across from, if any."
+					},
+					"isActive": {
+						"type": "boolean",
+						"default": true,
+						"title": "Active",
+						"description": "Inactive rows are never answered."
+					}
+				}
+			}
+		}
+	}
+}
