@@ -1699,7 +1699,12 @@ class EventService implements EventServiceInterface {
 		}
 
 		try {
-			return $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: $schema));
+			return $this->objectService->find(
+				id: $id,
+				options: new ObjectFindOptions(register: 'integriq', schema: $schema),
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
+			);
 		} catch (\Throwable $e) {
 			return null;
 		}

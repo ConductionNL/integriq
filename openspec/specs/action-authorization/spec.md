@@ -232,3 +232,37 @@ schemas again, so an upgrade does not reset an administrator's choice.
 - WHEN integriq is upgraded and the register is imported again
 - THEN a member of `integratie-beheer` can still edit a mapping
 - @e2e exclude an upgrade path; covered by PHPUnit on the ApplyObjectRights repair step
+
+### Requirement: Configuration objects are written by administrators unless delegated (REQ-ARC-005)
+
+The engine-config schemas (`endpoint`, `mapping`, `job`, `synchronization`,
+`synchronization_contract`, `event_subscription`, `notificaties_abonnement`,
+`environment`, `lti_deployment`, `lti_identity_link` and the `eudi_*` schemas)
+MUST declare an `authorization` block whose `create`, `update` and `delete` are
+admin-only, because OpenRegister reads an absent block as open to every
+signed-in account. `read` MUST be listed explicitly: signed-in accounts for the
+engine-config schemas, administrators only for the identity, credential and
+token schemas. The seeded `object.<schema>.<create|update|delete>` rights MUST
+be `["admin"]`, and an upgrade MUST narrow a stored right that still holds the
+old open seed, once, before the object rights are applied. Integriq's own code
+that reads these schemas without a user (cron, public endpoints, the ZGW and LTI
+callbacks, occ, repair steps) or writes them after a controller or action gate
+MUST do so with the app's authority (`_rbac: false`).
+
+#### Scenario: a signed-in account cannot write engine configuration
+- GIVEN a signed-in account outside the `admin` group and no delegated object right
+- WHEN it creates or edits an endpoint, mapping, job or synchronization through the OpenRegister object API
+- THEN OpenRegister refuses the write, and the account can still read the object
+- @e2e exclude a write refused by OpenRegister's object API; asserted on the merged register in PHPUnit
+
+#### Scenario: an upgrade narrows the untouched open default
+- GIVEN an installed instance whose matrix holds `object.mapping.update` as `["admin", "authenticated"]`
+- WHEN integriq is upgraded
+- THEN `object.mapping.update` holds `["admin"]`, a right delegated to a named group is kept, and the step does not run again
+- @e2e exclude an upgrade path; covered by PHPUnit on the NarrowEngineConfigWriteDefaults repair step
+
+#### Scenario: the engine keeps running after the lockdown
+- GIVEN the lockdown is in force
+- WHEN cron runs the jobs and synchronizations, or a public endpoint renders its mapping
+- THEN integriq reads and writes its own configuration with the app's authority
+- @e2e exclude cron and anonymous paths; asserted on the OpenRegister calls in PHPUnit

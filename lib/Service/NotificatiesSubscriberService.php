@@ -253,7 +253,9 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 				'authScheme' => (string)($config['authScheme'] ?? ''),
 				'status' => self::STATUS_PENDING,
 			],
-			options: RegisterSave::options(register: 'integriq', schema: 'notificaties_abonnement')
+			options: RegisterSave::options(register: 'integriq', schema: 'notificaties_abonnement'),
+			// The controller's action gate authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 	}//end persistPendingAbonnement()
@@ -269,7 +271,9 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 	private function persistAbonnement(array $data, string $id): ObjectEntity {
 		return $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: 'integriq', schema: 'notificaties_abonnement', uuid: $id)
+			options: RegisterSave::options(register: 'integriq', schema: 'notificaties_abonnement', uuid: $id),
+			// The controller's action gate authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 	}//end persistAbonnement()

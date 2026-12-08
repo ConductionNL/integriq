@@ -346,6 +346,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 
 		// PASS 2 — decide per item, in input order.
 		$outputList = [];
+		$outcomeCounts = ['create' => 0, 'update' => 0, 'skip' => 0, 'invalid' => 0];
 		foreach ($indexed as $index => $item) {
 			$json = (array)($item['json'] ?? []);
 			$originId = $originIds[$index];
@@ -363,12 +364,23 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 				);
 			}
 
+			$outcome = (string)($decision['outcome'] ?? 'invalid');
+			if (isset($outcomeCounts[$outcome]) === true) {
+				$outcomeCounts[$outcome]++;
+			}
+
 			$outputList[] = FlowItems::item(
 				json: FlowTemplate::write(json: $json, path: $outputKey, value: $decision),
 				binary: (array)($item['binary'] ?? []),
 				fromItemIndex: $index
 			);
 		}
+
+		FlowNodeSupport::report(
+			context: $context,
+			key: 'contract',
+			report: array_map(static fn (int $count): array => ['count' => $count], $outcomeCounts)
+		);
 
 		return $outputList;
 	}//end matchPage()

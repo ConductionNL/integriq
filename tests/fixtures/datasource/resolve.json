@@ -39,9 +39,11 @@
                     "",
                     "GET",
                     {
-                        "query": {
-                            "b": 2,
-                            "a": 1
+                        "callerInput": {
+                            "query": {
+                                "b": 2,
+                                "a": 1
+                            }
                         }
                     },
                     false,
@@ -431,8 +433,10 @@
                     "",
                     "GET",
                     {
-                        "query": {
-                            "a": 1
+                        "callerInput": {
+                            "query": {
+                                "a": 1
+                            }
                         }
                     },
                     false,
@@ -506,8 +510,10 @@
                     "",
                     "GET",
                     {
-                        "query": {
-                            "a": 1
+                        "callerInput": {
+                            "query": {
+                                "a": 1
+                            }
                         }
                     },
                     false,
@@ -1030,8 +1036,10 @@
                     "",
                     "GET",
                     {
-                        "query": {
-                            "n": 1
+                        "callerInput": {
+                            "query": {
+                                "n": 1
+                            }
                         }
                     },
                     false,
@@ -1105,8 +1113,10 @@
                     "",
                     "GET",
                     {
-                        "query": {
-                            "n": 2
+                        "callerInput": {
+                            "query": {
+                                "n": 2
+                            }
                         }
                     },
                     false,
