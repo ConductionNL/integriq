@@ -514,36 +514,47 @@ class CallServiceTest extends TestCase {
 	}//end callWithSourceFields()
 
 	/**
-	 * A source that declares Basic login sends it (sources-declared-basic-and-apikey-auth).
+	 * The deprecated login fields are not read: a source whose only login is in
+	 * `auth`/`apikey`/`authorizationHeader`/`username`/`password`/`headers`
+	 * sends none of it. The repair step moved those values into `configuration`.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
 	 */
-	public function testADeclaredBasicLoginIsSent(): void {
-		$options = $this->callWithSourceFields(['auth' => 'basic', 'username' => 'koppeling', 'password' => 'geheim-wachtwoord']);
+	public function testTheDeprecatedLoginFieldsAreNotRead(): void {
+		$apiKey = $this->callWithSourceFields(
+			['auth' => 'apikey', 'apikey' => 'sleutel-123', 'authorizationHeader' => 'Partner-Token', 'headers' => ['X-Old' => 'oud']]
+		);
+		$this->assertArrayNotHasKey('Partner-Token', ($apiKey['headers'] ?? []));
+		$this->assertArrayNotHasKey('Authorization', ($apiKey['headers'] ?? []));
+		$this->assertArrayNotHasKey('X-Old', ($apiKey['headers'] ?? []));
 
+		$basic = $this->callWithSourceFields(['auth' => 'basic', 'username' => 'koppeling', 'password' => 'geheim-wachtwoord']);
+		$this->assertArrayNotHasKey('auth', $basic);
+	}//end testTheDeprecatedLoginFieldsAreNotRead()
+
+	/**
+	 * What `configuration` says is sent: headers (dot keys or nested) and a
+	 * Basic login, and the call log does not keep the password.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+	 */
+	public function testTheConfigurationLoginIsSent(): void {
+		$options = $this->callWithSourceFields(
+			[],
+			['headers.API-KEY' => 'sleutel-123', 'headers' => ['API-Interface-ID' => 'koppeling-7'], 'auth' => ['koppeling', 'geheim-wachtwoord']]
+		);
+
+		$this->assertSame('sleutel-123', $options['headers']['API-KEY'] ?? null);
+		$this->assertSame('koppeling-7', $options['headers']['API-Interface-ID'] ?? null);
 		$this->assertSame(['koppeling', 'geheim-wachtwoord'], $options['auth'] ?? null);
 		$log = $this->savedCallLogs()[0]['object'];
 		$this->assertStringNotContainsString('geheim-wachtwoord', json_encode($log));
-	}//end testADeclaredBasicLoginIsSent()
-
-	/**
-	 * A source that declares an API key sends it in the declared header, and
-	 * the call log does not keep it.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
-	 */
-	public function testADeclaredApiKeyIsSentInTheDeclaredHeader(): void {
-		$options = $this->callWithSourceFields(['auth' => 'apikey', 'apikey' => 'sleutel-123', 'authorizationHeader' => 'Partner-Token']);
-
-		$this->assertSame('sleutel-123', $options['headers']['Partner-Token'] ?? null);
-		$log = $this->savedCallLogs()[0]['object'];
-		$this->assertStringNotContainsString('sleutel-123', json_encode($log));
 		$this->assertSame([], \OCA\Integriq\Tests\Helpers\RegisterSchemaValidator::errors('call_log', $log), 'the call log record is one the register accepts');
-	}//end testADeclaredApiKeyIsSentInTheDeclaredHeader()
+	}//end testTheConfigurationLoginIsSent()
 
 	/**
 	 * A call to a source is logged as an outbound call, so the source logs
@@ -580,52 +591,6 @@ class CallServiceTest extends TestCase {
 
 		$this->assertSame('outbound', $this->savedCallLogs()[0]['object']['direction'] ?? null);
 	}//end testARefusedCallIsLoggedAsOutbound()
-
-	/**
-	 * An API key with no declared header goes in Authorization.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
-	 */
-	public function testAnApiKeyWithoutAHeaderNameGoesInAuthorization(): void {
-		$options = $this->callWithSourceFields(['auth' => 'apikey', 'apikey' => 'sleutel-123']);
-
-		$this->assertSame('sleutel-123', $options['headers']['Authorization'] ?? null);
-	}//end testAnApiKeyWithoutAHeaderNameGoesInAuthorization()
-
-	/**
-	 * What the operator wrote wins, and a broker source is untouched.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/http-call-engine/spec.md#requirement-an-explicit-login-and-the-broker-win-req-sdl-002
-	 */
-	public function testAnExplicitLoginAndTheBrokerWin(): void {
-		$explicitAuth = $this->callWithSourceFields(
-			['auth' => 'basic', 'username' => 'koppeling', 'password' => 'geheim'],
-			['auth' => ['beheer', 'ander-wachtwoord']]
-		);
-		$this->assertSame(['beheer', 'ander-wachtwoord'], $explicitAuth['auth']);
-
-		$explicitHeader = $this->callWithSourceFields(
-			['auth' => 'apikey', 'apikey' => 'sleutel-123'],
-			['headers' => ['Authorization' => 'Bearer handgeschreven']]
-		);
-		$this->assertSame('Bearer handgeschreven', $explicitHeader['headers']['Authorization']);
-
-		$this->assertTrue((new \ReflectionClass(\OCA\Integriq\Service\SourceAuthApplier::class))->hasMethod('apply'));
-		$applier = new \OCA\Integriq\Service\SourceAuthApplier();
-		$config = ['headers' => []];
-		$this->assertSame(
-			$config,
-			$applier->apply(
-				sourceData: ['auth' => 'apikey', 'apikey' => 'sleutel-123', 'configuration' => ['authentication' => ['credentialRef' => ['credentialId' => 'x']]]],
-				config: $config
-			),
-			'a broker source is called through the broker only'
-		);
-	}//end testAnExplicitLoginAndTheBrokerWin()
 
 	/**
 	 * TC-10 — a secret submitted as a form parameter and echoed back verbatim

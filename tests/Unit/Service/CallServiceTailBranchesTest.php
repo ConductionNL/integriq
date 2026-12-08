@@ -56,7 +56,6 @@ use Twig\Loader\ArrayLoader;
  * @uses \OCA\Integriq\Service\Call\CallRequest
  * @uses \OCA\Integriq\Service\Call\CallPreparation
  * @uses \OCA\Integriq\Service\Call\FinishedCall
- * @uses \OCA\Integriq\Service\SourceAuthApplier
  * @uses \OCA\Integriq\Outbound\Call\BodyCapturePolicy
  * @uses \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  * @uses \OCA\Integriq\Service\Helper\ExecutionTraceContext
@@ -257,23 +256,30 @@ class CallServiceTailBranchesTest extends TestCase {
 	}//end testSuccessLogCarriesExpiry()
 
 	/**
-	 * The source's own headers fill in beneath the call's, never over them.
+	 * The configured headers join the call's; the deprecated top-level
+	 * `headers` field is not read (REQ-SDL-001).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
 	 */
-	public function testSourceHeadersMergeBeneathCallHeaders(): void {
+	public function testOnlyTheConfiguredHeadersAreMerged(): void {
 		$config = $this->invoke(
 			service: $this->service(),
 			method: 'mergeSourceConfiguration',
 			args: [
 				'config' => ['headers' => ['Accept' => 'text/plain']],
-				'sourceData' => ['headers' => ['Accept' => 'application/json', 'Authorization' => 'Bearer x']],
+				'sourceData' => [
+					'headers' => ['X-Old' => 'oud'],
+					'configuration' => ['headers' => ['Authorization' => 'Bearer x']],
+				],
 			]
 		);
 
 		$this->assertSame(expected: 'text/plain', actual: $config['headers']['Accept']);
 		$this->assertSame(expected: 'Bearer x', actual: $config['headers']['Authorization']);
-	}//end testSourceHeadersMergeBeneathCallHeaders()
+		$this->assertArrayNotHasKey(key: 'X-Old', array: $config['headers']);
+	}//end testOnlyTheConfiguredHeadersAreMerged()
 
 	/**
 	 * A scheme-less host:port that parse_url reads as a scheme still has its port stripped.
