@@ -744,6 +744,25 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 		if (class_exists('OCA\\OpenRegister\\Service\\Flow\\FlowNodeResumeState') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/Flow/FlowNodeResumeState.php';
 		}
+
+		// Contract-sweep-reports-completed: ContractSweepNode `implements
+		// IFlowEndNode`, a marker interface, so its own type satisfies the
+		// connectivity check without a trailing `openregister.end` node, which
+		// used to make every generated sync report `stopped` instead of
+		// `completed`. Verbatim copy of the real OpenRegister file.
+		if (interface_exists('OCA\\OpenRegister\\Service\\Flow\\IFlowEndNode') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/Flow/IFlowEndNode.php';
+		}
+
+		// Flow-run-step-summaries: SourcePaginateNode, ContractMatchNode,
+		// ContractCommitNode and ContractSweepNode all write a per-hop summary
+		// (fetched/paged counts, contract outcome tallies, commit counts, swept
+		// count) onto the run log through this handle, the same mechanism
+		// FlowMessagingService already uses for `report.messaging`. A subset of
+		// the real OpenRegister class (see the stub's own docblock).
+		if (class_exists('OCA\\OpenRegister\\Service\\Flow\\FlowStepReport') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/Flow/FlowStepReport.php';
+		}
 	}
 }
 
