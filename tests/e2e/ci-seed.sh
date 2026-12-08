@@ -499,6 +499,27 @@ fi
 
 echo "[ci-seed] Integriq register + schemas provisioned."
 
+# ── 3c. Let sources call the instance under test (integriq#1004) ─────────────
+# Every outbound call passes the EgressGuard, which refuses plain http and
+# loopback targets unless the host is on `egress_allowed_hosts`. The specs and
+# the newman collection point their mock sources at this instance itself
+# (http://localhost, its own status.php), so allow exactly that host. Both
+# jobs need it, so it runs before the register-only exit below.
+EGRESS_HOST="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.urlparse(sys.argv[1]).hostname or "")' "$BASE")"
+EGRESS_HOSTS="localhost,127.0.0.1"
+case ",${EGRESS_HOSTS}," in
+	*",${EGRESS_HOST},"*|",,") ;;
+	*) EGRESS_HOSTS="${EGRESS_HOSTS},${EGRESS_HOST}" ;;
+esac
+EGRESS_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -u "${USER_NAME}:${USER_PASS}" \
+	-H 'OCS-APIRequest: true' -X POST --data-urlencode "value=${EGRESS_HOSTS}" \
+	"${BASE}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/egress_allowed_hosts" || true)"
+if [ "$EGRESS_CODE" = "200" ]; then
+	echo "[ci-seed] egress_allowed_hosts = ${EGRESS_HOSTS}"
+else
+	echo "::warning::could not set integriq egress_allowed_hosts (HTTP ${EGRESS_CODE}); sources pointing at this instance will be refused."
+fi
+
 # ── 3b. Stop here for API-only consumers (SEED_SCOPE=register) ───────────────
 # The `Integration Tests (Newman)` job needs EXACTLY steps 1-3 and nothing
 # else: every request in the collection is an HTTP API call, and that job

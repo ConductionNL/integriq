@@ -499,8 +499,9 @@
     },
     "per-result-no-location": {
         "outcome": {
-            "throws": "TypeError",
-            "message": "OCA\\Integriq\\Service\\SynchronizationService::fetchExtraDataForObject(): Argument #3 ($object) must be of type array, string given"
+            "return": {
+                "fetched": "/one"
+            }
         },
         "log": [
             [

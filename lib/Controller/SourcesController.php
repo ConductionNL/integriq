@@ -23,6 +23,7 @@
 
 namespace OCA\Integriq\Controller;
 
+use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\SearchServiceInterface;
@@ -101,7 +102,8 @@ class SourcesController extends Controller {
 
 			$matches = $this->orObjectService->findAll(
 				config: [
-					'filters' => array_merge(['register' => 'integriq', 'schema' => 'call_log'], $filters),
+					// The call log scope is applied last, so a request parameter cannot widen it.
+					'filters' => array_merge($filters, ['register' => AppIdentity::APP_ID, 'schema' => 'call_log']),
 					'limit' => $limit,
 					'offset' => $offset,
 				]

@@ -141,10 +141,10 @@
         "queries": [
             {
                 "filters": {
-                    "register": "integriq",
-                    "schema": "call_log",
                     "method": "POST",
-                    "sourceId": "s-1"
+                    "sourceId": "s-1",
+                    "register": "integriq",
+                    "schema": "call_log"
                 },
                 "limit": 20,
                 "offset": 0
@@ -173,9 +173,9 @@
         "queries": [
             {
                 "filters": {
+                    "method": "GET",
                     "register": "integriq",
-                    "schema": "call_log",
-                    "method": "GET"
+                    "schema": "call_log"
                 },
                 "limit": 20,
                 "offset": 0
@@ -234,12 +234,12 @@
         "queries": [
             {
                 "filters": {
-                    "register": "integriq",
-                    "schema": "call_log",
                     "date_from": "",
                     "endpoint": "0",
                     "status_code": null,
-                    "slow_requests": 0
+                    "slow_requests": 0,
+                    "register": "integriq",
+                    "schema": "call_log"
                 },
                 "limit": 20,
                 "offset": 0
@@ -366,6 +366,37 @@
                 "filters": {
                     "register": "integriq",
                     "schema": "call_log"
+                },
+                "limit": 20,
+                "offset": 0
+            }
+        ]
+    },
+    "scope-params-cannot-widen": {
+        "status": 200,
+        "data": {
+            "results": [
+                {
+                    "id": 1
+                },
+                {
+                    "id": 2
+                },
+                {
+                    "id": 3
+                }
+            ],
+            "page": 1,
+            "pages": 3,
+            "results_count": 3,
+            "total": 47
+        },
+        "queries": [
+            {
+                "filters": {
+                    "register": "integriq",
+                    "schema": "call_log",
+                    "method": "GET"
                 },
                 "limit": 20,
                 "offset": 0

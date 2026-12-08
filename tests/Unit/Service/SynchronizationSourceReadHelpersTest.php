@@ -363,7 +363,8 @@ class SynchronizationSourceReadHelpersTest extends TestCase {
 	}//end testTableSourceReadsTheViewAndTestRunKeepsOneRow()
 
 	/**
-	 * A register/schema source is not fetched: it is pushed out elsewhere.
+	 * A register/schema source is not fetched: it is pushed out elsewhere. The
+	 * empty list is no basis for deletion, so the fetch is incomplete (#1051).
 	 *
 	 * @return void
 	 */
@@ -374,7 +375,8 @@ class SynchronizationSourceReadHelpersTest extends TestCase {
 		$objects = $this->service()->getAllObjectsFromSource(['sourceType' => 'register/schema'], false, [], $fetchInfo);
 
 		$this->assertSame([], $objects);
-		$this->assertTrue($fetchInfo['complete']);
+		$this->assertFalse($fetchInfo['complete']);
+		$this->assertSame('no_fetch_for_source_type:register/schema', $fetchInfo['failureReason']);
 
 	}//end testRegisterSchemaSourceFetchesNothing()
 

@@ -92,6 +92,9 @@ class IntakeAdaptersGoldenTest extends TestCase {
 	private function resolver(?array $configuration): IntakeChannelSourceResolver {
 		$resolver = $this->createMock(IntakeChannelSourceResolver::class);
 		$resolver->method('configurationFor')->willReturn($configuration);
+		$resolver->method('accessToken')->willReturnCallback(
+			static fn (array $configuration): string => trim((string)($configuration['accessToken'] ?? ''))
+		);
 
 		return $resolver;
 	}

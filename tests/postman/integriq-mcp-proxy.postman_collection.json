@@ -212,7 +212,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"newman-mcp-tool-server\",\"type\":\"api\",\"location\":\"{{base_url}}/index.php/apps/openregister/api/\",\"isEnabled\":true,\"auth\":\"basic\",\"username\":\"{{admin_user}}\",\"password\":\"{{admin_password}}\"}"
+              "raw": "{\"name\":\"newman-mcp-tool-server\",\"type\":\"api\",\"location\":\"{{base_url}}/index.php/apps/openregister/api/\",\"isEnabled\":true,\"configuration\":{\"auth\":[\"{{admin_user}}\",\"{{admin_password}}\"]}}"
             }
           }
         },

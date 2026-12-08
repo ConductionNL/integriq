@@ -23,7 +23,7 @@
 - 📋 Pas bedrijfsregels toe op endpoint-verkeer en houd een audit trail per object bij
 
     ]]></description>
-	<version>0.4.57-unstable.20261208061500</version>
+	<version>0.4.57-unstable.20261208133000</version>
 	<licence>EUPL-1.2</licence>
 	<author mail="info@conduction.nl" homepage="https://www.conduction.nl/">Conduction</author>
 	<namespace>Integriq</namespace>
@@ -431,6 +431,11 @@
 			     keyed on their uuid. Post-migration only, after the register import:
 			     a first install has nothing to read. Idempotent. -->
 			<step>OCA\Integriq\Repair\ReadAcrossPublicationRegimeRows</step>
+			<!-- integriq#1004: every outbound call now passes the EgressGuard.
+			     Once, the hosts existing sources call that it would refuse
+			     (plain http, internal addresses) go on egress_allowed_hosts, so
+			     upgrading does not cut off a configured internal service. -->
+			<step>OCA\Integriq\Repair\SeedEgressAllowedHosts</step>
 		</post-migration>
 		<!-- ocon#1180. A FIRST install runs neither `postSchemaChange` nor the
 		     `post-migration` steps above: `Installer::installAppLastSteps()` passes
