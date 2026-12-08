@@ -134,7 +134,7 @@ class OpenFormulierenConnection {
 	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
 	 */
 	public static function profile(array $rightsSchemas = []): WebhookProfile {
-		return new WebhookProfile(
+		return (new WebhookProfile(
 			authorizationType: self::AUTHORIZATION_TYPE,
 			channel: DsoConnectionUnavailableException::CHANNEL_OPEN_FORMULIEREN,
 			label: 'Open Formulieren',
@@ -142,9 +142,8 @@ class OpenFormulierenConnection {
 			requiredActions: self::REQUIRED_ACTIONS,
 			legacySourceType: 'open-formulieren',
 			defaultHeader: self::DEFAULT_HEADER,
-			defaultScheme: self::DEFAULT_SCHEME,
-			rightsSchemas: $rightsSchemas
-		);
+			defaultScheme: self::DEFAULT_SCHEME
+		))->withRightsSchemas(schemas: $rightsSchemas);
 
 	}//end profile()
 

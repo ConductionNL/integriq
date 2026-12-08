@@ -233,13 +233,13 @@ class OpenFormulierenControllerTest extends TestCase {
 	 * @spec openspec/changes/open-formulieren-submits-into-its-case/tasks.md#task-1.4
 	 */
 	public function testOnlyTheInboundSubmitIsOffered(): void {
-		$this->assertFalse(method_exists(OpenFormulierenController::class, 'status'));
-		$this->assertFalse(method_exists(OpenFormulierenController::class, 'handoff'));
+		$this->assertFalse(condition: method_exists(OpenFormulierenController::class, 'status'));
+		$this->assertFalse(condition: method_exists(OpenFormulierenController::class, 'handoff'));
 
 		$routes = (string)file_get_contents(__DIR__ . '/../../../appinfo/routes.php');
-		$this->assertStringContainsString("'openFormulieren#inbound'", $routes);
-		$this->assertStringNotContainsString("'openFormulieren#status'", $routes);
-		$this->assertStringNotContainsString("'openFormulieren#handoff'", $routes);
+		$this->assertStringContainsString(needle: "'openFormulieren#inbound'", haystack: $routes);
+		$this->assertStringNotContainsString(needle: "'openFormulieren#status'", haystack: $routes);
+		$this->assertStringNotContainsString(needle: "'openFormulieren#handoff'", haystack: $routes);
 
 	}//end testOnlyTheInboundSubmitIsOffered()
 }//end class

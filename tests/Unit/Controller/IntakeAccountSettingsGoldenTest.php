@@ -235,8 +235,10 @@ class IntakeAccountSettingsGoldenTest extends TestCase {
 		'openFormulieren|one|{"userId":" ghost ","mode":"hmac","hmacSecret":"","secret":"","scheme":"openconnector"}|setConfig' => '425894edf5237751d1ba9acab76573ea98eb670d6ec3a3787481778b8a20d75c',
 		'openFormulieren|none|{"userId":" off ","mode":"hmac","hmacSecret":"","secret":"","scheme":"openconnector"}|setConfig' => 'efcf02afaad9f2f76796de5595514793c0c9597f966d3be9b98964228b9bf4e0',
 		'openFormulieren|one|{"userId":" off ","mode":"hmac","hmacSecret":"","secret":"","scheme":"openconnector"}|setConfig' => '21bfe90c6cd89b1fa2c8dcc688d5187abedb96f5074cfafea73e895e9b947473',
-		'openFormulieren|none|{"userId":" reader ","mode":"hmac","hmacSecret":"","secret":"","scheme":"openconnector"}|setConfig' => 'ba04a92ac75febdd25dbc3deb425e97e2e93a6955804e680a793173565cda62e',
-		'openFormulieren|one|{"userId":" reader ","mode":"hmac","hmacSecret":"","secret":"","scheme":"openconnector"}|setConfig' => '6974cefe0e5b1a58d6e28e85f8c83acda40aea8c44cd5efbf05353e6150a2757',
+		'openFormulieren|none|{"userId":" reader ","mode":"hmac","hmacSecret":"","secret":"","scheme":"openconnector"}|setConfig'
+			=> 'ba04a92ac75febdd25dbc3deb425e97e2e93a6955804e680a793173565cda62e',
+		'openFormulieren|one|{"userId":" reader ","mode":"hmac","hmacSecret":"","secret":"","scheme":"openconnector"}|setConfig'
+			=> '6974cefe0e5b1a58d6e28e85f8c83acda40aea8c44cd5efbf05353e6150a2757',
 		'openFormulieren|none|{"userId":" admin ","mode":"hmac","hmacSecret":"","secret":"","scheme":"openconnector"}|setConfig' => 'd0229e4e495452fe2a7519151b43748275f3c78e41412b6c33ec4fb1669de380',
 		'openFormulieren|one|{"userId":" admin ","mode":"hmac","hmacSecret":"","secret":"","scheme":"openconnector"}|setConfig' => '1ee9315be82541d82054019f2c9316be029f45d1d416519f6e19ef20bbd2d217',
 		'openFormulieren|two|{"userId":"intake","mode":"hmac","scheme":"stripe"}|setConfig' => 'a62a2018ab97751d716d52f720f828cededb33311ed724a2a614b6ce5b4d845c',

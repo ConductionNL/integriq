@@ -196,7 +196,12 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 		$this->addAccount(uid: 'off', enabled: false);
 		$this->addAccount(uid: 'reader', grants: ['read']);
 
-		foreach (['ghost' => 'does not exist', 'off' => 'is disabled', 'reader' => 'lacks create on case, which the enabled form mappings write'] as $uid => $message) {
+		$refusals = [
+			'ghost' => 'does not exist',
+			'off' => 'is disabled',
+			'reader' => 'lacks create on case, which the enabled form mappings write',
+		];
+		foreach ($refusals as $uid => $message) {
 			$this->params = ['scheme' => 'openconnector', 'userId' => $uid];
 			$response = $this->controller()->setConfig();
 			$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus(), $uid);
@@ -393,14 +398,18 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 
 		$response = $this->controller()->setConfig();
 
-		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $response->getStatus());
 		$this->assertSame(
-			'Account reader lacks create on case, create on permit, which the enabled form mappings write.',
-			$response->getData()['fieldErrors']['userId']
+			expected: 'Account reader lacks create on case, create on permit, which the enabled form mappings write.',
+			actual: $response->getData()['fieldErrors']['userId']
 		);
 
 		unset($this->worldOthers['mapping-melding'], $this->worldOthers['mapping-vergunning']);
-		$this->assertSame(Http::STATUS_OK, $this->controller()->setConfig()->getStatus(), 'no enabled mapping, nothing to check');
+		$this->assertSame(
+			expected: Http::STATUS_OK,
+			actual: $this->controller()->setConfig()->getStatus(),
+			message: 'no enabled mapping, nothing to check'
+		);
 
 	}//end testRightsAreCheckedOnEachEnabledMappingsDestination()
 }//end class

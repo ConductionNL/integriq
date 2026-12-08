@@ -281,12 +281,13 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
 	 */
 	public function missingRights(WebhookProfile $profile, string $userId): ?array {
-		if ($profile->rightsSchemas === null) {
+		$schemas = $profile->rightsSchemas();
+		if ($schemas === null) {
 			return $this->rights->missing(userId: $userId, actions: $profile->requiredActions, schema: $profile->schema);
 		}
 
 		$missing = [];
-		foreach ($profile->rightsSchemas as $schema) {
+		foreach ($schemas as $schema) {
 			$lacking = $this->rights->missing(userId: $userId, actions: $profile->requiredActions, schema: $schema);
 			if ($lacking === null) {
 				return null;
@@ -364,7 +365,7 @@ class WebhookConnection implements WebhookConnectionInterface {
 
 		if ($missing !== []) {
 			$where = ' on ' . $profile->schema;
-			if ($profile->rightsSchemas !== null) {
+			if ($profile->rightsSchemas() !== null) {
 				$where = '';
 			}
 

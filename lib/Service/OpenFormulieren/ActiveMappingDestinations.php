@@ -34,6 +34,9 @@ use OCA\OpenRegister\Service\ObjectService;
 /**
  * Reads the destination schemas of the enabled form mappings.
  *
+ * @SuppressWarnings(PHPMD.StaticAccess) FormDestinationWrite::writeFor() is a pure, static
+ * reading of one mapping record, shared with the submit path so both agree on the default.
+ *
  * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
  */
 class ActiveMappingDestinations {

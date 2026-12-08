@@ -92,7 +92,15 @@ class OpenFormulierenAnswersTest extends TestCase {
 			}
 		);
 
-		return new OpenFormulierenController('integriq', $this->request, $this->connection, $this->createMock(DsoConnectionAlerts::class), $l, $logger, $this->submitter);
+		return new OpenFormulierenController(
+			appName: 'integriq',
+			request: $this->request,
+			connection: $this->connection,
+			alerts: $this->createMock(originalClassName: DsoConnectionAlerts::class),
+			l: $l,
+			logger: $logger,
+			submitter: $this->submitter
+		);
 
 	}//end controller()
 

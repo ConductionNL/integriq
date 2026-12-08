@@ -52,6 +52,10 @@ use Throwable;
  * Signed inbound submission webhook.
  *
  * @SuppressWarnings(PHPMD.ShortVariable)
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) -- the webhook maps the
+ * connection's signature/availability refusals, OpenRegister's submit refusal
+ * and DoesNotExistException onto HTTP answers, next to the controller's
+ * normal request/response collaborators (was suppressed before task 1.4 too).
  *
  * @spec openspec/specs/open-formulieren-intake/spec.md
  */
