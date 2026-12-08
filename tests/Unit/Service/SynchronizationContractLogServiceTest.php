@@ -173,12 +173,14 @@ class SynchronizationContractLogServiceTest extends TestCase {
 	public function testUpdatePersistsAsCreateWithoutUuidArg(): void {
 		$observedUuid = 'sentinel';
 		$observedBody = null;
+		$observedRbac = null;
 
 		$this->orObjectService->method('saveObject')
-			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$observedUuid, &$observedBody) {
+			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $rbac = true) use (&$observedUuid, &$observedBody, &$observedRbac) {
 				$register = $options->target->register;
 				$schema = $options->target->schema;
 				$uuid = $options->uuid;
+				$observedRbac = $rbac;
 				$observedUuid = $uuid;
 				$observedBody = $object;
 				return ObjectServiceMockBuilder::objectEntity($this, $object, 'log-1');
@@ -196,6 +198,10 @@ class SynchronizationContractLogServiceTest extends TestCase {
 			'id',
 			$observedBody,
 			'legacy int id must be stripped'
+		);
+		$this->assertFalse(
+			condition: $observedRbac,
+			message: 'the contract log is written past OpenRegister RBAC (admin-only schema, integriq#2145)'
 		);
 	}//end testUpdatePersistsAsCreateWithoutUuidArg()
 
