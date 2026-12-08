@@ -15,7 +15,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/open-formulieren-submits-into-its-case/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-12-08-open-formulieren-submits-into-its-case/tasks.md#task-1.4
  */
 
 declare(strict_types=1);

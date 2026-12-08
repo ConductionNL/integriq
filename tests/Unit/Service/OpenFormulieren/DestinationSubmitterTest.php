@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/open-formulieren-submits-into-its-case/tasks.md
+ * @spec openspec/changes/archive/2026-12-08-open-formulieren-submits-into-its-case/tasks.md
  */
 
 declare(strict_types=1);
@@ -111,7 +111,7 @@ class DestinationSubmitterTest extends TestCase {
 	 * The submission id is the idempotency key and `externalReference`; the
 	 * answer is OpenRegister's, and one audit line records hash and outcome.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#scenario-a-valid-submit-returns-the-case-reference
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-valid-submit-returns-the-case-reference
 	 *
 	 * @return void
 	 */

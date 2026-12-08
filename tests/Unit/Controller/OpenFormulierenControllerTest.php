@@ -126,7 +126,7 @@ class OpenFormulierenControllerTest extends TestCase {
 	 * A valid submit creates its case as the connection's account and answers 201
 	 * with the case reference; nothing is staged for later.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#scenario-a-valid-submit-returns-the-case-reference
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-valid-submit-returns-the-case-reference
 	 */
 	public function testInboundCreatesTheCaseAsTheConnectionAccountAndAnswers201(): void {
 		$identity = $this->signedSubmit();
@@ -149,7 +149,7 @@ class OpenFormulierenControllerTest extends TestCase {
 	 * A refused submit answers OpenRegister's 422 with its findings, so Open
 	 * Formulieren reports the failure on its side.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
 	 */
 	public function testInboundRefusedSubmitAnswers422WithFindings(): void {
 		$this->signedSubmit();
@@ -168,7 +168,7 @@ class OpenFormulierenControllerTest extends TestCase {
 	/**
 	 * A refusal OpenRegister answers with 503 is "not stored": 503 so the sender retries.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
 	 */
 	public function testInboundUnavailableDestinationAnswers503(): void {
 		$this->signedSubmit();
@@ -230,7 +230,7 @@ class OpenFormulierenControllerTest extends TestCase {
 	 * Nothing is staged, so the controller offers no status read or handoff
 	 * trigger and the routes file declares only the inbound submit.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-12-08-open-formulieren-submits-into-its-case/tasks.md#task-1.4
 	 */
 	public function testOnlyTheInboundSubmitIsOffered(): void {
 		$this->assertFalse(condition: method_exists(OpenFormulierenController::class, 'status'));

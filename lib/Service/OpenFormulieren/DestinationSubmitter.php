@@ -39,7 +39,7 @@ use OCP\Log\Audit\CriticalActionPerformedEvent;
  * Every submission leaves one audit-log line with the received body's hash,
  * the time and the outcome; nothing is kept to process later.
  *
- * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
  */
 class DestinationSubmitter implements DestinationSubmitterInterface {
 
@@ -73,7 +73,7 @@ class DestinationSubmitter implements DestinationSubmitterInterface {
 	 *
 	 * @throws FormSubmitRefusedException 422 without a usable mapping; OpenRegister's refusal otherwise.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
 	 */
 	public function submit(string $formSlug, string $submissionId, array $values, string $payloadHash): array {
 		$key = null;
