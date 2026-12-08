@@ -60,7 +60,7 @@
     "@nextcloud/vue": "^9.14.1",
     "@vueuse/core": "^15.0.0",
     "dexie": "^4.4.6",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "gridstack": "^14.1.0",
     "lodash": "^4.17.21",
     "marked": "^18.2.0",
