@@ -25,15 +25,20 @@ use OCA\Integriq\Exception\DsoConnectionUnavailableException;
 use OCA\Integriq\Exception\DsoSignatureException;
 use OCA\Integriq\Service\Dso\DsoConnectionAlerts;
 use OCA\Integriq\Service\Dso\DsoIdentity;
+use OCA\Integriq\Service\OpenFormulieren\AttachingSubmitter;
+use OCA\Integriq\Service\OpenFormulieren\AttachmentHandover;
 use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitterInterface;
 use OCA\Integriq\Service\OpenFormulieren\OpenFormulierenConnection;
 use OCA\OpenRegister\Exception\FormSubmitRefusedException;
 use OCP\AppFramework\Http;
+use OCP\BackgroundJob\IJobList;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
+use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /**
  * Tests for the signed inbound submission webhook. The status read and the
@@ -81,7 +86,11 @@ class OpenFormulierenControllerTest extends TestCase {
 			$this->createMock(DsoConnectionAlerts::class),
 			$this->l,
 			$this->logger,
-			$this->submitter
+			new AttachingSubmitter(
+				submitter: $this->submitter,
+				attachments: new AttachmentHandover(jobList: $this->createMock(originalClassName: IJobList::class), logger: new NullLogger()),
+				userSession: $this->createMock(originalClassName: IUserSession::class)
+			)
 		);
 
 	}//end buildController()

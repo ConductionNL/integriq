@@ -20,15 +20,20 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\OpenFormulierenController;
-use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitterInterface;
 use OCA\Integriq\Service\Dso\DsoConnectionAlerts;
 use OCA\Integriq\Service\Dso\DsoIdentity;
+use OCA\Integriq\Service\OpenFormulieren\AttachingSubmitter;
+use OCA\Integriq\Service\OpenFormulieren\AttachmentHandover;
+use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitterInterface;
 use OCA\Integriq\Service\OpenFormulieren\OpenFormulierenConnection;
+use OCP\BackgroundJob\IJobList;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
+use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
@@ -99,7 +104,11 @@ class OpenFormulierenAnswersTest extends TestCase {
 			alerts: $this->createMock(originalClassName: DsoConnectionAlerts::class),
 			l: $l,
 			logger: $logger,
-			submitter: $this->submitter
+			submitter: new AttachingSubmitter(
+				submitter: $this->submitter,
+				attachments: new AttachmentHandover(jobList: $this->createMock(originalClassName: IJobList::class), logger: new NullLogger()),
+				userSession: $this->createMock(originalClassName: IUserSession::class)
+			)
 		);
 
 	}//end controller()
@@ -119,17 +128,15 @@ class OpenFormulierenAnswersTest extends TestCase {
 	}//end authenticated()
 
 	/**
-	 * The slug, the submission id, the values and the attachments are read
-	 * leniently (a non-array reads as empty), and OpenRegister's answer is answered 201.
-	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/tasks.md
+	 * The slug, the submission id and the values are read leniently (a
+	 * non-array reads as empty), and OpenRegister's answer is answered 201.
 	 *
 	 * @return void
 	 */
 	public function testTheInboundPayloadIsReadAndTheCaseAnswered(): void {
 		$this->authenticated();
 		$this->request->method('getParams')->willReturnOnConsecutiveCalls(
-			['form' => ['slug' => 's', 'uuid' => 42], 'submission' => ['uuid' => 'of-1'], 'values' => ['v' => 1], 'attachments' => [['key' => 'b', 'url' => 'https://of.example.nl/b']]],
+			['form' => ['slug' => 's', 'uuid' => 42], 'submission' => ['uuid' => 'of-1'], 'values' => ['v' => 1]],
 			['form' => ['slug' => 's'], 'submission' => 'x', 'values' => 'v']
 		);
 		$calls = [];
@@ -145,8 +152,8 @@ class OpenFormulierenAnswersTest extends TestCase {
 
 		$this->assertSame(['reference' => 'R-1'], $first->getData());
 		$this->assertSame(201, $second->getStatus());
-		$this->assertSame(['s', 'of-1', ['v' => 1], hash('sha256', ''), [['key' => 'b', 'url' => 'https://of.example.nl/b']]], $calls[0]);
-		$this->assertSame(['s', '', ['v'], hash('sha256', ''), []], $calls[1]);
+		$this->assertSame(['s', 'of-1', ['v' => 1], hash('sha256', '')], $calls[0]);
+		$this->assertSame(['s', '', ['v'], hash('sha256', '')], $calls[1]);
 
 	}//end testTheInboundPayloadIsReadAndTheCaseAnswered()
 

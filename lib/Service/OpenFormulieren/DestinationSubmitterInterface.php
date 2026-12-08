@@ -39,8 +39,6 @@ interface DestinationSubmitterInterface {
 	 * @param string               $submissionId The Open Formulieren submission id.
 	 * @param array<string, mixed> $values       The submitted values.
 	 * @param string               $payloadHash  The sha256 of the received body, for the audit log.
-	 * @param array<int|string, mixed> $attachments The submission's attachment refs: stored on the created
-	 *                                              object afterwards, by a background job; never part of the answer.
 	 *
 	 * @return array<string, mixed> OpenRegister's answer: reference, id, receivedAt, confirmation, objects.
 	 *
@@ -48,7 +46,6 @@ interface DestinationSubmitterInterface {
 	 *                                    refuses the payload; other statuses as OpenRegister answers.
 	 *
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
 	 */
-	public function submit(string $formSlug, string $submissionId, array $values, string $payloadHash, array $attachments = []): array;
+	public function submit(string $formSlug, string $submissionId, array $values, string $payloadHash): array;
 }//end interface

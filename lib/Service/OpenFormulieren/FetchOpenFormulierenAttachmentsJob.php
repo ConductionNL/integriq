@@ -6,8 +6,8 @@
  * Stores the attachments of one Open Formulieren submission on the object
  * its submit created, outside the webhook request.
  *
- * @category BackgroundJob
- * @package  OCA\Integriq\BackgroundJob
+ * @category Service
+ * @package  OCA\Integriq\Service\OpenFormulieren
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -23,11 +23,9 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\BackgroundJob;
+namespace OCA\Integriq\Service\OpenFormulieren;
 
 use OCA\Integriq\Exception\DsoConnectionUnavailableException;
-use OCA\Integriq\Service\OpenFormulieren\OpenFormulierenConnection;
-use OCA\Integriq\Service\OpenFormulieren\SubmissionAttachmentFetcher;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\QueuedJob;
 use Psr\Log\LoggerInterface;

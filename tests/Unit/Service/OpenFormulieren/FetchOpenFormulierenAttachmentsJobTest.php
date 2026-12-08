@@ -4,7 +4,7 @@
  * Tests for FetchOpenFormulierenAttachmentsJob.
  *
  * @category Test
- * @package  OCA\Integriq\Tests\Unit\BackgroundJob
+ * @package  OCA\Integriq\Tests\Unit\Service\OpenFormulieren
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -18,10 +18,10 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Tests\Unit\BackgroundJob;
+namespace OCA\Integriq\Tests\Unit\Service\OpenFormulieren;
 
-use OCA\Integriq\BackgroundJob\FetchOpenFormulierenAttachmentsJob;
 use OCA\Integriq\Exception\DsoConnectionUnavailableException;
+use OCA\Integriq\Service\OpenFormulieren\FetchOpenFormulierenAttachmentsJob;
 use OCA\Integriq\Service\OpenFormulieren\OpenFormulierenConnection;
 use OCA\Integriq\Service\OpenFormulieren\SubmissionAttachmentFetcher;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -54,22 +54,24 @@ class FetchOpenFormulierenAttachmentsJobTest extends TestCase {
 	 * @return void
 	 */
 	private function runJob(FetchOpenFormulierenAttachmentsJob $job, mixed $argument): void {
-		(new ReflectionMethod($job, 'run'))->invoke($job, $argument);
+		(new ReflectionMethod(objectOrMethod: $job, method: 'run'))->invokeArgs(object: $job, args: [$argument]);
 	}//end runJob()
 
 	/**
-	 * The connection: resolves `of-account`, refuses every other uid.
+	 * The job over this fetcher and a connection that knows only `of-account`.
 	 *
-	 * @return OpenFormulierenConnection
+	 * @param SubmissionAttachmentFetcher $fetcher The fetcher.
+	 *
+	 * @return FetchOpenFormulierenAttachmentsJob
 	 */
-	private function connection(): OpenFormulierenConnection {
-		$account = $this->createMock(IUser::class);
+	private function job(SubmissionAttachmentFetcher $fetcher): FetchOpenFormulierenAttachmentsJob {
+		$account = $this->createMock(originalClassName: IUser::class);
 		$account->method('getUID')->willReturn('of-account');
-		$connection = $this->getMockBuilder(OpenFormulierenConnection::class)->disableOriginalConstructor()->getMock();
+		$connection = $this->getMockBuilder(className: OpenFormulierenConnection::class)->disableOriginalConstructor()->getMock();
 		$connection->method('resolveAccount')->willReturnCallback(
 			static function (string $userId) use ($account): IUser {
 				if ($userId !== 'of-account') {
-					throw new DsoConnectionUnavailableException('account_unknown', 'gone');
+					throw new DsoConnectionUnavailableException(reason: 'account_unknown', message: 'gone');
 				}
 
 				return $account;
@@ -82,8 +84,22 @@ class FetchOpenFormulierenAttachmentsJobTest extends TestCase {
 			}
 		);
 
-		return $connection;
-	}//end connection()
+		return new FetchOpenFormulierenAttachmentsJob(
+			time: $this->createMock(originalClassName: ITimeFactory::class),
+			fetcher: $fetcher,
+			connection: $connection,
+			logger: new NullLogger()
+		);
+	}//end job()
+
+	/**
+	 * A fetcher mock.
+	 *
+	 * @return SubmissionAttachmentFetcher&\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private function fetcher(): SubmissionAttachmentFetcher {
+		return $this->getMockBuilder(className: SubmissionAttachmentFetcher::class)->disableOriginalConstructor()->getMock();
+	}//end fetcher()
 
 	/**
 	 * The attachments are stored onto the queued object, as the queued account.
@@ -94,13 +110,15 @@ class FetchOpenFormulierenAttachmentsJobTest extends TestCase {
 	 */
 	public function testTheAttachmentsAreStoredAsTheQueuedAccount(): void {
 		$refs = [['key' => 'foto', 'url' => 'https://of.example.nl/1', 'filename' => 'foto.jpg']];
-		$fetcher = $this->getMockBuilder(SubmissionAttachmentFetcher::class)->disableOriginalConstructor()->getMock();
+		$fetcher = $this->fetcher();
 		$fetcher->expects($this->once())->method('storeOnto')->with('case-1', 'dossiq', 'case', $refs)->willReturn([]);
-		$job = new FetchOpenFormulierenAttachmentsJob($this->createMock(ITimeFactory::class), $fetcher, $this->connection(), new NullLogger());
 
-		$this->runJob($job, ['objectId' => 'case-1', 'register' => 'dossiq', 'schema' => 'case', 'actingUserId' => 'of-account', 'attachments' => $refs]);
+		$this->runJob(
+			job: $this->job(fetcher: $fetcher),
+			argument: ['objectId' => 'case-1', 'register' => 'dossiq', 'schema' => 'case', 'actingUserId' => 'of-account', 'attachments' => $refs]
+		);
 
-		$this->assertSame(['of-account'], $this->ranAs);
+		$this->assertSame(expected: ['of-account'], actual: $this->ranAs);
 	}//end testTheAttachmentsAreStoredAsTheQueuedAccount()
 
 	/**
@@ -109,18 +127,18 @@ class FetchOpenFormulierenAttachmentsJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testNothingRunsWithoutAccountObjectOrRefs(): void {
-		$fetcher = $this->getMockBuilder(SubmissionAttachmentFetcher::class)->disableOriginalConstructor()->getMock();
+		$fetcher = $this->fetcher();
 		$fetcher->expects($this->never())->method('storeOnto');
-		$job = new FetchOpenFormulierenAttachmentsJob($this->createMock(ITimeFactory::class), $fetcher, $this->connection(), new NullLogger());
+		$job = $this->job(fetcher: $fetcher);
 		$refs = [['url' => 'https://of.example.nl/1']];
 
-		$this->runJob($job, ['objectId' => 'case-1', 'actingUserId' => 'someone-else', 'attachments' => $refs]);
-		$this->runJob($job, ['objectId' => 'case-1', 'actingUserId' => '', 'attachments' => $refs]);
-		$this->runJob($job, ['objectId' => '', 'actingUserId' => 'of-account', 'attachments' => $refs]);
-		$this->runJob($job, ['objectId' => 'case-1', 'actingUserId' => 'of-account', 'attachments' => []]);
-		$this->runJob($job, 'not-an-array');
+		$this->runJob(job: $job, argument: ['objectId' => 'case-1', 'actingUserId' => 'someone-else', 'attachments' => $refs]);
+		$this->runJob(job: $job, argument: ['objectId' => 'case-1', 'actingUserId' => '', 'attachments' => $refs]);
+		$this->runJob(job: $job, argument: ['objectId' => '', 'actingUserId' => 'of-account', 'attachments' => $refs]);
+		$this->runJob(job: $job, argument: ['objectId' => 'case-1', 'actingUserId' => 'of-account', 'attachments' => []]);
+		$this->runJob(job: $job, argument: 'not-an-array');
 
-		$this->assertSame([], $this->ranAs);
+		$this->assertSame(expected: [], actual: $this->ranAs);
 	}//end testNothingRunsWithoutAccountObjectOrRefs()
 
 	/**
@@ -129,12 +147,20 @@ class FetchOpenFormulierenAttachmentsJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testAThrowingFetchDoesNotThrowOutOfTheJob(): void {
-		$fetcher = $this->getMockBuilder(SubmissionAttachmentFetcher::class)->disableOriginalConstructor()->getMock();
-		$fetcher->method('storeOnto')->willThrowException(new RuntimeException('disk full'));
-		$job = new FetchOpenFormulierenAttachmentsJob($this->createMock(ITimeFactory::class), $fetcher, $this->connection(), new NullLogger());
+		$fetcher = $this->fetcher();
+		$fetcher->method('storeOnto')->willThrowException(new RuntimeException(message: 'disk full'));
 
-		$this->runJob($job, ['objectId' => 'case-1', 'register' => 'dossiq', 'schema' => 'case', 'actingUserId' => 'of-account', 'attachments' => [['url' => 'https://a']]]);
+		$this->runJob(
+			job: $this->job(fetcher: $fetcher),
+			argument: [
+				'objectId' => 'case-1',
+				'register' => 'dossiq',
+				'schema' => 'case',
+				'actingUserId' => 'of-account',
+				'attachments' => [['url' => 'https://a']],
+			]
+		);
 
-		$this->assertSame(['of-account'], $this->ranAs);
+		$this->assertSame(expected: ['of-account'], actual: $this->ranAs);
 	}//end testAThrowingFetchDoesNotThrowOutOfTheJob()
 }//end class

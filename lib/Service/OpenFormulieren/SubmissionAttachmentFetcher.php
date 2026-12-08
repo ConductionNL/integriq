@@ -243,6 +243,8 @@ class SubmissionAttachmentFetcher {
 	 * @param string $url The URL.
 	 *
 	 * @return string|null The reason, or null.
+	 *
+	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-only-https-attachment-urls-are-fetched
 	 */
 	public static function refusalOf(string $url): ?string {
 		if ($url === '') {
@@ -268,6 +270,8 @@ class SubmissionAttachmentFetcher {
 	 * @param integer $index Its position, for the fallback name.
 	 *
 	 * @return array{key: string, filename: string}
+	 *
+	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
 	 */
 	public static function entryOf(mixed $ref, int $index): array {
 		$ref = (array)$ref;

@@ -30,6 +30,7 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\OpenFormulierenController;
 use OCA\Integriq\Service\Dso\DsoConnectionAlerts;
+use OCA\Integriq\Service\OpenFormulieren\AttachingSubmitter;
 use OCA\Integriq\Service\OpenFormulieren\AttachmentHandover;
 use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitter;
 use OCA\Integriq\Service\OpenFormulieren\FormFieldMapper;
@@ -45,6 +46,7 @@ use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IL10N;
 use OCP\IRequest;
+use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -170,13 +172,16 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 			$alerts,
 			$l10n,
 			new NullLogger(),
-			new DestinationSubmitter(
-				objectService: $this->objectService,
-				fieldMapper: new FormFieldMapper(),
-				formSubmit: $this->formSubmit(),
-				userSession: $this->worldSession,
-				dispatcher: $this->createMock(IEventDispatcher::class),
-				attachments: new AttachmentHandover(jobList: $this->createMock(IJobList::class), logger: new NullLogger())
+			new AttachingSubmitter(
+				submitter: new DestinationSubmitter(
+					objectService: $this->objectService,
+					fieldMapper: new FormFieldMapper(),
+					formSubmit: $this->formSubmit(),
+					userSession: $this->worldSession,
+					dispatcher: $this->createMock(originalClassName: IEventDispatcher::class)
+				),
+				attachments: new AttachmentHandover(jobList: $this->createMock(originalClassName: IJobList::class), logger: new NullLogger()),
+				userSession: $this->worldSession
 			)
 		);
 

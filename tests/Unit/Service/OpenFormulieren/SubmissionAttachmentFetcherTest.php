@@ -62,25 +62,48 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 * @param array<string, array{0: int, 1: string}> $answers     URL => [status, body].
 	 * @param list<string>                            $present     File names the object already has.
 	 * @param bool                                    $withService False when OpenRegister has no FileService.
-	 * @param ObjectEntity|null                       $object      What find() answers.
 	 *
 	 * @return SubmissionAttachmentFetcher
 	 */
-	private function fetcher(array $answers, array $present = [], bool $withService = true, ?ObjectEntity $object = null): SubmissionAttachmentFetcher {
-		$object ??= $this->caseObject();
-		$objects = $this->getMockBuilder(ObjectService::class)->disableOriginalConstructor()->getMock();
-		$objects->method('find')->willReturn($object);
+	private function fetcher(array $answers, array $present = [], bool $withService = true): SubmissionAttachmentFetcher {
+		$case = new ObjectEntity();
+		$case->setUuid('case-1');
+		$objects = $this->getMockBuilder(className: ObjectService::class)->disableOriginalConstructor()->getMock();
+		$objects->method('find')->willReturn($case);
 
-		$client = $this->createMock(IClient::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		if ($withService === true) {
+			$container->method('get')->willReturn($this->fileService(present: $present));
+		} else {
+			$container->method('get')->willThrowException(new RuntimeException(message: 'no such service'));
+		}
+
+		return new SubmissionAttachmentFetcher(
+			objectService: $objects,
+			clientService: $this->clients(answers: $answers),
+			container: $container,
+			logger: new NullLogger()
+		);
+	}//end fetcher()
+
+	/**
+	 * An HTTP client service answering these URLs; any other URL is refused.
+	 *
+	 * @param array<string, array{0: int, 1: string}> $answers URL => [status, body].
+	 *
+	 * @return IClientService
+	 */
+	private function clients(array $answers): IClientService {
+		$client = $this->createMock(originalClassName: IClient::class);
 		$client->method('get')->willReturnCallback(
 			function (string $url, array $options) use ($answers): IResponse {
 				$this->downloaded[] = $url;
-				$this->assertSame(['https'], $options['allow_redirects']['protocols']);
+				$this->assertSame(expected: ['https'], actual: $options['allow_redirects']['protocols']);
 				if (isset($answers[$url]) === false) {
-					throw new RuntimeException('Connection refused');
+					throw new RuntimeException(message: 'Connection refused');
 				}
 
-				$response = $this->createMock(IResponse::class);
+				$response = $this->createMock(originalClassName: IResponse::class);
 				$response->method('getStatusCode')->willReturn($answers[$url][0]);
 				$response->method('getHeader')->willReturn('');
 				$response->method('getBody')->willReturn($answers[$url][1]);
@@ -88,50 +111,40 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 				return $response;
 			}
 		);
-		$clients = $this->createMock(IClientService::class);
+		$clients = $this->createMock(originalClassName: IClientService::class);
 		$clients->method('newClient')->willReturn($client);
 
-		$fileService = $this->getMockBuilder(FileService::class)->disableOriginalConstructor()->getMock();
-		$fileService->method('getFiles')->willReturn(
-			array_map(
-				function (string $name): File {
-					$node = $this->createMock(File::class);
-					$node->method('getName')->willReturn($name);
-					return $node;
-				},
-				$present
-			)
-		);
+		return $clients;
+	}//end clients()
+
+	/**
+	 * A FileService whose object has these files and records each one added.
+	 *
+	 * @param list<string> $present File names the object already has.
+	 *
+	 * @return FileService
+	 */
+	private function fileService(array $present): FileService {
+		$fileService = $this->getMockBuilder(className: FileService::class)->disableOriginalConstructor()->getMock();
+		$nodes = [];
+		foreach ($present as $name) {
+			$node = $this->createMock(originalClassName: File::class);
+			$node->method('getName')->willReturn($name);
+			$nodes[] = $node;
+		}
+
+		$fileService->method('getFiles')->willReturn($nodes);
 		$fileService->method('addFile')->willReturnCallback(
 			function (FileTarget $target, FileUpload $upload): File {
 				$this->added[] = ['name' => $upload->fileName, 'content' => $upload->content, 'tags' => $upload->tags, 'object' => $target->object];
-				$file = $this->createMock(File::class);
+				$file = $this->createMock(originalClassName: File::class);
 				$file->method('getId')->willReturn(100 + count($this->added));
 				return $file;
 			}
 		);
 
-		$container = $this->createMock(ContainerInterface::class);
-		if ($withService === true) {
-			$container->method('get')->willReturn($fileService);
-		} else {
-			$container->method('get')->willThrowException(new RuntimeException('no such service'));
-		}
-
-		return new SubmissionAttachmentFetcher($objects, $clients, $container, new NullLogger());
-	}//end fetcher()
-
-	/**
-	 * The created case.
-	 *
-	 * @return ObjectEntity
-	 */
-	private function caseObject(): ObjectEntity {
-		$case = new ObjectEntity();
-		$case->setUuid('case-1');
-
-		return $case;
-	}//end caseObject()
+		return $fileService;
+	}//end fileService()
 
 	/**
 	 * A stored attachment is a file on the created object, tagged; an
@@ -143,30 +156,30 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 */
 	public function testAFailedAttachmentDoesNotStopTheOthers(): void {
 		$fetcher = $this->fetcher(
-			[
+			answers: [
 				'https://of.example.nl/files/1' => [200, 'JPEGBYTES'],
 				'https://of.example.nl/files/3' => [200, 'PDFBYTES'],
 			]
 		);
 
 		$outcomes = $fetcher->storeOnto(
-			'case-1',
-			'dossiq',
-			'case',
-			[
+			objectId: 'case-1',
+			register: 'dossiq',
+			schema: 'case',
+			refs: [
 				['key' => 'foto', 'url' => 'https://of.example.nl/files/1', 'filename' => 'foto.jpg'],
 				['key' => 'kapot', 'url' => 'https://of.example.nl/files/2', 'filename' => 'kapot.pdf'],
 				['key' => 'plan', 'url' => 'https://of.example.nl/files/3', 'filename' => 'plan.pdf'],
 			]
 		);
 
-		$this->assertSame(['stored', 'failed', 'stored'], array_column($outcomes, 'status'));
-		$this->assertSame([101, 102], array_values(array_filter(array_column($outcomes, 'fileId'))));
-		$this->assertSame('Connection refused', $outcomes[1]['error']);
-		$this->assertSame(['foto.jpg', 'plan.pdf'], array_column($this->added, 'name'));
-		$this->assertSame('JPEGBYTES', $this->added[0]['content']);
-		$this->assertSame([SubmissionAttachmentFetcher::TAG], $this->added[0]['tags']);
-		$this->assertSame('case-1', $this->added[0]['object']->getUuid());
+		$this->assertSame(expected: ['stored', 'failed', 'stored'], actual: array_column($outcomes, 'status'));
+		$this->assertSame(expected: [101, 102], actual: array_values(array_filter(array_column($outcomes, 'fileId'))));
+		$this->assertSame(expected: 'Connection refused', actual: $outcomes[1]['error']);
+		$this->assertSame(expected: ['foto.jpg', 'plan.pdf'], actual: array_column($this->added, 'name'));
+		$this->assertSame(expected: 'JPEGBYTES', actual: $this->added[0]['content']);
+		$this->assertSame(expected: [SubmissionAttachmentFetcher::TAG], actual: $this->added[0]['tags']);
+		$this->assertSame(expected: 'case-1', actual: $this->added[0]['object']->getUuid());
 	}//end testAFailedAttachmentDoesNotStopTheOthers()
 
 	/**
@@ -175,12 +188,16 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 * @return void
 	 */
 	public function testANon2xxAnswerIsRecordedFailed(): void {
-		$outcomes = $this->fetcher(['https://of.example.nl/gone' => [404, 'nope']])
-			->storeOnto('case-1', 'dossiq', 'case', [['key' => 'a', 'url' => 'https://of.example.nl/gone', 'filename' => 'a.txt']]);
+		$outcomes = $this->fetcher(answers: ['https://of.example.nl/gone' => [404, 'nope']])->storeOnto(
+			objectId: 'case-1',
+			register: 'dossiq',
+			schema: 'case',
+			refs: [['key' => 'a', 'url' => 'https://of.example.nl/gone', 'filename' => 'a.txt']]
+		);
 
-		$this->assertSame('failed', $outcomes[0]['status']);
-		$this->assertStringContainsString('404', $outcomes[0]['error']);
-		$this->assertSame([], $this->added);
+		$this->assertSame(expected: 'failed', actual: $outcomes[0]['status']);
+		$this->assertStringContainsString(needle: '404', haystack: $outcomes[0]['error']);
+		$this->assertSame(expected: [], actual: $this->added);
 	}//end testANon2xxAnswerIsRecordedFailed()
 
 	/**
@@ -191,12 +208,16 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFileTheObjectAlreadyHasIsSkipped(): void {
-		$outcomes = $this->fetcher(['https://of.example.nl/files/1' => [200, 'x']], ['foto.jpg'])
-			->storeOnto('case-1', 'dossiq', 'case', [['key' => 'foto', 'url' => 'https://of.example.nl/files/1', 'filename' => 'foto.jpg']]);
+		$outcomes = $this->fetcher(answers: ['https://of.example.nl/files/1' => [200, 'x']], present: ['foto.jpg'])->storeOnto(
+			objectId: 'case-1',
+			register: 'dossiq',
+			schema: 'case',
+			refs: [['key' => 'foto', 'url' => 'https://of.example.nl/files/1', 'filename' => 'foto.jpg']]
+		);
 
-		$this->assertSame('skipped', $outcomes[0]['status']);
-		$this->assertSame([], $this->downloaded);
-		$this->assertSame([], $this->added);
+		$this->assertSame(expected: 'skipped', actual: $outcomes[0]['status']);
+		$this->assertSame(expected: [], actual: $this->downloaded);
+		$this->assertSame(expected: [], actual: $this->added);
 	}//end testAFileTheObjectAlreadyHasIsSkipped()
 
 	/**
@@ -207,11 +228,11 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnlyPlainHttpsUrlsAreFetched(): void {
-		$outcomes = $this->fetcher([])->storeOnto(
-			'case-1',
-			'dossiq',
-			'case',
-			[
+		$outcomes = $this->fetcher(answers: [])->storeOnto(
+			objectId: 'case-1',
+			register: 'dossiq',
+			schema: 'case',
+			refs: [
 				['key' => 'a', 'url' => 'http://of.example.nl/a', 'filename' => 'a'],
 				['key' => 'b', 'url' => 'file:///etc/passwd', 'filename' => 'b'],
 				['key' => 'c', 'url' => 'https://user:pw@of.example.nl/c', 'filename' => 'c'],
@@ -219,9 +240,9 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 			]
 		);
 
-		$this->assertSame(['failed', 'failed', 'failed', 'failed'], array_column($outcomes, 'status'));
-		$this->assertSame([], $this->downloaded);
-		$this->assertNull(SubmissionAttachmentFetcher::refusalOf('https://of.example.nl/files/1?token=x'));
+		$this->assertSame(expected: ['failed', 'failed', 'failed', 'failed'], actual: array_column($outcomes, 'status'));
+		$this->assertSame(expected: [], actual: $this->downloaded);
+		$this->assertNull(actual: SubmissionAttachmentFetcher::refusalOf(url: 'https://of.example.nl/files/1?token=x'));
 	}//end testOnlyPlainHttpsUrlsAreFetched()
 
 	/**
@@ -230,10 +251,22 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheFileNameIsSafe(): void {
-		$this->assertSame(['key' => 'k', 'filename' => 'passwd'], SubmissionAttachmentFetcher::entryOf(['key' => 'k', 'filename' => '../../etc/passwd'], 0));
-		$this->assertSame(['key' => 'k', 'filename' => 'x.pdf'], SubmissionAttachmentFetcher::entryOf(['key' => 'k', 'filename' => 'C:\\temp\\x.pdf'], 0));
-		$this->assertSame(['key' => 'bijlage', 'filename' => 'bijlage-2'], SubmissionAttachmentFetcher::entryOf(['key' => 'bijlage', 'filename' => '..'], 1));
-		$this->assertSame(['key' => '', 'filename' => 'bijlage-1'], SubmissionAttachmentFetcher::entryOf('not-a-ref', 0));
+		$this->assertSame(
+			expected: ['key' => 'k', 'filename' => 'passwd'],
+			actual: SubmissionAttachmentFetcher::entryOf(ref: ['key' => 'k', 'filename' => '../../etc/passwd'], index: 0)
+		);
+		$this->assertSame(
+			expected: ['key' => 'k', 'filename' => 'x.pdf'],
+			actual: SubmissionAttachmentFetcher::entryOf(ref: ['key' => 'k', 'filename' => 'C:\\temp\\x.pdf'], index: 0)
+		);
+		$this->assertSame(
+			expected: ['key' => 'bijlage', 'filename' => 'bijlage-2'],
+			actual: SubmissionAttachmentFetcher::entryOf(ref: ['key' => 'bijlage', 'filename' => '..'], index: 1)
+		);
+		$this->assertSame(
+			expected: ['key' => '', 'filename' => 'bijlage-1'],
+			actual: SubmissionAttachmentFetcher::entryOf(ref: 'not-a-ref', index: 0)
+		);
 	}//end testTheFileNameIsSafe()
 
 	/**
@@ -242,18 +275,24 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 * @return void
 	 */
 	public function testNothingIsDownloadedWithoutFileServiceOrObject(): void {
-		$ref = [['key' => 'a', 'url' => 'https://of.example.nl/a', 'filename' => 'a']];
+		$refs = [['key' => 'a', 'url' => 'https://of.example.nl/a', 'filename' => 'a']];
+		$withoutService = $this->fetcher(answers: ['https://of.example.nl/a' => [200, 'x']], withService: false);
 
-		$this->assertSame([], $this->fetcher(['https://of.example.nl/a' => [200, 'x']], [], false)->storeOnto('case-1', 'dossiq', 'case', $ref));
+		$this->assertSame(expected: [], actual: $withoutService->storeOnto(objectId: 'case-1', register: 'dossiq', schema: 'case', refs: $refs));
 
-		$objects = $this->getMockBuilder(ObjectService::class)->disableOriginalConstructor()->getMock();
+		$objects = $this->getMockBuilder(className: ObjectService::class)->disableOriginalConstructor()->getMock();
 		$objects->method('find')->willReturn(null);
-		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->willReturn($this->getMockBuilder(FileService::class)->disableOriginalConstructor()->getMock());
-		$fetcher = new SubmissionAttachmentFetcher($objects, $this->createMock(IClientService::class), $container, new NullLogger());
-		$this->assertSame([], $fetcher->storeOnto('case-1', 'dossiq', 'case', $ref));
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn($this->fileService(present: []));
+		$withoutObject = new SubmissionAttachmentFetcher(
+			objectService: $objects,
+			clientService: $this->clients(answers: []),
+			container: $container,
+			logger: new NullLogger()
+		);
 
-		$this->assertSame([], $this->downloaded);
+		$this->assertSame(expected: [], actual: $withoutObject->storeOnto(objectId: 'case-1', register: 'dossiq', schema: 'case', refs: $refs));
+		$this->assertSame(expected: [], actual: $this->downloaded);
 	}//end testNothingIsDownloadedWithoutFileServiceOrObject()
 
 	/**
@@ -270,9 +309,9 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 			$answers[$url] = [200, 'x'];
 		}
 
-		$outcomes = $this->fetcher($answers)->storeOnto('case-1', 'dossiq', 'case', $refs);
+		$outcomes = $this->fetcher(answers: $answers)->storeOnto(objectId: 'case-1', register: 'dossiq', schema: 'case', refs: $refs);
 
-		$this->assertSame('skipped', $outcomes[SubmissionAttachmentFetcher::MAX_ATTACHMENTS]['status']);
-		$this->assertCount(SubmissionAttachmentFetcher::MAX_ATTACHMENTS, $this->added);
+		$this->assertSame(expected: 'skipped', actual: $outcomes[SubmissionAttachmentFetcher::MAX_ATTACHMENTS]['status']);
+		$this->assertCount(expectedCount: SubmissionAttachmentFetcher::MAX_ATTACHMENTS, haystack: $this->added);
 	}//end testRefsBeyondTheCapAreSkipped()
 }//end class

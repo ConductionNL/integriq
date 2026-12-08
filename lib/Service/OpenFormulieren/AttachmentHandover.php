@@ -25,7 +25,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\OpenFormulieren;
 
-use OCA\Integriq\BackgroundJob\FetchOpenFormulierenAttachmentsJob;
 use OCP\BackgroundJob\IJobList;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
@@ -95,6 +94,8 @@ class AttachmentHandover {
 	 * @param array<string, mixed> $answer OpenRegister's submit answer.
 	 *
 	 * @return array{objectId: string, register: string, schema: string}|null
+	 *
+	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
 	 */
 	public static function targetOf(array $answer): ?array {
 		$first = (array)(((array)($answer['objects'] ?? []))[0] ?? []);

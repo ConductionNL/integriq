@@ -20,8 +20,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\OpenFormulieren;
 
-use OCA\Integriq\BackgroundJob\FetchOpenFormulierenAttachmentsJob;
 use OCA\Integriq\Service\OpenFormulieren\AttachmentHandover;
+use OCA\Integriq\Service\OpenFormulieren\FetchOpenFormulierenAttachmentsJob;
 use OCP\BackgroundJob\IJobList;
 use OCP\IUser;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -41,7 +41,7 @@ class AttachmentHandoverTest extends TestCase {
 	 * @return IUser
 	 */
 	private function account(): IUser {
-		$account = $this->createMock(IUser::class);
+		$account = $this->createMock(originalClassName: IUser::class);
 		$account->method('getUID')->willReturn('of-account');
 
 		return $account;
@@ -53,19 +53,20 @@ class AttachmentHandoverTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheJobCarriesTheTargetTheAccountAndTheRefs(): void {
-		$jobList = $this->createMock(IJobList::class);
+		$jobList = $this->createMock(originalClassName: IJobList::class);
 		$jobList->expects($this->once())->method('add')->with(
 			FetchOpenFormulierenAttachmentsJob::class,
 			['objectId' => 'case-1', 'register' => 'dossiq', 'schema' => 'case', 'actingUserId' => 'of-account', 'attachments' => [['url' => 'https://a']]]
 		);
+		$handover = new AttachmentHandover(jobList: $jobList, logger: new NullLogger());
 
-		$queued = (new AttachmentHandover($jobList, new NullLogger()))->queue(
-			['id' => 'case-1', 'objects' => [['id' => 'case-1', 'register' => 'dossiq', 'schema' => 'case'], ['id' => 'other']]],
-			['junk', ['url' => 'https://a']],
-			$this->account()
+		$queued = $handover->queue(
+			answer: ['id' => 'case-1', 'objects' => [['id' => 'case-1', 'register' => 'dossiq', 'schema' => 'case'], ['id' => 'other']]],
+			refs: ['junk', ['url' => 'https://a']],
+			account: $this->account()
 		);
 
-		$this->assertTrue($queued);
+		$this->assertTrue(condition: $queued);
 	}//end testTheJobCarriesTheTargetTheAccountAndTheRefs()
 
 	/**
@@ -74,14 +75,15 @@ class AttachmentHandoverTest extends TestCase {
 	 * @return void
 	 */
 	public function testNothingIsQueuedWithoutRefsObjectOrAccount(): void {
-		$jobList = $this->createMock(IJobList::class);
+		$jobList = $this->createMock(originalClassName: IJobList::class);
 		$jobList->expects($this->never())->method('add');
-		$handover = new AttachmentHandover($jobList, new NullLogger());
+		$handover = new AttachmentHandover(jobList: $jobList, logger: new NullLogger());
 		$answer = ['objects' => [['id' => 'case-1', 'register' => 'dossiq', 'schema' => 'case']]];
+		$refs = [['url' => 'https://a']];
 
-		$this->assertFalse($handover->queue($answer, [], $this->account()));
-		$this->assertFalse($handover->queue(['id' => 'case-1'], [['url' => 'https://a']], $this->account()));
-		$this->assertFalse($handover->queue($answer, [['url' => 'https://a']], null));
+		$this->assertFalse(condition: $handover->queue(answer: $answer, refs: [], account: $this->account()));
+		$this->assertFalse(condition: $handover->queue(answer: ['id' => 'case-1'], refs: $refs, account: $this->account()));
+		$this->assertFalse(condition: $handover->queue(answer: $answer, refs: $refs, account: null));
 	}//end testNothingIsQueuedWithoutRefsObjectOrAccount()
 
 	/**
@@ -92,15 +94,16 @@ class AttachmentHandoverTest extends TestCase {
 	 * @return void
 	 */
 	public function testAQueueFailureNeverFailsTheSubmit(): void {
-		$jobList = $this->createMock(IJobList::class);
-		$jobList->method('add')->willThrowException(new RuntimeException('database gone'));
+		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList->method('add')->willThrowException(new RuntimeException(message: 'database gone'));
+		$handover = new AttachmentHandover(jobList: $jobList, logger: new NullLogger());
 
-		$queued = (new AttachmentHandover($jobList, new NullLogger()))->queue(
-			['objects' => [['id' => 'case-1', 'register' => 'dossiq', 'schema' => 'case']]],
-			[['url' => 'https://a']],
-			$this->account()
+		$queued = $handover->queue(
+			answer: ['objects' => [['id' => 'case-1', 'register' => 'dossiq', 'schema' => 'case']]],
+			refs: [['url' => 'https://a']],
+			account: $this->account()
 		);
 
-		$this->assertFalse($queued);
+		$this->assertFalse(condition: $queued);
 	}//end testAQueueFailureNeverFailsTheSubmit()
 }//end class
