@@ -161,7 +161,8 @@ class ConnectionRegistryServiceTest extends TestCase {
 		$appManager->method('getEnabledApps')->willReturn(array_keys($appPaths));
 		$appManager->method('getAppPath')->willReturnCallback(
 			static function (string $app) use ($appPaths): string {
-				if (isset($appPaths[$app]) === false) {
+				// A path of "!" is an enabled app whose path cannot be found.
+				if (isset($appPaths[$app]) === false || $appPaths[$app] === '!') {
 					throw new \OCP\App\AppPathNotFoundException('no ' . $app);
 				}
 
@@ -892,4 +893,50 @@ class ConnectionRegistryServiceTest extends TestCase {
 		$this->assertSame(expected: [], actual: $summary['skipped']);
 		$this->assertSame(expected: 2, actual: $summary['unchanged'] + $summary['updated']);
 	}//end testAFailingResidencyWriteIsLoggedAndTheSyncGoesOn()
+
+	/**
+	 * An enabled app whose path cannot be found ships no declaration and is ignored.
+	 *
+	 * @return void
+	 */
+	public function testAnAppWithoutAPathIsIgnored(): void {
+		$summary = $this->makeService(appPaths: ['ghost' => '!'])->sync();
+
+		$this->assertSame(expected: ['created' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0, 'skipped' => []], actual: $summary);
+		$this->assertSame(expected: [], actual: $this->saves);
+	}//end testAnAppWithoutAPathIsIgnored()
+
+	/**
+	 * A one-app sync of an enabled app retires a linked row whose stored
+	 * declaration is malformed, and a second sync leaves it unchanged.
+	 *
+	 * @return void
+	 */
+	public function testRetiringAMalformedDeclarationOnceThenUnchanged(): void {
+		$this->makeService(appPaths: ['dossiq' => $this->appDir(declaration: $this->dossiqDeclaration())])->sync();
+		$brpUuid = '';
+		foreach ($this->rows as $uuid => $data) {
+			if ($data['key'] === 'brp') {
+				$brpUuid = $uuid;
+				$this->rows[$uuid]['source']      = 'a1b2c3d4-0000-4000-8000-000000000001';
+				$this->rows[$uuid]['declaration'] = 'not an object';
+			}
+		}
+
+		$declaration = $this->dossiqDeclaration();
+		unset($declaration['connections'][1]);
+		$service = $this->makeService(appPaths: ['dossiq' => $this->appDir(declaration: $declaration), 'files' => '/nowhere']);
+
+		$first = $service->sync(app: 'dossiq');
+		$this->assertSame(expected: 1, actual: $first['updated']);
+		$this->assertSame(expected: ['available' => false, 'unavailableMessage' => 'No longer declared by dossiq.'], actual: $this->rows[$brpUuid]['declaration']);
+		$this->assertSame(expected: 'unavailable', actual: $this->rows[$brpUuid]['status']);
+
+		$saves  = count($this->saves);
+		$second = $service->sync(app: 'dossiq');
+		$this->assertSame(expected: 0, actual: $second['updated']);
+		$this->assertSame(expected: 2, actual: $second['unchanged']);
+		$this->assertSame(expected: $saves, actual: count($this->saves));
+		$this->assertSame(expected: [], actual: $this->deletes);
+	}//end testRetiringAMalformedDeclarationOnceThenUnchanged()
 }//end class
