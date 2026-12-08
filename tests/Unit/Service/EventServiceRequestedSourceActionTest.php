@@ -102,7 +102,8 @@ class EventServiceRequestedSourceActionTest extends TestCase {
 		$this->assertSame(expected: 'src-own', actual: $source->getUuid());
 		$this->assertSame(expected: '', actual: $endpoint);
 		$this->assertSame(expected: 'POST', actual: $method);
-		$this->assertSame(expected: ['json' => ['kanaal' => 'zaken', 'actie' => 'create']], actual: $config);
+		// The delivery request's correlation id is the call log's traceId (delivery-intake).
+		$this->assertSame(expected: ['json' => ['kanaal' => 'zaken', 'actie' => 'create'], 'logFields' => ['traceId' => 'c-1']], actual: $config);
 	}//end testPostsTheBodyToTheSourceItNames()
 
 	/**

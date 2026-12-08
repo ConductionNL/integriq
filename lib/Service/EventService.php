@@ -1774,7 +1774,7 @@ class EventService implements EventServiceInterface {
 				source: $source,
 				endpoint: '/notificaties',
 				method: 'POST',
-				config: ['json' => $body]
+				config: ActionDelivery::callConfig(message: $delivery->message, config: ['json' => $body])
 			);
 		} catch (\Throwable $e) {
 			return $this->failActionRun(delivery: $delivery, exception: $e);
@@ -1825,7 +1825,7 @@ class EventService implements EventServiceInterface {
 		}
 
 		try {
-			$callLog = $this->callService->call(source: $target['source'], endpoint: '', method: 'POST', config: ['json' => $target['body']]);
+			$callLog = $this->callService->call(source: $target['source'], endpoint: '', method: 'POST', config: ActionDelivery::callConfig(message: $delivery->message, config: ['json' => $target['body']]));
 		} catch (\Throwable $e) {
 			return $this->failActionRun(delivery: $delivery, exception: $e);
 		}
@@ -2111,7 +2111,7 @@ class EventService implements EventServiceInterface {
 				source: $run->source,
 				endpoint: (string)($run->action['endpoint'] ?? ''),
 				method: (string)($run->action['method'] ?? 'POST'),
-				config: ['json' => $mappedResult]
+				config: ActionDelivery::callConfig(message: $run->message, config: ['json' => $mappedResult])
 			);
 		} catch (\Throwable $exception) {
 			$this->logger->error(
