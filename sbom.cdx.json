@@ -12,17 +12,17 @@
       {
         "vendor": "cyclonedx",
         "name": "cyclonedx-php-composer",
-        "version": "v6.2.0",
+        "version": "v7.0.0",
         "externalReferences": [
           {
             "type": "distribution",
-            "url": "https://api.github.com/repos/CycloneDX/cyclonedx-php-composer/zipball/934440a5ef7c3c3cdb58c3c3d389d412630ccbf6",
-            "comment": "dist reference: 934440a5ef7c3c3cdb58c3c3d389d412630ccbf6"
+            "url": "https://api.github.com/repos/CycloneDX/cyclonedx-php-composer/zipball/39706996613e0f01661421d23337c9cedb499f84",
+            "comment": "dist reference: 39706996613e0f01661421d23337c9cedb499f84"
           },
           {
             "type": "vcs",
             "url": "https://github.com/CycloneDX/cyclonedx-php-composer.git",
-            "comment": "source reference: 934440a5ef7c3c3cdb58c3c3d389d412630ccbf6"
+            "comment": "source reference: 39706996613e0f01661421d23337c9cedb499f84"
           },
           {
             "type": "website",
@@ -44,17 +44,17 @@
       {
         "vendor": "cyclonedx",
         "name": "cyclonedx-library",
-        "version": "v4.0.0",
+        "version": "v5.1.0",
         "externalReferences": [
           {
             "type": "distribution",
-            "url": "https://api.github.com/repos/CycloneDX/cyclonedx-php-library/zipball/c95a371894c4e32bea42bfa024f2ab5092cbb292",
-            "comment": "dist reference: c95a371894c4e32bea42bfa024f2ab5092cbb292"
+            "url": "https://api.github.com/repos/CycloneDX/cyclonedx-php-library/zipball/67afe06a53fb28e5c80437b24474fd60cac4b29e",
+            "comment": "dist reference: 67afe06a53fb28e5c80437b24474fd60cac4b29e"
           },
           {
             "type": "vcs",
             "url": "https://github.com/CycloneDX/cyclonedx-php-library.git",
-            "comment": "source reference: c95a371894c4e32bea42bfa024f2ab5092cbb292"
+            "comment": "source reference: 67afe06a53fb28e5c80437b24474fd60cac4b29e"
           },
           {
             "type": "website",
@@ -2514,10 +2514,10 @@
       ]
     },
     {
-      "bom-ref": "spomky-labs/pki-framework-1.6.3.0",
+      "bom-ref": "spomky-labs/pki-framework-1.6.4.0",
       "type": "library",
       "name": "pki-framework",
-      "version": "1.6.3",
+      "version": "1.6.4",
       "group": "spomky-labs",
       "description": "A PHP framework for managing Public Key Infrastructures. It comprises X.509 public key certificates, attribute certificates, certification requests and certification path validation.",
       "author": "Joni Eskelinen, Florent Morselli",
@@ -2528,17 +2528,17 @@
           }
         }
       ],
-      "purl": "pkg:composer/spomky-labs/pki-framework@1.6.3",
+      "purl": "pkg:composer/spomky-labs/pki-framework@1.6.4",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://api.github.com/repos/Spomky-Labs/pki-framework/zipball/792e909d4e387adffe3c4f404451c7d57a3d2022",
-          "comment": "dist reference: 792e909d4e387adffe3c4f404451c7d57a3d2022"
+          "url": "https://api.github.com/repos/Spomky-Labs/pki-framework/zipball/7768557b0dfce77f4be5fa45085fedf195b3b589",
+          "comment": "dist reference: 7768557b0dfce77f4be5fa45085fedf195b3b589"
         },
         {
           "type": "vcs",
           "url": "https://github.com/Spomky-Labs/pki-framework.git",
-          "comment": "source reference: 792e909d4e387adffe3c4f404451c7d57a3d2022"
+          "comment": "source reference: 7768557b0dfce77f4be5fa45085fedf195b3b589"
         },
         {
           "type": "website",
@@ -2552,18 +2552,18 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/Spomky-Labs/pki-framework/tree/1.6.3",
+          "url": "https://github.com/Spomky-Labs/pki-framework/tree/1.6.4",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
       "properties": [
         {
           "name": "cdx:composer:package:distReference",
-          "value": "792e909d4e387adffe3c4f404451c7d57a3d2022"
+          "value": "7768557b0dfce77f4be5fa45085fedf195b3b589"
         },
         {
           "name": "cdx:composer:package:sourceReference",
-          "value": "792e909d4e387adffe3c4f404451c7d57a3d2022"
+          "value": "7768557b0dfce77f4be5fa45085fedf195b3b589"
         },
         {
           "name": "cdx:composer:package:type",
@@ -5051,8 +5051,8 @@
       "type": "library",
       "name": "nextcloud-vue",
       "group": "@conduction",
-      "version": "2.312.0-dev.20",
-      "bom-ref": "integriq@1.0.0|@conduction/nextcloud-vue@2.312.0-dev.20",
+      "version": "2.312.0-dev.65",
+      "bom-ref": "integriq@1.0.0|@conduction/nextcloud-vue@2.312.0-dev.65",
       "licenses": [
         {
           "license": {
@@ -5060,15 +5060,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40conduction/nextcloud-vue@2.312.0-dev.20",
+      "purl": "pkg:npm/%40conduction/nextcloud-vue@2.312.0-dev.65",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@conduction/nextcloud-vue/-/nextcloud-vue-2.312.0-dev.20.tgz",
+          "url": "https://registry.npmjs.org/@conduction/nextcloud-vue/-/nextcloud-vue-2.312.0-dev.65.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "ca5dfb0f9719c3ad0c29b66119812f74ee1550b9896f0a73389600adcf1647f0cc3d0719a6d788c6103644698120b419ac41d1c91837ccd2931b6574ac658dc6"
+              "content": "c269b56698b7db64f26616e8b0c1363de8e15d88d22d66ac8603c89ae96c1a19bd57d27d046ca4d79471b481b8bd12ef5e96ceda84e817c50e55024292ba9c1c"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -6844,8 +6844,8 @@
       "type": "library",
       "name": "dialogs",
       "group": "@nextcloud",
-      "version": "7.5.0",
-      "bom-ref": "integriq@1.0.0|@nextcloud/dialogs@7.5.0",
+      "version": "8.0.0",
+      "bom-ref": "integriq@1.0.0|@nextcloud/dialogs@8.0.0",
       "licenses": [
         {
           "license": {
@@ -6853,15 +6853,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40nextcloud/dialogs@7.5.0",
+      "purl": "pkg:npm/%40nextcloud/dialogs@8.0.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@nextcloud/dialogs/-/dialogs-7.5.0.tgz",
+          "url": "https://registry.npmjs.org/@nextcloud/dialogs/-/dialogs-8.0.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "da09afd15dce6e987145ded9bd7c13b0fbe7fd749fdafba699d5dbd8b445a64a126a659b93ee35496bfb7270d03c2f957bda78e9679b0eeab21bec1b79f92113"
+              "content": "f2e379f5728e324ecc54287437175df21bd9999431955211bfcb351ab842e7e51bd210fac89ffc5f2aee179e25ae4986981aa1d38f3f8bf64447ddefc1f4690e"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -6876,10 +6876,9 @@
       "components": [
         {
           "type": "library",
-          "name": "core",
-          "group": "@vueuse",
-          "version": "14.4.0",
-          "bom-ref": "integriq@1.0.0|@nextcloud/dialogs@7.5.0|@vueuse/core@14.4.0",
+          "name": "p-queue",
+          "version": "10.0.0",
+          "bom-ref": "integriq@1.0.0|@nextcloud/dialogs@8.0.0|p-queue@10.0.0",
           "licenses": [
             {
               "license": {
@@ -6887,15 +6886,15 @@
               }
             }
           ],
-          "purl": "pkg:npm/%40vueuse/core@14.4.0",
+          "purl": "pkg:npm/p-queue@10.0.0",
           "externalReferences": [
             {
-              "url": "https://registry.npmjs.org/@vueuse/core/-/core-14.4.0.tgz",
+              "url": "https://registry.npmjs.org/p-queue/-/p-queue-10.0.0.tgz",
               "type": "distribution",
               "hashes": [
                 {
                   "alg": "SHA-512",
-                  "content": "5f8587cf51e50b3081a185deb149227f3cd60407198171bc162e6234f420fdea5dcce07782ef056b08f786fbb0611d6719c5c69efc706187140bfef5fbeb2fb5"
+                  "content": "3f6c2b0ab8b76e118b3e8de45fba985576e8ff91af6950135340e93b6e026de4f9dd8e33df9b7c2545a4bb4e044695c7518079acf322dd39161377e6260c79ac"
                 }
               ],
               "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -6904,41 +6903,7 @@
           "properties": [
             {
               "name": "cdx:npm:package:path",
-              "value": "node_modules/@nextcloud/dialogs/node_modules/@vueuse/core"
-            }
-          ]
-        },
-        {
-          "type": "library",
-          "name": "metadata",
-          "group": "@vueuse",
-          "version": "14.4.0",
-          "bom-ref": "integriq@1.0.0|@nextcloud/dialogs@7.5.0|@vueuse/metadata@14.4.0",
-          "licenses": [
-            {
-              "license": {
-                "id": "MIT"
-              }
-            }
-          ],
-          "purl": "pkg:npm/%40vueuse/metadata@14.4.0",
-          "externalReferences": [
-            {
-              "url": "https://registry.npmjs.org/@vueuse/metadata/-/metadata-14.4.0.tgz",
-              "type": "distribution",
-              "hashes": [
-                {
-                  "alg": "SHA-512",
-                  "content": "b30c7fdb9e51e89c87645261c7ce398b3e424560d97427ef9193a900259ce7e739587706db89aff20513d5621d150687b7a76aefdaef20b77d4270968b2566f6"
-                }
-              ],
-              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-            }
-          ],
-          "properties": [
-            {
-              "name": "cdx:npm:package:path",
-              "value": "node_modules/@nextcloud/dialogs/node_modules/@vueuse/metadata"
+              "value": "node_modules/@nextcloud/dialogs/node_modules/p-queue"
             }
           ]
         }
@@ -11343,40 +11308,6 @@
         {
           "name": "cdx:npm:package:path",
           "value": "node_modules/@vueuse/metadata"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "shared",
-      "group": "@vueuse",
-      "version": "14.4.0",
-      "bom-ref": "integriq@1.0.0|@vueuse/shared@14.4.0",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40vueuse/shared@14.4.0",
-      "externalReferences": [
-        {
-          "url": "https://registry.npmjs.org/@vueuse/shared/-/shared-14.4.0.tgz",
-          "type": "distribution",
-          "hashes": [
-            {
-              "alg": "SHA-512",
-              "content": "251818f744b3f030ed3ccb1a0df96f3cca7dc5893af4964099bb83bc0aae5155caaf68048eab7318d4d3b612df7241f407306abe7bb7d606f86bc4c62d17bbf6"
-            }
-          ],
-          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-        }
-      ],
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/@vueuse/shared"
         }
       ]
     },
@@ -21373,39 +21304,6 @@
     },
     {
       "type": "library",
-      "name": "path-posix",
-      "version": "1.0.0",
-      "bom-ref": "integriq@1.0.0|path-posix@1.0.0",
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
-          }
-        }
-      ],
-      "purl": "pkg:npm/path-posix@1.0.0",
-      "externalReferences": [
-        {
-          "url": "https://registry.npmjs.org/path-posix/-/path-posix-1.0.0.tgz",
-          "type": "distribution",
-          "hashes": [
-            {
-              "alg": "SHA-512",
-              "content": "d602745a9348898710c9d820dc477c2b3bc8a93b03a4dc2af9c8c10acb2f06db935a312a635016fa2f8e7a988432a0c2cf2ae8f41dac2c07b84413da8cc60588"
-            }
-          ],
-          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-        }
-      ],
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/path-posix"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "name": "pathe",
       "version": "2.0.3",
       "bom-ref": "integriq@1.0.0|pathe@2.0.3",
@@ -25179,8 +25077,8 @@
     {
       "type": "library",
       "name": "webdav",
-      "version": "5.10.0",
-      "bom-ref": "integriq@1.0.0|webdav@5.10.0",
+      "version": "5.12.0",
+      "bom-ref": "integriq@1.0.0|webdav@5.12.0",
       "licenses": [
         {
           "license": {
@@ -25188,15 +25086,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/webdav@5.10.0",
+      "purl": "pkg:npm/webdav@5.12.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/webdav/-/webdav-5.10.0.tgz",
+          "url": "https://registry.npmjs.org/webdav/-/webdav-5.12.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "7d53ee44bb5c76e546bd23bb4e7ffa4d00b322f23f83a04effec4f45cb42be2fc6cad6298e7e1ccf159b8781ec02bb1da26f6acfd048eb793dfefd87054ba2d4"
+              "content": "c705ad60d45a392d5fbbbb5e9dcd258929ae11e9b0c9dcf2142c709c1c5c593848a90e9295d4fa5cd85a24059ec08cfab81200f3819d478d367c211efd97eecc"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -25213,7 +25111,7 @@
           "type": "library",
           "name": "entities",
           "version": "6.0.1",
-          "bom-ref": "integriq@1.0.0|webdav@5.10.0|entities@6.0.1",
+          "bom-ref": "integriq@1.0.0|webdav@5.12.0|entities@6.0.1",
           "licenses": [
             {
               "license": {
@@ -25246,7 +25144,7 @@
           "type": "library",
           "name": "minimatch",
           "version": "11.0.8",
-          "bom-ref": "integriq@1.0.0|webdav@5.10.0|minimatch@11.0.8",
+          "bom-ref": "integriq@1.0.0|webdav@5.12.0|minimatch@11.0.8",
           "licenses": [
             {
               "license": {
@@ -25928,7 +25826,7 @@
       ]
     },
     {
-      "ref": "spomky-labs/pki-framework-1.6.3.0",
+      "ref": "spomky-labs/pki-framework-1.6.4.0",
       "dependsOn": [
         "brick/math-1.0.0.0"
       ]
@@ -26113,7 +26011,7 @@
       "dependsOn": [
         "brick/math-1.0.0.0",
         "psr/clock-1.0.0.0",
-        "spomky-labs/pki-framework-1.6.3.0",
+        "spomky-labs/pki-framework-1.6.4.0",
         "symfony/deprecation-contracts-3.8.1.0",
         "web-token/jwt-rsa15-4.3.1.0",
         "web-token/jwt-unsecured-4.3.1.0"
