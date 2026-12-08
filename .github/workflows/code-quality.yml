@@ -164,6 +164,11 @@ jobs:
       # need the matching runtime or `vendor/composer/platform_check.php` aborts
       # with `Composer dependencies require a PHP version ">= 8.3.0"`.
       php-version: "8.3"
+      # One install-only leg on MariaDB (#3826): a real MariaDB server, a
+      # Nextcloud install and our migrations through `occ app:enable`, no test
+      # suite. openregister#4909 broke installs with a column named after a
+      # MariaDB-only reserved word while the PostgreSQL legs stayed green.
+      database-install-matrix: '["mariadb"]'
       # NO `nextcloud-test-refs` HERE, DELIBERATELY. Unset, the shared workflow
       # derives the PHPUnit matrix from appinfo/info.xml, so the tested range and
       # the declared range cannot disagree.

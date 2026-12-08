@@ -58,6 +58,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'consumer',
 		'digitalPostMessage',
 		'documentGenerationJob',
+		'dso_message',
 		'dso_verzoek',
 		'endpoint',
 		'environment',
@@ -72,6 +73,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'fsc_call',
 		'intake_message',
 		'intake_routing_rule',
+		'iwmo_ijw_message',
 		'job',
 		'job_log',
 		'lti_deployment',
@@ -85,11 +87,13 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'notificaties_abonnement',
 		'objecten_token',
 		'objecttype',
+		'oso_message',
 		'outbound_message',
 		'payment_intent',
 		'peppol_inbound_document',
 		'promotion_audit',
 		'recipient_key',
+		'rod_message',
 		'rule',
 		'sender_identity',
 		'source',
@@ -100,7 +104,9 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'synchronization_contract_log',
 		'synchronization_log',
 		'synchronization_run',
+		'uwlr_eduv_message',
 		'verdict',
+		'verzuim_message',
 		'zgw_version_translation_log',
 	];
 
@@ -150,21 +156,15 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'cardfeed_account',
 		'cardfeed_batch',
 		'catalog_item',
-		'dso_message',
 		'eol_cycle',
 		'eol_product',
 		'event_message',
 		'fsc_service',
-		'iwmo_ijw_message',
 		'kiss_klantcontact',
 		'openformulieren_form_mapping',
-		'oso_message',
 		'peppol_transmission',
 		'ris_sync_record',
-		'rod_message',
 		'sms_message',
-		'uwlr_eduv_message',
-		'verzuim_message',
 	];
 
 	/**
@@ -438,6 +438,34 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		}
 
 	}//end testAuditRecordsAreWrittenByTheEngineOnly()
+	/**
+	 * The exchange message logs are written by the engine only.
+	 *
+	 * `dso_message`, `iwmo_ijw_message`, `oso_message`, `rod_message`,
+	 * `uwlr_eduv_message` and `verzuim_message` record each message integriq
+	 * exchanged with an outside party. Through the generic object API any
+	 * signed-in account could create, edit or delete them (integriq#2145).
+	 * Writes are admin-only now; the adapters write with `_rbac: false`, so the
+	 * inbound connection accounts need no right on them. Read stays open to
+	 * signed-in accounts, as for the other audit records.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-message-is-not-readable-by-everyone-who-can-log-in-req-mail-010
+	 */
+	public function testExchangeMessageLogsAreWrittenByTheEngineOnly(): void {
+		$schemas = $this->schemas();
+
+		foreach (['dso_message', 'iwmo_ijw_message', 'oso_message', 'rod_message', 'uwlr_eduv_message', 'verzuim_message'] as $name) {
+			$block = (array)($schemas[$name]['authorization'] ?? []);
+			foreach (['create', 'update', 'delete'] as $action) {
+				$this->assertSame(expected: ['admin'], actual: ($block[$action] ?? null), message: "`$name.$action` must be admin-only.");
+			}
+
+			$this->assertSame(expected: ['authenticated'], actual: ($block['read'] ?? null), message: "`$name.read` must stay open to signed-in accounts.");
+		}
+
+	}//end testExchangeMessageLogsAreWrittenByTheEngineOnly()
 	/**
 	 * Document generation is for administrators and the document generation group.
 	 *
