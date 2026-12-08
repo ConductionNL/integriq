@@ -69,24 +69,48 @@ interface ScimProvisioningServiceInterface {
 	 *
 	 * @param string $filterUserName An exact `userName` to filter on, or the empty string.
 	 * @param integer $limit How many resources to answer with; clamped to [0, MAX_PAGE_SIZE] by pageSize().
+	 * @param integer $offset How many matching resources to skip (SCIM `startIndex` - 1).
 	 *
 	 * @return array<int,array<string,mixed>> The resources.
 	 *
 	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	public function listUsers(string $filterUserName = '', int $limit = 100): array;
+	public function listUsers(string $filterUserName = '', int $limit = 100, int $offset = 0): array;
+
+	/**
+	 * How many accounts match, for a ListResponse's `totalResults` (#2116).
+	 *
+	 * @param string $filterUserName An exact `userName` to filter on, or the empty string.
+	 *
+	 * @return integer The number of matching accounts.
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md
+	 */
+	public function countUsers(string $filterUserName = ''): int;
 
 	/**
 	 * List groups as SCIM group resources.
 	 *
 	 * @param string $filterDisplayName An exact `displayName` to filter on, or the empty string.
 	 * @param integer $limit How many resources to answer with; clamped to [0, MAX_PAGE_SIZE] by pageSize().
+	 * @param integer $offset How many matching resources to skip (SCIM `startIndex` - 1).
 	 *
 	 * @return array<int,array<string,mixed>> The resources.
 	 *
 	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	public function listGroups(string $filterDisplayName = '', int $limit = 100): array;
+	public function listGroups(string $filterDisplayName = '', int $limit = 100, int $offset = 0): array;
+
+	/**
+	 * How many groups match, for a ListResponse's `totalResults` (#2116).
+	 *
+	 * @param string $filterDisplayName An exact `displayName` to filter on, or the empty string.
+	 *
+	 * @return integer The number of matching groups.
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md
+	 */
+	public function countGroups(string $filterDisplayName = ''): int;
 
 	/**
 	 * Set a group's membership from a SCIM group resource.

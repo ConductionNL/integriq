@@ -422,7 +422,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	public function listUsers(string $filterUserName = '', int $limit = 100): array {
+	public function listUsers(string $filterUserName = '', int $limit = 100, int $offset = 0): array {
 		// Clamped BEFORE the exact-filter branch, so both list routes agree on
 		// `count <= 0`. listGroups() clamps first and answers `[]`; this route
 		// used to answer one resource for `?filter=userName eq "x"&count=-1`
@@ -435,7 +435,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 
 		if ($filterUserName !== '') {
 			$resource = $this->getUser(userId: $filterUserName);
-			if ($resource === null) {
+			if ($resource === null || $offset > 0) {
 				return [];
 			}
 
@@ -443,7 +443,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 		}
 
 		$resources = [];
-		foreach ($this->userManager->search('', $pageSize) as $user) {
+		foreach ($this->userManager->search('', $pageSize, max(0, $offset)) as $user) {
 			$resources[] = $this->toUserResource(user: $user, userId: $user->getUID());
 		}
 
@@ -461,13 +461,19 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	public function listGroups(string $filterDisplayName = '', int $limit = 100): array {
+	public function listGroups(string $filterDisplayName = '', int $limit = 100, int $offset = 0): array {
 		$pageSize = $this->pageSize(requested: $limit);
 		if ($pageSize === 0) {
 			return [];
 		}
 
-		$groups = $this->groupManager->search($filterDisplayName, $pageSize);
+		// An exact filter matches at most one group: read every candidate, keep
+		// the exact match, then page. Without a filter the manager pages itself.
+		if ($filterDisplayName !== '') {
+			$groups = array_slice($this->exactGroups(filterDisplayName: $filterDisplayName), max(0, $offset), $pageSize);
+		} else {
+			$groups = $this->groupManager->search('', $pageSize, max(0, $offset));
+		}
 
 		$resources = [];
 		foreach ($groups as $group) {
@@ -519,6 +525,61 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 		return $resources;
 
 	}//end listGroups()
+
+	/**
+	 * How many accounts match, for a ListResponse's `totalResults` (#2116).
+	 *
+	 * @param string $filterUserName An exact `userName` to filter on, or the empty string.
+	 *
+	 * @return integer The number of matching accounts.
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md
+	 */
+	public function countUsers(string $filterUserName = ''): int {
+		if ($filterUserName !== '') {
+			return (int)($this->userManager->get($filterUserName) !== null);
+		}
+
+		return array_sum(array_map('intval', $this->userManager->countUsers()));
+
+	}//end countUsers()
+
+	/**
+	 * How many groups match, for a ListResponse's `totalResults` (#2116).
+	 *
+	 * @param string $filterDisplayName An exact `displayName` to filter on, or the empty string.
+	 *
+	 * @return integer The number of matching groups.
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md
+	 */
+	public function countGroups(string $filterDisplayName = ''): int {
+		if ($filterDisplayName !== '') {
+			return count($this->exactGroups(filterDisplayName: $filterDisplayName));
+		}
+
+		return count($this->groupManager->search(''));
+
+	}//end countGroups()
+
+	/**
+	 * The groups whose id is exactly the filter value.
+	 *
+	 * @param string $filterDisplayName The exact value.
+	 *
+	 * @return \OCP\IGroup[] The groups.
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md
+	 */
+	private function exactGroups(string $filterDisplayName): array {
+		return array_values(
+			array_filter(
+				$this->groupManager->search($filterDisplayName),
+				static fn ($group): bool => $group->getGID() === $filterDisplayName
+			)
+		);
+
+	}//end exactGroups()
 
 	/**
 	 * Set a group's membership from a SCIM group resource.
