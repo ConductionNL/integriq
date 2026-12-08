@@ -147,7 +147,7 @@ exports[`JobFormFields > records edits, drafts and errors as recorded 1`] = `
 ]
 `;
 
-exports[`SourceFormFields > records edits, drafts and errors as recorded 1`] = `
+exports[`SourceSchemaField > records edits, drafts and errors as recorded 1`] = `
 [
   {
     "drafts": {

@@ -4,7 +4,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Characterisation of the json textareas of the source and job form fields:
+ * Characterisation of the json textareas of the source and job form fields
+ * (SourceSchemaField renders the source editor's fields):
  * what each textarea shows, and what an edit stores, keeps as a draft or
  * reports as invalid. The data and methods are resolved through each
  * component's mixins and its own options and run on a plain context.
@@ -39,7 +40,7 @@ function anyExport() {
 
 const COMPONENTS = {
 	JobFormFields: (await import('@/modals/v2/JobFormFields.vue')).default,
-	SourceFormFields: (await import('@/modals/v2/SourceFormFields.vue')).default,
+	SourceSchemaField: (await import('@/modals/v2/SourceSchemaField.vue')).default,
 }
 
 /**

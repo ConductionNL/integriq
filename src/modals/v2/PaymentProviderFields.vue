@@ -165,7 +165,7 @@ export default {
 			if (this.selectedProvider.needsKey) {
 				return t(
 					'integriq',
-					'This provider charges real accounts with a key held by the credential broker. Turn on the brokered credential above, pick the key, then check the provider.',
+					'This provider charges real accounts with a key held by the credential broker. Under Login above, pick the credential broker and the key, then check the provider.',
 				)
 			}
 			return t(

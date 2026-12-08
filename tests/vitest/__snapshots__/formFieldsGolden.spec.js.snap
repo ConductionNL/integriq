@@ -1105,14 +1105,19 @@ exports[`SourceFormFields > hands every listener value to updateField as recorde
     ],
   ],
   [
-    "NcCheckboxRadioSwitch",
+    "NcSelect",
     null,
     "onUpdate:modelValue",
     "typed",
-    [],
+    [
+      [
+        "configuration",
+        {},
+      ],
+    ],
   ],
   [
-    "NcCheckboxRadioSwitch",
+    "NcSelect",
     null,
     "onUpdate:modelValue",
     "",
@@ -1124,18 +1129,28 @@ exports[`SourceFormFields > hands every listener value to updateField as recorde
     ],
   ],
   [
-    "NcCheckboxRadioSwitch",
+    "NcSelect",
     null,
     "onUpdate:modelValue",
     "7",
-    [],
+    [
+      [
+        "configuration",
+        {},
+      ],
+    ],
   ],
   [
-    "NcCheckboxRadioSwitch",
+    "NcSelect",
     null,
     "onUpdate:modelValue",
     true,
-    [],
+    [
+      [
+        "configuration",
+        {},
+      ],
+    ],
   ],
   [
     "textarea",
@@ -1153,6 +1168,18 @@ exports[`SourceFormFields > hands every listener value to updateField as recorde
     [
       [
         "s_json",
+        {
+          "a": 1,
+        },
+      ],
+    ],
+  ],
+  [
+    "textarea",
+    "cn-source-form-other-configuration",
+    [
+      [
+        "configuration",
         {
           "a": 1,
         },
@@ -1205,8 +1232,26 @@ exports[`SourceFormFields > renders every widget as recorded 1`] = `
     <div class="NcTextField" data-label="Label other" data-value="42" data-error="yes" data-disabled="yes" data-placeholder="About other"></div>
     <p class="CnFieldHelper" data-text="About other" data-more="More on other" data-error="worse"></p>
   </div>
-  <div class="cn-source-form-fields__field cn-source-form-fields__broker">
-    <div class="NcCheckboxRadioSwitch" data-value="false" data-type="switch">Brokered credential (OpenRegister)</div><span class="cn-source-form-fields__helper">Reference a credential held by the OpenRegister credential broker instead of storing a secret on this source. The secret never enters Integriq.</span>
-  </div>
+  <fieldset class="cn-kv-editor">
+    <legend class="cn-kv-editor__legend">Headers</legend>
+    <p class="cn-kv-editor__help">Sent with every call to this source, including API keys. A value may use Twig, such as Bearer {{ oauthToken(source) }}.</p>
+    <div class="NcButton"> Add header</div>
+  </fieldset>
+  <fieldset class="cn-source-login">
+    <legend class="cn-source-login__legend">Login</legend><label for="cn-source-login-method" class="cn-source-login__label">How this source logs in</label>
+    <div class="NcSelect" data-value="[object Object]"></div>
+    <p class="cn-source-login__help">An API key is sent as a header: add it under Headers, with the header name the source expects.</p>
+  </fieldset>
+  <fieldset class="cn-kv-editor">
+    <legend class="cn-kv-editor__legend">Query parameters</legend>
+    <p class="cn-kv-editor__help">Added to the address of every call to this source.</p>
+    <div class="NcButton"> Add parameter</div>
+  </fieldset>
+  <details class="cn-source-form-fields__advanced">
+    <summary class="cn-source-form-fields__summary">Advanced settings</summary>
+    <div class="cn-source-form-fields__advanced-body">
+      <div class="cn-source-form-fields__field"><label for="cn-source-form-other-configuration" class="cn-source-form-fields__label">Other settings (JSON)</label><textarea id="cn-source-form-other-configuration" class="cn-source-form-fields__textarea cn-source-form-fields__textarea--code" rows="6" spellcheck="false" value=""></textarea><span class="cn-source-form-fields__helper">Settings without their own field above, such as listMethod, cert or mock. Headers, query parameters and the login are not repeated here.</span></div>
+    </div>
+  </details>
 </div>"
 `;

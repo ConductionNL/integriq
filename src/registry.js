@@ -188,6 +188,10 @@ const SourceFormFields = lazyComponent(
 	() => import('./modals/v2/SourceFormFields.vue'),
 	'SourceFormFields',
 )
+const SourceFormDialog = lazyComponent(
+	() => import('./modals/v2/SourceFormDialog.vue'),
+	'SourceFormDialog',
+)
 const SynchronizationEditorModal = lazyComponent(
 	() => import('./modals/v2/SynchronizationEditorModal.vue'),
 	'SynchronizationEditorModal',
@@ -416,11 +420,16 @@ export default {
 	// per-field `condition`/`visibleWhen` prop — tracked as a ncv issue.
 	JobFormFields,
 
-	// The Sources page wires `form-fields` to SourceFormFields so the
-	// CnFormDialog authentication section can offer a brokered-credential
-	// (credentialRef) picker backed by OpenRegister's credential broker, and
-	// hide the embedded-secret fields while brokered (integriq#102).
+	// The Sources page wires `form-fields` to SourceFormFields: the guided
+	// source form (headers, login, query parameters, advanced settings), all
+	// written into `configuration`, with the brokered-credential
+	// (credentialRef) picker as one of its login methods (integriq#102).
 	SourceFormFields,
+
+	// The Source DETAIL page has only a `form-dialog` slot; this wraps the
+	// same CnFormDialog + SourceFormFields so its Edit button opens the
+	// guided form instead of the full schema form.
+	SourceFormDialog,
 
 	// The Endpoints page wires `form-fields` to EndpointFormFields for the
 	// fields the schema-driven form cannot express: Register + Schema

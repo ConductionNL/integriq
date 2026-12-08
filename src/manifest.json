@@ -989,7 +989,17 @@
           "description",
           "type",
           "location",
-          "isEnabled"
+          "isEnabled",
+          "retryPolicy",
+          "circuitBreakerThreshold",
+          "circuitBreakerCooldownSeconds",
+          "logRetention",
+          "errorRetention",
+          "alertThresholds",
+          "pace",
+          "reference",
+          "version",
+          "configuration"
         ],
         "sidebar": {
           "enabled": true,
@@ -1081,6 +1091,8 @@
       "type": "detail",
       "title": "Source",
       "config": {
+        "showEditAction": true,
+        "editLabel": "Edit source",
         "register": "integriq",
         "schema": "source",
         "headerActions": [
@@ -1280,9 +1292,11 @@
             "type": "data",
             "icon": "DatabaseOutline",
             "title": "Connection",
-            "_note": "sources-outbound-rate-limit-pacing REQ-RLPC-001: the configured pace is an object property, which the data widget leaves out unless a field names it; the dotted overrides show its three numbers. The budget left and the time waited are in src-kpis-pacing.",
+            "_note": "sources-outbound-rate-limit-pacing REQ-RLPC-001: the configured pace is an object property, which the data widget leaves out unless a field names it; the dotted overrides show its three numbers. The budget left and the time waited are in src-kpis-pacing. Only the main fields and the pace, read-only: login, headers, query parameters and the rest of a source are edited through the header Edit button, which opens SourceFormDialog (the same guided form as the list page). The schema-driven inline editor showed every field, the deprecated ones (headers, auth, apikey, ...) included, and could not edit configuration.",
             "content": {
               "columns": 3,
+              "include": ["name", "description", "type", "location", "isEnabled", "pace.maxCalls", "pace.perSeconds", "pace.burst"],
+              "editable": false,
               "overrides": {
                 "pace.maxCalls": {
                   "label": "Pace: calls per window"
@@ -1623,6 +1637,9 @@
           ]
         },
         "documentationUrl": "https://integriq.conduction.nl"
+      },
+      "slots": {
+        "form-dialog": "SourceFormDialog"
       }
     },
     {

@@ -42,6 +42,7 @@ vi.mock('@nextcloud/vue', async () => {
 		NcTextField: field('NcTextField'),
 		NcSelect: field('NcSelect'),
 		NcCheckboxRadioSwitch: field('NcCheckboxRadioSwitch'),
+		NcPasswordField: field('NcPasswordField'),
 		NcButton: defineComponent({
 			name: 'NcButton',
 			emits: ['click'],
