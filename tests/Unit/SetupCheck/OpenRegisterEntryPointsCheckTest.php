@@ -94,4 +94,15 @@ final class OpenRegisterEntryPointsCheckTest extends TestCase {
 
 		$this->assertSame(SetupResult::WARNING, $result->getSeverity());
 	}//end testAnUnresolvableServiceIsAWarning()
+	/**
+	 * The check is listed under system with a translated name.
+	 *
+	 * @return void
+	 */
+	public function testCategoryAndName(): void {
+		$check = $this->check($this->createMock(AuthorizationService::class));
+
+		$this->assertSame('system', $check->getCategory());
+		$this->assertSame('Integriq: OpenRegister credential checks', $check->getName());
+	}//end testCategoryAndName()
 }//end class
