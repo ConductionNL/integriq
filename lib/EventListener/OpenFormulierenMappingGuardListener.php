@@ -24,7 +24,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\EventListener;
 
 use OCA\Integriq\Service\OpenFormulieren\MappingCheck;
-use OCA\Integriq\Service\OpenFormulierenIntakeService;
+use OCA\Integriq\Service\OpenFormulieren\OpenFormulierenConnection;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
@@ -154,6 +154,6 @@ class OpenFormulierenMappingGuardListener implements IEventListener {
 			return false;
 		}
 
-		return $registerSlug === OpenFormulierenIntakeService::REGISTER && $schemaSlug === OpenFormulierenIntakeService::SCHEMA_MAPPING;
+		return $registerSlug === OpenFormulierenConnection::REGISTER && $schemaSlug === OpenFormulierenConnection::SCHEMA_MAPPING;
 	}//end isMapping()
 }//end class

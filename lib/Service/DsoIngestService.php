@@ -15,7 +15,6 @@
  * (voortgangsinformatie) or `besluit` update back to DSO-LV via the
  * {@see Dso\DsoConnectorProviderInterface} seam, persisting a `dso_message`
  * audit row per attempt. Mirrors
- * {@see OpenFormulierenIntakeService} (ingest split) and
  * {@see IwmoIjwSyncService} (provider seam + per-message audit persistence).
  *
  * `DSOController` stays the thin HTTP/auth shell (signature verification +

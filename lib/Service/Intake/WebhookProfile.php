@@ -63,9 +63,11 @@ final class WebhookProfile {
 	 * @param string       $defaultScheme     The signature scheme when the trust names none.
 	 * @param string|null  $intakeGroup       The group the schema's authorization block grants the account, or null when it grants no group.
 	 * @param string|null  $handlerGroup      The group that reads what the webhook stores, or null.
+	 * @param list<string>|null $rightsSchemas The schemas the rights are checked on instead of `schema`, or null for `schema` alone.
 	 *
 	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
 	 * @spec openspec/changes/intake-message-and-verdict-access-rules/specs/intake-access/spec.md#requirement-intake-messages-and-verdicts-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-iac-002
+	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
 	 *
 	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) a readonly value object: one named, defaulted field per property, no behaviour.
 	 */
@@ -81,6 +83,7 @@ final class WebhookProfile {
 		public readonly string $defaultScheme = self::DEFAULT_SCHEME,
 		public readonly ?string $intakeGroup = null,
 		public readonly ?string $handlerGroup = null,
+		public readonly ?array $rightsSchemas = null,
 	) {
 
 	}//end __construct()

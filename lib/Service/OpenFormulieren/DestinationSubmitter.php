@@ -23,7 +23,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\OpenFormulieren;
 
-use OCA\Integriq\Service\OpenFormulierenIntakeService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Exception\FormSubmitRefusedException;
 use OCA\OpenRegister\Service\Form\FormSubmission;
@@ -137,8 +136,8 @@ class DestinationSubmitter implements DestinationSubmitterInterface {
 		$matches = $this->objectService->findAll(
 			config: [
 				'filters' => [
-					'register' => OpenFormulierenIntakeService::REGISTER,
-					'schema' => OpenFormulierenIntakeService::SCHEMA_MAPPING,
+					'register' => OpenFormulierenConnection::REGISTER,
+					'schema' => OpenFormulierenConnection::SCHEMA_MAPPING,
 					'formSlug' => $formSlug,
 					'isEnabled' => true,
 				],

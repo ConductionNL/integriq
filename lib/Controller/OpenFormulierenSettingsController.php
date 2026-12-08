@@ -94,6 +94,7 @@ class OpenFormulierenSettingsController extends Controller {
 	 * @return JSONResponse The connection state.
 	 *
 	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-connections-account-is-chosen-and-checked-by-an-administrator-req-007
+	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function getConfig(): JSONResponse {
@@ -111,7 +112,8 @@ class OpenFormulierenSettingsController extends Controller {
 	 * Save the Open Formulieren connection.
 	 *
 	 * Refuses, with a field error, an account that does not exist, is
-	 * disabled, or lacks `create` and `update` on `openformulieren_submission`.
+	 * disabled, or lacks `create` on the destination schema of an enabled
+	 * form mapping.
 	 * Warns, without refusing, when the account is an administrator. A blank
 	 * secret keeps the stored one.
 	 *
@@ -371,7 +373,7 @@ class OpenFormulierenSettingsController extends Controller {
 		if ($missing === null) {
 			$warnings[] = $this->l->t('The rights of account %s could not be checked. Submissions are refused until they can be.', [$userId]);
 		} elseif ($missing !== []) {
-			return $this->l->t('Account %1$s lacks the %2$s right on Open Formulieren submissions.', [$userId, implode(', ', $missing)]);
+			return $this->l->t('Account %1$s lacks %2$s, which the enabled form mappings write.', [$userId, implode(', ', $missing)]);
 		}
 
 		$this->accountCheck()->warnAdministrator(userId: $userId, warnings: $warnings);

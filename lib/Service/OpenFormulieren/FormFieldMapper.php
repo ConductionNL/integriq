@@ -9,13 +9,10 @@
  * Resolves one Open Formulieren `openformulieren_form_mapping` record's
  * `fieldMapping` configuration against a submission's raw submitted values,
  * producing the normalised `mapped*` properties that
- * {@see \OCA\Integriq\Service\OpenFormulierenIntakeService} persists
- * onto an `openformulieren_submission` object. This is the ONLY layer that
- * translates arbitrary Open Formulieren field keys into fleet-neutral
- * fields; OpenRegister's own `x-openregister-handoff` dialect (declared on
- * the `openformulieren_submission` schema) then maps those already-
- * normalised properties onto the `ns#Case` contract — a distinct, OR-owned
- * layer this class never touches (see design.md §2.1).
+ * {@see DestinationSubmitter} hands to OpenRegister's form submit path,
+ * which writes them onto the mapping's destination schema. This is the ONLY
+ * layer that translates arbitrary Open Formulieren field keys into
+ * fleet-neutral fields (see design.md §2.1).
  *
  * Deliberately the mirror image of the known `oc-mapping-literal-leak` bug
  * class: Integriq's `sourceTargetMapping` returns the literal dot-path

@@ -3586,14 +3586,6 @@
             "route": "RisSyncRecords"
           },
           {
-            "id": "FormSubmissions",
-            "label": "Form submissions",
-            "description": "Submissions received from Open Formulieren, and where they landed.",
-            "icon": "FormSelect",
-            "category": "protocols",
-            "route": "FormSubmissions"
-          },
-          {
             "id": "CloudEventLogs",
             "label": "Cloud event logs",
             "description": "Events published and delivered, with their outcome.",
@@ -4596,82 +4588,6 @@
             "label": "Retries",
             "sortable": true,
             "width": "9%"
-          }
-        ]
-      }
-    },
-    {
-      "id": "FormSubmissions",
-      "route": "/messages/form-submissions",
-      "type": "logs",
-      "title": "Form submissions",
-      "_note": "Evidence for an adapter that had none. The backend writes this schema and nothing in src/ ever read it, so a failed message was invisible in the product. Columns are declared schema properties; the status colours map the schema's own enum members, so a value the schema cannot hold gets no colour rather than a wrong one.",
-      "config": {
-        "register": "integriq",
-        "schema": "openformulieren_submission",
-        "sortKey": "submittedAt",
-        "sortOrder": "desc",
-        "pagination": {
-          "limit": 50
-        },
-        "rowDetail": true,
-        "fixedLayout": true,
-        "columns": [
-          {
-            "key": "submittedAt",
-            "label": "Time",
-            "sortable": true,
-            "width": "16%",
-            "formatter": "datetime"
-          },
-          {
-            "key": "formSlug",
-            "label": "Form",
-            "sortable": true,
-            "width": "20%"
-          },
-          {
-            "key": "mappedTitle",
-            "label": "Title",
-            "sortable": true,
-            "width": "24%"
-          },
-          {
-            "key": "mappedChannel",
-            "label": "Channel",
-            "sortable": true,
-            "width": "12%"
-          },
-          {
-            "key": "status",
-            "label": "Status",
-            "sortable": true,
-            "width": "12%",
-            "widget": "badge",
-            "widgetProps": {
-              "variant": "default",
-              "colorMap": {
-                "failed": "error",
-                "rejected": "error",
-                "abandoned": "error",
-                "conflict": "error",
-                "sent": "info",
-                "queued": "info",
-                "pending": "info",
-                "running": "info",
-                "received": "info",
-                "mapped": "info",
-                "passthrough": "info",
-                "skipped": "info",
-                "delivered": "success",
-                "processed": "success",
-                "accepted": "success",
-                "success": "success",
-                "synced": "success",
-                "completed": "success",
-                "handed_off": "success"
-              }
-            }
           }
         ]
       }

@@ -262,7 +262,6 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{ id: 'FscCalls', route: '/messages/fsc', type: 'logs' },
 	{ id: 'ZgwTranslations', route: '/messages/zgw-translations', type: 'logs' },
 	{ id: 'RisSyncRecords', route: '/messages/ris', type: 'logs' },
-	{ id: 'FormSubmissions', route: '/messages/form-submissions', type: 'logs' },
 	{ id: 'Store', route: '/store', type: 'index' },
 	{ id: 'DirectoryRuns', route: '/directory-runs', type: 'logs' },
 	// The saved column mappings a delivered file is read through.
