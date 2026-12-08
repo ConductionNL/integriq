@@ -394,13 +394,25 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			reference: $reference
 		);
 
-		return $this->stampItems(
+		$out = $this->stampItems(
 			indexed: $indexed,
 			plans: $plans,
 			contractPosition: $contractPosition,
 			stepId: $stepId,
 			reference: $reference
 		);
+
+		// Written after the output is fully constructed, not right after the
+		// persist itself, matching OpenRegister's ObjectWriteNode convention
+		// (and ContractSweepNode's own report call): a report describes a
+		// COMPLETED node execution.
+		FlowNodeSupport::report(
+			context: $context,
+			key: 'commit',
+			report: $this->commitCounts(plans: $plans)
+		);
+
+		return $out;
 	}//end commitPage()
 
 	/**
@@ -427,6 +439,48 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			]
 		);
 	}//end logBuildFailure()
+
+	/**
+	 * Tally what a page's plans decided: committed, skipped, or failed to build.
+	 *
+	 * `$plans[$index]` is the committed uuid (string) on success, null for a
+	 * `skip`/`invalid` decision that was never committable, or the caught
+	 * {@see FlowNodeException} for a payload that could not be built under
+	 * `continue`/`dead_letter` (see commitPage()'s onError handling).
+	 *
+	 * `skipped` is ONE bucket for all three of commitPage()'s non-committable,
+	 * non-error cases: a deliberate `skip` outcome, an `invalid` outcome, and
+	 * no decision at all. This is intentional, not an oversight: the report's
+	 * job is "committed vs. not", and an operator chasing a genuine data
+	 * problem already has the per-item `json.contract` state (and the source
+	 * item itself) to tell an `invalid` item apart from a plain `skip`. Giving
+	 * `invalid` its own count would mean every consumer of this report shape
+	 * now has to handle a fourth key.
+	 *
+	 * @param array<int, string|FlowNodeException|null> $plans Per-item outcome, same order as the input.
+	 *
+	 * @return array{committed: int, skipped: int, failed: int} The counts.
+	 */
+	private function commitCounts(array $plans): array {
+		$committed = 0;
+		$skipped = 0;
+		$failed = 0;
+		foreach ($plans as $plan) {
+			if ($plan instanceof FlowNodeException) {
+				$failed++;
+				continue;
+			}
+
+			if ($plan === null) {
+				$skipped++;
+				continue;
+			}
+
+			$committed++;
+		}
+
+		return ['committed' => $committed, 'skipped' => $skipped, 'failed' => $failed];
+	}//end commitCounts()
 
 	/**
 	 * Build one contract payload from an item's decision block.

@@ -355,6 +355,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		// PASS 2: decide per item, in input order, and secure every target
 		// BEFORE anything downstream writes it (contract-first, REQ-021).
 		$outputList = [];
+		$outcomeCounts = ['create' => 0, 'update' => 0, 'skip' => 0, 'invalid' => 0];
 		$this->targets->startPage(reference: $reference, stepId: $stepId);
 		foreach ($indexed as $index => $item) {
 			$json = (array)($item['json'] ?? []);
@@ -380,6 +381,14 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			// object on every run. The securer logs it with its reason instead,
 			// and the run goes on with the next item.
 			$secured = $this->targets->secureOrRecord(decision: $decision, contract: $contract, index: $index);
+
+			// Tallied AFTER securing: a new object another run claimed first is
+			// an `update` or `skip` of that run's target, not a `create`.
+			$outcome = (string)(($secured ?? $decision)['outcome'] ?? 'invalid');
+			if (isset($outcomeCounts[$outcome]) === true) {
+				$outcomeCounts[$outcome]++;
+			}
+
 			if ($secured === null) {
 				continue;
 			}
@@ -390,6 +399,12 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 				fromItemIndex: $index
 			);
 		}
+
+		FlowNodeSupport::report(
+			context: $context,
+			key: 'contract',
+			report: array_map(static fn (int $count): array => ['count' => $count], $outcomeCounts)
+		);
 
 		return $outputList;
 	}//end matchPage()

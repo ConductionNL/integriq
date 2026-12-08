@@ -58,6 +58,15 @@ final class CallPreparation {
 	public array $config = [];
 
 	/**
+	 * The per-call request data, taken out of the configuration before the
+	 * source configuration is merged in and rendered (api-f1). Merged back
+	 * after rendering, unrendered.
+	 *
+	 * @var array<string, mixed>
+	 */
+	public array $callData = [];
+
+	/**
 	 * Expiry for error log entries.
 	 *
 	 * @var DateTime|null

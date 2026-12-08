@@ -302,7 +302,10 @@ export default {
 				return null
 			}
 
-			return this.descriptor?.logsLink(this.item) ?? null
+			// The payload rides along for a descriptor whose link names the run
+			// itself (a flow opens its canvas on `?run=<uuid>`); the others
+			// ignore it.
+			return this.descriptor?.logsLink(this.item, this.payload) ?? null
 		},
 
 		/**
@@ -474,7 +477,16 @@ export default {
 				// not due) — `?? null` normalises `undefined` without swallowing it.
 				this.payload = response.data ?? null
 			} catch (err) {
-				this.requestError = this.extractError(err)
+				// A failed flow run can answer HTTP 500 with the full run as its
+				// body. A descriptor that knows that shape recovers it, so the
+				// modal shows the run's real status and sections instead of
+				// collapsing it into a bare error string.
+				const recovered = this.descriptor.payloadFromError?.(err) ?? null
+				if (recovered !== null) {
+					this.payload = recovered
+				} else {
+					this.requestError = this.extractError(err)
+				}
 			} finally {
 				this.step = 'result'
 			}

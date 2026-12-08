@@ -200,7 +200,7 @@ class JobServiceCalendarTest extends TestCase {
 		return ObjectServiceMockBuilder::objectEntity(
 			$this,
 			array_merge(
-				['isEnabled' => true, 'jobClass' => 'Some\\Action', 'interval' => 300, 'schedule' => self::WORKING_DAYS_AT_SEVEN],
+				['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Service\\Job\\SomeAction', 'interval' => 300, 'schedule' => self::WORKING_DAYS_AT_SEVEN],
 				$overrides
 			),
 			'job-1'
@@ -356,7 +356,7 @@ class JobServiceCalendarTest extends TestCase {
 	public function testAMalformedCalendarDoesNotStopThePass(): void {
 		$this->jobs = [
 			$this->job(['schedule' => ['type' => 'calendar', 'weekdays' => []]]),
-			ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true, 'jobClass' => 'Some\\Action', 'interval' => 3600], 'job-2'),
+			ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Service\\Job\\SomeAction', 'interval' => 3600], 'job-2'),
 		];
 
 		$logs = $this->service->run();
@@ -373,7 +373,7 @@ class JobServiceCalendarTest extends TestCase {
 	public function testAnIntervalJobWithoutAScheduleIsUnchanged(): void {
 		$before = time();
 		$this->service->executeJob(
-			job: ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true, 'jobClass' => 'Some\\Action', 'interval' => 3600], 'job-3')
+			job: ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Service\\Job\\SomeAction', 'interval' => 3600], 'job-3')
 		);
 
 		$job = $this->saved['job'][0];
