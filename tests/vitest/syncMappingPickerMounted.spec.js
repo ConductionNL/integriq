@@ -4,9 +4,9 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * SyncMappingPicker sets the three mapping references of a synchronisation:
- * the required source-to-target mapping, the optional reverse mapping and the
- * optional hash mapping. It loads the mappings once, shows each stored slug
+ * SyncMappingPicker sets the two mapping references of a synchronisation:
+ * the required source-to-target mapping and the optional hash mapping. A
+ * synchronisation runs one way, so it offers no reverse mapping (#2172). It loads the mappings once, shows each stored slug
  * (even one not in the list), previews the primary mapping, and writes back
  * the picked slug or an empty string when a choice is cleared. These tests
  * mount the real component with the HTTP client, the select widget and the
@@ -81,7 +81,7 @@ function mountPicker(props = {}) {
 }
 
 /**
- * The three selects in template order: primary, reverse, hash.
+ * The two selects in template order: primary, hash.
  *
  * @param {import('@vue/test-utils').VueWrapper} wrapper The wrapper.
  * @return {Array} The select wrappers.
@@ -99,7 +99,7 @@ describe('SyncMappingPicker', () => {
 		vi.restoreAllMocks()
 	})
 
-	it('loads the mappings once with a prefixed limit and offers them in all three selects', async () => {
+	it('loads the mappings once with a prefixed limit and offers them in both selects', async () => {
 		get.mockResolvedValue({
 			data: {
 				results: [
@@ -149,32 +149,29 @@ describe('SyncMappingPicker', () => {
 
 		const wrapper = mountPicker({
 			value: 'm-a',
-			targetSourceValue: 'missing',
-			hashValue: '',
+			hashValue: 'missing',
 		})
 		await flushPromises()
 
-		const [primary, reverse, hash] = selects(wrapper)
+		const [primary, hash] = selects(wrapper)
 		expect(primary.props('modelValue')).toEqual({
 			id: 'm-a',
 			label: 'Mapping A',
 		})
-		expect(reverse.props('modelValue')).toEqual({
+		expect(hash.props('modelValue')).toEqual({
 			id: 'missing',
 			label: 'missing',
 		})
-		expect(hash.props('modelValue')).toBeNull()
 	})
 
-	it('only the optional selects are clearable, and the primary mapping is previewed', async () => {
+	it('only the optional select is clearable, and the primary mapping is previewed', async () => {
 		get.mockResolvedValue({ data: { results: [] } })
 
 		const wrapper = mountPicker({ value: 'm-a' })
 		await flushPromises()
 
-		const [primary, reverse, hash] = selects(wrapper)
+		const [primary, hash] = selects(wrapper)
 		expect(primary.props('clearable')).toBeUndefined()
-		expect(reverse.props('clearable')).toBe(true)
 		expect(hash.props('clearable')).toBe(true)
 		expect(
 			wrapper.findComponent({ name: 'SyncMappingPreview' }).props('mappingId'),
@@ -186,15 +183,15 @@ describe('SyncMappingPicker', () => {
 		const wrapper = mountPicker()
 		await flushPromises()
 
-		const [primary, reverse, hash] = selects(wrapper)
+		const [primary, hash] = selects(wrapper)
 		primary.vm.$emit('update:modelValue', { id: 'm-a', label: 'A' })
-		reverse.vm.$emit('update:modelValue', { id: 'm-r', label: 'R' })
-		reverse.vm.$emit('update:modelValue', null)
 		hash.vm.$emit('update:modelValue', { id: 'm-h', label: 'H' })
+		hash.vm.$emit('update:modelValue', null)
 
+		expect(selects(wrapper)).toHaveLength(2)
 		expect(wrapper.emitted('update:value')).toEqual([['m-a']])
-		expect(wrapper.emitted('update:targetSourceValue')).toEqual([['m-r'], ['']])
-		expect(wrapper.emitted('update:hashValue')).toEqual([['m-h']])
+		expect(wrapper.emitted('update:hashValue')).toEqual([['m-h'], ['']])
+		expect(wrapper.emitted('update:targetSourceValue')).toBeUndefined()
 	})
 
 	it('falls back to no options when the fetch fails, and stops loading', async () => {
@@ -214,7 +211,7 @@ describe('SyncMappingPicker', () => {
 		)
 	})
 
-	it('gives the three selects distinct ids, and each instance its own', () => {
+	it('gives the two selects distinct ids, and each instance its own', () => {
 		get.mockResolvedValue({ data: { results: [] } })
 		const first = selects(mountPicker()).map((select) => select.props('inputId'))
 		const second = selects(mountPicker()).map((select) =>
@@ -222,8 +219,7 @@ describe('SyncMappingPicker', () => {
 		)
 
 		expect(first[0]).toMatch(/^sync-mapping-\d+-primary$/)
-		expect(first[1]).toMatch(/^sync-mapping-\d+-reverse$/)
-		expect(first[2]).toMatch(/^sync-mapping-\d+-hash$/)
+		expect(first[1]).toMatch(/^sync-mapping-\d+-hash$/)
 		expect(second[0]).not.toBe(first[0])
 	})
 })

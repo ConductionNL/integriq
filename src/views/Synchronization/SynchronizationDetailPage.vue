@@ -297,12 +297,8 @@
 					<SyncMappingPicker
 						:value="draft.sourceTargetMapping"
 						:hashValue="draft.sourceHashMapping"
-						:targetSourceValue="draft.targetSourceMapping"
 						@update:value="updateDraft('sourceTargetMapping', $event)"
-						@update:hashValue="updateDraft('sourceHashMapping', $event)"
-						@update:targetSourceValue="
-							updateDraft('targetSourceMapping', $event)
-						" />
+						@update:hashValue="updateDraft('sourceHashMapping', $event)" />
 				</section>
 
 				<section class="sync-detail__card sync-detail__actions">
