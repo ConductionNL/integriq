@@ -1898,3 +1898,37 @@ An object whose conditions do not hold SHALL be skipped, never withdrawn.
 - **WHEN** the synchronization is run
 - **THEN** the object SHALL be skipped
 - **AND** nothing SHALL be deleted at the target
+
+### Requirement: One full run of a synchronization at a time, and a failed run is recorded (REQ-027)
+
+Two runs of one synchronization SHALL NOT write the same object twice, and a run
+that fails SHALL say why:
+
+- **One run at a time.** A full run SHALL hold an exclusive lock per
+  synchronization; an overlapping run SHALL be refused with `already_running`
+  and write nothing. Test runs and single-object runs take no lock.
+- **Contracts are read across tenants.** Contract lookups SHALL NOT be filtered
+  by multitenancy, so an existing contract is always found, whoever started the run.
+- **A failed run is recorded.** A run that throws SHALL save its run log with the
+  exception class, message and place, finish its progress record and trace as
+  `failed`, and release its lock.
+
+#### Scenario: an overlapping run is refused
+
+- **GIVEN** a full run of a synchronization is in progress
+- **WHEN** a second full run of the same synchronization starts
+- **THEN** it returns `already_running` and writes nothing
+- **AND** the cron action reports it as a skip, not a failure
+
+#### Scenario: a failed run is visible
+
+- **GIVEN** a run throws outside per-item isolation
+- **THEN** a run log is saved with the exception class, message and place
+- **AND** the run progress and trace are finished as `failed`
+- **AND** the run lock is released
+
+#### Scenario: a cron run finds the contracts a manual run wrote
+
+- **GIVEN** a manual run in an organisation wrote contracts
+- **WHEN** a cron run with no active organisation runs the same synchronization
+- **THEN** it finds those contracts and does not write their objects again

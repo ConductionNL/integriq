@@ -314,7 +314,7 @@ class SynchronizationRunBranchesTest extends TestCase {
 		$deadLetter->expects($this->once())->method('recordFailure')->with(
 			['uuid' => 'sync-dl'],
 			['value' => 'scalar-item'],
-			'item broke',
+			$this->stringStartsWith('RuntimeException: item broke ('),
 			null
 		)->willThrowException(new RuntimeException('table missing'));
 		$this->containerServices[SyncItemDeadLetterService::class] = $deadLetter;
@@ -337,7 +337,8 @@ class SynchronizationRunBranchesTest extends TestCase {
 		$deadLetter->expects($this->once())->method('recordFailure')->with(
 			['id' => 'sync-dl'],
 			['id' => 42, 'name' => 'x'],
-			'item broke',
+			// The reason names the class and the place, not only the message.
+			$this->stringStartsWith('RuntimeException: item broke (SynchronizationRunBranchesTest.php:'),
 			'42'
 		)->willReturn(new ObjectEntity());
 		$this->containerServices[SyncItemDeadLetterService::class] = $deadLetter;

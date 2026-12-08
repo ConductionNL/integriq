@@ -168,7 +168,7 @@ class JobActionsGoldenTest extends TestCase {
 			$this->syncAction($sync, new TooManyRequestsHttpException(null, 'slow'))->run(['synchronizationId' => 's'])
 		);
 		$this->assertSame(
-			['stackTrace' => ['Check for a valid synchronization ID', 'Getting synchronization: s', 'Doing the synchronization', 'Failed to synchronize: boom'], 'message' => 'Failed to synchronize: boom', 'level' => 'ERROR'],
+			['stackTrace' => ['Check for a valid synchronization ID', 'Getting synchronization: s', 'Doing the synchronization', 'Failed to synchronize: RuntimeException: boom'], 'message' => 'Failed to synchronize: RuntimeException: boom', 'level' => 'ERROR'],
 			$this->syncAction($sync, new RuntimeException('boom'))->run(['synchronizationId' => 's'])
 		);
 

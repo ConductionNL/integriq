@@ -114,14 +114,18 @@ class SynchronizationContractServiceTest extends TestCase {
 	}//end testFindAllObjectsUnwrapsResultsAndInjectsScopeFilters()
 
 	/**
-	 * findAllObjects() reads as the engine (the contract schema refuses a caller without a user,
-	 * 99-engine-config-lockdown), tenant-scoped by default and unscoped only when asked for a system read.
+	 * findAllObjects() reads as the engine and never scopes by organisation.
+	 *
+	 * The contract schema refuses a caller without a user (99-engine-config-lockdown),
+	 * and a contract's identity is (synchronizationId, originId): a cron run without an
+	 * active organisation must see the contracts a manual run wrote, or it writes
+	 * every object again (REQ-027).
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
-	public function testFindAllObjectsIsTenantScopedUnlessASystemReadIsAskedFor(): void {
+	public function testFindAllObjectsReadsAsTheEngineAndNeverScopesByOrganisation(): void {
 		$calls = [];
 		$this->orObjectService->method('findAll')->willReturnCallback(
 			function (array $config, bool $rbac = true, bool $multitenancy = true) use (&$calls): array {
@@ -131,10 +135,30 @@ class SynchronizationContractServiceTest extends TestCase {
 		);
 
 		$this->service->findAllObjects(['originId' => 'origin-7']);
-		$this->service->findAllObjects(['originId' => 'origin-7'], systemRead: true);
 
-		$this->assertSame(expected: [[false, true], [false, false]], actual: $calls);
-	}//end testFindAllObjectsIsTenantScopedUnlessASystemReadIsAskedFor()
+		$this->assertSame(expected: [[false, false]], actual: $calls);
+	}//end testFindAllObjectsReadsAsTheEngineAndNeverScopesByOrganisation()
+
+	/**
+	 * findObject() reads a contract as the engine, without the organisation filter.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
+	 */
+	public function testFindObjectReadsAsTheEngineWithoutTheOrganisationFilter(): void {
+		$seen = null;
+		$this->orObjectService->method('find')->willReturnCallback(
+			function ($id, $options = null, bool $rbac = true, bool $multitenancy = true) use (&$seen) {
+				$seen = [$rbac, $multitenancy];
+				return null;
+			}
+		);
+
+		$this->service->findObject('c-1');
+
+		$this->assertSame(expected: [false, false], actual: $seen);
+	}//end testFindObjectReadsAsTheEngineWithoutTheOrganisationFilter()
 
 	/**
 	 * claim() creates the contract insert-only, under its own uuid.

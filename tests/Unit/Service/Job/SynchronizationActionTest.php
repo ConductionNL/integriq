@@ -70,4 +70,40 @@ class SynchronizationActionTest extends TestCase {
 		$this->assertSame('INFO', $response['level']);
 		$this->assertArrayNotHasKey('resumeSoon', $response);
 	}//end testFinishedRunDoesNotAskToResume()
+
+	/**
+	 * A run refused because the synchronization is already running is reported as a skip.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
+	 */
+	public function testARefusedOverlappingRunIsReportedAsASkip(): void {
+		$service = $this->createMock(SynchronizationService::class);
+		$service->method('getSynchronization')->willReturn(ObjectServiceMockBuilder::objectEntity($this, ['name' => 'sync'], 'sync-1'));
+		$service->method('synchronize')->willReturn(['message' => SynchronizationService::ALREADY_RUNNING, 'result' => []]);
+
+		$response = (new SynchronizationAction($service))->run(['synchronizationId' => 'sync-1']);
+
+		$this->assertSame('WARNING', $response['level']);
+		$this->assertSame('Skipped: this synchronization is already running', $response['message']);
+	}//end testARefusedOverlappingRunIsReportedAsASkip()
+
+	/**
+	 * An Error from the run (not only an Exception) is reported, with its class.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
+	 */
+	public function testAnErrorFromTheRunIsReportedWithItsClass(): void {
+		$service = $this->createMock(SynchronizationService::class);
+		$service->method('getSynchronization')->willReturn(ObjectServiceMockBuilder::objectEntity($this, ['name' => 'sync'], 'sync-1'));
+		$service->method('synchronize')->willThrowException(new \TypeError('bad type'));
+
+		$response = (new SynchronizationAction($service))->run(['synchronizationId' => 'sync-1']);
+
+		$this->assertSame('ERROR', $response['level']);
+		$this->assertSame('Failed to synchronize: TypeError: bad type', $response['message']);
+	}//end testAnErrorFromTheRunIsReportedWithItsClass()
 }//end class

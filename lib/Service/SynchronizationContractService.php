@@ -112,7 +112,8 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 			id: (string)$id,
 			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA, audit: false),
 			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
-			_rbac: false
+			_rbac: false,
+			_multitenancy: false // See findAllObjects(): contract identity is never organisation-scoped.
 		);
 
 	}//end findObject()
@@ -124,32 +125,34 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * OpenRegister's RBAC: the schema refuses a caller without a user (cron, a
 	 * public route), and the rows are not handed back to that caller.
 	 *
-	 * A system read also skips the multitenancy filter. Only an engine path that
-	 * has already authenticated its caller another way may ask for it, such as a
-	 * signed destruction notice on a public route, where the request has no user
-	 * and a tenant-scoped read finds no contract at all.
+	 * Nor does it apply the multitenancy filter: a contract's identity is
+	 * (synchronizationId, originId), so a cron run, a manual run and a signed
+	 * destruction notice on a public route (no user, no organisation) all have
+	 * to find the same contract (REQ-027, REQ-SDP-002).
 	 *
-	 * @param array $filters    Additional `filters` payload (register+schema injected).
-	 * @param bool  $systemRead True to read without the multitenancy filter as well.
+	 * @param array $filters Additional `filters` payload (register+schema injected).
 	 *
 	 * @return array<ObjectEntity> The matching contract objects.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
-	public function findAllObjects(array $filters = [], bool $systemRead = false): array {
+	public function findAllObjects(array $filters = []): array {
 		$config = [
 			'filters' => array_merge(
 				['register' => self::REGISTER, 'schema' => self::SCHEMA],
 				$filters
 			),
 		];
-		$matches = $this->orObjectService->findAll(
-			config: $config,
-			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
-			// Tenancy still applies unless the caller asked for a system read.
-			_rbac: false,
-			_multitenancy: $systemRead === false
-		);
+		// Never organisation-scoped: a contract's identity is (synchronizationId,
+		// originId), not the organisation of whoever happened to start the run.
+		// OpenRegister's upsert already looks an existing object up without the
+		// organisation filter, so the read has to as well. Otherwise a cron run
+		// with no active organisation cannot see the contracts a manual run wrote
+		// (or the other way round), treats every object as new, and writes it
+		// again (REQ-027). RBAC is off as well: the contract schema refuses a
+		// caller without a user, and a cron run has none (99-engine-config-lockdown).
+		$matches = $this->orObjectService->findAll(config: $config, _rbac: false, _multitenancy: false);
 
 		return array_values(($matches['results'] ?? $matches));
 	}//end findAllObjects()
