@@ -35,6 +35,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
+use OCA\Integriq\Directory\ScimDiscovery;
 use OCA\Integriq\Directory\ScimProvisioningServiceInterface;
 use OCA\Integriq\Exception\AuthenticationException;
 use OCA\Integriq\Exception\DirectorySyncRefusalException;
@@ -300,6 +301,90 @@ class ScimController extends Controller {
 		);
 
 	}//end listGroups()
+
+	/**
+	 * What this SCIM server supports (RFC 7644 §4, RFC 7643 §5; #2116).
+	 *
+	 * Answered to an authorized consumer only, like every other SCIM route.
+	 *
+	 * @return JSONResponse The ServiceProviderConfig, or 401 before anything is read.
+	 *
+	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	#[NoCSRFRequired]
+	#[PublicPage]
+	#[AnonRateLimit(limit: 600, period: 60)]
+	public function serviceProviderConfig(): JSONResponse {
+		$rejected = $this->authorize();
+		if ($rejected !== null) {
+			return $rejected;
+		}
+
+		return new JSONResponse(ScimDiscovery::serviceProviderConfig(maxResults: ScimDiscovery::MAX_RESULTS));
+
+	}//end serviceProviderConfig()
+
+	/**
+	 * The resource types this server serves (RFC 7644 §4, RFC 7643 §6; #2116).
+	 *
+	 * @return JSONResponse A ListResponse of ResourceTypes, or 401 before anything is read.
+	 *
+	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	#[NoCSRFRequired]
+	#[PublicPage]
+	#[AnonRateLimit(limit: 600, period: 60)]
+	public function resourceTypes(): JSONResponse {
+		$rejected = $this->authorize();
+		if ($rejected !== null) {
+			return $rejected;
+		}
+
+		return $this->discoveryList(resources: ScimDiscovery::resourceTypes());
+
+	}//end resourceTypes()
+
+	/**
+	 * The attributes of the resources this server serves (RFC 7644 §4, RFC 7643 §7; #2116).
+	 *
+	 * @return JSONResponse A ListResponse of Schemas, or 401 before anything is read.
+	 *
+	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	#[NoCSRFRequired]
+	#[PublicPage]
+	#[AnonRateLimit(limit: 600, period: 60)]
+	public function schemas(): JSONResponse {
+		$rejected = $this->authorize();
+		if ($rejected !== null) {
+			return $rejected;
+		}
+
+		return $this->discoveryList(resources: ScimDiscovery::schemas());
+
+	}//end schemas()
+
+	/**
+	 * A discovery list as a ListResponse holding every entry.
+	 *
+	 * @param array<int,array<string,mixed>> $resources The entries.
+	 *
+	 * @return JSONResponse The ListResponse.
+	 *
+	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	private function discoveryList(array $resources): JSONResponse {
+		return new JSONResponse(
+			[
+				'schemas' => [self::LIST_SCHEMA],
+				'totalResults' => count($resources),
+				'itemsPerPage' => count($resources),
+				'startIndex' => 1,
+				'Resources' => $resources,
+			]
+		);
+
+	}//end discoveryList()
 
 	/**
 	 * Set one SCIM group's membership.

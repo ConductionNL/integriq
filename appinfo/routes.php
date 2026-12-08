@@ -212,6 +212,9 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'scim#listGroups', 'url' => '/api/scim/v2/Groups', 'verb' => 'GET'],
 		['name' => 'scim#updateGroup', 'url' => '/api/scim/v2/Groups/{id}', 'verb' => 'PATCH'],
 		['name' => 'scim#updateGroup', 'url' => '/api/scim/v2/Groups/{id}', 'verb' => 'PUT', 'postfix' => 'put'],
+		['name' => 'scim#serviceProviderConfig', 'url' => '/api/scim/v2/ServiceProviderConfig', 'verb' => 'GET'],
+		['name' => 'scim#resourceTypes', 'url' => '/api/scim/v2/ResourceTypes', 'verb' => 'GET'],
+		['name' => 'scim#schemas', 'url' => '/api/scim/v2/Schemas', 'verb' => 'GET'],
 
 		// Live payment providers connector (openspec/changes/live-payment-providers).
 		// Payment creation is an authenticated NC-session call (production binding
