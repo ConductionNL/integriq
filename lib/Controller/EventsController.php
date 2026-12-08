@@ -160,8 +160,7 @@ class EventsController extends Controller {
 		$matches = $this->orObjectService->findAll(
 			config: [
 				'filters' => ['register' => 'integriq', 'schema' => 'event_message', 'event' => $event->getUuid()],
-				'limit' => (int)$this->request->getParam('limit', 50),
-				'offset' => (int)$this->request->getParam('offset', 0),
+				...PageWindow::fromRequest(request: $this->request),
 			]
 		);
 		$messages = ($matches['results'] ?? $matches);
@@ -425,8 +424,7 @@ class EventsController extends Controller {
 		$matches = $this->orObjectService->findAll(
 			config: [
 				'filters' => $orFilters,
-				'limit' => (int)$this->request->getParam('limit', 50),
-				'offset' => (int)$this->request->getParam('offset', 0),
+				...PageWindow::fromRequest(request: $this->request),
 			]
 		);
 		$subscriptions = ($matches['results'] ?? $matches);
@@ -476,8 +474,7 @@ class EventsController extends Controller {
 		$matches = $this->orObjectService->findAll(
 			config: [
 				'filters' => ['register' => 'integriq', 'schema' => 'event_message', 'subscription' => $subscription->getUuid()],
-				'limit' => (int)$this->request->getParam('limit', 50),
-				'offset' => (int)$this->request->getParam('offset', 0),
+				...PageWindow::fromRequest(request: $this->request),
 			]
 		);
 		$messages = ($matches['results'] ?? $matches);
@@ -530,7 +527,7 @@ class EventsController extends Controller {
 
 		$result = $this->eventService->pullEvents(
 			subscription: $subscription,
-			limit: $this->request->getParam('limit', 100),
+			limit: PageWindow::fromRequest(request: $this->request, defaultLimit: 100)['limit'],
 			cursor: $this->request->getParam('cursor')
 		);
 
@@ -821,8 +818,7 @@ class EventsController extends Controller {
 				// Newest failures first: on an instance with more than one page of
 				// dead letters, the one an operator came for is the latest.
 				'sort' => ['created' => 'DESC'],
-				'limit' => (int)$this->request->getParam('limit', 50),
-				'offset' => (int)$this->request->getParam('offset', 0),
+				...PageWindow::fromRequest(request: $this->request),
 			]
 		);
 		$messages = ($matches['results'] ?? $matches);

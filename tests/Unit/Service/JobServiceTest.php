@@ -376,6 +376,7 @@ class JobServiceTest extends TestCase {
 
 		// Prior session user is null (cron starts as system).
 		$alice = $this->createMock(IUser::class);
+		$alice->method('isEnabled')->willReturn(true);
 		$this->session->method('getUser')->willReturn(null);
 		$this->userMgr->method('get')->with('alice')->willReturn($alice);
 
@@ -524,6 +525,58 @@ class JobServiceTest extends TestCase {
 	}//end testExecuteJobSkipsJobWhenConfiguredUserMissing()
 
 	/**
+	 * #2849 regression test: a job whose configured user is disabled is skipped
+	 * with a WARNING job log and never runs as that account.
+	 *
+	 * @return void
+	 */
+	public function testExecuteJobSkipsJobWhenConfiguredUserDisabled(): void {
+		$jobEntity = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'isEnabled' => true,
+				'jobClass' => 'OCA\\Integriq\\Service\\Job\\HealthyAction',
+				'interval' => 300,
+				'userId' => 'offboarded',
+				'arguments' => [],
+			],
+			'job-disabled-user'
+		);
+
+		$disabled = $this->createMock(originalClassName: IUser::class);
+		$disabled->method('getUID')->willReturn('offboarded');
+		$disabled->method('isEnabled')->willReturn(false);
+		$this->session->method('getUser')->willReturn(null);
+		$this->userMgr->method('get')->with('offboarded')->willReturn($disabled);
+
+		$this->session->expects($this->never())->method('setVolatileActiveUser');
+		$this->container->expects($this->never())->method('get');
+
+		$logs = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (...$args) use (&$logs) {
+				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
+				$object = ($args[0] ?? []);
+				if (is_array($object) === true && ($args[2] ?? null) === 'job_log') {
+					$logs[] = $object;
+				}
+
+				if (is_array($object) === false) {
+					$object = [];
+				}
+
+				return ObjectServiceMockBuilder::objectEntity($this, $object, 'log-uuid');
+			}
+		);
+
+		$result = $this->service->executeJob($jobEntity);
+
+		$this->assertNotNull(actual: $result, message: 'A job skipped for a disabled user still returns its log entry');
+		$this->assertSame(expected: ['WARNING'], actual: array_column(array: $logs, column_key: 'level'));
+		$this->assertStringContainsString(needle: 'is disabled', haystack: (string)($logs[0]['message'] ?? ''));
+	}//end testExecuteJobSkipsJobWhenConfiguredUserDisabled()
+
+	/**
 	 * TC-21 / job-scheduling spec REQ-004 — #1006 regression pin, combined
 	 * scenario: a throwing job A (userId: alice) followed by job B (no
 	 * userId) in the SAME run() pass. The session user during/after job B's
@@ -570,6 +623,7 @@ class JobServiceTest extends TestCase {
 		);
 
 		$alice = $this->createMock(IUser::class);
+		$alice->method('isEnabled')->willReturn(true);
 		// No prior session user — cron starts as system (matches
 		// testExecuteJobRestoresPriorSessionUser's baseline).
 		$this->session->method('getUser')->willReturn(null);

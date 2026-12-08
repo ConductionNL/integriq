@@ -40,6 +40,7 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IL10N;
 use OCP\IRequest;
+use OCP\ISession;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
@@ -87,6 +88,13 @@ class UserController extends Controller {
 	 * @var IUserSession
 	 */
 	private readonly IUserSession $userSession;
+
+	/**
+	 * The PHP session, whose id is renewed on login (#2852).
+	 *
+	 * @var ISession
+	 */
+	private readonly ISession $session;
 
 	/**
 	 * Security service for handling rate limiting and XSS protection
@@ -167,6 +175,7 @@ class UserController extends Controller {
 	 * @param IL10N $l The localization service
 	 * @param SecondFactorGate $secondFactorGate The second-factor check for the login
 	 * @param UserApiOriginPolicy $originPolicy The allow-list of CORS origins
+	 * @param ISession $session The PHP session, renewed on login
 	 * @param string $corsMethods Allowed CORS methods
 	 * @param string $corsAllowedHeaders Allowed CORS headers
 	 * @param int $corsMaxAge CORS max age
@@ -181,6 +190,7 @@ class UserController extends Controller {
 	 * @psalm-param   IL10N $l
 	 * @psalm-param   SecondFactorGate $secondFactorGate
 	 * @psalm-param   UserApiOriginPolicy $originPolicy
+	 * @psalm-param   ISession $session
 	 * @psalm-param   string $corsMethods
 	 * @psalm-param   string $corsAllowedHeaders
 	 * @psalm-param   int $corsMaxAge
@@ -194,6 +204,7 @@ class UserController extends Controller {
 	 * @phpstan-param IL10N $l
 	 * @phpstan-param SecondFactorGate $secondFactorGate
 	 * @phpstan-param UserApiOriginPolicy $originPolicy
+	 * @phpstan-param ISession $session
 	 * @phpstan-param string $corsMethods
 	 * @phpstan-param string $corsAllowedHeaders
 	 * @phpstan-param int $corsMaxAge
@@ -209,6 +220,7 @@ class UserController extends Controller {
 		IL10N $l,
 		SecondFactorGate $secondFactorGate,
 		UserApiOriginPolicy $originPolicy,
+		ISession $session,
 		string $corsMethods = 'PUT, POST, GET, DELETE, PATCH',
 		string $corsAllowedHeaders = 'Authorization, Content-Type, Accept',
 		int $corsMaxAge = 1728000,
@@ -222,6 +234,7 @@ class UserController extends Controller {
 		$this->l = $l;
 		$this->secondFactorGate = $secondFactorGate;
 		$this->originPolicy = $originPolicy;
+		$this->session = $session;
 
 		$this->corsMethods = $corsMethods;
 		$this->corsAllowedHeaders = $corsAllowedHeaders;
@@ -754,6 +767,9 @@ class UserController extends Controller {
 	 * @spec openspec/specs/user-management-and-login/spec.md
 	 */
 	private function establishLoginSession(IUser $user, string $password): ?JSONResponse {
+		// A new session id before the user is put in it, as core's login chain does:
+		// an id planted before login must not become an authenticated session (#2852).
+		$this->session->regenerateId(true);
 		$this->userSession->setUser($user);
 		$this->userSession->createSessionToken($this->request, $user->getUID(), $user->getUID(), $password);
 
@@ -772,7 +788,7 @@ class UserController extends Controller {
 	}//end establishLoginSession()
 
 	/**
-	 * The 200 answer to a login: the sanitized user data, and the session id and
+	 * The 200 answer to a login: the sanitized user data, and the session cookie's
 	 * name so browser clients can persist the cookie, with security and CORS headers.
 	 *
 	 * A warning is logged when building the user data took more than 10 MB of memory.
@@ -807,8 +823,8 @@ class UserController extends Controller {
 				'message' => $this->l->t('Login successful'),
 				'user' => $userData,
 				'session_created' => true,
+				// No session id: it is the credential the HttpOnly cookie protects (#2851).
 				'session' => [
-					'id' => session_id(),
 					'name' => session_name(),
 					'cookie_instructions' => 'Use the returned session cookies for subsequent authenticated requests',
 				],

@@ -27,6 +27,7 @@ use OCA\Integriq\Outbound\OutboundRetryServiceInterface;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\OCS\OCSForbiddenException;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
@@ -247,8 +248,24 @@ final class OutboundLogControllerActionsTest extends TestCase {
 	 * @return void
 	 */
 	public function testLastContactAsksTheQuery(): void {
+		$this->actionAuth->expects($this->once())
+			->method('requireAction')
+			->with($this->user, OutboundLogController::ACTION_LAST_CONTACT);
 		$this->lastContact->expects($this->once())->method('lastContact')->with('zaak-1', 'bob')->willReturn(['at' => '2026-01-01']);
 
 		$this->assertSame(['at' => '2026-01-01'], $this->controller(['subjectRef' => 'zaak-1', 'recipient' => 'bob'])->lastContact()->getData());
 	}//end testLastContactAsksTheQuery()
+
+	/**
+	 * A caller without the last-contact action gets no answer (#2109).
+	 *
+	 * @return void
+	 */
+	public function testLastContactIsGatedByItsAction(): void {
+		$this->actionAuth->method('requireAction')->willThrowException(exception: new OCSForbiddenException(message: 'no'));
+		$this->lastContact->expects($this->never())->method('lastContact');
+
+		$this->expectException(exception: OCSForbiddenException::class);
+		$this->controller(params: ['subjectRef' => 'zaak-1', 'recipient' => 'bob'])->lastContact();
+	}//end testLastContactIsGatedByItsAction()
 }//end class

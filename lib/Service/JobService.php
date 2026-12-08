@@ -403,8 +403,8 @@ class JobService implements JobServiceInterface {
 	/**
 	 * Decides whether a job may run now, and resolves the user it runs as.
 	 *
-	 * A disabled job and a job whose configured user is missing are skipped with a
-	 * WARNING log; a job that is not yet due is skipped silently. A force run
+	 * A disabled job and a job whose configured user is missing or disabled are
+	 * skipped with a WARNING log; a job that is not yet due is skipped silently. A force run
 	 * ignores the enabled flag and the schedule.
 	 *
 	 * @param JobRun $run The run.
@@ -552,6 +552,11 @@ class JobService implements JobServiceInterface {
 		if ($user === null) {
 			// A deleted user is skipped rather than crashing the identity swap.
 			return $this->skipJob(run: $run, message: sprintf('Configured userId "%s" does not exist; skipping job.', $userId));
+		}
+
+		if ($user->isEnabled() === false) {
+			// Disabling an account (offboarding, incident response) stops the jobs that run as it (#2849).
+			return $this->skipJob(run: $run, message: sprintf('Configured userId "%s" is disabled; skipping job.', $userId));
 		}
 
 		$run->user = $user;

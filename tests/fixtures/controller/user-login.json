@@ -10,7 +10,6 @@
                 },
                 "session_created": true,
                 "session": {
-                    "id": "empty",
                     "name": "present",
                     "cookie_instructions": "Use the returned session cookies for subsequent authenticated requests"
                 }
@@ -33,6 +32,10 @@
                 "userManager.checkPassword",
                 "jan",
                 "geheim"
+            ],
+            [
+                "phpSession.regenerateId",
+                true
             ],
             [
                 "session.setUser",
@@ -64,7 +67,6 @@
                 },
                 "session_created": true,
                 "session": {
-                    "id": "empty",
                     "name": "present",
                     "cookie_instructions": "Use the returned session cookies for subsequent authenticated requests"
                 }
@@ -92,6 +94,10 @@
                 "userManager.checkPassword",
                 "jan",
                 "geheim"
+            ],
+            [
+                "phpSession.regenerateId",
+                true
             ],
             [
                 "session.setUser",
@@ -123,7 +129,6 @@
                 },
                 "session_created": true,
                 "session": {
-                    "id": "empty",
                     "name": "present",
                     "cookie_instructions": "Use the returned session cookies for subsequent authenticated requests"
                 }
@@ -146,6 +151,10 @@
                 "userManager.checkPassword",
                 "jan",
                 "geheim"
+            ],
+            [
+                "phpSession.regenerateId",
+                true
             ],
             [
                 "session.setUser",
@@ -295,7 +304,6 @@
                 },
                 "session_created": true,
                 "session": {
-                    "id": "empty",
                     "name": "present",
                     "cookie_instructions": "Use the returned session cookies for subsequent authenticated requests"
                 }
@@ -318,6 +326,10 @@
                 "userManager.checkPassword",
                 "jan&lt;",
                 "x"
+            ],
+            [
+                "phpSession.regenerateId",
+                true
             ],
             [
                 "session.setUser",
@@ -411,7 +423,6 @@
                 },
                 "session_created": true,
                 "session": {
-                    "id": "empty",
                     "name": "present",
                     "cookie_instructions": "Use the returned session cookies for subsequent authenticated requests"
                 }
@@ -436,6 +447,10 @@
                 "userManager.checkPassword",
                 "jan",
                 "geheim"
+            ],
+            [
+                "phpSession.regenerateId",
+                true
             ],
             [
                 "session.setUser",
@@ -606,6 +621,10 @@
                 "geheim"
             ],
             [
+                "phpSession.regenerateId",
+                true
+            ],
+            [
                 "session.setUser",
                 "jan"
             ],
@@ -644,6 +663,10 @@
                 "userManager.checkPassword",
                 "jan",
                 "geheim"
+            ],
+            [
+                "phpSession.regenerateId",
+                true
             ],
             [
                 "session.setUser",
@@ -724,6 +747,10 @@
                 "geheim"
             ],
             [
+                "phpSession.regenerateId",
+                true
+            ],
+            [
                 "session.setUser",
                 "jan"
             ],
@@ -785,7 +812,6 @@
                 },
                 "session_created": true,
                 "session": {
-                    "id": "empty",
                     "name": "present",
                     "cookie_instructions": "Use the returned session cookies for subsequent authenticated requests"
                 }
@@ -810,6 +836,10 @@
                 "userManager.checkPassword",
                 "jan",
                 "geheim"
+            ],
+            [
+                "phpSession.regenerateId",
+                true
             ],
             [
                 "session.setUser",
