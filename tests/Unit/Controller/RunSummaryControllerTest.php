@@ -46,7 +46,7 @@ final class RunSummaryControllerTest extends TestCase {
 	 *
 	 * @return RunSummaryController
 	 */
-	private function makeController(array $params, ActionAuthService $actionAuth): RunSummaryController {
+	private function makeController(array $params, ActionAuthService $actionAuth, bool $signedIn = true): RunSummaryController {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(
 			static fn (string $key, $default = null) => ($params[$key] ?? $default)
@@ -60,7 +60,7 @@ final class RunSummaryControllerTest extends TestCase {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('beheerder');
 		$session = $this->createMock(IUserSession::class);
-		$session->method('getUser')->willReturn($user);
+		$session->method('getUser')->willReturn($signedIn === true ? $user : null);
 
 		$objects = $this->createMock(OrObjectService::class);
 		$objects->method('findAll')->willReturn([]);
@@ -89,6 +89,32 @@ final class RunSummaryControllerTest extends TestCase {
 		$this->assertCount(7, $response->getData()['days']);
 		$this->assertSame('source-kvk', $response->getData()['sourceId']);
 	}//end testAWeekAnswersSevenRows()
+
+	/**
+	 * Without a signed-in user the read answers 401 and the guard is never asked.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAUserTheReadIs401(): void {
+		$actionAuth = $this->createMock(ActionAuthService::class);
+		$actionAuth->expects($this->never())->method('requireAction');
+
+		$response = $this->makeController([], $actionAuth, false)->show('source-kvk');
+
+		$this->assertSame(401, $response->getStatus());
+	}//end testWithoutAUserTheReadIs401()
+
+	/**
+	 * A non-scalar date parameter reads as absent, so the default window ending today applies.
+	 *
+	 * @return void
+	 */
+	public function testANonScalarDateReadsAsAbsent(): void {
+		$response = $this->makeController(['from' => ['2026-01-01'], 'to' => ['x']], $this->createMock(ActionAuthService::class))->show('source-kvk');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame((new \DateTimeImmutable('today'))->format('Y-m-d'), $response->getData()['to']);
+	}//end testANonScalarDateReadsAsAbsent()
 
 	/**
 	 * January to June is refused with 400 naming the 31-day limit.
