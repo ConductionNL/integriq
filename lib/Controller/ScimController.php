@@ -439,6 +439,82 @@ class ScimController extends Controller {
 	}//end requestedCount()
 
 	/**
+	 * One resource cut to the caller's `attributes` or `excludedAttributes` (RFC 7644 §3.4.2.5, #2116).
+	 *
+	 * `attributes` keeps only the named attributes, `excludedAttributes` drops
+	 * the named ones; `attributes` wins when both are sent. `id` and `schemas`
+	 * are always returned. Names match case-insensitively, and a sub-attribute
+	 * (`emails.value`) keeps or drops its whole top-level attribute.
+	 *
+	 * @param array<string,mixed> $resource The resource.
+	 *
+	 * @return array<string,mixed> The resource with only the selected attributes.
+	 *
+	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	private function selectAttributes(array $resource): array {
+		$keep = $this->attributeList(param: 'attributes');
+		$drop = $this->attributeList(param: 'excludedAttributes');
+		if ($keep === [] && $drop === []) {
+			return $resource;
+		}
+
+		$selected = [];
+		foreach ($resource as $name => $value) {
+			$key = strtolower((string)$name);
+			if (in_array($key, ['id', 'schemas'], true) === true) {
+				$selected[$name] = $value;
+				continue;
+			}
+
+			if ($keep !== []) {
+				if (in_array($key, $keep, true) === true) {
+					$selected[$name] = $value;
+				}
+
+				continue;
+			}
+
+			if (in_array($key, $drop, true) === false) {
+				$selected[$name] = $value;
+			}
+		}//end foreach
+
+		return $selected;
+
+	}//end selectAttributes()
+
+	/**
+	 * A comma-separated attribute list parameter as lower-case top-level names.
+	 *
+	 * @param string $param The request parameter.
+	 *
+	 * @return string[] The names, empty when the parameter is absent or blank.
+	 *
+	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	private function attributeList(string $param): array {
+		$raw = $this->request->getParam($param);
+		if (is_string($raw) === false || trim($raw) === '') {
+			return [];
+		}
+
+		$names = [];
+		foreach (explode(',', $raw) as $name) {
+			$name = strtolower(trim($name));
+			// A URN-qualified name ends in its attribute; a sub-attribute keeps its parent.
+			$name = substr($name, (int)strrpos(':'.$name, ':'));
+			$name = explode('.', $name)[0];
+			if ($name !== '') {
+				$names[] = $name;
+			}
+		}
+
+		return array_values(array_unique($names));
+
+	}//end attributeList()
+
+	/**
 	 * The caller's 1-based `startIndex` (RFC 7644 §3.4.2.4): a value below 1, or
 	 * none that reads as a number, is read as 1.
 	 *
@@ -584,7 +660,7 @@ class ScimController extends Controller {
 				'totalResults' => max($total, (($startIndex - 1) + count($resources))),
 				'itemsPerPage' => count($resources),
 				'startIndex' => $startIndex,
-				'Resources' => $resources,
+				'Resources' => array_map(fn (array $resource): array => $this->selectAttributes(resource: $resource), $resources),
 			]
 		);
 

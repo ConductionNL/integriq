@@ -388,6 +388,46 @@ class ScimControllerTest extends TestCase {
 	}//end testAListPagesWithStartIndexAndCountsEveryMatch()
 
 	/**
+	 * #2116: `attributes` keeps the named attributes, `excludedAttributes`
+	 * drops them; `id` and `schemas` always stay.
+	 *
+	 * @return void
+	 */
+	public function testAttributesAndExcludedAttributesSelectWhatIsReturned(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$params = ['excludedAttributes' => 'members'];
+		$this->request->method('getParam')->willReturnCallback(
+			static function (string $key, $default = null) use (&$params) {
+				return ($params[$key] ?? $default);
+			}
+		);
+		$group = ['schemas' => ['urn:ietf:params:scim:schemas:core:2.0:Group'], 'id' => 'zaken', 'displayName' => 'Zaken', 'members' => [['value' => 'anja']]];
+		$this->provisioningService->method('listGroups')->willReturn([$group]);
+		$this->provisioningService->method('countGroups')->willReturn(1);
+
+		$this->assertSame(
+			['schemas' => $group['schemas'], 'id' => 'zaken', 'displayName' => 'Zaken'],
+			$this->controller()->listGroups()->getData()['Resources'][0]
+		);
+
+		$params = ['attributes' => 'urn:ietf:params:scim:schemas:core:2.0:Group:DisplayName', 'excludedAttributes' => 'displayName'];
+		$this->assertSame(
+			['schemas' => $group['schemas'], 'id' => 'zaken', 'displayName' => 'Zaken'],
+			$this->controller()->listGroups()->getData()['Resources'][0]
+		);
+
+		$params = ['attributes' => 'members.value'];
+		$this->assertSame(
+			['schemas' => $group['schemas'], 'id' => 'zaken', 'members' => [['value' => 'anja']]],
+			$this->controller()->listGroups()->getData()['Resources'][0]
+		);
+
+		$params = ['attributes' => ' '];
+		$this->assertSame($group, $this->controller()->listGroups()->getData()['Resources'][0]);
+
+	}//end testAttributesAndExcludedAttributesSelectWhatIsReturned()
+
+	/**
 	 * A deprovision disables the account and never deletes it.
 	 *
 	 * @return void
