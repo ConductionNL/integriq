@@ -392,10 +392,10 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		foreach (['job_log', 'synchronization_run', 'execution_trace'] as $name) {
 			$block = (array)($schemas[$name]['authorization'] ?? []);
 			foreach (['create', 'update', 'delete'] as $action) {
-				$this->assertSame(['admin'], ($block[$action] ?? null), "`$name.$action` must be admin-only.");
+				$this->assertSame(expected: ['admin'], actual: ($block[$action] ?? null), message: "`$name.$action` must be admin-only.");
 			}
 
-			$this->assertSame(['authenticated'], ($block['read'] ?? null), "`$name.read` must stay open to signed-in accounts.");
+			$this->assertSame(expected: ['authenticated'], actual: ($block['read'] ?? null), message: "`$name.read` must stay open to signed-in accounts.");
 		}
 
 	}//end testRunRecordsAreWrittenByTheEngineOnly()
