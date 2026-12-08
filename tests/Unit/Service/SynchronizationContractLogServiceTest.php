@@ -176,7 +176,11 @@ class SynchronizationContractLogServiceTest extends TestCase {
 		$observedRbac = null;
 
 		$this->orObjectService->method('saveObject')
-			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $rbac = true) use (&$observedUuid, &$observedBody, &$observedRbac) {
+			->willReturnCallback(function (
+				$object,
+				ObjectSaveOptions $options = new ObjectSaveOptions(),
+				bool $rbac = true
+			) use (&$observedUuid, &$observedBody, &$observedRbac) {
 				$register = $options->target->register;
 				$schema = $options->target->schema;
 				$uuid = $options->uuid;

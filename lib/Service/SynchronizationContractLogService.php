@@ -157,6 +157,8 @@ class SynchronizationContractLogService {
 	 * @param array $log The contract log array to persist.
 	 *
 	 * @return array The persisted (or unchanged) array.
+	 *
+	 * @spec openspec/specs/logs-and-statistics/spec.md#requirement-synchronization-log-listing-retrieval-and-deletion-req-001
 	 */
 	public function update(array $log): array {
 		$uuid = (string)($log['uuid'] ?? '');

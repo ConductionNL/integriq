@@ -390,7 +390,16 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	public function testRunRecordsAreWrittenByTheEngineOnly(): void {
 		$schemas = $this->schemas();
 
-		foreach (['job_log', 'synchronization_run', 'synchronization_log', 'synchronization_contract_log', 'execution_trace', 'flow_run', 'flow_run_log'] as $name) {
+		$runRecords = [
+			'job_log',
+			'synchronization_run',
+			'synchronization_log',
+			'synchronization_contract_log',
+			'execution_trace',
+			'flow_run',
+			'flow_run_log',
+		];
+		foreach ($runRecords as $name) {
 			$block = (array)($schemas[$name]['authorization'] ?? []);
 			foreach (['create', 'update', 'delete'] as $action) {
 				$this->assertSame(expected: ['admin'], actual: ($block[$action] ?? null), message: "`$name.$action` must be admin-only.");
