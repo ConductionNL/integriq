@@ -175,6 +175,14 @@ class AssertionGuard {
 			);
 		}
 
+		// The replay memory must outlive the assertion (integriq#2150): one still
+		// valid after its id is forgotten could be presented twice.
+		if (($notOnOrAfter - $now) > self::REPLAY_MEMORY_SECONDS) {
+			throw new IdpAssertionException(
+				message: 'The assertion stays valid longer than its id is remembered, so it is refused.'
+			);
+		}
+
 	}//end assertWithinWindow()
 
 	/**
