@@ -8290,6 +8290,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		switch ($type) {
 			case 'register/schema':
 				// Not an external fetch: synchronize() pushes a register/schema source's objects out (runInternToExternAll).
+				// Nothing was read, so nothing may be retired for not being seen (#1051).
+				$fetchInfo = self::noFetchInfo(type: $type);
 				break;
 			case 'api':
 				$objects = $this->getAllObjectsFromApi(
@@ -8314,10 +8316,39 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			case 'nextcloud-form':
 				$objects = $this->getAllObjectsFromForm(synchronization: $synchronization, isTest: $isTest);
 				break;
+			default:
+				// A source type without a fetch (`array`, a typo, none) read nothing (#1051).
+				$fetchInfo = self::noFetchInfo(type: $type);
+				break;
 		}//end switch
 
 		return $objects;
 	}//end getAllObjectsFromSource()
+
+	/**
+	 * The fetch info of a source type this engine does not fetch from.
+	 *
+	 * An empty object list from such a type is not "the source has no records":
+	 * nothing was asked. Reported as complete, the deletion phase would retire
+	 * every target of the synchronization for not being seen, and below
+	 * MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD no ratio guard stops it (#1051).
+	 * Marked incomplete, deletion and the cursor watermark are skipped (REQ-009,
+	 * REQ-010, REQ-017).
+	 *
+	 * @param mixed $type The synchronization's source type.
+	 *
+	 * @return array{complete:bool,pagesFetched:int,failureReason:string} The fetch info.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
+	 */
+	private static function noFetchInfo(mixed $type): array {
+		$name = 'none';
+		if (is_string($type) === true && $type !== '') {
+			$name = $type;
+		}
+
+		return ['complete' => false, 'pagesFetched' => 0, 'failureReason' => 'no_fetch_for_source_type:'.$name];
+	}//end noFetchInfo()
 
 	/**
 	 * Reads every row of a `database` source's declared read statement, page by page.
