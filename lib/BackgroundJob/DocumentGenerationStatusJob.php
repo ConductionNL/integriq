@@ -128,7 +128,10 @@ class DocumentGenerationStatusJob extends TimedJob {
 						'status' => $status,
 					],
 					'limit' => self::BATCH,
-				]
+				],
+				// The sweep reads every queued job as the engine: the jobs are closed to
+				// accounts outside the document generation group (#2126).
+				_rbac: false
 			);
 		} catch (Throwable $exception) {
 			$this->logger->warning(

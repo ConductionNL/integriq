@@ -95,6 +95,7 @@ class ProvisionIntakeGroupsTest extends TestCase {
 				'verdicts-intake' => [],
 				'verdicts-behandelaars' => [],
 				'digitale-post-verzenders' => [],
+				'documentgeneratie' => [],
 			],
 			$this->worldGroupMembers
 		);
