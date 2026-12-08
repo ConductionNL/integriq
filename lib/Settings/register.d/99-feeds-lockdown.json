@@ -1,0 +1,71 @@
+{
+	"_comment": "ADR-037 register fragment, bank and card feed lockdown (INTEGRIQ-FIXES batch 7 part 6, integriq#2145). `bankfeed_connection`, `bankfeed_batch`, `cardfeed_account` and `cardfeed_batch` shipped with NO `authorization` block, so the generic `/api/objects/integriq/<schema>` API let every signed-in account read a bank connection's consent reference and a card program's card list, and create, edit or delete feed records. The connection and account records are configuration an administrator owns (the Bank feeds and Card feeds pages are admin-only), so every action is admin-only. The batches are engine-written transaction records consumed by shillinq through the batch URI on the synced event, so their writes are admin-only and read stays `authenticated` as for the other audit records (99-audit-records-lockdown); narrowing that read is a separate decision. Integriq's own writers keep working: BankfeedSyncService and CardfeedSyncService read and write these schemas with `_rbac: false`, behind the bankfeed.connect, bankfeed.discover and cardfeed.enroll action gates and the sync background jobs.",
+	"components": {
+		"schemas": {
+			"bankfeed_batch": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"bankfeed_connection": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"admin"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"cardfeed_account": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"admin"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"cardfeed_batch": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			}
+		}
+	}
+}
