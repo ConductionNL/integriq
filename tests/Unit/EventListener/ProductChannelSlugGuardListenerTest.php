@@ -75,6 +75,40 @@ class ProductChannelSlugGuardListenerTest extends TestCase {
 	}//end testUniqueSlugsAndOtherSchemasPass()
 
 	/**
+	 * Other events, non-array channels and empty slugs are left alone.
+	 *
+	 * @return void
+	 */
+	public function testOtherEventsAndJunkChannelsPass(): void {
+		$guard = $this->guard(schema: 'api_product');
+		$other = new \OCP\EventDispatcher\Event();
+		$guard->handle($other);
+
+		$this->assertFalse($other->isPropagationStopped());
+		$this->assertNull($guard->duplicateSlug(['junk', ['slug' => ''], ['slug' => ' '], 'junk']));
+	}//end testOtherEventsAndJunkChannelsPass()
+
+	/**
+	 * An unresolvable register is logged and the product is not refused.
+	 *
+	 * @return void
+	 */
+	public function testUnresolvableRegisterIsNotAProduct(): void {
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->method('find')->willThrowException(new \RuntimeException('gone'));
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('debug')
+			->with('[integriq] product channel check: could not resolve register/schema: gone');
+		$guard = new ProductChannelSlugGuardListener($registerMapper, $this->createMock(SchemaMapper::class), $this->createMock(IL10N::class), $logger);
+
+		$event = new ObjectCreatingEvent($this->product(channels: [['slug' => 'x'], ['slug' => 'x']]));
+		$guard->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+	}//end testUnresolvableRegisterIsNotAProduct()
+
+	/**
 	 * A product version with the given channels.
 	 *
 	 * @param array|null $channels The channels.
