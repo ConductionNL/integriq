@@ -44,7 +44,8 @@ final class StubSignatureReader {
 	 * resolved through the file's namespace and `use` imports, so a caller
 	 * can follow the methods a class inherits.
 	 *
-	 * @return array{class: ?string, parents: list<string>, traits: list<string>, magic: bool, methods: array<string, array{name: string, params: list<string>}>}
+	 * @return array<string, mixed> Keys: class (?string), parents and traits (list<string>), magic (bool),
+	 *                              methods (lower-cased name => array{name: string, params: list<string>}).
 	 */
 	public static function read(string $source): array {
 		$tokens    = token_get_all($source);
@@ -173,7 +174,7 @@ final class StubSignatureReader {
 	 * @param string $root   The directory the prefix maps to.
 	 * @param string $prefix The namespace prefix, with a trailing backslash.
 	 *
-	 * @return array{class: ?string, open: bool, methods: array<string, array{name: string, params: list<string>}>}|null Null when the class has no file under the root.
+	 * @return array<string, mixed>|null Keys class, open and methods; null when the class has no file under the root.
 	 */
 	public static function readWithAncestors(string $fqcn, string $root, string $prefix): ?array {
 		$file = self::fileFor(fqcn: $fqcn, root: $root, prefix: $prefix);

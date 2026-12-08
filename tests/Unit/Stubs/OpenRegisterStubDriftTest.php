@@ -57,7 +57,7 @@ final class OpenRegisterStubDriftTest extends TestCase {
 		$lib = self::openRegisterLib();
 		if ($lib === null) {
 			$this->markTestSkipped(
-				'No OpenRegister checkout found (set INTEGRIQ_OPENREGISTER_ROOT, or check openregister out next to integriq): '
+				message: 'No OpenRegister checkout found (set INTEGRIQ_OPENREGISTER_ROOT, or check openregister out next to integriq): '
 				. 'stub drift is only detectable where the real classes exist.'
 			);
 		}
@@ -68,16 +68,16 @@ final class OpenRegisterStubDriftTest extends TestCase {
 		$fixed    = array_values(array_diff($baseline, $found));
 
 		$this->assertSame(
-			[],
-			$new,
-			"A stub under tests/stubs/OCA/OpenRegister/ no longer matches OpenRegister at {$lib}.\n"
+			expected: [],
+			actual: $new,
+			message: "A stub under tests/stubs/OCA/OpenRegister/ no longer matches OpenRegister at {$lib}.\n"
 			. "Fix the stub's method or parameter names (a named argument needs the parameter to exist):\n  "
 			. implode("\n  ", $new)
 		);
 		$this->assertSame(
-			[],
-			$fixed,
-			"These lines of tests/stubs/openregister-stub-drift.baseline no longer occur. Delete them:\n  "
+			expected: [],
+			actual: $fixed,
+			message: "These lines of tests/stubs/openregister-stub-drift.baseline no longer occur. Delete them:\n  "
 			. implode("\n  ", $fixed)
 		);
 
@@ -97,7 +97,7 @@ final class OpenRegisterStubDriftTest extends TestCase {
 
 		foreach (self::baseline() as $line) {
 			$class = (string) preg_replace('/(::|:).*$/', '', $line);
-			$this->assertContains($class, $stubbed, "Baseline line names no stub: {$line}");
+			$this->assertContains(needle: $class, haystack: $stubbed, message: "Baseline line names no stub: {$line}");
 		}
 
 	}//end testEveryBaselineLineNamesAStubbedClass()
@@ -110,9 +110,14 @@ final class OpenRegisterStubDriftTest extends TestCase {
 	 */
 	public function testAMissingParameterIsDrift(): void {
 		$stub = StubSignatureReader::read(source: '<?php namespace A; class S { public function find(int $id, bool $_rbac = true) {} }');
-		$real = StubSignatureReader::read(source: '<?php namespace A; class S { public function find(int $id, bool $_rbac = true, bool $_audit = true) {} }');
+		$real = StubSignatureReader::read(
+			source: '<?php namespace A; class S { public function find(int $id, bool $_rbac = true, bool $_audit = true) {} }'
+		);
 
-		$this->assertSame(['A\\S::find(): stub lacks $_audit'], StubSignatureReader::drift(stub: $stub, real: $real));
+		$this->assertSame(
+			expected: ['A\\S::find(): stub lacks $_audit'],
+			actual: StubSignatureReader::drift(stub: $stub, real: $real)
+		);
 
 	}//end testAMissingParameterIsDrift()
 
@@ -127,8 +132,8 @@ final class OpenRegisterStubDriftTest extends TestCase {
 		$real = StubSignatureReader::read(source: '<?php namespace A; class S { public function a($x) {} }');
 
 		$this->assertSame(
-			['A\\S::a(): stub has $y, the real method does not', 'A\\S::gone(): not on the real class'],
-			StubSignatureReader::drift(stub: $stub, real: $real)
+			expected: ['A\\S::a(): stub has $y, the real method does not', 'A\\S::gone(): not on the real class'],
+			actual: StubSignatureReader::drift(stub: $stub, real: $real)
 		);
 
 	}//end testAParameterOrMethodOnlyTheStubHasIsDrift()
@@ -154,9 +159,9 @@ final class OpenRegisterStubDriftTest extends TestCase {
 			}'
 		);
 
-		$this->assertSame(['a'], array_keys($stub['methods']));
-		$this->assertSame(['c', 'b', 'rest'], $real['methods']['a']['params']);
-		$this->assertSame(['A\\S::a(): stub lacks $rest'], StubSignatureReader::drift(stub: $stub, real: $real));
+		$this->assertSame(expected: ['a'], actual: array_keys($stub['methods']));
+		$this->assertSame(expected: ['c', 'b', 'rest'], actual: $real['methods']['a']['params']);
+		$this->assertSame(expected: ['A\\S::a(): stub lacks $rest'], actual: StubSignatureReader::drift(stub: $stub, real: $real));
 
 	}//end testOnlyPublicMethodNamesAndParameterNamesCount()
 
@@ -171,9 +176,9 @@ final class OpenRegisterStubDriftTest extends TestCase {
 			source: '<?php namespace A; use B\C as D; $x = D::class; interface I extends D, \E\F { function go(string $to); }'
 		);
 
-		$this->assertSame('A\\I', $read['class']);
-		$this->assertSame(['B\\C', 'E\\F'], $read['parents']);
-		$this->assertSame(['to'], $read['methods']['go']['params']);
+		$this->assertSame(expected: 'A\\I', actual: $read['class']);
+		$this->assertSame(expected: ['B\\C', 'E\\F'], actual: $read['parents']);
+		$this->assertSame(expected: ['to'], actual: $read['methods']['go']['params']);
 
 	}//end testInterfaceMethodsAreRead()
 
@@ -187,28 +192,41 @@ final class OpenRegisterStubDriftTest extends TestCase {
 	public function testAncestorsUnderTheRootAreFollowed(): void {
 		$root = sys_get_temp_dir() . '/stub-drift-' . bin2hex(random_bytes(4));
 		mkdir($root . '/Event', 0777, true);
-		file_put_contents($root . '/Event/Base.php', '<?php namespace P\Event; use OCP\EventDispatcher\Event; abstract class Base extends Event { public function getObject() {} }');
+		file_put_contents(
+			$root . '/Event/Base.php',
+			'<?php namespace P\Event; use OCP\EventDispatcher\Event; abstract class Base extends Event { public function getObject() {} }'
+		);
 		file_put_contents($root . '/Event/Helps.php', '<?php namespace P\Event; trait Helps { public function help($who) {} }');
-		file_put_contents($root . '/Event/Created.php', '<?php namespace P\Event; class Created extends Base { use Helps; public function __construct($object) {} }');
+		file_put_contents(
+			$root . '/Event/Created.php',
+			'<?php namespace P\Event; class Created extends Base { use Helps; public function __construct($object) {} }'
+		);
 		file_put_contents($root . '/Event/Closed.php', '<?php namespace P\Event; class Closed { use Helps; }');
 
 		try {
 			$created = StubSignatureReader::readWithAncestors(fqcn: 'P\\Event\\Created', root: $root, prefix: 'P\\');
 			$closed  = StubSignatureReader::readWithAncestors(fqcn: 'P\\Event\\Closed', root: $root, prefix: 'P\\');
 
-			$this->assertNotNull($created);
-			$this->assertSame(['getobject', 'help', '__construct'], array_keys($created['methods']));
-			$this->assertTrue($created['open'], 'OCP\\EventDispatcher\\Event lies outside the root');
-			$this->assertNotNull($closed);
-			$this->assertFalse($closed['open']);
-			$this->assertNull(StubSignatureReader::readWithAncestors(fqcn: 'P\\Event\\Missing', root: $root, prefix: 'P\\'));
-			$this->assertNull(StubSignatureReader::readWithAncestors(fqcn: 'Q\\Event\\Created', root: $root, prefix: 'P\\'));
+			$this->assertNotNull(actual: $created);
+			$this->assertSame(expected: ['getobject', 'help', '__construct'], actual: array_keys($created['methods']));
+			$this->assertTrue(condition: $created['open'], message: 'OCP\\EventDispatcher\\Event lies outside the root');
+			$this->assertNotNull(actual: $closed);
+			$this->assertFalse(condition: $closed['open']);
+			$this->assertNull(actual: StubSignatureReader::readWithAncestors(fqcn: 'P\\Event\\Missing', root: $root, prefix: 'P\\'));
+			$this->assertNull(actual: StubSignatureReader::readWithAncestors(fqcn: 'Q\\Event\\Created', root: $root, prefix: 'P\\'));
 
 			$stub = StubSignatureReader::read(source: '<?php namespace P\Event; class Created { public function magic() {} public function help($who) {} }');
-			$this->assertSame([], StubSignatureReader::drift(stub: $stub, real: $created), 'an open class may supply magic()');
+			$this->assertSame(
+				expected: [],
+				actual: StubSignatureReader::drift(stub: $stub, real: $created),
+				message: 'an open class may supply magic()'
+			);
 
 			$stub = StubSignatureReader::read(source: '<?php namespace P\Event; class Closed { public function magic() {} }');
-			$this->assertSame(['P\\Event\\Closed::magic(): not on the real class'], StubSignatureReader::drift(stub: $stub, real: $closed));
+			$this->assertSame(
+				expected: ['P\\Event\\Closed::magic(): not on the real class'],
+				actual: StubSignatureReader::drift(stub: $stub, real: $closed)
+			);
 		} finally {
 			array_map('unlink', glob($root . '/Event/*.php'));
 			rmdir($root . '/Event');
@@ -225,11 +243,11 @@ final class OpenRegisterStubDriftTest extends TestCase {
 	 */
 	public function testMagicCallOpensAClassAndARenameIsDrift(): void {
 		$real = StubSignatureReader::read(source: '<?php namespace A; class S { public function __call($name, $args) {} }');
-		$this->assertTrue($real['magic']);
+		$this->assertTrue(condition: $real['magic']);
 
 		$stub = StubSignatureReader::read(source: '<?php namespace A; class S { public function a() {} }');
 		$moved = StubSignatureReader::read(source: '<?php namespace B; class S { public function a() {} }');
-		$this->assertSame(['A\\S: the real file declares B\\S'], StubSignatureReader::drift(stub: $stub, real: $moved));
+		$this->assertSame(expected: ['A\\S: the real file declares B\\S'], actual: StubSignatureReader::drift(stub: $stub, real: $moved));
 
 	}//end testMagicCallOpensAClassAndARenameIsDrift()
 
@@ -267,8 +285,9 @@ final class OpenRegisterStubDriftTest extends TestCase {
 	 * @return list<SplFileInfo> The stub files.
 	 */
 	private static function stubFiles(): array {
-		$files    = [];
-		$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 2) . '/stubs/OCA/OpenRegister', RecursiveDirectoryIterator::SKIP_DOTS));
+		$files     = [];
+		$directory = new RecursiveDirectoryIterator(dirname(__DIR__, 2) . '/stubs/OCA/OpenRegister', RecursiveDirectoryIterator::SKIP_DOTS);
+		$iterator  = new RecursiveIteratorIterator($directory);
 		foreach ($iterator as $file) {
 			if ($file instanceof SplFileInfo && $file->getExtension() === 'php') {
 				$files[] = $file;
@@ -288,7 +307,11 @@ final class OpenRegisterStubDriftTest extends TestCase {
 	 */
 	private static function baseline(): array {
 		$lines = file(dirname(__DIR__, 2) . '/stubs/openregister-stub-drift.baseline', FILE_IGNORE_NEW_LINES);
-		$lines = array_map('trim', $lines === false ? [] : $lines);
+		if ($lines === false) {
+			return [];
+		}
+
+		$lines = array_map('trim', $lines);
 		return array_values(array_filter($lines, static fn (string $line): bool => $line !== '' && str_starts_with($line, '#') === false));
 
 	}//end baseline()
