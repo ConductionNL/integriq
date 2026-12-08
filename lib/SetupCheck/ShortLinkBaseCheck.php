@@ -54,6 +54,8 @@ class ShortLinkBaseCheck implements ISetupCheck {
 	 * The category on the overview page.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
 	 */
 	public function getCategory(): string {
 		return 'system';
@@ -63,6 +65,8 @@ class ShortLinkBaseCheck implements ISetupCheck {
 	 * The name on the overview page.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
 	 */
 	public function getName(): string {
 		return $this->l10n->t('Integriq: SMS stop link');
