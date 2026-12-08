@@ -103,11 +103,9 @@ final class HtmlSanitizer {
 		$decoded = (string)preg_replace_callback(
 			'/&#(x[0-9a-f]+|[0-9]+);?/i',
 			static function (array $match): string {
-				$code = $match[1];
-				if (strtolower($code[0]) === 'x') {
-					$code = (int)hexdec(substr($code, 1));
-				} else {
-					$code = (int)$code;
+				$code = (int)$match[1];
+				if (strtolower($match[1][0]) === 'x') {
+					$code = (int)hexdec(substr($match[1], 1));
 				}
 
 				return (string)mb_chr($code, 'UTF-8');
