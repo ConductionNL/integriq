@@ -231,7 +231,10 @@ test.describe('records owned by an external source', () => {
 		const stamp = Date.now()
 		const sourceId = await seedSource(
 			request,
-			[{ id: `pw-${stamp}-a`, naam: 'De Vries' }],
+			[
+				{ id: `pw-${stamp}-a`, naam: 'De Vries' },
+				{ id: `pw-${stamp}-keep`, naam: 'Bakker' },
+			],
 			`E2E ended source ${stamp}`,
 		)
 		const syncId = await seedSynchronization(
@@ -245,7 +248,12 @@ test.describe('records owned by an external source', () => {
 			failOnStatusCode: false,
 		})
 
-		await replaceRecords(request, sourceId, [])
+		// The source keeps one record and drops the other: since iq-b-f4 (#4482)
+		// a small synchronisation may not drop every target in one pass without
+		// forceDeletion, so dropping the only record would trip the guard.
+		await replaceRecords(request, sourceId, [
+			{ id: `pw-${stamp}-keep`, naam: 'Bakker' },
+		])
 		const second = await request.post(
 			`${API_BASE}/synchronizations/${syncId}/run`,
 			{ failOnStatusCode: false },
@@ -284,7 +292,10 @@ test.describe('records owned by an external source', () => {
 		const stamp = Date.now()
 		const sourceId = await seedSource(
 			request,
-			[{ id: `pw-${stamp}-b`, naam: 'Jansen' }],
+			[
+				{ id: `pw-${stamp}-b`, naam: 'Jansen' },
+				{ id: `pw-${stamp}-keep`, naam: 'Bakker' },
+			],
 			`E2E flagged source ${stamp}`,
 		)
 		const syncId = await seedSynchronization(
@@ -297,7 +308,12 @@ test.describe('records owned by an external source', () => {
 		await request.post(`${API_BASE}/synchronizations/${syncId}/run`, {
 			failOnStatusCode: false,
 		})
-		await replaceRecords(request, sourceId, [])
+		// The source keeps one record and drops the other: since iq-b-f4 (#4482)
+		// a small synchronisation may not drop every target in one pass without
+		// forceDeletion, so dropping the only record would trip the guard.
+		await replaceRecords(request, sourceId, [
+			{ id: `pw-${stamp}-keep`, naam: 'Bakker' },
+		])
 		await request.post(`${API_BASE}/synchronizations/${syncId}/run`, {
 			failOnStatusCode: false,
 		})

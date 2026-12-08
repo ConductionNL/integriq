@@ -637,9 +637,9 @@ test.describe('integration-regression-tests', () => {
 				location: 'http://localhost',
 				type: 'api',
 				isEnabled: true,
-				auth: 'basic',
-				username: ADMIN_USER,
-				password: ADMIN_PASS,
+				// REQ-SDL-001: a Basic login lives in `configuration.auth`; the
+				// deprecated top-level `auth`/`username`/`password` are not read.
+				configuration: { auth: [ADMIN_USER, ADMIN_PASS] },
 			})
 			cleanup.push(['source', sourceId])
 
