@@ -131,6 +131,18 @@ function forceOption() {
 }
 
 /**
+ * The banner for a run that returned nothing.
+ *
+ * @return {{type: string, text: string}} Banner type and text.
+ */
+function noResultStatus() {
+	return {
+		type: 'warning',
+		text: t('integriq', 'The run returned no result.'),
+	}
+}
+
+/**
  * Status derivation for a synchronization run log, shared by both modes.
  *
  * The engine sets `message` to 'Success' on a clean finish and to
@@ -143,10 +155,7 @@ function forceOption() {
  */
 function synchronizationStatus(payload) {
 	if (payload === null || payload === undefined) {
-		return {
-			type: 'warning',
-			text: t('integriq', 'The run returned no result.'),
-		}
+		return noResultStatus()
 	}
 
 	return synchronizationMessageStatus(payload.message || '')
@@ -735,36 +744,12 @@ function jobTestDescriptor() {
  */
 function flowStatus(payload) {
 	if (payload === null || payload === undefined) {
-		return {
-			type: 'warning',
-			text: t('integriq', 'The run returned no result.'),
-		}
+		return noResultStatus()
 	}
 
-	const status = String(payload.status || '')
-
-	if (status === 'completed') {
-		return {
-			type: 'success',
-			text: t('integriq', 'The flow completed successfully.'),
-		}
-	}
-
-	if (status === 'queued' || status === 'running') {
-		return {
-			type: 'info',
-			text: t('integriq', 'The flow is running. Check back for its result.'),
-		}
-	}
-
-	if (status === 'suspended' || status === 'awaiting_consent') {
-		return {
-			type: 'warning',
-			text: t(
-				'integriq',
-				'The flow is waiting on an approval step and has not finished yet.',
-			),
-		}
+	const known = flowKnownStatus(String(payload.status || ''))
+	if (known !== null) {
+		return known
 	}
 
 	const error = typeof payload.error === 'string' ? payload.error : ''
@@ -772,6 +757,41 @@ function flowStatus(payload) {
 	return {
 		type: 'error',
 		text: error || t('integriq', 'The flow did not complete.'),
+	}
+}
+
+/**
+ * The banner for a FlowRun status that is not a failure: `completed`, an
+ * in-flight status (`queued`, `running`) or one that waits on a person
+ * (`suspended`, `awaiting_consent`).
+ *
+ * @param {string} status The FlowRun status.
+ * @return {{type: string, text: string}|null} Banner type and text, or null for a failure or an unknown status.
+ */
+function flowKnownStatus(status) {
+	switch (status) {
+	case 'completed':
+		return {
+			type: 'success',
+			text: t('integriq', 'The flow completed successfully.'),
+		}
+	case 'queued':
+	case 'running':
+		return {
+			type: 'info',
+			text: t('integriq', 'The flow is running. Check back for its result.'),
+		}
+	case 'suspended':
+	case 'awaiting_consent':
+		return {
+			type: 'warning',
+			text: t(
+				'integriq',
+				'The flow is waiting on an approval step and has not finished yet.',
+			),
+		}
+	default:
+		return null
 	}
 }
 
