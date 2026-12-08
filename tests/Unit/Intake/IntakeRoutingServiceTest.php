@@ -101,20 +101,6 @@ class IntakeRoutingServiceTest extends TestCase {
 	private array $rulesReadWithRbac = [];
 
 	/**
-	 * The `_rbac` flag of every read of stored messages (the repeat check).
-	 *
-	 * @var array<int,bool>
-	 */
-	private array $messagesReadWithRbac = [];
-
-	/**
-	 * The stored `intake_message` rows the repeat check finds.
-	 *
-	 * @var array<int,mixed>
-	 */
-	private array $storedMessages = [];
-
-	/**
 	 * The service under test.
 	 *
 	 * @var IntakeRoutingService
@@ -136,15 +122,6 @@ class IntakeRoutingServiceTest extends TestCase {
 		$this->rulesReadableByCaller = true;
 		$this->objectService->method('findAll')->willReturnCallback(
 			function (array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
-				if (($config['filters']['schema'] ?? '') === IntakeRoutingService::SCHEMA_MESSAGE) {
-					$this->messagesReadWithRbac[] = $_rbac;
-					if ($_rbac === true) {
-						return ['results' => [], 'total' => 0];
-					}
-
-					return ['results' => $this->storedMessages, 'total' => count($this->storedMessages)];
-				}
-
 				$this->rulesReadWithRbac[] = $_rbac;
 				// OpenRegister answers a read of a deny-all schema with an
 				// empty set, not an error, unless RBAC is switched off.
@@ -647,92 +624,6 @@ class IntakeRoutingServiceTest extends TestCase {
 		);
 
 	}//end chat()
-
-	/**
-	 * A stored delivery of a message, as the repeat check reads it back.
-	 *
-	 * @param InboundMessage $message    The message.
-	 * @param string         $receivedAt When it was received.
-	 * @param string         $status     The outcome it had.
-	 *
-	 * @return mixed The stored row.
-	 */
-	private function storedDelivery(InboundMessage $message, string $receivedAt, string $status = 'routed'): mixed {
-		return ObjectServiceMockBuilder::objectEntity(
-			$this,
-			array_merge($message->toObject(), ['receivedAt' => $receivedAt, 'status' => $status, 'targetRef' => 'algemene_vraag/1']),
-			'earlier-uuid'
-		);
-
-	}//end storedDelivery()
-
-	/**
-	 * #2140: a repeat of a delivered message (same channel, same external id)
-	 * is answered with the stored message and routed nowhere, read as the
-	 * engine so the intake account's missing read right cannot hide it.
-	 *
-	 * @return void
-	 */
-	public function testARepeatIsAnsweredWithTheStoredOutcome(): void {
-		$message = $this->chat();
-		$this->storedMessages = [$this->storedDelivery(message: $message, receivedAt: gmdate('c', time() - 3600))];
-		$this->eventDispatcher->expects($this->never())->method('dispatchTyped');
-
-		$stored = $this->service->route($message);
-
-		$this->assertSame('earlier-uuid', $stored->getUuid());
-		$this->assertSame('routed', $stored->getObject()['status']);
-		$this->assertSame([], $this->saved, 'nothing is stored again');
-		$this->assertSame([false], $this->messagesReadWithRbac);
-		$this->assertSame([], $this->rulesReadWithRbac, 'no rule is read for a repeat');
-
-	}//end testARepeatIsAnsweredWithTheStoredOutcome()
-
-	/**
-	 * The same external id on another channel is another message: the id is
-	 * only unique per channel, and a filter the store ignores is checked here.
-	 *
-	 * @return void
-	 */
-	public function testTheSameIdOnAnotherChannelIsNew(): void {
-		$message = $this->chat();
-		$other = new InboundMessage(
-			'teams',
-			$message->getExternalId(),
-			[],
-			'',
-			[],
-			null,
-			[],
-			[],
-			gmdate('c'),
-			[],
-		);
-		$this->storedMessages = [$this->storedDelivery(message: $other, receivedAt: gmdate('c'))];
-
-		$this->service->route($message);
-
-		$this->assertNotSame([], $this->saved, 'the message is stored as new');
-		$this->assertSame(IntakeRoutingService::STATUS_RECEIVED, $this->saved[0]['status']);
-
-	}//end testTheSameIdOnAnotherChannelIsNew()
-
-	/**
-	 * Outside the replay window a repeat routes as new, so the check stays bounded.
-	 *
-	 * @return void
-	 */
-	public function testARepeatOutsideTheWindowRoutesAgain(): void {
-		$message = $this->chat();
-		$old = (time() - ((IntakeRoutingService::REPLAY_WINDOW_DAYS + 1) * 86400));
-		$this->storedMessages = [$this->storedDelivery(message: $message, receivedAt: gmdate('c', $old))];
-
-		$this->service->route($message);
-
-		$this->assertNotSame([], $this->saved, 'the message is stored as new');
-		$this->assertSame(IntakeRoutingService::STATUS_RECEIVED, $this->saved[0]['status']);
-
-	}//end testARepeatOutsideTheWindowRoutesAgain()
 
 
 	/**

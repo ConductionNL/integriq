@@ -14,7 +14,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -37,7 +36,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -60,7 +58,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -83,7 +80,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -108,7 +104,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -131,7 +126,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -154,7 +148,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -177,7 +170,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -200,7 +192,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -223,7 +214,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -248,7 +238,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -271,7 +260,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -294,7 +282,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -317,7 +304,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -340,7 +326,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -363,7 +348,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -388,7 +372,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -411,7 +394,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -434,7 +416,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -459,7 +440,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -484,7 +464,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -509,7 +488,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -534,7 +512,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -559,7 +536,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -584,7 +560,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -608,7 +583,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -632,7 +606,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -656,7 +629,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -682,7 +654,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -706,7 +677,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -730,7 +700,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -753,7 +722,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -776,7 +744,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -799,7 +766,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -824,7 +790,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -847,7 +812,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -870,7 +834,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -894,7 +857,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -918,7 +880,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -942,7 +903,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -968,7 +928,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -992,7 +951,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1016,7 +974,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1040,7 +997,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1064,7 +1020,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1088,7 +1043,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -1114,7 +1068,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1138,7 +1091,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1162,7 +1114,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1186,7 +1137,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1210,7 +1160,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1234,7 +1183,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -1260,7 +1208,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1284,7 +1231,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1308,7 +1254,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -1334,7 +1279,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -1360,7 +1304,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -1386,7 +1329,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -1412,7 +1354,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -1438,7 +1379,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -1464,7 +1404,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1488,7 +1427,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1512,7 +1450,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1536,7 +1473,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -1562,7 +1498,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1586,7 +1521,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1610,7 +1544,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1634,7 +1567,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1658,7 +1590,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1682,7 +1613,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -1708,7 +1638,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1732,7 +1661,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -1756,7 +1684,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -1781,7 +1708,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -1806,7 +1732,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -1831,7 +1756,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -1856,7 +1780,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -1881,7 +1804,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -1906,7 +1828,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -1931,7 +1852,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -1956,7 +1876,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -1981,7 +1900,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2006,7 +1924,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2031,7 +1948,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2056,7 +1972,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2081,7 +1996,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2106,7 +2020,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2131,7 +2044,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2156,7 +2068,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2181,7 +2092,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2206,7 +2116,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2231,7 +2140,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2256,7 +2164,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2281,7 +2188,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2306,7 +2212,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2331,7 +2236,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2356,7 +2260,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2382,7 +2285,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2408,7 +2310,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2434,7 +2335,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2460,7 +2360,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2486,7 +2385,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2512,7 +2410,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2537,7 +2434,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2562,7 +2458,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2587,7 +2482,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2612,7 +2506,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2637,7 +2530,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -2662,7 +2554,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2688,7 +2579,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2714,7 +2604,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2740,7 +2629,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2766,7 +2654,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2792,7 +2679,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2818,7 +2704,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2844,7 +2729,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2870,7 +2754,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2896,7 +2779,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2922,7 +2804,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2948,7 +2829,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -2974,7 +2854,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3000,7 +2879,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3026,7 +2904,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3052,7 +2929,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3078,7 +2954,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3104,7 +2979,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3130,7 +3004,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3156,7 +3029,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3182,7 +3054,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3208,7 +3079,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3234,7 +3104,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3260,7 +3129,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3286,7 +3154,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3312,7 +3179,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3338,7 +3204,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3364,7 +3229,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3390,7 +3254,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3416,7 +3279,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3442,7 +3304,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3468,7 +3329,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3494,7 +3354,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3520,7 +3379,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3546,7 +3404,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3572,7 +3429,6 @@ exports[`SynchronizationDetailPage > lists and selects the kinds as recorded 1`]
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -3613,10 +3469,6 @@ exports[`SynchronizationDetailPage > reads no draft at all 1`] = `
     {
       "id": "register/schema",
       "label": "Register/Schema",
-    },
-    {
-      "id": "file",
-      "label": "File",
     },
     {
       "id": "sftp",
@@ -3765,7 +3617,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -3788,7 +3639,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -3811,7 +3661,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -3834,7 +3683,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -3859,7 +3707,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -3882,7 +3729,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -3905,7 +3751,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -3928,7 +3773,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -3951,7 +3795,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -3974,7 +3817,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -3999,7 +3841,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -4022,7 +3863,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -4045,7 +3885,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -4068,7 +3907,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -4091,7 +3929,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -4114,7 +3951,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -4139,7 +3975,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -4162,7 +3997,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -4185,7 +4019,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -4210,7 +4043,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -4235,7 +4067,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -4260,7 +4091,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -4285,7 +4115,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -4310,7 +4139,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -4335,7 +4163,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4359,7 +4186,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4383,7 +4209,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4407,7 +4232,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -4433,7 +4257,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4457,7 +4280,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4481,7 +4303,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -4504,7 +4325,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -4527,7 +4347,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -4550,7 +4369,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -4575,7 +4393,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -4598,7 +4415,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "sftp",
       "ftps",
       "nextcloud-folder",
@@ -4621,7 +4437,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4645,7 +4460,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4669,7 +4483,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4693,7 +4506,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -4719,7 +4531,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4743,7 +4554,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4767,7 +4577,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4791,7 +4600,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4815,7 +4623,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4839,7 +4646,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -4865,7 +4671,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4889,7 +4694,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4913,7 +4717,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4937,7 +4740,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4961,7 +4763,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -4985,7 +4786,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -5011,7 +4811,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -5035,7 +4834,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -5059,7 +4857,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -5085,7 +4882,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -5111,7 +4907,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -5137,7 +4932,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -5163,7 +4957,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -5189,7 +4982,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -5215,7 +5007,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -5239,7 +5030,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -5263,7 +5053,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -5287,7 +5076,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -5313,7 +5101,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -5337,7 +5124,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -5361,7 +5147,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -5385,7 +5170,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -5409,7 +5193,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -5433,7 +5216,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -5459,7 +5241,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -5483,7 +5264,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-form",
       "sftp",
       "ftps",
@@ -5507,7 +5287,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5532,7 +5311,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5557,7 +5335,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5582,7 +5359,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5607,7 +5383,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5632,7 +5407,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5657,7 +5431,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5682,7 +5455,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5707,7 +5479,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5732,7 +5503,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5757,7 +5527,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5782,7 +5551,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5807,7 +5575,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5832,7 +5599,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5857,7 +5623,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5882,7 +5647,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5907,7 +5671,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5932,7 +5695,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5957,7 +5719,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -5982,7 +5743,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -6007,7 +5767,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -6032,7 +5791,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -6057,7 +5815,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -6082,7 +5839,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -6107,7 +5863,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6133,7 +5888,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6159,7 +5913,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6185,7 +5938,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6211,7 +5963,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6237,7 +5988,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6263,7 +6013,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -6288,7 +6037,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -6313,7 +6061,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -6338,7 +6085,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -6363,7 +6109,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -6388,7 +6133,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "sftp",
       "ftps",
@@ -6413,7 +6157,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6439,7 +6182,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6465,7 +6207,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6491,7 +6232,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6517,7 +6257,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6543,7 +6282,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6569,7 +6307,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6595,7 +6332,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6621,7 +6357,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6647,7 +6382,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6673,7 +6407,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6699,7 +6432,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6725,7 +6457,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6751,7 +6482,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6777,7 +6507,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6803,7 +6532,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6829,7 +6557,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6855,7 +6582,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6881,7 +6607,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6907,7 +6632,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6933,7 +6657,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6959,7 +6682,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -6985,7 +6707,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7011,7 +6732,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7037,7 +6757,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7063,7 +6782,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7089,7 +6807,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7115,7 +6832,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7141,7 +6857,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7167,7 +6882,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7193,7 +6907,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7219,7 +6932,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7245,7 +6957,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7271,7 +6982,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7297,7 +7007,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7323,7 +7032,6 @@ exports[`SynchronizationEditorModal > lists and selects the kinds as recorded 1`
     "source": [
       "api",
       "register/schema",
-      "file",
       "nextcloud-table",
       "nextcloud-form",
       "sftp",
@@ -7364,10 +7072,6 @@ exports[`SynchronizationEditorModal > reads no draft at all 1`] = `
     {
       "id": "register/schema",
       "label": "Register/Schema",
-    },
-    {
-      "id": "file",
-      "label": "File",
     },
     {
       "id": "sftp",

@@ -6,7 +6,7 @@
  * Pins EndpointService::processAuthenticationRule() for every type it knows:
  * an admitted call passes its data through unchanged, a refused one answers
  * 401 with the refusal's message and details, a missing header 403, an
- * unknown type 501, and a rule without authentication lets the call through,
+ * unknown type 501, and a rule without authentication answers 403 (integriq#1065),
  * so the shared refusal answer can move without changing any outcome.
  *
  * @category Test
@@ -148,7 +148,10 @@ final class EndpointAuthenticationRuleGoldenTest extends TestCase {
 		$bridge = $this->createMock(OpenRegisterCredentialBridge::class);
 		$bridge->expects($this->never())->method('authorizeApiKey');
 
-		$this->assertSame(['headers' => ['AUTHORIZATION' => 'Bearer k'], 'body' => 'b'], $this->runRule(bridge: $bridge, authentication: []));
+		// An authentication rule without configuration admits nobody (integriq#1065).
+		$unconfigured = $this->runRule(bridge: $bridge, authentication: []);
+		$this->assertInstanceOf(JSONResponse::class, $unconfigured);
+		$this->assertSame(403, $unconfigured->getStatus());
 
 		$missing = $this->runRule(bridge: $bridge, authentication: ['type' => 'apikey', 'header' => 'X-Key', 'keys' => []]);
 		$this->assertSame(

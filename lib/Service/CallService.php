@@ -53,6 +53,7 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\RejectedPromise;
 use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
+use OCA\Integriq\Exception\EgressRefusedException;
 use OCA\Integriq\Kernel\EndpointContainment;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicyInterface;
 use OCA\Integriq\Service\CaseSystem\CaseSystemOperations;
@@ -67,6 +68,7 @@ use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Residency\EgressResidencyPolicy;
+use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Twig\AuthenticationExtension;
 use OCA\Integriq\Twig\AuthenticationRuntimeLoader;
@@ -107,6 +109,16 @@ class CallService implements CallServiceInterface {
 	use OrganisationBoundary;
 
 	private const BASE_FILENAME_LOCATION = '%s-%s';
+
+	/**
+	 * Refuses a call, or a redirect, to an internal or metadata address (integriq#1004).
+	 *
+	 * Resolved from the server container on first use ({@see self::egressGuard()}),
+	 * not injected, so the constructor keeps its ten parameters. A test sets it directly.
+	 *
+	 * @var EgressGuardInterface|null
+	 */
+	private ?EgressGuardInterface $egressGuard = null;
 
 	// Retention defaults moved to job_log / call_log x-openregister-archival annotations (adr-004).
 
@@ -1367,6 +1379,13 @@ class CallService implements CallServiceInterface {
 		// Guzzle client is NOT invoked. The broker return is adapted to a
 		// PSR-7 response so buildResponseData() / buildAndPersistCallLog() /
 		// sourceRateLimit() run unchanged (one write path, CallLog parity).
+		// Refuse an internal, metadata or plain-http target (integriq#1004) before
+		// anything is sent, brokered calls included.
+		$refused = $this->refuseEgress(source: $source, url: $url, config: $config, asynchronous: $asynchronous);
+		if ($refused !== null) {
+			return $refused;
+		}
+
 		if ($brokeredCredential !== null) {
 			return $this->brokeredCallService->dispatch(
 				credentialId: (string)$brokeredCredential['credentialId'],
@@ -1424,14 +1443,15 @@ class CallService implements CallServiceInterface {
 			} catch (BadResponseException $e) {
 				$this->removeFiles(config: $config);
 				$response = $e->getResponse();
-			} catch (NetworkExceptionInterface $exception) {
+			} catch (NetworkExceptionInterface | EgressRefusedException $exception) {
 				// PSR-18's network failure, not a Guzzle class: Nextcloud core loads
 				// its own Guzzle, and Guzzle 7's ConnectException and Guzzle 8's
 				// NetworkException both implement it. A refused or reset connection,
 				// a timeout without a response or a proxy refusing the tunnel is the
-				// same unreachable upstream and gets the same 503 log.
+				// same unreachable upstream and gets the same 503 log. A redirect the
+				// egress guard refused answers 403 (integriq#1004).
 				$this->removeFiles(config: $config);
-				$response = new Response(status: 503, body: $exception->getMessage());
+				$response = self::unreachable(exception: $exception);
 			}//end try
 		}//end if
 
@@ -1439,6 +1459,119 @@ class CallService implements CallServiceInterface {
 
 		return $response;
 	}//end dispatchRequest()
+
+	/**
+	 * Why the egress guard refuses this URL, or null when it may be called (integriq#970).
+	 *
+	 * For a caller that must decide before it records a source for the URL.
+	 *
+	 * @param string $url The URL.
+	 *
+	 * @return string|null The refusal, naming the rule and the host, or null.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	public function egressRefusalFor(string $url): ?string {
+		try {
+			$this->egressGuard()?->assertAllowed(url: $url);
+		} catch (EgressRefusedException $exception) {
+			return $exception->getMessage();
+		}
+
+		return null;
+	}//end egressRefusalFor()
+
+	/**
+	 * The egress guard, from the server container when none was set.
+	 *
+	 * Outside Nextcloud (a unit test that set none) there is no container and no guard.
+	 *
+	 * @return EgressGuardInterface|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `\OCP\Server::get()` is the public container accessor.
+	 */
+	private function egressGuard(): ?EgressGuardInterface {
+		if ($this->egressGuard === null && class_exists(\OC::class, false) === true) {
+			try {
+				$this->egressGuard = \OCP\Server::get(EgressGuardInterface::class);
+			} catch (\Throwable) {
+				$this->egressGuard = null;
+			}
+		}
+
+		return $this->egressGuard;
+	}//end egressGuard()
+
+	/**
+	 * Answer a call whose target the egress guard refuses, or null to send it.
+	 *
+	 * Feed and case-system sources are answered in-process and send nothing, so
+	 * they are not judged. The refusal is a 403 response, so the call log
+	 * records it like any other failed call.
+	 *
+	 * @param ObjectEntity $source       The source.
+	 * @param string       $url          The assembled request URL.
+	 * @param array        $config       The request configuration (its temp cert files are removed on refusal).
+	 * @param boolean      $asynchronous Whether the caller expects a promise.
+	 *
+	 * @return ResponseInterface|FulfilledPromise|null The refusal, or null when the call may go out.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	private function refuseEgress(ObjectEntity $source, string $url, array $config, bool $asynchronous): ResponseInterface|FulfilledPromise|null {
+		$sourceType = ($source->getObject()['type'] ?? null);
+		$guard = $this->egressGuard();
+		if ($guard === null
+			|| $sourceType === FeedSource::SOURCE_TYPE
+			|| $sourceType === CaseSystemOperations::SOURCE_TYPE
+		) {
+			return null;
+		}
+
+		try {
+			$guard->assertAllowed(url: $url);
+		} catch (EgressRefusedException $exception) {
+			$this->removeFiles(config: $config);
+			$this->logger->warning(
+				'Integriq refused an outbound call: ' . $exception->getMessage(),
+				['app' => 'integriq', 'source' => $source->getUuid()]
+			);
+
+			return $this->inProcessAnswer(response: self::egressRefusal(exception: $exception), asynchronous: $asynchronous);
+		}
+
+		return null;
+	}//end refuseEgress()
+
+	/**
+	 * The response that stands in for a call that never got an answer.
+	 *
+	 * @param \Throwable $exception A network failure, or an egress refusal of a redirect.
+	 *
+	 * @return Response 403 for a refusal, 503 for an unreachable upstream.
+	 */
+	private static function unreachable(\Throwable $exception): Response {
+		if ($exception instanceof EgressRefusedException) {
+			return self::egressRefusal(exception: $exception);
+		}
+
+		return new Response(status: 503, body: $exception->getMessage());
+	}//end unreachable()
+
+	/**
+	 * The 403 response that stands in for a refused call.
+	 *
+	 * @param EgressRefusedException $exception The refusal; its message names the rule and the host, never a credential.
+	 *
+	 * @return Response
+	 */
+	private static function egressRefusal(EgressRefusedException $exception): Response {
+		return new Response(
+			status: 403,
+			headers: ['Content-Type' => 'application/json'],
+			body: (string)json_encode(['message' => 'Egress refused: ' . $exception->getMessage()])
+		);
+	}//end egressRefusal()
 
 	/**
 	 * Answer a source that needs no HTTP request of its own, or null for any other.
@@ -1539,8 +1672,43 @@ class CallService implements CallServiceInterface {
 			$config['on_headers'] = $onHeaders;
 		}
 
-		return $config;
+		return $this->guardRedirects(config: $config);
 	}//end buildRequestOptions()
+
+	/**
+	 * Judge every redirect target with the egress guard (integriq#1004).
+	 *
+	 * A public source answering `302 Location: http://169.254.169.254/` would
+	 * otherwise be followed. Redirects stay off when the source turned them
+	 * off; otherwise Guzzle's defaults are kept and each hop is judged before
+	 * it is followed. A refused hop throws, and dispatchRequest() answers 403.
+	 *
+	 * @param array $config The Guzzle request options.
+	 *
+	 * @return array The options with an `on_redirect` check added.
+	 */
+	private function guardRedirects(array $config): array {
+		$redirects = ($config['allow_redirects'] ?? true);
+		$guard = $this->egressGuard();
+		if ($guard === null || $redirects === false) {
+			return $config;
+		}
+
+		if (is_array($redirects) === false) {
+			$redirects = [];
+		}
+
+		$earlier = ($redirects['on_redirect'] ?? null);
+		$redirects['on_redirect'] = static function ($request, $response, $uri) use ($guard, $earlier): void {
+			$guard->assertAllowed(url: (string)$uri);
+			if (is_callable($earlier) === true) {
+				$earlier($request, $response, $uri);
+			}
+		};
+		$config['allow_redirects'] = $redirects;
+
+		return $config;
+	}//end guardRedirects()
 
 	/**
 	 * Snapshot the cert/key/verify file paths from a Guzzle config so a later

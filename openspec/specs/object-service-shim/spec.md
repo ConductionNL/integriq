@@ -5,21 +5,21 @@ status: done
 # object-service-shim Specification
 
 ## Purpose
-Provides a MongoDB Data API CRUD shim that translates caller arrays into insertOne/findOne/find/updateOne/deleteOne/aggregate requests over a Guzzle client built from caller-supplied configuration, minting a fresh UUIDv4 as both `id` and `_id` on insert. It also resolves the OpenRegister ObjectService opportunistically — returning null when the app is absent or the container cannot bind it — and resolves mappers by register and schema, throwing on unknown object types.
+Provides a MongoDB Data API CRUD shim that translates caller arrays into insertOne/findOne/find/deleteOne/aggregate requests over a Guzzle client built from caller-supplied configuration, minting a fresh UUIDv4 as both `id` and `_id` on insert. It also resolves the OpenRegister ObjectService opportunistically — returning null when the app is absent or the container cannot bind it — and resolves mappers by register and schema, throwing on unknown object types.
 
 @e2e exclude backend MongoDB Data API CRUD shim service (no browser UI) — all 10 scenarios below are asserted by `OCA\Integriq\Tests\Unit\Service\SourceMappingServiceShimTest` (tests/Unit/Service/SourceMappingServiceShimTest.php), which drives the real `SourceMappingService` through a Guzzle `MockHandler` injected via the caller-supplied config and asserts the outgoing Data API requests; the `openregister app is not installed` scenario is additionally covered by `SourceMappingServiceTest::testGetOpenRegistersReturnsNullWhenNotInstalled`. Both run in the `tests/Unit` PHPUnit suite on every CI leg.
 
 ## Requirements
 ### Requirement: MongoDB Data API CRUD wrapper (REQ-001)
 
-`ObjectService` MUST expose `saveObject`, `findObject`, `findObjects`, `updateObject`,
+`ObjectService` MUST expose `saveObject`, `findObject`, `findObjects`
 and `deleteObject` methods that translate caller arrays into MongoDB Data API requests
 and POST them through a Guzzle client built from the caller-supplied configuration.
 Every call MUST set the `dataSource` field from `$config['mongodbCluster']`, MUST default
 the `database`/`collection` to the `BASE_OBJECT` constants (`objects` / `json`), and MUST
-return the decoded JSON body of the Data API response. The five operations MUST target,
-respectively, the `action/insertOne`, `action/findOne`, `action/find`, `action/updateOne`,
-and `action/deleteOne` endpoints relative to the Guzzle base URI supplied via `$config`.
+return the decoded JSON body of the Data API response. The four operations MUST target,
+respectively, the `action/insertOne`, `action/findOne`, `action/find` and `action/deleteOne`
+endpoints relative to the Guzzle base URI supplied via `$config`.
 
 #### Scenario: saveObject posts a document and re-fetches by inserted id
 

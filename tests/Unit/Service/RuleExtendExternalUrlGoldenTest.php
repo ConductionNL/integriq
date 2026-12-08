@@ -50,7 +50,9 @@ final class RuleExtendExternalUrlGoldenTest extends TestCase {
 	 */
 	private function extend(CallService $calls, ?LoggerInterface $logger=null): array|JSONResponse {
 		$objects = $this->createMock(ORObjectService::class);
-		$objects->method('findAll')->willReturn(['results' => [new ObjectEntity()]]);
+		$source = new ObjectEntity();
+		$source->setObject(['isEnabled' => true]);
+		$objects->method('findAll')->willReturn(['results' => [$source]]);
 
 		$reflection = new ReflectionClass(RuleService::class);
 		$service = $reflection->newInstanceWithoutConstructor();

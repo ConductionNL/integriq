@@ -64,14 +64,6 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	public const STATUS_ROUTED = 'routed';
 
 	/**
-	 * How long a channel's external id answers a repeat with the stored
-	 * outcome instead of routing it again (#2140).
-	 *
-	 * @var int
-	 */
-	public const REPLAY_WINDOW_DAYS = 30;
-
-	/**
 	 * Nothing matched, or nothing claimed the target: a human decides.
 	 *
 	 * @var string
@@ -107,28 +99,11 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	/**
 	 * Route one message.
 	 *
-	 * A message whose channel already delivered the same `externalId` within
-	 * REPLAY_WINDOW_DAYS is not routed again: the stored message is answered,
-	 * with the outcome it had (#2140). A channel whose signature carries no
-	 * timestamp (Teams) cannot bind a request to a moment, so without this a
-	 * captured request opens a new case every time it is replayed.
-	 *
 	 * @param InboundMessage $message The normalised message.
 	 *
 	 * @return ObjectEntity The stored `intake_message` object, in its final state.
-	 *
-	 * @spec openspec/specs/intake-channels/spec.md
 	 */
 	public function route(InboundMessage $message): ObjectEntity {
-		$earlier = $this->earlierDelivery(message: $message);
-		if ($earlier !== null) {
-			$this->logger->warning(
-				'intake.replay: a repeat of an earlier message is answered with its stored outcome',
-				['channel' => $message->getChannelId(), 'message' => (string)$earlier->getUuid()]
-			);
-			return $earlier;
-		}
-
 		$payload = array_merge($message->toObject(), ['status' => self::STATUS_RECEIVED]);
 		$stored = $this->objectService->saveObject(
 			object: $payload,
@@ -140,50 +115,77 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	}//end route()
 
 	/**
-	 * The stored message this channel delivered under the same external id
-	 * within the replay window, or null.
+	 * Route one delivered message once: a repeat of a delivery is answered with the first outcome.
 	 *
-	 * `externalId` is only unique per channel, so the channel is part of the
-	 * key. Both are filters and checks: a filter the objects endpoint does not
-	 * apply comes back as a wider result set, not as an error (see
-	 * enabledChannelRules()). Read as the engine, like readChannelRules(): the
-	 * intake account of a connection may not read `intake_message`, and an
-	 * RBAC-empty answer would read as "new" and route the repeat again.
-	 * Outside the window a message routes as new, so the check stays bounded.
+	 * A channel's own message id is unique per channel (InboundMessage), so a
+	 * second delivery with the same channel and id is the same message: a
+	 * redelivery or a replay. A signature without a timestamp (the Teams
+	 * scheme) stays valid for ever, so without this a captured request could
+	 * open the same case again and again (#2140). The stored messages are the
+	 * record of what was seen, so nothing extra is kept. Only a routed or held
+	 * message counts as the first outcome: a message whose routing broke off
+	 * (received, failed) is routed again, as a redelivery after a refusal asks.
 	 *
-	 * @param InboundMessage $message The message.
+	 * @param InboundMessage $message The normalised message.
 	 *
-	 * @return ObjectEntity|null The earlier delivery.
+	 * @return ObjectEntity The stored `intake_message` object: the earlier one for a repeat.
 	 *
-	 * @spec openspec/specs/intake-channels/spec.md
+	 * @spec openspec/changes/intake-delivery-is-routed-once/specs/intake-channels/spec.md
+	 */
+	public function routeOnce(InboundMessage $message): ObjectEntity {
+		$earlier = $this->earlierDelivery(message: $message);
+		if ($earlier !== null) {
+			$this->logger->info(
+				'Integriq intake: a repeated delivery was answered with its first outcome.',
+				['channel' => $message->getChannelId(), 'externalId' => $message->getExternalId(), 'message' => (string)$earlier->getUuid()]
+			);
+
+			return $earlier;
+		}
+
+		return $this->route(message: $message);
+
+	}//end routeOnce()
+
+	/**
+	 * The routed or held message stored earlier for the same channel and channel id, if any.
+	 *
+	 * @param InboundMessage $message The arriving message.
+	 *
+	 * @return ObjectEntity|null The earlier message, or null for a first delivery.
+	 *
+	 * @spec openspec/changes/intake-delivery-is-routed-once/specs/intake-channels/spec.md
 	 */
 	private function earlierDelivery(InboundMessage $message): ?ObjectEntity {
-		$externalId = $message->getExternalId();
-		if ($externalId === '') {
+		if ($message->getExternalId() === '') {
 			return null;
 		}
 
-		// Unscoped: the repeat check runs as the system, before any user is known.
-		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_MESSAGE,
-					'channelId' => $message->getChannelId(),
-					'externalId' => $externalId,
+		try {
+			// Unscoped: the public inbound leg reads what was delivered as the system, before any user is known.
+			$matches = $this->objectService->findAll(
+				config: [
+					'filters' => [
+						'register' => self::REGISTER,
+						'schema' => self::SCHEMA_MESSAGE,
+						'channelId' => $message->getChannelId(),
+						'externalId' => $message->getExternalId(),
+					],
 				],
-				'limit' => 10,
-			],
-			_rbac: false,
-			_multitenancy: false
-		);
-		$rows = ($matches['results'] ?? $matches);
-		if (is_array($rows) === false) {
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable $exception) {
+			$this->logger->warning(
+				'Integriq intake: earlier deliveries could not be read; the message is routed as new.',
+				['channel' => $message->getChannelId(), 'reason' => $exception->getMessage()]
+			);
+
 			return null;
 		}
 
-		foreach ($rows as $row) {
-			if ($this->isEarlierDelivery(row: $row, message: $message) === true) {
+		foreach ((array)($matches['results'] ?? $matches) as $row) {
+			if (self::isFirstOutcomeOf(row: $row, message: $message) === true) {
 				return $row;
 			}
 		}
@@ -193,36 +195,30 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	}//end earlierDelivery()
 
 	/**
-	 * Whether one stored row is this message, delivered within the replay window.
+	 * Whether a stored row is the routed or held delivery of the same channel and channel id.
 	 *
-	 * A receipt time that does not parse counts as inside the window: a
-	 * repeat answered once too often is safer than a case opened twice.
+	 * The filters are checked again here: a filter the objects endpoint does
+	 * not apply comes back as a wider result set, not as an error.
 	 *
-	 * @param mixed          $row     A row the read answered.
-	 * @param InboundMessage $message The message.
+	 * @param mixed          $row     The row read.
+	 * @param InboundMessage $message The arriving message.
 	 *
-	 * @return bool True when the row is an earlier delivery of the message.
+	 * @return bool True when the row is the earlier delivery.
+	 *
+	 * @phpstan-assert-if-true ObjectEntity $row
 	 */
-	private function isEarlierDelivery(mixed $row, InboundMessage $message): bool {
+	private static function isFirstOutcomeOf(mixed $row, InboundMessage $message): bool {
 		if (($row instanceof ObjectEntity) === false) {
 			return false;
 		}
 
-		$object = $row->getObject();
-		if ((string)($object['channelId'] ?? '') !== $message->getChannelId()
-			|| (string)($object['externalId'] ?? '') !== $message->getExternalId()
-		) {
-			return false;
-		}
+		$stored = $row->getObject();
 
-		$receivedAt = strtotime((string)($object['receivedAt'] ?? ''));
-		if ($receivedAt === false) {
-			return true;
-		}
+		return (string)($stored['channelId'] ?? '') === $message->getChannelId()
+			&& (string)($stored['externalId'] ?? '') === $message->getExternalId()
+			&& in_array((string)($stored['status'] ?? ''), [self::STATUS_ROUTED, self::STATUS_HELD], true);
 
-		return $receivedAt >= (time() - (self::REPLAY_WINDOW_DAYS * 86400));
-
-	}//end isEarlierDelivery()
+	}//end isFirstOutcomeOf()
 
 	/**
 	 * Route a held or failed message again, onto the same stored object.

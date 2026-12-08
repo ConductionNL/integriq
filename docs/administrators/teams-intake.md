@@ -77,7 +77,11 @@ Bot Framework connector. It never leaves by mail and never lands in another
 thread.
 
 A reply needs an access token for the connector, resolved through
-`credentialRef` the way every other outbound credential is. Without one the
+`credentialRef` the way every other outbound credential is: store the token in
+the OpenRegister credential broker, allow integriq to use it, and name it here.
+An inline `accessToken` in the configuration still works when there is no
+`credentialRef`, but the broker is the way: the inline value is write-only, so
+nobody can read it back, not even an administrator. Without either the
 channel reports that it cannot answer. It does not fall back to another route:
 a reply that arrives somewhere the person never wrote looks like success to
 everyone except them.
