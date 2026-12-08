@@ -5315,6 +5315,7 @@
         "The flow did not complete.": "The flow did not complete.",
         "Triggered by": "Triggered by",
         "Run flow": "Run flow",
+        "Id of the retired integriq flow this run executed. No longer a reference: the flow schema is retired (retire-integriq-flow-schema), the id stays as history": "Id of the retired integriq flow this run executed. No longer a reference: the flow schema is retired (retire-integriq-flow-schema), the id stays as history",
         "Integriq: SMS stop link": "Integriq: SMS stop link",
         "SMS messages carry a stop link that fits %d characters.": "SMS messages carry a stop link that fits %d characters.",
         "SMS messages go out without a stop link: this instance's host makes the stop text %2$d characters, more than %3$d. Set the Integriq app setting %1$s to a short host that forwards /u/<id> to this instance, for example sms.example.nl.": "SMS messages go out without a stop link: this instance's host makes the stop text %2$d characters, more than %3$d. Set the Integriq app setting %1$s to a short host that forwards /u/<id> to this instance, for example sms.example.nl.",

@@ -5403,6 +5403,7 @@ OC.L10N.register(
         "Username and password": "Gebruikersnaam en wachtwoord",
         "Username and password (Basic)": "Gebruikersnaam en wachtwoord (Basic)",
         "expected an object": "een object verwacht",
+        "Id of the retired integriq flow this run executed. No longer a reference: the flow schema is retired (retire-integriq-flow-schema), the id stays as history": "Id van de uitgefaseerde integriq-flow die deze run uitvoerde. Geen verwijzing meer: het flow-schema is uitgefaseerd (retire-integriq-flow-schema), het id blijft als geschiedenis bewaard",
         "Integriq: SMS stop link": "Integriq: stoplink in sms",
         "SMS messages carry a stop link that fits %d characters.": "Sms-berichten bevatten een stoplink die in %d tekens past.",
         "SMS messages go out without a stop link: this instance's host makes the stop text %2$d characters, more than %3$d. Set the Integriq app setting %1$s to a short host that forwards /u/<id> to this instance, for example sms.example.nl.": "Sms-berichten gaan zonder stoplink de deur uit: de host van deze installatie maakt de stoptekst %2$d tekens, meer dan %3$d. Zet de Integriq-appinstelling %1$s op een korte host die /u/<id> doorstuurt naar deze installatie, bijvoorbeeld sms.voorbeeld.nl.",

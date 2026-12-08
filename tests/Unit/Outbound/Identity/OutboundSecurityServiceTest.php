@@ -26,6 +26,7 @@ use OCA\Integriq\Outbound\Identity\SenderIdentityService;
 use OCA\Integriq\Outbound\MessageRecorder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCP\ICertificateManager;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -89,13 +90,21 @@ class OutboundSecurityServiceTest extends TestCase {
 	 *
 	 * @return OutboundSecurityService The service.
 	 */
-	private function service(?string $key = null): OutboundSecurityService {
+	private function service(?string $key = null, ?string $caBundle = null): OutboundSecurityService {
 		$identities = $this->createMock(SenderIdentityService::class);
 		$identities->method('signingMaterial')->willReturn(
 			['key' => ($key ?? self::$privateKey), 'state' => SenderIdentityService::SIGNING_KEY_AVAILABLE]
 		);
 
-		return new OutboundSecurityService(objectService: $this->objectService, identities: $identities);
+		$certificates = null;
+		if ($caBundle !== null) {
+			$file = (string)tempnam(sys_get_temp_dir(), 'ca');
+			file_put_contents($file, $caBundle);
+			$certificates = $this->createMock(originalClassName: ICertificateManager::class);
+			$certificates->method('getAbsoluteBundlePath')->willReturn($file);
+		}
+
+		return new OutboundSecurityService(objectService: $this->objectService, identities: $identities, certificateManager: $certificates);
 
 	}//end service()
 
@@ -150,11 +159,38 @@ class OutboundSecurityServiceTest extends TestCase {
 		$this->assertStringContainsString('A message body.', $result['payload']);
 
 		$this->assertSame(
-			['verified' => true, 'detail' => 'Signature verified against the sender certificate.'],
+			['verified' => false, 'detail' => 'No CA bundle is available, so no signature can be verified.'],
 			$service->verify(message: $result['payload'])
 		);
 
 	}//end testSignsWithoutEncryptingWhenNoRecipientKeyIsKnown()
+
+	/**
+	 * A signature verifies only when the signer chains to a trusted CA: the same
+	 * self-signed sender verifies with its certificate in the bundle, and does
+	 * not with any other bundle (integriq#2107).
+	 *
+	 * @return void
+	 */
+	public function testASignatureVerifiesOnlyAgainstATrustedCa(): void {
+		$this->objectService->method('findAll')->willReturn(['results' => []]);
+		$signed = $this->protect(service: $this->service())['payload'];
+
+		$this->assertSame(
+			expected: ['verified' => true, 'detail' => 'Signature verified: the sender certificate chains to a trusted CA.'],
+			actual: $this->service(caBundle: self::$certificate)->verify(message: $signed)
+		);
+
+		$otherKey = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+		$otherCsr = openssl_csr_new(['commonName' => 'other-ca.test'], $otherKey);
+		openssl_x509_export(openssl_csr_sign($otherCsr, null, $otherKey, 1), $otherCa);
+
+		$this->assertSame(
+			expected: ['verified' => false, 'detail' => 'The signature did not verify against a trusted CA.'],
+			actual: $this->service(caBundle: $otherCa)->verify(message: $signed)
+		);
+
+	}//end testASignatureVerifiesOnlyAgainstATrustedCa()
 
 	/**
 	 * With a usable recipient key the signed message is encrypted too.
@@ -255,17 +291,17 @@ class OutboundSecurityServiceTest extends TestCase {
 	 */
 	public function testATamperedOrUnsignedMessageDoesNotVerify(): void {
 		$this->objectService->method('findAll')->willReturn(['results' => []]);
-		$service = $this->service();
+		$service = $this->service(caBundle: self::$certificate);
 		$signed  = $this->protect(service: $service)['payload'];
 
 		$tampered = str_replace('A message body.', 'A forged body!!', $signed);
 
 		$this->assertSame(
-			['verified' => false, 'detail' => 'The signature did not verify.'],
+			['verified' => false, 'detail' => 'The signature did not verify against a trusted CA.'],
 			$service->verify(message: $tampered)
 		);
 		$this->assertSame(
-			['verified' => false, 'detail' => 'The signature did not verify.'],
+			['verified' => false, 'detail' => 'The signature did not verify against a trusted CA.'],
 			$service->verify(message: "Subject: plain\r\n\r\nNot signed.")
 		);
 

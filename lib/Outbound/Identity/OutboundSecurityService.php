@@ -34,6 +34,7 @@ namespace OCA\Integriq\Outbound\Identity;
 use OCA\Integriq\Outbound\MessageRecorder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCP\ICertificateManager;
 use Throwable;
 
 /**
@@ -57,10 +58,14 @@ class OutboundSecurityService {
 	 *
 	 * @param ORObjectService $objectService Reads the recipient keys.
 	 * @param SenderIdentityService $identities Resolves an identity's signing key through the broker.
+	 * @param ICertificateManager|null $certificateManager The instance's CA bundle, the trust anchors a
+	 *                                                     signature is verified against (integriq#2107).
+	 *                                                     Without it nothing verifies.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
 		private readonly SenderIdentityService $identities,
+		private readonly ?ICertificateManager $certificateManager = null,
 	) {
 
 	}//end __construct()
@@ -139,21 +144,33 @@ class OutboundSecurityService {
 	}//end protect()
 
 	/**
-	 * Verify a signed inbound message.
+	 * Verify a signed inbound message against the instance's trusted CAs.
+	 *
+	 * `verified` means the signer's certificate chains to a CA in Nextcloud's
+	 * CA bundle, not merely that the message carries a consistent signature: a
+	 * self-signed certificate made by whoever sent the mail does not verify
+	 * (integriq#2107, PKCS7_NOVERIFY is no longer used).
 	 *
 	 * @param string $message The MIME message as it arrived.
 	 *
 	 * @return array{verified:bool,detail:string} What the verification found.
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function verify(string $message): array {
 		if (function_exists('openssl_pkcs7_verify') === false) {
 			return ['verified' => false, 'detail' => 'This host cannot verify S/MIME signatures.'];
 		}
 
+		$trustAnchors = $this->trustAnchors();
+		if ($trustAnchors === null) {
+			return ['verified' => false, 'detail' => 'No CA bundle is available, so no signature can be verified.'];
+		}
+
 		$input = $this->tempFile(contents: $message);
 		$signers = $this->tempFile(contents: '');
 		try {
-			$outcome = @openssl_pkcs7_verify($input, PKCS7_NOVERIFY, $signers);
+			$outcome = @openssl_pkcs7_verify($input, 0, $signers, [$trustAnchors]);
 		} catch (Throwable $exception) {
 			$this->remove(paths: [$input, $signers]);
 			return ['verified' => false, 'detail' => 'Verification failed: ' . $exception->getMessage()];
@@ -163,12 +180,12 @@ class OutboundSecurityService {
 		$this->remove(paths: [$input, $signers]);
 
 		if ($outcome !== true) {
-			return ['verified' => false, 'detail' => 'The signature did not verify.'];
+			return ['verified' => false, 'detail' => 'The signature did not verify against a trusted CA.'];
 		}
 
 		$detail = 'Signature verified.';
 		if ($certificates !== '') {
-			$detail = 'Signature verified against the sender certificate.';
+			$detail = 'Signature verified: the sender certificate chains to a trusted CA.';
 		}
 
 		return [
@@ -177,6 +194,32 @@ class OutboundSecurityService {
 		];
 
 	}//end verify()
+
+	/**
+	 * The CA bundle file to verify against, or null when there is none.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
+	 */
+	private function trustAnchors(): ?string {
+		if ($this->certificateManager === null) {
+			return null;
+		}
+
+		try {
+			$path = $this->certificateManager->getAbsoluteBundlePath();
+		} catch (Throwable) {
+			return null;
+		}
+
+		if ($path === '' || is_readable($path) === false) {
+			return null;
+		}
+
+		return $path;
+
+	}//end trustAnchors()
 
 	/**
 	 * The public key known for one recipient, if any.

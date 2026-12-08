@@ -47,6 +47,7 @@ use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Security\EgressGuard;
+use OCA\Integriq\Service\Security\FilterExpressionLanguage;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -58,7 +59,6 @@ use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 
 /**
  * Service class for managing events and their delivery.
@@ -599,11 +599,13 @@ class EventService implements EventServiceInterface {
 						break;
 
 					case 'expression':
+						// A subscriber-written expression: no functions, plain data
+						// only (integriq#967). New filters should use `jsonlogic`.
 						if ($expressionLanguage === null) {
-							$expressionLanguage = new ExpressionLanguage();
+							$expressionLanguage = new FilterExpressionLanguage();
 						}
 
-						if ($expressionLanguage->evaluate($condition, $eventData) === false) {
+						if ($expressionLanguage->evaluateFilter(expression: (string)$condition, eventData: $eventData) === false) {
 							return false;
 						}
 						break;
