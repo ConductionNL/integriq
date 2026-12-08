@@ -85,4 +85,25 @@ class DocumentRequestEventsTest extends TestCase {
 		self::assertSame([], $bare->getResult());
 
 	}//end testASearchCarriesItsQuestionAndAnswer()
+	/**
+	 * Every platform is searched when none is named; Teams implies Microsoft 365.
+	 *
+	 * @return void
+	 */
+	public function testTheAskedPlatformsDecideWhatIsSearched(): void {
+		$all = new DocumentSearchRequestedEvent(sourceApp: 's', connectionKey: 'c', userId: 'u', terms: 't');
+		self::assertSame([], $all->getPlatforms());
+		self::assertTrue($all->wantsPlatform(DocumentSearchRequestedEvent::PLATFORM_NEXTCLOUD_TALK));
+		self::assertTrue($all->wantsPlatform(DocumentSearchRequestedEvent::PLATFORM_MICROSOFT_365));
+
+		$talk = new DocumentSearchRequestedEvent(sourceApp: 's', connectionKey: 'c', userId: 'u', terms: 't', platforms: [DocumentSearchRequestedEvent::PLATFORM_NEXTCLOUD_TALK]);
+		self::assertSame([DocumentSearchRequestedEvent::PLATFORM_NEXTCLOUD_TALK], $talk->getPlatforms());
+		self::assertTrue($talk->wantsPlatform(DocumentSearchRequestedEvent::PLATFORM_NEXTCLOUD_TALK));
+		self::assertFalse($talk->wantsPlatform(DocumentSearchRequestedEvent::PLATFORM_MICROSOFT_365));
+
+		$teams = new DocumentSearchRequestedEvent(sourceApp: 's', connectionKey: 'c', userId: 'u', terms: 't', platforms: [DocumentSearchRequestedEvent::PLATFORM_MICROSOFT_TEAMS]);
+		self::assertTrue($teams->wantsPlatform(DocumentSearchRequestedEvent::PLATFORM_MICROSOFT_365));
+		self::assertTrue($teams->wantsPlatform(DocumentSearchRequestedEvent::PLATFORM_MICROSOFT_TEAMS));
+		self::assertFalse($teams->wantsPlatform(DocumentSearchRequestedEvent::PLATFORM_NEXTCLOUD_TALK));
+	}//end testTheAskedPlatformsDecideWhatIsSearched()
 }//end class
