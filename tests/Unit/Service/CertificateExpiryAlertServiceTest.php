@@ -282,4 +282,28 @@ final class CertificateExpiryAlertServiceTest extends TestCase {
 		$this->assertSame(['opened' => 0, 'cleared' => 0], $outcome);
 		$this->assertSame([], $this->saves);
 	}//end testUnknownExpiryOrDisabledSourceOpensNothing()
+	/**
+	 * A failing alert write is logged with its subject and threshold and does not throw.
+	 *
+	 * @return void
+	 */
+	public function testAFailedAlertWriteIsLoggedNotThrown(): void {
+		$this->brpSource(daysLeft: 29);
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->method('findAll')->willReturnCallback(
+			fn (array $config): array => ($config['filters']['schema'] === 'source') ? $this->store['source'] : []
+		);
+		$objects->method('saveObject')->willThrowException(new \RuntimeException('register down'));
+		$reader = $this->createMock(ConnectionCertificateReader::class);
+		$reader->method('certificate')->willReturn($this->certificates['BRP']);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('could not write a certificate expiry alert: register down'),
+			['subject' => self::SOURCE, 'threshold' => 30]
+		);
+
+		$outcome = (new CertificateExpiryAlertService($objects, $reader, $logger))->evaluate(new DateTimeImmutable(self::NOW));
+
+		$this->assertSame(['opened' => 1, 'cleared' => 0], $outcome);
+	}//end testAFailedAlertWriteIsLoggedNotThrown()
 }//end class
