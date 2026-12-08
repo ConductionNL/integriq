@@ -14,7 +14,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/connectors-job-board-multiposting/specs/job-board-connectors/spec.md#requirement-werknl-linkedin-and-indeed-are-job-board-templates-req-jbc-002
+ * @spec openspec/specs/job-board-connectors/spec.md#requirement-linkedin-and-indeed-are-job-board-templates-req-jbc-002
  */
 
 declare(strict_types=1);
@@ -185,7 +185,7 @@ final class JobBoardSetsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-job-board-multiposting/specs/job-board-connectors/spec.md#requirement-werknl-linkedin-and-indeed-are-job-board-templates-req-jbc-002
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-linkedin-and-indeed-are-job-board-templates-req-jbc-002
 	 */
 	public function testThePublishedVacancyIsRenderedAsTheRecordedIndeedFeed(): void {
 		$seeds = $this->seeds(board: 'indeed');

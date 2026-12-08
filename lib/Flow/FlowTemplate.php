@@ -154,7 +154,7 @@ final class FlowTemplate {
 	 *
 	 * @return string The rendered, trimmed reference.
 	 *
-	 * @spec openspec/changes/connectors-job-board-multiposting/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
 	 */
 	public static function renderReference(string $template, array $json): string {
 		return trim(self::renderString(template: $template, json: ($json + ['json' => $json])));
