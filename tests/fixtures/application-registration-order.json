@@ -28,7 +28,6 @@
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\Portal\\PortalRequestIntakeInterface, OCA\\Integriq\\Service\\DsoIngestService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\AuthenticationServiceInterface, OCA\\Integriq\\Service\\AuthenticationService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\SoftwareCatalogueServiceInterface, OCA\\Integriq\\Service\\SoftwareCatalogueService)",
-	"context.registerServiceAlias(OCA\\Integriq\\Service\\OpenFormulierenIntakeServiceInterface, OCA\\Integriq\\Service\\OpenFormulierenIntakeService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\OpenFormulieren\\DestinationSubmitterInterface, OCA\\Integriq\\Service\\OpenFormulieren\\DestinationSubmitter)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\Lti\\LtiKeyServiceInterface, OCA\\Integriq\\Service\\Lti\\LtiKeyService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\CardfeedSyncServiceInterface, OCA\\Integriq\\Service\\CardfeedSyncService)",

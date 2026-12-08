@@ -341,7 +341,6 @@ final class ServiceBindings {
 		PortalRequestIntakeInterface::class => DsoIngestService::class,
 		AuthenticationServiceInterface::class => AuthenticationService::class,
 		SoftwareCatalogueServiceInterface::class => SoftwareCatalogueService::class,
-		OpenFormulierenIntakeServiceInterface::class => OpenFormulierenIntakeService::class,
 		DestinationSubmitterInterface::class => DestinationSubmitter::class,
 		LtiKeyServiceInterface::class => LtiKeyService::class,
 		CardfeedSyncServiceInterface::class => CardfeedSyncService::class,

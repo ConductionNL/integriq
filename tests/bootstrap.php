@@ -494,10 +494,10 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/Credential/CredentialUpstreamException.php';
 		}
 
-		// Handoff engine stubs (open-formulieren-intake change). HandoffService
-		// is the real cross-app DI target OpenFormulierenIntakeService injects
-		// (same pattern as ObjectService); HandoffException/NotAuthorizedException
-		// are the typed failures it propagates.
+		// Handoff engine stubs (open-formulieren-intake change). Nothing in lib/
+		// injects HandoffService since open-formulieren-submits-into-its-case
+		// task 1.4; HandoffException/NotAuthorizedException stay for the tests
+		// that still name them.
 		if (class_exists('OCA\\OpenRegister\\Service\\Handoff\\HandoffService') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/Handoff/HandoffService.php';
 		}
