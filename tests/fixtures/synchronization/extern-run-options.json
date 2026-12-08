@@ -36,7 +36,7 @@
                     [],
                     false,
                     false,
-                    true,
+                    false,
                     "delete",
                     {
                         "object": "OCA\\Integriq\\Service\\Helper\\ExecutionTraceContext"
@@ -84,7 +84,7 @@
                     [],
                     true,
                     true,
-                    true,
+                    false,
                     "delete",
                     {
                         "object": "trace"
@@ -130,7 +130,7 @@
                     [],
                     false,
                     true,
-                    true,
+                    false,
                     "delete",
                     {
                         "object": "OCA\\Integriq\\Service\\Helper\\ExecutionTraceContext"
@@ -188,7 +188,7 @@
                     [],
                     false,
                     false,
-                    true,
+                    false,
                     null,
                     {
                         "object": "OCA\\Integriq\\Service\\Helper\\ExecutionTraceContext"
@@ -259,7 +259,7 @@
                     [],
                     false,
                     false,
-                    true,
+                    false,
                     null,
                     {
                         "object": "OCA\\Integriq\\Service\\Helper\\ExecutionTraceContext"
@@ -332,7 +332,7 @@
                     [],
                     false,
                     true,
-                    true,
+                    false,
                     null,
                     {
                         "object": "trace"
@@ -403,7 +403,7 @@
                     [],
                     true,
                     false,
-                    true,
+                    false,
                     null,
                     {
                         "object": "OCA\\Integriq\\Service\\Helper\\ExecutionTraceContext"
@@ -461,7 +461,7 @@
                     [],
                     false,
                     false,
-                    true,
+                    false,
                     null,
                     {
                         "object": "OCA\\Integriq\\Service\\Helper\\ExecutionTraceContext"
@@ -532,7 +532,7 @@
                     [],
                     false,
                     false,
-                    true,
+                    false,
                     null,
                     {
                         "object": "OCA\\Integriq\\Service\\Helper\\ExecutionTraceContext"

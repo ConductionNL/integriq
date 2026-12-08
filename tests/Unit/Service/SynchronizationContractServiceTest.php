@@ -137,6 +137,60 @@ class SynchronizationContractServiceTest extends TestCase {
 	}//end testFindAllObjectsIsTenantScopedUnlessASystemReadIsAskedFor()
 
 	/**
+	 * claim() creates the contract insert-only, under its own uuid.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	public function testClaimCreatesTheContractInsertOnlyUnderItsUuid(): void {
+		$observed = null;
+		$this->orObjectService->method('saveObject')
+			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$observed) {
+				$observed = ['object' => $object, 'options' => $options];
+				return ObjectServiceMockBuilder::objectEntity($this, $object, (string)$options->uuid);
+			});
+
+		$claimed = $this->service->claim(['id' => 3, 'uuid' => 'c-derived', 'originId' => 'o-1']);
+
+		$this->assertIsArray($claimed);
+		$this->assertSame('c-derived', $observed['options']->uuid);
+		$this->assertTrue($observed['options']->policy->failIfExists);
+		$this->assertSame('integriq', $observed['options']->target->register);
+		$this->assertSame('synchronization_contract', $observed['options']->target->schema);
+		$this->assertArrayNotHasKey('id', $observed['object']);
+		$this->assertSame('0.0.1', $observed['object']['version']);
+	}//end testClaimCreatesTheContractInsertOnlyUnderItsUuid()
+
+	/**
+	 * claim() returns null when another run created the contract first.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	public function testClaimReturnsNullWhenTheUuidIsTaken(): void {
+		$this->orObjectService->method('saveObject')
+			->willThrowException(new \OCA\OpenRegister\Exception\ObjectExistsException(uuid: 'c-derived'));
+
+		$this->assertNull($this->service->claim(['uuid' => 'c-derived', 'originId' => 'o-1']));
+	}//end testClaimReturnsNullWhenTheUuidIsTaken()
+
+	/**
+	 * claim() refuses a contract without a uuid: there is nothing to claim it under.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	public function testClaimRefusesAContractWithoutUuid(): void {
+		$this->orObjectService->expects($this->never())->method('saveObject');
+		$this->expectException(\InvalidArgumentException::class);
+
+		$this->service->claim(['originId' => 'o-1']);
+	}//end testClaimRefusesAContractWithoutUuid()
+
+	/**
 	 * find() returns the serialised payload for a single contract.
 	 *
 	 * @return void

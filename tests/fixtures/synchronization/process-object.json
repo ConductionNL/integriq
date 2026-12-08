@@ -65,7 +65,9 @@
                     },
                     false,
                     true,
-                    null,
+                    {
+                        "object": "OCA\\Integriq\\Service\\SynchronizationRunLog"
+                    },
                     null,
                     null
                 ]
@@ -263,7 +265,9 @@
                     },
                     false,
                     true,
-                    null,
+                    {
+                        "object": "runLog"
+                    },
                     "delete",
                     null
                 ]
@@ -469,7 +473,9 @@
                     },
                     true,
                     false,
-                    null,
+                    {
+                        "object": "runLog"
+                    },
                     null,
                     null
                 ]
