@@ -164,15 +164,19 @@ export function testJobHandler({ item }) {
  * Registered under the name the Flows table's named source (nextcloud-vue's
  * `indexSources.js`) declares its row action's `handler` as — a named source
  * is shared across apps and cannot import one app's handler directly, so it
- * names a registry entry instead. Same precedent as `runSynchronizationHandler`
- * / `runJobHandler`: the request and result rendering live in runTargets.js's
- * `flow/run` descriptor, which POSTs the existing `FlowsController::run()`
- * endpoint (flow-orchestration REQ-007d) and shows the returned flow_run.
+ * names a registry entry instead.
+ *
+ * Targets `openregister-flow`, not `flow`: the Flows table's rows are
+ * OpenRegister flow-engine flows (`oc_openregister_flows`), the same ones
+ * `useFlowStore.js` lists via `/apps/openregister/api/flows` — not
+ * integriq's own `flow` object. This handler originally emitted `flow`,
+ * which pointed the request at `FlowsController::run()` (a different,
+ * unrelated entity) and 404'd on every real row in this table.
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
  */
 export function runFlowHandler({ item }) {
-	modalBus.emit(EVENT_OPEN_RUN_ACTION, { target: 'flow', mode: 'run', item })
+	modalBus.emit(EVENT_OPEN_RUN_ACTION, { target: 'openregister-flow', mode: 'run', item })
 }
 
 /**

@@ -34,6 +34,7 @@ describe('getRunDescriptor', () => {
 		['job', 'run'],
 		['job', 'test'],
 		['flow', 'run'],
+		['openregister-flow', 'run'],
 	])('resolves %s/%s', (target, mode) => {
 		expect(getRunDescriptor(target, mode)).not.toBeNull()
 	})
@@ -228,6 +229,91 @@ describe('flow payloadFromError — recovering a 500 flow_run body', () => {
 		expect(payloadFromError({ response: { data: { message: 'boom' } } })).toBeNull()
 		expect(payloadFromError({ response: { data: null } })).toBeNull()
 		expect(payloadFromError({})).toBeNull()
+	})
+})
+
+describe('openregister-flow/run — request routing', () => {
+	const descriptor = getRunDescriptor('openregister-flow', 'run')
+
+	it('posts to the OpenRegister flow-engine endpoint, not FlowsController', () => {
+		const { url, body } = descriptor.request({ id: 'f-1' }, {})
+		expect(url).toBe('/apps/openregister/api/flows/f-1/run')
+		expect(body).toEqual({})
+	})
+
+	it('declares no options: a manual flow run has nothing to gate', () => {
+		expect(descriptor.options).toEqual([])
+		expect(initialOptionValues(descriptor)).toEqual({})
+	})
+})
+
+describe('openregister-flow status classification', () => {
+	const { status } = getRunDescriptor('openregister-flow', 'run')
+
+	it('reports completed as success', () => {
+		expect(status({ status: 'completed' })).toEqual({
+			type: 'success',
+			text: 'The flow completed successfully.',
+		})
+	})
+
+	it('reports queued/running as in-progress info, not a failure', () => {
+		expect(status({ status: 'queued' })).toEqual({
+			type: 'info',
+			text: 'The flow is running — check back for its result.',
+		})
+		expect(status({ status: 'running' })).toEqual({
+			type: 'info',
+			text: 'The flow is running — check back for its result.',
+		})
+	})
+
+	it('reports suspended/awaiting_consent as a warning, not a failure', () => {
+		expect(status({ status: 'suspended' })).toEqual({
+			type: 'warning',
+			text: 'The flow is waiting on an approval step and has not finished yet.',
+		})
+		expect(status({ status: 'awaiting_consent' })).toEqual({
+			type: 'warning',
+			text: 'The flow is waiting on an approval step and has not finished yet.',
+		})
+	})
+
+	it('reports failed/stopped/dead_letter as a generic error', () => {
+		expect(status({ status: 'failed' }).type).toBe('error')
+		expect(status({ status: 'stopped' }).type).toBe('error')
+		expect(status({ status: 'dead_letter' }).type).toBe('error')
+	})
+
+	it('reports a missing payload as a warning', () => {
+		expect(status(null)).toEqual({
+			type: 'warning',
+			text: 'The run returned no result.',
+		})
+	})
+})
+
+describe('openregister-flow sections', () => {
+	const { sections } = getRunDescriptor('openregister-flow', 'run')
+
+	it('renders status, triggered by, started and updated from the real FlowRun fields', () => {
+		const run = sections({
+			status: 'completed',
+			triggeredBy: 'admin',
+			created: '2026-11-01T10:00:00+00:00',
+			updated: '2026-11-01T10:00:05+00:00',
+		}).find((section) => section.id === 'run')
+
+		expect(run.value).toEqual([
+			{ label: 'Status', value: 'completed' },
+			{ label: 'Triggered by', value: 'admin' },
+			{ label: 'Started', value: '2026-11-01T10:00:00+00:00' },
+			{ label: 'Updated', value: '2026-11-01T10:00:05+00:00' },
+		])
+	})
+
+	it('returns nothing for a null payload', () => {
+		expect(sections(null)).toEqual([])
 	})
 })
 

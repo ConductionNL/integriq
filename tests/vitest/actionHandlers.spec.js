@@ -109,7 +109,7 @@ describe('run/test handlers — open the shared run modal instead of posting', (
 		],
 		['runJobHandler', runJobHandler, 'job', 'run'],
 		['testJobHandler', testJobHandler, 'job', 'test'],
-		['runFlowHandler', runFlowHandler, 'flow', 'run'],
+		['runFlowHandler', runFlowHandler, 'openregister-flow', 'run'],
 	])('%s emits open-run-action for %s/%s', (_name, handler, target, mode) => {
 		const item = { id: 9, name: 'row' }
 		const payload = captureRunAction(() => handler({ item }))
