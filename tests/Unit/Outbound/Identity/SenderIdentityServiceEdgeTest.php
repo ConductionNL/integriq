@@ -289,7 +289,7 @@ class SenderIdentityServiceEdgeTest extends TestCase {
 		);
 
 		$this->assertSame(['key' => 'KEY-MATERIAL', 'state' => SenderIdentityService::SIGNING_KEY_AVAILABLE], $material);
-		$this->assertSame([['cred-1', 'openconnector', null, 'org-7']], $broker->calls);
+		$this->assertSame([['cred-1', 'integriq', null, 'org-7']], $broker->calls);
 
 	}//end testTheBrokerIsResolvedFromTheContainerWithTheOrganisation()
 

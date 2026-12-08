@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Kernel\AppIdentity;
 use GuzzleHttp\Psr7\Response;
 
 /**
@@ -31,9 +32,13 @@ interface BrokeredCallServiceInterface {
 	/**
 	 * The app id the broker authorises against the credential's allowedApps.
 	 *
+	 * This app's own id (#2435). It was frozen on the old id `openconnector`;
+	 * the AllowIntegriqOnBrokeredCredentials repair step adds `integriq` to every
+	 * credential that allowed only the old id, so none of them fails closed.
+	 *
 	 * @var string
 	 */
-	public const APP_ID = 'openconnector';
+	public const APP_ID = AppIdentity::APP_ID;
 
 	/**
 	 * Returns true when a merged call configuration carries an authentication credentialRef.

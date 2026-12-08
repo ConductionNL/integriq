@@ -104,7 +104,7 @@ class AzureVirtualDesktopAdapterTest extends TestCase {
 			->method('request')
 			->with(
 				'cred-uuid-avd',
-				'openconnector',
+				'integriq',
 				'GET',
 				$this->stringContains('/subscriptions/sub-1/resourceGroups/rg-1/providers/Microsoft.DesktopVirtualization/hostPools/pool-1/sessionHosts/host-1/userSessions'),
 				[],

@@ -201,7 +201,7 @@ class AbstractCategoryAdapterProviderTest extends TestCase {
 
 	/**
 	 * `brokeredRequest()` calls the broker with the resolved credential id,
-	 * the fixed appId 'openconnector', and passes through method/path/headers/body.
+	 * the fixed appId 'integriq', and passes through method/path/headers/body.
 	 *
 	 * @return void
 	 */
@@ -213,7 +213,7 @@ class AbstractCategoryAdapterProviderTest extends TestCase {
 			->method('request')
 			->with(
 				'cred-uuid-123',
-				'openconnector',
+				'integriq',
 				'GET',
 				'/v1.0/me',
 				['X-Extra' => '1'],

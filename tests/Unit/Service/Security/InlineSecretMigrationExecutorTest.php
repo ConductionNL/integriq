@@ -511,7 +511,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	/**
 	 * CONTRACT: resolveInjectable is called with actingOrganisationId = the
 	 * source's org — the entire point of or#450. And mint is called at
-	 * organisation scope, with the org, and allowedApps pinned to openconnector.
+	 * organisation scope, with the org, and allowedApps pinned to integriq.
 	 *
 	 * @return void
 	 */
@@ -524,7 +524,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 		$mint = $this->broker->mintCalls[0];
 		$this->assertSame('generic-apikey', $mint['provider']);
 		$this->assertSame(self::OWNER, $mint['owner']);
-		$this->assertSame(['openconnector'], $mint['allowedApps'], 'Guard 2 refuses unless openconnector is allowed.');
+		$this->assertSame(['integriq'], $mint['allowedApps'], 'Guard 2 refuses unless integriq is allowed.');
 		$this->assertSame('organisation', $mint['scope'], 'ADR-064 Rule 4: never personal for infrastructure.');
 		$this->assertSame(self::ORG, $mint['organisation']);
 		$this->assertStringNotContainsString(self::SECRET, $mint['name'], 'The mint label must never carry the secret.');
@@ -532,7 +532,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 		$this->assertCount(1, $this->broker->resolveCalls);
 		$resolve = $this->broker->resolveCalls[0];
 		$this->assertSame('cred-1', $resolve['credentialId']);
-		$this->assertSame('openconnector', $resolve['appId']);
+		$this->assertSame('integriq', $resolve['appId']);
 		$this->assertNull($resolve['actingUserId'], 'Org resolution must NOT reuse the actingUserId fallback.');
 		$this->assertSame(
 			self::ORG,
@@ -754,7 +754,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 
 	/**
 	 * OpenRegister main (no positional mint()): the migration mints through
-	 * mintCredential() at organisation scope with openconnector allowed, then
+	 * mintCredential() at organisation scope with integriq allowed, then
 	 * verifies and nulls exactly as before.
 	 *
 	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
@@ -773,7 +773,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 		$this->assertCount(expectedCount: 1, haystack: $broker->mintCalls);
 		$this->assertSame(expected: 'organisation', actual: $broker->mintCalls[0]['scope']);
 		$this->assertSame(expected: self::ORG, actual: $broker->mintCalls[0]['organisation']);
-		$this->assertSame(expected: ['openconnector'], actual: $broker->mintCalls[0]['allowedApps']);
+		$this->assertSame(expected: ['integriq'], actual: $broker->mintCalls[0]['allowedApps']);
 		$this->assertSame(expected: self::OWNER, actual: $broker->mintCalls[0]['owner']);
 		$this->assertNull(actual: $this->rawField(uuid: 'src-1', field: 'apikey'));
 		$this->assertSame(
