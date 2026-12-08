@@ -96,6 +96,8 @@ final class HtmlSanitizer {
 	 * @param string $value The raw attribute value, without its quotes.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-mailbox-is-a-source-and-a-message-is-an-object-req-mail-001
 	 */
 	public static function isScriptUrl(string $value): bool {
 		$decoded = (string)preg_replace_callback(
