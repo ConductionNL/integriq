@@ -5555,7 +5555,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$results = (new Dot($extraData))->get($fetch->config['resultsLocation']);
 		}
 
+		if (is_array($results) === false) {
+			return $extraData;
+		}
+
 		foreach ($results as $key => $result) {
+			// A result that is not an object has nothing to fetch extra data for; it is kept as it is.
+			if (is_array($result) === false) {
+				continue;
+			}
+
 			$results[$key] = $this->fetchExtraDataForObject(
 				synchronization: $fetch->synchronization,
 				extraDataConfig: $fetch->config['extraDataConfigPerResult'],
@@ -8709,6 +8718,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
+	 * @throws \InvalidArgumentException When sourceConfig.endpoint is not a string.
+	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-incremental-sync-mode-selects-a-cursor-filtered-fetch-request-req-016
 	 */
 	private function renderApiFetchRequest(ApiFetch $fetch): void {
@@ -8718,6 +8729,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$fetch->endpoint = $fetch->sourceConfig['endpoint'] ?? '';
+		if (is_string($fetch->endpoint) === false) {
+			// A misconfigured endpoint stops the run: an empty fetch would read as complete and could retire every target.
+			throw new \InvalidArgumentException('The synchronization sourceConfig.endpoint must be a string, ' . get_debug_type($fetch->endpoint) . ' given');
+		}
+
 		if ($this->isTwigTemplate(value: $fetch->endpoint) === true) {
 			$fetch->endpoint = $this->renderApiFetchTemplate(fetch: $fetch, template: $fetch->endpoint);
 		}

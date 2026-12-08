@@ -911,8 +911,8 @@
     },
     "endpoint-not-string": {
         "outcome": {
-            "throws": "TypeError",
-            "message": "OCA\\Integriq\\Service\\SynchronizationService::fetchAllPages(): Argument #2 ($endpoint) must be of type string, array given"
+            "throws": "InvalidArgumentException",
+            "message": "The synchronization sourceConfig.endpoint must be a string, array given"
         },
         "fetchInfo": {
             "complete": true,
@@ -929,17 +929,6 @@
                     "resultsPosition": "items",
                     "usesPagination": false
                 }
-            ],
-            [
-                "call.bufferCallLogs",
-                true
-            ],
-            [
-                "call.bufferCallLogs",
-                false
-            ],
-            [
-                "call.flushCallLogs"
             ]
         ]
     },
