@@ -114,17 +114,18 @@ class SynchronizationContractServiceTest extends TestCase {
 	}//end testFindAllObjectsUnwrapsResultsAndInjectsScopeFilters()
 
 	/**
-	 * findAllObjects() keeps RBAC unless asked for a system read, and never scopes by organisation.
+	 * findAllObjects() reads as the engine and never scopes by organisation.
 	 *
-	 * A contract's identity is (synchronizationId, originId): a cron run without an
+	 * The contract schema refuses a caller without a user (99-engine-config-lockdown),
+	 * and a contract's identity is (synchronizationId, originId): a cron run without an
 	 * active organisation must see the contracts a manual run wrote, or it writes
-	 * every object again (REQ-021).
+	 * every object again (REQ-027).
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
-	public function testFindAllObjectsKeepsRbacUnlessASystemReadAndNeverScopesByOrganisation(): void {
+	public function testFindAllObjectsReadsAsTheEngineAndNeverScopesByOrganisation(): void {
 		$calls = [];
 		$this->orObjectService->method('findAll')->willReturnCallback(
 			function (array $config, bool $rbac = true, bool $multitenancy = true) use (&$calls): array {
@@ -134,31 +135,30 @@ class SynchronizationContractServiceTest extends TestCase {
 		);
 
 		$this->service->findAllObjects(['originId' => 'origin-7']);
-		$this->service->findAllObjects(['originId' => 'origin-7'], systemRead: true);
 
-		$this->assertSame(expected: [[true, false], [false, false]], actual: $calls);
-	}//end testFindAllObjectsKeepsRbacUnlessASystemReadAndNeverScopesByOrganisation()
+		$this->assertSame(expected: [[false, false]], actual: $calls);
+	}//end testFindAllObjectsReadsAsTheEngineAndNeverScopesByOrganisation()
 
 	/**
-	 * findObject() reads a contract without the organisation filter.
+	 * findObject() reads a contract as the engine, without the organisation filter.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
-	public function testFindObjectIsNotScopedByOrganisation(): void {
+	public function testFindObjectReadsAsTheEngineWithoutTheOrganisationFilter(): void {
 		$seen = null;
 		$this->orObjectService->method('find')->willReturnCallback(
 			function ($id, $options = null, bool $rbac = true, bool $multitenancy = true) use (&$seen) {
-				$seen = $multitenancy;
+				$seen = [$rbac, $multitenancy];
 				return null;
 			}
 		);
 
 		$this->service->findObject('c-1');
 
-		$this->assertFalse($seen);
-	}//end testFindObjectIsNotScopedByOrganisation()
+		$this->assertSame(expected: [false, false], actual: $seen);
+	}//end testFindObjectReadsAsTheEngineWithoutTheOrganisationFilter()
 
 	/**
 	 * find() returns the serialised payload for a single contract.

@@ -132,7 +132,9 @@ class ZgwSetInstaller implements ZgwSetInstallerInterface {
 			unset($object['uuid']);
 			$this->objectService->saveObject(
 				object: $object,
-				options: RegisterSave::options(register: 'integriq', schema: 'synchronization', uuid: $uuid)
+				options: RegisterSave::options(register: 'integriq', schema: 'synchronization', uuid: $uuid),
+				// A delegated admin passed the setting gate; the schema is admin-only (99-engine-config-lockdown).
+				_rbac: false
 			);
 		}
 

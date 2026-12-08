@@ -48,6 +48,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
+use OCA\OpenRegister\Service\Flow\FlowStepReport;
 use OCP\IL10N;
 use UnexpectedValueException;
 
@@ -241,4 +242,30 @@ final class FlowNodeSupport {
 		}
 
 	}//end assertReference()
+
+	/**
+	 * Write a node's own summary for this hop onto the run log.
+	 *
+	 * The engine hands a {@see FlowStepReport} through the context and drains
+	 * it onto the step's log entry after each hop. Silently a no-op when the
+	 * handle is absent: a run from before this handle existed, or a caller
+	 * that never wired one. The report must stay small and JSON-serialisable;
+	 * the run log is kept for months.
+	 *
+	 * @param array $context The run context.
+	 * @param string $key The entry's key within the step's `report` map.
+	 * @param array $report The summary, in `{bucket: {count: n}}` shape.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	public static function report(array $context, string $key, array $report): void {
+		$handle = ($context[FlowStepReport::CONTEXT_KEY] ?? null);
+		if (($handle instanceof FlowStepReport) === false) {
+			return;
+		}
+
+		$handle->put(key: $key, value: $report);
+	}//end report()
 }//end class

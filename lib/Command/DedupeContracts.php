@@ -356,7 +356,9 @@ class DedupeContracts extends Command {
 		}
 
 		$found = $this->objects->findAll(
-			config: ['filters' => ['register' => 'integriq', 'schema' => 'synchronization']]
+			config: ['filters' => ['register' => 'integriq', 'schema' => 'synchronization']],
+			// Occ and repair steps run without a user (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		$results = ($found['results'] ?? $found);
