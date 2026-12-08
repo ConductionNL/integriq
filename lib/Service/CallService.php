@@ -110,6 +110,16 @@ class CallService implements CallServiceInterface {
 
 	private const BASE_FILENAME_LOCATION = '%s-%s';
 
+	/**
+	 * Refuses a call, or a redirect, to an internal or metadata address (integriq#1004).
+	 *
+	 * Resolved from the server container on first use ({@see self::egressGuard()}),
+	 * not injected, so the constructor keeps its ten parameters. A test sets it directly.
+	 *
+	 * @var EgressGuardInterface|null
+	 */
+	private ?EgressGuardInterface $egressGuard = null;
+
 	// Retention defaults moved to job_log / call_log x-openregister-archival annotations (adr-004).
 
 	/**
@@ -251,12 +261,6 @@ class CallService implements CallServiceInterface {
 	 * @param BodyCapturePolicyInterface $bodyCapturePolicy Decides whether call bodies are stored (outbound-call-log-investigation-window).
 	 * @param CaseSystemOperations|null $caseSystemOperations Answers case-system sources in-process (case-system-operations-for-decidiq).
 	 * @param SourcePacer|null $pacer Spaces calls to a paced source (sources-outbound-rate-limit-pacing); no pacing when null.
-	 * @param EgressGuardInterface|null $egressGuard Refuses a call, or a redirect, to an internal or metadata address (integriq#1004).
-	 *                                               The container always injects it; null (unit tests) skips the check.
-	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) The eleventh is the egress guard (integriq#1004), optional and
-	 *                                                 defaulted like the two before it, so every existing caller
-	 *                                                 and test double keeps working; grouping them would only move the list.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
 	 */
@@ -271,7 +275,6 @@ class CallService implements CallServiceInterface {
 		private readonly BodyCapturePolicyInterface $bodyCapturePolicy,
 		private readonly ?CaseSystemOperations $caseSystemOperations = null,
 		private readonly ?SourcePacer $pacer = null,
-		private readonly ?EgressGuardInterface $egressGuard = null,
 	) {
 		$this->client = new Client([]);
 		// NO AUTOESCAPE: this environment renders headers/query/body values for
@@ -1440,18 +1443,15 @@ class CallService implements CallServiceInterface {
 			} catch (BadResponseException $e) {
 				$this->removeFiles(config: $config);
 				$response = $e->getResponse();
-			} catch (EgressRefusedException $exception) {
-				// A redirect to a refused target (integriq#1004).
-				$this->removeFiles(config: $config);
-				$response = self::egressRefusal(exception: $exception);
-			} catch (NetworkExceptionInterface $exception) {
+			} catch (NetworkExceptionInterface | EgressRefusedException $exception) {
 				// PSR-18's network failure, not a Guzzle class: Nextcloud core loads
 				// its own Guzzle, and Guzzle 7's ConnectException and Guzzle 8's
 				// NetworkException both implement it. A refused or reset connection,
 				// a timeout without a response or a proxy refusing the tunnel is the
-				// same unreachable upstream and gets the same 503 log.
+				// same unreachable upstream and gets the same 503 log. A redirect the
+				// egress guard refused answers 403 (integriq#1004).
 				$this->removeFiles(config: $config);
-				$response = new Response(status: 503, body: $exception->getMessage());
+				$response = self::unreachable(exception: $exception);
 			}//end try
 		}//end if
 
@@ -1459,6 +1459,48 @@ class CallService implements CallServiceInterface {
 
 		return $response;
 	}//end dispatchRequest()
+
+	/**
+	 * Why the egress guard refuses this URL, or null when it may be called (integriq#970).
+	 *
+	 * For a caller that must decide before it records a source for the URL.
+	 *
+	 * @param string $url The URL.
+	 *
+	 * @return string|null The refusal, naming the rule and the host, or null.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	public function egressRefusalFor(string $url): ?string {
+		try {
+			$this->egressGuard()?->assertAllowed(url: $url);
+		} catch (EgressRefusedException $exception) {
+			return $exception->getMessage();
+		}
+
+		return null;
+	}//end egressRefusalFor()
+
+	/**
+	 * The egress guard, from the server container when none was set.
+	 *
+	 * Outside Nextcloud (a unit test that set none) there is no container and no guard.
+	 *
+	 * @return EgressGuardInterface|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `\OCP\Server::get()` is the public container accessor.
+	 */
+	private function egressGuard(): ?EgressGuardInterface {
+		if ($this->egressGuard === null && class_exists(\OC::class, false) === true) {
+			try {
+				$this->egressGuard = \OCP\Server::get(EgressGuardInterface::class);
+			} catch (\Throwable) {
+				$this->egressGuard = null;
+			}
+		}
+
+		return $this->egressGuard;
+	}//end egressGuard()
 
 	/**
 	 * Answer a call whose target the egress guard refuses, or null to send it.
@@ -1478,7 +1520,8 @@ class CallService implements CallServiceInterface {
 	 */
 	private function refuseEgress(ObjectEntity $source, string $url, array $config, bool $asynchronous): ResponseInterface|FulfilledPromise|null {
 		$sourceType = ($source->getObject()['type'] ?? null);
-		if ($this->egressGuard === null
+		$guard = $this->egressGuard();
+		if ($guard === null
 			|| $sourceType === FeedSource::SOURCE_TYPE
 			|| $sourceType === CaseSystemOperations::SOURCE_TYPE
 		) {
@@ -1486,7 +1529,7 @@ class CallService implements CallServiceInterface {
 		}
 
 		try {
-			$this->egressGuard->assertAllowed(url: $url);
+			$guard->assertAllowed(url: $url);
 		} catch (EgressRefusedException $exception) {
 			$this->removeFiles(config: $config);
 			$this->logger->warning(
@@ -1499,6 +1542,21 @@ class CallService implements CallServiceInterface {
 
 		return null;
 	}//end refuseEgress()
+
+	/**
+	 * The response that stands in for a call that never got an answer.
+	 *
+	 * @param \Throwable $exception A network failure, or an egress refusal of a redirect.
+	 *
+	 * @return Response 403 for a refusal, 503 for an unreachable upstream.
+	 */
+	private static function unreachable(\Throwable $exception): Response {
+		if ($exception instanceof EgressRefusedException) {
+			return self::egressRefusal(exception: $exception);
+		}
+
+		return new Response(status: 503, body: $exception->getMessage());
+	}//end unreachable()
 
 	/**
 	 * The 403 response that stands in for a refused call.
@@ -1631,7 +1689,8 @@ class CallService implements CallServiceInterface {
 	 */
 	private function guardRedirects(array $config): array {
 		$redirects = ($config['allow_redirects'] ?? true);
-		if ($this->egressGuard === null || $redirects === false) {
+		$guard = $this->egressGuard();
+		if ($guard === null || $redirects === false) {
 			return $config;
 		}
 
@@ -1639,7 +1698,6 @@ class CallService implements CallServiceInterface {
 			$redirects = [];
 		}
 
-		$guard = $this->egressGuard;
 		$earlier = ($redirects['on_redirect'] ?? null);
 		$redirects['on_redirect'] = static function ($request, $response, $uri) use ($guard, $earlier): void {
 			$guard->assertAllowed(url: (string)$uri);

@@ -250,6 +250,27 @@ class SOAPService {
 	}//end parseDynamicXsd()
 
 	/**
+	 * Let libxml load a WSDL's imports from the WSDL's own http(s) host and its downloaded copy, nothing else.
+	 *
+	 * The WSDL provider downloads the WSDL to one temp file named after its URL,
+	 * and ext-soap reads that file through this loader too.
+	 *
+	 * @param ObjectEntity $source The SOAP source.
+	 *
+	 * @return void
+	 */
+	private static function allowWsdlImports(ObjectEntity $source): void {
+		$wsdl = (string)($source->getObject()['configuration']['wsdl'] ?? '');
+		$wsdlHost = self::httpHost(url: $wsdl);
+		$localWsdl = sys_get_temp_dir() . DIRECTORY_SEPARATOR . (new Md5Strategy())($wsdl);
+		libxml_set_external_entity_loader(
+			static function (string|null $public, string $system) use ($wsdlHost, $localWsdl): ?string {
+				return self::allowedEntity(system: $system, wsdlHost: $wsdlHost, localWsdl: $localWsdl);
+			}
+		);
+	}//end allowWsdlImports()
+
+	/**
 	 * The external entity a WSDL may load: an http(s) URI on the WSDL's own host,
 	 * or the one temp file the WSDL provider downloaded the WSDL into.
 	 *
@@ -314,21 +335,10 @@ class SOAPService {
 			unset($config['json']);
 		}
 
-		// Let the SOAP/WSDL engine resolve schema imports during this call
-		// window only, and only from the WSDL's own http(s) host (integriq#960):
-		// a file:// path or any other host resolves to nothing. The loader is
-		// ALWAYS restored in the finally block so that an exception inside the
-		// call cannot leave the process-global entity loader open.
-		// The WSDL provider downloads the WSDL to one temp file named after its
-		// URL, and ext-soap reads that file through this loader too.
-		$wsdl = (string)($source->getObject()['configuration']['wsdl'] ?? '');
-		$wsdlHost = self::httpHost(url: $wsdl);
-		$localWsdl = sys_get_temp_dir() . DIRECTORY_SEPARATOR . (new Md5Strategy())($wsdl);
-		libxml_set_external_entity_loader(
-			static function (string|null $public, string $system) use ($wsdlHost, $localWsdl): ?string {
-				return self::allowedEntity(system: $system, wsdlHost: $wsdlHost, localWsdl: $localWsdl);
-			}
-		);
+		// Schema imports resolve during this call window only, and only from the
+		// WSDL's own host (integriq#960); the finally block below ALWAYS restores
+		// the null loader, so an exception cannot leave it open.
+		self::allowWsdlImports(source: $source);
 
 		try {
 			/*

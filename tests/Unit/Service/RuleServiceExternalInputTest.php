@@ -22,7 +22,6 @@ use OCA\Integriq\Rule\Plugin\EndpointRulePluginRegistryInterface;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\RuleService;
-use OCA\Integriq\Service\Security\EgressGuard;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\RegisterMapper;
@@ -202,17 +201,8 @@ class RuleServiceExternalInputTest extends TestCase {
 	 * @return void
 	 */
 	public function testARefusedUrlLeavesNoSource(): void {
-		$service = new RuleService(
-			$this->createMock(ObjectService::class),
-			$this->createMock(RegisterMapper::class),
-			$this->createMock(SchemaMapper::class),
-			$this->callService,
-			$this->orObjectService,
-			$this->createMock(EndpointRulePluginRegistryInterface::class),
-			null,
-			$this->logger,
-			new EgressGuard(),
-		);
+		$service = $this->service;
+		$this->callService->method('egressRefusalFor')->willReturn('The host "169.254.169.254" is link-local.');
 		$this->orObjectService->expects($this->never())->method('findAll');
 		$this->orObjectService->expects($this->never())->method('saveObject');
 		$this->callService->expects($this->never())->method('call');

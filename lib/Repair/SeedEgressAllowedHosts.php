@@ -38,13 +38,11 @@ use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\Security\EgressGuard;
 use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Adds the hosts existing sources call to the egress allowlist, once.
@@ -59,6 +57,13 @@ class SeedEgressAllowedHosts implements IRepairStep {
 	 * @var string
 	 */
 	public const SEEDED_KEY = 'egress_allowed_hosts_seeded';
+
+	/**
+	 * OpenRegister's object service, resolved by name so the step is a no-op without OpenRegister.
+	 *
+	 * @var string
+	 */
+	private const OBJECT_SERVICE = 'OCA\\OpenRegister\\Service\\ObjectService';
 
 	/**
 	 * The most sources one run reads.
@@ -116,15 +121,9 @@ class SeedEgressAllowedHosts implements IRepairStep {
 			return;
 		}
 
-		try {
-			$objectService = $this->container->get(OrObjectService::class);
-		} catch (Throwable $exception) {
-			$output->info('Integriq: OpenRegister not available; the egress allowlist is seeded on a later run.');
-			return;
-		}
-
-		$sources = $this->sources(objectService: $objectService);
+		$sources = $this->sources();
 		if ($sources === null) {
+			$output->info('Integriq: the sources could not be listed; the egress allowlist is seeded on a later run.');
 			return;
 		}
 
@@ -212,28 +211,17 @@ class SeedEgressAllowedHosts implements IRepairStep {
 	}//end mergedList()
 
 	/**
-	 * Every source as a raw array, or null when they cannot be listed.
-	 *
-	 * @param OrObjectService $objectService OpenRegister's object service.
+	 * Every source as a raw array, or null when OpenRegister is missing or the list fails.
 	 *
 	 * @return array<int,array<string,mixed>>|null
 	 */
-	private function sources(OrObjectService $objectService): ?array {
+	private function sources(): ?array {
+		$filters = ['register' => AppIdentity::APP_ID, 'schema' => 'source'];
 		try {
-			$found = $objectService->findAll(
-				config: [
-					'filters' => ['register' => 'integriq', 'schema' => 'source'],
-					'limit' => self::MAX_SOURCES,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $exception) {
-			$this->logger->warning(
-				'Integriq: could not list the sources to seed the egress allowlist',
-				['exceptionClass' => get_class($exception)]
-			);
-
+			$found = $this->container->get(self::OBJECT_SERVICE)
+				->findAll(config: ['filters' => $filters, 'limit' => self::MAX_SOURCES], _rbac: false, _multitenancy: false);
+		} catch (\Throwable $exception) {
+			$this->logger->warning('Integriq: could not list the sources to seed the egress allowlist', ['exceptionClass' => get_class($exception)]);
 			return null;
 		}
 

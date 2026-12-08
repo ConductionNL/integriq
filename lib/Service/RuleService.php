@@ -38,8 +38,6 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Exception\ValidationException;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCA\OpenRegister\Service\RegisterResolverService;
-use OCA\Integriq\Exception\EgressRefusedException;
-use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCP\AppFramework\Http\JSONResponse;
 use Psr\Log\LoggerInterface;
 
@@ -76,9 +74,6 @@ class RuleService {
 	 *                                                       dependency.
 	 * @param LoggerInterface|null $logger Logs the internal reason a rule step failed, which the
 	 *                                     endpoint caller does not get to see.
-	 * @param EgressGuardInterface|null $egressGuard Refuses an internal or metadata URL before a source is
-	 *                                               looked up or created for it (integriq#970). The container
-	 *                                               always injects it.
 	 *
 	 * @return void
 	 */
@@ -91,7 +86,6 @@ class RuleService {
 		private readonly EndpointRulePluginRegistryInterface $pluginRegistry,
 		private readonly ?RegisterResolverService $registerResolver = null,
 		private readonly ?LoggerInterface $logger = null,
-		private readonly ?EgressGuardInterface $egressGuard = null,
 	) {
 	}//end __construct()
 
@@ -170,10 +164,9 @@ class RuleService {
 		// engine-created source can only ever call an unauthenticated URL. Anything that
 		// needs a secret must be configured by an admin and reference a broker credential.
 		// Judge the URL first, so a refused one leaves no source behind (integriq#970).
-		try {
-			$this->egressGuard?->assertAllowed(url: $url);
-		} catch (EgressRefusedException $exception) {
-			throw new Exception(message: "The object on $url may not be fetched: " . $exception->getMessage());
+		$refusal = $this->callService->egressRefusalFor(url: $url);
+		if ($refusal !== null) {
+			throw new Exception(message: "The object on $url may not be fetched: " . $refusal);
 		}
 
 		$matches = $this->orObjectService->findAll(

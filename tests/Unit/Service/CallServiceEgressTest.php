@@ -126,12 +126,12 @@ class CallServiceEgressTest extends TestCase {
 				clock: $clock,
 				userSession: $this->createMock(originalClassName: IUserSession::class)
 			),
-			egressGuard: $guard,
 		);
 
 		$this->client = $this->createMock(originalClassName: Client::class);
 		$property = new ReflectionProperty(CallService::class, 'client');
 		$property->setValue($service, $this->client);
+		(new ReflectionProperty(CallService::class, 'egressGuard'))->setValue($service, $guard);
 
 		return $service;
 	}//end service()

@@ -58,7 +58,6 @@ final class RuleExtendExternalUrlGoldenTest extends TestCase {
 		$service = $reflection->newInstanceWithoutConstructor();
 		$reflection->getProperty('orObjectService')->setValue($service, $objects);
 		$reflection->getProperty('callService')->setValue($service, $calls);
-		$reflection->getProperty('egressGuard')->setValue($service, null);
 		$reflection->getProperty('logger')->setValue($service, ($logger ?? $this->createMock(originalClassName: LoggerInterface::class)));
 
 		$rule = new ObjectEntity();
