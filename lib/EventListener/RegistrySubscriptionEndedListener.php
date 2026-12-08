@@ -39,6 +39,8 @@ use Throwable;
  * dispatched inside OpenRegister's own save, which must not fail for it.
  *
  * @template-implements IEventListener<Event>
+ *
+ * @spec openspec/specs/registry-subscription-connector/spec.md#requirement-a-subscription-request-is-turned-into-a-live-subscription-req-rsc-002
  */
 class RegistrySubscriptionEndedListener implements IEventListener {
 
