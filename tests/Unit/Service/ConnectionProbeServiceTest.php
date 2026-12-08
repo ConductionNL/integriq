@@ -104,7 +104,7 @@ class ConnectionProbeServiceTest extends TestCase {
 	 *
 	 * @return ConnectionProbeService
 	 */
-	private function makeService(): ConnectionProbeService {
+	private function makeService(?LoggerInterface $logger = null): ConnectionProbeService {
 		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn('');
 		$time = $this->createMock(originalClassName: ITimeFactory::class);
@@ -127,7 +127,7 @@ class ConnectionProbeServiceTest extends TestCase {
 			resolver: $resolver,
 			sourceTest: $this->sourceTest,
 			catalog: $this->catalog,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: ($logger ?? $this->createMock(originalClassName: LoggerInterface::class))
 		);
 	}//end makeService()
 
@@ -482,4 +482,45 @@ class ConnectionProbeServiceTest extends TestCase {
 
 		$this->assertSame(expected: 2, actual: $this->makeService()->probeApp(app: 'stackiq', limit: 2));
 	}//end testProbeAppIsCapped()
+
+	/**
+	 * A source test that returned no response names the reason.
+	 *
+	 * @return void
+	 */
+	public function testNoResponseIsAnError(): void {
+		$this->addSource(uuid: 's-1');
+		$this->sourceTest->method('run')->willReturn($this->testOutcome(outcome: SourceTestService::OUTCOME_NO_RESPONSE, code: 0, message: 'Timeout'));
+
+		$row = $this->makeService()->probe(['uuid' => 'c-1', 'data' => ['app' => 'dossiq', 'source' => 's-1']]);
+
+		$this->assertSame(expected: 'error', actual: $row['data']['lastProbe']['status']);
+		$this->assertSame(expected: 'The call returned no response: HTTP 0 Timeout.', actual: $row['data']['lastProbe']['message']);
+	}//end testNoResponseIsAnError()
+
+	/**
+	 * A probe that throws is logged and not counted; the other rows still run,
+	 * and a row whose source cannot be read is still probed (as missing).
+	 *
+	 * @return void
+	 */
+	public function testThrowingProbeIsLoggedAndSkipped(): void {
+		$this->addSource(uuid: 's-boom');
+		$this->store->method('findRows')->willReturn([
+			['uuid' => 'c-boom', 'data' => ['app' => 'dossiq', 'key' => 'a', 'source' => 's-boom']],
+			['uuid' => 'c-gone', 'data' => ['app' => 'dossiq', 'key' => 'b', 'source' => 's-gone']],
+		]);
+		$this->sourceTest->method('run')->willThrowException(new \RuntimeException('kaput'));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with(
+			$this->stringContains('could not record a probe'),
+			$this->callback(static fn (array $context): bool => $context['uuid'] === 'c-boom' && $context['reason'] === 'kaput')
+		);
+
+		$probed = $this->makeService(logger: $logger)->probeDue();
+
+		$this->assertSame(expected: 1, actual: $probed);
+		$this->assertSame(expected: ['c-gone'], actual: array_map(static fn (array $save): ?string => $save[0], $this->saves));
+		$this->assertSame(expected: 'The linked source no longer exists.', actual: $this->saves[0][1]['lastProbe']['message']);
+	}//end testThrowingProbeIsLoggedAndSkipped()
 }//end class
