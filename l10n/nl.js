@@ -5402,7 +5402,8 @@ OC.L10N.register(
         "Token flow settings (JSON)": "Instellingen van de tokenflow (JSON)",
         "Username and password": "Gebruikersnaam en wachtwoord",
         "Username and password (Basic)": "Gebruikersnaam en wachtwoord (Basic)",
-        "expected an object": "een object verwacht"
+        "expected an object": "een object verwacht",
+        "Id of the retired integriq flow this run executed. No longer a reference: the flow schema is retired (retire-integriq-flow-schema), the id stays as history": "Id van de uitgefaseerde integriq-flow die deze run uitvoerde. Geen verwijzing meer: het flow-schema is uitgefaseerd (retire-integriq-flow-schema), het id blijft als geschiedenis bewaard"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -6,7 +6,7 @@
  *
  * This spec navigates to the two SPA surfaces that expose webhook signing —
  * the Webhooks page (subscription signing-secret lifecycle, page action
- * `manageSigningHandler` → `SubscriptionSigningModal`) and the Rules page
+ * `manageSigningHandler` → `SubscriptionSigningModal`) and a rule's own page
  * (the inbound `webhook_signature` rule type offered by
  * `WebhookSignatureForm`) — and asserts the SPA shell mounts each page
  * without fatal console errors.
@@ -61,6 +61,8 @@ import type { ConsoleMessage, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { expectRouteMatched, gotoAppRoute } from '../support/appRoot.ts'
+
+const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 
 // The candidate-probe that used to live here always returned the FIRST prefix,
 // because Nextcloud serves the identical SPA shell under both — so on CI these
@@ -139,27 +141,53 @@ test.describe('webhook-signing — operator signing surfaces', () => {
 		).toEqual([])
 	})
 
-	test('Rules page mounts so the webhook_signature rule type is selectable', async ({
+	// The Rules index left on 7 Dec 2026 (#4431, flow-native-synchronization
+	// 3.4); a rule's own page, which hosts RuleActionConfig and the
+	// WebhookSignatureForm action form, stays. So the rule is seeded through
+	// OpenRegister and its page is opened by address.
+	test('the page of a webhook_signature rule mounts its action form', async ({
 		page,
+		request,
 	}) => {
-		const { errors } = attachConsoleSpy(page)
+		const created = await request.post(`${OR_BASE}/rule`, {
+			headers: { 'OCS-APIRequest': 'true' },
+			data: {
+				name: `pw-webhook-signature-${Date.now()}`,
+				action: 'post',
+				type: 'webhook_signature',
+			},
+			failOnStatusCode: false,
+		})
+		expect(created.status(), await created.text()).toBeLessThan(300)
+		const body = await created.json()
+		const id = String(body.id ?? body['@self']?.id ?? '')
+		expect(id).not.toBe('')
 
-		await gotoSpaPage(page, '/rules')
+		try {
+			const { errors } = attachConsoleSpy(page)
 
-		const rendered = await page
-			.locator('#app-content, .app-content')
-			.first()
-			.innerHTML()
-		expect(
-			rendered.length,
-			'Rules page rendered no content inside app-content',
-		).toBeGreaterThan(100)
+			await gotoSpaPage(page, `/rules/${id}`)
 
-		// No fatal console errors during mount — proves RuleActionConfig and the
-		// WebhookSignatureForm action form load cleanly.
-		expect(
-			errors,
-			`Rules page emitted console errors: ${errors.join(' | ')}`,
-		).toEqual([])
+			const rendered = await page
+				.locator('#app-content, .app-content')
+				.first()
+				.innerHTML()
+			expect(
+				rendered.length,
+				'the rule page rendered no content inside app-content',
+			).toBeGreaterThan(100)
+
+			// No fatal console errors during mount: RuleActionConfig and the
+			// WebhookSignatureForm action form load cleanly.
+			expect(
+				errors,
+				`the rule page emitted console errors: ${errors.join(' | ')}`,
+			).toEqual([])
+		} finally {
+			await request.delete(`${OR_BASE}/rule/${id}`, {
+				headers: { 'OCS-APIRequest': 'true' },
+				failOnStatusCode: false,
+			})
+		}
 	})
 })

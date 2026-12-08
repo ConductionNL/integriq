@@ -46,6 +46,8 @@ final class HtmlSanitizer {
 	 * @param string $html The raw HTML body.
 	 *
 	 * @return string The sanitized body.
+	 *
+	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-mailbox-is-a-source-and-a-message-is-an-object-req-mail-001
 	 */
 	public static function sanitize(string $html): string {
 		if (trim($html) === '') {
@@ -67,15 +69,56 @@ final class HtmlSanitizer {
 		$clean = (string)preg_replace("#\son[a-z]+\s*=\s*'[^']*'#i", '', $clean);
 		$clean = (string)preg_replace('#\son[a-z]+\s*=\s*[^\s>]+#i', '', $clean);
 
-		// Script targets in href/src/action.
-		$clean = (string)preg_replace(
-			'#(href|src|action)\s*=\s*(["\']?)\s*(javascript|vbscript|data)\s*:[^"\'>\s]*\2#i',
-			'$1="#"',
+		// Script targets in URL attributes, judged as the browser reads them:
+		// entity-decoded and without control characters (integriq#2106).
+		$clean = (string)preg_replace_callback(
+			'#(\s)(href|src|action|formaction|xlink:href)\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#i',
+			static function (array $match): string {
+				if (self::isScriptUrl(value: trim($match[3], '"\'')) === true) {
+					return $match[1] . $match[2] . '="#"';
+				}
+
+				return $match[0];
+			},
 			$clean
 		);
 
 		return $clean;
 
 	}//end sanitize()
+
+	/**
+	 * Whether an attribute value, as a browser decodes it, is a javascript:, vbscript: or data: URL.
+	 *
+	 * Numeric references are decoded with or without their semicolon, as
+	 * browsers do (`javascrip&#116;:`, `javascrip&#x74`), named ones such as
+	 * `&colon;` and `&Tab;` too, and every control character and space is
+	 * dropped before the scheme is read.
+	 *
+	 * @param string $value The raw attribute value, without its quotes.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-mailbox-is-a-source-and-a-message-is-an-object-req-mail-001
+	 */
+	public static function isScriptUrl(string $value): bool {
+		$decoded = (string)preg_replace_callback(
+			'/&#(x[0-9a-f]+|[0-9]+);?/i',
+			static function (array $match): string {
+				$code = (int)$match[1];
+				if (strtolower($match[1][0]) === 'x') {
+					$code = (int)hexdec(substr($match[1], 1));
+				}
+
+				return (string)mb_chr($code, 'UTF-8');
+			},
+			$value
+		);
+		$decoded = html_entity_decode($decoded, (ENT_QUOTES | ENT_HTML5), 'UTF-8');
+		$decoded = strtolower((string)preg_replace('/[\x00-\x20\x7f]+/', '', $decoded));
+
+		return (preg_match('/^(javascript|vbscript|data):/', $decoded) === 1);
+
+	}//end isScriptUrl()
 
 }//end class

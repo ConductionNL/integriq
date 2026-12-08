@@ -30,6 +30,7 @@ use OCA\Integriq\Outbound\Identity\OutboundSecurityService;
 use OCA\Integriq\Outbound\Identity\SenderIdentityService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCP\ICertificateManager;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -110,7 +111,14 @@ final class OutboundSecurityCryptoFallbackTest extends TestCase {
 		$identities = $this->createMock(SenderIdentityService::class);
 		$identities->method('signingMaterial')->willReturn(['key' => $key, 'state' => $state]);
 
-		return new OutboundSecurityService(objectService: $this->objects, identities: $identities);
+
+		// The sender's own certificate is the trusted CA, so its signatures verify (integriq#2107).
+		$bundle = (string)tempnam(sys_get_temp_dir(), 'ca-bundle-');
+		file_put_contents($bundle, self::$signer['cert']);
+		$certificates = $this->createMock(originalClassName: ICertificateManager::class);
+		$certificates->method('getAbsoluteBundlePath')->willReturn($bundle);
+
+		return new OutboundSecurityService(objectService: $this->objects, identities: $identities, certificateManager: $certificates);
 	}//end service()
 
 	/**
@@ -170,7 +178,7 @@ final class OutboundSecurityCryptoFallbackTest extends TestCase {
 		$this->assertStringContainsString('application/x-pkcs7-signature', $result['payload']);
 		$this->assertStringContainsString('Uw aanvraag is ontvangen.', $result['payload']);
 		$this->assertSame(
-			['verified' => true, 'detail' => 'Signature verified against the sender certificate.'],
+			['verified' => true, 'detail' => 'Signature verified: the sender certificate chains to a trusted CA.'],
 			$service->verify($result['payload'])
 		);
 		$this->assertSame($before, $this->tempFiles(), 'Every temporary file is removed again.');
@@ -236,7 +244,7 @@ final class OutboundSecurityCryptoFallbackTest extends TestCase {
 		$before = $this->tempFiles();
 
 		$this->assertSame(
-			['verified' => false, 'detail' => 'The signature did not verify.'],
+			['verified' => false, 'detail' => 'The signature did not verify against a trusted CA.'],
 			$this->service(key: null)->verify("Content-Type: text/plain\r\n\r\nNo signature here.")
 		);
 		$this->assertSame($before, $this->tempFiles());
