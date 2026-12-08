@@ -194,7 +194,7 @@ export default {
 					generateUrl('/apps/openregister/api/objects/integriq/rule'),
 					// `_limit`, not `limit` — an unprefixed param is a PROPERTY
 					// FILTER in OpenRegister and silently returns `total: 0`
-					// under HTTP 200. See FlowDetailPage.fetchPickerOptions().
+					// under HTTP 200. See requestCollection() in src/views/Rule/actionForms/shared.js.
 					{ params: { _limit: 500 } },
 				)
 				const data = response.data

@@ -112,9 +112,9 @@ final class PdokControllerAnswersGoldenTest extends TestCase {
 		$stale = ['docs' => [], 'numFound' => 0, 'stale' => true];
 
 		return [
-			'unavailable' => [['docs' => [], 'numFound' => 0], [Http::STATUS_SERVICE_UNAVAILABLE, ['error' => 'pdok_unavailable', 'message_key' => 'pdok.unavailable']]],
-			'not stale false' => [['docs' => [], 'numFound' => 0, 'stale' => false], [Http::STATUS_SERVICE_UNAVAILABLE, ['error' => 'pdok_unavailable', 'message_key' => 'pdok.unavailable']]],
-			'not found' => [$stale, [Http::STATUS_NOT_FOUND, ['error' => 'not_found', 'message_key' => 'pdok.error.not_found']]],
+			'not found' => [['docs' => [], 'numFound' => 0], [Http::STATUS_NOT_FOUND, ['error' => 'not_found', 'message_key' => 'pdok.error.not_found']]],
+			'not found, stale false' => [['docs' => [], 'numFound' => 0, 'stale' => false], [Http::STATUS_NOT_FOUND, ['error' => 'not_found', 'message_key' => 'pdok.error.not_found']]],
+			'unavailable' => [$stale, [Http::STATUS_SERVICE_UNAVAILABLE, ['error' => 'pdok_unavailable', 'message_key' => 'pdok.unavailable']]],
 			'found' => [$found, [Http::STATUS_OK, $found]],
 		];
 

@@ -5403,7 +5403,11 @@ OC.L10N.register(
         "Username and password": "Gebruikersnaam en wachtwoord",
         "Username and password (Basic)": "Gebruikersnaam en wachtwoord (Basic)",
         "expected an object": "een object verwacht",
-        "Id of the retired integriq flow this run executed. No longer a reference: the flow schema is retired (retire-integriq-flow-schema), the id stays as history": "Id van de uitgefaseerde integriq-flow die deze run uitvoerde. Geen verwijzing meer: het flow-schema is uitgefaseerd (retire-integriq-flow-schema), het id blijft als geschiedenis bewaard"
+        "Id of the retired integriq flow this run executed. No longer a reference: the flow schema is retired (retire-integriq-flow-schema), the id stays as history": "Id van de uitgefaseerde integriq-flow die deze run uitvoerde. Geen verwijzing meer: het flow-schema is uitgefaseerd (retire-integriq-flow-schema), het id blijft als geschiedenis bewaard",
+        "You can only change a subscription you own": "Je kunt alleen een abonnement wijzigen dat van jou is",
+        "The broker address changed: enter its password or credential reference again": "Het adres van de broker is gewijzigd: vul het wachtwoord of de verwijzing naar de inloggegevens opnieuw in",
+        "Public": "Openbaar",
+        "Whether anonymous callers may read this endpoint without an authentication rule. Only GET on a register/schema endpoint without rules, mappings or conditions takes the public fast path; every other call runs the full rule pipeline.": "Of anonieme aanroepers dit endpoint mogen lezen zonder authenticatieregel. Alleen een GET op een register/schema-endpoint zonder regels, mappings of voorwaarden neemt het snelle openbare pad; elke andere aanroep doorloopt alle regels."
     },
     "nplurals=2; plural=(n != 1);"
 )

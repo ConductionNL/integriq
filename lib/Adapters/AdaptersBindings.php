@@ -72,6 +72,7 @@ use OCA\Integriq\Adapters\Slo\SloCurriculumTreeWalkerInterface;
 use OCA\Integriq\Adapters\Swv\SwvHandoffClient;
 use OCA\Integriq\Adapters\Swv\SwvHandoffClientHttp;
 use OCA\Integriq\Adapters\Swv\SwvHandoffClientMock;
+use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Sources\Lvs\UwlrResultImportSourceAdapter;
 use OCA\Integriq\Sources\Roster\RosterImportSourceAdapter;
 use OCA\Integriq\Sources\Swv\SwvHandoffSourceAdapter;
@@ -131,7 +132,7 @@ final class AdaptersBindings {
 		// responses, no network access) otherwise.
 		$isPdokActive = static function ($c): bool {
 			$config = $c->get('OCP\IAppConfig');
-			$raw = $config->getValueString('integriq', 'pdok.feature_flag', '0');
+			$raw = $config->getValueString(AppIdentity::APP_ID, 'pdok.feature_flag', '0');
 			return ($raw === '1' || strtolower($raw) === 'true');
 		};
 
@@ -172,7 +173,7 @@ final class AdaptersBindings {
 			SloCurriculumClient::class,
 			static function ($c) {
 				$live = ['1' => SloCurriculumClientHttp::class, 'true' => SloCurriculumClientHttp::class];
-				$raw = strtolower($c->get('OCP\IAppConfig')->getValueString('integriq', SloCurriculumClient::FLAG_KEY, '0'));
+				$raw = strtolower($c->get('OCP\IAppConfig')->getValueString(AppIdentity::APP_ID, SloCurriculumClient::FLAG_KEY, '0'));
 
 				return $c->get($live[$raw] ?? SloCurriculumClientMock::class);
 			}
@@ -292,7 +293,7 @@ final class AdaptersBindings {
 			BerichtenboxClient::class,
 			static function ($c) {
 				$config = $c->get('OCP\IAppConfig');
-				$raw = $config->getValueString('integriq', 'logius.berichtenbox.feature_flag', '0');
+				$raw = $config->getValueString(AppIdentity::APP_ID, 'logius.berichtenbox.feature_flag', '0');
 				$live = ($raw === '1' || strtolower($raw) === 'true');
 
 				if ($live === true) {
@@ -321,7 +322,7 @@ final class AdaptersBindings {
 		$context->registerService(
 			LearningMaterialSource::class,
 			static function ($c) {
-				$raw = strtolower($c->get('OCP\IAppConfig')->getValueString('integriq', 'edurep.feature_flag', '1'));
+				$raw = strtolower($c->get('OCP\IAppConfig')->getValueString(AppIdentity::APP_ID, 'edurep.feature_flag', '1'));
 				$mock = ['0' => EdurepSourceMock::class, 'false' => EdurepSourceMock::class];
 
 				return $c->get($mock[$raw] ?? EdurepSourceHttp::class);
@@ -330,7 +331,7 @@ final class AdaptersBindings {
 		$context->registerService(
 			MaterialFileFetcher::class,
 			static function ($c) {
-				$raw = strtolower($c->get('OCP\IAppConfig')->getValueString('integriq', 'edurep.feature_flag', '1'));
+				$raw = strtolower($c->get('OCP\IAppConfig')->getValueString(AppIdentity::APP_ID, 'edurep.feature_flag', '1'));
 				$mock = ['0' => MaterialFileFetcherMock::class, 'false' => MaterialFileFetcherMock::class];
 
 				return $c->get($mock[$raw] ?? MaterialFileFetcherHttp::class);
@@ -351,7 +352,7 @@ final class AdaptersBindings {
 	 * @spec openspec/changes/archive/2026-11-21-connectors-education-live-clients/specs/rostering-planninq-target/spec.md#requirement-a-live-rostering-client-reads-lessons-from-the-schools-scheduling-package-req-007
 	 */
 	public static function liveOrMock(IAppConfig $appConfig, string $flagKey, string $live, string $mock): string {
-		$raw = strtolower($appConfig->getValueString('integriq', $flagKey, '0'));
+		$raw = strtolower($appConfig->getValueString(AppIdentity::APP_ID, $flagKey, '0'));
 		if ($raw === '1' || $raw === 'true') {
 			return $live;
 		}

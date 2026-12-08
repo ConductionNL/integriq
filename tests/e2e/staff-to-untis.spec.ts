@@ -127,6 +127,24 @@ async function callsTo(request: APIRequestContext, path: string): Promise<any[]>
 	)
 }
 
+/** The schema the teacher mapping reads through lookupAll(). */
+const LOOKUP = 'humaniq/OrgAssignment'
+
+/** Whether this run put LOOKUP on the allowlist, and so takes it off again. */
+let addedLookup = false
+
+/** OpenRegister's credential broker. */
+const CREDENTIALS = '/index.php/apps/openregister/api/credentials'
+
+/** The broker credential the set's source names for the Untis client secret. */
+const SECRET_NAME = 'staff-to-untis-client-secret'
+
+/** The credential this run stored, so it is removed again. */
+let createdCredential = ''
+
+/** The Untis source, whose investigation window is closed again. */
+let sourceId = ''
+
 /**
  * Point the set's source at the stub and enable both synchronizations' source.
  *
@@ -134,6 +152,43 @@ async function callsTo(request: APIRequestContext, path: string): Promise<any[]>
  * @return Nothing.
  */
 async function pointAtStub(request: APIRequestContext): Promise<void> {
+	// The source's own setup note: the teacher mapping reads assignment end
+	// dates through lookupAll(), so humaniq/OrgAssignment must be on the mapping
+	// lookup allowlist, or every teacher push fails naming the schema.
+	const allowed = await request.post(`${API}/admin/mapping-lookups`, {
+		headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
+		data: { schema: LOOKUP },
+	})
+	expect(
+		[201, 422],
+		`allowing ${LOOKUP} for lookups: ${await allowed.text()}`,
+	).toContain(allowed.status())
+	if (allowed.status() === 201) {
+		addedLookup = true
+	}
+
+	// The source's setup note again: the client secret lives in the credential
+	// broker under this name, for the account the synchronization runs as.
+	const credentials = await request.get(`${CREDENTIALS}`, {
+		headers: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
+	})
+	const listed = credentials.ok() ? await credentials.json() : {}
+	const rows: any[] = Array.isArray(listed) ? listed : (listed.results ?? [])
+	if (!rows.some((row) => row?.name === SECRET_NAME)) {
+		const created = await request.post(`${CREDENTIALS}`, {
+			headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
+			data: {
+				name: SECRET_NAME,
+				provider: 'generic-oauth2',
+				secret: 'e2e-untis-stub-secret',
+				allowedApps: ['openconnector'],
+			},
+		})
+		expect(created.status(), `storing ${SECRET_NAME}: ${await created.text()}`).toBe(201)
+		const body = await created.json()
+		createdCredential = String(body.id ?? body.uuid ?? body['@self']?.id ?? '')
+	}
+
 	const source = (await bySlug(request, 'integriq', 'source'))[
 		'staff-to-untis-source'
 	]
@@ -142,6 +197,11 @@ async function pointAtStub(request: APIRequestContext): Promise<void> {
 		...(configuration.authentication ?? {}),
 		tokenUrl: `${STUB}/WebUntis/api/sso/v3/e2e/token`,
 		client_id: 'e2e',
+		// The set ships `scope: ''`, but a rendered read leaves empty strings
+		// out, and the client_credentials grant refuses a configuration
+		// without the key. The client secret is a write-only path that the
+		// save keeps.
+		scope: '',
 	}
 	const res = await request.put(`${OBJECTS}/integriq/source/${idOf(source)}`, {
 		data: {
@@ -152,7 +212,20 @@ async function pointAtStub(request: APIRequestContext): Promise<void> {
 		},
 	})
 	expect(res.status(), 'pointing the Untis source at the stub').toBeLessThan(300)
+
+	// The call log keeps no request bodies outside an investigation window, and
+	// the assertions below read what was sent to Untis from it.
+	sourceId = idOf(source)
+	const window = await request.post(`${API}/sources/${sourceId}/body-capture`, {
+		headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
+		data: { hours: 1, reason: 'e2e: what staff-to-untis sends to the Untis stub' },
+	})
+	expect(window.status(), `opening the investigation window: ${await window.text()}`).toBeLessThan(300)
 }
+
+// Every write here goes through the admin's browser session, which Nextcloud's
+// CSRF check refuses (412) without the OCS-APIRequest header.
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
 
 test.describe('staff to Untis', () => {
 	test.beforeAll(async ({ request }) => {
@@ -167,6 +240,24 @@ test.describe('staff to Untis', () => {
 			data: { document: SET, confirmed: true },
 		})
 		expect(res.status(), await res.text()).toBeLessThan(300)
+	})
+
+	test.afterAll(async ({ request }) => {
+		if (addedLookup) {
+			await request.delete(`${API}/admin/mapping-lookups/${LOOKUP}`, {
+				headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
+			})
+		}
+		if (sourceId !== '') {
+			await request.delete(`${API}/sources/${sourceId}/body-capture`, {
+				headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
+			})
+		}
+		if (createdCredential !== '') {
+			await request.delete(`${CREDENTIALS}/${createdCredential}`, {
+				headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
+			})
+		}
 	})
 
 	test('the set imports its source, mappings and synchronizations', async ({
@@ -268,17 +359,31 @@ test.describe('staff to Untis', () => {
 				reason: 'e2e private note',
 				startDate: '2027-03-03',
 				endDate: '2027-03-07',
-				status: 'submitted',
 			},
 		})
+		// humaniq's lifecycle starts every leave request in draft and walks it
+		// draft -> submitted -> approved; a new one cannot start as submitted.
 		expect(leave.status(), 'seeding a leave request').toBeLessThan(300)
 		const leaveId = idOf(await leave.json())
 
+		// Earlier runs leave their absence calls in the log: only the calls this
+		// test causes count.
+		const ABSENCE = '/api/rest/extern/v1/teacher-absence'
+		const before = new Set(
+			(await callsTo(request, ABSENCE)).map((row) => idOf(row)),
+		)
+		const fresh = async (): Promise<any[]> =>
+			(await callsTo(request, ABSENCE)).filter((row) => !before.has(idOf(row)))
+
 		try {
-			expect(
-				await callsTo(request, '/api/rest/extern/v1/teacher-absence'),
-				'a submitted request sends nothing',
-			).toHaveLength(0)
+			const submitted = await request.patch(
+				`${OBJECTS}/humaniq/LeaveRequest/${leaveId}`,
+				{ data: { status: 'submitted' } },
+			)
+			expect(submitted.status(), 'submitting the leave request').toBeLessThan(
+				300,
+			)
+			expect(await fresh(), 'a submitted request sends nothing').toHaveLength(0)
 
 			const approved = await request.patch(
 				`${OBJECTS}/humaniq/LeaveRequest/${leaveId}`,
@@ -289,21 +394,9 @@ test.describe('staff to Untis', () => {
 			)
 
 			await expect
-				.poll(
-					async () =>
-						(
-							await callsTo(
-								request,
-								'/api/rest/extern/v1/teacher-absence',
-							)
-						).length,
-					{ timeout: 30_000 },
-				)
+				.poll(async () => (await fresh()).length, { timeout: 30_000 })
 				.toBeGreaterThan(0)
-			const [call] = await callsTo(
-				request,
-				'/api/rest/extern/v1/teacher-absence',
-			)
+			const [call] = await fresh()
 			const sent = JSON.stringify(call?.request ?? call)
 			expect(sent).toContain('2027-03-03T00:00:00')
 			expect(sent).toContain('2027-03-07T23:59:00')

@@ -137,12 +137,13 @@ import jsonFieldDrafts from '../../mixins/jsonFieldDrafts.js'
 /**
  * Source transport types (the `source.type` enum). Listed explicitly so the
  * picker is stable regardless of whether the resolved field descriptor carries
- * the enum options, like JobFormFields' hardcoded jobClass list.
+ * the enum options, like JobFormFields' hardcoded jobClass list. `file` is not
+ * offered: the engine reads nothing from it (#2216); a source that already has
+ * it still shows it through selectedTypeOption's passthrough.
  */
 const SOURCE_TYPE_OPTIONS = [
 	{ id: 'api', label: 'API (REST/JSON)' },
 	{ id: 'database', label: 'Database' },
-	{ id: 'file', label: 'File' },
 	{ id: 'soap', label: 'SOAP' },
 	{ id: 'dso', label: 'DSO' },
 	{ id: 'case-system', label: 'Case system (ZGW)' },
