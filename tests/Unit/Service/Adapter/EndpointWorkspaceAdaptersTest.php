@@ -122,6 +122,12 @@ final class EndpointWorkspaceAdaptersTest extends TestCase {
 		$this->assertSame([], $this->requests);
 	}
 
+	public function testCitrixLabelIsTranslated(): void {
+		$adapter = $this->adapter(class: CitrixDaasAdapter::class, status: 200, body: '{}');
+
+		$this->assertSame('Citrix DaaS', $adapter->getLabel());
+	}
+
 	public function testWithoutACredentialNothingIsCalled(): void {
 		foreach ([IntuneAdapter::class, JamfProAdapter::class, CitrixDaasAdapter::class] as $class) {
 			$adapter = $this->adapter(class: $class, status: 200, body: '{"value":[{"id":"x"}]}', credential: '');

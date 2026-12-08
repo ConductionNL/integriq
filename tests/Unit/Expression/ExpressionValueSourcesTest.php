@@ -171,6 +171,21 @@ class ExpressionValueSourcesTest extends TestCase {
 	}//end testAKeyAddedByNobodyIsRefused()
 
 	/**
+	 * A key already on the list is not added again, and keeps its first provenance.
+	 *
+	 * @return void
+	 */
+	public function testAKeyAlreadyListedIsNotAddedTwice(): void {
+		$allowlist = $this->allowlist();
+		$allowlist->add(key: 'SMTP_HOST', principal: 'beheerder');
+
+		$result = $allowlist->add(key: ' SMTP_HOST ', principal: 'iemand-anders');
+
+		$this->assertSame(['added' => false, 'reason' => '"SMTP_HOST" is already on the list.'], $result);
+		$this->assertSame('beheerder', $allowlist->entries()['SMTP_HOST']['addedBy']);
+	}//end testAKeyAlreadyListedIsNotAddedTwice()
+
+	/**
 	 * 🔴 A stored entry that would be refused today is dropped on READ too.
 	 *
 	 * A list edited around the validator — by hand, by an import, by an older

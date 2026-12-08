@@ -448,4 +448,16 @@ class MigrateLegacyStorageTest extends TestCase {
 		[$infos, $warnings] = $this->runWithMigrator(results: 'throw', setsFlag: false);
 		$this->assertSame(['Integriq: the legacy row migration failed: register write failed'], $warnings);
 	}//end testTheMigratorsOutcomeIsReported()
+
+	/**
+	 * The step names the cutover it completes.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesTheCutover(): void {
+		$step = $this->step($this->createMock(IAppConfig::class), $this->createMock(IDBConnection::class));
+
+		$this->assertSame('Complete the Integriq legacy → OpenRegister storage cutover', $step->getName());
+
+	}//end testTheStepNamesTheCutover()
 }//end class
