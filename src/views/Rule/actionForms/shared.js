@@ -59,7 +59,8 @@ function requestCollection(path, limit) {
 		// asked for objects whose `limit` property equals 500 and got
 		// `total: 0` back under HTTP 200: an empty picker that looks
 		// exactly like an empty register. Control params take the
-		// underscore. See FlowDetailPage.fetchPickerOptions().
+		// underscore. This is the one place this is explained; other
+		// pickers point here.
 		{ params: { _limit: limit } },
 	)
 }
