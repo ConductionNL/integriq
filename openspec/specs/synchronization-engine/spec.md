@@ -688,6 +688,14 @@ itself (including its `targetLastSynced` timestamp).
 - AND no target object is created or updated
 - AND no contract is created or updated
 
+#### Scenario: a test run stores no contract log
+
+- GIVEN a synchronization whose source object has an existing contract
+- WHEN a test run processes that object
+- THEN no `synchronization_contract_log` row is created or updated
+- AND the contract log the run built (closed with `targetResult: test`) is
+  returned to the caller in the result instead (#1008)
+
 #### Scenario: a test run tolerates the uuid-less contracts it necessarily produces
 
 - GIVEN a synchronization whose source objects have no previously-persisted
@@ -985,6 +993,16 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
 - **THEN** the body is streamed to a temporary file and read one line at a time
 - **AND** memory use does not grow with the size of the file
 - **AND** the temporary file is gone after the run
+
+#### Scenario: a gzip page that is not streamed unpacks within a cap
+
+- **GIVEN** a gzip body read in memory (not a `format: "jsonl"` stream) that
+  unpacks to more than the source's `configuration.decompressMaxBytes`
+  (default 128 MiB)
+- **WHEN** the page is read
+- **THEN** the page fails with a warning naming the endpoint and the cap
+- **AND** the process does not run out of memory, and the fetch is not read
+  as complete (#2434)
 
 #### Scenario: one run reads one batch and the next run resumes
 

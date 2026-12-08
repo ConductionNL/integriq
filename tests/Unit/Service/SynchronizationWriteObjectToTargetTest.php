@@ -249,6 +249,7 @@ class SynchronizationWriteObjectToTargetTest extends TestCase {
 			'delete-traced' => ['mutation' => 'delete', 'trace' => true, 'contract' => ['targetId' => 't-4'], 'answer' => [200, '{}']],
 			'delete-api-source' => ['mutation' => 'delete', 'sync' => ['sourceType' => 'api', 'sourceId' => 'src-9'], 'contract' => ['targetId' => 't-3'], 'answer' => [200, '[]']],
 			'create-idposition-given-object' => ['config' => ['idPosition' => 'data.id'], 'writeBack' => $writeBack, 'answer' => [201, '{"data":{"id":"new-1"}}']],
+			'create-numeric-idposition' => ['config' => ['idPosition' => 'teachers.0.id'], 'answer' => [201, '{"teachers":[{"id":4711}]}']],
 			'create-null-object-reads-origin' => ['targetObject' => null, 'config' => ['idposition' => 'data.ref'], 'answer' => [201, '{"data":{"ref":"new-2"}}']],
 			'create-body-id-api-source' => ['sync' => ['sourceType' => 'api', 'sourceId' => 'src-9'], 'answer' => [201, '{"id":"new-3"}']],
 			'create-no-id' => ['answer' => [201, '{"name":"x"}']],

@@ -443,6 +443,7 @@ class JobServiceExecuteJobTest extends TestCase {
 
 		$this->assertTrue(condition: $this->actionRanAsSystem);
 		$this->assertFalse(condition: SystemOperationContext::isActive(), message: 'the context ends with the action');
+		$this->assertNull(actual: $this->saved['job_log'][0]['userId'], message: 'a system run logs no run-as user (#2853)');
 	}//end testAScheduledRunWithoutAUserActsAsTheSystem()
 
 	/**
@@ -453,11 +454,12 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-25-scheduled-jobs-without-a-user-run-as-system/specs/job-scheduling/spec.md
 	 */
 	public function testAScheduledRunWithAUserActsAsThatUser(): void {
-		$this->userManager->method('get')->with('alice')->willReturn($this->createMock(originalClassName: IUser::class));
+		$this->userManager->method('get')->with('alice')->willReturn($this->enabledUser());
 		$this->actionOutcome = ['level' => 'SUCCESS'];
 		$this->service->executeJob(job: $this->job(overrides: ['userId' => 'alice']), scheduled: true);
 
 		$this->assertFalse(condition: $this->actionRanAsSystem);
+		$this->assertSame(expected: 'alice', actual: $this->saved['job_log'][0]['userId'], message: 'the log names the run-as user (#2853)');
 	}//end testAScheduledRunWithAUserActsAsThatUser()
 
 	/**
@@ -566,7 +568,7 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * @spec openspec/specs/job-scheduling/spec.md
 	 */
 	public function testANonAdminOwnerCannotRunAJobAsAnotherIdentity(): void {
-		$this->userManager->method('get')->willReturn($this->createMock(originalClassName: IUser::class));
+		$this->userManager->method('get')->willReturn($this->enabledUser());
 
 		$this->serviceWithAdmins()->executeJob($this->ownedJob('mallory', ['userId' => 'admin']), true);
 		$this->assertNull($this->receivedArguments);
@@ -588,7 +590,7 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * @spec openspec/specs/job-scheduling/spec.md
 	 */
 	public function testOwnAdminAndUnownedJobsRun(): void {
-		$this->userManager->method('get')->willReturn($this->createMock(originalClassName: IUser::class));
+		$this->userManager->method('get')->willReturn($this->enabledUser());
 		$jobs = [
 			'self' => $this->ownedJob('alice', ['userId' => 'alice']),
 			'admin owner' => $this->ownedJob('beheer', ['userId' => 'alice']),
@@ -602,4 +604,16 @@ class JobServiceExecuteJobTest extends TestCase {
 			$this->assertNotNull($this->receivedArguments, $label . ' must run');
 		}
 	}//end testOwnAdminAndUnownedJobsRun()
+
+	/**
+	 * A user account that is enabled (a bare IUser mock answers isEnabled() false).
+	 *
+	 * @return IUser
+	 */
+	private function enabledUser(): IUser {
+		$user = $this->createMock(originalClassName: IUser::class);
+		$user->method('isEnabled')->willReturn(true);
+
+		return $user;
+	}//end enabledUser()
 }//end class

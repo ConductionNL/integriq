@@ -338,6 +338,9 @@ final class StaffToUntisSetTest extends TestCase {
 	 * @spec openspec/specs/staff-timetable-sync/spec.md#requirement-a-new-or-departing-employee-reaches-untis-without-a-manual-step-req-hrs-001
 	 */
 	public function testTheAssignmentReadNeedsTheAllowlist(): void {
+		// Outside the try: its skip is a Throwable the catch below would take for the refusal.
+		OpenRegisterMappingEngine::requireEngine();
+
 		try {
 			$this->map(slug: 'staff-to-untis-teacher', input: 'employee-new-teacher.json', allowed: false);
 			$this->fail(message: 'the teacher mapping read assignments off the allowlist');

@@ -157,6 +157,8 @@ class SynchronizationContractLogService {
 	 * @param array $log The contract log array to persist.
 	 *
 	 * @return array The persisted (or unchanged) array.
+	 *
+	 * @spec openspec/specs/logs-and-statistics/spec.md#requirement-synchronization-log-listing-retrieval-and-deletion-req-001
 	 */
 	public function update(array $log): array {
 		$uuid = (string)($log['uuid'] ?? '');
@@ -170,7 +172,11 @@ class SynchronizationContractLogService {
 		// which the append-only schema permits.
 		$saved = $this->orObjectService->saveObject(
 			object: $this->normalize(object: $log),
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA),
+			// The engine writes run logs for whoever triggered the run; the
+			// schema is admin-only to write through the object API
+			// (99-run-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 
 		if ($uuid !== '') {

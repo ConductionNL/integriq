@@ -58,6 +58,13 @@ class SourcePage {
 	public mixed $body = null;
 
 	/**
+	 * Whether the body is gzip that could not be unpacked within the size cap (#2434).
+	 *
+	 * @var bool
+	 */
+	public bool $undecodable = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param array  $source   The source called.

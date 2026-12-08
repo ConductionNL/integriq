@@ -206,6 +206,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private const WRITE_BUFFER_FLUSH_SIZE = 500;
 
 	/**
+	 * The most bytes a gzip page unpacks to unless its source sets `configuration.decompressMaxBytes` (#2434).
+	 *
+	 * @var int
+	 */
+	public const GZIP_DECODE_MAX_BYTES = 134217728;
+
+	/**
 	 * Objects read per page when a register/schema source is run in full.
 	 *
 	 * @var int
@@ -6494,9 +6501,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param ContractRun $run                     The contract run, before its object is amended.
 	 * @param array       $synchronizationContract The contract being synchronized.
 	 *
-	 * @return array|null The created log, or null when the contract has no id or logging is off.
+	 * @return array|null The created log (for a test run: the unsaved log), or null when the contract has no id or logging is off.
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-25-synchronization-engine/tasks.md#task-5
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-test-runs-make-no-writes-req-011
 	 */
 	private function openContractLog(ContractRun $run, array $synchronizationContract): ?array {
 		$loggingEnabled = (($run->sourceConfig['logs'] ?? true) !== false);
@@ -6507,16 +6515,21 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return null;
 		}
 
-		return $this->synchronizationContractLogService->createFromArray(
-			object: [
-				'synchronizationId' => ($run->synchronization['id'] ?? null),
-				'synchronizationContractId' => $synchronizationContract['id'],
-				'source' => $run->object,
-				'test' => $run->isTest,
-				'force' => $run->force,
-				'expires' => $this->calculateExpires(...[$this->errorContractRetention])?->format(DateTime::ATOM),
-			]
-		);
+		$contractLog = [
+			'synchronizationId' => ($run->synchronization['id'] ?? null),
+			'synchronizationContractId' => $synchronizationContract['id'],
+			'source' => $run->object,
+			'test' => $run->isTest,
+			'force' => $run->force,
+			'expires' => $this->calculateExpires(...[$this->errorContractRetention])?->format(DateTime::ATOM),
+		];
+
+		// A test run writes nothing (REQ-011, #1008): its log is answered, never stored.
+		if ($run->isTest === true) {
+			return $contractLog;
+		}
+
+		return $this->synchronizationContractLogService->createFromArray(object: $contractLog);
 	}//end openContractLog()
 
 	/**
@@ -6536,7 +6549,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$contractLog = array_merge($contractLog, $fields);
 		$contractLog['expires'] = $this->calculateExpires(...[$this->successRetention])?->format(DateTime::ATOM);
-		if ($this->synchronizationContractLogService !== null) {
+		// The log of a test run was never stored (openContractLog()), so it is not stored now either.
+		if ($this->synchronizationContractLogService !== null && ($contractLog['test'] ?? false) !== true) {
 			$contractLog = $this->synchronizationContractLogService->update(log: $contractLog);
 		}
 
@@ -9829,6 +9843,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$page->body = $this->decodePageBody(page: $page);
+		if ($page->undecodable === true) {
+			return $this->failedPage(page: $page);
+		}
 
 		// A `.zip` archive holds many files where gzip holds one (a bulk
 		// source publishing one feed per day inside one archive). Each member
@@ -10178,14 +10195,45 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// "gzip"` hint, a `.gz`-suffixed endpoint, or an `application/gzip`
 		// response Content-Type — first match wins, no further guessing.
 		if ($this->isGzipPayload(source: $page->source, endpoint: $page->endpoint, response: $page->response) === true) {
-			$decompressed = @gzdecode($body);
+			// Capped (#2434): a whole national dump unpacked in memory killed the cron pass.
+			$maxBytes = $this->gzipDecodeCap(source: $page->source);
+			$decompressed = @gzdecode($body, $maxBytes);
 			if ($decompressed !== false) {
-				$body = $decompressed;
+				return $decompressed;
+			}
+
+			if (is_string($body) === true && str_starts_with($body, "\x1f\x8b") === true) {
+				// Gzip bytes that did not unpack within the cap: the page fails, so
+				// nothing downstream reads the fetch as complete (REQ-009).
+				$this->logger->warning(
+					'SynchronizationService: gzip page {endpoint} does not unpack within {max} bytes; the page fails.'
+					.' Raise the source\'s configuration.decompressMaxBytes if the file is meant to be read whole.',
+					['endpoint' => $page->endpoint, 'max' => $maxBytes]
+				);
+				$page->undecodable = true;
 			}
 		}
 
 		return $body;
 	}//end decodePageBody()
+
+	/**
+	 * The most bytes a gzip page may unpack to: the source's `configuration.decompressMaxBytes`, else the default.
+	 *
+	 * @param array $source The source called.
+	 *
+	 * @return int The cap in bytes, at least 1.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	private function gzipDecodeCap(array $source): int {
+		$configured = (int)($source['configuration']['decompressMaxBytes'] ?? 0);
+		if ($configured > 0) {
+			return $configured;
+		}
+
+		return self::GZIP_DECODE_MAX_BYTES;
+	}//end gzipDecodeCap()
 
 	/**
 	 * Reads a YAML page: declared on the source, or announced by the response's Content-Type.
@@ -11957,20 +12005,40 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$bodyDot = new Dot($body);
 
 		if (isset($targetConfig['idPosition']) === true) {
-			return $bodyDot->get($targetConfig['idPosition']);
+			return self::contractTargetId(id: $bodyDot->get($targetConfig['idPosition']));
 		}
 
 		// Backwards compatible if older sync still use idposition (lowercase).
 		if (isset($targetConfig['idposition']) === true) {
-			return $bodyDot->get($targetConfig['idposition']);
+			return self::contractTargetId(id: $bodyDot->get($targetConfig['idposition']));
 		}
 
 		if (isset($body['id']) === true) {
-			return $body['id'];
+			return self::contractTargetId(id: $body['id']);
 		}
 
 		throw new Exception('Could not determine an id from target synchronization');
 	}//end createdTargetId()
+
+	/**
+	 * A remote id as the contract stores it: the contract's targetId is a string,
+	 * and a target that numbers its objects (Untis answers {"id": 4711}) would
+	 * otherwise leave the contract unsaved and the object written again on the
+	 * next run.
+	 *
+	 * @param mixed $id The id the target answered with.
+	 *
+	 * @return mixed The id, an integer one as its decimal string.
+	 *
+	 * @spec openspec/specs/staff-timetable-sync/spec.md#requirement-a-new-or-departing-employee-reaches-untis-without-a-manual-step-req-hrs-001
+	 */
+	private static function contractTargetId(mixed $id): mixed {
+		if (is_int($id) === true) {
+			return (string)$id;
+		}
+
+		return $id;
+	}//end contractTargetId()
 
 	/**
 	 * Update the object on the target.

@@ -117,7 +117,8 @@ class UserControllerTest extends TestCase {
 			$this->userService,
 			$this->l10n,
 			$this->createMock(SecondFactorGate::class),
-			new UserApiOriginPolicy($this->createMock(IConfig::class))
+			new UserApiOriginPolicy($this->createMock(IConfig::class)),
+			$this->createMock(originalClassName: \OCP\ISession::class)
 		);
 	}
 
@@ -462,7 +463,8 @@ class UserControllerTest extends TestCase {
 			$this->userService,
 			$this->l10n,
 			$this->createMock(SecondFactorGate::class),
-			new UserApiOriginPolicy($config)
+			new UserApiOriginPolicy($config),
+			$this->createMock(originalClassName: \OCP\ISession::class)
 		);
 	}
 

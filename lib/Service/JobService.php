@@ -403,8 +403,8 @@ class JobService implements JobServiceInterface {
 	/**
 	 * Decides whether a job may run now, and resolves the user it runs as.
 	 *
-	 * A disabled job and a job whose configured user is missing are skipped with a
-	 * WARNING log; a job that is not yet due is skipped silently. A force run
+	 * A disabled job and a job whose configured user is missing or disabled are
+	 * skipped with a WARNING log; a job that is not yet due is skipped silently. A force run
 	 * ignores the enabled flag and the schedule.
 	 *
 	 * @param JobRun $run The run.
@@ -552,6 +552,11 @@ class JobService implements JobServiceInterface {
 		if ($user === null) {
 			// A deleted user is skipped rather than crashing the identity swap.
 			return $this->skipJob(run: $run, message: sprintf('Configured userId "%s" does not exist; skipping job.', $userId));
+		}
+
+		if ($user->isEnabled() === false) {
+			// Disabling an account (offboarding, incident response) stops the jobs that run as it (#2849).
+			return $this->skipJob(run: $run, message: sprintf('Configured userId "%s" is disabled; skipping job.', $userId));
 		}
 
 		$run->user = $user;
@@ -1092,6 +1097,8 @@ class JobService implements JobServiceInterface {
 				'jobId' => $job->getUuid(),
 				'jobClass' => $jobData['jobClass'] ?? null,
 				'jobListId' => $jobData['jobListId'] ?? null,
+				// The user the job runs as, null for a system job (#2853).
+				'userId' => self::runAsUserId(jobData: $jobData),
 				'arguments' => $jobData['arguments'] ?? [],
 				'lastRun' => $jobData['lastRun'] ?? null,
 				'nextRun' => $jobData['nextRun'] ?? null,
@@ -1139,6 +1146,24 @@ class JobService implements JobServiceInterface {
 			_multitenancy: false
 		);
 	}//end saveJobLog()
+
+	/**
+	 * The user a job runs as, or null when it runs as the system.
+	 *
+	 * @param array $jobData The job's data.
+	 *
+	 * @return string|null The run-as user id.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private static function runAsUserId(array $jobData): ?string {
+		$userId = ($jobData['userId'] ?? null);
+		if (is_string($userId) === false || $userId === '') {
+			return null;
+		}
+
+		return $userId;
+	}//end runAsUserId()
 
 	/**
 	 * Run all jobs that are scheduled to run (nextRun <= now).

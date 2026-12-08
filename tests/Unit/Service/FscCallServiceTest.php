@@ -129,12 +129,12 @@ class FscCallServiceTest extends TestCase {
 		);
 
 		$this->objectService->method('saveObject')->willReturnCallback(
-			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()): ObjectEntity {
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true): ObjectEntity {
 				$register = $options->target->register;
 				$schema = $options->target->schema;
 				$uuid = $options->uuid;
 				$key = (string)$schema;
-				$this->saved[$key][] = ['object' => $object, 'register' => $register, 'uuid' => $uuid];
+				$this->saved[$key][] = ['object' => $object, 'register' => $register, 'uuid' => $uuid, 'rbac' => $_rbac];
 				$entity = $this->entity($object, ($uuid ?? 'saved-uuid-' . count($this->saved[$key])));
 
 				if ($schema === FscCallService::SCHEMA_SERVICE) {
@@ -270,6 +270,8 @@ class FscCallServiceTest extends TestCase {
 
 		$this->assertCount(1, $this->saved[FscCallService::SCHEMA_CALL]);
 		$savedCall = $this->saved[FscCallService::SCHEMA_CALL][0]['object'];
+		// The audit record is the engine's: written unscoped (integriq#2145).
+		$this->assertFalse(condition: $this->saved[FscCallService::SCHEMA_CALL][0]['rbac']);
 		$this->assertSame('sent', $savedCall['status']);
 		$this->assertSame('org-a', $savedCall['organisation']);
 		$this->assertSame('FSC-MOCK-1', $savedCall['ref']);

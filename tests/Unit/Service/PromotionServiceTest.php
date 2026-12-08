@@ -397,6 +397,8 @@ class PromotionServiceTest extends TestCase {
 				),
 					'register' => 'integriq',
 					'schema' => 'promotion_audit',
+					// The audit is the engine's record: written unscoped (integriq#2145).
+					'_rbac' => false,
 				]))
 			->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'audit-1'));
 
@@ -520,6 +522,8 @@ class PromotionServiceTest extends TestCase {
 				),
 					'register' => 'integriq',
 					'schema' => 'promotion_audit',
+					// The audit is the engine's record: written unscoped (integriq#2145).
+					'_rbac' => false,
 				]))
 			->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'audit-2'));
 

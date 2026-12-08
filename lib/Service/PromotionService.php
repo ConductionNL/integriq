@@ -627,7 +627,10 @@ class PromotionService implements PromotionServiceInterface {
 
 		return $this->orObjectService->saveObject(
 			object: $payload,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::AUDIT_SCHEMA)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::AUDIT_SCHEMA),
+			// Engine-written record; the schema is admin-only to write through the
+			// object API (99-audit-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 	}//end writeAudit()
 
