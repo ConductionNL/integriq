@@ -345,6 +345,27 @@ class SynchronizationFetchSinglePageTest extends TestCase {
 	}//end testABase64GzipBodyIsDecodedAndDecompressed()
 
 	/**
+	 * A gzip page that does not unpack within the source's cap fails, with a warning,
+	 * instead of exhausting memory or reading as an empty page (#2434).
+	 *
+	 * @return void
+	 */
+	public function testAGzipPageOverTheCapFails(): void {
+		$body = base64_encode(string: (string)gzencode(data: str_repeat(string: '[{"id":"gz"}]', times: 100)));
+
+		$page = $this->fetch(
+			callLog: $this->callLog(statusCode: 200, response: ['body' => $body, 'encoding' => 'base64']),
+			source: ['configuration' => ['decompressMaxBytes' => 64]],
+			endpoint: '/dump.jsonl.gz'
+		);
+
+		$this->assertTrue(condition: $page['failed']);
+		$this->assertSame(expected: [], actual: $page['objects']);
+		$this->assertSame(expected: 'warning', actual: $this->logged[0][0]);
+		$this->assertSame(expected: ['endpoint' => '/dump.jsonl.gz', 'max' => 64], actual: $this->logged[0][2]);
+	}//end testAGzipPageOverTheCapFails()
+
+	/**
 	 * A base64 body that does not decode is read as it is; a gzip hint on plain JSON leaves it alone.
 	 *
 	 * @return void
