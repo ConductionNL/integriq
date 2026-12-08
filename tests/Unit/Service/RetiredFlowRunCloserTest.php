@@ -104,7 +104,8 @@ class RetiredFlowRunCloserTest extends TestCase {
 		$closed = new ObjectEntity();
 		$saved = null;
 		$this->objects->expects(self::once())->method('saveObject')->willReturnCallback(
-			function ($object, ObjectSaveOptions $options) use (&$saved, $closed): ObjectEntity {
+			function ($object, ObjectSaveOptions $options, bool $rbac, bool $multitenancy) use (&$saved, $closed): ObjectEntity {
+				self::assertSame(expected: [false, false], actual: [$rbac, $multitenancy]);
 				$saved = [$object, $options];
 				return $closed;
 			}
