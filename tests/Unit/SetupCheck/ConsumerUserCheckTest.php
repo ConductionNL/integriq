@@ -84,6 +84,10 @@ final class ConsumerUserCheckTest extends TestCase {
 		$this->assertSame('Every Integriq API consumer acts as a Nextcloud user.', $result->getDescription());
 	}//end testEveryConsumerWithAnEnabledUserPasses()
 
+	public function testTheCheckSitsInTheSecurityCategory(): void {
+		$this->assertSame('security', $this->check([])->getCategory());
+	}//end testTheCheckSitsInTheSecurityCategory()
+
 	public function testNoConsumersPasses(): void {
 		$this->assertSame(SetupResult::SUCCESS, $this->check([])->run()->getSeverity());
 	}//end testNoConsumersPasses()

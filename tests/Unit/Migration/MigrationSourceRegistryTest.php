@@ -104,7 +104,8 @@ class MigrationSourceRegistryTest extends TestCase {
 	 */
 	public function testASecondAdapterIsJustAnotherRegistration(): void {
 		$registry = new MigrationSourceRegistry([$this->adapter('redmine')]);
-		$registry->register($this->adapter('otobo'));
+		$this->assertTrue($registry->register($this->adapter('otobo')));
+		$this->assertFalse($registry->register($this->adapter('otobo')), 'the first registration under an id wins');
 
 		$this->assertSame(['redmine', 'otobo'], $registry->ids());
 		$this->assertSame('otobo', $registry->get('otobo')->id());

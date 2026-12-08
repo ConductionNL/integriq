@@ -308,6 +308,8 @@ class BrokerTransportsTest extends TestCase {
 		$this->assertFalse($registry->register(transport: $second));
 		$this->assertSame($first, $registry->get('log'));
 		$this->assertSame(['log'], $registry->getBrokerIds());
+		$this->assertTrue($registry->has('log'));
+		$this->assertFalse($registry->has('rabbitmq'));
 
 		$this->expectException(BrokerTransportException::class);
 		$this->expectExceptionMessage('No broker transport answers to "rabbitmq"');
