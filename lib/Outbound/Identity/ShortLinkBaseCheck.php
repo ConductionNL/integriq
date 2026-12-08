@@ -3,8 +3,8 @@
 /**
  * Integriq — the SMS short link setup check.
  *
- * @category SetupCheck
- * @package  OCA\Integriq\SetupCheck
+ * @category Outbound
+ * @package  OCA\Integriq\Outbound\Identity
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -18,9 +18,8 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\SetupCheck;
+namespace OCA\Integriq\Outbound\Identity;
 
-use OCA\Integriq\Outbound\Identity\UnsubscribeTokenService;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -49,28 +48,6 @@ class ShortLinkBaseCheck implements ISetupCheck {
 		private readonly IL10N $l10n,
 	) {
 	}//end __construct()
-
-	/**
-	 * The category on the overview page.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
-	 */
-	public function getCategory(): string {
-		return 'system';
-	}//end getCategory()
-
-	/**
-	 * The name on the overview page.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
-	 */
-	public function getName(): string {
-		return $this->l10n->t('Integriq: SMS stop link');
-	}//end getName()
 
 	/**
 	 * Run the check.
@@ -123,4 +100,26 @@ class ShortLinkBaseCheck implements ISetupCheck {
 
 		return mb_strlen('Stop:' . $host . '/u/') + UnsubscribeTokenService::SHORT_ID_LENGTH;
 	}//end stopTextLength()
+
+	/**
+	 * The name on the overview page.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+	 */
+	public function getName(): string {
+		return $this->l10n->t('Integriq: SMS stop link');
+	}//end getName()
+
+	/**
+	 * The category on the overview page.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+	 */
+	public function getCategory(): string {
+		return 'system';
+	}//end getCategory()
 }//end class

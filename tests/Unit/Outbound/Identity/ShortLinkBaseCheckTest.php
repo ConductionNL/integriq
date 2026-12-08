@@ -8,10 +8,10 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Tests\Unit\SetupCheck;
+namespace OCA\Integriq\Tests\Unit\Outbound\Identity;
 
 use OCA\Integriq\Outbound\Identity\UnsubscribeTokenService;
-use OCA\Integriq\SetupCheck\ShortLinkBaseCheck;
+use OCA\Integriq\Outbound\Identity\ShortLinkBaseCheck;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -25,50 +25,83 @@ use PHPUnit\Framework\TestCase;
  */
 final class ShortLinkBaseCheckTest extends TestCase {
 
+	/**
+	 * Build the check over one short link base and one instance url.
+	 *
+	 * @param string $shortBase   The value of outbound.short_link_base.
+	 * @param string $instanceUrl The instance's absolute url.
+	 *
+	 * @return ShortLinkBaseCheck
+	 */
 	private function check(string $shortBase, string $instanceUrl): ShortLinkBaseCheck {
-		$config = $this->createMock(IAppConfig::class);
+		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$config->method('getValueString')
 			->with('integriq', UnsubscribeTokenService::CONFIG_SHORT_BASE, '')
 			->willReturn($shortBase);
 
-		$urls = $this->createMock(IURLGenerator::class);
+		$urls = $this->createMock(originalClassName: IURLGenerator::class);
 		$urls->method('getAbsoluteURL')->with('/')->willReturn($instanceUrl);
 
-		$l10n = $this->createMock(IL10N::class);
+		$l10n = $this->createMock(originalClassName: IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
 
 		return new ShortLinkBaseCheck(appConfig: $config, urls: $urls, l10n: $l10n);
 	}//end check()
 
+	/**
+	 * A short instance host fits the stop text without a short link base.
+	 *
+	 * @return void
+	 */
 	public function testShortInstanceHostWithoutShortBasePasses(): void {
 		$result = $this->check(shortBase: '', instanceUrl: 'https://nc.nl/')->run();
 
-		$this->assertSame(SetupResult::SUCCESS, $result->getSeverity());
+		$this->assertSame(expected: SetupResult::SUCCESS, actual: $result->getSeverity());
 	}
 
+	/**
+	 * A long instance host without a short link base warns and names the key.
+	 *
+	 * @return void
+	 */
 	public function testLongInstanceHostWithoutShortBaseWarnsAndNamesTheKey(): void {
 		$result = $this->check(shortBase: '', instanceUrl: 'https://samenwerken.gemeente-zuiddrecht.nl/')->run();
 
-		$this->assertSame(SetupResult::WARNING, $result->getSeverity());
-		$this->assertStringContainsString(UnsubscribeTokenService::CONFIG_SHORT_BASE, (string)$result->getDescription());
-		$this->assertStringContainsString('without a stop link', (string)$result->getDescription());
+		$this->assertSame(expected: SetupResult::WARNING, actual: $result->getSeverity());
+		$this->assertStringContainsString(needle: UnsubscribeTokenService::CONFIG_SHORT_BASE, haystack: (string)$result->getDescription());
+		$this->assertStringContainsString(needle: 'without a stop link', haystack: (string)$result->getDescription());
 	}
 
+	/**
+	 * A short link base makes a long instance host fit.
+	 *
+	 * @return void
+	 */
 	public function testShortBaseRescuesALongInstanceHost(): void {
 		$result = $this->check(shortBase: 'https://zd.nl/', instanceUrl: 'https://samenwerken.gemeente-zuiddrecht.nl/')->run();
 
-		$this->assertSame(SetupResult::SUCCESS, $result->getSeverity());
+		$this->assertSame(expected: SetupResult::SUCCESS, actual: $result->getSeverity());
 	}
 
+	/**
+	 * A short link base that is still too long warns.
+	 *
+	 * @return void
+	 */
 	public function testAShortBaseThatIsStillTooLongWarns(): void {
 		$result = $this->check(shortBase: 'https://unsubscribe.samenwerken.gemeente-zuiddrecht.nl', instanceUrl: 'https://nc.nl/')->run();
 
-		$this->assertSame(SetupResult::WARNING, $result->getSeverity());
-		$this->assertStringContainsString('Set it to a shorter host', (string)$result->getDescription());
+		$this->assertSame(expected: SetupResult::WARNING, actual: $result->getSeverity());
+		$this->assertStringContainsString(needle: 'Set it to a shorter host', haystack: (string)$result->getDescription());
 	}
 
+	/**
+	 * The length follows the service's `Stop:<host>/u/<id>` format.
+	 *
+	 * @return void
+	 */
 	public function testStopTextLengthMatchesTheServiceFormat(): void {
 		// 'Stop:' (5) + 'zd.nl' (5) + '/u/' (3) + 10-character id.
-		$this->assertSame(23, ShortLinkBaseCheck::stopTextLength(base: 'https://zd.nl/'));
+		$this->assertSame(expected: 23, actual: ShortLinkBaseCheck::stopTextLength(base: 'https://zd.nl/'));
 	}
 }
