@@ -198,6 +198,25 @@ export function testJobHandler({ item }) {
 }
 
 /**
+ * Open the run modal for the Flows table's "Force run" row action.
+ *
+ * nextcloud-vue's `flows` named source (indexSources.js flowsSource()) names
+ * this handler by registry string: a source is shared across apps and cannot
+ * import one app's handler, and CnIndexPage hides the action in an app that
+ * registers nothing under that name.
+ *
+ * Targets `openregister-flow`: the rows are OpenRegister flow-engine flows,
+ * so runTargets.js's `openregister-flow/run` descriptor posts to
+ * OpenRegister's own run endpoint and shows the returned FlowRun, also when
+ * the run failed.
+ *
+ * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
+ */
+export function runFlowHandler({ item }) {
+	modalBus.emit(EVENT_OPEN_RUN_ACTION, { target: 'openregister-flow', mode: 'run', item })
+}
+
+/**
  * Open the Test mapping modal for the clicked mapping row.
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
