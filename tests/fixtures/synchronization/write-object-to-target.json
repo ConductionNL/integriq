@@ -496,6 +496,89 @@
             ]
         ]
     },
+    "create-numeric-idposition": {
+        "contract": {
+            "synchronizationId": "sync-1",
+            "originId": "origin-1",
+            "targetId": "4711"
+        },
+        "targetObject": {
+            "titel": "Besluit",
+            "zaak": {
+                "id": "z-1"
+            }
+        },
+        "pendingFindings": [],
+        "log": [
+            [
+                "container.get",
+                "OCA\\Integriq\\Service\\SynchronizationContractLogService"
+            ],
+            [
+                "container.get",
+                "OCA\\Integriq\\Service\\SynchronizationContractService"
+            ],
+            [
+                "container.get",
+                "OCA\\Integriq\\Service\\SyncItemDeadLetterService"
+            ],
+            [
+                "container.get",
+                "OCP\\EventDispatcher\\IEventDispatcher"
+            ],
+            [
+                "container.get",
+                "OCA\\Integriq\\Service\\SynchronizationRunProgressService"
+            ],
+            [
+                "container.get",
+                "OCA\\Integriq\\Service\\Synchronization\\RunPrerequisiteGuard"
+            ],
+            [
+                "or.find",
+                "target-uuid",
+                "integriq",
+                "source"
+            ],
+            [
+                "openRegisters.setRegister",
+                "reg"
+            ],
+            [
+                "openRegisters.setSchema",
+                "schema"
+            ],
+            [
+                "call.applyConfigDot",
+                {
+                    "idPosition": "teachers.0.id"
+                }
+            ],
+            [
+                "or.find",
+                "target-uuid",
+                "integriq",
+                "source"
+            ],
+            [
+                "call.call",
+                "target-uuid",
+                "/items",
+                "POST",
+                {
+                    "idPosition": "teachers.0.id",
+                    "json": {
+                        "titel": "Besluit",
+                        "zaak": {
+                            "id": "z-1"
+                        }
+                    }
+                },
+                false,
+                false
+            ]
+        ]
+    },
     "create-null-object-reads-origin": {
         "contract": {
             "synchronizationId": "sync-1",
