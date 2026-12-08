@@ -93,3 +93,18 @@ mock-seeded`, dormant until a source is instantiated, following
 - WHEN an operator opens the Catalog page and filters on "Document generation"
 - THEN both cards render with status "dormant"
 - e2e: `tests/e2e/connector-catalog.spec.ts`
+
+### Requirement: Document generation is for administrators and the document generation group (REQ-DGV-006)
+A `documentGenerationJob` MUST be created, read and updated only by an administrator or a member of the `documentgeneratie` group, and deleted only by an administrator. The ProvisionIntakeGroups repair step MUST create the group. A render request MUST be created under the requester's rights. The status sweep MUST read the queued jobs as the engine, and an update of an existing job MUST be written as the engine, because the sweep runs without a session. Decided by Ruben on 2026-12-08 (integriq#2126, #2105).
+
+#### Scenario: An account outside the group cannot read a job
+- GIVEN a `documentGenerationJob` created by a member of `documentgeneratie`
+- WHEN a signed-in account outside the group lists `documentGenerationJob` objects
+- THEN the job is not returned
+- @e2e exclude authorization block shape, covered by PHPUnit (SchemaAuthorizationRatchetTest::testDocumentGenerationIsForTheGroupOnly)
+
+#### Scenario: The status sweep still settles queued jobs
+- GIVEN a queued job and no session
+- WHEN DocumentGenerationStatusJob runs
+- THEN it reads the job with `_rbac: false` and writes the outcome
+- @e2e exclude background job, covered by PHPUnit

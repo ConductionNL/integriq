@@ -97,6 +97,14 @@ interface IntakeGroupsInterface {
 	public const VERDICTS_HANDLERS = 'verdicts-behandelaars';
 
 	/**
+	 * The group that may generate documents: create, read and update on `documentGenerationJob`.
+	 * Administrators may too; the status sweep reads and updates the jobs as the engine (#2126).
+	 *
+	 * @var string
+	 */
+	public const DOCUMENT_GENERATORS = 'documentgeneratie';
+
+	/**
 	 * Every group the authorization blocks name.
 	 *
 	 * @var list<string>
@@ -111,6 +119,7 @@ interface IntakeGroupsInterface {
 		self::VERDICTS_INTAKE,
 		self::VERDICTS_HANDLERS,
 		self::DIGITAL_POST_SENDERS,
+		self::DOCUMENT_GENERATORS,
 	];
 
 	/**

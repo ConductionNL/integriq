@@ -57,6 +57,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'connection_alert',
 		'consumer',
 		'digitalPostMessage',
+		'documentGenerationJob',
 		'dso_verzoek',
 		'endpoint',
 		'environment',
@@ -149,7 +150,6 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'cardfeed_account',
 		'cardfeed_batch',
 		'catalog_item',
-		'documentGenerationJob',
 		'dso_message',
 		'eol_cycle',
 		'eol_product',
@@ -438,4 +438,27 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		}
 
 	}//end testAuditRecordsAreWrittenByTheEngineOnly()
+	/**
+	 * Document generation is for administrators and the document generation group.
+	 *
+	 * Ruben's decision on integriq#2126: a `documentGenerationJob` carries the
+	 * template, the requester and the document reference, so only the
+	 * `documentgeneratie` group creates, reads and updates jobs, delete is
+	 * admin-only, and the status sweep reads as the engine.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-message-is-not-readable-by-everyone-who-can-log-in-req-mail-010
+	 */
+	public function testDocumentGenerationIsForTheGroupOnly(): void {
+		$block = (array)($this->schemas()['documentGenerationJob']['authorization'] ?? []);
+
+		foreach (['create', 'read', 'update'] as $action) {
+			$this->assertSame(expected: ['documentgeneratie'], actual: ($block[$action] ?? null), message: "`documentGenerationJob.$action` is the group's.");
+		}
+
+		$this->assertSame(expected: [], actual: ($block['delete'] ?? null), message: '`documentGenerationJob.delete` is admin-only.');
+		$this->assertContains(needle: 'documentgeneratie', haystack: \OCA\Integriq\Service\Intake\IntakeGroupsInterface::ALL, message: 'the repair step creates the group');
+
+	}//end testDocumentGenerationIsForTheGroupOnly()
 }//end class
