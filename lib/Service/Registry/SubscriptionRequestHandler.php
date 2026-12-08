@@ -88,6 +88,85 @@ class SubscriptionRequestHandler implements SubscriptionRequestHandlerInterface 
 	}//end handle()
 
 	/**
+	 * Handle one request to stop following an identity (#2706).
+	 *
+	 * The payload has the shape of a subscription request. With an object uuid,
+	 * only that object stops following the identity (OpenRegister ends the
+	 * subscription of one object, for example when its case closes). With a
+	 * schema and no object, that target schema stops. With neither, everything
+	 * does. When nothing follows the identity any more, the registry is asked to unsubscribe and the
+	 * identity leaves the roster, so a followed BSN or KvK number is kept no
+	 * longer than something needs it. When the registry refuses, the identity
+	 * stays on the roster, so a later release can try again.
+	 *
+	 * @param array<string,mixed> $request The request payload, carrying a registry id and an identity value.
+	 *
+	 * @return bool True when the identity is no longer followed for that target (or at all).
+	 *
+	 * @spec openspec/specs/registry-subscription-connector/spec.md#requirement-a-subscription-request-is-turned-into-a-live-subscription-req-rsc-002
+	 */
+	public function release(array $request): bool {
+		$subscription = $this->requestOf(request: $request);
+		if ($subscription === null) {
+			return false;
+		}
+
+		if ($subscription->objectUuid !== '') {
+			$remaining = $this->roster->removeFollower(
+				registryId: $subscription->registryId,
+				identity: $subscription->identity,
+				objectUuid: $subscription->objectUuid
+			);
+			if ($remaining !== []) {
+				return true;
+			}
+		} else if ($subscription->schema !== '') {
+			$remaining = $this->roster->removeTarget(
+				registryId: $subscription->registryId,
+				identity: $subscription->identity,
+				targetSchema: $this->schemaSlug(schema: $subscription->schema)
+			);
+			if ($remaining !== []) {
+				return true;
+			}
+		}
+
+		return $this->stopFollowing(subscription: $subscription);
+	}//end release()
+
+	/**
+	 * Unsubscribe at the registry, then take the identity off the roster.
+	 *
+	 * @param SubscriptionRequest $subscription The release request.
+	 *
+	 * @return bool False when the registry is unknown or refused, and the identity stays on the roster.
+	 */
+	private function stopFollowing(SubscriptionRequest $subscription): bool {
+		if (array_key_exists($subscription->identity, $this->roster->identities($subscription->registryId)) === false) {
+			return true;
+		}
+
+		$provider = $this->registry->get($subscription->registryId);
+		if ($provider === null) {
+			$this->logger->warning('registry-subscription.release.unknown-registry', ['registry' => $subscription->registryId]);
+			return false;
+		}
+
+		try {
+			$provider->unsubscribe($subscription->identity);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'registry-subscription.release.failed',
+				['registry' => $subscription->registryId, 'error' => $e->getMessage()]
+			);
+			return false;
+		}
+
+		$this->roster->remove($subscription->registryId, $subscription->identity);
+		return true;
+	}//end stopFollowing()
+
+	/**
 	 * A failed result when the identity is a masked display value, else null.
 	 *
 	 * A rendered read shows a BSN that needs a reveal as `*****3653`. Subscribed
@@ -133,7 +212,12 @@ class SubscriptionRequestHandler implements SubscriptionRequestHandlerInterface 
 			return null;
 		}
 
-		return new SubscriptionRequest(registryId: $registryId, identity: $identity, schema: (string)($request['schema'] ?? ''));
+		return new SubscriptionRequest(
+			registryId: $registryId,
+			identity: $identity,
+			schema: (string)($request['schema'] ?? ''),
+			objectUuid: (string)($request['objectUuid'] ?? '')
+		);
 	}//end requestOf()
 
 	/**
@@ -148,6 +232,14 @@ class SubscriptionRequestHandler implements SubscriptionRequestHandlerInterface 
 	 */
 	private function remember(SubscriptionRequest $subscription, SubscriptionResult $result): void {
 		$this->roster->add($subscription->registryId, $subscription->identity, $result->getReference());
+		if ($subscription->objectUuid !== '') {
+			$this->roster->addFollower(
+				registryId: $subscription->registryId,
+				identity: $subscription->identity,
+				objectUuid: $subscription->objectUuid
+			);
+		}
+
 		if ($subscription->schema === '') {
 			return;
 		}
