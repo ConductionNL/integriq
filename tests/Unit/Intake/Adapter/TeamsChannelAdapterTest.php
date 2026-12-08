@@ -52,6 +52,9 @@ class TeamsChannelAdapterTest extends TestCase {
 	private function adapter(?array $configuration = null, ?IClient $client = null): TeamsChannelAdapter {
 		$resolver = $this->createMock(IntakeChannelSourceResolver::class);
 		$resolver->method('configurationFor')->willReturn($configuration);
+		$resolver->method('accessToken')->willReturnCallback(
+			static fn (array $configuration): string => trim((string)($configuration['accessToken'] ?? ''))
+		);
 
 		$clientService = $this->createMock(IClientService::class);
 		if ($client === null) {

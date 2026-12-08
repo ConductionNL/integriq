@@ -28,6 +28,8 @@ namespace OCA\Integriq\Tests\Unit\Intake;
 
 use OCA\Integriq\Intake\IntakeChannelSourceResolver;
 use OCA\Integriq\Intake\IntakeRoutingService;
+use OCA\Integriq\Service\BrokeredCallConfigurationException;
+use OCA\Integriq\Service\BrokeredCallServiceInterface;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use PHPUnit\Framework\TestCase;
 
@@ -130,4 +132,48 @@ class IntakeChannelSourceResolverTest extends TestCase {
 
 		$this->assertNull((new IntakeChannelSourceResolver($objectService))->configurationFor('whatsapp'));
 	}//end testNoMatchingSourceMeansNoConfiguration()
+
+	/**
+	 * The configuration comes from the source as stored, so a write-only
+	 * accessToken the rendered read strips is still there (integriq#2149).
+	 *
+	 * @return void
+	 */
+	public function testTheConfigurationIsReadAsStored(): void {
+		$rendered = ['channelId' => 'teams'];
+		$stored = ['channelId' => 'teams', 'accessToken' => 'inline-token'];
+		$objectService = ObjectServiceMockBuilder::make($this);
+		$objectService->method('findAll')->willReturn([
+			'results' => [ObjectServiceMockBuilder::objectEntity($this, ['configuration' => $rendered], 'src-teams')],
+		]);
+		$objectService->expects($this->once())->method('find')
+			->willReturn(ObjectServiceMockBuilder::objectEntity($this, ['configuration' => $stored], 'src-teams'));
+
+		$this->assertSame($stored, (new IntakeChannelSourceResolver($objectService))->configurationFor('teams'));
+	}//end testTheConfigurationIsReadAsStored()
+
+	/**
+	 * A credentialRef is resolved through the broker and wins over an inline
+	 * token; a reference the broker refuses gives no token at all; without a
+	 * reference the inline token is used (integriq#2149).
+	 *
+	 * @return void
+	 */
+	public function testTheAccessTokenComesThroughTheBroker(): void {
+		$broker = $this->createMock(BrokeredCallServiceInterface::class);
+		$broker->method('resolveCredentialRef')->willReturnCallback(
+			static function (array $ref): string {
+				if (($ref['credentialName'] ?? null) === 'teams-connector') {
+					return ' brokered-token ';
+				}
+
+				throw new BrokeredCallConfigurationException('unknown credential');
+			}
+		);
+		$resolver = new IntakeChannelSourceResolver(ObjectServiceMockBuilder::make($this), $broker);
+
+		$this->assertSame('brokered-token', $resolver->accessToken(['credentialRef' => 'teams-connector', 'accessToken' => 'inline']));
+		$this->assertSame('', $resolver->accessToken(['credentialRef' => ['credentialName' => 'gone']]));
+		$this->assertSame('inline', $resolver->accessToken(['accessToken' => ' inline ']));
+	}//end testTheAccessTokenComesThroughTheBroker()
 }//end class
