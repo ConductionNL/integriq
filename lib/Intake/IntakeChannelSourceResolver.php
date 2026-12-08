@@ -66,6 +66,14 @@ class IntakeChannelSourceResolver {
 	/**
 	 * The source configuring one channel.
 	 *
+	 * Sources are administrator configuration and admin-only
+	 * (`99-source-lockdown.json`). A signed webhook runs as its connection
+	 * account, which is no administrator, so a read through RBAC finds no
+	 * source and the channel cannot be configured for the message (#2610).
+	 * The source is read as the engine (`_rbac: false`), as the routing rules
+	 * are in IntakeRoutingService::readChannelRules(). Read only: writing a
+	 * source stays an administrator action.
+	 *
 	 * @param string $channelId The channel id.
 	 *
 	 * @return ObjectEntity|null The source, or null when the channel has none.
@@ -79,7 +87,9 @@ class IntakeChannelSourceResolver {
 					'type' => self::SOURCE_TYPE,
 					'isEnabled' => true,
 				],
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		$results = ($matches['results'] ?? $matches);
