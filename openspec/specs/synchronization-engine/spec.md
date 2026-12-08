@@ -688,6 +688,14 @@ itself (including its `targetLastSynced` timestamp).
 - AND no target object is created or updated
 - AND no contract is created or updated
 
+#### Scenario: a test run stores no contract log
+
+- GIVEN a synchronization whose source object has an existing contract
+- WHEN a test run processes that object
+- THEN no `synchronization_contract_log` row is created or updated
+- AND the contract log the run built (closed with `targetResult: test`) is
+  returned to the caller in the result instead (#1008)
+
 #### Scenario: a test run tolerates the uuid-less contracts it necessarily produces
 
 - GIVEN a synchronization whose source objects have no previously-persisted
