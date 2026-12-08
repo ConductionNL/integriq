@@ -194,6 +194,20 @@ class BrokeredSmsProvidersTest extends TestCase {
 	}//end testMessageBirdMapsDeliveryFailedToFailed()
 
 	/**
+	 * A reference option travels to MessageBird as the message reference.
+	 *
+	 * @return void
+	 */
+	public function testMessageBirdSendsTheReference(): void {
+		$this->brokerAnswers(new Response(200, [], json_encode(['id' => 'mb-3', 'recipients' => ['items' => [['status' => 'sent']]]])));
+		$provider = new MessageBirdSmsProvider($this->broker, $this->createMock(LoggerInterface::class));
+
+		$provider->send(self::source(), '+31612345678', 'Hallo', ['reference' => 'ref-42']);
+
+		$this->assertSame('ref-42', $this->calls[0]['config']['json']['reference']);
+	}//end testMessageBirdSendsTheReference()
+
+	/**
 	 * Twilio posts form-encoded to the account's Messages.json and stores the SID.
 	 *
 	 * @return void
