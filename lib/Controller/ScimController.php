@@ -132,9 +132,14 @@ class ScimController extends Controller {
 
 		$filter = $this->filterValue(attribute: 'userName');
 		$startIndex = $this->requestedStartIndex();
+		$count = $this->requestedCount();
+		if ($count === null) {
+			return $this->invalidCount();
+		}
+
 		$resources = $this->provisioningService->listUsers(
 			filterUserName: $filter,
-			limit: $this->requestedCount(),
+			limit: $count,
 			offset: ($startIndex - 1)
 		);
 
@@ -288,9 +293,14 @@ class ScimController extends Controller {
 
 		$filter = $this->filterValue(attribute: 'displayName');
 		$startIndex = $this->requestedStartIndex();
+		$count = $this->requestedCount();
+		if ($count === null) {
+			return $this->invalidCount();
+		}
+
 		$resources = $this->provisioningService->listGroups(
 			filterDisplayName: $filter,
-			limit: $this->requestedCount(),
+			limit: $count,
 			offset: ($startIndex - 1)
 		);
 
@@ -502,21 +512,29 @@ class ScimController extends Controller {
 	 * exist and would create a duplicate, with nothing logged and nothing thrown
 	 * (integriq#2104 review 5276350047).
 	 *
-	 * A non-numeric value is therefore treated as absent and takes the default.
+	 * An absent or blank value takes the default; any other non-numeric value
+	 * answers null, which the list routes refuse with 400 `invalidValue` (#2116).
 	 * `count=0` and `count=-1` stay deliberate caller choices, which RFC 7644
 	 * §3.4.2.4 defines: a negative value SHALL be read as 0, and 0 returns no
 	 * resources.
 	 *
 	 * Shared by both list routes so the pair cannot drift apart.
 	 *
-	 * @return integer The requested page size, or the default when none was given.
+	 * @return integer|null The requested page size, the default when none was given, or null when unreadable.
 	 *
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	private function requestedCount(): int {
+	private function requestedCount(): ?int {
 		$raw = $this->request->getParam('count');
-		if (is_numeric($raw) === false) {
+		if ($raw === null || (is_string($raw) === true && trim($raw) === '')) {
 			return self::DEFAULT_PAGE_SIZE;
+		}
+
+		// A value that is there and is no number is refused (RFC 7644 §3.12
+		// invalidValue, #2116), so a client learns its request was malformed
+		// instead of silently getting the default page.
+		if (is_numeric($raw) === false) {
+			return null;
 		}
 
 		return (int)$raw;
@@ -750,6 +768,21 @@ class ScimController extends Controller {
 		);
 
 	}//end listResponse()
+
+	/**
+	 * The 400 a list route answers for a `count` that is no number (RFC 7644 §3.12).
+	 *
+	 * @return JSONResponse The SCIM error with scimType invalidValue.
+	 *
+	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	private function invalidCount(): JSONResponse {
+		$response = $this->scimError(status: Http::STATUS_BAD_REQUEST, detail: 'count must be a number.');
+		$response->setData(array_merge($response->getData(), ['scimType' => 'invalidValue']));
+
+		return $response;
+
+	}//end invalidCount()
 
 	/**
 	 * A SCIM error response.

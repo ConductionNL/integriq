@@ -89,6 +89,18 @@ account and MUST NOT delete it.
 - THEN the ListResponse carries accounts 201 to 242, `startIndex` 201 and `totalResults` 242
 - AND `count=0` answers no resources with `totalResults` 242, the RFC 7644 count probe
 - AND a `startIndex` below 1 or not a number is read as 1
+- AND a blank `count` takes the default page size, while a `count` that is no number answers 400 with `scimType` `invalidValue`
+
+#### Scenario: a SCIM client leaves out an expensive attribute (#2116)
+- GIVEN a client that lists `/Groups?excludedAttributes=members`
+- THEN every group resource carries its `id`, `schemas` and `displayName`, and no `members`
+- AND `attributes=displayName` returns only `id`, `schemas` and `displayName`, and wins over `excludedAttributes`
+
+#### Scenario: a SCIM client discovers what the server supports (#2116)
+- GIVEN an authorized consumer
+- WHEN it reads `/ServiceProviderConfig`, `/ResourceTypes` and `/Schemas`
+- THEN it learns that PATCH and the exact filter are supported, bulk, sort, ETag and password change are not, the page ceiling, the `/Users` and `/Groups` endpoints and the attributes each carries
+- AND an unauthenticated call to any of them answers 401
 
 #### Scenario: a SCIM client leaves out an expensive attribute (#2116)
 - GIVEN a client that lists `/Groups?excludedAttributes=members`
