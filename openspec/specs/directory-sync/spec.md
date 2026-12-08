@@ -90,6 +90,11 @@ account and MUST NOT delete it.
 - AND `count=0` answers no resources with `totalResults` 242, the RFC 7644 count probe
 - AND a `startIndex` below 1 or not a number is read as 1
 
+#### Scenario: a SCIM client leaves out an expensive attribute (#2116)
+- GIVEN a client that lists `/Groups?excludedAttributes=members`
+- THEN every group resource carries its `id`, `schemas` and `displayName`, and no `members`
+- AND `attributes=displayName` returns only `id`, `schemas` and `displayName`, and wins over `excludedAttributes`
+
 ### Requirement: A leaver's open work is reported, never silently dropped (REQ-DS-004)
 
 When a synchronisation or a SCIM call deactivates an account or removes its
