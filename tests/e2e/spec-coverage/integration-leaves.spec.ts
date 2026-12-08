@@ -121,7 +121,10 @@ test.describe('REQ-OCL-001: the declared leaf surface', () => {
 		await page.goto(`${APP_BASE}/sources`, { waitUntil: 'domcontentloaded' })
 		const requesttoken = await requestToken(page)
 
-		const resp = await request.get(`${OR_API}/schemas?_limit=200`, {
+		// Every schema, not a first page: other apps share the instance, and with
+		// humaniq and hermiq installed there are over 300, so a 200 page could
+		// leave integriq's own schemas out and read their leaves as absent.
+		const resp = await request.get(`${OR_API}/schemas?_limit=5000`, {
 			headers: { requesttoken },
 			failOnStatusCode: false,
 		})
