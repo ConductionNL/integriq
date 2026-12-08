@@ -142,6 +142,9 @@ const SECRET_NAME = 'staff-to-untis-client-secret'
 /** The credential this run stored, so it is removed again. */
 let createdCredential = ''
 
+/** The Untis source, whose investigation window is closed again. */
+let sourceId = ''
+
 /**
  * Point the set's source at the stub and enable both synchronizations' source.
  *
@@ -209,6 +212,15 @@ async function pointAtStub(request: APIRequestContext): Promise<void> {
 		},
 	})
 	expect(res.status(), 'pointing the Untis source at the stub').toBeLessThan(300)
+
+	// The call log keeps no request bodies outside an investigation window, and
+	// the assertions below read what was sent to Untis from it.
+	sourceId = idOf(source)
+	const window = await request.post(`${API}/sources/${sourceId}/body-capture`, {
+		headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
+		data: { hours: 1, reason: 'e2e: what staff-to-untis sends to the Untis stub' },
+	})
+	expect(window.status(), `opening the investigation window: ${await window.text()}`).toBeLessThan(300)
 }
 
 // Every write here goes through the admin's browser session, which Nextcloud's
@@ -233,6 +245,11 @@ test.describe('staff to Untis', () => {
 	test.afterAll(async ({ request }) => {
 		if (addedLookup) {
 			await request.delete(`${API}/admin/mapping-lookups/${LOOKUP}`, {
+				headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
+			})
+		}
+		if (sourceId !== '') {
+			await request.delete(`${API}/sources/${sourceId}/body-capture`, {
 				headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
 			})
 		}
@@ -349,6 +366,15 @@ test.describe('staff to Untis', () => {
 		expect(leave.status(), 'seeding a leave request').toBeLessThan(300)
 		const leaveId = idOf(await leave.json())
 
+		// Earlier runs leave their absence calls in the log: only the calls this
+		// test causes count.
+		const ABSENCE = '/api/rest/extern/v1/teacher-absence'
+		const before = new Set(
+			(await callsTo(request, ABSENCE)).map((row) => idOf(row)),
+		)
+		const fresh = async (): Promise<any[]> =>
+			(await callsTo(request, ABSENCE)).filter((row) => !before.has(idOf(row)))
+
 		try {
 			const submitted = await request.patch(
 				`${OBJECTS}/humaniq/LeaveRequest/${leaveId}`,
@@ -357,10 +383,7 @@ test.describe('staff to Untis', () => {
 			expect(submitted.status(), 'submitting the leave request').toBeLessThan(
 				300,
 			)
-			expect(
-				await callsTo(request, '/api/rest/extern/v1/teacher-absence'),
-				'a submitted request sends nothing',
-			).toHaveLength(0)
+			expect(await fresh(), 'a submitted request sends nothing').toHaveLength(0)
 
 			const approved = await request.patch(
 				`${OBJECTS}/humaniq/LeaveRequest/${leaveId}`,
@@ -371,21 +394,9 @@ test.describe('staff to Untis', () => {
 			)
 
 			await expect
-				.poll(
-					async () =>
-						(
-							await callsTo(
-								request,
-								'/api/rest/extern/v1/teacher-absence',
-							)
-						).length,
-					{ timeout: 30_000 },
-				)
+				.poll(async () => (await fresh()).length, { timeout: 30_000 })
 				.toBeGreaterThan(0)
-			const [call] = await callsTo(
-				request,
-				'/api/rest/extern/v1/teacher-absence',
-			)
+			const [call] = await fresh()
 			const sent = JSON.stringify(call?.request ?? call)
 			expect(sent).toContain('2027-03-03T00:00:00')
 			expect(sent).toContain('2027-03-07T23:59:00')
