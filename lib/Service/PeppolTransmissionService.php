@@ -279,7 +279,8 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 					'detail' => $this->l->t('Transmission queued'),
 					'attempts' => [],
 				],
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION)
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION),
+				_rbac: false
 			);
 		}//end if
 
@@ -327,7 +328,8 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 
 			$saved = $this->objectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid()),
+				_rbac: false
 			);
 
 			$this->emitDeliveryStatus(transmission: $saved);
@@ -340,7 +342,8 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 
 			$saved = $this->objectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid()),
+				_rbac: false
 			);
 
 			$this->logger->warning(
@@ -451,7 +454,9 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 					'transmissionId' => $transmissionId,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -481,7 +486,8 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid()),
+			_rbac: false
 		);
 
 		$this->emitDeliveryStatus(transmission: $saved);
@@ -710,7 +716,9 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 					'isEnabled' => true,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -760,7 +768,9 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 					'documentType' => $documentType,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
