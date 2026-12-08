@@ -26,7 +26,9 @@ namespace OCA\Integriq\Service;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCP\IGroupManager;
 use OCP\IL10N;
+use OCP\IUserSession;
 
 /**
  * Reads the synchronization contract whose target is the record, and the log of that contract.
@@ -48,12 +50,16 @@ class RecordProvenanceService implements RecordProvenanceServiceInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param OrObjectService $objectService Reads contracts, synchronizations and sources.
-	 * @param IL10N           $l10n          Translates the labels.
+	 * @param OrObjectService    $objectService Reads contracts, synchronizations and sources.
+	 * @param IL10N              $l10n          Translates the labels.
+	 * @param IUserSession|null  $userSession   Who asks; without one, the caller is not an admin.
+	 * @param IGroupManager|null $groupManager  Whether the caller is an admin.
 	 */
 	public function __construct(
 		private readonly OrObjectService $objectService,
 		private readonly IL10N $l10n,
+		private readonly ?IUserSession $userSession = null,
+		private readonly ?IGroupManager $groupManager = null,
 	) {
 	}//end __construct()
 
@@ -86,15 +92,21 @@ class RecordProvenanceService implements RecordProvenanceServiceInterface {
 			limit: 100
 		);
 
+		// A log message can carry upstream error text (URLs, response fragments): admins only (#2847).
+		$withMessage = $this->callerIsAdmin();
 		$recent = [];
 		foreach (array_slice($logs, 0, self::RECENT) as $log) {
 			$entry = ($log->getObject() ?? []);
-			$recent[] = [
+			$line = [
 				'id' => $log->getUuid(),
 				'created' => ($entry['created'] ?? null),
 				'result' => ($entry['targetResult'] ?? null),
-				'message' => ($entry['message'] ?? null),
 			];
+			if ($withMessage === true) {
+				$line['message'] = ($entry['message'] ?? null);
+			}
+
+			$recent[] = $line;
 		}
 
 		return [
@@ -114,6 +126,20 @@ class RecordProvenanceService implements RecordProvenanceServiceInterface {
 			'logSummary' => $this->l10n->t('%1$d of %2$d · full log in Integriq', [count($recent), count($logs)]),
 		];
 	}//end provenance()
+
+	/**
+	 * Whether the signed-in caller is an admin. No session or group manager: not an admin.
+	 *
+	 * @return bool
+	 */
+	private function callerIsAdmin(): bool {
+		$user = $this->userSession?->getUser();
+		if ($user === null || $this->groupManager === null) {
+			return false;
+		}
+
+		return $this->groupManager->isAdmin($user->getUID());
+	}//end callerIsAdmin()
 
 	/**
 	 * One object of a schema by uuid.
