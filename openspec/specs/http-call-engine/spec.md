@@ -25,7 +25,12 @@ failure it MUST persist a synthetic `call_log` (status 409) and return that enti
 without an outbound HTTP call. When the source's rate-limit window is exhausted
 (`rateLimitRemaining <= 0`), the method MUST persist a synthetic 429 `call_log` and
 return. The method MUST flatten dotted config keys via `applyConfigDot`, render every
-templated config value via `renderConfiguration` (Twig over `{{ ... }}`), invoke
+templated value the source itself authored via `renderConfiguration` (Twig over
+`{{ ... }}`), and MUST NOT render request data passed with the call (`query`,
+`headers`, `json`, `body`, `form_params`, `multipart`, the `callerInput` key, and
+the pagination page value): that data is merged into the rendered config
+unrendered, the per-call value winning over the source's for the same key and the
+`callerInput` value losing to it. It MUST invoke
 `getCertificate` to materialise any inline cert/ssl_key/verify blobs to temp files,
 strip every config key whose name (case-insensitively) contains `authentication`
 before dispatch, and resolve the effective HTTP method via `decideMethod` from
@@ -924,7 +929,7 @@ A source whose `configuration.auth` is set, whose headers already carry the head
 
 ### Requirement: Templated call values are rendered at call time (REQ-SCB-001)
 
-Integriq MUST render every value in a source call's headers, query and body that is written as a template, just before it sends the call. The template MUST see the source's own data. Rendering MUST run in a sandbox that allows only the functions integriq declares.
+Integriq MUST render every value in a source's own configuration and headers that is written as a template, just before it sends the call. The template MUST see the source's own data. Rendering MUST run in a sandbox that allows only the functions integriq declares. Request data passed with the call (its query, headers, body, a proxy caller's input, a paging cursor) MUST be sent as written and never rendered, and a template found there MUST be logged as a warning that names the source and the keys but not the values.
 
 #### Scenario: a header carries a value from the source's settings
 - GIVEN a source with header `X-Tenant: {{ source.configuration.tenant }}` and tenant `zuiddrecht`
@@ -933,10 +938,16 @@ Integriq MUST render every value in a source call's headers, query and body that
 - @e2e exclude outbound request rendering; covered by PHPUnit on CallService
 
 #### Scenario: a body field is worked out per call
-- GIVEN a call whose body holds a field written as a template
+- GIVEN a source whose configured body holds a field written as a template
 - WHEN integriq sends the call
 - THEN the body carries the rendered value, not the template text
 - @e2e exclude outbound request rendering; covered by PHPUnit on CallService
+
+#### Scenario: data passed with a call is never rendered
+- GIVEN a consumer calling a proxy endpoint with the query `q={{ source.configuration.authentication.password }}`
+- WHEN integriq forwards the call to the source
+- THEN the source receives the literal text, the source's credentials stay out of the request, and the consumer's cookies and Authorization header are not forwarded
+- @e2e exclude outbound request rendering; covered by PHPUnit on CallService (CallServiceCallerInputTest)
 
 ### Requirement: Calls to a source are spaced to stay under its limit (REQ-RLPC-001)
 

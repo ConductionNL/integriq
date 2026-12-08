@@ -259,7 +259,9 @@ class FeedDeclarationService {
 		$deleted = 0;
 		foreach (array_diff_key($existing, $served) as $endpoint) {
 			$this->objectService->deleteObject(
-				deletion: new ObjectDeletion(uuid: (string)$endpoint->getUuid(), target: new ObjectFindTarget(register: self::REGISTER, schema: 'endpoint'))
+				deletion: new ObjectDeletion(uuid: (string)$endpoint->getUuid(), target: new ObjectFindTarget(register: self::REGISTER, schema: 'endpoint')),
+				// Occ and repair steps run without a user (99-engine-config-lockdown).
+				_rbac: false
 			);
 			$deleted++;
 		}
@@ -289,7 +291,9 @@ class FeedDeclarationService {
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER, schema: 'endpoint'),
 				uuid: $existing?->getUuid()
-			)
+			),
+			// Occ and repair steps run without a user (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		$outcome = 'updated';

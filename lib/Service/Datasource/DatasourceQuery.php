@@ -26,6 +26,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Datasource;
 
+use OCA\Integriq\Service\CallServiceInterface;
+
 /**
  * A dashboard value asked of a source, and its cache keys.
  *
@@ -94,6 +96,7 @@ final class DatasourceQuery {
 			return [];
 		}
 
-		return ['query' => $this->params];
+		// The caller's params are data, never a template (iq-a-f2).
+		return [CallServiceInterface::CALLER_INPUT => ['query' => $this->params]];
 	}//end requestConfig()
 }//end class

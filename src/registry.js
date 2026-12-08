@@ -49,6 +49,7 @@ import {
 	releaseHeldMessageHandler,
 	rerunFailedRunHandler,
 	runDirectorySyncHandler,
+	runFlowHandler,
 	runJobHandler,
 	runSynchronizationHandler,
 	setSourceResidencyHandler,
@@ -268,6 +269,11 @@ export default {
 	testJobHandler,
 	runSynchronizationHandler,
 	testSynchronizationHandler,
+	// The Flows table's "Force run" row action: nextcloud-vue's `flows` source
+	// names this handler by registry string and hides the action in an app
+	// that registers nothing under it. Opens RunActionModal on the
+	// `openregister-flow/run` descriptor.
+	runFlowHandler,
 	// Run again on a failed run: one POST, no dialog (connection-run-monitoring
 	// REQ-CRUN-003). Shown only on failed rows through the action's visibleWhen.
 	rerunFailedRunHandler,

@@ -88,7 +88,9 @@ class ZgwNotificationPullListener {
 		try {
 			$synchronization = $this->objectService->find(
 				id: $set . '-pull',
-				options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization')
+				options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization'),
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
 			);
 			if ($synchronization === null) {
 				$this->logger->warning('[ZgwNotificationPullListener] The pull synchronization of '.$set.' is missing; '.$url.' was not pulled.');

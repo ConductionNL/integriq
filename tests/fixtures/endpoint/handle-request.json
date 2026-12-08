@@ -27,13 +27,15 @@
                     "1": "/personen",
                     "2": "POST",
                     "3": {
-                        "query": {
-                            "q": "zoek"
+                        "callerInput": {
+                            "query": {
+                                "q": "zoek"
+                            },
+                            "headers": {
+                                "x_golden": "yes"
+                            },
+                            "body": "{\"bsn\":\"1\"}"
                         },
-                        "headers": {
-                            "x_golden": "yes"
-                        },
-                        "body": "{\"bsn\":\"1\"}",
                         "pacing": "live"
                     },
                     "4": false,
@@ -113,13 +115,15 @@
                     "1": "/personen",
                     "2": "POST",
                     "3": {
-                        "query": {
-                            "q": "zoek"
+                        "callerInput": {
+                            "query": {
+                                "q": "zoek"
+                            },
+                            "headers": {
+                                "x_golden": "yes"
+                            },
+                            "body": "{\"naam\":\"Jansen\"}"
                         },
-                        "headers": {
-                            "x_golden": "yes"
-                        },
-                        "body": "{\"naam\":\"Jansen\"}",
                         "pacing": "live"
                     },
                     "4": false,
@@ -423,13 +427,15 @@
                     "1": "/personen",
                     "2": "POST",
                     "3": {
-                        "query": {
-                            "q": "zoek"
+                        "callerInput": {
+                            "query": {
+                                "q": "zoek"
+                            },
+                            "headers": {
+                                "x_golden": "yes"
+                            },
+                            "body": "{\"bsn\":\"1\"}"
                         },
-                        "headers": {
-                            "x_golden": "yes"
-                        },
-                        "body": "{\"bsn\":\"1\"}",
                         "pacing": "live"
                     },
                     "4": false,
@@ -757,9 +763,11 @@
                     "1": "/personen",
                     "2": "POST",
                     "3": {
-                        "query": [],
-                        "headers": [],
-                        "body": "{\"bsn\":\"1\"}",
+                        "callerInput": {
+                            "query": [],
+                            "headers": [],
+                            "body": "{\"bsn\":\"1\"}"
+                        },
                         "pacing": "live"
                     },
                     "4": false,
@@ -1135,14 +1143,16 @@
                     "1": "/personen",
                     "2": "POST",
                     "3": {
-                        "query": {
-                            "id": "from-query",
-                            "q": "zoek"
+                        "callerInput": {
+                            "query": {
+                                "id": "from-query",
+                                "q": "zoek"
+                            },
+                            "headers": {
+                                "x_golden": "yes"
+                            },
+                            "body": "{\"bsn\":\"1\"}"
                         },
-                        "headers": {
-                            "x_golden": "yes"
-                        },
-                        "body": "{\"bsn\":\"1\"}",
                         "pacing": "live"
                     },
                     "4": false,
@@ -1486,13 +1496,15 @@
                     "1": "/personen",
                     "2": "POST",
                     "3": {
-                        "query": {
-                            "q": "zoek"
+                        "callerInput": {
+                            "query": {
+                                "q": "zoek"
+                            },
+                            "headers": {
+                                "x_golden": "yes"
+                            },
+                            "body": "{\"bsn\":\"1\"}"
                         },
-                        "headers": {
-                            "x_golden": "yes"
-                        },
-                        "body": "{\"bsn\":\"1\"}",
                         "pacing": "live"
                     },
                     "4": false,
@@ -1629,13 +1641,15 @@
                     "1": "/personen",
                     "2": "POST",
                     "3": {
-                        "query": {
-                            "q": "zoek"
+                        "callerInput": {
+                            "query": {
+                                "q": "zoek"
+                            },
+                            "headers": {
+                                "x_golden": "yes"
+                            },
+                            "body": "{\"bsn\":\"1\"}"
                         },
-                        "headers": {
-                            "x_golden": "yes"
-                        },
-                        "body": "{\"bsn\":\"1\"}",
                         "pacing": "live"
                     },
                     "4": false,
@@ -1681,9 +1695,11 @@
                     "1": "/personen",
                     "2": "POST",
                     "3": {
-                        "query": [],
-                        "headers": [],
-                        "body": "{\"bsn\":\"1\"}",
+                        "callerInput": {
+                            "query": [],
+                            "headers": [],
+                            "body": "{\"bsn\":\"1\"}"
+                        },
                         "pacing": "live"
                     },
                     "4": false,
