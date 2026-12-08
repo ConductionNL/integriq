@@ -250,4 +250,20 @@ class ActionMatrixControllerTest extends TestCase {
 			$response->getData()['warning']
 		);
 	}//end testSetMatrixNamesASchemaThatWasNotApplied()
+
+	/**
+	 * A seed member that is missing or not a map yields no texts; non-text entries are dropped.
+	 *
+	 * @return void
+	 */
+	public function testSeedTextsSkipsMissingMembersAndNonTextEntries(): void {
+		$method = new \ReflectionMethod(ActionMatrixController::class, 'seedTexts');
+
+		$this->assertSame([], $method->invoke($this->controller(), ['labels' => 'not a map'], 'labels'));
+		$this->assertSame([], $method->invoke($this->controller(), [], 'areas'));
+		$this->assertSame(
+			['a' => 'Label'],
+			$method->invoke($this->controller(), ['labels' => ['a' => 'Label', 'b' => '', 'c' => 3, 0 => 'x']], 'labels')
+		);
+	}//end testSeedTextsSkipsMissingMembersAndNonTextEntries()
 }//end class

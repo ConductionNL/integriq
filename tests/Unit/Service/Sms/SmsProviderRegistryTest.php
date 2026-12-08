@@ -103,6 +103,8 @@ class SmsProviderRegistryTest extends TestCase {
 
 		$this->assertInstanceOf(UnknownSmsProvider::class, $provider);
 		$this->assertSame('twillio', $provider->getProviderId());
+		$this->assertSame('Unknown provider "twillio"', $provider->getProviderName());
+		$this->assertSame(['type' => 'object'], $provider->getConfigSchema());
 
 		try {
 			$provider->send([], '+31612345678', 'x');

@@ -334,4 +334,37 @@ final class ConnectionAlertServiceTest extends TestCase {
 			$this->saves
 		);
 	}//end testReadsAndWritesOfAMixedEvaluation()
+
+	/**
+	 * An alert that cannot be written is logged with its subject and rule, not thrown.
+	 *
+	 * @return void
+	 */
+	public function testAFailingAlertWriteIsLogged(): void {
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->method('saveObject')->willThrowException(new \RuntimeException('db down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'[ConnectionAlertService] could not write a connection alert: db down',
+			['subject' => 'source-1', 'rule' => 'failedCalls']
+		);
+
+		$service = new ConnectionAlertService($objects, $logger);
+		(new \ReflectionMethod(ConnectionAlertService::class, 'save'))
+			->invoke($service, ['subject' => 'source-1', 'rule' => 'failedCalls'], null);
+	}//end testAFailingAlertWriteIsLogged()
+
+	/**
+	 * A threshold with a count or window below one is not usable.
+	 *
+	 * @return void
+	 */
+	public function testAThresholdBelowOneIsNotUsable(): void {
+		$method = new \ReflectionMethod(ConnectionAlertService::class, 'threshold');
+		$service = $this->makeService();
+
+		$this->assertNull($method->invoke($service, ['count' => 0, 'windowMinutes' => 60]));
+		$this->assertNull($method->invoke($service, ['count' => 5, 'windowMinutes' => 0]));
+		$this->assertSame(['count' => 5, 'windowMinutes' => 60], $method->invoke($service, ['count' => '5', 'windowMinutes' => 60]));
+	}//end testAThresholdBelowOneIsNotUsable()
 }//end class

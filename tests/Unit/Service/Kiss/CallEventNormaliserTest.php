@@ -305,4 +305,15 @@ class CallEventNormaliserTest extends TestCase {
 
 	}//end testTheKindsAreAClosedSet()
 
+
+	/**
+	 * A field mapped to an empty path reads as absent, so the event is dropped.
+	 *
+	 * @return void
+	 */
+	public function testAFieldMappedToAnEmptyPathReadsAsAbsent(): void {
+		$this->assertNull(
+			$this->normaliser->normalise(payload: ['kind' => 'ringing', 'callId' => '42'], mapping: ['kind' => ''])
+		);
+	}//end testAFieldMappedToAnEmptyPathReadsAsAbsent()
 }//end class

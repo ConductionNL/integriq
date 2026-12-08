@@ -231,4 +231,14 @@ final class BroadenExchangeReadDefaultTest extends TestCase {
 
 		(new BroadenExchangeReadDefault($actionAuth, $appConfig, $logger))->run($output);
 	}//end testAnUnwritableMatrixIsWarnedAndRetriedNextTime()
+
+	/**
+	 * The step names what it does.
+	 *
+	 * @return void
+	 */
+	public function testTheStepHasADescriptiveName(): void {
+		$this->assertSame('Give exchange.read its D33 default when it was never changed', $this->step->getName());
+
+	}//end testTheStepHasADescriptiveName()
 }//end class

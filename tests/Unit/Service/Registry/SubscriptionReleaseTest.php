@@ -256,4 +256,54 @@ final class SubscriptionReleaseTest extends TestCase {
 		$listener = new RegistrySubscriptionEndedListener(handler: $handler, logger: $logger);
 		$listener->handle(new RegistrySubscriptionEndedEvent(objectUuid: 'case-1', registry: 'brp', identityValue: '999993653'));
 	}//end testTheListenerSwallowsAFailure()
+	/**
+	 * With a schema and no object, only that target schema stops; the last schema to stop unsubscribes.
+	 *
+	 * @return void
+	 */
+	public function testReleasingBySchemaStopsOnlyThatTargetUntilTheLastOne(): void {
+		$unsubscribed = [];
+		$roster = $this->roster();
+		$handler = $this->handler(provider: $this->provider(unsubscribed: $unsubscribed), roster: $roster);
+		$handler->handle(['registry' => 'brp', 'identity' => '999993653', 'schema' => 'zaak']);
+		$handler->handle(['registry' => 'brp', 'identity' => '999993653', 'schema' => 'besluit']);
+
+		$this->assertTrue($handler->release(['registry' => 'brp', 'identity' => '999993653', 'schema' => 'zaak']));
+		$this->assertSame([], $unsubscribed, 'Another schema still follows the BSN.');
+		$this->assertSame(['besluit'], $roster->targets('brp', '999993653'));
+
+		$this->assertTrue($handler->release(['registry' => 'brp', 'identity' => '999993653', 'schema' => 'besluit']));
+		$this->assertSame(['999993653'], $unsubscribed);
+		$this->assertSame([], $roster->identities('brp'));
+	}//end testReleasingBySchemaStopsOnlyThatTargetUntilTheLastOne()
+
+	/**
+	 * A release without a registry or identity is refused.
+	 *
+	 * @return void
+	 */
+	public function testAnIncompleteReleaseIsRefused(): void {
+		$unsubscribed = [];
+		$handler = $this->handler(provider: $this->provider(unsubscribed: $unsubscribed), roster: $this->roster());
+
+		$this->assertFalse($handler->release(['registry' => 'brp']));
+		$this->assertFalse($handler->release(['identity' => '999993653']));
+		$this->assertSame([], $unsubscribed);
+	}//end testAnIncompleteReleaseIsRefused()
+
+	/**
+	 * An identity on the roster of a registry nothing answers to stays there and the release reports false.
+	 *
+	 * @return void
+	 */
+	public function testReleasingAtAnUnknownRegistryKeepsTheIdentity(): void {
+		$unsubscribed = [];
+		$roster = $this->roster();
+		$roster->add('kvk', '12345678', 'ref');
+		$handler = $this->handler(provider: $this->provider(unsubscribed: $unsubscribed), roster: $roster);
+
+		$this->assertFalse($handler->release(['registry' => 'kvk', 'identity' => '12345678']));
+		$this->assertSame([], $unsubscribed);
+		$this->assertArrayHasKey('12345678', $roster->identities('kvk'));
+	}//end testReleasingAtAnUnknownRegistryKeepsTheIdentity()
 }//end class

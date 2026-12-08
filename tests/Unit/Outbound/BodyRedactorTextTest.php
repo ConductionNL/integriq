@@ -56,4 +56,18 @@ class BodyRedactorTextTest extends TestCase {
 		$this->assertSame(expected: 'order 12345678', actual: $redactor->redactText(text: 'order 12345678'));
 
 	}//end testCredentialsGoAndOtherNumbersStay()
+	/**
+	 * A private key block in a body is replaced whole.
+	 *
+	 * @return void
+	 */
+	public function testPrivateKeyBlockInBodyIsReplaced(): void {
+		$redactor = new BodyRedactor();
+
+		$this->assertSame(
+			expected: 'key: [redacted] end',
+			actual: $redactor->redactBody(body: "key: -----BEGIN RSA PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY----- end", personalData: false)
+		);
+
+	}//end testPrivateKeyBlockInBodyIsReplaced()
 }//end class

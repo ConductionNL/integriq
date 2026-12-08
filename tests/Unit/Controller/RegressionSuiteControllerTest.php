@@ -211,4 +211,18 @@ class RegressionSuiteControllerTest extends TestCase {
 		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $controller->record(id: 'trace-1')->getStatus());
 		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $controller->record(id: 'trace-1')->getStatus());
 	}//end testRecorderRefusalsBecomeHttpAnswers()
+
+	/**
+	 * Recording a trace as a case without a signed-in user is 401 and records nothing.
+	 *
+	 * @return void
+	 */
+	public function testRecordWithoutAUserIsUnauthorised(): void {
+		$this->recorder->expects($this->never())->method($this->anything());
+
+		$response = $this->controller(allowed: null)->record(id: 'trace-1');
+
+		$this->assertSame(expected: Http::STATUS_UNAUTHORIZED, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'Not authenticated'], actual: $response->getData());
+	}//end testRecordWithoutAUserIsUnauthorised()
 }//end class

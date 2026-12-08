@@ -295,4 +295,14 @@ class MigrateMovedJobClassesTest extends TestCase {
 		$this->assertSame([], $updates);
 		$this->assertSame(PingAction::class, $rows['job-1']['jobClass']);
 	}//end testAFailingQueueUpdateDoesNotThrow()
+	/**
+	 * The repair step names itself for the repair output.
+	 *
+	 * @return void
+	 */
+	public function testNamesItself(): void {
+		$step = $this->makeStep($this->createMock(OrObjectService::class), $this->createMock(IDBConnection::class));
+
+		$this->assertSame('Rewrite stored Integriq job class names that moved to a new namespace', $step->getName());
+	}//end testNamesItself()
 }//end class

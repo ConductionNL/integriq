@@ -439,4 +439,132 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 		$this->assertSame(expected: [], actual: $this->scanned);
 		$this->assertSame(expected: [], actual: $this->added);
 	}//end testAnOversizedAttachmentIsNotStored()
+	/**
+	 * A fetcher whose container answers the given FileService and malware check.
+	 *
+	 * @param mixed           $fileService What the container answers for the FileService.
+	 * @param \Throwable|null $scanError   Thrown when the malware check is asked for.
+	 * @param array           $answers     URL => [status, body, length].
+	 *
+	 * @return SubmissionAttachmentFetcher
+	 */
+	private function fetcherOver(mixed $fileService, ?\Throwable $scanError = null, array $answers = []): SubmissionAttachmentFetcher {
+		$case = new ObjectEntity();
+		$case->setUuid('case-1');
+		$objects = $this->getMockBuilder(className: ObjectService::class)->disableOriginalConstructor()->getMock();
+		$objects->method('find')->willReturn($case);
+
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			function (string $id) use ($fileService, $scanError): mixed {
+				if ($id === UploadMalwareCheckInterface::class) {
+					if ($scanError !== null) {
+						throw $scanError;
+					}
+
+					return $this->scanner(scan: 'clean');
+				}
+
+				return $fileService;
+			}
+		);
+
+		return new SubmissionAttachmentFetcher(
+			objectService: $objects,
+			clientService: $this->clients(answers: $answers),
+			container: $container,
+			logger: new NullLogger()
+		);
+	}//end fetcherOver()
+
+	/**
+	 * A FileService resolved to something else stores nothing.
+	 *
+	 * @return void
+	 */
+	public function testAContainerEntryThatIsNoFileServiceStoresNothing(): void {
+		$outcomes = $this->fetcherOver(fileService: new \stdClass(), answers: ['https://of.example.nl/a' => [200, 'x']])->storeOnto(
+			objectId: 'case-1',
+			register: 'dossiq',
+			schema: 'case',
+			refs: [['key' => 'a', 'url' => 'https://of.example.nl/a', 'filename' => 'a']]
+		);
+
+		$this->assertSame(expected: [], actual: $outcomes);
+		$this->assertSame(expected: [], actual: $this->downloaded);
+	}//end testAContainerEntryThatIsNoFileServiceStoresNothing()
+
+	/**
+	 * A malware check the container cannot build fails every attachment without a download.
+	 *
+	 * @return void
+	 */
+	public function testAMalwareCheckThatCannotBeResolvedStoresNothing(): void {
+		$outcomes = $this->fetcherOver(
+			fileService: $this->fileService(present: []),
+			scanError: new RuntimeException(message: 'not registered'),
+			answers: ['https://of.example.nl/a' => [200, 'x']]
+		)->storeOnto(
+			objectId: 'case-1',
+			register: 'dossiq',
+			schema: 'case',
+			refs: [['key' => 'a', 'url' => 'https://of.example.nl/a', 'filename' => 'a']]
+		);
+
+		$this->assertSame(expected: 'failed', actual: $outcomes[0]['status']);
+		$this->assertSame(expected: SubmissionAttachmentFetcher::NO_SCAN, actual: $outcomes[0]['error']);
+		$this->assertSame(expected: [], actual: $this->added);
+	}//end testAMalwareCheckThatCannotBeResolvedStoresNothing()
+
+	/**
+	 * An object whose files cannot be listed has none, and a streamed body is read and stored.
+	 *
+	 * @return void
+	 */
+	public function testAnUnlistableObjectStillGetsAStreamedAttachment(): void {
+		$fileService = $this->getMockBuilder(className: FileService::class)->disableOriginalConstructor()->getMock();
+		$fileService->method('getFiles')->willThrowException(new RuntimeException(message: 'no folder'));
+		$fileService->expects($this->once())->method('addFile')->willReturnCallback(
+			function (FileTarget $target, FileUpload $upload): File {
+				$this->added[] = ['name' => $upload->fileName, 'content' => $upload->content, 'tags' => $upload->tags, 'object' => $target->object];
+				$file = $this->createMock(originalClassName: File::class);
+				$file->method('getId')->willReturn(7);
+				return $file;
+			}
+		);
+
+		$stream = fopen('php://memory', 'r+');
+		fwrite($stream, 'STREAMED');
+		rewind($stream);
+
+		$outcomes = $this->fetcherOver(fileService: $fileService, answers: ['https://of.example.nl/s' => [200, $stream]])->storeOnto(
+			objectId: 'case-1',
+			register: 'dossiq',
+			schema: 'case',
+			refs: [['key' => 's', 'url' => 'https://of.example.nl/s', 'filename' => 's.txt']]
+		);
+
+		$this->assertSame(expected: 'stored', actual: $outcomes[0]['status']);
+		$this->assertSame(expected: 'STREAMED', actual: $this->added[0]['content']);
+	}//end testAnUnlistableObjectStillGetsAStreamedAttachment()
+
+	/**
+	 * A body over the cap without a Content-Length is still refused once read.
+	 *
+	 * @return void
+	 */
+	public function testAnOversizedBodyWithoutALengthIsNotStored(): void {
+		$outcomes = $this->fetcher(
+			answers: ['https://of.example.nl/big' => [200, str_repeat('x', SubmissionAttachmentFetcher::MAX_FILE_SIZE + 1)]]
+		)->storeOnto(
+			objectId: 'case-1',
+			register: 'dossiq',
+			schema: 'case',
+			refs: [['key' => 'big', 'url' => 'https://of.example.nl/big', 'filename' => 'big.zip']]
+		);
+
+		$this->assertSame(expected: 'failed', actual: $outcomes[0]['status']);
+		$this->assertStringContainsString(needle: 'larger than', haystack: $outcomes[0]['error']);
+		$this->assertSame(expected: [], actual: $this->added);
+	}//end testAnOversizedBodyWithoutALengthIsNotStored()
 }//end class

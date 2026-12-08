@@ -195,4 +195,87 @@ class VngQueryTest extends TestCase {
 
 		$this->assertSame($data, $result);
 	}//end testExpandRelationsIgnoresAbsentKey()
+
+	/**
+	 * A codeSoortObjectId filter without a paired objectId stands alone.
+	 *
+	 * @return void
+	 */
+	public function testStandaloneCodeSoortObjectIdIsKept(): void {
+		$result = $this->service->translateVngFilterOperators(['partij__codeSoortObjectId' => 'rsin']);
+
+		$this->assertSame(['partij' => ['codeSoortObjectId' => 'rsin']], $result);
+	}//end testStandaloneCodeSoortObjectIdIsKept()
+
+	/**
+	 * An empty expand list returns the data untouched without lookups.
+	 *
+	 * @return void
+	 */
+	public function testExpandRelationsWithoutExpandIsANoOp(): void {
+		$this->orObjectService->expects($this->never())->method('find');
+
+		$this->assertSame(['a' => 'uuid'], $this->service->expandRelations(data: ['a' => 'uuid'], expand: []));
+	}//end testExpandRelationsWithoutExpandIsANoOp()
+
+	/**
+	 * Empty and unresolvable relation values are kept as they are.
+	 *
+	 * @return void
+	 */
+	public function testUnresolvableRelationValuesAreKept(): void {
+		$this->orObjectService->expects($this->once())->method('find')->with(id: 'missing')->willReturn(null);
+
+		$result = $this->service->expandRelations(
+			data: ['empty' => '', 'gone' => 'missing'],
+			expand: ['empty', 'gone']
+		);
+
+		$this->assertSame(['empty' => '', 'gone' => 'missing'], $result);
+	}//end testUnresolvableRelationValuesAreKept()
+
+	/**
+	 * A dotted expand path recurses into the resolved object while depth remains.
+	 *
+	 * @return void
+	 */
+	public function testNestedExpandRecursesWithinDepth(): void {
+		$partij = new ObjectEntity();
+		$partij->setObject(['digitaleAdressen' => 'adres-uuid']);
+		$adres = new ObjectEntity();
+		$adres->setObject(['adres' => 'x@example.nl']);
+
+		$this->orObjectService->method('find')->willReturnCallback(
+			fn ($id) => ($id === 'partij-uuid') ? $partij : $adres
+		);
+
+		$result = $this->service->expandRelations(
+			data: ['betrokkene' => 'partij-uuid'],
+			expand: ['betrokkene.digitaleAdressen']
+		);
+
+		$this->assertSame(['adres' => 'x@example.nl'], $result['betrokkene']['digitaleAdressen']);
+	}//end testNestedExpandRecursesWithinDepth()
+
+	/**
+	 * A dotted expand path at the last depth level documents the truncation.
+	 *
+	 * @return void
+	 */
+	public function testNestedExpandAtDepthOneIsTruncated(): void {
+		$partij = new ObjectEntity();
+		$partij->setObject(['digitaleAdressen' => 'adres-uuid']);
+		$this->orObjectService->expects($this->once())->method('find')->willReturn($partij);
+
+		$result = $this->service->expandRelations(
+			data: ['betrokkene' => 'partij-uuid'],
+			expand: ['betrokkene.digitaleAdressen'],
+			maxDepth: 1
+		);
+
+		$this->assertSame(
+			['digitaleAdressen' => 'adres-uuid', '_truncatedExpand' => ['digitaleAdressen']],
+			$result['betrokkene']
+		);
+	}//end testNestedExpandAtDepthOneIsTruncated()
 }//end class
