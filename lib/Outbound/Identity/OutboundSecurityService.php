@@ -154,6 +154,8 @@ class OutboundSecurityService {
 	 * @param string $message The MIME message as it arrived.
 	 *
 	 * @return array{verified:bool,detail:string} What the verification found.
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function verify(string $message): array {
 		if (function_exists('openssl_pkcs7_verify') === false) {
@@ -197,6 +199,8 @@ class OutboundSecurityService {
 	 * The CA bundle file to verify against, or null when there is none.
 	 *
 	 * @return string|null
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	private function trustAnchors(): ?string {
 		if ($this->certificateManager === null) {

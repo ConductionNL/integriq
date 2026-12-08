@@ -35,13 +35,15 @@ use Symfony\Component\ExpressionLanguage\SyntaxError;
 /**
  * ExpressionLanguage without functions.
  *
- * @spec openspec/specs/event-subscriptions/spec.md
+ * @spec openspec/specs/events-cloudevents/spec.md
  */
 class FilterExpressionLanguage extends ExpressionLanguage {
 	/**
 	 * Register no functions: not `constant()`, not `enum()`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md
 	 */
 	protected function registerFunctions() {
 	}//end registerFunctions()
@@ -56,7 +58,7 @@ class FilterExpressionLanguage extends ExpressionLanguage {
 	 *               parse (a function call among them) or calls a method, so it
 	 *               matches nothing.
 	 *
-	 * @spec openspec/specs/event-subscriptions/spec.md
+	 * @spec openspec/specs/events-cloudevents/spec.md
 	 */
 	public function evaluateFilter(string $expression, array $eventData): mixed {
 		$plain = json_decode((string)json_encode($eventData, JSON_PARTIAL_OUTPUT_ON_ERROR), true);
