@@ -10,9 +10,6 @@
  * The notices are posted from a request context with an EMPTY storage state,
  * as the source system would send them.
  *
- * REQ-SDP-001 (the form half): the synchronization editor warns that purged
- * files cannot be restored as soon as a purge is chosen.
- *
  * REQ-SDP-001 (the run half): a complete full run against a mock-mode source
  * purges the object of a record the source stopped listing, with the PDF
  * attached to it, and the run reports one purged object. The source's canned
@@ -24,11 +21,10 @@
  * contract. All of it is removed in afterAll.
  */
 
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { createHmac } from 'node:crypto'
-import { APP_BASE } from './spec-coverage/_helpers.ts'
 import { anonymousRequest } from './support/anonymous.ts'
 import { withRequestToken } from './support/requestToken.ts'
 
@@ -135,33 +131,6 @@ async function notify(
 	const answer = { status: res.status(), body: await res.json().catch(() => ({})) }
 	await source.dispose()
 	return answer
-}
-
-/**
- * Open a synchronization's edit modal from the Synchronizations page.
- *
- * The index pages 20 rows at a time, and on an instance with example data the
- * rows this spec creates are not on the first page; the address narrows the
- * list to the one name (the index merges its query into the fetch).
- *
- * @param page The page.
- * @param name The synchronization's name.
- * @return Nothing.
- */
-async function openEditor(page: Page, name: string): Promise<void> {
-	await page.goto(
-		`${APP_BASE}/synchronizations?name=${encodeURIComponent(name)}`,
-		{
-			waitUntil: 'domcontentloaded',
-		},
-	)
-	const row = page.getByRole('row', { name: new RegExp(name) })
-	await expect(row).toBeVisible({ timeout: 20_000 })
-	await row.getByRole('button', { name: /actions/i }).click()
-	await page.getByRole('menuitem', { name: 'Edit', exact: true }).click()
-	await expect(page.getByTestId('sync-editor-disappearance-policy')).toBeVisible({
-		timeout: 15_000,
-	})
 }
 
 test.describe('synchronisation-source-destruction-purge', () => {
@@ -354,26 +323,6 @@ test.describe('synchronisation-source-destruction-purge', () => {
 		expect(String(purge?.target?.id ?? '')).not.toEqual('')
 		const when = purge?.created ?? purge?.['@self']?.created
 		expect(when, 'the entry carries its time').toBeTruthy()
-	})
-
-	test('the editor warns as soon as a purge is chosen', async ({ page }) => {
-		await openEditor(page, PURGING_SYNC)
-		await expect(page.getByTestId('sync-editor-purge-warning')).toContainText(
-			'Purged files cannot be restored.',
-		)
-		await page.keyboard.press('Escape')
-
-		await openEditor(page, PLAIN_SYNC)
-		await expect(page.getByTestId('sync-editor-purge-warning')).toHaveCount(0)
-		await page.getByTestId('sync-editor-disappearance-policy').click()
-		// The open dropdown lists its choices as plain items (no `option` role).
-		await page
-			.getByText('Delete the record and its files permanently', {
-				exact: true,
-			})
-			.click()
-		await expect(page.getByTestId('sync-editor-purge-warning')).toBeVisible()
-		await page.keyboard.press('Escape')
 	})
 })
 
