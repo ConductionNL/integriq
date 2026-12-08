@@ -25,7 +25,10 @@ use OCA\Integriq\Broker\BrokerResult;
 use OCA\Integriq\Broker\BrokerTransportInterface;
 use OCA\Integriq\Broker\BrokerTransportRegistry;
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\Event\ActionDelivery;
 use OCA\Integriq\Service\EventService;
+use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\SynchronizationService;
@@ -356,5 +359,102 @@ class EventServiceBrokerActionTest extends TestCase {
 		$this->assertSame(['X-Tenant' => 'gemeente-x'], $this->capturedPublication->getHeaders());
 
 	}//end testBrokerCredentialsComeOffProtocolSettings()
+
+	/**
+	 * Run one broker dispatch under a trace and hand back the trace's steps.
+	 *
+	 * @param BrokerTransportInterface $transport The transport the broker id resolves to.
+	 *
+	 * @return array The steps the trace recorded.
+	 */
+	private function traceOneDispatch(BrokerTransportInterface $transport): array {
+		$logger = $this->createMock(LoggerInterface::class);
+		$registry = new BrokerTransportRegistry(logger: $logger, transports: [$transport]);
+		$this->wireSubscription(['kind' => 'broker', 'brokerId' => 'rabbitmq']);
+
+		$message = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'status' => 'pending',
+				'payload' => [
+					'id' => 'evt-1',
+					'type' => 'nl.conduction.zaak.created',
+					'source' => '/integriq/zaken',
+					'data' => ['bsn' => '999993653', 'naam' => 'Jan Jansen'],
+				],
+			],
+			'msg-uuid'
+		);
+		$trace = new ExecutionTraceContext('event');
+		$delivery = new ActionDelivery(
+			message: $message,
+			subscriptionData: [
+				'name' => 'Zaken naar RabbitMQ',
+				'protocolSettings' => [
+					'broker' => ['baseUrl' => 'https://rabbit.example.nl'],
+					'headers' => ['Authorization' => 'Bearer s3cret', 'X-Tenant' => 'gemeente-x'],
+				],
+			],
+			action: ['kind' => 'broker', 'brokerId' => 'rabbitmq', 'topic' => 'zaken', 'routingKey' => 'zaak.created'],
+			trace: $trace
+		);
+
+		$method = new \ReflectionMethod(EventService::class, 'dispatchBrokerAction');
+		$method->invoke($this->service(registry: $registry), $delivery);
+
+		return $trace->getSteps();
+	}//end traceOneDispatch()
+
+	/**
+	 * REQ-EBSC-005 (#2141): a published event leaves one redacted call step
+	 * that says where it went, and never the event's data.
+	 *
+	 * @return void
+	 */
+	public function testAPublishedEventLeavesARedactedTraceStepWithoutItsData(): void {
+		$steps = $this->traceOneDispatch($this->transport('rabbitmq', BrokerResult::published('rabbitmq', 'ref-1')));
+
+		$this->assertCount(1, $steps);
+		$step = $steps[0];
+		$this->assertSame('call', $step['type']);
+		$this->assertSame('Zaken naar RabbitMQ', $step['name']);
+		$this->assertSame('success', $step['status']);
+		$this->assertSame('rabbitmq', $step['input']['brokerId']);
+		$this->assertSame('zaken', $step['input']['topic']);
+		$this->assertSame('zaak.created', $step['input']['routingKey']);
+		$this->assertSame('evt-1', $step['input']['eventId']);
+		$this->assertSame('nl.conduction.zaak.created', $step['input']['eventType']);
+		$this->assertSame(SensitiveFieldRegistry::PLACEHOLDER, $step['input']['headers']['Authorization']);
+		$this->assertSame('gemeente-x', $step['input']['headers']['X-Tenant']);
+		$this->assertSame('ref-1', $step['output']['reference']);
+		$encoded = (string)json_encode($step);
+		$this->assertStringNotContainsString('999993653', $encoded);
+		$this->assertStringNotContainsString('Jan Jansen', $encoded);
+		$this->assertStringNotContainsString('s3cret', $encoded);
+
+	}//end testAPublishedEventLeavesARedactedTraceStepWithoutItsData()
+
+	/**
+	 * REQ-EBSC-005 (#2141): a refused and a thrown publish are traced as errors.
+	 *
+	 * @return void
+	 */
+	public function testAFailedPublishIsTracedAsAnError(): void {
+		$refused = $this->traceOneDispatch(
+			$this->transport('rabbitmq', BrokerResult::refused('rabbitmq', 'routed it to no queue', 200))
+		);
+		$this->assertSame('error', $refused[0]['status']);
+		$this->assertSame(200, $refused[0]['output']['statusCode']);
+		$this->assertSame('routed it to no queue', $refused[0]['output']['detail']);
+
+		$throwing = $this->createMock(BrokerTransportInterface::class);
+		$throwing->method('getId')->willReturn('rabbitmq');
+		$throwing->method('describe')->willReturn(['id' => 'rabbitmq']);
+		$throwing->method('publish')->willThrowException(new \RuntimeException('connection refused'));
+		$thrown = $this->traceOneDispatch($throwing);
+		$this->assertSame('error', $thrown[0]['status']);
+		$this->assertSame('connection refused', $thrown[0]['output']['error']);
+
+	}//end testAFailedPublishIsTracedAsAnError()
 
 }//end class
