@@ -193,6 +193,22 @@ class DigitalPostAccountSettingsControllerTest extends TestCase {
 	}//end testTheSetupCheckFollowsTheAccount()
 
 	/**
+	 * Reading the config describes the account set earlier, the same as the save answered.
+	 *
+	 * @return void
+	 */
+	public function testGetConfigDescribesTheSavedAccount(): void {
+		$saved = $this->controller(userId: 'digitalepost')->setConfig();
+		$read = $this->controller(userId: 'digitalepost')->getConfig();
+
+		$this->assertSame(Http::STATUS_OK, $read->getStatus());
+		$this->assertSame('ok', $read->getData()['account']['state']);
+		$this->assertSame($saved->getData()['account'], $read->getData()['account']);
+		$this->assertArrayNotHasKey('warnings', $read->getData());
+
+	}//end testGetConfigDescribesTheSavedAccount()
+
+	/**
 	 * The setup check over the world.
 	 *
 	 * @return DigitalPostAccountCheck

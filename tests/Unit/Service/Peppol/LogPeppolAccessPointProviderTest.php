@@ -131,4 +131,15 @@ class LogPeppolAccessPointProviderTest extends TestCase {
 		$this->assertSame('1210.00', (string)$xml->xpath('//cbc:PayableAmount')[0]);
 		$this->assertSame('Leverancier Voorbeeld B.V.', (string)$xml->xpath('//cbc:RegistrationName')[0]);
 	}//end testFetchInboundDocumentAnswersTheFixtureInvoice()
+
+	/**
+	 * A mockParticipants value that is not a list finds no participant.
+	 *
+	 * @return void
+	 */
+	public function testLookupParticipantWithAMalformedMockList(): void {
+		$result = $this->provider->lookupParticipant(sourceConfiguration: ['mockParticipants' => '0192:1234567890'], peppolId: '0192:1234567890');
+
+		$this->assertSame(['exists' => false, 'supportedDocTypes' => []], $result);
+	}//end testLookupParticipantWithAMalformedMockList()
 }//end class

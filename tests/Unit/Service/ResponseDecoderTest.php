@@ -268,6 +268,17 @@ class ResponseDecoderTest extends TestCase {
 	}//end testContentTypeReadsTheHeaderMap()
 
 	/**
+	 * A blank mode is read as auto, so a JSON content type still decodes the body.
+	 *
+	 * @return void
+	 */
+	public function testABlankModeIsAuto(): void {
+		$this->assertSame(['a' => 1], $this->decoder->decode(body: '{"a":1}', mode: '  ', contentType: 'application/json'));
+		$this->assertSame('plain', $this->decoder->decode(body: 'plain', mode: '', contentType: 'text/plain'));
+
+	}//end testABlankModeIsAuto()
+
+	/**
 	 * Read a test fixture.
 	 *
 	 * @param string $name The file name under tests/fixtures/publiccode.

@@ -152,6 +152,20 @@ class ConnectionEventListenersTest extends TestCase {
 	}//end testOtherEventsAreIgnored()
 
 	/**
+	 * A refresh request without an app id is logged and ignored.
+	 *
+	 * @return void
+	 */
+	public function testARefreshWithoutAnAppIsIgnored(): void {
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('Integriq ignored a connection refresh request without an app id.');
+
+		(new ConnectionRefreshRequestedListener(container: $container, logger: $logger))->handle(new ConnectionRefreshRequestedEvent(app: ''));
+	}//end testARefreshWithoutAnAppIsIgnored()
+
+	/**
 	 * A refresh request with the key reaches the stamping path with that key, not the plain resolve.
 	 *
 	 * @return void

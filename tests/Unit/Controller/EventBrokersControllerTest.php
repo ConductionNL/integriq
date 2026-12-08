@@ -111,4 +111,24 @@ class EventBrokersControllerTest extends TestCase {
 
 	}//end testTheListNeedsTheAction()
 
+
+	/**
+	 * Without a signed-in user the list is 401 and the action is never asked.
+	 *
+	 * @return void
+	 */
+	public function testTheListNeedsAUser(): void {
+		$actionAuth = $this->createMock(ActionAuthService::class);
+		$actionAuth->expects($this->never())->method('requireAction');
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn(null);
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+		$registry = new BrokerTransportRegistry(logger: $this->createMock(LoggerInterface::class), transports: []);
+
+		$response = (new EventBrokersController('integriq', $this->createMock(IRequest::class), $registry, $session, $actionAuth, $l10n))->index();
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		$this->assertSame(['error' => 'Not authenticated'], $response->getData());
+	}//end testTheListNeedsAUser()
 }//end class

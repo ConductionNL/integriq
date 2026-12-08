@@ -74,4 +74,16 @@ class OpenRegisterDependencyCheckTest extends TestCase {
 
 		$this->assertSame(SetupResult::SUCCESS, $result->getSeverity());
 	}//end testSuccessWhenOpenRegisterEnabled()
+
+	/**
+	 * The check sits in the system category under a translated name.
+	 *
+	 * @return void
+	 */
+	public function testCategoryAndName(): void {
+		$check = $this->makeCheck(true);
+
+		$this->assertSame('system', $check->getCategory());
+		$this->assertSame('Integriq: OpenRegister dependency', $check->getName());
+	}//end testCategoryAndName()
 }//end class

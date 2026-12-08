@@ -187,4 +187,11 @@ class GraphqlDocumentReaderTest extends TestCase {
 
 		(new GraphqlDocumentReader())->read(document: str_repeat('{ a ', 300) . str_repeat('}', 300));
 	}
+
+	public function testAFragmentCannotBeNamedOn(): void {
+		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessage('A fragment cannot be named "on".');
+
+		(new GraphqlDocumentReader())->read(document: 'query { a } fragment on on Zaak { b }');
+	}
 }
