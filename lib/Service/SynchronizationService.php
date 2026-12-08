@@ -6494,9 +6494,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param ContractRun $run                     The contract run, before its object is amended.
 	 * @param array       $synchronizationContract The contract being synchronized.
 	 *
-	 * @return array|null The created log, or null when the contract has no id or logging is off.
+	 * @return array|null The created log (for a test run: the unsaved log), or null when the contract has no id or logging is off.
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-25-synchronization-engine/tasks.md#task-5
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-test-runs-make-no-writes-req-011
 	 */
 	private function openContractLog(ContractRun $run, array $synchronizationContract): ?array {
 		$loggingEnabled = (($run->sourceConfig['logs'] ?? true) !== false);
@@ -6507,16 +6508,21 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return null;
 		}
 
-		return $this->synchronizationContractLogService->createFromArray(
-			object: [
-				'synchronizationId' => ($run->synchronization['id'] ?? null),
-				'synchronizationContractId' => $synchronizationContract['id'],
-				'source' => $run->object,
-				'test' => $run->isTest,
-				'force' => $run->force,
-				'expires' => $this->calculateExpires(...[$this->errorContractRetention])?->format(DateTime::ATOM),
-			]
-		);
+		$contractLog = [
+			'synchronizationId' => ($run->synchronization['id'] ?? null),
+			'synchronizationContractId' => $synchronizationContract['id'],
+			'source' => $run->object,
+			'test' => $run->isTest,
+			'force' => $run->force,
+			'expires' => $this->calculateExpires(...[$this->errorContractRetention])?->format(DateTime::ATOM),
+		];
+
+		// A test run writes nothing (REQ-011, #1008): its log is answered, never stored.
+		if ($run->isTest === true) {
+			return $contractLog;
+		}
+
+		return $this->synchronizationContractLogService->createFromArray(object: $contractLog);
 	}//end openContractLog()
 
 	/**
@@ -6536,7 +6542,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$contractLog = array_merge($contractLog, $fields);
 		$contractLog['expires'] = $this->calculateExpires(...[$this->successRetention])?->format(DateTime::ATOM);
-		if ($this->synchronizationContractLogService !== null) {
+		// The log of a test run was never stored (openContractLog()), so it is not stored now either.
+		if ($this->synchronizationContractLogService !== null && ($contractLog['test'] ?? false) !== true) {
 			$contractLog = $this->synchronizationContractLogService->update(log: $contractLog);
 		}
 
