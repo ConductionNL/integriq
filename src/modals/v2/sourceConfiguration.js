@@ -166,19 +166,35 @@ export function writePairs(configuration, group, rows) {
  */
 export function detectLoginMethod(configuration) {
 	const config = asConfiguration(configuration)
-	const authentication = config.authentication
-	if (
-		authentication
-		&& typeof authentication === 'object'
-		&& !Array.isArray(authentication)
-	) {
-		if (authentication.credentialRef) return 'broker'
-		if (authentication.algorithm) return 'jwt'
-		if (authentication.tokenUrl || authentication.grant_type) return 'oauth'
-		if (Object.keys(authentication).length > 0) return 'other'
-	}
+	const fromAuthentication = authenticationLoginMethod(config.authentication)
+	if (fromAuthentication !== null) return fromAuthentication
 	if (Array.isArray(config.auth) && config.auth.length > 0) return 'basic'
 	return 'none'
+}
+
+/**
+ * The login method an `authentication` object stands for.
+ *
+ * @param {object|Array|string|null|undefined} authentication The stored `authentication` value.
+ * @return {string|null} broker, jwt, oauth or other; null when it holds no login.
+ */
+function authenticationLoginMethod(authentication) {
+	if (!isPlainObject(authentication)) return null
+	if (authentication.credentialRef) return 'broker'
+	if (authentication.algorithm) return 'jwt'
+	if (authentication.tokenUrl || authentication.grant_type) return 'oauth'
+	if (Object.keys(authentication).length > 0) return 'other'
+	return null
+}
+
+/**
+ * Whether a value is a plain (non-array) object.
+ *
+ * @param {unknown} value Any value.
+ * @return {boolean} True for an object that is not an array or null.
+ */
+function isPlainObject(value) {
+	return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
 
 /**
@@ -266,10 +282,7 @@ export function writeBasicLogin(configuration, username, password) {
 export function unmanagedConfiguration(configuration) {
 	const rest = {}
 	for (const [key, value] of Object.entries(asConfiguration(configuration))) {
-		const managed = MANAGED_CONFIGURATION_KEYS.some(
-			(group) => key === group || key.startsWith(group + '.'),
-		)
-		if (!managed) {
+		if (!isManagedConfigurationKey(key)) {
 			rest[key] = value
 		}
 	}
@@ -286,24 +299,28 @@ export function unmanagedConfiguration(configuration) {
 export function writeUnmanagedConfiguration(configuration, rest) {
 	const next = {}
 	for (const [key, value] of Object.entries(asConfiguration(configuration))) {
-		if (
-			MANAGED_CONFIGURATION_KEYS.some(
-				(group) => key === group || key.startsWith(group + '.'),
-			)
-		) {
+		if (isManagedConfigurationKey(key)) {
 			next[key] = value
 		}
 	}
 	for (const [key, value] of Object.entries(asConfiguration(rest))) {
-		if (
-			!MANAGED_CONFIGURATION_KEYS.some(
-				(group) => key === group || key.startsWith(group + '.'),
-			)
-		) {
+		if (!isManagedConfigurationKey(key)) {
 			next[key] = value
 		}
 	}
 	return next
+}
+
+/**
+ * Whether a configuration key belongs to a group the form manages itself.
+ *
+ * @param {string} key A configuration key, possibly dotted.
+ * @return {boolean} True for a managed group or a key inside one.
+ */
+function isManagedConfigurationKey(key) {
+	return MANAGED_CONFIGURATION_KEYS.some(
+		(group) => key === group || key.startsWith(group + '.'),
+	)
 }
 
 /**

@@ -75,6 +75,10 @@ describe('the login method', () => {
 			}),
 		).toBe('broker')
 		expect(detectLoginMethod({ authentication: { decos: true } })).toBe('other')
+		expect(detectLoginMethod({ authentication: {} })).toBe('none')
+		expect(
+			detectLoginMethod({ authentication: ['x'], auth: ['u', 'p'] }),
+		).toBe('basic')
 	})
 
 	it('switching removes what the previous method stored', () => {
