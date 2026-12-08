@@ -25,7 +25,9 @@ use OCA\Integriq\Migration\ColumnMapping;
 use OCA\Integriq\Migration\ColumnMappingValidator;
 use OCA\Integriq\Migration\MigrationRecord;
 use OCA\Integriq\Migration\Source\FileMigrationSource;
+use OCP\Files\File;
 use OCP\Files\Folder;
+use OCP\Files\NotFoundException;
 use OCP\Files\IRootFolder;
 use OCP\IUser;
 use OCP\IUserSession;
@@ -318,4 +320,166 @@ class FileMigrationSourceTest extends TestCase {
 
 		ColumnMapping::fromArray(['name' => 'leeg', 'columns' => []]);
 	}//end testAMappingWithNoColumnsIsRefused()
+	/**
+	 * An adapter whose acting user's folder answers $node, or throws $error.
+	 *
+	 * @param mixed           $node    What the user folder's get() returns.
+	 * @param \Throwable|null $error   What it throws instead.
+	 * @param LoggerInterface $logger  The logger.
+	 *
+	 * @return FileMigrationSource The adapter.
+	 */
+	private function sourceOver(mixed $node, ?\Throwable $error=null, ?LoggerInterface $logger=null): FileMigrationSource {
+		$userFolder = $this->createMock(Folder::class);
+		if ($error !== null) {
+			$userFolder->method('get')->with('/in/delivery.csv')->willThrowException($error);
+		} else {
+			$userFolder->method('get')->with('/in/delivery.csv')->willReturn($node);
+		}
+
+		$root = $this->createMock(IRootFolder::class);
+		$root->method('getUserFolder')->with('alice')->willReturn($userFolder);
+
+		return new FileMigrationSource(
+			$root,
+			new ColumnMappingValidator(),
+			($logger ?? $this->createMock(LoggerInterface::class)),
+			$this->session()
+		);
+	}//end sourceOver()
+
+	/**
+	 * The adapter names itself and declares one row kind without a stable key.
+	 *
+	 * @return void
+	 */
+	public function testTheAdapterDescribesItself(): void {
+		$source = $this->source();
+
+		$this->assertSame('file', $source->id());
+		$described = $source->describe();
+		$this->assertSame('file', $described['id']);
+		$this->assertSame('Delivered file', $described['label']);
+		$this->assertSame('row', $described['kinds'][0]['kind']);
+		$this->assertNull($described['kinds'][0]['identifier']);
+		$this->assertFalse($described['kinds'][0]['stableIdentifier']);
+	}//end testTheAdapterDescribesItself()
+
+	/**
+	 * A file read from the acting user's folder is parsed into records.
+	 *
+	 * @return void
+	 */
+	public function testAFileInTheUsersFolderIsRead(): void {
+		$file = $this->createMock(File::class);
+		$file->method('getContent')->willReturn(self::DELIVERY);
+
+		$records = $this->sourceOver($file)->read('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()]);
+
+		$this->assertCount(2, $records);
+		$this->assertSame('Z-1', $records[0]->getForeignId());
+	}//end testAFileInTheUsersFolderIsRead()
+
+	/**
+	 * A file whose content is not a string reads as empty.
+	 *
+	 * @return void
+	 */
+	public function testANonStringContentReadsAsAnEmptyFile(): void {
+		$file = $this->createMock(File::class);
+		$file->method('getContent')->willReturn(false);
+
+		$counted = $this->sourceOver($file)->count('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()]);
+
+		$this->assertSame(['count' => 0, 'complete' => true], $counted);
+	}//end testANonStringContentReadsAsAnEmptyFile()
+
+	/**
+	 * A missing file is refused as not there, and a count of it is incomplete.
+	 *
+	 * @return void
+	 */
+	public function testAMissingFileIsRefusedAsNotThere(): void {
+		$source = $this->sourceOver(null, new NotFoundException('gone'));
+
+		$this->assertSame(
+			['count' => 0, 'complete' => false],
+			$source->count('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()])
+		);
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('The delivered file "/in/delivery.csv" is not there.');
+		$source->read('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()]);
+	}//end testAMissingFileIsRefusedAsNotThere()
+
+	/**
+	 * Any other failure is logged and refused as unreadable.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableFileIsLoggedAndRefused(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'migration-source.file.unreadable',
+			['path' => '/in/delivery.csv', 'error' => 'disk on fire']
+		);
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('could not be read');
+		$this->sourceOver(null, new \RuntimeException('disk on fire'), $logger)
+			->read('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()]);
+	}//end testAnUnreadableFileIsLoggedAndRefused()
+
+	/**
+	 * Neither content nor a path: refused before any folder is touched.
+	 *
+	 * @return void
+	 */
+	public function testAConfigWithoutAPathIsRefused(): void {
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('needs a path');
+		$this->source()->read('case', ['mapping' => $this->storedMapping()]);
+	}//end testAConfigWithoutAPathIsRefused()
+
+	/**
+	 * Nobody signed in: a path cannot be resolved.
+	 *
+	 * @return void
+	 */
+	public function testAPathWithoutASignedInUserIsRefused(): void {
+		$source = new FileMigrationSource(
+			$this->createMock(IRootFolder::class),
+			new ColumnMappingValidator(),
+			$this->createMock(LoggerInterface::class)
+		);
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('needs a signed-in user');
+		$source->read('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()]);
+	}//end testAPathWithoutASignedInUserIsRefused()
+
+	/**
+	 * No stored mapping: refused.
+	 *
+	 * @return void
+	 */
+	public function testAConfigWithoutAMappingIsRefused(): void {
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('needs a stored column mapping');
+		$this->source()->preflight(['content' => self::DELIVERY], [], []);
+	}//end testAConfigWithoutAMappingIsRefused()
+
+	/**
+	 * A mapping without a kind yields records of kind "row".
+	 *
+	 * @return void
+	 */
+	public function testAMappingWithoutAKindYieldsRows(): void {
+		$mapping = $this->storedMapping();
+		unset($mapping['kind']);
+
+		$records = $this->source()->read('case', ['content' => self::DELIVERY, 'mapping' => $mapping]);
+
+		$this->assertSame('row', $records[0]->getKind());
+	}//end testAMappingWithoutAKindYieldsRows()
 }//end class
