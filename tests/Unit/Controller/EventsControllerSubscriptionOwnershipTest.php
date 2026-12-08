@@ -25,6 +25,7 @@ use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\Security\EgressGuard;
 use OCA\Integriq\Service\Subscriptions\SubscriptionSigningPolicy;
+use OCA\Integriq\Service\Subscriptions\SubscriptionUpdateGuard;
 use OCA\Integriq\Service\WebhookSignatureService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -86,7 +87,7 @@ class EventsControllerSubscriptionOwnershipTest extends TestCase {
 			$this->createMock(ActionAuthService::class),
 			new SubscriptionSigningPolicy(signatures: $this->createMock(WebhookSignatureService::class)),
 			new EgressGuard(),
-			$groups
+			new SubscriptionUpdateGuard(groupManager: $groups)
 		);
 	}//end controller()
 

@@ -31,6 +31,7 @@ use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCA\Integriq\Service\Security\SubscriptionSecretMasker;
 use OCA\Integriq\Service\Subscriptions\SubscriptionSigningPolicyInterface;
+use OCA\Integriq\Service\Subscriptions\SubscriptionUpdateGuard;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
@@ -43,7 +44,6 @@ use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
@@ -79,6 +79,13 @@ class EventsController extends Controller {
 	public const RUN_AS_ACTION = 'event.subscription-run-as';
 
 	/**
+	 * Whose subscription a caller may change, and when a broker credential must be given again.
+	 *
+	 * @var SubscriptionUpdateGuard
+	 */
+	private readonly SubscriptionUpdateGuard $updateGuard;
+
+	/**
 	 * NC-native domains gated by a per-family `event.subscribe-nextcloud-<domain>`
 	 * action (REQ-005), each mapping to a `com.nextcloud.<domain>.*` type prefix.
 	 *
@@ -87,20 +94,6 @@ class EventsController extends Controller {
 	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#requirement-non-admin-subscription-requests-for-nc-native-types-must-be-gated-via-the-existing-adr-023-action-matrix-req-005
 	 */
 	private const NC_NATIVE_DOMAINS = ['files', 'calendar', 'tables', 'forms'];
-
-	/**
-	 * Broker settings that name where a message goes; a change to one is a new destination.
-	 *
-	 * @var array<int,string>
-	 */
-	private const BROKER_DESTINATION_KEYS = ['baseUrl', 'url', 'host', 'port', 'vhost', 'virtualHost', 'bootstrapServers', 'brokers'];
-
-	/**
-	 * Broker settings that hold or name its credential.
-	 *
-	 * @var array<int,string>
-	 */
-	private const BROKER_CREDENTIAL_KEYS = ['password', 'credentialRef', 'secret', 'token', 'saslPassword'];
 
 	/**
 	 * Constructor for the EventsController.
@@ -114,8 +107,8 @@ class EventsController extends Controller {
 	 * @param ActionAuthServiceInterface $actionAuth The action authorization service.
 	 * @param SubscriptionSigningPolicyInterface $signingPolicy Generates, decides on and reveals signing secrets.
 	 * @param EgressGuardInterface $egressGuard Refuses a sink that points into the instance's own network (integriq#2212).
-	 * @param IGroupManager|null $groupManager Tells an administrator, who may change a subscription
-	 *                                         somebody else owns (integriq#2139).
+	 * @param SubscriptionUpdateGuard|null $updateGuard Whose subscription a caller may change, and when a
+	 *                                                 broker credential must be supplied again (integriq#2139).
 	 */
 	public function __construct(
 		$appName,
@@ -127,9 +120,10 @@ class EventsController extends Controller {
 		private readonly ActionAuthServiceInterface $actionAuth,
 		private readonly SubscriptionSigningPolicyInterface $signingPolicy,
 		private readonly EgressGuardInterface $egressGuard,
-		private readonly ?IGroupManager $groupManager = null,
+		?SubscriptionUpdateGuard $updateGuard = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
+		$this->updateGuard = ($updateGuard ?? new SubscriptionUpdateGuard());
 
 	}//end __construct()
 
@@ -305,10 +299,16 @@ class EventsController extends Controller {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], Http::STATUS_NOT_FOUND);
 		}
 
-		$refusal = ($this->refuseForeignSubscription(user: $user, stored: $stored)
-			?? $this->refuseRedirectedBrokerCredential(stored: $stored->getObject(), data: $data));
-		if ($refusal !== null) {
-			return $refusal;
+		$refusal = $this->updateGuard->refusal(user: $user, stored: $stored, data: $data);
+		if ($refusal === SubscriptionUpdateGuard::FOREIGN) {
+			return new JSONResponse(['error' => $this->l->t('You can only change a subscription you own')], Http::STATUS_FORBIDDEN);
+		}
+
+		if ($refusal === SubscriptionUpdateGuard::CREDENTIAL_NEEDED) {
+			return new JSONResponse(
+				['error' => $this->l->t('The broker address changed: enter its password or credential reference again')],
+				Http::STATUS_BAD_REQUEST
+			);
 		}
 
 		try {
@@ -352,101 +352,6 @@ class EventsController extends Controller {
 		return null;
 	}//end storedSubscription()
 
-	/**
-	 * Refuse a change to a subscription somebody else owns, unless the caller is an administrator.
-	 *
-	 * The `event.update-subscription` action says who may change subscriptions
-	 * at all; this says whose (integriq#2139). A subscription with no recorded
-	 * owner predates ownership and stays under the action gate alone.
-	 *
-	 * @param IUser        $user   The caller.
-	 * @param ObjectEntity $stored The stored subscription.
-	 *
-	 * @return JSONResponse|null A 403, or null to proceed.
-	 */
-	private function refuseForeignSubscription(IUser $user, ObjectEntity $stored): ?JSONResponse {
-		$owner = (string)($stored->getOwner() ?? '');
-		if ($owner === '' || $owner === $user->getUID()) {
-			return null;
-		}
-
-		if ($this->groupManager !== null && $this->groupManager->isAdmin($user->getUID()) === true) {
-			return null;
-		}
-
-		return new JSONResponse(
-			['error' => $this->l->t('You can only change a subscription you own')],
-			Http::STATUS_FORBIDDEN
-		);
-	}//end refuseForeignSubscription()
-
-	/**
-	 * Refuse moving a broker subscription to another destination without its credential.
-	 *
-	 * OpenRegister carries an omitted write-only value forward on save, so a
-	 * new broker address with the password left out would send the stored
-	 * password to the new host (integriq#2139). A changed destination needs
-	 * the password, or a credential reference, supplied again.
-	 *
-	 * @param array<string,mixed> $stored The stored subscription.
-	 * @param array<string,mixed> $data   The update body.
-	 *
-	 * @return JSONResponse|null A 400, or null to proceed.
-	 */
-	private function refuseRedirectedBrokerCredential(array $stored, array $data): ?JSONResponse {
-		$new = ($data['protocolSettings']['broker'] ?? null);
-		if (is_array($new) === false) {
-			return null;
-		}
-
-		$old = ($stored['protocolSettings']['broker'] ?? []);
-		if (is_array($old) === false) {
-			$old = [];
-		}
-
-		$moved = false;
-		foreach (self::BROKER_DESTINATION_KEYS as $key) {
-			if (array_key_exists($key, $new) === true && ($new[$key] ?? null) !== ($old[$key] ?? null)) {
-				$moved = true;
-			}
-		}
-
-		if ($moved === false) {
-			return null;
-		}
-
-		foreach (self::BROKER_CREDENTIAL_KEYS as $key) {
-			if (is_string($new[$key] ?? null) === true && trim($new[$key]) !== '') {
-				return null;
-			}
-		}
-
-		if ($old === [] || $this->carriesCredential(settings: $old) === false) {
-			return null;
-		}
-
-		return new JSONResponse(
-			['error' => $this->l->t('The broker address changed: enter its password or credential reference again')],
-			Http::STATUS_BAD_REQUEST
-		);
-	}//end refuseRedirectedBrokerCredential()
-
-	/**
-	 * Whether stored broker settings hold a credential that could be carried forward.
-	 *
-	 * @param array<string,mixed> $settings The stored broker settings.
-	 *
-	 * @return bool
-	 */
-	private function carriesCredential(array $settings): bool {
-		foreach (self::BROKER_CREDENTIAL_KEYS as $key) {
-			if (is_string($settings[$key] ?? null) === true && trim($settings[$key]) !== '') {
-				return true;
-			}
-		}
-
-		return false;
-	}//end carriesCredential()
 
 	/**
 	 * Delete a subscription.
