@@ -236,8 +236,6 @@ use OCA\Integriq\Service\Objecten\ObjectenTokenService;
 use OCA\Integriq\Service\Objecten\ObjectenTokenServiceInterface;
 use OCA\Integriq\Service\Objecten\ObjecttypeEndpointHandler;
 use OCA\Integriq\Service\Objecten\ObjecttypeEndpointHandlerInterface;
-use OCA\Integriq\Service\OpenFormulierenIntakeService;
-use OCA\Integriq\Service\OpenFormulierenIntakeServiceInterface;
 use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitter;
 use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitterInterface;
 use OCA\Integriq\Service\OsoService;
@@ -420,7 +418,6 @@ class ServiceRegistrarTest extends TestCase {
 		PortalRequestIntakeInterface::class => DsoIngestService::class,
 		AuthenticationServiceInterface::class => AuthenticationService::class,
 		SoftwareCatalogueServiceInterface::class => SoftwareCatalogueService::class,
-		OpenFormulierenIntakeServiceInterface::class => OpenFormulierenIntakeService::class,
 		DestinationSubmitterInterface::class => DestinationSubmitter::class,
 		LtiKeyServiceInterface::class => LtiKeyService::class,
 		CardfeedSyncServiceInterface::class => CardfeedSyncService::class,

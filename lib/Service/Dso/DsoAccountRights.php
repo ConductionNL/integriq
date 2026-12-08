@@ -72,8 +72,8 @@ class DsoAccountRights {
 	/**
 	 * The rights the account lacks on a schema, `dso_verzoek` by default.
 	 *
-	 * The Open Formulieren intake asks the same question about
-	 * `openformulieren_submission`, so the schema is a parameter.
+	 * The Open Formulieren intake asks the same question about each enabled
+	 * form mapping's destination schema, so the schema is a parameter.
 	 *
 	 * @param string       $userId  The uid to check.
 	 * @param list<string> $actions The actions needed.

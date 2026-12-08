@@ -3729,7 +3729,7 @@
         "The Open Formulieren connection was not saved: %s": "The Open Formulieren connection was not saved: %s",
         "More than one Open Formulieren connection exists. Remove all but one on the Consumers page.": "More than one Open Formulieren connection exists. Remove all but one on the Consumers page.",
         "The rights of account %s could not be checked. Submissions are refused until they can be.": "The rights of account %s could not be checked. Submissions are refused until they can be.",
-        "Account %1$s lacks the %2$s right on Open Formulieren submissions.": "Account %1$s lacks the %2$s right on Open Formulieren submissions.",
+        "Account %1$s lacks %2$s, which the enabled form mappings write.": "Account %1$s lacks %2$s, which the enabled form mappings write.",
         "Open Formulieren connection": "Open Formulieren connection",
         "Open Formulieren signs every submission with a shared secret. Integriq checks the signature and stores the submission as the account you choose here.": "Open Formulieren signs every submission with a shared secret. Integriq checks the signature and stores the submission as the account you choose here.",
         "Loading the Open Formulieren connection…": "Loading the Open Formulieren connection…",

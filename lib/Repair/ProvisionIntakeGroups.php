@@ -6,7 +6,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * `dso_verzoek` and `openformulieren_submission` carry BSNs. Since
+ * `dso_verzoek` and `openformulieren_submission` (retired by
+ * open-formulieren-submits-into-its-case 1.4) carried BSNs. Since
  * bsn-intake-records-access-rules their authorization blocks grant them to
  * four groups only (plus administrators): the intake groups `dso-intake` and
  * `openformulieren-intake`, and the handler groups `dso-behandelaars` and

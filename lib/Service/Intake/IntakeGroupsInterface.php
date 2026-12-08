@@ -43,14 +43,19 @@ interface IntakeGroupsInterface {
 	public const DSO_HANDLERS = 'dso-behandelaars';
 
 	/**
-	 * The group of the Open Formulieren intake account: create and update on `openformulieren_submission`.
+	 * The group of the Open Formulieren intake account. It granted create and
+	 * update on `openformulieren_submission` until that staging schema was
+	 * retired (open-formulieren-submits-into-its-case 1.4); a destination
+	 * schema can grant it create.
 	 *
 	 * @var string
 	 */
 	public const OPEN_FORMULIEREN_INTAKE = 'openformulieren-intake';
 
 	/**
-	 * The group of the Open Formulieren handlers: read and update on `openformulieren_submission`.
+	 * The group of the Open Formulieren handlers. It granted read and update on
+	 * `openformulieren_submission` until that staging schema was retired; a
+	 * destination schema can grant it read.
 	 *
 	 * @var string
 	 */

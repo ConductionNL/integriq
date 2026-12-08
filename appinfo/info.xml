@@ -422,8 +422,8 @@
 			     an empty account. Idempotent; the sources are left as they are. -->
 			<step>OCA\Integriq\Repair\MigrateWebhookConnections</step>
 			<!-- bsn-intake-records-access-rules: the intake and handler groups the
-			     dso_verzoek and openformulieren_submission authorization blocks
-			     name, and each connection's account in its intake group. Runs
+			     dso_verzoek authorization block (and the retired
+			     openformulieren_submission one) name, and each connection's account in its intake group. Runs
 			     after the two connection migrations. Idempotent. -->
 			<step>OCA\Integriq\Repair\ProvisionIntakeGroups</step>
 			<!-- publication-regime-mappings-from-decidiq (REQ-WOOM-007): reads the
@@ -587,8 +587,6 @@
 		<command>OCA\Integriq\Command\MigrateInlineSecrets</command>
 		<!-- Reports source and rule secrets stored as the export placeholder; blanks them only with the apply option. -->
 		<command>OCA\Integriq\Command\BlankPlaceholderSecrets</command>
-		<!-- open-formulieren-submits-into-its-case: drains the staged Open Formulieren submissions into their cases; a dry run without the apply option. -->
-		<command>OCA\Integriq\Command\OpenFormulierenDrain</command>
 		<!-- ocon#232 (ocon#151 follow-up): audits the VESTIGIAL source
 		     authenticationConfig field. No code authenticates from it, so removal
 		     (not a credentialRef migration) is the correct treatment. The default

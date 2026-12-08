@@ -4,11 +4,10 @@
  * The Open Formulieren intake acts as its connection's account.
  *
  * Runs the real path: OpenFormulierenController, the real
- * OpenFormulierenConnection, the real OpenFormulierenIntakeService and
+ * OpenFormulierenConnection, the real DestinationSubmitter and
  * OpenRegister's own `runAs()` (copied into the ObjectService stub) over a
  * real active-user slot. The world's ObjectService refuses a write without
  * the right, as OpenRegister does, and records the uid active at each write.
- * The attachment store records the uid active when each file was stored.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Controller
@@ -29,33 +28,21 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Controller;
 
-use OCA\OpenRegister\Service\File\FileUpload;
-use OCA\OpenRegister\Service\File\FileTarget;
-use GuzzleHttp\Client;
-use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Controller\OpenFormulierenController;
-use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\Dso\DsoConnectionAlerts;
 use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitter;
 use OCA\Integriq\Service\OpenFormulieren\FormFieldMapper;
-use OCA\Integriq\Service\OpenFormulierenIntakeService;
 use OCA\Integriq\Tests\Helpers\DsoConnectionWorld;
 use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Exception\FormSubmitRefusedException;
 use OCA\OpenRegister\Service\Form\FormSubmission;
 use OCA\OpenRegister\Service\Form\FormSubmitServiceInterface;
-use OCA\OpenRegister\Service\FileService;
-use OCA\OpenRegister\Service\Handoff\HandoffService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Http;
 use OCP\EventDispatcher\IEventDispatcher;
-use OCP\Files\File;
 use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -79,12 +66,6 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 */
 	private array $alerted = [];
 
-	/**
-	 * Every stored attachment: file name and the uid active when it was stored.
-	 *
-	 * @var list<array{name: string, uid: string|null}>
-	 */
-	private array $storedFiles = [];
 
 	/**
 	 * The submission payload the request carries.
@@ -142,7 +123,6 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 		);
 		$this->objectService = $this->buildWorldObjectService();
 		$this->alerted = [];
-		$this->storedFiles = [];
 		$this->created = [];
 		$this->refuseWith = null;
 
@@ -159,7 +139,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	}//end setUp()
 
 	/**
-	 * Build the controller over the real connection and intake service.
+	 * Build the controller over the real connection and submit path.
 	 *
 	 * @return OpenFormulierenController The controller.
 	 */
@@ -178,38 +158,14 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 			}
 		);
 
-		$fileService = $this->getMockBuilder(FileService::class)->disableOriginalConstructor()->getMock();
-		$fileService->method('addFile')->willReturnCallback(
-			function (FileTarget $target, FileUpload $upload): File {
-				$this->storedFiles[] = ['name' => $upload->fileName, 'uid' => $this->worldSession->getUser()?->getUID()];
-				$file = $this->createMock(File::class);
-				$file->method('getId')->willReturn(500 + count($this->storedFiles));
-				return $file;
-			}
-		);
-
-		$client = new Client(['handler' => HandlerStack::create(new MockHandler(array_fill(0, 4, new Response(200, [], 'jpeg bytes'))))]);
-
-		$intake = new OpenFormulierenIntakeService(
-			objectService: $this->objectService,
-			handoffService: $this->getMockBuilder(HandoffService::class)->disableOriginalConstructor()->getMock(),
-			fileService: $fileService,
-			fieldMapper: new FormFieldMapper(),
-			httpClient: $client,
-			logger: new NullLogger()
-		);
-
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		return new OpenFormulierenController(
 			'integriq',
 			$request,
-			$intake,
 			$this->buildWorldOpenFormulierenConnection(objectService: $this->objectService),
 			$alerts,
-			$this->createMock(IUserSession::class),
-			$this->createMock(ActionAuthService::class),
 			$l10n,
 			new NullLogger(),
 			new DestinationSubmitter(
@@ -383,22 +339,28 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	}//end testADisabledAccountAnswers503()
 
 	/**
-	 * An account with create but not update writes nothing half.
+	 * An account without create on the enabled mapping's destination writes
+	 * nothing; create alone is enough, nothing is updated later.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-an-account-without-rights-writes-nothing-half
+	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
 	 */
-	public function testAnAccountWithoutUpdateWritesNothingHalf(): void {
-		$this->addAccount(uid: 'of-intake', grants: ['create']);
+	public function testAnAccountWithoutCreateOnTheDestinationWritesNothing(): void {
+		$this->addAccount(uid: 'of-intake', grants: ['read', 'update']);
 
 		$response = $this->controller()->inbound();
 
-		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
-		$this->assertSame('openformulieren_account_lacks_rights', $response->getData()['error']);
-		$this->assertSame([], $this->worldWrites, 'no received record is left behind');
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'openformulieren_account_lacks_rights', actual: $response->getData()['error']);
+		$this->assertSame(expected: [], actual: $this->worldWrites, message: 'no case is left behind');
+		$this->assertSame(expected: [], actual: $this->created);
 
-	}//end testAnAccountWithoutUpdateWritesNothingHalf()
+		$this->addAccount(uid: 'of-intake', grants: ['create']);
+		$this->assertSame(expected: Http::STATUS_CREATED, actual: $this->controller()->inbound()->getStatus(), message: 'create alone is enough');
+
+	}//end testAnAccountWithoutCreateOnTheDestinationWritesNothing()
 
 	/**
 	 * Rights that cannot be checked fail closed.

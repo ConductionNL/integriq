@@ -2275,7 +2275,7 @@ OC.L10N.register(
         "The Open Formulieren connection was not saved: %s": "De Open Formulieren-koppeling is niet opgeslagen: %s",
         "More than one Open Formulieren connection exists. Remove all but one on the Consumers page.": "Er bestaat meer dan één Open Formulieren-koppeling. Verwijder ze op één na op de pagina Consumers.",
         "The rights of account %s could not be checked. Submissions are refused until they can be.": "De rechten van account %s konden niet worden gecontroleerd. Inzendingen worden geweigerd tot dat wel kan.",
-        "Account %1$s lacks the %2$s right on Open Formulieren submissions.": "Account %1$s mist het recht %2$s op Open Formulieren-inzendingen.",
+        "Account %1$s lacks %2$s, which the enabled form mappings write.": "Account %1$s mist %2$s, waar de actieve formulierkoppelingen in schrijven.",
         "Open Formulieren connection": "Open Formulieren-koppeling",
         "Open Formulieren signs every submission with a shared secret. Integriq checks the signature and stores the submission as the account you choose here.": "Open Formulieren ondertekent elke inzending met een gedeeld geheim. Integriq controleert de handtekening en slaat de inzending op als het account dat je hier kiest.",
         "Loading the Open Formulieren connection…": "Open Formulieren-koppeling laden…",

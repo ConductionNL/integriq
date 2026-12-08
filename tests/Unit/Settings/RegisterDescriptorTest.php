@@ -158,7 +158,6 @@ class RegisterDescriptorTest extends TestCase {
 		'KissKlantcontact' => 'kiss_klantcontact',
 		// Open Formulieren intake bridge — added by open-formulieren-intake spec.
 		'OpenFormulierenFormMapping' => 'openformulieren_form_mapping',
-		'OpenFormulierenSubmission' => 'openformulieren_submission',
 		// iWMO/iJW (StUF iStandaarden Wmo/Jeugdwet) bridge — added by iwmo-ijw-adapter spec.
 		'IwmoIjwMessage' => 'iwmo_ijw_message',
 		// DUO ROD (Register Onderwijsdeelnemers) adapter — added by integriq-adapter-rod spec.

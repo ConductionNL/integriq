@@ -7,7 +7,8 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The Nextcloud groups the authorization blocks of `dso_verzoek`,
- * `openformulieren_submission`, `intake_message` and `verdict` name. All four
+ * `intake_message` and `verdict` name (and `openformulieren_submission` did,
+ * until open-formulieren-submits-into-its-case 1.4 retired it). They
  * hold what a citizen or a partner sent in (`intake_message` can hold a BSN),
  * so OpenRegister grants them to these groups only (plus administrators):
  *

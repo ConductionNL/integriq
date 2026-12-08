@@ -67,6 +67,12 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 		$this->addAccount(uid: 'admin');
 		$this->worldSession->setVolatileActiveUser($this->worldUser('admin'));
 		$this->addAccount(uid: 'of-intake', grants: ['create', 'update']);
+		// One enabled mapping: the account's create right is checked on its destination.
+		$this->addOther(
+			schema: 'openformulieren_form_mapping',
+			uuid: 'mapping-melding',
+			data: ['formSlug' => 'melding', 'isEnabled' => true, 'destinationSchema' => 'case']
+		);
 		$this->params = [];
 
 	}//end setUp()
@@ -190,7 +196,12 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 		$this->addAccount(uid: 'off', enabled: false);
 		$this->addAccount(uid: 'reader', grants: ['read']);
 
-		foreach (['ghost' => 'does not exist', 'off' => 'is disabled', 'reader' => 'lacks the create, update right'] as $uid => $message) {
+		$refusals = [
+			'ghost' => 'does not exist',
+			'off' => 'is disabled',
+			'reader' => 'lacks create on case, which the enabled form mappings write',
+		];
+		foreach ($refusals as $uid => $message) {
 			$this->params = ['scheme' => 'openconnector', 'userId' => $uid];
 			$response = $this->controller()->setConfig();
 			$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus(), $uid);
@@ -363,4 +374,42 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 		$this->assertSame('of-intake', array_values($this->worldConsumers)[0]['userId']);
 
 	}//end testUncheckableRightsSaveWithAWarning()
+	/**
+	 * Rights are checked on each enabled mapping's destination schema, and not
+	 * at all while no mapping is enabled.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
+	 */
+	public function testRightsAreCheckedOnEachEnabledMappingsDestination(): void {
+		$this->addAccount(uid: 'reader', grants: ['read']);
+		$this->addOther(
+			schema: 'openformulieren_form_mapping',
+			uuid: 'mapping-vergunning',
+			data: ['formSlug' => 'vergunning', 'isEnabled' => true, 'destinationSchema' => 'permit']
+		);
+		$this->addOther(
+			schema: 'openformulieren_form_mapping',
+			uuid: 'mapping-off',
+			data: ['formSlug' => 'oud', 'isEnabled' => false, 'destinationSchema' => 'archive']
+		);
+		$this->params = ['scheme' => 'openconnector', 'secret' => 's', 'userId' => 'reader'];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $response->getStatus());
+		$this->assertSame(
+			expected: 'Account reader lacks create on case, create on permit, which the enabled form mappings write.',
+			actual: $response->getData()['fieldErrors']['userId']
+		);
+
+		unset($this->worldOthers['mapping-melding'], $this->worldOthers['mapping-vergunning']);
+		$this->assertSame(
+			expected: Http::STATUS_OK,
+			actual: $this->controller()->setConfig()->getStatus(),
+			message: 'no enabled mapping, nothing to check'
+		);
+
+	}//end testRightsAreCheckedOnEachEnabledMappingsDestination()
 }//end class

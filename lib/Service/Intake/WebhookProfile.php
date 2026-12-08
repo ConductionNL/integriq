@@ -50,6 +50,13 @@ final class WebhookProfile {
 	public const DEFAULT_SCHEME = 'openconnector';
 
 	/**
+	 * The schemas the rights are checked on instead of `schema`; null checks `schema` alone.
+	 *
+	 * @var list<string>|null
+	 */
+	private ?array $rightsSchemas = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string       $authorizationType The consumer `authorizationType`, lower case.
@@ -84,4 +91,33 @@ final class WebhookProfile {
 	) {
 
 	}//end __construct()
+
+	/**
+	 * The schemas the rights are checked on instead of `schema`, or null for `schema` alone.
+	 *
+	 * @return list<string>|null
+	 *
+	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
+	 */
+	public function rightsSchemas(): ?array {
+		return $this->rightsSchemas;
+
+	}//end rightsSchemas()
+
+	/**
+	 * A copy of this profile whose rights are checked on each of these schemas instead of `schema`.
+	 *
+	 * @param list<string> $schemas The schema slugs or ids.
+	 *
+	 * @return self
+	 *
+	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
+	 */
+	public function withRightsSchemas(array $schemas): self {
+		$copy = clone $this;
+		$copy->rightsSchemas = array_values($schemas);
+
+		return $copy;
+
+	}//end withRightsSchemas()
 }//end class

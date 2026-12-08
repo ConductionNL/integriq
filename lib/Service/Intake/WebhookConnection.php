@@ -268,6 +268,9 @@ class WebhookConnection implements WebhookConnectionInterface {
 	/**
 	 * The rights the account lacks on the profile's schema.
 	 *
+	 * A profile with `rightsSchemas` is checked on each of those instead, and
+	 * names every missing right with its schema (`create on case`).
+	 *
 	 * @param WebhookProfile $profile The webhook.
 	 * @param string         $userId  The uid to check.
 	 *
@@ -275,9 +278,27 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 *                           when OpenRegister cannot answer the question.
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/design.md#contract-gaps
+	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
 	 */
 	public function missingRights(WebhookProfile $profile, string $userId): ?array {
-		return $this->rights->missing(userId: $userId, actions: $profile->requiredActions, schema: $profile->schema);
+		$schemas = $profile->rightsSchemas();
+		if ($schemas === null) {
+			return $this->rights->missing(userId: $userId, actions: $profile->requiredActions, schema: $profile->schema);
+		}
+
+		$missing = [];
+		foreach ($schemas as $schema) {
+			$lacking = $this->rights->missing(userId: $userId, actions: $profile->requiredActions, schema: $schema);
+			if ($lacking === null) {
+				return null;
+			}
+
+			foreach ($lacking as $action) {
+				$missing[] = $action . ' on ' . $schema;
+			}
+		}
+
+		return $missing;
 
 	}//end missingRights()
 
@@ -343,11 +364,15 @@ class WebhookConnection implements WebhookConnectionInterface {
 		}
 
 		if ($missing !== []) {
+			$where = ' on ' . $profile->schema;
+			if ($profile->rightsSchemas() !== null) {
+				$where = '';
+			}
+
 			throw $this->unavailable(
 				profile: $profile,
 				reason: DsoConnectionUnavailableException::ACCOUNT_LACKS_RIGHTS,
-				message: $profile->label . ' connection account "' . $account->getUID() . '" lacks ' . implode(', ', $missing)
-				. ' on ' . $profile->schema . '.'
+				message: $profile->label . ' connection account "' . $account->getUID() . '" lacks ' . implode(', ', $missing) . $where . '.'
 			);
 		}
 
