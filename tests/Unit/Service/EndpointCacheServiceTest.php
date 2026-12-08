@@ -269,4 +269,40 @@ class EndpointCacheServiceTest extends TestCase {
 			appConfig: $config,
 		);
 	}//end service()
+
+	/**
+	 * Rows OpenRegister returns as arrays are cached as they are; a non-list answer caches nothing.
+	 *
+	 * @return void
+	 */
+	public function testRefreshCachesArrayRowsAndIgnoresANonListAnswer(): void {
+		$this->objects->method('findAll')->willReturnOnConsecutiveCalls(
+			['results' => [['name' => 'raw', 'endpoint' => 'api/raw', 'method' => 'GET']]],
+			['results' => 'not a list']
+		);
+		$service = $this->service();
+
+		$service->refreshCache();
+		$this->assertSame([['name' => 'raw', 'endpoint' => 'api/raw', 'method' => 'GET']], $this->stored['integriq_endpoints_cache']);
+
+		$service->refreshCache();
+		$this->assertSame([], $this->stored['integriq_endpoints_cache']);
+	}//end testRefreshCachesArrayRowsAndIgnoresANonListAnswer()
+
+	/**
+	 * A match that is neither an entity nor a cached row is no endpoint; a non-map `@self` restores nothing.
+	 *
+	 * @return void
+	 */
+	public function testMatchedEntityHandlesUnusableRows(): void {
+		$service = $this->service();
+		$matched = new \ReflectionMethod(EndpointCacheService::class, 'matchedEntity');
+
+		$this->assertNull($matched->invoke($service, 'not-an-endpoint'));
+
+		$entity = $matched->invoke($service, ['@self' => 'broken', 'uuid' => 'row-uuid', 'endpoint' => 'api/x', 'method' => 'GET']);
+		$this->assertInstanceOf(ObjectEntity::class, $entity);
+		$this->assertSame('row-uuid', $entity->getUuid());
+		$this->assertNull($entity->getOrganisation());
+	}//end testMatchedEntityHandlesUnusableRows()
 }//end class
