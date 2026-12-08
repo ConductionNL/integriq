@@ -288,4 +288,46 @@ class SubscriptionSigningPolicyTest extends TestCase {
 	public function testGenerateSecretAsksTheSignatureService(): void {
 		$this->assertSame('whsec_testsecret', $this->policy->generateSecret());
 	}//end testGenerateSecretAsksTheSignatureService()
+	/**
+	 * A pull subscription is never refused, whatever its settings.
+	 *
+	 * @return void
+	 */
+	public function testANonPushSubscriptionIsNeverRefused(): void {
+		$this->assertNull($this->policy->refuse(['style' => 'pull', 'protocolSettings' => ['unsigned' => []]]));
+	}//end testANonPushSubscriptionIsNeverRefused()
+
+	/**
+	 * Saving an existing subscription keeps its stored secret and stamps an opt-out with who and when.
+	 *
+	 * @return void
+	 */
+	public function testAnExistingSaveKeepsTheSecretAndStampsTheOptOut(): void {
+		$settings = $this->policy->settingsForExisting(
+			existing: ['protocolSettings' => ['signingSecret' => 'whsec_stored']],
+			incoming: ['protocolSettings' => ['unsigned' => ['reason' => '  legacy receiver  ']]],
+			user: 'admin',
+			now: $this->now()
+		);
+
+		$this->assertSame('whsec_stored', $settings['signingSecret']);
+		$this->assertSame(
+			['reason' => 'legacy receiver', 'setBy' => 'admin', 'setAt' => $this->now()->format(DATE_ATOM)],
+			$settings['unsigned']
+		);
+	}//end testAnExistingSaveKeepsTheSecretAndStampsTheOptOut()
+
+	/**
+	 * A save that names its own secret keeps that one; no opt-out means none is added.
+	 *
+	 * @return void
+	 */
+	public function testAnExistingSaveNamingASecretKeepsIt(): void {
+		$settings = $this->policy->settingsForExisting(
+			existing: ['protocolSettings' => ['signingSecret' => 'whsec_stored']],
+			incoming: ['protocolSettings' => ['signingSecret' => 'whsec_new']]
+		);
+
+		$this->assertSame(['signingSecret' => 'whsec_new'], $settings);
+	}//end testAnExistingSaveNamingASecretKeepsIt()
 }//end class

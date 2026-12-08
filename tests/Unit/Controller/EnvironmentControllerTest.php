@@ -208,4 +208,17 @@ class EnvironmentControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->index()->getStatus());
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->create()->getStatus());
 	}//end testUnauthenticatedReturns401()
+	/**
+	 * Any other failure while creating is a 500 naming the cause.
+	 *
+	 * @return void
+	 */
+	public function testCreateReturns500OnAnUnexpectedFailure(): void {
+		$this->environmentService->method('create')->willThrowException(new \RuntimeException('database gone'));
+
+		$response = $this->makeController(['name' => 'Acceptance', 'sourceRef' => 'source-uuid'])->create();
+
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame('Could not create environment: database gone', $response->getData()['error']);
+	}//end testCreateReturns500OnAnUnexpectedFailure()
 }//end class
