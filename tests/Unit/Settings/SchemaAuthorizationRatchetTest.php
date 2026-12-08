@@ -66,6 +66,8 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'event',
 		'event_subscription',
 		'execution_trace',
+		'flow_run',
+		'flow_run_log',
 		'intake_message',
 		'intake_routing_rule',
 		'job',
@@ -146,8 +148,6 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'eol_cycle',
 		'eol_product',
 		'event_message',
-		'flow_run',
-		'flow_run_log',
 		'fsc_call',
 		'fsc_service',
 		'iwmo_ijw_message',
@@ -375,10 +375,11 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	/**
 	 * Run records are written by the engine only.
 	 *
-	 * `job_log`, `synchronization_run` and `execution_trace` are what an
-	 * operator reads to learn what a job, a synchronization or an endpoint call
-	 * did. Through the generic object API any signed-in account could create,
-	 * edit or delete them (integriq#2145). Writes are admin-only now; the
+	 * `job_log`, `synchronization_run`, `execution_trace`, `flow_run` and
+	 * `flow_run_log` are what an operator reads to learn what a job, a
+	 * synchronization, a flow or an endpoint call did. Through the generic
+	 * object API any signed-in account could create, edit or delete them
+	 * (integriq#2145). Writes are admin-only now; the
 	 * engine writes with `_rbac: false`. Read stays open to signed-in accounts,
 	 * because the log, progress and trace screens read through it.
 	 *
@@ -389,7 +390,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	public function testRunRecordsAreWrittenByTheEngineOnly(): void {
 		$schemas = $this->schemas();
 
-		foreach (['job_log', 'synchronization_run', 'execution_trace'] as $name) {
+		foreach (['job_log', 'synchronization_run', 'execution_trace', 'flow_run', 'flow_run_log'] as $name) {
 			$block = (array)($schemas[$name]['authorization'] ?? []);
 			foreach (['create', 'update', 'delete'] as $action) {
 				$this->assertSame(expected: ['admin'], actual: ($block[$action] ?? null), message: "`$name.$action` must be admin-only.");

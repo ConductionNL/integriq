@@ -111,9 +111,14 @@ class RetiredFlowRunCloser {
 		$runData['status']     = $status;
 		$runData['finishedAt'] = (new DateTime())->format('c');
 
+		// Unscoped, as the read above: the approver who rejects is rarely the
+		// account that started the run, and flow_run is admin-only to write
+		// through the object API (99-run-records-lockdown, integriq#2145).
 		return $this->orObjectService->saveObject(
 			object: $runData,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_FLOW_RUN, uuid: $flowRun->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_FLOW_RUN, uuid: $flowRun->getUuid()),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 	}//end closeOnRejection()

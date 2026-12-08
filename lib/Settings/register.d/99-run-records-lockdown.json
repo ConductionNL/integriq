@@ -1,5 +1,5 @@
 {
-	"_comment": "ADR-037 register fragment, run-records lockdown (INTEGRIQ-FIXES batch 7 part 1, integriq#2145). `job_log`, `synchronization_run` and `execution_trace` shipped with NO `authorization` block, so the generic `/api/objects/integriq/<schema>` API let every signed-in account create, edit and delete them unless the operator set `openregister.enforce_default_closed`: an ordinary account could forge a job log line, mark a running synchronization finished, or delete the trace of a failed endpoint call. These are engine-written run records, so create, update and delete are admin-only. Integriq's own writers all pass `_rbac: false` and keep working: JobService writes job_log rows, SynchronizationRunProgressService and StaleRunSweepJob write synchronization_run, ExecutionTraceService::persist writes every trace (endpoint, event, approval and synchronization traces go through it), LogCleanUpTask deletes old job_log rows, and the legacy migrator inserts rows directly. Read stays `authenticated`, as for the engine-config schemas: the Jobs log page reads job_log through the generic search, run progress is read by the synchronization screens, and ExecutionTracesController reads traces with OpenRegister's own layer left on behind its ActionAuth gates (execution-trace.index, execution-trace.show). Narrowing who may READ a run record is a separate question, not taken here.",
+	"_comment": "ADR-037 register fragment, run-records lockdown (INTEGRIQ-FIXES batch 7 part 1, integriq#2145). `job_log`, `synchronization_run`, `execution_trace`, `flow_run` and `flow_run_log` shipped with NO `authorization` block, so the generic `/api/objects/integriq/<schema>` API let every signed-in account create, edit and delete them unless the operator set `openregister.enforce_default_closed`: an ordinary account could forge a job log line, mark a running synchronization finished, or delete the trace of a failed endpoint call. These are engine-written run records, so create, update and delete are admin-only. Integriq's own writers all pass `_rbac: false` and keep working: JobService writes job_log rows, SynchronizationRunProgressService and StaleRunSweepJob write synchronization_run, ExecutionTraceService::persist writes every trace (endpoint, event, approval and synchronization traces go through it), LogCleanUpTask deletes old job_log rows, and the legacy migrator inserts rows directly. `flow_run` and `flow_run_log` are the retired integriq runner's history (flows now run on OpenRegister's engine): nothing writes them any more except RetiredFlowRunCloser, which closes a paused run when its approval is rejected and does so with `_rbac: false` (part 2: the approver is rarely the account that started the run). Read stays `authenticated`, as for the engine-config schemas: the Jobs log page reads job_log through the generic search, run progress is read by the synchronization screens, the flow logs page lists the retired flow_run history, and ExecutionTracesController reads traces with OpenRegister's own layer left on behind its ActionAuth gates (execution-trace.index, execution-trace.show). Narrowing who may READ a run record is a separate question, not taken here.",
 	"components": {
 		"schemas": {
 			"job_log": {
@@ -19,6 +19,22 @@
 				}
 			},
 			"execution_trace": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["authenticated"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"flow_run": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["authenticated"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"flow_run_log": {
 				"authorization": {
 					"create": ["admin"],
 					"read": ["authenticated"],
