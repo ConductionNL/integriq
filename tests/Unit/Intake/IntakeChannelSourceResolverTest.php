@@ -39,7 +39,9 @@ use PHPUnit\Framework\TestCase;
 class IntakeChannelSourceResolverTest extends TestCase {
 
 	/**
-	 * The resolver asks for enabled intake-channel sources in the intake register.
+	 * The resolver asks for enabled intake-channel sources in the intake register,
+	 * as the engine: a connection account is no administrator and sources are
+	 * admin-only, so an RBAC read would find no source (#2610).
 	 *
 	 * @return void
 	 */
@@ -54,7 +56,7 @@ class IntakeChannelSourceResolverTest extends TestCase {
 					'type' => 'intake-channel',
 					'isEnabled' => true,
 				],
-			])
+			], false, false)
 			->willReturn(['results' => []]);
 
 		$this->assertNull((new IntakeChannelSourceResolver($objectService))->sourceFor('whatsapp'));
