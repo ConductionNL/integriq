@@ -198,4 +198,14 @@ class JsonRegistrationLegTest extends TestCase {
 
 		$this->assertSame([], $calls);
 	}//end testTheBodyCheckPassesAMatchingBodyWithoutPosting()
+
+	/**
+	 * The leg names its kind as `json`.
+	 *
+	 * @return void
+	 */
+	public function testTheKindIsJson(): void {
+		$this->assertSame('json', $this->leg(status: 201, data: [], calls: $calls)->kind());
+
+	}//end testTheKindIsJson()
 }//end class
