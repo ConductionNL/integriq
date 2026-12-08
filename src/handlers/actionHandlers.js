@@ -21,6 +21,7 @@
 //   POST /api/jobs/{run,test}/{id}          — RunActionModal
 //   POST /api/synchronizations/{id}/{run,test} — RunActionModal
 
+import { generateUrl } from '@nextcloud/router'
 import { documentText, prefixFor } from '../dialogs/openApiImport.js'
 import { releaseHeldMessage, withdrawHeldMessage } from './heldMessage.js'
 import { logsLocation, VIEW_LOGS_TARGETS } from './logTargets.js'
@@ -437,4 +438,57 @@ export function viewLogsHandler({ actionId, item }) {
 			console.warn('[integriq] viewLogsHandler navigation failed', err)
 		}
 	})
+}
+
+/**
+ * Open a flow run on its flow's canvas, in run view.
+ *
+ * The Flow runs page lists OpenRegister's runs through the `flowRuns` named
+ * source, where a row click selects the row rather than opening it. This is
+ * the explicit way in: `/flows/:flowId?run=:uuid`, where CnFlowDetail shows
+ * the run step by step.
+ *
+ * @param {{ item: object }} ctx Row-action context from CnIndexPage.
+ */
+export function openFlowRunHandler({ item }) {
+	const flowId = item?.flowId
+	const uuid = item?.uuid || item?.id
+	const router = getRouter()
+	if (!flowId || !uuid || !router) {
+		// eslint-disable-next-line no-console
+		console.warn('[integriq] openFlowRunHandler: no flow, run or router')
+		return
+	}
+	router
+		.push({
+			path: `/flows/${encodeURIComponent(flowId)}`,
+			query: { run: String(uuid) },
+		})
+		.catch((err) => {
+			if (err && err.name !== 'NavigationDuplicated') {
+				// eslint-disable-next-line no-console
+				console.warn('[integriq] openFlowRunHandler navigation failed', err)
+			}
+		})
+}
+
+/**
+ * Open a flow run's full record and log on OpenRegister's run page.
+ *
+ * OpenRegister owns the run, and its page shows the status, the failed step,
+ * every step and the raw log, so this leaves the app rather than rebuilding
+ * that page here.
+ *
+ * @param {{ item: object }} ctx Row-action context from CnIndexPage.
+ */
+export function openFlowRunLogHandler({ item }) {
+	const uuid = item?.uuid || item?.id
+	if (!uuid) {
+		// eslint-disable-next-line no-console
+		console.warn('[integriq] openFlowRunLogHandler: no run uuid on row')
+		return
+	}
+	window.location.assign(
+		generateUrl(`/apps/openregister/flow-runs/${encodeURIComponent(uuid)}`),
+	)
 }
