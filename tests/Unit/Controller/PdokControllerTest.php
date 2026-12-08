@@ -192,6 +192,23 @@ class PdokControllerTest extends TestCase {
 	}//end testFreeReturns401WhenNotAuthenticated()
 
 	/**
+	 * Suggest, lookup and reverse each answer 401 without a user and never reach PDOK.
+	 *
+	 * @return void
+	 */
+	public function testTheOtherActionsReturn401WhenNotAuthenticated(): void {
+		$connector = $this->createMock(PdokConnector::class);
+		$connector->expects($this->never())->method('suggest');
+		$connector->expects($this->never())->method('lookup');
+		$connector->expects($this->never())->method('reverse');
+		$controller = $this->buildController($connector, null, false);
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->suggestAction('Lauriergracht')->getStatus());
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->lookupAction('adr-1')->getStatus());
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->reverseAction(52.37, 4.88)->getStatus());
+	}//end testTheOtherActionsReturn401WhenNotAuthenticated()
+
+	/**
 	 * A lookup PDOK answered without a match is a 404, not an outage.
 	 *
 	 * @return void

@@ -105,6 +105,7 @@ final class RemoteFilesAdapterTest extends TestCase {
 		$this->assertArrayHasKey('hostKeyFingerprint', $sftp->authRequirements()['configSchema']);
 		$this->assertSame('query-time', $sftp->getStorageStrategy());
 		$this->assertNull($sftp->getRequiredApp());
+		$this->assertSame('FolderNetworkOutline', $ftps->getIcon());
 	}//end testEachAdapterDeclaresItsContract()
 
 	/**

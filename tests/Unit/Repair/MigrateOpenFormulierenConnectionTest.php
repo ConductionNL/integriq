@@ -103,6 +103,7 @@ class MigrateOpenFormulierenConnectionTest extends TestCase {
 	public function testTheSourceTrustBecomesOneConsumerWithoutAnAccount(): void {
 		$this->addSource(secret: 'whsec_old');
 
+		$this->assertSame('Move the Open Formulieren webhook trust into an open-formulieren consumer', $this->step()->getName());
 		$this->step()->run($this->createMock(IOutput::class));
 
 		$this->assertCount(1, $this->worldConsumers);

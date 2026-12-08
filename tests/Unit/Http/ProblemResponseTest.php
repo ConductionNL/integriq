@@ -120,6 +120,20 @@ final class ProblemResponseTest extends TestCase {
 	}//end testLegacyMembersDoNotOverrideProblemMembers()
 
 	/**
+	 * Non-array error entries are skipped and entries naming nothing are dropped.
+	 *
+	 * @return void
+	 */
+	public function testLegacyErrorsSkipNonArraysAndEmptyEntries(): void {
+		$response = ProblemResponse::fromLegacy(
+			data: ['errors' => ['plain string', ['code' => 'x'], ['path' => 'age', 'message' => '']]],
+			status: 400
+		);
+
+		$this->assertSame([['name' => 'age', 'reason' => '']], $response->getData()['invalid-params']);
+	}//end testLegacyErrorsSkipNonArraysAndEmptyEntries()
+
+	/**
 	 * Each status maps to its problem type; an unknown slug falls back to the generic type.
 	 *
 	 * @return void

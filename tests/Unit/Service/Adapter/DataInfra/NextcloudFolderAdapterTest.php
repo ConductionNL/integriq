@@ -156,6 +156,7 @@ final class NextcloudFolderAdapterTest extends TestCase {
 		$described = [
 			$adapter->getId(),
 			$adapter->getLabel(),
+			$adapter->getIcon(),
 			$adapter->getCapabilities(),
 			$adapter->isEnabled(),
 			$adapter->getRequiredApp(),
@@ -164,7 +165,7 @@ final class NextcloudFolderAdapterTest extends TestCase {
 		];
 
 		$this->assertSame(
-			expected: ['data-infra-nextcloud-folder', 'Folder in Nextcloud Files', ['read'], true, null, 'none', 'ok'],
+			expected: ['data-infra-nextcloud-folder', 'Folder in Nextcloud Files', 'FolderEyeOutline', ['read'], true, null, 'none', 'ok'],
 			actual: $described
 		);
 		$this->assertTrue(condition: $this->files()->handles(source: ['type' => 'Nextcloud-Folder']));

@@ -157,7 +157,9 @@ class MollieSettlementsAndTerminalsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheTerminalsAreListed(): void {
-		$terminals = $this->provider([self::BASE . '/terminals?limit=250' => 'terminals'])->listTerminals($this->configuration);
+		$provider  = $this->provider([self::BASE . '/terminals?limit=250' => 'terminals']);
+		$this->assertSame('mollie', $provider->getProviderId());
+		$terminals = $provider->listTerminals($this->configuration);
 
 		$this->assertSame(
 			[
