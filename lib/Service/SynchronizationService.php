@@ -6526,10 +6526,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		// Whether this contract already pointed at a WRITTEN target before this
 		// write. That, not the state after it, is what distinguishes a create from
-		// an update. A claimed contract carries its target uuid before the object
-		// exists (REQ-021), marked `claimed`, so its uuid alone does not count.
-		$hadTargetId = (($synchronizationContract['targetId'] ?? null) !== null
-			&& ($synchronizationContract['targetLastAction'] ?? null) !== self::TARGET_CLAIMED);
+		// an update.
+		$hadTargetId = $this->pointsAtWrittenTarget(contract: $synchronizationContract);
 
 		// If we already have an id, we need to get the object and update it.
 		if (isset($synchronizationContract['targetId']) === true) {
@@ -6567,6 +6565,26 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $synchronizationContract;
 	}//end updateTargetOpenRegister()
+
+	/**
+	 * Whether a contract points at a target that has been written.
+	 *
+	 * A claimed contract carries its target uuid before the object exists
+	 * (REQ-021), marked `claimed`, so its uuid alone does not count.
+	 *
+	 * @param array $contract The synchronization contract.
+	 *
+	 * @return bool True when the contract names a written target.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function pointsAtWrittenTarget(array $contract): bool {
+		if (($contract['targetId'] ?? null) === null) {
+			return false;
+		}
+
+		return ($contract['targetLastAction'] ?? null) !== self::TARGET_CLAIMED;
+	}//end pointsAtWrittenTarget()
 
 	/**
 	 * Save the target object of one write, or queue it for the run's bulk write.
@@ -14698,9 +14716,27 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $claimed;
 		}
 
+		return $this->continueTakenClaim(uuid: $contract['uuid'], heldTargetId: $heldTargetId);
+	}//end claimNewContract()
+
+	/**
+	 * Decide what to do with a contract uuid another run has already claimed.
+	 *
+	 * A finished contract (it has an `originHash`) or a stale claim is continued
+	 * with; a fresh unfinished claim belongs to a run writing the object right
+	 * now, so this run leaves it alone and reports that run's target uuid.
+	 *
+	 * @param string      $uuid         The derived contract uuid.
+	 * @param string|null $heldTargetId Set to the target uuid of a contract another run holds.
+	 *
+	 * @return array|null The contract to continue with, or null when another run holds it.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function continueTakenClaim(string $uuid, ?string &$heldTargetId): ?array {
 		$existing = null;
 		try {
-			$existing = $this->findContractObject(id: $contract['uuid']);
+			$existing = $this->findContractObject(id: $uuid);
 		} catch (DoesNotExistException $exception) {
 			$existing = null;
 		}
@@ -14718,7 +14754,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$heldTargetId = ($payload['targetId'] ?? null);
 
 		return null;
-	}//end claimNewContract()
+	}//end continueTakenClaim()
 
 	/**
 	 * Whether an unfinished contract's claim is old enough to belong to a run that died.
