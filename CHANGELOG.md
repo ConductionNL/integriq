@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 ### Security
+- Call records written before secret response headers were masked (#2786)
+  kept raw `Set-Cookie`, `Authorization` and token headers. The upgrade masks
+  them in place (#2844). The values were readable by administrators until
+  then: if a source sets a session cookie or hands out tokens, consider
+  rotating that source's credentials.
 - A JWT consumer whose HMAC secret is shorter than the algorithm's hash output
   (32 bytes for HS256, 48 for HS384, 64 for HS512; RFC 7518 §3.2) is refused
   again. The web-token verifier this app used before the OpenRegister
