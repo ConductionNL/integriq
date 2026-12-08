@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/open-formulieren-attachments-onto-the-case/tasks.md
+ * @spec openspec/changes/archive/2026-12-08-open-formulieren-attachments-onto-the-case/tasks.md
  */
 
 declare(strict_types=1);
@@ -203,7 +203,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 * A stored attachment is a file on the created object, tagged; an
 	 * unreachable one is recorded failed and the next is still stored.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-an-attachment-that-cannot-be-fetched-does-not-stop-the-others
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-that-cannot-be-fetched-does-not-stop-the-others
 	 *
 	 * @return void
 	 */
@@ -256,7 +256,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	/**
 	 * A redelivered submission adds no second copy: a file the object has is skipped.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-a-redelivered-submission-adds-no-second-copy
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-redelivered-submission-adds-no-second-copy
 	 *
 	 * @return void
 	 */
@@ -276,7 +276,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	/**
 	 * Only https is fetched, never with credentials in the URL, and nothing without a URL.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-only-https-attachment-urls-are-fetched
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-only-https-attachment-urls-are-fetched
 	 *
 	 * @return void
 	 */
@@ -372,7 +372,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
 	 */
 	public function testAnAttachmentIsScannedBeforeItIsStored(): void {
 		$outcomes = $this->fetcher(
@@ -402,7 +402,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
 	 */
 	public function testWithoutAMalwareCheckNothingIsStored(): void {
 		$outcomes = $this->fetcher(answers: ['https://of.example.nl/files/1' => [200, 'x']], scan: 'absent')->storeOnto(
@@ -422,7 +422,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-attachments-beyond-the-limits-are-not-stored
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-attachments-beyond-the-limits-are-not-stored
 	 */
 	public function testAnOversizedAttachmentIsNotStored(): void {
 		$outcomes = $this->fetcher(

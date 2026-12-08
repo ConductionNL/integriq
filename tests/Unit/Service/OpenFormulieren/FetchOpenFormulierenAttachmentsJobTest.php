@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/open-formulieren-attachments-onto-the-case/tasks.md
+ * @spec openspec/changes/archive/2026-12-08-open-formulieren-attachments-onto-the-case/tasks.md
  */
 
 declare(strict_types=1);
@@ -104,7 +104,7 @@ class FetchOpenFormulierenAttachmentsJobTest extends TestCase {
 	/**
 	 * The attachments are stored onto the queued object, as the queued account.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
 	 *
 	 * @return void
 	 */
