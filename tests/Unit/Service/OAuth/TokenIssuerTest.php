@@ -192,7 +192,7 @@ final class TokenIssuerTest extends TestCase {
 		$this->assertCount(1, $this->vault);
 		$stored = array_values($this->vault)[0];
 		$this->assertStringContainsString('PRIVATE KEY', $stored[0]);
-		$this->assertSame(['openconnector'], $stored[1]);
+		$this->assertSame(['integriq'], $stored[1]);
 		$this->assertSame('org-1', $stored[2]);
 		$this->assertSame(['keys' => [$jwk]], $this->issuerKey->jwks());
 		foreach ($this->config as $value) {

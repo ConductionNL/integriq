@@ -242,10 +242,10 @@ class VerifiedCredentialMinterTest extends TestCase {
 
 		self::assertSame(expected: 'cred-1', actual: $this->minter(broker: $broker)->mint(self::MINT));
 		self::assertSame(
-			expected: ['BRP client secret', 'generic-oauth2', 'admin', ['openconnector'], 's3cret', 'organisation', 'org-1'],
+			expected: ['BRP client secret', 'generic-oauth2', 'admin', ['integriq'], 's3cret', 'organisation', 'org-1'],
 			actual: $broker->mintArgs
 		);
-		self::assertSame(expected: ['cred-1', 'openconnector', null, 'org-1'], actual: $broker->resolveArgs);
+		self::assertSame(expected: ['cred-1', 'integriq', null, 'org-1'], actual: $broker->resolveArgs);
 
 	}//end testAPositionalMintThatVerifiesYieldsTheId()
 
@@ -303,7 +303,7 @@ class VerifiedCredentialMinterTest extends TestCase {
 		self::assertSame(expected: 'cred-2', actual: $this->minter(broker: $broker)->mint(self::MINT));
 		[$mint, $options] = $broker->args;
 		self::assertSame(expected: ['BRP client secret', 'generic-oauth2', 'admin'], actual: [$mint->name, $mint->provider, $mint->owner]);
-		self::assertSame(expected: ['openconnector'], actual: $options->allowedApps);
+		self::assertSame(expected: ['integriq'], actual: $options->allowedApps);
 		self::assertSame(expected: 's3cret', actual: $options->secret());
 		self::assertSame(expected: 'organisation', actual: $options->scope);
 		self::assertSame(expected: 'org-1', actual: $options->organisation);

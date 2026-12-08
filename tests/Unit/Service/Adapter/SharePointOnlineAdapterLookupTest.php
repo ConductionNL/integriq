@@ -92,7 +92,7 @@ class SharePointOnlineAdapterLookupTest extends TestCase {
 	private function expectGraphGet(string $credentialId, string $path, ?array $answer): void {
 		$call = $this->credentialBroker->expects($this->once())
 			->method('request')
-			->with($credentialId, 'openconnector', 'GET', $path, [], null);
+			->with($credentialId, 'integriq', 'GET', $path, [], null);
 		if ($answer === null) {
 			$call->willThrowException(new CredentialUpstreamException('upstream unreachable'));
 			return;

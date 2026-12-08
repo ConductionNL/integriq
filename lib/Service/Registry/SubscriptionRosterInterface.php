@@ -87,4 +87,55 @@ interface SubscriptionRosterInterface {
 	 * @spec openspec/specs/registry-subscription-connector/spec.md#requirement-a-change-is-posted-in-each-target-schemas-own-property-names-req-rsc-004
 	 */
 	public function addTarget(string $registryId, string $identity, string $targetSchema): void;
+
+	/**
+	 * Record that a target schema no longer follows an identity.
+	 *
+	 * @param string $registryId   Registry id.
+	 * @param string $identity     The identity value.
+	 * @param string $targetSchema The target schema's slug.
+	 *
+	 * @return array<int,string> The target schema slugs that still follow the identity.
+	 *
+	 * @spec openspec/specs/registry-subscription-connector/spec.md#requirement-a-change-is-posted-in-each-target-schemas-own-property-names-req-rsc-004
+	 */
+	public function removeTarget(string $registryId, string $identity, string $targetSchema): array;
+
+	/**
+	 * The uuids of the objects that follow one identity.
+	 *
+	 * @param string $registryId Registry id.
+	 * @param string $identity   The identity value.
+	 *
+	 * @return array<int,string> Object uuids.
+	 *
+	 * @spec openspec/specs/registry-subscription-connector/spec.md#requirement-a-subscription-request-is-turned-into-a-live-subscription-req-rsc-002
+	 */
+	public function followers(string $registryId, string $identity): array;
+
+	/**
+	 * Record that an object follows an identity.
+	 *
+	 * @param string $registryId Registry id.
+	 * @param string $identity   The identity value.
+	 * @param string $objectUuid The following object's uuid.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/registry-subscription-connector/spec.md#requirement-a-subscription-request-is-turned-into-a-live-subscription-req-rsc-002
+	 */
+	public function addFollower(string $registryId, string $identity, string $objectUuid): void;
+
+	/**
+	 * Record that an object no longer follows an identity.
+	 *
+	 * @param string $registryId Registry id.
+	 * @param string $identity   The identity value.
+	 * @param string $objectUuid The object's uuid.
+	 *
+	 * @return array<int,string> The uuids of the objects that still follow the identity.
+	 *
+	 * @spec openspec/specs/registry-subscription-connector/spec.md#requirement-a-subscription-request-is-turned-into-a-live-subscription-req-rsc-002
+	 */
+	public function removeFollower(string $registryId, string $identity, string $objectUuid): array;
 }

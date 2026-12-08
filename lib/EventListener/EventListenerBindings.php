@@ -65,6 +65,7 @@ use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectDeletingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use OCA\OpenRegister\Event\RegistrySubscriptionEndedEvent;
 use OCA\OpenRegister\Event\RegistrySubscriptionRequestedEvent;
 use OCA\OpenRegister\Event\TaskTerminalEvent;
 use OCA\Tables\Event\RowAddedEvent;
@@ -316,6 +317,11 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(
 			eventName: RegistrySubscriptionRequestedEvent::class,
 			className: RegistrySubscriptionRequestedListener::class
+		);
+		// #2706: the object that ended its subscription stops following; the last one ends it at the registry.
+		$dispatcher->addServiceListener(
+			eventName: RegistrySubscriptionEndedEvent::class,
+			className: RegistrySubscriptionEndedListener::class
 		);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: ObjectUpdatedEventListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: ViewDeletedEventListener::class);

@@ -63,7 +63,7 @@ final class EndpointWorkspaceAdaptersTest extends TestCase {
 			$entries
 		);
 		$this->assertSame(
-			[['cred-intune', 'openconnector', 'GET', '/v1.0/deviceManagement/managedDevices?$select=id,deviceName,userPrincipalName,emailAddress,lastSyncDateTime,complianceState,operatingSystem', ['Accept' => 'application/json']]],
+			[['cred-intune', 'integriq', 'GET', '/v1.0/deviceManagement/managedDevices?$select=id,deviceName,userPrincipalName,emailAddress,lastSyncDateTime,complianceState,operatingSystem', ['Accept' => 'application/json']]],
 			$this->requests
 		);
 		$this->assertSame(['device-inventory', 'device-compliance', 'user-mapping'], $adapter->getCapabilities());

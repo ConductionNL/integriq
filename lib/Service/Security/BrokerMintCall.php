@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Security;
 
+use OCA\Integriq\Service\BrokeredCallServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Credential\CredentialMint;
 use OCA\OpenRegister\Service\Credential\CredentialMintOptions;
@@ -43,7 +44,7 @@ class BrokerMintCall {
 	 *
 	 * @var string
 	 */
-	private const APP_ID = 'openconnector';
+	private const APP_ID = BrokeredCallServiceInterface::APP_ID;
 
 	/**
 	 * Infrastructure credentials are organisation-scoped, never personal.

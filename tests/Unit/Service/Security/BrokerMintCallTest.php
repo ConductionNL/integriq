@@ -109,7 +109,7 @@ class BrokerMintCallTest extends TestCase {
 
 		[$mint, $options] = $broker->args;
 		self::assertSame(expected: ['BRP client secret', 'generic-oauth2', 'admin'], actual: [$mint->name, $mint->provider, $mint->owner]);
-		self::assertSame(expected: ['openconnector'], actual: $options->allowedApps);
+		self::assertSame(expected: ['integriq'], actual: $options->allowedApps);
 		self::assertSame(expected: 's3cret', actual: $options->secret());
 		self::assertSame(expected: 'organisation', actual: $options->scope);
 		self::assertSame(expected: 'org-1', actual: $options->organisation);
@@ -160,7 +160,7 @@ class BrokerMintCallTest extends TestCase {
 		self::assertTrue(condition: $call->canMint(broker: $broker));
 		self::assertSame(expected: 'cred-2', actual: $call->mint(broker: $broker, mint: self::MINT));
 		self::assertSame(
-			expected: ['BRP client secret', 'generic-oauth2', 'admin', ['openconnector'], 's3cret', 'organisation', 'org-1'],
+			expected: ['BRP client secret', 'generic-oauth2', 'admin', ['integriq'], 's3cret', 'organisation', 'org-1'],
 			actual: $broker->args
 		);
 

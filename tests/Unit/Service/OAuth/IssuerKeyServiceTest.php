@@ -196,7 +196,7 @@ final class IssuerKeyServiceTest extends TestCase {
 		$this->assertSame('AQAB', $jwk['e']);
 		$this->assertCount(1, $this->minted);
 		$this->assertSame(
-			['Integriq token issuer key ' . $jwk['kid'], 'generic-apikey', 'admin', ['openconnector'], 'organisation', 'org-1'],
+			['Integriq token issuer key ' . $jwk['kid'], 'generic-apikey', 'admin', ['integriq'], 'organisation', 'org-1'],
 			$this->minted[0]
 		);
 		$this->assertStringContainsString('PRIVATE KEY', (string) $this->secret);
@@ -255,7 +255,7 @@ final class IssuerKeyServiceTest extends TestCase {
 	}//end testCreateWithoutTheBrokerIsRefused()
 
 	/**
-	 * A signed token carries the key's kid, resolves the key for openconnector in the organisation and verifies with the public key.
+	 * A signed token carries the key's kid, resolves the key for integriq in the organisation and verifies with the public key.
 	 *
 	 * @return void
 	 */
@@ -269,7 +269,7 @@ final class IssuerKeyServiceTest extends TestCase {
 		$this->assertSame(['alg' => 'RS256', 'typ' => 'JWT', 'kid' => $jwk['kid']], json_decode($decode($header), true));
 		$this->assertSame(['sub' => 'c-partner', 'exp' => 1794000300], json_decode($decode($payload), true));
 		$this->assertSame(1, openssl_verify($header . '.' . $payload, $decode($signature), $this->service->publicPem(), OPENSSL_ALGO_SHA256));
-		$this->assertSame([['cred-1', 'openconnector', null, 'org-1']], $this->resolved);
+		$this->assertSame([['cred-1', 'integriq', null, 'org-1']], $this->resolved);
 	}//end testSignProducesATokenVerifiableWithThePublishedKey()
 
 	/**

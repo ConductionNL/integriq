@@ -102,7 +102,7 @@ class Microsoft365AdapterTest extends TestCase {
 
 		$this->credentialBroker->expects($this->once())
 			->method('request')
-			->with('cred-uuid-m365', 'openconnector', 'GET', '/v1.0/me/events', [], null, null)
+			->with('cred-uuid-m365', 'integriq', 'GET', '/v1.0/me/events', [], null, null)
 			->willReturn(['status' => 200, 'headers' => [], 'body' => json_encode($graphResponse)]);
 
 		$events = $this->adapter->listCalendarEvents();
@@ -135,7 +135,7 @@ class Microsoft365AdapterTest extends TestCase {
 			->method('request')
 			->with(
 				'cred-uuid-m365',
-				'openconnector',
+				'integriq',
 				'GET',
 				$this->logicalAnd(
 					$this->stringContains('/v1.0/me/messages'),

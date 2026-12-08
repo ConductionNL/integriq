@@ -436,6 +436,11 @@
 			     (plain http, internal addresses) go on egress_allowed_hosts, so
 			     upgrading does not cut off a configured internal service. -->
 			<step>OCA\Integriq\Repair\SeedEgressAllowedHosts</step>
+			<!-- #2435: integriq presents itself to the credential broker as
+			     `integriq`, no longer as `openconnector`. Adds `integriq` to the
+			     allowedApps of every credential that allows the old id, so none
+			     of them refuses its brokered calls. Idempotent, never throws. -->
+			<step>OCA\Integriq\Repair\AllowIntegriqOnBrokeredCredentials</step>
 			<!-- integriq#2844: call records written before #2786 keep raw
 			     Set-Cookie and token headers. Masks them once, in place (redact,
 			     not purge: Ruben, 8 Dec 2026). Post-migration only: a first
@@ -579,6 +584,11 @@
 			<!-- bsn-intake-records-access-rules: a fresh instance gets the four
 			     intake and handler groups too. -->
 			<step>OCA\Integriq\Repair\ProvisionIntakeGroups</step>
+			<!-- #2435: integriq presents itself to the credential broker as
+			     `integriq`, no longer as `openconnector`. Adds `integriq` to the
+			     allowedApps of every credential that allows the old id, so none
+			     of them refuses its brokered calls. Idempotent, never throws. -->
+			<step>OCA\Integriq\Repair\AllowIntegriqOnBrokeredCredentials</step>
 		</install>
 	</repair-steps>
 

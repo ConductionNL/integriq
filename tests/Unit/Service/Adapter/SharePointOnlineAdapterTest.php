@@ -118,7 +118,7 @@ class SharePointOnlineAdapterTest extends TestCase {
 			->method('request')
 			->with(
 				'cred-uuid-sp',
-				'openconnector',
+				'integriq',
 				'GET',
 				$this->stringContains('/v1.0/sites/site-1/drive/root/children'),
 				[],

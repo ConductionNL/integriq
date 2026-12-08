@@ -38,7 +38,7 @@ The system SHALL fetch the synchronization provenance rows for the current objec
 
 ### Requirement: A record says where it was synchronized from
 
-`GET /api/provenance` with `register`, `schema` and `id` SHALL first read the record under the caller's OpenRegister rights and answer 404 when the caller cannot read it. For a readable record that no synchronization contract targets it SHALL answer `synced: false`. Otherwise it SHALL answer `source` (the source's name, via Integriq), `sourceRecord` (the contract's `originId`), `lastSynced`, the `synchronization` (id and name), an `owner` sentence, `recent` (the five newest contract log entries: `created`, `result`, `message`), `logTotal` and `logSummary`.
+`GET /api/provenance` with `register`, `schema` and `id` SHALL first read the record under the caller's OpenRegister rights and answer 404 when the caller cannot read it. For a readable record that no synchronization contract targets it SHALL answer `synced: false`. Otherwise it SHALL answer `source` (the source's name, via Integriq), `sourceRecord` (the contract's `originId`), `lastSynced`, the `synchronization` (id and name), an `owner` sentence, `recent` (the five newest contract log entries: `created` and `result`, plus `message` for an administrator only, because a log message can carry upstream error text), `logTotal` and `logSummary`.
 
 #### Scenario: a case synchronized from the case system
 
