@@ -192,6 +192,84 @@ class PdokControllerTest extends TestCase {
 	}//end testFreeReturns401WhenNotAuthenticated()
 
 	/**
+	 * A lookup PDOK answered without a match is a 404, not an outage.
+	 *
+	 * @return void
+	 */
+	public function testLookupWithNoMatchReturns404(): void {
+		$response = $this->lookupWith(payload: ['docs' => [], 'numFound' => 0]);
+
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $response->getStatus());
+		$this->assertSame(expected: 'not_found', actual: $response->getData()['error']);
+
+	}//end testLookupWithNoMatchReturns404()
+
+	/**
+	 * A lookup PDOK could not answer, with nothing cached, is a 503.
+	 *
+	 * @return void
+	 */
+	public function testLookupWhenPdokIsUnavailableReturns503(): void {
+		$response = $this->lookupWith(payload: ['docs' => [], 'numFound' => 0, 'stale' => true]);
+
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(
+			expected: ['error' => 'pdok_unavailable', 'message_key' => 'pdok.unavailable'],
+			actual: $response->getData()
+		);
+
+	}//end testLookupWhenPdokIsUnavailableReturns503()
+
+	/**
+	 * A lookup that found the place returns the connector payload.
+	 *
+	 * @return void
+	 */
+	public function testLookupWithAMatchReturnsThePayload(): void {
+		$payload = ['docs' => [['pdokId' => 'adr-1']], 'numFound' => 1];
+
+		$response = $this->lookupWith(payload: $payload);
+
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		$this->assertSame(expected: $payload, actual: $response->getData());
+
+	}//end testLookupWithAMatchReturnsThePayload()
+
+	/**
+	 * A reverse geocode PDOK answered without a match is a 404 as well.
+	 *
+	 * @return void
+	 */
+	public function testReverseWithNoMatchReturns404(): void {
+		$connector = $this->createMock(originalClassName: PdokConnector::class);
+		$connector->method('reverse')->willReturn(value: ['docs' => [], 'numFound' => 0]);
+		$user = $this->createMock(originalClassName: IUser::class);
+		$user->method('getUID')->willReturn(value: 'testadmin');
+
+		$response = $this->buildController(connector: $connector, authenticatedUser: $user, isAdmin: true)->reverseAction(lat: 52.37, lng: 4.89);
+
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $response->getStatus());
+
+	}//end testReverseWithNoMatchReturns404()
+
+	/**
+	 * Run a lookup against a connector that answers with the given payload.
+	 *
+	 * @param array<string,mixed> $payload The connector payload.
+	 *
+	 * @return \OCP\AppFramework\Http\JSONResponse
+	 */
+	private function lookupWith(array $payload): \OCP\AppFramework\Http\JSONResponse {
+		$connector = $this->createMock(originalClassName: PdokConnector::class);
+		$connector->method('lookup')->willReturn(value: $payload);
+		$user = $this->createMock(originalClassName: IUser::class);
+		$user->method('getUID')->willReturn(value: 'testadmin');
+
+		return $this->buildController(connector: $connector, authenticatedUser: $user, isAdmin: true)->lookupAction(id: 'adr-1');
+
+	}//end lookupWith()
+
+	/**
 	 * Build a controller with a permissive default connector mock and an
 	 * admin-flagged test user so all action-auth checks pass.
 	 *
