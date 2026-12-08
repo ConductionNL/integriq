@@ -123,7 +123,12 @@ own credential and rejecting an unauthenticated call before any read. An
 authenticated call MUST additionally be authorised for what it writes: holding a
 valid credential MUST NOT by itself permit a membership write, and the constraints
 of REQ-DS-008 and REQ-DS-009 apply to every such write. A deactivation MUST disable
-the Nextcloud account and MUST NOT delete it.
+the Nextcloud account and MUST NOT delete it. A list call MUST be answered in pages of
+a bounded size: a `count` that is not a number MUST be treated as absent and take the
+default page size, and a numeric `count` MUST be clamped to the server maximum.
+
+Reads are not constrained by the write rules of this requirement; see Notes for why
+`GET /Groups` answers full membership.
 
 <!-- Previous behavior: the requirement asked only that the endpoint be "gated by its
      own credential and rejecting an unauthenticated call before any read". It
@@ -148,6 +153,13 @@ the Nextcloud account and MUST NOT delete it.
 - THEN the call is refused although the credential is valid
 - AND the refusal is distinguishable in the log from an authentication failure
 - @e2e exclude covered by PHPUnit on the provisioning service
+
+#### Scenario: a page size is bounded, and an unreadable one is treated as absent
+- GIVEN a SCIM list call on `Users` or `Groups`
+- WHEN it names a `count` that is not a number, or names none
+- THEN the default page size is used
+- AND a numeric `count` is honoured, clamped to the server maximum, with a value of 0 or less answering no resources
+- @e2e exclude a SCIM client cannot be staged in the browser; covered by PHPUnit on the controller and the provisioning service
 
 ## Non-Functional Requirements
 
