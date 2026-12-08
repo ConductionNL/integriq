@@ -56,6 +56,20 @@ use OCP\IUserSession;
  */
 class SourcesController extends Controller {
 	/**
+	 * The call log search parameters this controller reads itself.
+	 *
+	 * @var string[]
+	 */
+	private const CALL_LOG_SEARCH_KEYS = ['date_from', 'date_to', 'endpoint', 'status_code', 'slow_requests'];
+
+	/**
+	 * A call slower than this many milliseconds is a slow request.
+	 *
+	 * @var integer
+	 */
+	private const SLOW_REQUEST_MS = 1000;
+
+	/**
 	 * Constructor for the SourcesController.
 	 *
 	 * @param string $appName The name of the app.
@@ -97,13 +111,19 @@ class SourcesController extends Controller {
 			$page    = (int)($filters['_page'] ?? 1);
 			$offset  = (($page - 1) * $limit);
 
+			try {
+				$searchFilters = $this->callLogSearchFilters(params: $filters);
+			} catch (\InvalidArgumentException $e) {
+				return new JSONResponse(['error' => $e->getMessage()], 400);
+			}
+
 			// Underscore keys (_limit, _page, _sort) are dropped with the other special query params.
-			$filters = $searchService->unsetSpecialQueryParams(filters: $this->withoutCallLogSearchFilters(filters: $filters));
+			$filters = $searchService->unsetSpecialQueryParams(filters: array_diff_key($filters, array_flip(self::CALL_LOG_SEARCH_KEYS)));
 
 			$matches = $this->orObjectService->findAll(
 				config: [
 					// The call log scope is applied last, so a request parameter cannot widen it.
-					'filters' => array_merge($filters, ['register' => AppIdentity::APP_ID, 'schema' => 'call_log']),
+					'filters' => array_merge($filters, $searchFilters, ['register' => AppIdentity::APP_ID, 'schema' => 'call_log']),
 					'limit' => $limit,
 					'offset' => $offset,
 				]
@@ -133,26 +153,107 @@ class SourcesController extends Controller {
 	}//end logs()
 
 	/**
-	 * The request filters without the call log search filters that are set.
+	 * The call log search filters a request sets, as OpenRegister property filters (#2853).
 	 *
-	 * The date range, endpoint, status code range and slow request filters are
-	 * not passed on to OpenRegister's call log query.
+	 * `date_from` / `date_to` bound `created`, `status_code` is one code or a
+	 * `low,high` range on `statusCode`, and `slow_requests` keeps calls that took
+	 * longer than a second. An empty value sets nothing. `endpoint` is refused:
+	 * a call record holds no endpoint to filter on.
 	 *
-	 * @param array $filters The request parameters.
+	 * @param array $params The request parameters.
 	 *
-	 * @return array
+	 * @return array<string, mixed> The property filters.
 	 *
-	 * @spec openspec/specs/logs-and-statistics/spec.md
+	 * @throws \InvalidArgumentException When a value cannot be read; the caller answers 400.
+	 *
+	 * @spec openspec/specs/logs-and-statistics/spec.md#requirement-per-source-call-log-listing-and-outbound-test-call-req-003
 	 */
-	private function withoutCallLogSearchFilters(array $filters): array {
-		foreach (['date_from', 'date_to', 'endpoint', 'status_code', 'slow_requests'] as $key) {
-			if (empty($filters[$key]) === false) {
-				unset($filters[$key]);
+	private function callLogSearchFilters(array $params): array {
+		$filters = [];
+		$created = [];
+		foreach (['date_from' => 'gte', 'date_to' => 'lte'] as $key => $operator) {
+			if (empty($params[$key]) === true) {
+				continue;
 			}
+
+			$created[$operator] = $this->callLogTime(value: (string)$params[$key], endOfDay: $operator === 'lte', key: $key);
+		}
+
+		if ($created !== []) {
+			$filters['created'] = $created;
+		}
+
+		if (empty($params['status_code']) === false) {
+			$filters['statusCode'] = $this->callLogStatusCodes(value: (string)$params['status_code']);
+		}
+
+		if (empty($params['slow_requests']) === false) {
+			$filters['durationMs'] = ['gt' => self::SLOW_REQUEST_MS];
+		}
+
+		if (empty($params['endpoint']) === false) {
+			throw new \InvalidArgumentException($this->l->t('The endpoint filter is not supported on call logs.'));
 		}
 
 		return $filters;
-	}//end withoutCallLogSearchFilters()
+	}//end callLogSearchFilters()
+
+	/**
+	 * A call log date bound as an ISO 8601 time; a bare date as an upper bound covers that whole day.
+	 *
+	 * @param string  $value    The request value.
+	 * @param boolean $endOfDay Whether a bare date means the end of that day.
+	 * @param string  $key      The parameter name, for the error.
+	 *
+	 * @return string The time.
+	 *
+	 * @throws \InvalidArgumentException When the value is no date.
+	 *
+	 * @spec openspec/specs/logs-and-statistics/spec.md#requirement-per-source-call-log-listing-and-outbound-test-call-req-003
+	 */
+	private function callLogTime(string $value, bool $endOfDay, string $key): string {
+		try {
+			$time = new \DateTimeImmutable($value);
+		} catch (\Exception $e) {
+			throw new \InvalidArgumentException($this->l->t('%1$s is not a date.', [$key]));
+		}
+
+		if ($endOfDay === true && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
+			$time = $time->setTime(23, 59, 59);
+		}
+
+		return $time->format('c');
+	}//end callLogTime()
+
+	/**
+	 * A status code filter: one code, or an inclusive `low,high` range.
+	 *
+	 * @param string $value The request value.
+	 *
+	 * @return integer|array<string, integer> The code, or its range.
+	 *
+	 * @throws \InvalidArgumentException When the value is not one or two codes.
+	 *
+	 * @spec openspec/specs/logs-and-statistics/spec.md#requirement-per-source-call-log-listing-and-outbound-test-call-req-003
+	 */
+	private function callLogStatusCodes(string $value): int|array {
+		$parts = array_map('trim', explode(',', $value));
+		foreach ($parts as $part) {
+			if (preg_match('/^[1-5]\d{2}$/', $part) !== 1) {
+				throw new \InvalidArgumentException($this->l->t('status_code takes one code or a low,high range, such as 400,499.'));
+			}
+		}
+
+		if (count($parts) === 1) {
+			return (int)$parts[0];
+		}
+
+		if (count($parts) !== 2 || (int)$parts[0] > (int)$parts[1]) {
+			throw new \InvalidArgumentException($this->l->t('status_code takes one code or a low,high range, such as 400,499.'));
+		}
+
+		return ['gte' => (int)$parts[0], 'lte' => (int)$parts[1]];
+	}//end callLogStatusCodes()
 
 	/**
 	 * Test a source.

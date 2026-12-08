@@ -87,12 +87,8 @@ class SynchronizationSemanticRefusals {
 
 		// `sourceHashMapping` is no refusal any more: the contract step runs it
 		// before the hash (`hashMapping`), as the legacy engine does.
-		if (trim((string)($synchronization['targetSourceMapping'] ?? '')) !== '') {
-			$reasons[] = $this->l10n->t(
-				'targetSourceMapping: the reverse (target→source) leg of a bidirectional sync has no decomposed steps.'
-			);
-		}
-
+		// `targetSourceMapping` is gone (Ruben, 8 Dec 2026, #2172): a synchronization
+		// runs one way, and sending changes back to the source is a flow.
 		// `actions` is NOT in this list any more. It used to be, and it was the
 		// single largest cause of refusal on the instance — 74 of 79. It is
 		// judged by the generator instead, because deciding whether a rule is

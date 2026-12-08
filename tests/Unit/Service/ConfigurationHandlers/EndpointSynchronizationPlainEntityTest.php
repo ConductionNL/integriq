@@ -289,7 +289,7 @@ class EndpointSynchronizationPlainEntityTest extends TestCase {
 		$this->assertSame(['sync-b'], $export['followUps']);
 		$this->assertSame('geen-lijst', $export['conditions']);
 		$this->assertSame('map-in', $export['sourceTargetMapping']);
-		$this->assertSame(6, $export['targetSourceMapping']);
+		$this->assertArrayNotHasKey('targetSourceMapping', $export);
 		$this->assertSame('bron-a', $export['sourceId']);
 
 	}//end testASynchronizationExportTranslatesOnlyIdShapedReferences()

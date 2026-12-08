@@ -1,12 +1,14 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <!-- Copyright (C) 2026 Conduction B.V. -->
 <!--
-  SyncMappingPicker — three NcSelect rows for the mapping slugs a
+  SyncMappingPicker — two NcSelect rows for the mapping slugs a
   Synchronization owns:
 
     - sourceTargetMapping  — required source→target transformation
-    - targetSourceMapping  — optional reverse (bidirectional only)
     - sourceHashMapping    — optional change-detection hash mapping
+
+  A synchronization runs one way. The reverse (target→source) mapping row
+  is gone (#2172): sending changes back to the source is a flow.
 
   Each row is the same Mapping picker, populated once and shared via the
   parent's `mappingOptions`. Reuses the #847 sync-picker pattern
@@ -49,31 +51,6 @@
 				}}
 			</span>
 			<SyncMappingPreview :mappingId="value" />
-		</div>
-
-		<div class="sync-mapping__field">
-			<label :for="reverseId" class="sync-mapping__label">
-				{{ t('integriq', 'Target → Source mapping') }}
-			</label>
-			<NcSelect
-				:inputId="reverseId"
-				:aria-label-combobox="t('integriq', 'Target → Source mapping')"
-				:modelValue="selectedReverse"
-				:options="mappingOptions"
-				:loading="loading"
-				:clearable="true"
-				:placeholder="t('integriq', 'Optional: for bidirectional sync')"
-				@update:modelValue="
-					(option) => $emit('update:targetSourceValue', option?.id || '')
-				" />
-			<span class="sync-mapping__helper">
-				{{
-					t(
-						'integriq',
-						'Only needed when changes flow back from target to source.',
-					)
-				}}
-			</span>
 		</div>
 
 		<div class="sync-mapping__field">
@@ -122,8 +99,6 @@ export default {
 	props: {
 		/** Required primary mapping slug. */
 		value: { type: String, default: '' },
-		/** Optional reverse-direction mapping slug. */
-		targetSourceValue: { type: String, default: '' },
 		/** Optional hash mapping slug. */
 		hashValue: { type: String, default: '' },
 	},
@@ -144,11 +119,6 @@ export default {
 		},
 
 		/** @spec openspec/specs/sync-editor-ui/spec.md */
-		reverseId() {
-			return `sync-mapping-${this.pickerUid}-reverse`
-		},
-
-		/** @spec openspec/specs/sync-editor-ui/spec.md */
 		hashId() {
 			return `sync-mapping-${this.pickerUid}-hash`
 		},
@@ -156,11 +126,6 @@ export default {
 		/** @spec openspec/specs/sync-editor-ui/spec.md */
 		selectedPrimary() {
 			return this.resolveOption(this.value)
-		},
-
-		/** @spec openspec/specs/sync-editor-ui/spec.md */
-		selectedReverse() {
-			return this.resolveOption(this.targetSourceValue)
 		},
 
 		/** @spec openspec/specs/sync-editor-ui/spec.md */
