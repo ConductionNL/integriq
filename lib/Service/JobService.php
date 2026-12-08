@@ -452,19 +452,9 @@ class JobService implements JobServiceInterface {
 			return sprintf('jobClass "%s" is not an integriq job action; skipping job.', json_encode($jobClass));
 		}
 
-		$userId = (string)($run->jobData['userId'] ?? '');
 		$owner = (string)($run->job->getOwner() ?? '');
-		// A scheduled run without userId acts as the system (REQ-JSYS-001).
-		$runAs = $userId;
-		if ($userId === '' && $run->scheduled === true) {
-			$runAs = 'the system';
-		}
-
-		if ($owner === '' || $runAs === '' || ($userId !== '' && $owner === $userId)) {
-			return null;
-		}
-
-		if ($this->groupManager !== null && $this->groupManager->isAdmin($owner) === true) {
+		$runAs = $this->runAsName(run: $run);
+		if ($this->ownerMayRunAs(owner: $owner, runAs: $runAs, run: $run) === true) {
 			return null;
 		}
 
@@ -474,6 +464,48 @@ class JobService implements JobServiceInterface {
 			$runAs
 		);
 	}//end refuseUnsafeJob()
+
+	/**
+	 * Who a run acts as: its `userId`, or 'the system' for a scheduled run
+	 * without one (REQ-JSYS-001). Empty for a manual run without a user.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return string The run-as name.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function runAsName(JobRun $run): string {
+		$userId = (string)($run->jobData['userId'] ?? '');
+		if ($userId === '' && $run->scheduled === true) {
+			return 'the system';
+		}
+
+		return $userId;
+	}//end runAsName()
+
+	/**
+	 * Whether a job's owner may let it run as $runAs: a job without an owner
+	 * (seeded by the app), a run with no run-as identity, a run as the owner
+	 * itself, or an owner who is an administrator. Without a group manager the
+	 * administrator question cannot be answered and the answer is no.
+	 *
+	 * @param string $owner The job's owner, empty when it has none.
+	 * @param string $runAs The run-as name from runAsName().
+	 * @param JobRun $run   The run.
+	 *
+	 * @return bool True when the run may go ahead.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function ownerMayRunAs(string $owner, string $runAs, JobRun $run): bool {
+		$userId = (string)($run->jobData['userId'] ?? '');
+		if ($owner === '' || $runAs === '' || ($userId !== '' && $owner === $userId)) {
+			return true;
+		}
+
+		return ($this->groupManager !== null && $this->groupManager->isAdmin($owner) === true);
+	}//end ownerMayRunAs()
 
 	/**
 	 * Whether a stored jobClass names one of integriq's own job actions.
