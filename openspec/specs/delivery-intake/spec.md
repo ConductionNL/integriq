@@ -77,3 +77,24 @@ failure SHALL be logged and swallowed — the message record stays the source of
 
 - **WHEN** a message without a `data.delivery` provenance block reaches any terminal state
 - **THEN** no `DeliveryConcludedEvent` is dispatched
+
+### Requirement: A delivery request's correlation id is the trace id of the calls made for it
+
+When integriq makes an outbound call through the call engine on behalf of a message whose
+originating event carries a `data.delivery.correlationId` (the `requested-source`, `notificaties`
+and `mapping` action kinds), the call log record SHALL carry that correlation id as its `traceId`,
+so the requesting app finds its calls with the call log's `traceId` filter. dossiq sends the case
+uuid as the correlation id, so a case's calls are listed by the case uuid. A message without the
+provenance block SHALL leave `traceId` as the engine writes it today. StUF-ZDS case messages keep
+their own message log, already keyed on the correlation id.
+
+#### Scenario: A delivery's call carries its correlation id
+
+- **GIVEN** a message whose event data carries `delivery.correlationId` `c-1`
+- **WHEN** its `requested-source` action posts to the source
+- **THEN** the call log record of that call MUST carry `traceId` `c-1`
+
+#### Scenario: Ordinary traffic keeps the engine's trace id
+
+- **WHEN** a message without a `data.delivery` provenance block is dispatched
+- **THEN** the call configuration MUST carry no caller `traceId`
