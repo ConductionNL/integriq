@@ -192,6 +192,9 @@ class ScimControllerTest extends TestCase {
 			'deleteUser' => $controller->deleteUser(id: 'admin'),
 			'listGroups' => $controller->listGroups(),
 			'updateGroup' => $controller->updateGroup(id: 'behandelaars'),
+			'serviceProviderConfig' => $controller->serviceProviderConfig(),
+			'resourceTypes' => $controller->resourceTypes(),
+			'schemas' => $controller->schemas(),
 		];
 
 		foreach ($responses as $route => $response) {
@@ -426,6 +429,31 @@ class ScimControllerTest extends TestCase {
 		$this->assertSame($group, $this->controller()->listGroups()->getData()['Resources'][0]);
 
 	}//end testAttributesAndExcludedAttributesSelectWhatIsReturned()
+
+	/**
+	 * #2116: the discovery endpoints answer an authorized consumer and say
+	 * what the server supports.
+	 *
+	 * @return void
+	 */
+	public function testTheDiscoveryEndpointsDescribeTheServer(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$this->request->method('getParam')->willReturn(null);
+		$controller = $this->controller();
+
+		$config = $controller->serviceProviderConfig()->getData();
+		$this->assertTrue($config['patch']['supported']);
+		$this->assertFalse($config['bulk']['supported']);
+		$this->assertSame(200, $config['filter']['maxResults']);
+
+		$types = $controller->resourceTypes()->getData();
+		$this->assertSame(['/Users', '/Groups'], array_column($types['Resources'], 'endpoint'));
+
+		$schemas = $controller->schemas()->getData();
+		$this->assertSame(2, $schemas['totalResults']);
+		$this->assertContains('members', array_column($schemas['Resources'][1]['attributes'], 'name'));
+
+	}//end testTheDiscoveryEndpointsDescribeTheServer()
 
 	/**
 	 * A deprovision disables the account and never deletes it.

@@ -95,6 +95,12 @@ account and MUST NOT delete it.
 - THEN every group resource carries its `id`, `schemas` and `displayName`, and no `members`
 - AND `attributes=displayName` returns only `id`, `schemas` and `displayName`, and wins over `excludedAttributes`
 
+#### Scenario: a SCIM client discovers what the server supports (#2116)
+- GIVEN an authorized consumer
+- WHEN it reads `/ServiceProviderConfig`, `/ResourceTypes` and `/Schemas`
+- THEN it learns that PATCH and the exact filter are supported, bulk, sort, ETag and password change are not, the page ceiling, the `/Users` and `/Groups` endpoints and the attributes each carries
+- AND an unauthenticated call to any of them answers 401
+
 ### Requirement: A leaver's open work is reported, never silently dropped (REQ-DS-004)
 
 When a synchronisation or a SCIM call deactivates an account or removes its
