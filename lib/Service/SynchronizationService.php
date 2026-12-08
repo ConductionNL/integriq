@@ -31,6 +31,7 @@ use DateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Exception;
+use InvalidArgumentException;
 use RuntimeException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Promise\Each;
@@ -8718,7 +8719,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @throws \InvalidArgumentException When sourceConfig.endpoint is not a string.
+	 * @throws InvalidArgumentException When sourceConfig.endpoint is not a string.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-incremental-sync-mode-selects-a-cursor-filtered-fetch-request-req-016
 	 */
@@ -8731,7 +8732,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$fetch->endpoint = $fetch->sourceConfig['endpoint'] ?? '';
 		if (is_string($fetch->endpoint) === false) {
 			// A misconfigured endpoint stops the run: an empty fetch would read as complete and could retire every target.
-			throw new \InvalidArgumentException('The synchronization sourceConfig.endpoint must be a string, ' . get_debug_type($fetch->endpoint) . ' given');
+			throw new InvalidArgumentException('The synchronization sourceConfig.endpoint must be a string, ' . get_debug_type($fetch->endpoint) . ' given');
 		}
 
 		if ($this->isTwigTemplate(value: $fetch->endpoint) === true) {
