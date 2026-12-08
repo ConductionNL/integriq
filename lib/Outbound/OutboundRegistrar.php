@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Outbound;
 
+use OCA\Integriq\Outbound\Identity\ShortLinkBaseCheck;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 
 /**
@@ -36,7 +37,8 @@ use OCP\AppFramework\Bootstrap\IRegistrationContext;
  */
 final class OutboundRegistrar {
 	/**
-	 * Register the contract aliases on the app's registration context.
+	 * Register the contract aliases and this component's setup check on the
+	 * app's registration context.
 	 *
 	 * @param IRegistrationContext $context The app's registration context.
 	 *
@@ -46,5 +48,7 @@ final class OutboundRegistrar {
 	 */
 	public function register(IRegistrationContext $context): void {
 		(new OutboundBindings())->register(context: $context);
+		// Warns before an SMS goes out without its stop link (#2606).
+		$context->registerSetupCheck(ShortLinkBaseCheck::class);
 	}//end register()
 }//end class
