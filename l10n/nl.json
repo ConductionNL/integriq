@@ -5563,7 +5563,11 @@
         "Token flow settings (JSON)": "Instellingen van de tokenflow (JSON)",
         "Username and password": "Gebruikersnaam en wachtwoord",
         "Username and password (Basic)": "Gebruikersnaam en wachtwoord (Basic)",
-        "expected an object": "een object verwacht"
+        "expected an object": "een object verwacht",
+        "Integriq: SMS stop link": "Integriq: stoplink in sms",
+        "SMS messages carry a stop link that fits %d characters.": "Sms-berichten bevatten een stoplink die in %d tekens past.",
+        "SMS messages go out without a stop link: this instance's host makes the stop text %2$d characters, more than %3$d. Set the Integriq app setting %1$s to a short host that forwards /u/<id> to this instance, for example sms.example.nl.": "Sms-berichten gaan zonder stoplink de deur uit: de host van deze installatie maakt de stoptekst %2$d tekens, meer dan %3$d. Zet de Integriq-appinstelling %1$s op een korte host die /u/<id> doorstuurt naar deze installatie, bijvoorbeeld sms.voorbeeld.nl.",
+        "SMS messages go out without a stop link: the Integriq app setting %1$s makes the stop text %2$d characters, more than %3$d. Set it to a shorter host.": "Sms-berichten gaan zonder stoplink de deur uit: de Integriq-appinstelling %1$s maakt de stoptekst %2$d tekens, meer dan %3$d. Zet hem op een kortere host."
     },
     "plurals": {}
 }

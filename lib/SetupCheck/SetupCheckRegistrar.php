@@ -68,5 +68,7 @@ final class SetupCheckRegistrar {
 		$context->registerSetupCheck(ConsumerUserCheck::class);
 		// Names the public endpoints whose anonymous reads rest on OpenRegister's default.
 		$context->registerSetupCheck(PublicEndpointSchemaCheck::class);
+		// Warns before an SMS goes out without its stop link (#2606).
+		$context->registerSetupCheck(ShortLinkBaseCheck::class);
 	}//end registerSetupChecks()
 }
