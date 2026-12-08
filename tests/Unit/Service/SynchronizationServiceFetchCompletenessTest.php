@@ -227,6 +227,55 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 	}//end testHttp500OnFirstPageBlocksDeletion()
 
 	/**
+	 * Source types this engine does not fetch from.
+	 *
+	 * @return array<string,array{0:array<string,mixed>}>
+	 */
+	public static function noFetchSourceTypes(): array {
+		return [
+			'array (spec only, no dispatch)' => [['sourceType' => 'array']],
+			'a typo' => [['sourceType' => 'apii']],
+			'no source type' => [['sourceType' => null]],
+		];
+	}//end noFetchSourceTypes()
+
+	/**
+	 * #1051: a source type without a fetch reads nothing, and that empty list
+	 * must not count as a complete fetch, or every target of the
+	 * synchronization is retired for not being seen. Five contracts sit below
+	 * the ratio guard's minimum, so only the completeness gate can stop it.
+	 *
+	 * @param array<string,mixed> $override The synchronization keys to change.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider noFetchSourceTypes
+	 */
+	public function testASourceTypeWithoutAFetchBlocksDeletion(array $override): void {
+		$this->stubSourceFind();
+		$this->callService->expects($this->never())->method('call');
+
+		$contracts = [];
+		for ($i = 1; $i <= 5; $i++) {
+			$contracts[] = ObjectServiceMockBuilder::objectEntity(
+				$this,
+				['synchronizationId' => self::SYNC_ID, 'originId' => 'origin-' . $i, 'targetId' => 'target-' . $i],
+				'contract-uuid-' . $i
+			);
+		}
+
+		$this->orObjectService->method('findAll')
+			->willReturn(['results' => $contracts, 'total' => count($contracts)]);
+		$this->service->expects($this->never())->method('updateTarget');
+
+		$result = $this->service->synchronize(synchronization: array_merge($this->makeSyncPayload(), $override));
+
+		$this->assertSame(0, $result['result']['objects']['deleted']);
+		$this->assertTrue($result['result']['objects']['deletionGuard']['guarded']);
+		$this->assertSame('fetch_incomplete', $result['result']['objects']['deletionGuard']['reason']);
+	}//end testASourceTypeWithoutAFetchBlocksDeletion()
+
+	/**
 	 * A JSONL run that read one batch of a larger file deletes nothing,
 	 * reports the batch the next run resumes at, and persists that batch on
 	 * the synchronization the run saves last.

@@ -153,7 +153,7 @@ class IntakeChannelsControllerTest extends TestCase {
 			->getMock();
 		$this->routingService = $this->getMockBuilder(IntakeRoutingService::class)
 			->disableOriginalConstructor()
-			->onlyMethods(['route', 'validateRule'])
+			->onlyMethods(['route', 'routeOnce', 'validateRule'])
 			->getMock();
 		$this->replyService = $this->getMockBuilder(IntakeReplyService::class)
 			->disableOriginalConstructor()
@@ -204,7 +204,7 @@ class IntakeChannelsControllerTest extends TestCase {
 	public function testAnUnsignedDeliveryIsRefusedBeforeTheBodyIsRead(): void {
 		$this->signatureRefused();
 		$this->registry->expects($this->never())->method('get');
-		$this->routingService->expects($this->never())->method('route');
+		$this->routingService->expects($this->never())->method('routeOnce');
 
 		$response = $this->controller->inbound('messaging');
 
@@ -296,7 +296,7 @@ class IntakeChannelsControllerTest extends TestCase {
 		);
 		$this->registry->method('get')->willReturn($adapter);
 
-		$this->routingService->method('route')->willReturn(
+		$this->routingService->method('routeOnce')->willReturn(
 			ObjectServiceMockBuilder::objectEntity(
 				$this,
 				['status' => 'routed', 'targetRef' => 'zaak/1', 'reason' => ''],
@@ -342,7 +342,7 @@ class IntakeChannelsControllerTest extends TestCase {
 			}
 		);
 		$this->registry->method('get')->willReturn($adapter);
-		$this->routingService->method('route')->willReturn(
+		$this->routingService->method('routeOnce')->willReturn(
 			ObjectServiceMockBuilder::objectEntity(
 				$this,
 				['status' => 'routed', 'targetRef' => 'zaak/1', 'reason' => ''],
@@ -402,7 +402,7 @@ class IntakeChannelsControllerTest extends TestCase {
 		$adapter->method('receive')->willReturn($message);
 		$this->registry->method('get')->willReturn($adapter);
 
-		$this->routingService->method('route')->willReturn(
+		$this->routingService->method('routeOnce')->willReturn(
 			ObjectServiceMockBuilder::objectEntity(
 				$this,
 				['status' => 'routed', 'targetRef' => 'zaak/1', 'reason' => ''],
@@ -510,7 +510,7 @@ class IntakeChannelsControllerTest extends TestCase {
 		$adapter = $this->createMock(IntakeChannelAdapterInterface::class);
 		$adapter->method('receive')->willThrowException(new IntakeChannelException('Payload has no messageId.'));
 		$this->registry->method('get')->willReturn($adapter);
-		$this->routingService->expects($this->never())->method('route');
+		$this->routingService->expects($this->never())->method('routeOnce');
 		$this->gate->expects($this->never())->method('notStored');
 
 		$response = $this->controller->inbound('messaging');
@@ -531,7 +531,7 @@ class IntakeChannelsControllerTest extends TestCase {
 		$adapter = $this->createMock(IntakeChannelAdapterInterface::class);
 		$adapter->method('receive')->willReturn(new InboundMessage('messaging', 'WA-1', [], 'Hallo'));
 		$this->registry->method('get')->willReturn($adapter);
-		$this->routingService->method('route')->willThrowException(new RuntimeException('write refused'));
+		$this->routingService->method('routeOnce')->willThrowException(new RuntimeException('write refused'));
 
 		$retry = new JSONResponse(['error' => 'not stored'], Http::STATUS_SERVICE_UNAVAILABLE);
 		$this->gate->expects($this->once())

@@ -5319,7 +5319,11 @@
         "Integriq: SMS stop link": "Integriq: SMS stop link",
         "SMS messages carry a stop link that fits %d characters.": "SMS messages carry a stop link that fits %d characters.",
         "SMS messages go out without a stop link: this instance's host makes the stop text %2$d characters, more than %3$d. Set the Integriq app setting %1$s to a short host that forwards /u/<id> to this instance, for example sms.example.nl.": "SMS messages go out without a stop link: this instance's host makes the stop text %2$d characters, more than %3$d. Set the Integriq app setting %1$s to a short host that forwards /u/<id> to this instance, for example sms.example.nl.",
-        "SMS messages go out without a stop link: the Integriq app setting %1$s makes the stop text %2$d characters, more than %3$d. Set it to a shorter host.": "SMS messages go out without a stop link: the Integriq app setting %1$s makes the stop text %2$d characters, more than %3$d. Set it to a shorter host."
+        "SMS messages go out without a stop link: the Integriq app setting %1$s makes the stop text %2$d characters, more than %3$d. Set it to a shorter host.": "SMS messages go out without a stop link: the Integriq app setting %1$s makes the stop text %2$d characters, more than %3$d. Set it to a shorter host.",
+        "You can only change a subscription you own": "You can only change a subscription you own",
+        "The broker address changed: enter its password or credential reference again": "The broker address changed: enter its password or credential reference again",
+        "Public": "Public",
+        "Whether anonymous callers may read this endpoint without an authentication rule. Only GET on a register/schema endpoint without rules, mappings or conditions takes the public fast path; every other call runs the full rule pipeline.": "Whether anonymous callers may read this endpoint without an authentication rule. Only GET on a register/schema endpoint without rules, mappings or conditions takes the public fast path; every other call runs the full rule pipeline."
     },
     "plurals": {}
 }

@@ -665,7 +665,7 @@ export default {
 					generateUrl('/apps/openregister/api/objects/integriq/endpoint'),
 					// `_limit`, not `limit` — an unprefixed param is a PROPERTY
 					// FILTER in OpenRegister and silently returns `total: 0`
-					// under HTTP 200. See FlowDetailPage.fetchPickerOptions().
+					// under HTTP 200. See requestCollection() in src/views/Rule/actionForms/shared.js.
 					{ params: { _limit: 500 } },
 				)
 				const data = res.data
@@ -708,7 +708,7 @@ export default {
 					// `product` IS meant to be a property filter; `_limit` is a
 					// CONTROL param and needs the underscore. Written as `limit`
 					// it became a second property filter and this list was
-					// always empty. See FlowDetailPage.fetchPickerOptions().
+					// always empty. See requestCollection() in src/views/Rule/actionForms/shared.js.
 					{ params: { product: this.productId, _limit: 100 } },
 				)
 				const data = res.data

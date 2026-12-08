@@ -635,21 +635,49 @@ class PdokConnector implements PdokConnectorInterface {
 	/**
 	 * The first stored address as an answer, when it is still fresh.
 	 *
+	 * The register's mapper returns ObjectEntity rows; their data is read
+	 * through getObject(). A row that is neither an entity nor an array is
+	 * treated as no stored address, so the call falls through to PDOK.
+	 *
 	 * @param array $docs The stored addresses found.
 	 *
 	 * @return array|null `{docs: [first], numFound: 1}`, or null when none was found or it is stale.
+	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#requirement-write-through-to-or-addresses-register
 	 */
 	private function freshStored(array $docs): ?array {
-		if (empty($docs) === true) {
+		$first = $this->storedDoc(row: ($docs[0] ?? null));
+		if ($first === null) {
 			return null;
 		}
 
-		if ($this->isFresh(fetchedAt: ($docs[0]['fetchedAt'] ?? null)) === false) {
+		if ($this->isFresh(fetchedAt: ($first['fetchedAt'] ?? null)) === false) {
 			return null;
 		}
 
-		return ['docs' => [$docs[0]], 'numFound' => 1];
+		return ['docs' => [$first], 'numFound' => 1];
 	}//end freshStored()
+
+	/**
+	 * The data of one stored address row as an array.
+	 *
+	 * @param mixed $row An ObjectEntity from the register, or an already decoded array.
+	 *
+	 * @return array|null The address data, or null when the row holds none.
+	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#requirement-write-through-to-or-addresses-register
+	 */
+	private function storedDoc(mixed $row): ?array {
+		if ($row instanceof ObjectEntity === true) {
+			$row = $row->getObject();
+		}
+
+		if (is_array($row) === false || $row === []) {
+			return null;
+		}
+
+		return $row;
+	}//end storedDoc()
 
 	/**
 	 * Whether a stored address was fetched within the resolved TTL.

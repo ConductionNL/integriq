@@ -166,6 +166,13 @@ class MailIntakeService implements MailIntakeServiceInterface {
 	/**
 	 * The stored message with this id on this source, when there is one.
 	 *
+	 * This is the de-duplication check: no match means "this message is new".
+	 * An RBAC-filtered read answers an empty set when the caller may not read
+	 * `mail_message`, and that empty set would read as "new", so one message
+	 * would be stored twice (#2114). The lookup is therefore an engine read
+	 * (`_rbac: false`), read only and narrowed to one source and one message
+	 * id; storing a message stays the intake's own write.
+	 *
 	 * @param string $sourceId The mailbox source id.
 	 * @param string $messageId The per-source message id.
 	 *
@@ -183,7 +190,9 @@ class MailIntakeService implements MailIntakeServiceInterface {
 					'messageId' => $messageId,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 
 		$results = ($matches['results'] ?? $matches);

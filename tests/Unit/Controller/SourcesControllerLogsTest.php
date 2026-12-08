@@ -63,6 +63,7 @@ class SourcesControllerLogsTest extends TestCase {
 			'list-answer' => ['params' => ['_limit' => 2], 'answer' => [['id' => 'a'], ['id' => 'b'], ['id' => 'c']]],
 			'empty-answer' => ['params' => [], 'answer' => ['results' => [], 'total' => 0]],
 			'or-fails' => ['params' => [], 'answer' => 'throw'],
+			'scope-params-cannot-widen' => ['params' => ['register' => 'other', 'schema' => 'secrets', 'method' => 'GET'], 'answer' => $three],
 		];
 	}//end cases()
 

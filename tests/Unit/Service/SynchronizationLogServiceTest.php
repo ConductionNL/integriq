@@ -91,11 +91,11 @@ final class SynchronizationLogServiceTest extends TestCase {
 		$objectService->expects($this->once())
 			->method('saveObject')
 			->willReturnCallback(
-				function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$captured): ObjectEntity {
+				function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $rbac = true) use (&$captured): ObjectEntity {
 					$register = $options->target->register;
 					$schema = $options->target->schema;
 					$uuid = $options->uuid;
-					$captured = ['register' => $register, 'schema' => $schema, 'uuid' => $uuid];
+					$captured = ['register' => $register, 'schema' => $schema, 'uuid' => $uuid, 'rbac' => $rbac];
 					return $this->entity($object);
 				}
 			);
@@ -110,6 +110,9 @@ final class SynchronizationLogServiceTest extends TestCase {
 		$this->assertSame('integriq', $captured['register']);
 		$this->assertSame('synchronization_log', $captured['schema']);
 		$this->assertNull($captured['uuid']);
+		// The schema is admin-only to write (integriq#2145); the engine writes
+		// for whoever triggered the run.
+		$this->assertFalse(condition: $captured['rbac'], message: 'the run log is written past OpenRegister RBAC');
 		$this->assertTrue($log->isPersisted());
 
 	}//end testUpdateWritesRunLogOnceAsCreate()

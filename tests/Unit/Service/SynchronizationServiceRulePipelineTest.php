@@ -599,11 +599,12 @@ class SynchronizationServiceRulePipelineTest extends TestCase {
 	}//end testAWriteFileRuleSavesASingleFileAndWritesItsPathBack()
 
 	/**
-	 * A single file that fails to save is logged and nulled, unshared when untagged.
+	 * A single file that fails to save is logged and fails the rule, unshared when
+	 * untagged (integriq#970: no longer a success with a null path).
 	 *
 	 * @return void
 	 */
-	public function testAWriteFileRuleNullsASingleFileThatFailsToSave(): void {
+	public function testAWriteFileRuleFailsOnASingleFileThatFailsToSave(): void {
 		$fileService = $this->createMock(FileService::class);
 		$this->wireFileServices(fileService: $fileService);
 		$fileService->method('saveFile')->willReturnCallback(
@@ -615,8 +616,10 @@ class SynchronizationServiceRulePipelineTest extends TestCase {
 		);
 		$this->logger->expects($this->once())->method('error')
 			->with($this->stringContains('Failed to save file default_file: disk full'));
+		$this->expectException(Exception::class);
+		$this->expectExceptionMessage('1 file(s) could not be saved on object obj-1: default_file');
 
-		$result = $this->call(
+		$this->call(
 			'processWriteFileRule',
 			[
 				'rule' => ['configuration' => ['write_file' => ['filePath' => 'body', 'fileNamePath' => 'name']]],
@@ -627,14 +630,12 @@ class SynchronizationServiceRulePipelineTest extends TestCase {
 			]
 		);
 
-		$this->assertSame(['body' => null], $result);
-
-	}//end testAWriteFileRuleNullsASingleFileThatFailsToSave()
+	}//end testAWriteFileRuleFailsOnASingleFileThatFailsToSave()
 
 	/**
 	 * A list of files is saved one by one: a labelled file gets its label as a tag
-	 * when configured, a bare value gets a generated name, and a failure nulls only
-	 * that entry.
+	 * when configured, a bare value gets a generated name, and one failure fails
+	 * the rule after every file was tried, naming the file.
 	 *
 	 * @return void
 	 */
@@ -654,22 +655,27 @@ class SynchronizationServiceRulePipelineTest extends TestCase {
 			}
 		);
 
-		$result = $this->call(
-			'processWriteFileRule',
-			[
-				'rule' => ['configuration' => ['write_file' => ['filePath' => 'files', 'tags' => ['besluit']]]],
-				'data' => [
-					'files' => [
-						['content' => 'A', 'filename' => 'a.txt', 'label' => 'besluit'],
-						['content' => 'B', 'label' => 'other'],
-						'C',
+		$failure = null;
+		try {
+			$this->call(
+				'processWriteFileRule',
+				[
+					'rule' => ['configuration' => ['write_file' => ['filePath' => 'files', 'tags' => ['besluit']]]],
+					'data' => [
+						'files' => [
+							['content' => 'A', 'filename' => 'a.txt', 'label' => 'besluit'],
+							['content' => 'B', 'label' => 'other'],
+							'C',
+						],
 					],
-				],
-				'objectId' => 'obj-1',
-				'registerId' => 1,
-				'schemaId' => 2,
-			]
-		);
+					'objectId' => 'obj-1',
+					'registerId' => 1,
+					'schemaId' => 2,
+				]
+			);
+		} catch (Exception $exception) {
+			$failure = $exception->getMessage();
+		}
 
 		$this->assertSame(
 			[
@@ -679,7 +685,7 @@ class SynchronizationServiceRulePipelineTest extends TestCase {
 			],
 			$uploads
 		);
-		$this->assertSame(['files' => ['/f/a.txt', '/f/file_1', null]], $result);
+		$this->assertSame('1 file(s) could not be saved on object obj-1: file_2', $failure);
 
 	}//end testAWriteFileRuleSavesAListOfFilesEachOnItsOwn()
 

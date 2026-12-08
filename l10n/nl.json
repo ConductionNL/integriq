@@ -5568,7 +5568,11 @@
         "Integriq: SMS stop link": "Integriq: stoplink in sms",
         "SMS messages carry a stop link that fits %d characters.": "Sms-berichten bevatten een stoplink die in %d tekens past.",
         "SMS messages go out without a stop link: this instance's host makes the stop text %2$d characters, more than %3$d. Set the Integriq app setting %1$s to a short host that forwards /u/<id> to this instance, for example sms.example.nl.": "Sms-berichten gaan zonder stoplink de deur uit: de host van deze installatie maakt de stoptekst %2$d tekens, meer dan %3$d. Zet de Integriq-appinstelling %1$s op een korte host die /u/<id> doorstuurt naar deze installatie, bijvoorbeeld sms.voorbeeld.nl.",
-        "SMS messages go out without a stop link: the Integriq app setting %1$s makes the stop text %2$d characters, more than %3$d. Set it to a shorter host.": "Sms-berichten gaan zonder stoplink de deur uit: de Integriq-appinstelling %1$s maakt de stoptekst %2$d tekens, meer dan %3$d. Zet hem op een kortere host."
+        "SMS messages go out without a stop link: the Integriq app setting %1$s makes the stop text %2$d characters, more than %3$d. Set it to a shorter host.": "Sms-berichten gaan zonder stoplink de deur uit: de Integriq-appinstelling %1$s maakt de stoptekst %2$d tekens, meer dan %3$d. Zet hem op een kortere host.",
+        "You can only change a subscription you own": "Je kunt alleen een abonnement wijzigen dat van jou is",
+        "The broker address changed: enter its password or credential reference again": "Het adres van de broker is gewijzigd: vul het wachtwoord of de verwijzing naar de inloggegevens opnieuw in",
+        "Public": "Openbaar",
+        "Whether anonymous callers may read this endpoint without an authentication rule. Only GET on a register/schema endpoint without rules, mappings or conditions takes the public fast path; every other call runs the full rule pipeline.": "Of anonieme aanroepers dit endpoint mogen lezen zonder authenticatieregel. Alleen een GET op een register/schema-endpoint zonder regels, mappings of voorwaarden neemt het snelle openbare pad; elke andere aanroep doorloopt alle regels."
     },
     "plurals": {}
 }

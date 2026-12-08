@@ -125,6 +125,16 @@ describe.each(Object.entries(COMPONENTS))('%s', (_name, component) => {
 		},
 	)
 
+	it('offers no File source kind unless the record already uses it (#2216)', () => {
+		const fresh = context(component, { draft: { sourceType: 'api' } })
+		expect(fresh.sourceTypeOptions.map((o) => o.id)).not.toContain('file')
+		expect(fresh.typeOptions.map((o) => o.id)).toContain('file')
+
+		const existing = context(component, { draft: { sourceType: 'file' } })
+		expect(existing.sourceTypeOptions.map((o) => o.id)).toContain('file')
+		expect(existing.selectedSourceType.id).toBe('file')
+	})
+
 	it('reads no draft at all', () => {
 		const ctx = context(component, { draft: null })
 		expect(NAMES.map((n) => ctx[n])).toMatchSnapshot()
