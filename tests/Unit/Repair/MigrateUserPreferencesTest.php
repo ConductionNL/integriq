@@ -328,4 +328,20 @@ class MigrateUserPreferencesTest extends TestCase {
 
 		$this->assertSame(['alice/' . self::NEW_APP_ID . '/pref_fine' => 'y'], $writes);
 	}//end testAFailedWriteIsLoggedAndTheNextPreferenceStillMigrates()
+
+	/**
+	 * The repair step names itself for `occ maintenance:repair`.
+	 *
+	 * @return void
+	 */
+	public function testNamesItself(): void {
+		$writes = [];
+		$step = new MigrateUserPreferences(
+			$this->makeConfig([], $writes),
+			$this->makeUserManager([]),
+			new NullLogger()
+		);
+
+		$this->assertSame('Copy Integriq per-user preferences from the openconnector app id', $step->getName());
+	}//end testNamesItself()
 }//end class

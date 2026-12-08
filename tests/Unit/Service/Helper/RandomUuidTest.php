@@ -36,4 +36,11 @@ final class RandomUuidTest extends TestCase {
 
 		$this->assertCount(100, array_unique($ids));
 	}
+
+	public function testNextIsAFreshVersion4Uuid(): void {
+		$uuids = new RandomUuid();
+		$first = $uuids->next();
+		$this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $first);
+		$this->assertNotSame($first, $uuids->next());
+	}
 }
