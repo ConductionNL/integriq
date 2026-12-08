@@ -107,19 +107,12 @@ test.describe.serial('source pacing on the source page', () => {
 		)
 
 		// The configured pace is an object property; the Connection widget names its
-		// three numbers through dotted field overrides in src/manifest.json.
+		// three numbers through dotted field overrides in src/manifest.json. Since
+		// #4489 the widget is read-only and shows every field it includes, so the
+		// numbers are read as text (editing goes through the header Edit button).
 		const connection = page.getByRole('group', { name: 'src-data' })
-		await connection
-			.getByRole('button', { name: /^Show all \d+ fields$/ })
-			.click()
-		await expect(
-			connection.getByRole('button', { name: 'Edit Pace: calls per window' }),
-		).toHaveText('100')
-		await expect(
-			connection.getByRole('button', { name: 'Edit Pace: window (seconds)' }),
-		).toHaveText('60')
-		await expect(
-			connection.getByRole('button', { name: 'Edit Pace: burst' }),
-		).toHaveText('1')
+		await expect(connection).toContainText(/Pace: calls per window\s*100/)
+		await expect(connection).toContainText(/Pace: window \(seconds\)\s*60/)
+		await expect(connection).toContainText(/Pace: burst\s*1/)
 	})
 })

@@ -15,8 +15,9 @@
  * is intact.
  *
  *   J1  Source        — `/sources` index → Add → fill name → Create.
- *   J2  Mapping       — `/mappings` index → Add → fill name → Create.
- *   J3  Synchronization — `/synchronizations` index → Add → fill name → Create.
+ *   (J2 Mapping and J3 Synchronization drove the `/mappings` and
+ *   `/synchronizations` indexes, which left on 7 Dec 2026 with #4431,
+ *   flow-native-synchronization 3.4.)
  *   J4  Endpoint      — `/endpoints` index → Add → fill name → Create.
  *
  * Each journey:
@@ -867,64 +868,6 @@ test.describe('UI journey J1 — visually create a Source; assert row in list', 
 	})
 })
 
-test.describe('UI journey J2 — visually create a Mapping; assert it persists', () => {
-	const name = `pw-j2-mapping-${Date.now()}`
-
-	// Mappings are back on the generic create-dialog flow, so this journey is
-	// back on `createViaUi` like J1/J3/J4.
-	//
-	// It previously asserted the opposite — that clicking Add immediately
-	// POSTed an object called "New mapping" and routed to `#/mappings/<id>`.
-	// That was `createMappingAndOpen`, and it was the defect, not the contract:
-	// the button minted a persisted empty shell before the user had typed
-	// anything, and every abandoned click left one behind. The Mappings page
-	// now declares `slots["form-dialog"] = "MappingEditorModal"`, so Add opens
-	// the editor with an unsaved draft and nothing is written until Create.
-	//
-	// MappingEditorModal satisfies the same contract createViaUi drives: an
-	// NcDialog (role=dialog), a "Name *" NcTextField, and a primary button
-	// reading "Create" in create mode.
-	// Asserts BOTH halves of the scenario: the dialog opens, and it contains
-	// the creation form (a "Name *" field plus an enabled Create button).
-	// `mapping-and-search.spec.ts` also tags this scenario, but its
-	// `openAndDismissCreateModal` proves only that the dialog opened.
-	// @e2e mapping-and-search::add-mapping-button-opens-the-creation-modal
-	test('Add Mapping → Create → row appears in OR list response', async ({
-		page,
-	}) => {
-		await gotoRoute(page, '/mappings')
-		const id = await createViaUi(page, 'mapping', 'Mapping', name)
-
-		// Ground truth: the object really exists in OpenRegister.
-		const check = await page.request.get(`${OR}/mapping/${id}`, {
-			failOnStatusCode: false,
-		})
-		expect(
-			check.status(),
-			'the created mapping must be readable from OpenRegister',
-		).toBe(200)
-
-		await deleteViaApi(page, 'mapping', name, id)
-	})
-})
-
-test.describe('UI journey J3 — visually create a Synchronization; assert row in list', () => {
-	const name = `pw-j3-sync-${Date.now()}`
-
-	test('Add Synchronization → Create → row appears in OR list response', async ({
-		page,
-	}) => {
-		await gotoRoute(page, '/synchronizations')
-		const id = await createViaUi(
-			page,
-			'synchronization',
-			'Synchronization',
-			name,
-		)
-		await deleteViaApi(page, 'synchronization', name, id)
-	})
-})
-
 test.describe('UI journey J4 — visually create an Endpoint; assert row in list', () => {
 	const name = `pw-j4-endpoint-${Date.now()}`
 
@@ -1010,10 +953,7 @@ test.describe('UI smoke — SPA shell reachable at the deep-link routes', () => 
 		'',
 		'/sources',
 		'/endpoints',
-		'/jobs',
-		'/mappings',
-		'/synchronizations',
-		'/rules',
+		'/flows',
 		'/cloud-events/events',
 	]) {
 		test(`GET ${route || '<root>'} serves the Vue app`, async ({ page }) => {
