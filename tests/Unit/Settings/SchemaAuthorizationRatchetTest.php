@@ -11,7 +11,7 @@
  * authenticated account on the instance.
  *
  * Closing them is not this test's job and cannot be done blind — who should read
- * `iwmo_ijw_message` or `openformulieren_submission` is a functional decision,
+ * `iwmo_ijw_message` is a functional decision,
  * tracked from ConductionNL/integriq#2105. What this test does is stop the
  * number going the wrong way: a NEW schema that ships without a block fails
  * here, and a schema that LOSES its block fails here. Both are one-line changes
@@ -79,7 +79,6 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'notificaties_abonnement',
 		'objecten_token',
 		'objecttype',
-		'openformulieren_submission',
 		'outbound_message',
 		'payment_intent',
 		'peppol_inbound_document',
@@ -107,7 +106,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	 *
 	 * The closed schemas NOT listed here (app_connection, consumer, event,
 	 * lti_platform, lti_tool, rule, source, and the intake records dso_verzoek,
-	 * openformulieren_submission, intake_message and verdict) grant deliberately
+	 * intake_message and verdict) grant deliberately
 	 * and are covered by `CLOSED` only.
 	 *
 	 * @var array<int,string>

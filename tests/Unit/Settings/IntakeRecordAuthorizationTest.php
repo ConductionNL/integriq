@@ -33,7 +33,7 @@ use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The authorization blocks of dso_verzoek and openformulieren_submission.
+ * The authorization blocks of the intake records (dso_verzoek, intake_message, verdict).
  */
 class IntakeRecordAuthorizationTest extends TestCase {
 
@@ -50,15 +50,6 @@ class IntakeRecordAuthorizationTest extends TestCase {
 					'create' => [IntakeGroups::DSO_INTAKE],
 					'read' => [IntakeGroups::DSO_HANDLERS],
 					'update' => [IntakeGroups::DSO_INTAKE, IntakeGroups::DSO_HANDLERS],
-					'delete' => [],
-				],
-			],
-			'openformulieren_submission' => [
-				'openformulieren_submission',
-				[
-					'create' => [IntakeGroups::OPEN_FORMULIEREN_INTAKE],
-					'read' => [IntakeGroups::OPEN_FORMULIEREN_HANDLERS],
-					'update' => [IntakeGroups::OPEN_FORMULIEREN_INTAKE, IntakeGroups::OPEN_FORMULIEREN_HANDLERS],
 					'delete' => [],
 				],
 			],

@@ -1383,7 +1383,7 @@
             "put": {
                 "operationId": "open-formulieren-settings-set-config",
                 "summary": "Save the Open Formulieren connection",
-                "description": "Save the Open Formulieren connection.  Refuses, with a field error, an account that does not exist, is disabled, or lacks `create` and `update` on `openformulieren_submission`. Warns, without refusing, when the account is an administrator. A blank secret keeps the stored one.",
+                "description": "Save the Open Formulieren connection.  Refuses, with a field error, an account that does not exist, is disabled, or lacks `create` on the destination schema of an enabled form mapping. Warns, without refusing, when the account is an administrator. A blank secret keeps the stored one.",
                 "tags": [
                     "open-formulieren-settings"
                 ],
@@ -7113,111 +7113,6 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/Problem404"
-                    },
-                    "502": {
-                        "$ref": "#/components/responses/Problem502"
-                    }
-                },
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "description": "The id.",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ]
-            }
-        },
-        "/open-formulieren/submissions/{id}": {
-            "get": {
-                "operationId": "open-formulieren-status",
-                "summary": "Read one submission's current status",
-                "description": "Read one submission's current status.",
-                "tags": [
-                    "open-formulieren"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "The submission record, or a 401/404 error envelope.",
-                        "headers": {
-                            "API-Version": {
-                                "$ref": "#/components/headers/API-Version"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "$ref": "#/components/responses/Problem400"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Problem401"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/Problem404"
-                    }
-                },
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "description": "The id.",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ]
-            }
-        },
-        "/open-formulieren/submissions/{id}/handoff": {
-            "post": {
-                "operationId": "open-formulieren-handoff",
-                "summary": "Trigger the declared `submission-to-case` handoff for a `mapped` submission, as the authenticated caller, never a system",
-                "description": "Trigger the declared `submission-to-case` handoff for a `mapped` submission, as the authenticated caller, never a system-account shortcut (design.md §1.1).",
-                "tags": [
-                    "open-formulieren"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "The engine's execute() result, or a 400/401/403/404/409 error envelope.",
-                        "headers": {
-                            "API-Version": {
-                                "$ref": "#/components/headers/API-Version"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "$ref": "#/components/responses/Problem400"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Problem401"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/Problem403"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/Problem404"
-                    },
-                    "409": {
-                        "$ref": "#/components/responses/Problem409"
                     },
                     "502": {
                         "$ref": "#/components/responses/Problem502"
