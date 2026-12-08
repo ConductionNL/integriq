@@ -25,7 +25,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-attachments-are-stored-on-the-case-the-submission-created-req-005
  */
 
 declare(strict_types=1);
@@ -34,10 +34,9 @@ namespace OCA\Integriq\Service\OpenFormulieren;
 
 use Exception;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\UploadMalwareCheckInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\FileService;
-use OCA\OpenRegister\Service\File\FileTarget;
-use OCA\OpenRegister\Service\File\FileUpload;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Http\Client\IClientService;
 use Psr\Container\ContainerInterface;
@@ -47,7 +46,7 @@ use Throwable;
 /**
  * Stores the attachments of one submission on the object it created.
  *
- * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-attachments-are-stored-on-the-case-the-submission-created-req-005
  */
 class SubmissionAttachmentFetcher {
 
@@ -87,11 +86,18 @@ class SubmissionAttachmentFetcher {
 	private const FILE_SERVICE_ID = 'OCA\OpenRegister\Service\FileService';
 
 	/**
+	 * Why an attachment is not stored when OpenRegister offers no malware scan.
+	 *
+	 * @var string
+	 */
+	public const NO_SCAN = 'No malware scan could be made; the attachment is not stored.';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectService      $objectService Reads the created object.
 	 * @param IClientService     $clientService Downloads an attachment; Nextcloud's client refuses local addresses.
-	 * @param ContainerInterface $container     Resolves OpenRegister's FileService lazily.
+	 * @param ContainerInterface $container     Resolves OpenRegister's FileService and upload malware check lazily.
 	 * @param LoggerInterface    $logger        Logs each outcome without the URL's query.
 	 */
 	public function __construct(
@@ -116,7 +122,7 @@ class SubmissionAttachmentFetcher {
 	 *
 	 * @return list<array<string, mixed>> Per ref: key, filename, status (`stored`, `skipped`, `failed`) and fileId or error.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-an-attachment-that-cannot-be-fetched-does-not-stop-the-others
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-that-cannot-be-fetched-does-not-stop-the-others
 	 */
 	public function storeOnto(string $objectId, string $register, string $schema, array $refs): array {
 		$fileService = $this->resolveFileService();
@@ -131,7 +137,8 @@ class SubmissionAttachmentFetcher {
 		}
 
 		$present = $this->fileNamesOf(fileService: $fileService, object: $object);
-		$outcomes = [];
+		$destination = new AttachmentDestination(files: $fileService, scanner: $this->resolveMalwareCheck(), object: $object);
+		$outcomes    = [];
 		foreach (array_values($refs) as $index => $ref) {
 			$entry = self::entryOf(ref: $ref, index: $index);
 			if ($index >= self::MAX_ATTACHMENTS) {
@@ -144,7 +151,7 @@ class SubmissionAttachmentFetcher {
 				continue;
 			}
 
-			$outcome = $this->storeOne(fileService: $fileService, object: $object, entry: $entry, url: self::urlOf(ref: $ref));
+			$outcome = $this->storeOne(destination: $destination, entry: $entry, url: self::urlOf(ref: $ref));
 			if ($outcome['status'] === 'stored') {
 				$present[$entry['filename']] = true;
 			}
@@ -161,29 +168,38 @@ class SubmissionAttachmentFetcher {
 	}//end storeOnto()
 
 	/**
-	 * Download one attachment and store it, or record why not.
+	 * Download one attachment, scan it and store it, or record why not.
 	 *
-	 * @param FileService          $fileService OpenRegister's FileService.
-	 * @param ObjectEntity         $object      The created object.
-	 * @param array<string, mixed> $entry       The entry: key and filename.
-	 * @param string               $url         The attachment URL.
+	 * The bytes come from outside, so they pass OpenRegister's upload malware
+	 * check before they are written, as every OpenRegister upload path does;
+	 * without a scan nothing is written.
+	 *
+	 * @param AttachmentDestination $destination The created object, its FileService and the malware check.
+	 * @param array<string, mixed>  $entry       The entry: key and filename.
+	 * @param string                $url         The attachment URL.
 	 *
 	 * @return array<string, mixed> The entry with its status and fileId or error.
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
 	 */
-	private function storeOne(FileService $fileService, ObjectEntity $object, array $entry, string $url): array {
+	private function storeOne(AttachmentDestination $destination, array $entry, string $url): array {
 		$refusal = self::refusalOf(url: $url);
 		if ($refusal !== null) {
 			return $entry + ['status' => 'failed', 'error' => $refusal];
 		}
 
+		if ($destination->canScan() === false) {
+			return $entry + ['status' => 'failed', 'error' => self::NO_SCAN];
+		}
+
 		try {
-			$content = $this->download(url: $url);
-			$file = $fileService->addFile(
-				target: new FileTarget(object: $object),
-				upload: new FileUpload(fileName: (string)$entry['filename'], content: $content, share: false, tags: [self::TAG])
+			$fileId = $destination->write(
+				fileName: (string)$entry['filename'],
+				content: $this->download(url: $url),
+				tags: [self::TAG]
 			);
 
-			return $entry + ['status' => 'stored', 'fileId' => (int)$file->getId()];
+			return $entry + ['status' => 'stored', 'fileId' => $fileId];
 		} catch (Throwable $exception) {
 			// Throwable: a failed attachment is recorded, never thrown past the
 			// job, so the next attachment is still tried.
@@ -244,7 +260,7 @@ class SubmissionAttachmentFetcher {
 	 *
 	 * @return string|null The reason, or null.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-only-https-attachment-urls-are-fetched
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-only-https-attachment-urls-are-fetched
 	 */
 	public static function refusalOf(string $url): ?string {
 		if ($url === '') {
@@ -271,7 +287,7 @@ class SubmissionAttachmentFetcher {
 	 *
 	 * @return array{key: string, filename: string}
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-attachments-are-stored-on-the-case-the-submission-created-req-005
 	 */
 	public static function entryOf(mixed $ref, int $index): array {
 		$ref = (array)$ref;
@@ -322,6 +338,31 @@ class SubmissionAttachmentFetcher {
 
 		return $names;
 	}//end fileNamesOf()
+
+	/**
+	 * OpenRegister's upload malware check, or null when it cannot be resolved.
+	 *
+	 * @return UploadMalwareCheckInterface|null The check.
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
+	 */
+	private function resolveMalwareCheck(): ?UploadMalwareCheckInterface {
+		try {
+			$check = $this->container->get(UploadMalwareCheckInterface::class);
+		} catch (Throwable $exception) {
+			$this->logger->error(
+				'[SubmissionAttachmentFetcher] OpenRegister upload malware check unavailable; no attachment stored: ' . $exception->getMessage()
+			);
+			return null;
+		}
+
+		if ($check instanceof UploadMalwareCheckInterface === false) {
+			$this->logger->error('[SubmissionAttachmentFetcher] OpenRegister upload malware check unavailable; no attachment stored');
+			return null;
+		}
+
+		return $check;
+	}//end resolveMalwareCheck()
 
 	/**
 	 * OpenRegister's FileService, or null when it is not available.
