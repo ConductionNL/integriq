@@ -1,0 +1,55 @@
+{
+	"_comment": "ADR-037 register fragment, reference data lockdown (INTEGRIQ-FIXES batch 7 part 8, integriq#2145). `catalog_item`, `eol_product` and `eol_cycle` shipped with NO `authorization` block, so the generic `/api/objects/integriq/<schema>` API let every signed-in account create, edit and delete them. They are reference data with no secret: the Store page lists catalog items for every user, and the endoflife.date products and cycles are public lifecycle facts. Read stays `authenticated`; writes are admin-only. Integriq's own writers keep working: MaterializeCatalogItems upserts catalog items inside a system operation at repair time, CatalogController's instantiate/enable actions write a `source`, not a catalog item, the eol_product starter set is seeded by the configuration import (system context), and the eol_cycle synchronizations run from scheduled jobs without a userId, which act as the system (JobService, decision 25 Nov 2026).",
+	"components": {
+		"schemas": {
+			"catalog_item": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"eol_cycle": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"eol_product": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			}
+		}
+	}
+}
