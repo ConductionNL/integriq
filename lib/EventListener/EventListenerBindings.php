@@ -376,6 +376,11 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: ApiProductInventoryListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: ApiProductInventoryListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: ApiProductInventoryListener::class);
+		// integriq#2105 (Ruben, 8 Dec): a mailbox source's handler group reads that mailbox's
+		// mail; a saved or deleted mailbox source rewrites mail_message's read rules.
+		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: MailHandlerAccessListener::class);
+		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: MailHandlerAccessListener::class);
+		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: MailHandlerAccessListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: ProductChannelSlugGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: ProductChannelSlugGuardListener::class);
 		// REQ-GTP-005/006 (sandboxed-tenant-scripts): a script rule the instance cannot run is not stored.
