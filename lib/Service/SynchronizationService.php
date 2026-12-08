@@ -14477,6 +14477,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// Check if associative array (multiple files with metadata).
 		// A file that could not be saved fails the rule (integriq#970a), after the
 		// others were tried, instead of reading as a success with a null path.
+		/** @var array<int, string> $failed */
 		$failed = [];
 		if (is_array($files) === true && isset($files[0]) === true && array_keys($files[0]) !== range(0, count($files[0]) - 1)) {
 			$result = [];
@@ -14549,7 +14550,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $fileService->saveFile(objectEntity: $objectEntity, upload: $upload)->getPath();
 		} catch (Exception $exception) {
 			$this->logger->error("Failed to save file {$upload->fileName}: " . $exception->getMessage(), ['exception' => $exception]);
-			$failed[] = $upload->fileName;
+			$failed[] = (string) $upload->fileName;
 			return null;
 		}
 	}//end saveRuleFile()
