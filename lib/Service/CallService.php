@@ -1497,7 +1497,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @return ResponseInterface|FulfilledPromise The answer, as a promise for an asynchronous caller.
 	 *
-	 * @spec openspec/changes/connectors-job-board-multiposting/specs/job-board-connectors/spec.md#requirement-werknl-linkedin-and-indeed-are-job-board-templates-req-jbc-002
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-linkedin-and-indeed-are-job-board-templates-req-jbc-002
 	 */
 	private function inProcessAnswer(ResponseInterface $response, bool $asynchronous): ResponseInterface|FulfilledPromise {
 		if ($asynchronous === true) {

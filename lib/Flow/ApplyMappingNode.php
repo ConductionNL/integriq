@@ -461,7 +461,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * @throws FlowNodeException When the name resolves to no mapping.
 	 *
-	 * @spec openspec/changes/connectors-job-board-multiposting/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
 	 */
 	private function templatedMapping(string $name, array &$resolved): ObjectEntity {
 		if (array_key_exists($name, $resolved) === false) {
@@ -487,7 +487,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * @return ObjectEntity|FlowNodeException The mapping, or the item's failure.
 	 *
-	 * @spec openspec/changes/connectors-job-board-multiposting/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
 	 */
 	private function resolveItemMapping(string $name): ObjectEntity|FlowNodeException {
 		$mapping = null;
