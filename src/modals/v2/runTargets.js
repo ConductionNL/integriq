@@ -769,30 +769,29 @@ function flowStatus(payload) {
  * @return {{type: string, text: string}|null} Banner type and text, or null for a failure or an unknown status.
  */
 function flowKnownStatus(status) {
-	switch (status) {
-	case 'completed':
-		return {
+	const inFlight = () => ({
+		type: 'info',
+		text: t('integriq', 'The flow is running. Check back for its result.'),
+	})
+	const waiting = () => ({
+		type: 'warning',
+		text: t(
+			'integriq',
+			'The flow is waiting on an approval step and has not finished yet.',
+		),
+	})
+	const banners = {
+		completed: () => ({
 			type: 'success',
 			text: t('integriq', 'The flow completed successfully.'),
-		}
-	case 'queued':
-	case 'running':
-		return {
-			type: 'info',
-			text: t('integriq', 'The flow is running. Check back for its result.'),
-		}
-	case 'suspended':
-	case 'awaiting_consent':
-		return {
-			type: 'warning',
-			text: t(
-				'integriq',
-				'The flow is waiting on an approval step and has not finished yet.',
-			),
-		}
-	default:
-		return null
+		}),
+		queued: inFlight,
+		running: inFlight,
+		suspended: waiting,
+		awaiting_consent: waiting,
 	}
+
+	return Object.hasOwn(banners, status) ? banners[status]() : null
 }
 
 /**

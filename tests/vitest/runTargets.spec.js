@@ -94,7 +94,7 @@ describe('openregister-flow status classification', () => {
 		})
 	})
 
-	it.each(['failed', 'stopped', 'dead_letter', 'something-new'])('reports %s as an error', (state) => {
+	it.each(['failed', 'stopped', 'dead_letter', 'something-new', 'constructor'])('reports %s as an error', (state) => {
 		expect(status({ status: state })).toEqual({
 			type: 'error',
 			text: 'The flow did not complete.',
