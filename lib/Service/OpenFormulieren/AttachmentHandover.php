@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-attachments-are-stored-on-the-case-the-submission-created-req-005
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use Throwable;
 /**
  * One queued job per submission that carries attachments.
  *
- * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-attachments-are-stored-on-the-case-the-submission-created-req-005
  */
 class AttachmentHandover {
 
@@ -62,7 +62,7 @@ class AttachmentHandover {
 	 *
 	 * @return bool True when a job was queued.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
 	 */
 	public function queue(array $answer, array $refs, ?IUser $account): bool {
 		$refs = array_values(array_filter($refs, 'is_array'));
@@ -95,7 +95,7 @@ class AttachmentHandover {
 	 *
 	 * @return array{objectId: string, register: string, schema: string}|null
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
 	 */
 	public static function targetOf(array $answer): ?array {
 		$first = (array)(((array)($answer['objects'] ?? []))[0] ?? []);
