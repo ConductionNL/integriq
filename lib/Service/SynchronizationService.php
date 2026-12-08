@@ -14475,7 +14475,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
 
 		// Check if associative array (multiple files with metadata).
-		// integriq#970(a): a file that could not be saved fails the rule, after the
+		// A file that could not be saved fails the rule (integriq#970a), after the
 		// others were tried, instead of reading as a success with a null path.
 		$failed = [];
 		if (is_array($files) === true && isset($files[0]) === true && array_keys($files[0]) !== range(0, count($files[0]) - 1)) {

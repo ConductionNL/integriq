@@ -76,7 +76,6 @@ class RuleService {
 	 *                                                       dependency.
 	 * @param LoggerInterface|null $logger Logs the internal reason a rule step failed, which the
 	 *                                     endpoint caller does not get to see.
-	 *
 	 * @param EgressGuardInterface|null $egressGuard Refuses an internal or metadata URL before a source is
 	 *                                               looked up or created for it (integriq#970). The container
 	 *                                               always injects it.
@@ -170,7 +169,7 @@ class RuleService {
 		// The auto-created source carries NO credentials, which is the point: an
 		// engine-created source can only ever call an unauthenticated URL. Anything that
 		// needs a secret must be configured by an admin and reference a broker credential.
-		// integriq#970: judge the URL first, so a refused one leaves no source behind.
+		// Judge the URL first, so a refused one leaves no source behind (integriq#970).
 		try {
 			$this->egressGuard?->assertAllowed(url: $url);
 		} catch (EgressRefusedException $exception) {
@@ -193,8 +192,8 @@ class RuleService {
 					'location' => $url,
 					'name' => basename($url),
 					'type' => 'api',
-					// integriq#970: a read never opens a new outbound integration on
-					// its own. The source is recorded disabled; an administrator
+					// A read never opens a new outbound integration on its own
+					// (integriq#970). The source is recorded disabled; an administrator
 					// enables it once, and the rule fetches from then on.
 					'isEnabled' => false,
 				],

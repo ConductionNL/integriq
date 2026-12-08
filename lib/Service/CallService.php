@@ -1372,7 +1372,7 @@ class CallService implements CallServiceInterface {
 		// Guzzle client is NOT invoked. The broker return is adapted to a
 		// PSR-7 response so buildResponseData() / buildAndPersistCallLog() /
 		// sourceRateLimit() run unchanged (one write path, CallLog parity).
-		// integriq#1004: refuse an internal, metadata or plain-http target before
+		// Refuse an internal, metadata or plain-http target (integriq#1004) before
 		// anything is sent, brokered calls included.
 		$refused = $this->refuseEgress(source: $source, url: $url, config: $config, asynchronous: $asynchronous);
 		if ($refused !== null) {
