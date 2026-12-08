@@ -32,7 +32,7 @@ use Throwable;
  * Adds `integriq` to the allowedApps of every brokered credential that allows
  * the old app id `openconnector`.
  *
- * integriq presented itself to OpenRegister's credential broker as
+ * Integriq presented itself to OpenRegister's credential broker as
  * `openconnector`, so every credential minted so far allows only that id. The
  * app now presents itself as `integriq` (#2435); without this step each of
  * those credentials would refuse every brokered call. `openconnector` stays in
@@ -139,7 +139,10 @@ class AllowIntegriqOnBrokeredCredentials implements IRepairStep {
 				_multitenancy: false
 			);
 			$rows = ($found['results'] ?? $found);
-			$rows = is_array($rows) === true ? $rows : [];
+			if (is_array($rows) === false) {
+				$rows = [];
+			}
+
 			foreach ($rows as $credential) {
 				$update = $this->updated(credential: $credential);
 				if ($update !== null) {
@@ -178,7 +181,11 @@ class AllowIntegriqOnBrokeredCredentials implements IRepairStep {
 		}
 
 		$data = $credential->getObject();
-		$allowed = (is_array($data) === true ? ($data['allowedApps'] ?? null) : null);
+		if (is_array($data) === false) {
+			return null;
+		}
+
+		$allowed = ($data['allowedApps'] ?? null);
 		if (is_array($allowed) === false
 			|| in_array(self::OLD_APP_ID, $allowed, true) === false
 			|| in_array(BrokeredCallServiceInterface::APP_ID, $allowed, true) === true

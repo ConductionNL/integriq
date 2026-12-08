@@ -20,7 +20,7 @@ By the end you will have created a Source pointing at an external REST API, wire
   - For a **catalogued SaaS** (Mollie, KVK, GitHub, …), create a brokered credential for that provider and reference it at the top level — the call is proxied and the secret never enters Integriq.
   - For an **arbitrary or self-hosted host**, create a credential with a `generic-*` (inject-only) provider — the secret is resolved from the vault and injected app-side.
 
-  In both cases: note the credential's **UUID** and add `openconnector` to its **allowedApps**.
+  In both cases: note the credential's **UUID** and add `integriq` to its **allowedApps**.
 
 ## Steps
 
@@ -82,8 +82,8 @@ You are done when: the source appears in the **Sources** list, its `authenticati
 | Symptom | Fix |
 |---|---|
 | Test call returns `401 Unauthorized` | The credential resolved but the target rejected it — check the credential's secret value, and that the header template / scheme matches what the external system expects. |
-| Test call returns a `409` config-error log | The `credentialRef` could not be resolved — the credential doesn't exist, `openconnector` is not in its **allowedApps**, or (for app-side injection) it does not use a `generic-*` inject-only provider. See [App-side injection](../../features/sources.md#app-side-injection). |
-| Test call returns a `403` log | The broker refused the credential — confirm the acting user owns it and `openconnector` is in its **allowedApps**. |
+| Test call returns a `409` config-error log | The `credentialRef` could not be resolved — the credential doesn't exist, `integriq` is not in its **allowedApps**, or (for app-side injection) it does not use a `generic-*` inject-only provider. See [App-side injection](../../features/sources.md#app-side-injection). |
+| Test call returns a `403` log | The broker refused the credential — confirm the acting user owns it and `integriq` is in its **allowedApps**. |
 | Test call hangs and times out | The Nextcloud instance can't reach the source's host — check firewall / VPN / DNS from the server, not from your laptop. |
 | Test call returns `200` but the response body is empty | The source returned no payload for that path — try a different endpoint or check if the source wraps responses in an envelope you need to unwrap with `resultsPosition`. |
 

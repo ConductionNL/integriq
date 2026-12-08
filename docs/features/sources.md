@@ -75,18 +75,13 @@ Set `configuration.authentication` to **exactly** one of:
 **Operator recipe:**
 
 1. Create the credential in OpenRegister's credential broker (provider, secret, owner). Note its UUID.
-2. Add `openconnector` to the credential's `allowedApps` — a broker refusal is logged as a 403 CallLog with this exact hint.
+2. Add `integriq` to the credential's `allowedApps`. A broker refusal is logged as a 403 CallLog with this exact hint.
 
-   > **Yes, `openconnector`, not `integriq`.** This one string did NOT move with
-   > the app-id rename. It is the identity OpenRegister's credential broker
-   > matches against a credential's `allowedApps`, and
-   > `CredentialBrokerService::resolveInjectable()` does a strict
-   > `in_array($appId, $allowedApps, true)`. Every credential already minted
-   > carries `allowedApps: ["openconnector"]`, so moving it would make every
-   > existing brokered credential fail closed at call time — and it would fail
-   > as an authorisation refusal, giving no hint that a rename caused it. It
-   > moves only when the stored credentials are re-provisioned. The constant is
-   > `BrokeredCallService::APP_ID`.
+   > Until release 0.4.58 integriq presented itself to the broker under its old
+   > id `openconnector`. On upgrade, the repair step
+   > `AllowIntegriqOnBrokeredCredentials` adds `integriq` to every credential
+   > that allowed `openconnector`, and keeps the old id in the list. The
+   > constant is `BrokeredCallServiceInterface::APP_ID`.
 
 3. Make sure the provider catalogue entry allows the methods + paths your source calls (allow-rules) — the provider's `baseUrl` host is the **sole** authority for where the call goes; the source `location` only documents it and supplies the request path.
 4. Replace the source's embedded auth fields with the `credentialRef` block shown above (remove ALL other keys under `authentication`).
@@ -155,12 +150,12 @@ At call time `authentication.apikey` becomes the vault secret, so the `Authoriza
 
 - The referenced credential **must** use a `generic-*` inject-only provider. Referencing a host-locked *proxy* credential in a placeholder is refused — its secret is zero-knowledge and never leaves OpenRegister (use a top-level `credentialRef` proxy for those instead).
 - Requires an OpenRegister version that ships `CredentialBrokerService::resolveInjectable()`; an older broker fails closed with an upgrade hint.
-- The broker still enforces credential **owner** and **allowedApps** (add `openconnector` to `allowedApps`). Background jobs use the same owner-pinning policy as the proxy path.
+- The broker still enforces credential **owner** and **allowedApps** (add `integriq` to `allowedApps`). Background jobs use the same owner-pinning policy as the proxy path.
 
 **Operator recipe:**
 
 1. Create a credential in OpenRegister's credential broker with a **`generic-*`** provider matching your auth scheme (e.g. `generic-apikey`), the secret, and `owner`. Note its UUID.
-2. Add `openconnector` to the credential's `allowedApps`.
+2. Add `integriq` to the credential's `allowedApps`.
 3. In the Source's `configuration.authentication`, replace the secret value with a `{ "credentialRef": { "credentialId": "<uuid>" } }` placeholder, keeping the non-secret scaffolding around it.
 4. Test the source: a 2xx/upstream status means injection worked; a 409 CallLog names the config problem (wrong provider kind, missing credential, broker too old).
 
