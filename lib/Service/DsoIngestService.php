@@ -513,7 +513,8 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 				'error' => $error,
 				'syncedAt' => (new DateTime())->format('c'),
 			],
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE),
+			_rbac: false
 		);
 
 		if ($status === 'failed') {

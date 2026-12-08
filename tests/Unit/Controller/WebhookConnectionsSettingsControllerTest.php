@@ -167,19 +167,21 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-account-that-cannot-write-is-refused
 	 */
 	public function testUnusableAccountsAreRefused(): void {
-		$this->addWebhookConsumer(profile: WebhookProfiles::rod(), userId: 'rod-acc', uuid: 'consumer-rod');
+		// NotifyNL still needs create and update on sms_message; the exchange webhooks
+		// (ROD, OSO, ...) need no right on their admin-only message log (#2145).
+		$this->addWebhookConsumer(profile: WebhookProfiles::notifyNl(), userId: 'rod-acc', uuid: 'consumer-notifynl');
 		$this->addAccount(uid: 'off', enabled: false);
 		$this->addAccount(uid: 'reader', grants: ['read']);
 
 		foreach (['ghost' => 'does not exist', 'off' => 'is disabled', 'reader' => 'lacks the create, update right'] as $uid => $message) {
 			$this->params = ['userId' => $uid];
-			$response = $this->controller()->setConfig(authorizationType: 'rod-webhook');
+			$response = $this->controller()->setConfig(authorizationType: 'notifynl-webhook');
 			$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus(), $uid);
 			$this->assertStringContainsString($message, $response->getData()['fieldErrors']['userId'], $uid);
 		}
 
 		$this->assertSame(Http::STATUS_NOT_FOUND, $this->controller()->setConfig(authorizationType: 'apiKey')->getStatus());
-		$this->assertSame('rod-acc', $this->worldConsumers['consumer-rod']['userId']);
+		$this->assertSame('rod-acc', $this->worldConsumers['consumer-notifynl']['userId']);
 		$this->assertSame([], $this->worldWrites);
 
 	}//end testUnusableAccountsAreRefused()
