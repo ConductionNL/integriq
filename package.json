@@ -74,7 +74,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.4",
+    "@babel/core": "^8.1.5",
     "@babel/preset-env": "^7.29.14",
     "@cyclonedx/cyclonedx-npm": "^7.0.1",
     "@nextcloud/browserslist-config": "^3.0.1",
@@ -90,7 +90,7 @@
     "@vitejs/plugin-vue": "^6.0.10",
     "@vitest/coverage-v8": "^5.1.2",
     "@vue/compiler-sfc": "^3.5.46",
-    "@vue/test-utils": "^2.4.6",
+    "@vue/test-utils": "^2.6.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "axe-core": "^4.14.1",
@@ -106,7 +106,7 @@
     "postcss-html": "^2.0.0",
     "prettier": "^3.10.1",
     "sass": "^1.108.2",
-    "sass-loader": "^17.0.1",
+    "sass-loader": "^17.1.1",
     "style-loader": "~4.0.0",
     "stylelint": "^18.1.0",
     "stylelint-config-html": "^2.0.0",
