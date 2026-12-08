@@ -292,8 +292,11 @@ class PdokConnectorTest extends TestCase {
 			'reverse-stored-fresh' => ['reverse', ['stored' => [['pdokId' => 'adr-2', 'fetchedAt' => $fresh], ['pdokId' => 'adr-3', 'fetchedAt' => $fresh]]]],
 			'lookup-stored-throws' => ['lookup', ['stored' => [], 'storedThrows' => true, 'status' => 200]],
 			'lookup-stored-without-fetchedAt' => ['lookup', ['stored' => [['pdokId' => 'adr-1']], 'status' => 200]],
-			'lookup-stored-entity-fresh' => ['lookup', ['stored' => [$this->storedEntity(['pdokId' => 'adr-1', 'fetchedAt' => $fresh])]]],
-			'reverse-stored-entity-stale' => ['reverse', ['stored' => [$this->storedEntity(['pdokId' => 'adr-2', 'fetchedAt' => '2001-01-01T00:00:00Z'])], 'status' => 200]],
+			'lookup-stored-entity-fresh' => ['lookup', ['stored' => [$this->storedEntity(data: ['pdokId' => 'adr-1', 'fetchedAt' => $fresh])]]],
+			'reverse-stored-entity-stale' => [
+				'reverse',
+				['stored' => [$this->storedEntity(data: ['pdokId' => 'adr-2', 'fetchedAt' => '2001-01-01T00:00:00Z'])], 'status' => 200],
+			],
 		];
 
 		$actual = [];
