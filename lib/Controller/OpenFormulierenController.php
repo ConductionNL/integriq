@@ -139,7 +139,7 @@ class OpenFormulierenController extends Controller {
 	 * @return JSONResponse
 	 *
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-attachments-are-stored-on-the-case-the-submission-created-req-005
 	 */
 	private function submitCase(DsoIdentity $identity, array $body, string $payloadHash): JSONResponse {
 		$submissionMeta = (array)($body['submission'] ?? []);
