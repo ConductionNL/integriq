@@ -211,7 +211,9 @@ class SelfUrlHalNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		try {
 			$endpoint = $this->objects->find(
 				id: $endpointRef,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'endpoint')
+				options: new ObjectFindOptions(register: 'integriq', schema: 'endpoint'),
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
 			);
 		} catch (Throwable $exception) {
 			$endpoint = null;

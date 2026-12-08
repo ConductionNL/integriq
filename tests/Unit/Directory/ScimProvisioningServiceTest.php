@@ -24,15 +24,18 @@ namespace OCA\Integriq\Tests\Unit\Directory;
 use OCA\Integriq\Directory\DirectorySource;
 use OCA\Integriq\Directory\GroupMappingResolver;
 use OCA\Integriq\Directory\OpenWorkReporter;
+use OCA\Integriq\Directory\PrivilegedAccountGuard;
 use OCA\Integriq\Directory\ScimProvisioningService;
 use OCA\Integriq\Exception\DirectorySyncRefusalException;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\EventDispatcher\IEventDispatcher;
+use OCP\Group\ISubAdmin;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Security\ISecureRandom;
+use OCP\Settings\IManager as ISettingsManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -54,6 +57,16 @@ class ScimProvisioningServiceTest extends TestCase {
 	private $groupManager;
 
 	/**
+	 * @var ISubAdmin|\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private $subAdmin;
+
+	/**
+	 * @var ISettingsManager|\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private $settingsManager;
+
+	/**
 	 * Build the collaborators every test shares.
 	 *
 	 * @return void
@@ -61,6 +74,9 @@ class ScimProvisioningServiceTest extends TestCase {
 	protected function setUp(): void {
 		$this->userManager = $this->createMock(IUserManager::class);
 		$this->groupManager = $this->createMock(IGroupManager::class);
+		$this->subAdmin = $this->createMock(ISubAdmin::class);
+		$this->settingsManager = $this->createMock(ISettingsManager::class);
+		$this->settingsManager->method('getAllAllowedAdminSettings')->willReturn([]);
 
 	}//end setUp()
 
@@ -88,7 +104,13 @@ class ScimProvisioningServiceTest extends TestCase {
 			),
 			logger: $this->createMock(LoggerInterface::class),
 			directorySource: $this->directorySource(managedGroups: $managedGroups),
-			mappingResolver: $this->mappingResolver(managedGroups: $managedGroups)
+			mappingResolver: $this->mappingResolver(managedGroups: $managedGroups),
+			accountGuard: new PrivilegedAccountGuard(
+				groupManager: $this->groupManager,
+				subAdmin: $this->subAdmin,
+				settingsManager: $this->settingsManager,
+				logger: $this->createMock(LoggerInterface::class)
+			)
 		);
 	}//end service()
 
@@ -237,6 +259,35 @@ class ScimProvisioningServiceTest extends TestCase {
 		$this->service()->setGroupMembers(groupId: 'admin', members: [], consumerLabel: 'consumer-1');
 
 	}//end testAConsumerCannotEmptyTheAdministratorGroup()
+
+	/**
+	 * A group sub-admin is as privileged as `admin`: rewriting their e-mail
+	 * address would hand over their password reset, so SCIM refuses it.
+	 *
+	 * @return void
+	 */
+	public function testASubAdminAccountIsNotWritable(): void {
+		$account = $this->createMock(IUser::class);
+		$account->method('getUID')->willReturn('beheerder');
+		$this->userManager->method('get')->willReturn($account);
+		$this->subAdmin->method('isSubAdmin')->willReturn(true);
+		$account->expects($this->never())->method('setEMailAddress');
+		$account->expects($this->never())->method('setEnabled');
+
+		$calls = [
+			'upsert' => fn () => $this->service()->upsertUser(['userName' => 'beheerder', 'emails' => [['value' => 'x@evil.example']]], 'consumer-1'),
+			'deactivate' => fn () => $this->service()->deactivateUser('beheerder', 'consumer-1'),
+		];
+		foreach ($calls as $label => $call) {
+			try {
+				$call();
+				$this->fail($label . ' must be refused');
+			} catch (DirectorySyncRefusalException $refusal) {
+				$this->assertSame('beheerder', $refusal->getContext()['user']);
+			}
+		}
+
+	}//end testASubAdminAccountIsNotWritable()
 
 	/**
 	 * The admin refusal outranks the allow-list: declaring it managed changes

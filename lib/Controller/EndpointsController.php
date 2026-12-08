@@ -204,7 +204,7 @@ class EndpointsController extends Controller {
 			);
 		} catch (\Exception $e) {
 			// Multiple endpoints found (handled by cache service).
-			return $this->ambiguousEndpoint(exception: $e);
+			return $this->ambiguousEndpoint(exception: $e, path: $path);
 		}
 
 		// A switched-off endpoint answers as a path nothing is registered for (REQ-EP-015).
@@ -242,19 +242,31 @@ class EndpointsController extends Controller {
 	/**
 	 * The 409 for a path more than one endpoint matches, as a problem document (REQ-RCPE-002).
 	 *
+	 * The cache service's message names internal endpoint configuration (and a
+	 * failing lookup can carry database text), so it is logged and the often
+	 * anonymous caller gets a fixed sentence (ADR-050).
+	 *
 	 * @param \Exception $exception The cache service's refusal.
+	 * @param string     $path      The requested path, for the log.
 	 *
 	 * @return JSONResponse
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-gateway-response-cache-and-problem-errors/specs/endpoint-runtime/spec.md#requirement-every-gateway-error-is-a-problem-document-req-rcpe-002
 	 */
-	private function ambiguousEndpoint(\Exception $exception): JSONResponse {
+	private function ambiguousEndpoint(\Exception $exception, string $path): JSONResponse {
+		$this->logger->warning(
+			'Endpoint resolution failed',
+			['path' => $path, 'method' => $this->request->getMethod(), 'error' => $exception->getMessage()]
+		);
+
+		$message = $this->l->t('The endpoint for this path could not be resolved uniquely');
+
 		return new ProblemResponse(
 			slug: ProblemResponse::GENERIC,
 			status: 409,
-			detail: $exception->getMessage(),
+			detail: $message,
 			instance: $this->request->getId(),
-			extensions: ['error' => $exception->getMessage()]
+			extensions: ['error' => $message]
 		);
 	}//end ambiguousEndpoint()
 
@@ -553,7 +565,10 @@ class EndpointsController extends Controller {
 
 			return $this->answerSimpleQuery(query: $query);
 		} catch (Exception $e) {
-			return new JSONResponse(['error' => $this->l->t('Simple endpoint error: %s', [$e->getMessage()])], 500);
+			// The message can carry OpenRegister or database internals: log it,
+			// never return it to the caller (ADR-050).
+			$this->logger->error('Simple endpoint request failed', ['path' => $path, 'error' => $e->getMessage()]);
+			return new JSONResponse(['error' => $this->l->t('Simple endpoint error')], 500);
 		}//end try
 
 	}//end dispatchSimpleSchemaRequest()
@@ -671,7 +686,7 @@ class EndpointsController extends Controller {
 			return $this->objectService->getMapper(schema: $target->schema(), register: $target->register());
 		} catch (\Exception $e) {
 			$this->logger->error('Failed to get ObjectService mapper', array_merge($target->logContext(), ['error' => $e->getMessage()]));
-			return new JSONResponse(['error' => $this->l->t('Schema or register not found: %s', [$e->getMessage()])], 404);
+			return new JSONResponse(['error' => $this->l->t('Schema or register not found')], 404);
 		}
 
 	}//end resolveSimpleMapper()

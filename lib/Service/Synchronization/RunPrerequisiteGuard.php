@@ -130,7 +130,12 @@ class RunPrerequisiteGuard {
 	 */
 	private function mappingValues(string $mapping): ?array {
 		try {
-			$found = $this->objectService->find(id: $mapping, options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'));
+			$found = $this->objectService->find(
+				id: $mapping,
+				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'),
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
+			);
 		} catch (\Throwable) {
 			return null;
 		}

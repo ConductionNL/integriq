@@ -369,7 +369,9 @@ class MigrateStoredJobClasses implements IRepairStep {
 					'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
 					'limit' => self::PAGE_SIZE,
 					'offset' => $run->offset,
-				]
+				],
+				// Occ and repair steps run without a user (99-engine-config-lockdown).
+				_rbac: false
 			);
 		} catch (Throwable $e) {
 			$this->reportEnumerationFailure(run: $run, exception: $e);
@@ -448,7 +450,9 @@ class MigrateStoredJobClasses implements IRepairStep {
 
 			$orObjectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $item->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $item->getUuid()),
+				// Occ and repair steps run without a user (99-engine-config-lockdown).
+				_rbac: false
 			);
 
 			return true;

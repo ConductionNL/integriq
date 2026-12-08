@@ -135,15 +135,15 @@ class ObjectRightsServiceTest extends TestCase {
 	}//end testAGrantedGroupLandsOnTheSchemaWithAdmin()
 
 	public function testAnUntouchedOpenSchemaKeepsNoBlock(): void {
-		$mapper = $this->mapper(['mapping' => null]);
+		$mapper = $this->mapper(['api_product' => null]);
 		$matrix = [];
 		foreach (ObjectRightsService::VERBS as $verb) {
-			$matrix['object.mapping.' . $verb] = ['admin', 'authenticated'];
+			$matrix['object.api_product.' . $verb] = ['admin', 'authenticated'];
 		}
 
 		$this->assertSame([], $this->service($mapper)->apply($matrix));
 		$this->assertSame([], $mapper->updated, 'the seeded posture is what OpenRegister already enforces');
-		$this->assertNull($mapper->schemas['mapping']->authorization);
+		$this->assertNull($mapper->schemas['api_product']->authorization);
 	}//end testAnUntouchedOpenSchemaKeepsNoBlock()
 
 	public function testAnUntouchedLockedSchemaKeepsAdminOnly(): void {
@@ -160,18 +160,18 @@ class ObjectRightsServiceTest extends TestCase {
 	}//end testAnUntouchedLockedSchemaKeepsAdminOnly()
 
 	public function testReturningARowToItsSeedRestoresTheRegistersPosture(): void {
-		$mapper = $this->mapper(['mapping' => ['update' => ['admin', 'integratie-beheer'], 'read' => ['admin', 'x']]]);
+		$mapper = $this->mapper(['api_product' => ['update' => ['admin', 'integratie-beheer'], 'read' => ['admin', 'x']]]);
 
-		$this->service($mapper)->apply(['object.mapping.update' => ['authenticated', 'admin']]);
+		$this->service($mapper)->apply(['object.api_product.update' => ['authenticated', 'admin']]);
 
 		// The block still holds `read`, and OpenRegister reads a verb missing from a
 		// block as admin only, so the open verb is written out rather than dropped.
 		$this->assertSame(
 			expected: ['read' => ['admin', 'x'], 'update' => ['admin', 'authenticated']],
-			actual: $mapper->schemas['mapping']->authorization,
+			actual: $mapper->schemas['api_product']->authorization,
 			message: 'the verb is open to every signed-in user again, the verbs it does not govern stay'
 		);
-		$this->assertSame(expected: ['mapping'], actual: $mapper->updated);
+		$this->assertSame(expected: ['api_product'], actual: $mapper->updated);
 	}//end testReturningARowToItsSeedRestoresTheRegistersPosture()
 
 	/**
@@ -185,13 +185,13 @@ class ObjectRightsServiceTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-25-platform-action-rights-coverage/specs/action-authorization/spec.md#requirement-object-rights-per-configuration-schema-are-set-on-the-screen-req-arc-003
 	 */
 	public function testGrantingOneVerbKeepsTheOtherOpenVerbsOpen(): void {
-		$mapper = $this->mapper(blocks: ['mapping' => null]);
+		$mapper = $this->mapper(blocks: ['api_product' => null]);
 		$matrix = [];
 		foreach (ObjectRightsService::VERBS as $verb) {
-			$matrix['object.mapping.' . $verb] = ['admin', 'authenticated'];
+			$matrix['object.api_product.' . $verb] = ['admin', 'authenticated'];
 		}
 
-		$matrix['object.mapping.update'] = ['admin', 'integratie-beheer'];
+		$matrix['object.api_product.update'] = ['admin', 'integratie-beheer'];
 
 		$this->service(mapper: $mapper)->apply($matrix);
 
@@ -202,7 +202,7 @@ class ObjectRightsServiceTest extends TestCase {
 				'read' => ['admin', 'authenticated'],
 				'delete' => ['admin', 'authenticated'],
 			],
-			actual: $mapper->schemas['mapping']->authorization
+			actual: $mapper->schemas['api_product']->authorization
 		);
 	}//end testGrantingOneVerbKeepsTheOtherOpenVerbsOpen()
 
@@ -214,15 +214,15 @@ class ObjectRightsServiceTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-25-platform-action-rights-coverage/specs/action-authorization/spec.md#requirement-object-rights-per-configuration-schema-are-set-on-the-screen-req-arc-003
 	 */
 	public function testAllVerbsBackAtTheirOpenSeedLeaveNoBlock(): void {
-		$mapper = $this->mapper(blocks: ['mapping' => ['update' => ['admin', 'integratie-beheer']]]);
+		$mapper = $this->mapper(blocks: ['api_product' => ['update' => ['admin', 'integratie-beheer']]]);
 		$matrix = [];
 		foreach (ObjectRightsService::VERBS as $verb) {
-			$matrix['object.mapping.' . $verb] = ['admin', 'authenticated'];
+			$matrix['object.api_product.' . $verb] = ['admin', 'authenticated'];
 		}
 
 		$this->service(mapper: $mapper)->apply($matrix);
 
-		$this->assertSame(expected: [], actual: $mapper->schemas['mapping']->authorization);
+		$this->assertSame(expected: [], actual: $mapper->schemas['api_product']->authorization);
 	}//end testAllVerbsBackAtTheirOpenSeedLeaveNoBlock()
 
 	public function testNarrowingAnOpenSchemaWritesTheGroups(): void {
@@ -274,12 +274,38 @@ class ObjectRightsServiceTest extends TestCase {
 		$this->assertSame(['source', 'mapping'], $service->apply(['object.mapping.read' => ['x'], 'object.source.read' => ['x']]));
 	}//end testWithoutOpenRegisterEverySchemaWithRowsIsNamed()
 
+	/**
+	 * Every seeded object right equals what the merged register declares.
+	 *
+	 * The register is the base descriptor with every register.d fragment merged
+	 * in sorted order, so a lockdown fragment (99-source-lockdown,
+	 * 99-engine-config-lockdown) moves the expected seed with it. A schema with
+	 * no block is open to every signed-in user.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#requirement-configuration-objects-are-written-by-administrators-unless-delegated-req-arc-005
+	 */
 	public function testTheSeedHoldsTheRegistersPostureForEveryObjectRight(): void {
-		$seed    = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/lib/actions.seed.json'), true, 512, JSON_THROW_ON_ERROR);
-		$locked  = ['source', 'rule', 'consumer'];
+		$root     = dirname(__DIR__, 3);
+		$seed     = json_decode((string) file_get_contents($root . '/lib/actions.seed.json'), true, 512, JSON_THROW_ON_ERROR);
+		$register = json_decode((string) file_get_contents($root . '/lib/Settings/integriq_register.json'), true, 512, JSON_THROW_ON_ERROR);
+		$merge    = new \ReflectionMethod(\OCA\Integriq\Repair\InitializeRegister::class, 'deepMergeConfig');
+		$fragments = glob($root . '/lib/Settings/register.d/*.json');
+		sort($fragments);
+		foreach ($fragments as $fragment) {
+			$register = $merge->invoke(null, $register, json_decode((string) file_get_contents($fragment), true, 512, JSON_THROW_ON_ERROR));
+		}
+
 		foreach (ObjectRightsService::SCHEMAS as $slug) {
+			$block = (array) ($register['components']['schemas'][$slug]['authorization'] ?? []);
 			foreach (ObjectRightsService::VERBS as $verb) {
-				$expected = in_array($slug, $locked, true) === true ? ['admin'] : ['admin', 'authenticated'];
+				$groups = ($block[$verb] ?? []);
+				if ($block === []) {
+					$groups = ['authenticated'];
+				}
+
+				$expected = array_values(array_unique(array_merge(['admin'], $groups)));
 				$this->assertSame($expected, ($seed['actions']['object.' . $slug . '.' . $verb] ?? null), 'object.' . $slug . '.' . $verb);
 				$this->assertSame('Configuration objects', $seed['areas']['object.' . $slug . '.' . $verb]);
 			}

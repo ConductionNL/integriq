@@ -1,0 +1,111 @@
+{
+	"_comment": "ADR-037 register fragment: engine-config-lockdown (security review #3043, findings iq-a-f1 and iq-b-f2, ported from beta). SECURITY FIX. These schemas shipped with NO `authorization` block. OpenRegister reads an absent block as default-open for create, update and delete unless the operator sets `openregister.enforce_default_closed`, so every signed-in account could write them through the generic `/api/objects/integriq/<schema>` API and step around the admin screens and the ActionAuth gates. What that bought an ordinary account: an `endpoint` that anonymously proxies an admin-configured source with its stored credentials; a `mapping` (Twig) rendered by public endpoints and synchronizations; a `job` run by cron; a `synchronization` or `synchronization_contract` that overwrites or deletes objects in any register; an `event_subscription` that pushes matching object events to a sink of the author's choosing; a `notificaties_abonnement` that the public ZGW callback trusts; an `lti_deployment` or `lti_identity_link` that maps an LTI subject onto any Nextcloud account; EUDI offers, sessions and status lists issued under the municipality's key; and the promotion `environment` list. All of it is admin-owned configuration or engine state, so create, update and delete are admin-only. Read is decided per schema and listed explicitly, because a non-empty block denies every unlisted action: the engine-config schemas keep `read: [\"authenticated\"]`, which is what every signed-in account had before, and lose only the anonymous read. The identity, credential and token schemas (`lti_identity_link`, `eudi_*`) are admin-only for read as well; their engine readers already read with `_rbac: false`. Two bypasses remain and are intended: the `admin` group, and the owner of an existing object (objects a non-admin created before this fragment stay editable by that account; docs/administrators/upgrade-review-engine-config.md says how to review them). The engine keeps working because its own reads of these schemas (public endpoint dispatch, cron, the ZGW and LTI callbacks, occ and repair steps) and its writes after a controller or ActionAuth gate pass `_rbac: false` with a comment naming this fragment. `destroy` is deliberately not listed, as in 99-mail-schemas-lockdown.json: OpenRegister 2.1.33 and older reject a schema that declares it. The beta fragment also locked `flow`; development retired that schema, so it is not listed.",
+	"components": {
+		"schemas": {
+			"endpoint": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["authenticated"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"mapping": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["authenticated"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"job": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["authenticated"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"synchronization": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["authenticated"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"synchronization_contract": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["authenticated"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"event_subscription": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["authenticated"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"notificaties_abonnement": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["authenticated"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"environment": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["authenticated"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"lti_deployment": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["authenticated"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"lti_identity_link": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["admin"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"eudi_credential_offer": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["admin"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"eudi_issuance_session": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["admin"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			},
+			"eudi_status_list": {
+				"authorization": {
+					"create": ["admin"],
+					"read": ["admin"],
+					"update": ["admin"],
+					"delete": ["admin"]
+				}
+			}
+		}
+	}
+}
