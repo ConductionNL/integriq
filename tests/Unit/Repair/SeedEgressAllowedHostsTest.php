@@ -44,11 +44,12 @@ class SeedEgressAllowedHostsTest extends TestCase {
 	/**
 	 * The repair step over the given sources, with DNS answered from a fixed table.
 	 *
-	 * @param array<int,array<string,mixed>> $sources The sources OpenRegister lists.
+	 * @param array<int,mixed> $sources The sources OpenRegister lists.
+	 * @param \Throwable|null $failure What listing the sources throws, if anything.
 	 *
 	 * @return SeedEgressAllowedHosts
 	 */
-	private function step(array $sources): SeedEgressAllowedHosts {
+	private function step(array $sources, ?\Throwable $failure = null): SeedEgressAllowedHosts {
 		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => ($this->config[$key] ?? $default)
@@ -62,6 +63,11 @@ class SeedEgressAllowedHostsTest extends TestCase {
 
 		$objectService = $this->createMock(originalClassName: ObjectService::class);
 		$objectService->method('findAll')->willReturn(['results' => $sources, 'total' => count($sources)]);
+		if ($failure !== null) {
+			$objectService = $this->createMock(originalClassName: ObjectService::class);
+			$objectService->method('findAll')->willThrowException($failure);
+		}
+
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturn($objectService);
 
@@ -142,4 +148,45 @@ class SeedEgressAllowedHostsTest extends TestCase {
 			actual: SeedEgressAllowedHosts::mergedList(current: ' xwiki , other', hosts: ['xwiki'])
 		);
 	}//end testAListThatHasEveryHostIsUnchanged()
+
+	/**
+	 * The step names itself.
+	 *
+	 * @return void
+	 */
+	public function testName(): void {
+		$this->assertSame(
+			'Allow the hosts existing sources call on the outbound egress allowlist',
+			$this->step(sources: [])->getName()
+		);
+	}//end testName()
+
+	/**
+	 * When the sources cannot be listed nothing is written and the step retries later.
+	 *
+	 * @return void
+	 */
+	public function testAFailingListDefersTheSeed(): void {
+		$output = $this->createMock(originalClassName: IOutput::class);
+		$output->expects($this->once())->method('info')->with($this->stringContains('could not be listed'));
+
+		$this->step(sources: [], failure: new \RuntimeException('no OpenRegister'))->run($output);
+
+		$this->assertArrayNotHasKey(key: SeedEgressAllowedHosts::SEEDED_KEY, array: $this->config);
+		$this->assertArrayNotHasKey(key: EgressGuard::ALLOWED_HOSTS_KEY, array: $this->config);
+	}//end testAFailingListDefersTheSeed()
+
+	/**
+	 * A source listed as an ObjectEntity is read through its object.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectEntitySourceIsRead(): void {
+		$entity = new \OCA\OpenRegister\Db\ObjectEntity();
+		$entity->setObject(['location' => 'http://xwiki:8080/xwiki']);
+
+		$this->step(sources: [$entity])->run($this->createMock(originalClassName: IOutput::class));
+
+		$this->assertSame('xwiki', $this->config[EgressGuard::ALLOWED_HOSTS_KEY]);
+	}//end testAnObjectEntitySourceIsRead()
 }//end class
