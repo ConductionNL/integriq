@@ -600,7 +600,10 @@ class CallReplayService implements CallReplayServiceInterface {
 					],
 				],
 			],
-			options: RegisterSave::options(register: MessageRecorder::REGISTER, schema: self::SCHEMA_DEAD_LETTER)
+			options: RegisterSave::options(register: MessageRecorder::REGISTER, schema: self::SCHEMA_DEAD_LETTER),
+			// Engine-written record; the schema is admin-only to write through the
+			// object API (99-audit-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 
 		if ($entry instanceof ObjectEntity) {

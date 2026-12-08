@@ -1,0 +1,71 @@
+{
+	"_comment": "ADR-037 register fragment, audit-records lockdown (INTEGRIQ-FIXES batch 7 part 4, integriq#2145). `sync_item_dead_letter`, `fsc_call`, `promotion_audit` and `zgw_version_translation_log` shipped with NO `authorization` block, so the generic `/api/objects/integriq/<schema>` API let every signed-in account create, edit and delete them unless the operator set `openregister.enforce_default_closed`: an ordinary account could forge or erase the record of a failed synchronization item, an FSC call, a configuration promotion or a ZGW version translation. These are engine-written audit records, so create, update and delete are admin-only. Integriq's own writers pass `_rbac: false` and keep working: SyncItemDeadLetterService records a failed item and replays or discards it (the dead-letter page's replay and discard sit behind the IntegriqAdmin setting), CallReplayService dead-letters an outbound call that ran out of attempts, ExchangeRejectionService already wrote rejections unscoped, FscCallService writes one `fsc_call` per call, PromotionService writes one `promotion_audit` per promotion and ZgwVersionTranslationService one log per translation. Read stays `authenticated`, as for the run records (99-run-records-lockdown): narrowing who may READ an audit record is a separate question, not taken here.",
+	"components": {
+		"schemas": {
+			"fsc_call": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"promotion_audit": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"sync_item_dead_letter": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"zgw_version_translation_log": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			}
+		}
+	}
+}

@@ -68,6 +68,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'execution_trace',
 		'flow_run',
 		'flow_run_log',
+		'fsc_call',
 		'intake_message',
 		'intake_routing_rule',
 		'job',
@@ -86,17 +87,20 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'outbound_message',
 		'payment_intent',
 		'peppol_inbound_document',
+		'promotion_audit',
 		'recipient_key',
 		'rule',
 		'sender_identity',
 		'source',
 		'stuf_message',
+		'sync_item_dead_letter',
 		'synchronization',
 		'synchronization_contract',
 		'synchronization_contract_log',
 		'synchronization_log',
 		'synchronization_run',
 		'verdict',
+		'zgw_version_translation_log',
 	];
 
 	/**
@@ -150,21 +154,17 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'eol_cycle',
 		'eol_product',
 		'event_message',
-		'fsc_call',
 		'fsc_service',
 		'iwmo_ijw_message',
 		'kiss_klantcontact',
 		'openformulieren_form_mapping',
 		'oso_message',
 		'peppol_transmission',
-		'promotion_audit',
 		'ris_sync_record',
 		'rod_message',
 		'sms_message',
-		'sync_item_dead_letter',
 		'uwlr_eduv_message',
 		'verzuim_message',
-		'zgw_version_translation_log',
 	];
 
 	/**
@@ -409,4 +409,33 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		}
 
 	}//end testRunRecordsAreWrittenByTheEngineOnly()
+
+	/**
+	 * Audit records are written by the engine only.
+	 *
+	 * `sync_item_dead_letter`, `fsc_call`, `promotion_audit` and
+	 * `zgw_version_translation_log` record what went wrong or what was done:
+	 * a failed synchronization item, a call over FSC, a configuration
+	 * promotion, a ZGW version translation. Through the generic object API any
+	 * signed-in account could create, edit or delete them (integriq#2145).
+	 * Writes are admin-only now; the engine writes with `_rbac: false`. Read
+	 * stays open to signed-in accounts, as for the run records.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-audited-manual-replay-of-a-dead-lettered-sync-item-req-dlr-009
+	 */
+	public function testAuditRecordsAreWrittenByTheEngineOnly(): void {
+		$schemas = $this->schemas();
+
+		foreach (['sync_item_dead_letter', 'fsc_call', 'promotion_audit', 'zgw_version_translation_log'] as $name) {
+			$block = (array)($schemas[$name]['authorization'] ?? []);
+			foreach (['create', 'update', 'delete'] as $action) {
+				$this->assertSame(expected: ['admin'], actual: ($block[$action] ?? null), message: "`$name.$action` must be admin-only.");
+			}
+
+			$this->assertSame(expected: ['authenticated'], actual: ($block['read'] ?? null), message: "`$name.read` must stay open to signed-in accounts.");
+		}
+
+	}//end testAuditRecordsAreWrittenByTheEngineOnly()
 }//end class

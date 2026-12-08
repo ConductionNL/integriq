@@ -176,7 +176,10 @@ class FscCallService implements FscCallServiceInterface {
 				'error' => $error,
 				'syncedAt' => (new DateTime())->format('c'),
 			],
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CALL)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CALL),
+			// Engine-written record; the schema is admin-only to write through the
+			// object API (99-audit-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 
 		if ($status === 'failed') {
