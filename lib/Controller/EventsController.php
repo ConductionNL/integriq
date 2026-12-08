@@ -31,7 +31,9 @@ use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCA\Integriq\Service\Security\SubscriptionSecretMasker;
 use OCA\Integriq\Service\Subscriptions\SubscriptionSigningPolicyInterface;
+use OCA\Integriq\Service\Subscriptions\SubscriptionUpdateGuard;
 use OCA\Integriq\Settings\IntegriqAdmin;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
@@ -77,6 +79,13 @@ class EventsController extends Controller {
 	public const RUN_AS_ACTION = 'event.subscription-run-as';
 
 	/**
+	 * Whose subscription a caller may change, and when a broker credential must be given again.
+	 *
+	 * @var SubscriptionUpdateGuard
+	 */
+	private readonly SubscriptionUpdateGuard $updateGuard;
+
+	/**
 	 * NC-native domains gated by a per-family `event.subscribe-nextcloud-<domain>`
 	 * action (REQ-005), each mapping to a `com.nextcloud.<domain>.*` type prefix.
 	 *
@@ -111,6 +120,7 @@ class EventsController extends Controller {
 		private readonly EgressGuardInterface $egressGuard,
 	) {
 		parent::__construct(appName: $appName, request: $request);
+		$this->updateGuard = new SubscriptionUpdateGuard(actionAuth: $actionAuth);
 
 	}//end __construct()
 
@@ -281,8 +291,21 @@ class EventsController extends Controller {
 
 		// An update never creates: saveObject() with a uuid would upsert a new
 		// subscription under any id the caller makes up, past subscribe()'s checks.
-		if ($this->subscriptionExists(subscriptionId: (string)$subscriptionId) === false) {
+		$stored = $this->storedSubscription(subscriptionId: (string)$subscriptionId);
+		if ($stored === null) {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], Http::STATUS_NOT_FOUND);
+		}
+
+		$refusal = $this->updateGuard->refusal(user: $user, stored: $stored, data: $data);
+		if ($refusal === SubscriptionUpdateGuard::FOREIGN) {
+			return new JSONResponse(['error' => $this->l->t('You can only change a subscription you own')], Http::STATUS_FORBIDDEN);
+		}
+
+		if ($refusal === SubscriptionUpdateGuard::CREDENTIAL_NEEDED) {
+			return new JSONResponse(
+				['error' => $this->l->t('The broker address changed: enter its password or credential reference again')],
+				Http::STATUS_BAD_REQUEST
+			);
 		}
 
 		try {
@@ -302,13 +325,13 @@ class EventsController extends Controller {
 	}//end updateSubscription()
 
 	/**
-	 * Whether a subscription with this id exists in the register.
+	 * The stored subscription with this id, or null when there is none.
 	 *
 	 * @param string $subscriptionId The subscription id.
 	 *
-	 * @return bool
+	 * @return ObjectEntity|null
 	 */
-	private function subscriptionExists(string $subscriptionId): bool {
+	private function storedSubscription(string $subscriptionId): ?ObjectEntity {
 		try {
 			$found = $this->orObjectService->find(
 				id: $subscriptionId,
@@ -316,11 +339,16 @@ class EventsController extends Controller {
 				_rbac: false
 			);
 		} catch (DoesNotExistException $e) {
-			return false;
+			return null;
 		}
 
-		return $found !== null;
-	}//end subscriptionExists()
+		if ($found instanceof ObjectEntity) {
+			return $found;
+		}
+
+		return null;
+	}//end storedSubscription()
+
 
 	/**
 	 * Delete a subscription.

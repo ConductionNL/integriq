@@ -62,6 +62,17 @@ interface IntakeRoutingServiceInterface {
 	public function route(InboundMessage $message): ObjectEntity;
 
 	/**
+	 * Route one delivered message once: a repeat of the same channel and channel id answers the first outcome.
+	 *
+	 * @param InboundMessage $message The normalised message.
+	 *
+	 * @return ObjectEntity The stored `intake_message` object: the earlier one for a repeat.
+	 *
+	 * @spec exclude declaration only, the behaviour and its spec live on IntakeRoutingService::routeOnce()
+	 */
+	public function routeOnce(InboundMessage $message): ObjectEntity;
+
+	/**
 	 * Route a held or failed message again, onto the same stored object.
 	 *
 	 * @param string $uuid The `intake_message` uuid.

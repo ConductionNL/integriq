@@ -151,7 +151,7 @@ class IntakeChannelsController extends Controller {
 			$message = $adapter->receive($this->decodeVerifiedBody(rawBody: $rawBody));
 			$stored = $this->gate->deliver(
 				identity: $identity,
-				operation: fn (): ObjectEntity => $this->routingService->route($message)
+				operation: fn (): ObjectEntity => $this->routingService->routeOnce($message)
 			);
 		} catch (IntakeChannelException $exception) {
 			return new JSONResponse(['error' => $exception->getMessage()], Http::STATUS_BAD_REQUEST);

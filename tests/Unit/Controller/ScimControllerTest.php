@@ -217,15 +217,18 @@ class ScimControllerTest extends TestCase {
 	 * does not exist and would create a duplicate, silently (integriq#2104 review
 	 * 5276350047).
 	 *
-	 * @param string $raw The raw `count` the caller sent.
+	 * Both list routes are driven, so a revert of either one alone goes red.
+	 *
+	 * @param string $raw   The raw `count` the caller sent.
+	 * @param string $route The list route, `listUsers` or `listGroups`.
 	 *
 	 * @return void
 	 *
 	 * @dataProvider unreadableCountProvider
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	public function testAnUnreadableCountTakesTheDefault(string $raw): void {
+	public function testAnUnreadableCountTakesTheDefault(string $raw, string $route): void {
 		$this->request->method('getHeader')->willReturn('Bearer right-key');
 		$this->request->method('getParams')->willReturn(['count' => $raw]);
 		$this->request->method('getParam')->willReturnCallback(
@@ -235,26 +238,36 @@ class ScimControllerTest extends TestCase {
 		);
 
 		$this->provisioningService->expects($this->once())
-			->method('listUsers')
+			->method($route)
 			->with($this->anything(), 100)
 			->willReturn([]);
 
-		$this->controller()->listUsers();
+		$this->controller()->$route();
 
 	}//end testAnUnreadableCountTakesTheDefault()
 
 	/**
 	 * Values PHP would silently coerce to 0.
 	 *
-	 * @return array<string, array{string}> The cases.
+	 * Each value on both list routes.
+	 *
+	 * @return array<string, array{string, string}> The cases.
 	 */
 	public static function unreadableCountProvider(): array {
-		return [
-			'empty string' => [''],
-			'alphabetic' => ['abc'],
-			'javascript undefined' => ['undefined'],
-			'javascript null' => ['null'],
+		$values = [
+			'empty string' => '',
+			'alphabetic' => 'abc',
+			'javascript undefined' => 'undefined',
+			'javascript null' => 'null',
 		];
+		$cases  = [];
+		foreach (['listUsers', 'listGroups'] as $route) {
+			foreach ($values as $name => $raw) {
+				$cases[$route.' '.$name] = [$raw, $route];
+			}
+		}
+
+		return $cases;
 
 	}//end unreadableCountProvider()
 
@@ -265,16 +278,19 @@ class ScimControllerTest extends TestCase {
 	 * negative SHALL be read as 0, and 0 returns no resources — so the controller
 	 * must not second-guess them. The clamp belongs in the service.
 	 *
+	 * Both list routes are driven, so a revert of either one alone goes red.
+	 *
 	 * @param string  $raw      The raw `count` the caller sent.
 	 * @param integer $expected What the service must receive.
+	 * @param string  $route    The list route, `listUsers` or `listGroups`.
 	 *
 	 * @return void
 	 *
 	 * @dataProvider numericCountProvider
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	public function testANumericCountIsPassedThrough(string $raw, int $expected): void {
+	public function testANumericCountIsPassedThrough(string $raw, int $expected, string $route): void {
 		$this->request->method('getHeader')->willReturn('Bearer right-key');
 		$this->request->method('getParams')->willReturn(['count' => $raw]);
 		$this->request->method('getParam')->willReturnCallback(
@@ -284,25 +300,35 @@ class ScimControllerTest extends TestCase {
 		);
 
 		$this->provisioningService->expects($this->once())
-			->method('listGroups')
+			->method($route)
 			->with($this->anything(), $expected)
 			->willReturn([]);
 
-		$this->controller()->listGroups();
+		$this->controller()->$route();
 
 	}//end testANumericCountIsPassedThrough()
 
 	/**
 	 * Numeric values the controller must not alter.
 	 *
-	 * @return array<string, array{string, int}> The cases.
+	 * Each value on both list routes.
+	 *
+	 * @return array<string, array{string, int, string}> The cases.
 	 */
 	public static function numericCountProvider(): array {
-		return [
+		$values = [
 			'zero is a deliberate probe' => ['0', 0],
 			'negative is read as 0 by the service' => ['-1', -1],
 			'an ordinary page size' => ['25', 25],
 		];
+		$cases  = [];
+		foreach (['listUsers', 'listGroups'] as $route) {
+			foreach ($values as $name => [$raw, $expected]) {
+				$cases[$route.' '.$name] = [$raw, $expected, $route];
+			}
+		}
+
+		return $cases;
 
 	}//end numericCountProvider()
 
