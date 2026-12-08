@@ -4730,8 +4730,15 @@ class EndpointService implements EndpointServiceInterface {
 			$normalisedHeaders[str_replace(search: '-', replace: '_', subject: strtolower((string)$key))] = $value;
 		}
 
-		if (isset($configuration['authentication']) === false) {
-			return $data;
+		// An authentication rule that configures no authentication fails closed
+		// (integriq#1065): it used to pass every call, so a forgotten block left
+		// an endpoint anonymous while it looked protected.
+		$authentication = ($configuration['authentication'] ?? null);
+		if (is_array($authentication) === false || $authentication === []) {
+			return new JSONResponse(
+				['error' => 'forbidden', 'details' => 'This endpoint has an authentication rule without configuration, so it admits nobody.'],
+				Http::STATUS_FORBIDDEN
+			);
 		}
 
 		$this->callerAuthenticated = true;
