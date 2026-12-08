@@ -65,9 +65,11 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'eudi_status_list',
 		'event',
 		'event_subscription',
+		'execution_trace',
 		'intake_message',
 		'intake_routing_rule',
 		'job',
+		'job_log',
 		'lti_deployment',
 		'lti_identity_link',
 		'lti_platform',
@@ -89,6 +91,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'stuf_message',
 		'synchronization',
 		'synchronization_contract',
+		'synchronization_run',
 		'verdict',
 	];
 
@@ -143,13 +146,11 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'eol_cycle',
 		'eol_product',
 		'event_message',
-		'execution_trace',
 		'flow_run',
 		'flow_run_log',
 		'fsc_call',
 		'fsc_service',
 		'iwmo_ijw_message',
-		'job_log',
 		'kiss_klantcontact',
 		'openformulieren_form_mapping',
 		'oso_message',
@@ -161,7 +162,6 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'sync_item_dead_letter',
 		'synchronization_contract_log',
 		'synchronization_log',
-		'synchronization_run',
 		'uwlr_eduv_message',
 		'verzuim_message',
 		'zgw_version_translation_log',
@@ -372,4 +372,31 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		}
 
 	}//end testOnlyAdministratorsMayCreateAnEvent()
+	/**
+	 * Run records are written by the engine only.
+	 *
+	 * `job_log`, `synchronization_run` and `execution_trace` are what an
+	 * operator reads to learn what a job, a synchronization or an endpoint call
+	 * did. Through the generic object API any signed-in account could create,
+	 * edit or delete them (integriq#2145). Writes are admin-only now; the
+	 * engine writes with `_rbac: false`. Read stays open to signed-in accounts,
+	 * because the log, progress and trace screens read through it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#requirement-trace-persistence-as-one-execution_trace-object-per-execution-req-004
+	 */
+	public function testRunRecordsAreWrittenByTheEngineOnly(): void {
+		$schemas = $this->schemas();
+
+		foreach (['job_log', 'synchronization_run', 'execution_trace'] as $name) {
+			$block = (array)($schemas[$name]['authorization'] ?? []);
+			foreach (['create', 'update', 'delete'] as $action) {
+				$this->assertSame(expected: ['admin'], actual: ($block[$action] ?? null), message: "`$name.$action` must be admin-only.");
+			}
+
+			$this->assertSame(expected: ['authenticated'], actual: ($block['read'] ?? null), message: "`$name.read` must stay open to signed-in accounts.");
+		}
+
+	}//end testRunRecordsAreWrittenByTheEngineOnly()
 }//end class
