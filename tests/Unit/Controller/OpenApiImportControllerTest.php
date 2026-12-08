@@ -213,4 +213,35 @@ class OpenApiImportControllerTest extends TestCase {
 		$this->assertSame('Petstore', $response->getData()['source']['name']);
 		$this->assertSame(['source', 'endpoint', 'endpoint'], $saved);
 	}//end testAnImportAnswers201()
+	/**
+	 * An import from a URL on an internal address is 400 egress_refused, and nothing is fetched or saved.
+	 *
+	 * @return void
+	 */
+	public function testAnImportFromAnInternalAddressIsRefused(): void {
+		$this->clients->expects($this->never())->method('newClient');
+		$this->objects->expects($this->never())->method('saveObject');
+
+		$response = $this->controller(params: ['url' => 'https://192.168.1.10/openapi.json', 'prefix' => 'vendor', 'operations' => ['listPets']])->import();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('egress_refused', $response->getData()['error']);
+	}//end testAnImportFromAnInternalAddressIsRefused()
+
+	/**
+	 * An import whose selection is not a list and whose server index is blank is 400 invalid_import.
+	 *
+	 * @return void
+	 */
+	public function testAnImportWithoutAUsableSelectionIs400(): void {
+		$this->objects->expects($this->never())->method('saveObject');
+
+		$response = $this->controller(
+			params: ['document' => json_decode(self::petstore(), true), 'prefix' => 'vendor', 'operations' => 'listPets', 'serverIndex' => '']
+		)->import();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('invalid_import', $response->getData()['error']);
+		$this->assertNotSame('', $response->getData()['message']);
+	}//end testAnImportWithoutAUsableSelectionIs400()
 }//end class
