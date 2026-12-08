@@ -353,4 +353,18 @@ final class ConnectionAlertServiceTest extends TestCase {
 		(new \ReflectionMethod(ConnectionAlertService::class, 'save'))
 			->invoke($service, ['subject' => 'source-1', 'rule' => 'failedCalls'], null);
 	}//end testAFailingAlertWriteIsLogged()
+
+	/**
+	 * A threshold with a count or window below one is not usable.
+	 *
+	 * @return void
+	 */
+	public function testAThresholdBelowOneIsNotUsable(): void {
+		$method = new \ReflectionMethod(ConnectionAlertService::class, 'threshold');
+		$service = $this->makeService();
+
+		$this->assertNull($method->invoke($service, ['count' => 0, 'windowMinutes' => 60]));
+		$this->assertNull($method->invoke($service, ['count' => 5, 'windowMinutes' => 0]));
+		$this->assertSame(['count' => 5, 'windowMinutes' => 60], $method->invoke($service, ['count' => '5', 'windowMinutes' => 60]));
+	}//end testAThresholdBelowOneIsNotUsable()
 }//end class
