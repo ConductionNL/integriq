@@ -174,4 +174,79 @@ class RedmineMigrationSourceTest extends TestCase {
 
 		(new RedmineMigrationSource($gateway))->count('issue', ['source' => 'redmine-acceptatie']);
 	}//end testARehearsalOnlyEverReads()
+	/**
+	 * The adapter's source id.
+	 *
+	 * @return void
+	 */
+	public function testTheAdapterIdIsRedmine(): void {
+		$this->assertSame(RedmineMigrationSource::ID, (new RedmineMigrationSource($this->gateway()))->id());
+		$this->assertSame('redmine', RedmineMigrationSource::ID);
+	}//end testTheAdapterIdIsRedmine()
+
+	/**
+	 * A source that stops answering mid-read keeps what was read so far;
+	 * a non-array row is skipped.
+	 *
+	 * @return void
+	 */
+	public function testAReadStopsAtAnUnreachablePageAndSkipsNonRows(): void {
+		$gateway = $this->gateway();
+		$gateway->expects($this->exactly(2))->method('read')->willReturnCallback(
+			static function (string $id, string $slug, string $endpoint, array $query): array {
+				if ($query['offset'] > 0) {
+					throw new SourceUnreachableException('redmine', 'down');
+				}
+
+				return ['total_count' => 10, 'issues' => [['id' => 1, 'subject' => 'Een'], 'garbage', ['id' => 2, 'subject' => 'Twee']]];
+			}
+		);
+
+		$records = (array)(new RedmineMigrationSource($gateway))->read('issue');
+
+		$this->assertCount(2, $records);
+		$this->assertSame(['1', '2'], array_map(static fn ($record) => $record->getForeignId(), $records));
+	}//end testAReadStopsAtAnUnreachablePageAndSkipsNonRows()
+
+	/**
+	 * An empty page ends a read even when the total promises more.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyPageEndsARead(): void {
+		$gateway = $this->gateway();
+		$gateway->expects($this->once())->method('read')->willReturn(['total_count' => 99, 'issues' => []]);
+
+		$this->assertSame([], (array)(new RedmineMigrationSource($gateway))->read('issue'));
+	}//end testAnEmptyPageEndsARead()
+
+	/**
+	 * A sample is bounded, skips non-rows, and is empty for an unknown kind.
+	 *
+	 * @return void
+	 */
+	public function testASampleIsBoundedAndSkipsNonRows(): void {
+		$gateway = $this->gateway();
+		$gateway->expects($this->once())->method('read')
+			->with('redmine', $this->anything(), '/projects.json', ['limit' => 2])
+			->willReturn(['projects' => ['garbage', ['id' => 7], ['id' => 8], ['id' => 9]]]);
+
+		$adapter = new RedmineMigrationSource($gateway);
+		$sample = $adapter->sample('project', [], 2);
+
+		$this->assertSame(['7', '8'], array_map(static fn ($record) => $record->getForeignId(), $sample));
+		$this->assertSame([], $adapter->sample('invoice'));
+	}//end testASampleIsBoundedAndSkipsNonRows()
+
+	/**
+	 * A sample of an unreachable source is empty.
+	 *
+	 * @return void
+	 */
+	public function testASampleOfAnUnreachableSourceIsEmpty(): void {
+		$gateway = $this->gateway();
+		$gateway->method('read')->willThrowException(new SourceUnreachableException('redmine', 'down'));
+
+		$this->assertSame([], (new RedmineMigrationSource($gateway))->sample('issue'));
+	}//end testASampleOfAnUnreachableSourceIsEmpty()
 }//end class
