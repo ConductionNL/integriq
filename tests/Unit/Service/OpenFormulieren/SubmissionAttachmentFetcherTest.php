@@ -125,7 +125,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 
 				$response = $this->createMock(originalClassName: IResponse::class);
 				$response->method('getStatusCode')->willReturn($answers[$url][0]);
-				$response->method('getHeader')->willReturn('');
+				$response->method('getHeader')->willReturn((string)($answers[$url][2] ?? ''));
 				$response->method('getBody')->willReturn($answers[$url][1]);
 
 				return $response;
@@ -417,4 +417,26 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 		$this->assertSame(expected: [], actual: $this->downloaded);
 		$this->assertSame(expected: [], actual: $this->added);
 	}//end testWithoutAMalwareCheckNothingIsStored()
+	/**
+	 * An attachment that announces more than the size cap is not scanned or written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-attachments-beyond-the-limits-are-not-stored
+	 */
+	public function testAnOversizedAttachmentIsNotStored(): void {
+		$outcomes = $this->fetcher(
+			answers: ['https://of.example.nl/big' => [200, 'x', (string)(SubmissionAttachmentFetcher::MAX_FILE_SIZE + 1)]]
+		)->storeOnto(
+			objectId: 'case-1',
+			register: 'dossiq',
+			schema: 'case',
+			refs: [['key' => 'big', 'url' => 'https://of.example.nl/big', 'filename' => 'big.zip']]
+		);
+
+		$this->assertSame(expected: 'failed', actual: $outcomes[0]['status']);
+		$this->assertStringContainsString(needle: 'larger than', haystack: $outcomes[0]['error']);
+		$this->assertSame(expected: [], actual: $this->scanned);
+		$this->assertSame(expected: [], actual: $this->added);
+	}//end testAnOversizedAttachmentIsNotStored()
 }//end class
