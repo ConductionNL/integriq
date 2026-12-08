@@ -1097,6 +1097,8 @@ class JobService implements JobServiceInterface {
 				'jobId' => $job->getUuid(),
 				'jobClass' => $jobData['jobClass'] ?? null,
 				'jobListId' => $jobData['jobListId'] ?? null,
+				// The user the job runs as, null for a system job (#2853).
+				'userId' => self::runAsUserId(jobData: $jobData),
 				'arguments' => $jobData['arguments'] ?? [],
 				'lastRun' => $jobData['lastRun'] ?? null,
 				'nextRun' => $jobData['nextRun'] ?? null,
@@ -1144,6 +1146,24 @@ class JobService implements JobServiceInterface {
 			_multitenancy: false
 		);
 	}//end saveJobLog()
+
+	/**
+	 * The user a job runs as, or null when it runs as the system.
+	 *
+	 * @param array $jobData The job's data.
+	 *
+	 * @return string|null The run-as user id.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private static function runAsUserId(array $jobData): ?string {
+		$userId = ($jobData['userId'] ?? null);
+		if (is_string($userId) === false || $userId === '') {
+			return null;
+		}
+
+		return $userId;
+	}//end runAsUserId()
 
 	/**
 	 * Run all jobs that are scheduled to run (nextRun <= now).
