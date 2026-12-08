@@ -28,7 +28,7 @@
  * | view-job-logs              | job_log             | jobId             |
  * | view-synchronization-logs  | synchronization_log | synchronizationId |
  * | view-cloud-event-logs      | call_log            | —                 |
- * | view-flow-runs             | flow_run            | flowId            |
+ * | view-flow-runs             | (OpenRegister runs) | —                 |
  *
  * Two of these filter nothing *yet*, for reasons that are not this table's:
  * no inbound `call_log` rows exist (`EndpointsController::logs()` is still
@@ -44,6 +44,11 @@
  * the synchronizations an operator reaches for first. The alternative is an
  * unfiltered firehose forever, so scoped-and-empty is the deliberate trade, not
  * an oversight. It resolves itself as new runs accumulate.
+ *
+ * `view-flow-runs` is null for a different reason: FlowRuns is no longer a
+ * logs page over the retired integriq `flow_run` schema but an index over the
+ * `flowRuns` named source (OpenRegister's run history of this app's flows),
+ * which takes no query filter. It lands on this week's runs of all flows.
  *
  * `event` stays null — filtering on a field nothing writes renders an EMPTY
  * page, which is strictly worse than the unfiltered listing. `call_log`
@@ -63,7 +68,7 @@ export const VIEW_LOGS_TARGETS = {
 		queryParam: 'synchronizationId',
 	},
 	'view-cloud-event-logs': { route: 'CloudEventLogs', queryParam: null },
-	'view-flow-runs': { route: 'FlowRuns', queryParam: 'flowId' },
+	'view-flow-runs': { route: 'FlowRuns', queryParam: null },
 }
 
 /**

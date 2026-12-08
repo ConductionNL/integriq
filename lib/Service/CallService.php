@@ -858,6 +858,14 @@ class CallService implements CallServiceInterface {
 	 * When the source has a non-empty configuration array, it is applied via
 	 * applyConfigDot() and merged (recursively) with the call config.
 	 *
+	 * `configuration` is the ONLY place a source's request settings come from:
+	 * headers (`headers.X`), query parameters, Basic login (`auth`) and, for
+	 * OAuth/JWT, `authentication`, used from a header through Twig
+	 * (`Bearer {{ oauthToken(source) }}`). The deprecated top-level fields
+	 * (`headers`, `auth`, `apikey`, `authorizationHeader`, `username`,
+	 * `password`) are NOT read; the MigrateSourceLoginToConfiguration repair
+	 * step moved their values into `configuration`.
+	 *
 	 * @param array $config The call-level configuration.
 	 * @param array $sourceData The raw source data array.
 	 *
@@ -866,21 +874,6 @@ class CallService implements CallServiceInterface {
 	private function mergeSourceConfiguration(array $config, array $sourceData): array {
 		if (empty($sourceData['configuration'] ?? []) === false) {
 			$config = array_merge_recursive($config, $this->applyConfigDot(config: $sourceData['configuration']));
-		}
-
-		// The source's own `headers` column, which until now was write-only in
-		// practice: the schema exposes it, the editor saves it, and nothing ever
-		// read it. A source configured with an Authorization header there looked
-		// correct on every screen while every call it made came back 401 —
-		// measured against the Nextcloud notifications endpoint, where the same
-		// header under `configuration.headers` worked immediately.
-		//
-		// Merged BENEATH what is already set, not over it: `configuration` and
-		// the per-call config are the more specific statements, and a source
-		// default must not overwrite the header a caller deliberately passed.
-		$sourceHeaders = ($sourceData['headers'] ?? null);
-		if (is_array($sourceHeaders) === true && $sourceHeaders !== []) {
-			$config['headers'] = array_merge($sourceHeaders, ($config['headers'] ?? []));
 		}
 
 		return $config;
@@ -3132,11 +3125,6 @@ class CallService implements CallServiceInterface {
 
 		// Phase 7: Merge source-level configuration.
 		$config = $this->mergeSourceConfiguration(config: $config, sourceData: $sourceData);
-
-		// Phase 7-auth: the login the source declares on its own fields
-		// (auth basic or apikey). What configuration says still wins, and a
-		// broker source is left to the broker (sources-declared-basic-and-apikey-auth).
-		$config = (new SourceAuthApplier())->apply(sourceData: $sourceData, config: $config);
 
 		// Phase 7a: Resolve HTTP method; strip method-override keys from config.
 		//

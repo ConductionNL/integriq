@@ -21,6 +21,7 @@
 namespace OCA\Integriq\Action;
 
 use Exception;
+use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCP\AppFramework\Db\DoesNotExistException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -122,12 +123,35 @@ class SynchronizationAction {
 			}
 
 			return $response;
-		} catch (Exception $e) {
+		} catch (\Throwable $e) {
+			// Throwable, not Exception: a TypeError or other Error from the run
+			// used to escape this action and the job reported nothing useful.
 			$response['level'] = 'ERROR';
-			$response['stackTrace'][] = $response['message'] = 'Failed to synchronize: ' . $e->getMessage();
+			$response['stackTrace'][] = $response['message'] = 'Failed to synchronize: ' . get_class($e) . ': ' . $e->getMessage();
 
 			return $response;
 		}//end try
+
+		return $this->completedResponse(response: $response, objects: $objects);
+	}//end run()
+
+	/**
+	 * Report a run that returned: refused because another run is busy, or done.
+	 *
+	 * @param array $response The action response so far.
+	 * @param mixed $objects  What the synchronization run returned.
+	 *
+	 * @return array The response.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	private function completedResponse(array $response, mixed $objects): array {
+		if (is_array($objects) === true && ($objects['message'] ?? null) === SynchronizationService::ALREADY_RUNNING) {
+			$response['level'] = 'WARNING';
+			$response['stackTrace'][] = $response['message'] = 'Skipped: this synchronization is already running';
+
+			return $response;
+		}
 
 		$response['level'] = 'INFO';
 
@@ -144,7 +168,7 @@ class SynchronizationAction {
 
 		// Report back about what we have just done.
 		return $this->withResume(response: $response, objects: $objects);
-	}//end run()
+	}//end completedResponse()
 
 	/**
 	 * Ask the scheduler to run this job again on the next cron tick when the

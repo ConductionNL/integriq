@@ -23,7 +23,7 @@
 - 📋 Pas bedrijfsregels toe op endpoint-verkeer en houd een audit trail per object bij
 
     ]]></description>
-	<version>0.4.13-beta.20261102161437</version>
+	<version>0.4.13-beta.20261207120000</version>
 	<licence>EUPL-1.2</licence>
 	<author mail="info@conduction.nl" homepage="https://www.conduction.nl/">Conduction</author>
 	<namespace>Integriq</namespace>
@@ -279,6 +279,14 @@
 			     appconfig (the Phase D gate). Fail-closed and non-fatal; see the
 			     repair step's docblock. -->
 			<step>OCA\Integriq\Repair\RecordInlineSecretMigrationStatus</step>
+			<!-- REQ-SDL-002: the call engine reads a source's login from
+			     `configuration` only, so what a source still holds in the
+			     deprecated headers/auth/apikey/authorizationHeader/username/
+			     password fields moves into its configuration, once. After the
+			     broker migration above (a key the broker holds is left alone),
+			     before phase D below (a moved key leaves the field clean).
+			     Idempotent, never throws, secret-free. -->
+			<step>OCA\Integriq\Repair\MigrateSourceLoginToConfiguration</step>
 			<!-- ocon#151 phase D: IRREVERSIBLE. Removes the four auto-migratable
 			     secret fields (apikey, secret, password, jwt) from the LIVE source
 			     schema ONLY once every source is verifiably clean of inline values in

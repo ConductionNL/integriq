@@ -250,7 +250,9 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	// Evidence surfaces for the adapters, plus the flow counterpart of Sync
 	// runs. Every one of these schemas was written by lib/ and read by nothing
 	// in src/, so a failed message was invisible in the product.
-	{ id: 'FlowRuns', route: '/flow-runs', type: 'logs' },
+	// FlowRuns is an index over OpenRegister's `flowRuns` source: the runs
+	// live in its run table, not in an integriq schema.
+	{ id: 'FlowRuns', route: '/flow-runs', type: 'index' },
 	{ id: 'StufMessages', route: '/messages/stuf', type: 'logs' },
 	{ id: 'PeppolTransmissions', route: '/messages/peppol', type: 'logs' },
 	{ id: 'IwmoMessages', route: '/messages/iwmo', type: 'logs' },

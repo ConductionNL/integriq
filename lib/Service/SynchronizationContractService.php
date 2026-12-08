@@ -27,9 +27,12 @@
 
 namespace OCA\Integriq\Service;
 
+use InvalidArgumentException;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use ReflectionException;
+use ReflectionMethod;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -59,6 +62,23 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @var string
 	 */
 	private const SCHEMA = 'synchronization_contract';
+
+	/**
+	 * The uuid v5 namespace contract uuids are derived in.
+	 *
+	 * The same namespace SynchronizationService derives target uuids in; the
+	 * `contract|` prefix keeps the two apart.
+	 *
+	 * @var string
+	 */
+	private const CONTRACT_UUID_NAMESPACE = '6f9a1f8e-4a2b-5c3d-9e7f-1b2c3d4e5f60';
+
+	/**
+	 * Whether OpenRegister's saveObject() accepts `failIfExists`; null until probed.
+	 *
+	 * @var bool|null
+	 */
+	private ?bool $supportsFailIfExists = null;
 
 	/**
 	 * Constructor.
@@ -92,6 +112,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 			schema: self::SCHEMA,
 			_audit: false,
 			_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
+			_multitenancy: false, // See findAllObjects(): contract identity is never organisation-scoped.
 		);
 
 	}//end findObject()
@@ -113,9 +134,17 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 				$filters
 			),
 		];
+		// _multitenancy: false — a contract's identity is (synchronizationId,
+		// originId), never the organisation of whoever happened to start the run.
+		// OpenRegister's upsert already looks an existing object up without the
+		// organisation filter, so the read has to as well: otherwise a cron run
+		// with no active organisation cannot see the contracts a manual run wrote
+		// (or the other way round), treats every object as new, and writes it
+		// again. Callers that serve a person scope their own reads (#3445).
 		$matches = $this->orObjectService->findAll(
 			config: $config,
 			_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
+			_multitenancy: false,
 		);
 
 		return array_values(($matches['results'] ?? $matches));
@@ -334,6 +363,132 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 
 		return $saved->jsonSerialize();
 	}//end persist()
+
+	/**
+	 * The uuid a new contract is claimed under.
+	 *
+	 * Same synchronization + same origin id always yields the same uuid, so two
+	 * runs that meet one new source object both try to create ONE row, and
+	 * claim() lets exactly one of them win. Shared by the synchronization
+	 * engine and the flow contract step, so both claim the same row.
+	 *
+	 * @param string $synchronizationId The synchronization id or reference.
+	 * @param string $originId          The origin id.
+	 *
+	 * @return string The contract uuid.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-contract-is-upserted-on-its-own-identity-req-025
+	 */
+	public static function deriveContractUuid(string $synchronizationId, string $originId): string {
+		return (string)Uuid::v5(
+			Uuid::fromString(self::CONTRACT_UUID_NAMESPACE),
+			'contract|' . $synchronizationId . '|' . $originId
+		);
+	}//end deriveContractUuid()
+
+	/**
+	 * Claim a new contract: create it under its own uuid, or report that it exists.
+	 *
+	 * The engine derives a new contract's uuid from (synchronizationId, originId),
+	 * so two runs that meet the same new source object both try to create the
+	 * same row. OpenRegister's `failIfExists` lets exactly one of them win: the
+	 * database refuses the losing INSERT (openregister#2215), and the loser is
+	 * told instead of silently upserting. The claim, not the look-up before it,
+	 * is where a double write is ruled out.
+	 *
+	 * On an OpenRegister without `failIfExists` the claim falls back to "read,
+	 * then upsert". That is not atomic, but the derived uuid still makes two
+	 * racing writers land on ONE contract row instead of two.
+	 *
+	 * @param array $contract The new contract; MUST carry its derived `uuid`.
+	 *
+	 * @return array|null The created contract, or null when one with that uuid already exists.
+	 *
+	 * @throws InvalidArgumentException When the contract carries no uuid.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
+	 */
+	public function claim(array $contract): ?array {
+		$uuid = (string)($contract['uuid'] ?? '');
+		if ($uuid === '') {
+			throw new InvalidArgumentException('A contract can only be claimed under its derived uuid.');
+		}
+
+		$object = $contract;
+		unset($object['id']);
+		if (empty($object['version']) === true) {
+			$object['version'] = '0.0.1';
+		}
+
+		if ($this->saveObjectSupportsFailIfExists() === false) {
+			if ($this->existsObject(id: $uuid) === true) {
+				return null;
+			}
+
+			return $this->persist(contract: $object);
+		}
+
+		try {
+			$saved = SystemWrite::run(
+				what: 'a new synchronization contract',
+				operation: fn (): mixed => $this->orObjectService->saveObject(
+					object: $object,
+					register: self::REGISTER,
+					schema: self::SCHEMA,
+					uuid: $uuid,
+					_rbac: false, // RBAC bypass: engine bookkeeping, also for webcron callers (99-engine-config-lockdown).
+					silent: true,
+					_validation: false,
+					failIfExists: true
+				)
+			);
+		} catch (\OCA\OpenRegister\Exception\ObjectExistsException $exception) {
+			return null;
+		}
+
+		return $saved->jsonSerialize();
+	}//end claim()
+
+	/**
+	 * Whether a contract with this id/uuid exists.
+	 *
+	 * @param string $id The contract uuid.
+	 *
+	 * @return bool True when it exists.
+	 */
+	private function existsObject(string $id): bool {
+		try {
+			return $this->findObject(id: $id) !== null;
+		} catch (DoesNotExistException $exception) {
+			return false;
+		}
+	}//end existsObject()
+
+	/**
+	 * Whether the installed OpenRegister can refuse an INSERT over an existing object.
+	 *
+	 * @return bool True when ObjectService::saveObject() accepts `failIfExists`.
+	 */
+	private function saveObjectSupportsFailIfExists(): bool {
+		if ($this->supportsFailIfExists !== null) {
+			return $this->supportsFailIfExists;
+		}
+
+		$this->supportsFailIfExists = false;
+		try {
+			$method = new ReflectionMethod($this->orObjectService, 'saveObject');
+			foreach ($method->getParameters() as $parameter) {
+				if ($parameter->getName() === 'failIfExists') {
+					$this->supportsFailIfExists = true;
+					break;
+				}
+			}
+		} catch (ReflectionException $exception) {
+			$this->supportsFailIfExists = false;
+		}
+
+		return $this->supportsFailIfExists;
+	}//end saveObjectSupportsFailIfExists()
 
 	/**
 	 * Persist a batch of contract payloads in one bulk write.

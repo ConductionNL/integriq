@@ -459,9 +459,10 @@ describe('logsLink', () => {
 			name: 'JobLogs',
 			query: { jobId: 3 },
 		})
+		// The flowRuns named source takes no query filter: the link lands on
+		// this week's runs of all flows.
 		expect(getRunDescriptor('flow', 'run').logsLink({ id: 'f-1' })).toEqual({
 			name: 'FlowRuns',
-			query: { flowId: 'f-1' },
 		})
 	})
 

@@ -188,8 +188,10 @@ class ContractCommitNodeTest extends TestCase {
 		$this->contractService->method('persistBulk')
 			->willThrowException(new RuntimeException('database gone'));
 
+		// The bulk call fails, so does the retry of the one contract; under the
+		// default `stop` policy the step raises, naming the source object.
 		$this->expectException(FlowNodeException::class);
-		$this->expectExceptionMessageMatches('/bulk contract upsert/');
+		$this->expectExceptionMessageMatches('/"o-1".*could not be committed: database gone/');
 
 		$this->node->execute(
 			[
@@ -205,6 +207,138 @@ class ContractCommitNodeTest extends TestCase {
 		);
 
 	}//end testFailedBulkUpsertRaises()
+
+	/**
+	 * A failed bulk commit no longer fails the page: the contracts are retried
+	 * one by one, the rest of the page commits, and only the contract that
+	 * still fails is stamped with its reason.
+	 *
+	 * @return void
+	 */
+	public function testAFailedBulkCommitRetriesPerContractAndContinues(): void {
+		$this->givenOwner();
+
+		$calls = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$calls): array {
+				$calls[] = count($contracts);
+				if (count($contracts) > 1 || $contracts[0]['originId'] === 'o-2') {
+					throw new RuntimeException('Incorrect datetime value');
+				}
+
+				return $contracts;
+			}
+		);
+
+		$out = $this->node->execute(
+			[
+				['json' => ['uuid' => 'obj-1', 'contract' => ['outcome' => 'create', 'originId' => 'o-1', 'originHash' => 'h-1', 'contractUuid' => 'c-1']]],
+				['json' => ['uuid' => 'obj-2', 'contract' => ['outcome' => 'create', 'originId' => 'o-2', 'originHash' => 'h-2', 'contractUuid' => 'c-2']]],
+			],
+			['synchronization' => 'demo-sync', 'onError' => 'continue'],
+			$this->context()
+		);
+
+		$this->assertSame([2, 1, 1], $calls);
+		$this->assertTrue($out[0]['json']['contract']['committed']);
+		$this->assertSame('c-1', $out[0]['json']['contract']['contractUuid']);
+		$this->assertArrayNotHasKey('committed', $out[1]['json']['contract']);
+		$this->assertStringContainsString('"o-2"', $out[1]['json'][FlowNodeSupport::ERROR_KEY]['message']);
+		$this->assertStringContainsString('Incorrect datetime value', $out[1]['json'][FlowNodeSupport::ERROR_KEY]['message']);
+
+	}//end testAFailedBulkCommitRetriesPerContractAndContinues()
+
+	/**
+	 * A create commits the contract the match step claimed, not a new one.
+	 *
+	 * @return void
+	 */
+	/**
+	 * Without a written uuid (the write was skipped) the planned target is kept.
+	 *
+	 * @return void
+	 */
+	public function testThePlannedTargetIsKeptWhenNothingWasWritten(): void {
+		$this->givenOwner();
+
+		$batches = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$batches): array {
+				$batches[] = $contracts;
+				return $contracts;
+			}
+		);
+
+		$this->node->execute(
+			[['json' => ['contract' => ['outcome' => 'update', 'originId' => 'o-1', 'originHash' => 'h-1', 'contractUuid' => 'c-1', 'targetId' => 't-1']]]],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		);
+
+		$this->assertSame('t-1', $batches[0][0]['targetId']);
+
+	}//end testThePlannedTargetIsKeptWhenNothingWasWritten()
+
+	/**
+	 * An item the write failed on is not committed: its contract stays claimed
+	 * so the next run retries it, and its error reaches the run log unchanged.
+	 *
+	 * @return void
+	 */
+	public function testAnItemAnEarlierStepFailedOnIsNotCommitted(): void {
+		$this->givenOwner();
+
+		$batches = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$batches): array {
+				$batches[] = $contracts;
+				return $contracts;
+			}
+		);
+
+		$error = ['step' => 'write', 'message' => 'invalid object'];
+		$items = $this->node->execute(
+			[
+				['json' => ['contract' => ['outcome' => 'create', 'originId' => 'o-1', 'originHash' => 'h-1', 'contractUuid' => 'c-1', 'targetId' => 't-1'], '__error' => $error]],
+				['json' => ['contract' => ['outcome' => 'create', 'originId' => 'o-2', 'originHash' => 'h-2', 'contractUuid' => 'c-2', 'targetId' => 't-2']]],
+			],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		);
+
+		$this->assertCount(1, $batches[0]);
+		$this->assertSame('c-2', $batches[0][0]['uuid']);
+		$this->assertCount(2, $items);
+		$this->assertSame($error, $items[0]['json']['__error']);
+		$this->assertArrayNotHasKey('committed', $items[0]['json']['contract']);
+
+	}//end testAnItemAnEarlierStepFailedOnIsNotCommitted()
+
+	public function testACreateCommitsTheClaimedContract(): void {
+		$this->givenOwner();
+
+		$batches = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$batches): array {
+				$batches[] = $contracts;
+				return $contracts;
+			}
+		);
+
+		$this->node->execute(
+			[['json' => ['uuid' => 'obj-1', 'contract' => ['outcome' => 'create', 'originId' => 'o-1', 'originHash' => 'h-1', 'contractUuid' => 'c-claimed', 'targetId' => 't-1']]]],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		);
+
+		$this->assertSame('c-claimed', $batches[0][0]['uuid']);
+		// The uuid the object was written under wins over the planned one, so
+		// an OpenRegister that still inserts under a random uuid cannot leave
+		// the contract pointing at an object that does not exist.
+		$this->assertSame('obj-1', $batches[0][0]['targetId']);
+		$this->assertSame('created', $batches[0][0]['targetLastAction']);
+
+	}//end testACreateCommitsTheClaimedContract()
 
 	/**
 	 * Custom positions are honoured, and a create with no written uuid anywhere
@@ -326,7 +460,8 @@ class ContractCommitNodeTest extends TestCase {
 
 		$update = $batches[0][1];
 		$this->assertSame('c-2', $update['uuid']);
-		$this->assertSame('t-2', $update['targetId']);
+		// The written uuid wins over the decision's planned target.
+		$this->assertSame('obj-2', $update['targetId']);
 		$this->assertSame('updated', $update['targetLastAction']);
 
 		$this->assertCount(4, $out);

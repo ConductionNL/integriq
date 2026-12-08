@@ -2,187 +2,36 @@
 <!-- Copyright (C) 2026 Conduction B.V. -->
 <!--
   SourceFormFields — slotted override for CnFormDialog's `#form` content on the
-  Sources index page. Mirrors the lib's auto-widget switch (the handful of
-  widget types the `source` schema actually uses) and adds the brokered-
-  credential authoring UX the lib cannot express declaratively:
+  Sources index page (registry.js maps the name to this component).
 
-    • A "Brokered credential (OpenRegister)" switch. When ON, an accessible
-      NcSelect lists the signed-in user's credentials from the OpenRegister
-      credential broker (GET /apps/openregister/api/credentials). Picking one
-      writes `configuration.authentication.credentialRef = { credentialId }`
-      into the Source model (see sourceCredentialRef.js — the exact path the
-      backend BrokeredCallService reads).
+  A source's request settings live in `configuration` only (REQ-SDL-001), and
+  this form edits them as fields a non-technical administrator can fill in:
 
-    • While brokered, the embedded-secret auth fields (apikey / secret /
-      username / password / jwt / …) are hidden: the broker treats a
-      credentialRef alongside a sibling secret under `authentication` as a
-      hard 409 config error, so the UI must never let both be authored. The
-      write helper also collapses `authentication` to `{ credentialRef }`
-      only, guaranteeing no sibling ever reaches the backend.
+    • the main fields: name, description, type, base URL, enabled;
+    • Headers: a name/value list (an API key is a header like any other);
+    • Login: none, Basic, an OAuth 2.0 or JWT token flow
+      (`configuration.authentication`, sent through a Twig header), another
+      token flow as JSON, or a credential from the OpenRegister credential
+      broker (`configuration.authentication.credentialRef`);
+    • Query parameters: a name/value list;
+    • Advanced (collapsed): the few other settings the engine reads, and the
+      rest of `configuration` as JSON.
 
-    • Soft-fail: if the OR credentials endpoint 404s (broker absent / too old)
-      the picker shows a note instead of crashing the editor.
-
-  Wired by CnPageRenderer when the manifest declares
-  `pages[].slots = { 'form-fields': 'SourceFormFields' }` (registry.js maps the
-  name to this component). Follows the JobFormFields.vue precedent for the
-  same slot on the Jobs page. Closes integriq#102.
+  The deprecated top-level fields (headers, auth, apikey, authorizationHeader,
+  username, password, secret, jwt, ...) and the runtime state the engine keeps
+  on a source (circuit breaker, rate limits, last call, counts) are not shown.
+  A case-system source keeps its own fields (CaseSystemSourceFields) and a
+  digital post source its binding picker.
 -->
 <template>
 	<div class="cn-source-form-fields">
-		<div
-			v-for="field in visibleFields"
+		<SourceSchemaField
+			v-for="field in mainFields"
 			:key="field.key"
-			class="cn-source-form-fields__field">
-			<!-- Source `type` select (enum). Precedes the widget branches so a
-			     schema-declared widget='text' cannot short-circuit it. -->
-			<div
-				v-if="field.key === 'type'"
-				class="cn-source-form-fields__select-wrapper">
-				<label
-					:for="'cn-source-form-' + field.key"
-					class="cn-source-form-fields__label">
-					{{ field.label || t('integriq', 'Type')
-					}}{{ field.required ? ' *' : '' }}
-				</label>
-				<NcSelect
-					:inputId="'cn-source-form-' + field.key"
-					:aria-label-combobox="field.label || t('integriq', 'Type')"
-					:modelValue="selectedTypeOption"
-					:options="typeOptions"
-					:clearable="!field.required"
-					:placeholder="t('integriq', 'Pick a source type')"
-					@update:modelValue="onTypePick" />
-				<CnFieldHelper
-					:text="
-						field.description
-						|| t('integriq', 'The transport used to reach this source.')
-					"
-					:more="field.descriptionLong" />
-			</div>
-
-			<template
-				v-else-if="
-					field.widget === 'text'
-					|| field.widget === 'email'
-					|| field.widget === 'url'
-					|| field.widget === 'date'
-					|| field.widget === 'datetime'
-				">
-				<NcTextField
-					:label="field.label + (field.required ? ' *' : '')"
-					:modelValue="
-						formData[field.key] != null
-							? String(formData[field.key])
-							: ''
-					"
-					:error="!!errors[field.key]"
-					:type="textFieldType(field)"
-					:disabled="field.readOnly"
-					:placeholder="field.description"
-					@update:modelValue="(value) => updateField(field.key, value)" />
-				<CnFieldHelper
-					:text="field.description"
-					:more="field.descriptionLong"
-					:error="errors[field.key]" />
-			</template>
-
-			<template v-else-if="field.widget === 'number'">
-				<NcTextField
-					:label="field.label + (field.required ? ' *' : '')"
-					:modelValue="
-						formData[field.key] != null
-							? String(formData[field.key])
-							: ''
-					"
-					:error="!!errors[field.key]"
-					type="number"
-					:disabled="field.readOnly"
-					:placeholder="field.description"
-					@update:modelValue="
-						(value) =>
-							updateField(
-								field.key,
-								value !== '' ? Number(value) : null,
-							)
-					" />
-				<CnFieldHelper
-					:text="field.description"
-					:more="field.descriptionLong"
-					:error="errors[field.key]" />
-			</template>
-
-			<div
-				v-else-if="field.widget === 'textarea'"
-				class="cn-source-form-fields__textarea-wrapper">
-				<label
-					:for="'cn-source-form-' + field.key"
-					class="cn-source-form-fields__label">
-					{{ field.label }}{{ field.required ? ' *' : '' }}
-				</label>
-				<textarea
-					:id="'cn-source-form-' + field.key"
-					class="cn-source-form-fields__textarea"
-					:value="formData[field.key] || ''"
-					:disabled="field.readOnly"
-					:placeholder="field.description"
-					rows="3"
-					@input="updateField(field.key, $event.target.value)" />
-				<CnFieldHelper
-					:text="field.description"
-					:more="field.descriptionLong"
-					:error="errors[field.key]" />
-			</div>
-
-			<NcCheckboxRadioSwitch
-				v-else-if="field.widget === 'checkbox'"
-				:modelValue="!!formData[field.key]"
-				:disabled="field.readOnly"
-				type="switch"
-				@update:modelValue="(value) => updateField(field.key, value)">
-				{{ field.label }}{{ field.required ? ' *' : '' }}
-			</NcCheckboxRadioSwitch>
-
-			<div
-				v-else-if="field.widget === 'json'"
-				class="cn-source-form-fields__textarea-wrapper">
-				<label
-					:for="'cn-source-form-' + field.key"
-					class="cn-source-form-fields__label">
-					{{ field.label }}{{ field.required ? ' *' : '' }}
-				</label>
-				<textarea
-					:id="'cn-source-form-' + field.key"
-					class="cn-source-form-fields__textarea cn-source-form-fields__textarea--code"
-					:value="jsonStringFor(field)"
-					:disabled="field.readOnly"
-					spellcheck="false"
-					rows="5"
-					@input="onJsonInput(field, $event.target.value)" />
-				<CnFieldHelper
-					:text="field.description"
-					:more="field.descriptionLong"
-					:error="jsonErrors[field.key] || errors[field.key]" />
-			</div>
-
-			<template v-else>
-				<NcTextField
-					:label="field.label + (field.required ? ' *' : '')"
-					:modelValue="
-						formData[field.key] != null
-							? String(formData[field.key])
-							: ''
-					"
-					:error="!!errors[field.key]"
-					:disabled="field.readOnly"
-					:placeholder="field.description"
-					@update:modelValue="(value) => updateField(field.key, value)" />
-				<CnFieldHelper
-					:text="field.description"
-					:more="field.descriptionLong"
-					:error="errors[field.key]" />
-			</template>
-		</div>
+			:field="field"
+			:formData="formData"
+			:errors="errors"
+			:updateField="updateField" />
 
 		<!-- A case-system source is configured through its own fields: every
 		     key ZgwCaseSystem reads, under the name it reads. -->
@@ -194,159 +43,220 @@
 				(configuration) => updateField('configuration', configuration)
 			" />
 
-		<!-- Brokered-credential authoring block. -->
-		<div class="cn-source-form-fields__field cn-source-form-fields__broker">
-			<NcCheckboxRadioSwitch
-				:modelValue="brokeredEnabled"
-				type="switch"
-				@update:modelValue="onToggleBrokered">
-				{{ t('integriq', 'Brokered credential (OpenRegister)') }}
-			</NcCheckboxRadioSwitch>
+		<!-- Digital post: the binding a source sends letters through.
+		     Built from the registry over /api/digital-post/providers, never
+		     from a list written here. A hardcoded picker goes stale in
+		     silence: a binding added is invisible and a binding removed
+		     leaves an option that saves a provider id nothing answers to,
+		     and the first evidence either way is a letter nobody posted. -->
+		<div v-if="showsDigitalPostPicker" class="cn-source-form-fields__field">
+			<label
+				for="cn-source-form-digitalpost-provider"
+				class="cn-source-form-fields__label">
+				{{ t('integriq', 'Digital post binding') }}
+			</label>
+			<NcSelect
+				inputId="cn-source-form-digitalpost-provider"
+				:inputLabel="t('integriq', 'Digital post binding')"
+				:aria-label-combobox="t('integriq', 'Digital post binding')"
+				:modelValue="selectedDigitalPostProvider"
+				:options="digitalPostProviderOptions"
+				:loading="digitalPostLoading"
+				:clearable="true"
+				:placeholder="t('integriq', 'Select a digital post binding')"
+				@update:modelValue="onDigitalPostProviderPick" />
 			<span class="cn-source-form-fields__helper">
 				{{
 					t(
 						'integriq',
-						'Reference a credential held by the OpenRegister credential broker instead of storing a secret on this source. The secret never enters Integriq.',
+						'Which service this source posts letters through. Each binding asks for its own settings once you pick it.',
 					)
 				}}
 			</span>
+			<div
+				v-if="!digitalPostLoading && digitalPostProviderOptions.length === 0"
+				class="cn-source-form-fields__note">
+				{{
+					t(
+						'integriq',
+						'This instance has no digital post binding installed, so a letter cannot be sent from here yet.',
+					)
+				}}
+			</div>
+		</div>
 
-			<template v-if="brokeredEnabled">
-				<div
-					v-if="brokerUnavailable"
-					class="cn-source-form-fields__note cn-source-form-fields__note--warn">
-					{{
-						t(
-							'integriq',
-							'The OpenRegister credential broker is not available (the openregister app is disabled or too old). Brokered credentials cannot be listed here.',
-						)
-					}}
-				</div>
-				<template v-else>
-					<label
-						for="cn-source-form-credentialref"
-						class="cn-source-form-fields__label">
-						{{ t('integriq', 'Credential') }}
-					</label>
-					<NcSelect
-						inputId="cn-source-form-credentialref"
-						:inputLabel="t('integriq', 'Brokered credential')"
-						:aria-label-combobox="t('integriq', 'Brokered credential')"
-						:modelValue="selectedCredential"
-						:options="credentialOptions"
-						:loading="credentialsLoading"
-						:clearable="true"
-						:placeholder="t('integriq', 'Select a brokered credential')"
-						@update:modelValue="onCredentialPick" />
-					<span class="cn-source-form-fields__helper">
-						{{
-							t(
-								'integriq',
-								'The credential must allow the calling app "openconnector" in its allowedApps. Note: the app that declared the credential may be a different one.',
-							)
-						}}
-					</span>
+		<!-- Request settings: everything a call to the source sends, all of it
+		     in `configuration` (REQ-SDL-001). -->
+		<template v-if="showsRequestSettings">
+			<KeyValueEditor
+				:rows="headerRows"
+				:legend="t('integriq', 'Headers')"
+				:help="
+					t(
+						'integriq',
+						'Sent with every call to this source, including API keys. A value may use Twig, such as Bearer {{ oauthToken(source) }}.',
+					)
+				"
+				:keyLabel="t('integriq', 'Header name')"
+				:valueLabel="t('integriq', 'Value')"
+				:addLabel="t('integriq', 'Add header')"
+				@update:rows="(rows) => onPairs('headers', rows)" />
+
+			<SourceLoginFields
+				:configuration="configuration"
+				@update:configuration="onConfiguration"
+				@update:method="onLoginMethod">
+				<template #broker>
 					<div
-						v-if="!credentialsLoading && credentialOptions.length === 0"
-						class="cn-source-form-fields__note">
+						v-if="brokerUnavailable"
+						class="cn-source-form-fields__note cn-source-form-fields__note--warn">
 						{{
 							t(
 								'integriq',
-								'You have no brokered credentials yet. Create one in OpenRegister first.',
+								'The OpenRegister credential broker is not available (the openregister app is disabled or too old). Brokered credentials cannot be listed here.',
 							)
 						}}
 					</div>
+					<template v-else>
+						<label
+							for="cn-source-form-credentialref"
+							class="cn-source-form-fields__label">
+							{{ t('integriq', 'Credential') }}
+						</label>
+						<NcSelect
+							inputId="cn-source-form-credentialref"
+							:inputLabel="t('integriq', 'Brokered credential')"
+							:aria-label-combobox="
+								t('integriq', 'Brokered credential')
+							"
+							:modelValue="selectedCredential"
+							:options="credentialOptions"
+							:loading="credentialsLoading"
+							:clearable="true"
+							:placeholder="
+								t('integriq', 'Select a brokered credential')
+							"
+							@update:modelValue="onCredentialPick" />
+						<span class="cn-source-form-fields__helper">
+							{{
+								t(
+									'integriq',
+									'Reference a credential held by the OpenRegister credential broker instead of storing a secret on this source. The credential must allow the calling app "openconnector" in its allowedApps.',
+								)
+							}}
+						</span>
+						<div
+							v-if="
+								!credentialsLoading && credentialOptions.length === 0
+							"
+							class="cn-source-form-fields__note">
+							{{
+								t(
+									'integriq',
+									'You have no brokered credentials yet. Create one in OpenRegister first.',
+								)
+							}}
+						</div>
+					</template>
 				</template>
-			</template>
+			</SourceLoginFields>
 
-			<!-- Digital post: the binding a source sends letters through.
-			     Built from the registry over /api/digital-post/providers, never
-			     from a list written here. A hardcoded picker goes stale in
-			     silence: a binding added is invisible and a binding removed
-			     leaves an option that saves a provider id nothing answers to,
-			     and the first evidence either way is a letter nobody posted. -->
-			<template v-if="showsDigitalPostPicker">
-				<label
-					for="cn-source-form-digitalpost-provider"
-					class="cn-source-form-fields__label">
-					{{ t('integriq', 'Digital post binding') }}
-				</label>
-				<NcSelect
-					inputId="cn-source-form-digitalpost-provider"
-					:inputLabel="t('integriq', 'Digital post binding')"
-					:aria-label-combobox="t('integriq', 'Digital post binding')"
-					:modelValue="selectedDigitalPostProvider"
-					:options="digitalPostProviderOptions"
-					:loading="digitalPostLoading"
-					:clearable="true"
-					:placeholder="t('integriq', 'Select a digital post binding')"
-					@update:modelValue="onDigitalPostProviderPick" />
-				<span class="cn-source-form-fields__helper">
-					{{
-						t(
-							'integriq',
-							'Which service this source posts letters through. Each binding asks for its own settings once you pick it.',
-						)
-					}}
-				</span>
-				<div
-					v-if="
-						!digitalPostLoading
-						&& digitalPostProviderOptions.length === 0
-					"
-					class="cn-source-form-fields__note">
-					{{
-						t(
-							'integriq',
-							'This instance has no digital post binding installed, so a letter cannot be sent from here yet.',
-						)
-					}}
+			<KeyValueEditor
+				:rows="queryRows"
+				:legend="t('integriq', 'Query parameters')"
+				:help="
+					t(
+						'integriq',
+						'Added to the address of every call to this source.',
+					)
+				"
+				:keyLabel="t('integriq', 'Parameter')"
+				:valueLabel="t('integriq', 'Value')"
+				:addLabel="t('integriq', 'Add parameter')"
+				@update:rows="(rows) => onPairs('query', rows)" />
+		</template>
+
+		<details class="cn-source-form-fields__advanced">
+			<summary class="cn-source-form-fields__summary">
+				{{ t('integriq', 'Advanced settings') }}
+			</summary>
+			<div class="cn-source-form-fields__advanced-body">
+				<SourceSchemaField
+					v-for="field in advancedFields"
+					:key="field.key"
+					:field="field"
+					:formData="formData"
+					:errors="errors"
+					:updateField="updateField" />
+				<div v-if="!isCaseSystem" class="cn-source-form-fields__field">
+					<label
+						for="cn-source-form-other-configuration"
+						class="cn-source-form-fields__label">
+						{{ t('integriq', 'Other settings (JSON)') }}
+					</label>
+					<textarea
+						id="cn-source-form-other-configuration"
+						class="cn-source-form-fields__textarea cn-source-form-fields__textarea--code"
+						rows="6"
+						spellcheck="false"
+						:value="otherConfigurationText"
+						@input="onOtherConfiguration($event.target.value)" />
+					<span
+						class="cn-source-form-fields__helper"
+						:class="{
+							'cn-source-form-fields__helper--error':
+								otherConfigurationError,
+						}">
+						{{
+							otherConfigurationError
+							|| t(
+								'integriq',
+								'Settings without their own field above, such as listMethod, cert or mock. Headers, query parameters and the login are not repeated here.',
+							)
+						}}
+					</span>
 				</div>
-			</template>
-		</div>
+			</div>
+		</details>
 	</div>
 </template>
 
 <script>
-import { CnFieldHelper } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcSelect } from '@nextcloud/vue'
 import CaseSystemSourceFields from './CaseSystemSourceFields.vue'
+import KeyValueEditor from './KeyValueEditor.vue'
+import SourceLoginFields from './SourceLoginFields.vue'
+import SourceSchemaField from './SourceSchemaField.vue'
+import {
+	ADVANCED_FIELDS,
+	asConfiguration,
+	detectLoginMethod,
+	MAIN_FIELDS,
+	readPairs,
+	unmanagedConfiguration,
+	writePairs,
+	writeUnmanagedConfiguration,
+} from './sourceConfiguration.js'
 import {
 	clearCredentialRef,
-	EMBEDDED_SECRET_FIELDS,
 	extractCredentialResults,
-	isBrokered,
 	mapCredentialOptions,
 	readCredentialId,
 	writeCredentialRef,
 } from './sourceCredentialRef.js'
 
-/**
- * Source transport types (the `source.type` enum). Listed explicitly so the
- * picker is stable regardless of whether the resolved field descriptor carries
- * the enum options — mirrors JobFormFields' hardcoded jobClass list.
- */
-const SOURCE_TYPE_OPTIONS = [
-	{ id: 'api', label: 'API (REST/JSON)' },
-	{ id: 'database', label: 'Database' },
-	{ id: 'file', label: 'File' },
-	{ id: 'soap', label: 'SOAP' },
-	{ id: 'dso', label: 'DSO' },
-	{ id: 'case-system', label: 'Case system (ZGW)' },
-]
-
 export default {
 	name: 'SourceFormFields',
 
 	components: {
-		NcTextField,
-		NcSelect,
-		NcCheckboxRadioSwitch,
-		CnFieldHelper,
 		CaseSystemSourceFields,
+		KeyValueEditor,
+		NcSelect,
+		SourceLoginFields,
+		SourceSchemaField,
 	},
 
 	props: {
@@ -365,8 +275,6 @@ export default {
 
 	data() {
 		return {
-			/** Local mirror of the brokered switch; stays on after toggle even before a pick. */
-			brokeredEnabled: isBrokered(this.formData),
 			/** True once the OR credentials endpoint has soft-failed (404 / broker absent). */
 			brokerUnavailable: false,
 			credentialOptions: [],
@@ -374,31 +282,41 @@ export default {
 			/** Digital post bindings this instance carries, from the registry. */
 			digitalPostProviders: [],
 			digitalPostLoading: false,
-			/** Per-key json editor drafts (invalid intermediate strings held here). */
-			jsonDrafts: {},
-			jsonErrors: {},
+			/** The "other settings" JSON draft (an invalid intermediate string is held here). */
+			otherConfigurationDraft: undefined,
+			otherConfigurationError: '',
 		}
 	},
 
 	computed: {
 		/**
-		 * Schema fields to render — the embedded-secret auth fields drop out
-		 * while brokered so the mutually-exclusive state can never be authored.
+		 * The main fields, in the order the form shows them.
 		 *
-		 * @return {object[]} The visible field descriptors.
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+		 * @return {object[]} The field descriptors.
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
-		visibleFields() {
-			if (!Array.isArray(this.fields)) return []
-			// On a case-system source CaseSystemSourceFields owns the
-			// configuration; a raw JSON editor beside it would hold a stale draft.
-			const fields = this.isCaseSystem
-				? this.fields.filter((field) => field.key !== 'configuration')
-				: this.fields
-			if (!this.brokeredEnabled) return fields
-			return fields.filter(
-				(field) => !EMBEDDED_SECRET_FIELDS.includes(field.key),
-			)
+		mainFields() {
+			return this.pickFields(MAIN_FIELDS)
+		},
+
+		/**
+		 * The fields under "Advanced".
+		 *
+		 * @return {object[]} The field descriptors.
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
+		advancedFields() {
+			return this.pickFields(ADVANCED_FIELDS)
+		},
+
+		/**
+		 * The configuration as an object.
+		 *
+		 * @return {object} The configuration.
+		 * @spec exclude trivial projection of the form value, presentation only
+		 */
+		configuration() {
+			return asConfiguration(this.formData?.configuration)
 		},
 
 		/**
@@ -412,54 +330,6 @@ export default {
 		},
 
 		/**
-		 * The configuration the case-system fields edit, as an object.
-		 *
-		 * @return {object} The configuration.
-		 * @spec exclude trivial projection of the form value, presentation only
-		 */
-		caseSystemConfiguration() {
-			const configuration = this.formData?.configuration
-			return configuration
-				&& typeof configuration === 'object'
-				&& !Array.isArray(configuration)
-				? configuration
-				: {}
-		},
-
-		/**
-		 * Source-type options for the `type` select.
-		 *
-		 * @return {object[]} The select options.
-		 * @spec exclude static enum options for the type select — presentation only
-		 */
-		typeOptions() {
-			return SOURCE_TYPE_OPTIONS
-		},
-
-		/**
-		 * The currently-selected `type` option (or a synthetic passthrough).
-		 *
-		 * @return {object|null} The selected option.
-		 * @spec exclude trivial select-value projection — presentation only
-		 */
-		selectedTypeOption() {
-			const current = this.formData?.type
-			if (!current) return null
-			return (
-				this.typeOptions.find((option) => option.id === current) ?? {
-					id: current,
-					label: current,
-				}
-			)
-		},
-
-		/**
-		 * The credential option matching the written credentialId, if any.
-		 *
-		 * @return {object|null} The selected credential option.
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
-		 */
-		/**
 		 * Whether this source sends digital post, and so needs the picker.
 		 *
 		 * @return {boolean} True for a digital post source.
@@ -467,6 +337,61 @@ export default {
 		 */
 		showsDigitalPostPicker() {
 			return String(this.formData?.type ?? '') === 'digitalPost'
+		},
+
+		/**
+		 * Whether the headers, login and query parameters apply to this source.
+		 *
+		 * @return {boolean} True unless another section owns the configuration.
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
+		showsRequestSettings() {
+			return !this.isCaseSystem && !this.showsDigitalPostPicker
+		},
+
+		/**
+		 * The configuration the case-system fields edit.
+		 *
+		 * @return {object} The configuration.
+		 * @spec exclude trivial projection of the form value, presentation only
+		 */
+		caseSystemConfiguration() {
+			return this.configuration
+		},
+
+		/**
+		 * The headers as rows.
+		 *
+		 * @return {Array<{key: string, value: string}>} The rows.
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
+		headerRows() {
+			return readPairs(this.configuration, 'headers')
+		},
+
+		/**
+		 * The query parameters as rows.
+		 *
+		 * @return {Array<{key: string, value: string}>} The rows.
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
+		queryRows() {
+			return readPairs(this.configuration, 'query')
+		},
+
+		/**
+		 * The configuration without the parts that have their own fields, as JSON.
+		 *
+		 * @return {string} The JSON text.
+		 * @spec exclude json-editor draft rendering, presentation only
+		 */
+		otherConfigurationText() {
+			if (this.otherConfigurationDraft !== undefined)
+				return this.otherConfigurationDraft
+			const rest = unmanagedConfiguration(this.configuration)
+			return Object.keys(rest).length === 0
+				? ''
+				: JSON.stringify(rest, null, 2)
 		},
 
 		/**
@@ -485,10 +410,8 @@ export default {
 		/**
 		 * The option matching the written provider id, if this instance has it.
 		 *
-		 * A stored provider this instance does NOT carry is shown as itself
-		 * with a note, never silently cleared: a source configured on another
-		 * instance, or before a binding was removed, must read as "this is set
-		 * to something not installed here" rather than as "nothing is set".
+		 * A stored provider this instance does NOT carry is shown as itself,
+		 * never silently cleared.
 		 *
 		 * @return {object|null} The selected option.
 		 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
@@ -499,13 +422,16 @@ export default {
 			return (
 				this.digitalPostProviderOptions.find(
 					(option) => option.id === id,
-				) ?? {
-					id,
-					label: id,
-				}
+				) ?? { id, label: id }
 			)
 		},
 
+		/**
+		 * The credential option matching the written credentialId, if any.
+		 *
+		 * @return {object|null} The selected credential option.
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+		 */
 		selectedCredential() {
 			const id = readCredentialId(this.formData)
 			if (!id) return null
@@ -522,17 +448,13 @@ export default {
 
 	watch: {
 		/**
-		 * Keep the local switch honest if CnFormDialog swaps the edited object.
+		 * Load the pickers' options when the edited object or its type changes.
 		 *
 		 * @return {void}
 		 * @spec exclude reactive-state sync passthrough
 		 */
 		formData() {
-			this.brokeredEnabled = isBrokered(this.formData)
-
-			// The type can be switched after the form opened. Without this the
-			// picker would render with an empty list and read as "no binding
-			// installed" on an instance that has three.
+			this.otherConfigurationDraft = undefined
 			if (
 				this.showsDigitalPostPicker
 				&& this.digitalPostProviders.length === 0
@@ -551,7 +473,7 @@ export default {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
 	created() {
-		if (this.brokeredEnabled) {
+		if (detectLoginMethod(this.configuration) === 'broker') {
 			this.fetchCredentials()
 		}
 
@@ -564,50 +486,91 @@ export default {
 		t,
 
 		/**
-		 * Map a schema widget to an <input type>.
+		 * The descriptors of the named fields, in that order, skipping absent ones.
 		 *
-		 * @param {object} field The field descriptor.
-		 * @return {string} The input type.
-		 * @spec exclude presentation-only widget→input-type map
+		 * @param {string[]} keys The field keys.
+		 * @return {object[]} The descriptors.
+		 * @spec exclude presentation-only field selection
 		 */
-		textFieldType(field) {
-			if (field.widget === 'email') return 'email'
-			if (field.widget === 'url') return 'url'
-			if (field.widget === 'date') return 'date'
-			if (field.widget === 'datetime') return 'datetime-local'
-			return 'text'
+		pickFields(keys) {
+			if (!Array.isArray(this.fields)) return []
+			return keys
+				.map((key) => this.fields.find((field) => field.key === key))
+				.filter((field) => field !== undefined)
 		},
 
 		/**
-		 * Write the picked source `type`.
+		 * Store a new configuration.
 		 *
-		 * @param {object} option The picked option.
+		 * @param {object} configuration The configuration.
 		 * @return {void}
-		 * @spec exclude trivial select write-back — presentation only
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
 		 */
-		onTypePick(option) {
-			this.updateField('type', option?.id ?? null)
+		onConfiguration(configuration) {
+			this.updateField('configuration', configuration)
 		},
 
 		/**
-		 * Toggle brokered mode. Turning it off clears the credentialRef; turning
-		 * it on reveals the picker and loads the user's credentials.
+		 * Store the headers or query parameters.
 		 *
-		 * @param {boolean} value The new switch state.
+		 * @param {string} group `headers` or `query`.
+		 * @param {Array<{key: string, value: string}>} rows The rows.
+		 * @return {void}
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
+		onPairs(group, rows) {
+			this.updateField(
+				'configuration',
+				writePairs(this.configuration, group, rows),
+			)
+		},
+
+		/**
+		 * Load the credentials when the broker is picked as the login.
+		 *
+		 * @param {string} method The picked login method.
 		 * @return {void}
 		 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 		 */
-		onToggleBrokered(value) {
-			this.brokeredEnabled = value
-			if (!value) {
+		onLoginMethod(method) {
+			if (
+				method === 'broker'
+				&& this.credentialOptions.length === 0
+				&& !this.brokerUnavailable
+			) {
+				this.fetchCredentials()
+			}
+		},
+
+		/**
+		 * Store the "other settings" JSON, keeping the parts that have their own fields.
+		 *
+		 * @param {string} raw The textarea text.
+		 * @return {void}
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-sends-only-what-its-configuration-says-req-sdl-001
+		 */
+		onOtherConfiguration(raw) {
+			this.otherConfigurationDraft = raw
+			try {
+				const parsed = raw.trim() === '' ? {} : JSON.parse(raw)
+				if (
+					parsed === null
+					|| typeof parsed !== 'object'
+					|| Array.isArray(parsed)
+				) {
+					throw new Error(t('integriq', 'expected an object'))
+				}
+				this.otherConfigurationError = ''
 				this.updateField(
 					'configuration',
-					clearCredentialRef(this.formData?.configuration),
+					writeUnmanagedConfiguration(this.configuration, parsed),
 				)
-				return
-			}
-			if (this.credentialOptions.length === 0 && !this.brokerUnavailable) {
-				this.fetchCredentials()
+			} catch (error) {
+				this.otherConfigurationError = t(
+					'integriq',
+					'Invalid JSON: {message}',
+					{ message: error.message },
+				)
 			}
 		},
 
@@ -637,17 +600,9 @@ export default {
 		},
 
 		/**
-		 * Load the signed-in user's brokered credentials. Soft-fails (sets
-		 * brokerUnavailable) on 404 / broker absence — never crashes the editor.
-		 *
-		 * @return {Promise<void>} Resolves once the options are loaded.
-		 * @spec openspec/specs/http-call-engine/spec.md#requirement-secret-hygiene-and-refusal-logging-for-brokered-calls-req-sbc-004
-		 */
-		/**
 		 * Write the picked binding onto the source's configuration.
 		 *
 		 * @param {object|null} option The picked option, or null when cleared.
-		 *
 		 * @return {void}
 		 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 		 */
@@ -658,11 +613,8 @@ export default {
 		},
 
 		/**
-		 * Ask the instance which digital post bindings it carries.
-		 *
-		 * Soft-fails to an empty list, like the credential fetch above: an
-		 * instance without the endpoint shows "no binding installed", which is
-		 * true, rather than tearing down the editor.
+		 * Ask the instance which digital post bindings it carries. Soft-fails to
+		 * an empty list.
 		 *
 		 * @return {Promise<void>} Resolves once the bindings are loaded.
 		 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
@@ -687,6 +639,13 @@ export default {
 			}
 		},
 
+		/**
+		 * Load the signed-in user's brokered credentials. Soft-fails (sets
+		 * brokerUnavailable) on 404 / broker absence, never crashes the editor.
+		 *
+		 * @return {Promise<void>} Resolves once the options are loaded.
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-secret-hygiene-and-refusal-logging-for-brokered-calls-req-sbc-004
+		 */
 		async fetchCredentials() {
 			this.credentialsLoading = true
 			this.brokerUnavailable = false
@@ -698,9 +657,6 @@ export default {
 					extractCredentialResults(response.data),
 				)
 			} catch (err) {
-				// 404 → the broker (or the whole openregister app) isn't there;
-				// any other error also degrades to the soft-fail note rather than
-				// tearing down the editor.
 				this.brokerUnavailable = true
 				this.credentialOptions = []
 				// eslint-disable-next-line no-console
@@ -710,56 +666,6 @@ export default {
 				)
 			} finally {
 				this.credentialsLoading = false
-			}
-		},
-
-		/**
-		 * Render a json field's current value as a string for the textarea.
-		 *
-		 * @param {object} field The field descriptor.
-		 * @return {string} The stringified value.
-		 * @spec exclude json-editor draft rendering — presentation only
-		 */
-		jsonStringFor(field) {
-			if (this.jsonDrafts[field.key] !== undefined) {
-				return this.jsonDrafts[field.key]
-			}
-			const raw = this.formData[field.key]
-			if (raw === null || raw === undefined) return ''
-			if (typeof raw === 'string') return raw
-			try {
-				return JSON.stringify(raw, null, 2)
-			} catch (_e) {
-				return String(raw)
-			}
-		},
-
-		/**
-		 * Parse a json field's textarea input; store the parsed value (or an error).
-		 *
-		 * @param {object} field The field descriptor.
-		 * @param {string} raw The raw textarea string.
-		 * @return {void}
-		 * @spec exclude json-editor input parsing — presentation only
-		 */
-		onJsonInput(field, raw) {
-			this.jsonDrafts[field.key] = raw
-			const trimmed = raw.trim()
-			if (trimmed.length === 0) {
-				this.jsonErrors[field.key] = ''
-				this.updateField(field.key, null)
-				return
-			}
-			try {
-				const parsed = JSON.parse(trimmed)
-				this.jsonErrors[field.key] = ''
-				this.updateField(field.key, parsed)
-			} catch (parseErr) {
-				this.jsonErrors[field.key] = t(
-					'integriq',
-					'Invalid JSON: {message}',
-					{ message: parseErr.message },
-				)
 			}
 		},
 	},
@@ -828,6 +734,24 @@ export default {
 	font-size: 12px;
 	color: var(--color-text-maxcontrast);
 	margin-top: 4px;
+}
+
+.cn-source-form-fields__advanced {
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large, var(--border-radius));
+	padding: 8px 12px;
+}
+
+.cn-source-form-fields__summary {
+	font-weight: bold;
+	cursor: pointer;
+}
+
+.cn-source-form-fields__advanced-body {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-top: 12px;
 }
 
 .cn-source-form-fields__note--warn {

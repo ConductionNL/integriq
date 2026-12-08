@@ -767,11 +767,31 @@ source object finds more than one `SynchronizationContract` for the same
 
 ### Requirement: The contract is persisted before the after-rules run (REQ-021)
 
-The system SHALL persist the `SynchronizationContract` as soon as the target write
-has established a `targetId`, BEFORE the `after`-timed rules (which fetch files)
-run, and SHALL then update that same contract row — matched on its `uuid`, so no
-second row is created — with the rule outcomes and log references once those rules
-complete.
+A synchronization SHALL NEVER write a target object for a source object that
+already has one. To make that structural rather than reportable:
+
+1. **Contract first.** Before a new source object is mapped or written, the system
+   SHALL claim its `SynchronizationContract` under a uuid derived from
+   `(synchronizationId, originId)`, with an insert that fails when that uuid
+   already exists (OpenRegister `saveObject(failIfExists: true)`). A run that
+   loses the claim SHALL NOT write the object.
+2. **Target uuid known before the write.** The target uuid is random, but it
+   SHALL be chosen when the contract is claimed and saved with it (marked
+   `targetLastAction: claimed`), before the object is written. A contract without
+   a target uuid (its target was deleted and the source record came back) SHALL
+   be saved with a new random uuid before the write. A contract update lost after
+   the write therefore leads to an update of the same object, never a second one.
+3. **Persist right after the write.** The contract SHALL be persisted with its
+   `targetId` immediately after the target write, BEFORE the `after`-timed rules
+   (which fetch files) run, and updated in place (matched on its `uuid`) with the
+   rule outcomes afterwards.
+4. **No buffered writes.** A target write SHALL NOT be deferred to a later batch
+   flush; a contract MAY NOT be recorded while its target write is pending.
+5. **One run at a time.** A full run SHALL hold an exclusive lock per
+   synchronization; an overlapping run SHALL be refused with
+   `already_running` and write nothing. Test runs take no lock.
+6. **Contracts are read across tenants.** Contract lookups SHALL NOT be filtered
+   by multitenancy, so an existing contract is always found.
 
 A contract records ONLY that source object X maps to target object A, so that a
 re-run writes X's changes to A instead of creating a second A. It is NOT a record
@@ -799,7 +819,7 @@ impossible rather than merely reportable.
 
 - GIVEN a synchronization whose `after` rules complete without error
 - WHEN a run creates a new target object
-- THEN the contract is written once before the rules and updated once after them
+- THEN the contract is claimed once before the write and updated after it
 - AND exactly one contract row exists for that `(synchronizationId, originId)`
 
 #### Scenario: an unchanged object still skips without writing a contract
@@ -808,6 +828,64 @@ impossible rather than merely reportable.
 - WHEN a run processes it
 - THEN the run returns `skip` before the target write
 - AND no contract write occurs
+
+#### Scenario: a contract that cannot be saved fails the item, not the run
+
+- GIVEN the target write succeeds but saving its contract throws
+- WHEN the run processes that object
+- THEN the item is reported as `invalid` with a reason naming the target object
+- AND the run continues with the next object
+- AND the deletion pass of that run does not delete the written object
+- AND the next run updates that same object, because the claimed contract names it
+
+#### Scenario: a concurrently claimed object is skipped
+
+- GIVEN another run claimed the contract for an `originId` less than an hour ago
+  and has not yet recorded its result
+- WHEN this run processes that object
+- THEN it does not write the object and reports a conflict
+- AND the deletion pass keeps the target that run's contract names
+- AND a claim older than an hour is taken over
+
+#### Scenario: an overlapping run is refused
+
+- GIVEN a full run of a synchronization is in progress
+- WHEN a second full run of the same synchronization starts
+- THEN it returns `already_running` and writes nothing
+- AND the cron action reports it as a skip, not a failure
+
+#### Scenario: a failed run is visible
+
+- GIVEN a run throws outside per-item isolation
+- THEN a run log is saved with the exception class, message and place
+- AND the run progress and trace are finished as `failed`
+- AND the run lock is released
+
+#### Scenario: the flow steps claim the contract before the write
+
+- GIVEN a synchronization runs as a flow (`openconnector.contract` →
+  `openregister.object-write` → `openconnector.contract-commit`)
+- WHEN the contract step meets a source object without a contract
+- THEN it claims the contract under the derived uuid, carrying a random target
+  uuid and `targetLastAction: claimed`, before the item reaches the write
+- AND the write's upsert creates the object under that target uuid
+- AND the commit step updates that same contract
+- AND a contract without a target uuid gets one saved before the write
+
+#### Scenario: an item the flow cannot secure is not written
+
+- GIVEN an item without an origin id, or whose contract cannot be saved
+- WHEN the contract step runs
+- THEN the item is left out of the write, with its reason in the step report
+  (`contract.failed`) and the log
+- AND the other items on the page are written
+
+#### Scenario: a failed contract commit does not stop the page
+
+- GIVEN the bulk contract commit of a page fails
+- THEN the contracts are committed one by one
+- AND each contract that still fails is stamped on its item with the reason
+- AND under `onError: stop` the step raises that failure; otherwise the run goes on
 
 ### Requirement: Batch-level approval gate before target writes (REQ-015)
 

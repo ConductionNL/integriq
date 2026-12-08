@@ -149,11 +149,6 @@
       "count": 7
     }
   },
-  "src/modals/v2/SourceFormFields.vue": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/modals/v2/SynchronizationEditorModal.vue": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -237,11 +232,6 @@
   },
   "src/views/Rule/actionForms/FetchFileForm.vue": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/views/Rule/actionForms/JavascriptForm.vue": {
-    "@nextcloud/l10n-enforce-ellipsis": {
       "count": 1
     }
   },
