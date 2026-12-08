@@ -267,6 +267,41 @@ class CardfeedSyncServiceTest extends TestCase {
 	}//end testEnrollCreatesAccountAndRecordsCards()
 
 	/**
+	 * The account schema is admin-only (99-feeds-lockdown, integriq#2145), so the
+	 * engine reads and writes it unscoped; the cardfeed.enroll action gate is the check.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/corporate-card-feed/spec.md#scenario-enrollment-discovers-and-records-cards-idempotently
+	 */
+	public function testEnrollReadsAndWritesTheAccountUnscoped(): void {
+		$rbac = [];
+		$this->objectService->method('find')->willReturn($this->sourceEntity());
+		$this->objectService->method('findAll')->willReturnCallback(
+			function (array $config = [], bool $_rbac = true) use (&$rbac): array {
+				$rbac[] = ['findAll', $_rbac];
+				return ['results' => [], 'total' => 0];
+			}
+		);
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true) use (&$rbac): ObjectEntity {
+				$rbac[] = ['saveObject', $_rbac];
+				return $this->entity($object);
+			}
+		);
+		$this->logProvider->method('listCards')->willReturn(
+			[
+				['cardId' => 'SANDBOX-CARD-1', 'last4' => '4242', 'cardholderName' => 'A. Example', 'currency' => 'EUR'],
+			]
+		);
+
+		$this->service->enrollSource(sourceSlug: 'card-provider-sandbox');
+
+		$this->assertSame([['findAll', false], ['saveObject', false]], $rbac);
+
+	}//end testEnrollReadsAndWritesTheAccountUnscoped()
+
+	/**
 	 * Re-enrolling updates the card set in place on the existing account and does
 	 * NOT create a second account — REQ-002 idempotency.
 	 *
