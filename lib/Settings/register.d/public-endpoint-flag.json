@@ -1,0 +1,18 @@
+{
+  "$comment": "ADR-037 register fragment (integriq#1065). EndpointsController::isSimpleEndpoint() has always read `isPublic` to decide whether an endpoint may answer an anonymous GET on the fast path, but the schema did not declare it, so it could not be set or audited through the object surface and consumers relied on it staying unset by accident. Declared here, default false. Version 1.5.0 -> 1.6.0 so existing installs re-import the schema; this file sorts after ori-public-serving.json, so its version is the one that lands.",
+  "components": {
+    "schemas": {
+      "endpoint": {
+        "version": "1.6.0",
+        "properties": {
+          "isPublic": {
+            "type": "boolean",
+            "default": false,
+            "title": "Public",
+            "description": "Whether anonymous callers may read this endpoint without an authentication rule. Only GET on a register/schema endpoint without rules, mappings or conditions takes the public fast path; every other call runs the full rule pipeline."
+          }
+        }
+      }
+    }
+  }
+}

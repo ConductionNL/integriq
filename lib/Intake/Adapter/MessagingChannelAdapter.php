@@ -217,7 +217,8 @@ class MessagingChannelAdapter implements IntakeChannelAdapterInterface {
 	 */
 	private function replyHeaders(array $configuration): array {
 		$headers = ['Accept' => 'application/json'];
-		$token = trim((string)($configuration['accessToken'] ?? ''));
+		// Through the credential broker when the source names a credentialRef (integriq#2149).
+		$token = $this->sourceResolver->accessToken(configuration: $configuration);
 		if ($token !== '') {
 			$headers['Authorization'] = 'Bearer ' . $token;
 		}

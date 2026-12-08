@@ -178,6 +178,24 @@ class AssertionGuardTest extends TestCase {
 	}//end testAnAssertionBeforeItsWindowIsRefused()
 
 	/**
+	 * An assertion valid for longer than its id is remembered is refused, so it
+	 * cannot be presented again once the replay memory forgets it (integriq#2150).
+	 *
+	 * @return void
+	 */
+	public function testAWindowLongerThanTheReplayMemoryIsRefused(): void {
+		$this->expectException(IdpAssertionException::class);
+		$this->expectExceptionMessage('longer than its id is remembered');
+
+		$this->guard()->assertAcceptable(
+			assertion: $this->assertion(['notOnOrAfter' => '2026-09-22T11:00:00Z']),
+			outstandingRequestId: self::REQUEST_ID,
+			expectedAudience: self::AUDIENCE,
+			now: ((int)strtotime('2026-09-22T10:00:00Z'))
+		);
+	}//end testAWindowLongerThanTheReplayMemoryIsRefused()
+
+	/**
 	 * `notOnOrAfter` means exactly that: the boundary second is already out.
 	 *
 	 * @return void
