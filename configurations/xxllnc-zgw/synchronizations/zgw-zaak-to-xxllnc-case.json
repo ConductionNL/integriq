@@ -12,7 +12,6 @@
     "targetId": "1",
     "targetType": "api",
     "targetHash": "",
-    "targetSourceMapping": "",
     "targetConfig": {
         "endpoint": "/case/create",
         "updateEndpoint": "/case/{{ originId }}/update",
