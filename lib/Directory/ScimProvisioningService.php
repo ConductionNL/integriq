@@ -417,6 +417,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @param string $filterUserName An exact `userName` to filter on, or the empty string.
 	 * @param integer $limit How many resources to answer with; clamped to [0, MAX_PAGE_SIZE] by pageSize().
+	 * @param integer $offset How many matching resources to skip (SCIM `startIndex` - 1).
 	 *
 	 * @return array<int,array<string,mixed>> The resources.
 	 *
@@ -456,6 +457,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @param string $filterDisplayName An exact `displayName` to filter on, or the empty string.
 	 * @param integer $limit How many resources to answer with; clamped to [0, MAX_PAGE_SIZE] by pageSize().
+	 * @param integer $offset How many matching resources to skip (SCIM `startIndex` - 1).
 	 *
 	 * @return array<int,array<string,mixed>> The resources.
 	 *
