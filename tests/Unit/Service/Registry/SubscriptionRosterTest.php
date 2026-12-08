@@ -89,4 +89,18 @@ class SubscriptionRosterTest extends TestCase {
 			$this->assertTrue($lazy, $key . ' is read as a lazy value');
 		}
 	}//end testTheMapsOfFollowedNumbersAreStoredLazyAndSensitive()
+
+	/**
+	 * An empty follower or target is never written.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyEntryWritesNothing(): void {
+		$roster = $this->roster();
+		$roster->addFollower(registryId: 'brp', identity: '999993653', objectUuid: '');
+		$roster->addTarget(registryId: 'brp', identity: '999993653', targetSchema: '');
+
+		$this->assertSame([], $this->writes);
+		$this->assertSame([], $this->reads);
+	}//end testAnEmptyEntryWritesNothing()
 }//end class
