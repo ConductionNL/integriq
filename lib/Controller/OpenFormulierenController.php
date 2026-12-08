@@ -33,7 +33,7 @@ use OCA\Integriq\Exception\DsoConnectionUnavailableException;
 use OCA\Integriq\Exception\DsoSignatureException;
 use OCA\Integriq\Service\Portal\PortalConnectionAlertsInterface;
 use OCA\Integriq\Service\Dso\DsoIdentity;
-use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitterInterface;
+use OCA\Integriq\Service\OpenFormulieren\AttachingSubmitter;
 use OCA\Integriq\Service\OpenFormulieren\OpenFormulierenConnection;
 use OCA\OpenRegister\Exception\FormSubmitRefusedException;
 use OCP\AppFramework\Controller;
@@ -69,7 +69,7 @@ class OpenFormulierenController extends Controller {
 	 * @param PortalConnectionAlertsInterface $alerts Admin alerts when a submission is refused (shared with DSO).
 	 * @param IL10N $l The localization service.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
-	 * @param DestinationSubmitterInterface $submitter Creates the case in the inbound request.
+	 * @param AttachingSubmitter $submitter Creates the case in the inbound request, then queues its attachments.
 	 */
 	public function __construct(
 		string $appName,
@@ -78,7 +78,7 @@ class OpenFormulierenController extends Controller {
 		private readonly PortalConnectionAlertsInterface $alerts,
 		private readonly IL10N $l,
 		private readonly LoggerInterface $logger,
-		private readonly DestinationSubmitterInterface $submitter,
+		private readonly AttachingSubmitter $submitter,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -139,18 +139,14 @@ class OpenFormulierenController extends Controller {
 	 * @return JSONResponse
 	 *
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
+	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
 	 */
 	private function submitCase(DsoIdentity $identity, array $body, string $payloadHash): JSONResponse {
 		$submissionMeta = (array)($body['submission'] ?? []);
 		try {
 			$answer = $this->connection->runAs(
 				$identity->account,
-				fn (): array => $this->submitter->submit(
-					formSlug: (string)($body['form']['slug'] ?? ''),
-					submissionId: (string)($submissionMeta['uuid'] ?? ''),
-					values: (array)($body['values'] ?? []),
-					payloadHash: $payloadHash
-				)
+				fn (): array => $this->submitter->submit(body: $body, payloadHash: $payloadHash)
 			);
 		} catch (FormSubmitRefusedException $refusal) {
 			return $this->refused(refusal: $refusal, submissionMeta: $submissionMeta);
