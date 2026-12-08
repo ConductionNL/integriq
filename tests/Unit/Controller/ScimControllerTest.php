@@ -209,7 +209,7 @@ class ScimControllerTest extends TestCase {
 	}//end testEverySCIMRouteRejectsAnUnauthenticatedCall()
 
 	/**
-	 * A blank or malformed `count` takes the default, it does not become 0.
+	 * A blank `count` takes the default and a malformed one answers 400; neither becomes 0.
 	 *
 	 * `(int)$request->getParam('count', 100)` looked safe and was not: NC's
 	 * `getParam()` defaults only when the key is ABSENT, so `?count=` yields `''`,
@@ -240,12 +240,21 @@ class ScimControllerTest extends TestCase {
 			}
 		);
 
-		$this->provisioningService->expects($this->once())
-			->method($route)
-			->with($this->anything(), 100)
-			->willReturn([]);
+		if (trim($raw) === '') {
+			$this->provisioningService->expects($this->once())
+				->method($route)
+				->with($this->anything(), 100)
+				->willReturn([]);
+			$this->controller()->$route();
+			return;
+		}
 
-		$this->controller()->$route();
+		// #2116: a count that is there and is no number is refused, never
+		// coerced to 0 and never silently replaced by the default.
+		$this->provisioningService->expects($this->never())->method($route);
+		$response = $this->controller()->$route();
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame('invalidValue', $response->getData()['scimType']);
 
 	}//end testAnUnreadableCountTakesTheDefault()
 

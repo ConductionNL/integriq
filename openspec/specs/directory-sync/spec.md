@@ -89,6 +89,7 @@ account and MUST NOT delete it.
 - THEN the ListResponse carries accounts 201 to 242, `startIndex` 201 and `totalResults` 242
 - AND `count=0` answers no resources with `totalResults` 242, the RFC 7644 count probe
 - AND a `startIndex` below 1 or not a number is read as 1
+- AND a blank `count` takes the default page size, while a `count` that is no number answers 400 with `scimType` `invalidValue`
 
 #### Scenario: a SCIM client leaves out an expensive attribute (#2116)
 - GIVEN a client that lists `/Groups?excludedAttributes=members`
