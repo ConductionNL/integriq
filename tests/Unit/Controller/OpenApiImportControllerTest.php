@@ -229,7 +229,7 @@ class OpenApiImportControllerTest extends TestCase {
 	}//end testAnImportFromAnInternalAddressIsRefused()
 
 	/**
-	 * An import whose selection is not a list and whose server index is blank is 400 invalid_import.
+	 * An import whose selection is not a list is 400, whatever server it picks invalid_import.
 	 *
 	 * @return void
 	 */
@@ -237,7 +237,7 @@ class OpenApiImportControllerTest extends TestCase {
 		$this->objects->expects($this->never())->method('saveObject');
 
 		$response = $this->controller(
-			params: ['document' => json_decode(self::petstore(), true), 'prefix' => 'vendor', 'operations' => 'listPets', 'serverIndex' => '']
+			params: ['document' => json_decode(self::petstore(), true), 'prefix' => 'vendor', 'operations' => 'listPets', 'serverIndex' => '0']
 		)->import();
 
 		$this->assertSame(400, $response->getStatus());
