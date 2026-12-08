@@ -220,6 +220,7 @@
 	"context.registerServiceAlias(OCA\\Integriq\\Outbound\\MessageRecorderInterface, OCA\\Integriq\\Outbound\\MessageRecorder)",
 	"context.registerServiceAlias(OCA\\Integriq\\Outbound\\Identity\\DnsResolverInterface, OCA\\Integriq\\Outbound\\Identity\\SystemDnsResolver)",
 	"context.registerServiceAlias(OCA\\Integriq\\Outbound\\Call\\CallDispatcherInterface, OCA\\Integriq\\Outbound\\Call\\CallServiceDispatcher)",
+	"context.registerSetupCheck(OCA\\Integriq\\Outbound\\Identity\\ShortLinkBaseCheck)",
 	"context.registerServiceAlias(OCA\\Integriq\\Flow\\SynchronizationRunNodeInterface, OCA\\Integriq\\Flow\\SynchronizationRunNode)",
 	"context.registerServiceAlias(OCA\\Integriq\\Flow\\ContractCommitNodeInterface, OCA\\Integriq\\Flow\\ContractCommitNode)",
 	"context.registerServiceAlias(OCA\\Integriq\\Flow\\SourcePaginateNodeInterface, OCA\\Integriq\\Flow\\SourcePaginateNode)",
