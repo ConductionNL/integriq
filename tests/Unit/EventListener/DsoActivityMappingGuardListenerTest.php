@@ -165,7 +165,7 @@ class DsoActivityMappingGuardListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-12-08-open-formulieren-submits-into-its-case/tasks.md#task-1.5
 	 */
 	public function testTheSaveTimeCheckRefusesOnCreateAndUpdate(): void {
 		$bouwen = 'nl.imow-gm0000.activiteit.DemoBouwen';

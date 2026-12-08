@@ -131,7 +131,7 @@ class OpenFormulierenConnection {
 	 * @return WebhookProfile
 	 *
 	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
 	 */
 	public static function profile(array $rightsSchemas = []): WebhookProfile {
 		return (new WebhookProfile(
@@ -152,7 +152,7 @@ class OpenFormulierenConnection {
 	 *
 	 * @return WebhookProfile
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
 	 */
 	public function checkedProfile(): WebhookProfile {
 		return self::profile(rightsSchemas: $this->destinations->schemas());
@@ -228,7 +228,7 @@ class OpenFormulierenConnection {
 	 *                           are held), or null when OpenRegister cannot answer the question.
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/design.md#contract-gaps
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
 	 */
 	public function missingRights(string $userId): ?array {
 		return $this->webhooks->missingRights(profile: $this->checkedProfile(), userId: $userId);

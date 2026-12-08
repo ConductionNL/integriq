@@ -41,7 +41,7 @@ use OCP\IL10N;
  * The account checks one intake connection's settings form shares with the other.
  *
  * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-verzoeken-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-dso-072
- * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-submissions-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-008
+ * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-verzoeken-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-dso-072
  */
 final class IntakeAccountCheck {
 
@@ -72,7 +72,7 @@ final class IntakeAccountCheck {
 	 * @return JSONResponse|null
 	 *
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-verzoeken-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-dso-072
-	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-submissions-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-008
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-verzoeken-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-dso-072
 	 */
 	public function refusal(?string $fieldError): ?JSONResponse {
 		if ($fieldError === null) {
@@ -98,7 +98,7 @@ final class IntakeAccountCheck {
 	 * @return list<string>|null The missing rights, or null when they could not be checked.
 	 *
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-verzoeken-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-dso-072
-	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-submissions-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-008
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-verzoeken-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-dso-072
 	 */
 	public function missingRights(string $userId): ?array {
 		$wasMember = $this->groups->isMember(groupId: $this->intakeGroup, userId: $userId);
@@ -122,7 +122,7 @@ final class IntakeAccountCheck {
 	 * @return void
 	 *
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-verzoeken-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-dso-072
-	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-submissions-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-008
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-verzoeken-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-dso-072
 	 */
 	public function warnAdministrator(string $userId, array &$warnings): void {
 		if ($this->groupManager->isAdmin($userId) === true) {

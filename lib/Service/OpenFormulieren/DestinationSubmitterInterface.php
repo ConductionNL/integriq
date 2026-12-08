@@ -25,7 +25,7 @@ use OCA\OpenRegister\Exception\FormSubmitRefusedException;
 /**
  * Submit one Open Formulieren submission into the object its form mapping names.
  *
- * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
  */
 interface DestinationSubmitterInterface {
 
@@ -45,7 +45,7 @@ interface DestinationSubmitterInterface {
 	 * @throws FormSubmitRefusedException 422 with findings when there is no usable mapping or the destination
 	 *                                    refuses the payload; other statuses as OpenRegister answers.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
 	 */
 	public function submit(string $formSlug, string $submissionId, array $values, string $payloadHash): array;
 }//end interface

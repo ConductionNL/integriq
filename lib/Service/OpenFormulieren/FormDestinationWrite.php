@@ -31,7 +31,7 @@ namespace OCA\Integriq\Service\OpenFormulieren;
  * `propertyMap` names, by default the dossiq case's own names. The submission id
  * always travels as `externalReference`, and `fixedValues` are written as given.
  *
- * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
  */
 final class FormDestinationWrite {
 
@@ -67,7 +67,7 @@ final class FormDestinationWrite {
 	 *
 	 * @return array{register: string, schema: string, mapping: array{fields: list<array{field: string, property: string}>, fixed: array<string, mixed>}}
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
 	 */
 	public static function writeFor(array $mapping): array {
 		return [
@@ -84,7 +84,7 @@ final class FormDestinationWrite {
 	 *
 	 * @return array{fields: list<array{field: string, property: string}>, fixed: array<string, mixed>}
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-mapping-must-be-valid-against-its-case-schema-before-it-is-active
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-mapping-must-be-valid-against-its-case-schema-before-it-is-active-req-009
 	 */
 	public static function destinationMapping(array $mapping): array {
 		$fields = [];
@@ -112,7 +112,7 @@ final class FormDestinationWrite {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
 	 */
 	public static function payloadFor(array $mapped, string $submissionId): array {
 		$payload = [];

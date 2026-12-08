@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/open-formulieren-submits-into-its-case/tasks.md
+ * @spec openspec/changes/archive/2026-12-08-open-formulieren-submits-into-its-case/tasks.md
  */
 
 declare(strict_types=1);
@@ -108,7 +108,7 @@ class OpenFormulierenMappingGuardListenerTest extends TestCase {
 	/**
 	 * Activating a mapping without the case type is refused with 422 and the finding.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#scenario-a-mapping-without-the-case-type-is-not-activated
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-mapping-without-the-case-type-is-not-activated
 	 *
 	 * @return void
 	 */

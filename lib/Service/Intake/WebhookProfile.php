@@ -97,7 +97,7 @@ final class WebhookProfile {
 	 *
 	 * @return list<string>|null
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
 	 */
 	public function rightsSchemas(): ?array {
 		return $this->rightsSchemas;
@@ -111,7 +111,7 @@ final class WebhookProfile {
 	 *
 	 * @return self
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
 	 */
 	public function withRightsSchemas(array $schemas): self {
 		$copy = clone $this;

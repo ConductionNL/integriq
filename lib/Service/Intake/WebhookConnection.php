@@ -278,7 +278,7 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 *                           when OpenRegister cannot answer the question.
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/design.md#contract-gaps
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
 	 */
 	public function missingRights(WebhookProfile $profile, string $userId): ?array {
 		$schemas = $profile->rightsSchemas();

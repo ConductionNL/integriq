@@ -227,7 +227,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 * A signed submit without a login creates its case as the connection's
 	 * account, in the same request, and stages no submission.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#scenario-a-valid-submit-returns-the-case-reference
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-valid-submit-returns-the-case-reference
 	 */
 	public function testASignedSubmissionCreatesItsCaseAsTheConnectionAccount(): void {
 		$this->assertNull($this->worldSession->getUser(), 'precondition: no login');
@@ -253,7 +253,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	/**
 	 * The control: the inbound path writes no `openformulieren_submission` at all.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
 	 */
 	public function testTheInboundPathWritesNoSubmissionObject(): void {
 		$this->controller()->inbound();
@@ -345,7 +345,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-an-account-without-rights-writes-nothing-half
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
 	 */
 	public function testAnAccountWithoutCreateOnTheDestinationWritesNothing(): void {
 		$this->addAccount(uid: 'of-intake', grants: ['read', 'update']);
@@ -416,7 +416,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	/**
 	 * A redelivered submit answers with the first case's reference and creates no second case.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#scenario-a-redelivered-submit-creates-one-case
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-redelivered-submit-creates-one-case
 	 */
 	public function testARepeatedDeliveryCreatesOneCase(): void {
 		$first = $this->controller()->inbound();
