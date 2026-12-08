@@ -2908,7 +2908,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return array{messages: ObjectEntity[], cursor: string|null}
 	 *
-	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-pull-subscription-pages-oldest-first-with-an-opaque-cursor-req-018
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-pull-subscription-cursor-pagination-req-003
 	 */
 	public function pullEvents(ObjectEntity $subscription, ?int $limit = 100, ?string $cursor = null): array {
 		$limit = max(1, ($limit ?? 100));
@@ -2966,7 +2966,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return string|null The cursor, or null for an empty page.
 	 *
-	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-pull-subscription-pages-oldest-first-with-an-opaque-cursor-req-018
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-pull-subscription-cursor-pagination-req-003
 	 */
 	private static function encodePullCursor(array $messages, ?array $previous): ?string {
 		if ($messages === []) {
@@ -2997,7 +2997,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return array{created: string, sent: string[]}|null The position.
 	 *
-	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-pull-subscription-pages-oldest-first-with-an-opaque-cursor-req-018
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-pull-subscription-cursor-pagination-req-003
 	 */
 	private static function decodePullCursor(?string $cursor): ?array {
 		if ($cursor === null || $cursor === '') {
