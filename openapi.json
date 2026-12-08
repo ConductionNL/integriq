@@ -8174,6 +8174,57 @@
                 ]
             }
         },
+        "/pdok/lookup": {
+            "get": {
+                "operationId": "pdok-lookup-action-query",
+                "summary": "Look up a PDOK document by id, given as a query parameter",
+                "description": "Look up a PDOK document by id. The same action as /pdok/lookup/{id}, with the id as a query parameter.",
+                "tags": [
+                    "pdok"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Normalised lookup payload, or 400 / 404 / 503.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem404"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/Problem503"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "query",
+                        "required": true,
+                        "description": "The PDOK identifier.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/pdok/lookup/{id}": {
             "get": {
                 "operationId": "pdok-lookup-action",
