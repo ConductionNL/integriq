@@ -98,12 +98,20 @@ class KissSyncServiceTest extends TestCase {
 	private array $sources = [];
 
 	/**
+	 * Each object service call with its RBAC flag, as "<method> <schema> <true|false>".
+	 *
+	 * @var list<string>
+	 */
+	private array $rbacByCall = [];
+
+	/**
 	 * Set up test fixtures.
 	 *
 	 * @return void
 	 */
 	protected function setUp(): void {
 		parent::setUp();
+		$this->rbacByCall = [];
 
 		$this->objectService = $this->getMockBuilder(ORObjectService::class)
 			->disableOriginalConstructor()
@@ -119,9 +127,10 @@ class KissSyncServiceTest extends TestCase {
 		$this->sources = [];
 
 		$this->objectService->method('findAll')->willReturnCallback(
-			function (array $config): array {
+			function (array $config, bool $_rbac = true): array {
 				$filters = ($config['filters'] ?? []);
 				$schema = ($filters['schema'] ?? null);
+				$this->rbacByCall[] = 'findAll ' . $schema . ' ' . var_export($_rbac, true);
 
 				if ($schema === KissSyncService::SCHEMA_SOURCE) {
 					return ['results' => $this->sources];
@@ -141,9 +150,10 @@ class KissSyncServiceTest extends TestCase {
 		);
 
 		$this->objectService->method('saveObject')->willReturnCallback(
-			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()): ObjectEntity {
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true): ObjectEntity {
 				$register = $options->target->register;
 				$schema = $options->target->schema;
+				$this->rbacByCall[] = 'saveObject ' . $schema . ' ' . var_export($_rbac, true);
 				$uuid = $options->uuid;
 				$key = (string)$schema;
 				$this->saved[$key][] = ['object' => $object, 'uuid' => $uuid];
@@ -264,6 +274,27 @@ class KissSyncServiceTest extends TestCase {
 		);
 
 	}//end testPullSourceUpsertsNewRecordsAndAdvancesCursor()
+
+	/**
+	 * The hourly pull runs with nobody signed in: every source and mirror read and write is a system call.
+	 *
+	 * @return void
+	 */
+	public function testThePullReadsAndWritesAsTheSystem(): void {
+		$this->sources = [$this->sourceEntity()];
+		$this->restProvider->method('listCustomerContacts')->willReturn(
+			[
+				'items' => [['uuid' => 'kc-a', 'onderwerp' => 'Vraag A', 'registratiedatum' => '2026-07-01T10:00:00+00:00']],
+				'nextCursor' => '2026-07-01T10:00:00+00:00',
+			]
+		);
+		$this->assertSame(1, $this->service->pullAll());
+
+		$this->assertNotEmpty($this->rbacByCall);
+		foreach ($this->rbacByCall as $call) {
+			$this->assertStringEndsWith(' false', $call, 'Not a system call: ' . $call);
+		}
+	}//end testThePullReadsAndWritesAsTheSystem()
 
 	/**
 	 * pullSource() passes the source's persisted cursor as `since` to the provider.
