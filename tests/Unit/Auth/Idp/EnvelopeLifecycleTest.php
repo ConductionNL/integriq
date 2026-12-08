@@ -379,6 +379,35 @@ class EnvelopeLifecycleTest extends TestCase {
 	}//end testAWrongSecretIsRefused()
 
 	/**
+	 * A consumer configured with a secret shorter than 32 bytes is refused even
+	 * when the presented secret matches it (integriq#2142).
+	 *
+	 * @return void
+	 */
+	public function testAShortConsumerSecretIsRefusedEvenWhenItMatches(): void {
+		$cache = new FakeMemcache();
+		$exchange = new EnvelopeExchangeService(
+			config: $this->config(consumers: ['portaliq' => 'short-secret']),
+			envelopeService: new SubjectEnvelopeService(
+				replayGuard: new EnvelopeReplayGuard($this->cacheFactory($cache))
+			),
+			codeStore: new EnvelopeCodeStore($this->cacheFactory($cache)),
+			logger: $this->createMock(LoggerInterface::class),
+			secretResolver: new IdpConsumerSecretResolver(
+				container: $this->createMock(ContainerInterface::class),
+				logger: $this->createMock(LoggerInterface::class)
+			)
+		);
+
+		$code = $exchange->issueCode(envelope: $this->envelope());
+
+		$this->expectException(IdpAssertionException::class);
+		$this->expectExceptionMessage('The exchange request is refused.');
+		$exchange->redeemCode(code: $code, consumer: 'portaliq', presentedSecret: 'short-secret');
+
+	}//end testAShortConsumerSecretIsRefusedEvenWhenItMatches()
+
+	/**
 	 * A consumer nobody configured is refused with the same message a wrong
 	 * secret gets.
 	 *

@@ -353,7 +353,8 @@ class TeamsChannelAdapter implements IntakeChannelAdapterInterface {
 			);
 		}
 
-		$reply->token = trim((string)($reply->configuration['accessToken'] ?? ''));
+		// Through the credential broker when the source names a credentialRef (integriq#2149).
+		$reply->token = $this->sourceResolver->accessToken(configuration: $reply->configuration);
 		if ($reply->token === '') {
 			return ReplyResult::failed(
 				self::CHANNEL_ID,

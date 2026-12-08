@@ -50,7 +50,11 @@ export default {
 		 */
 		sourceTypeOptions() {
 			const usesForm = this.draft?.sourceType === NEXTCLOUD_FORM_KIND
-			const options = [...this.typeOptions]
+			// The engine reads nothing from a File source (#2216), so it is not
+			// offered for a new source; a record that already uses it keeps it.
+			const options = this.typeOptions.filter(
+				(opt) => opt.id !== 'file' || this.draft?.sourceType === 'file',
+			)
 			if (this.formsEnabled || usesForm) {
 				options.push(NEXTCLOUD_FORM_OPTION)
 			}

@@ -130,7 +130,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return integer A page size in [0, MAX_PAGE_SIZE].
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function pageSize(int $requested): int {
 		return max(0, min($requested, self::MAX_PAGE_SIZE));

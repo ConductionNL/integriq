@@ -31,6 +31,7 @@ use DateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Exception;
+use InvalidArgumentException;
 use RuntimeException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Promise\Each;
@@ -5555,7 +5556,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$results = (new Dot($extraData))->get($fetch->config['resultsLocation']);
 		}
 
+		if (is_array($results) === false) {
+			return $extraData;
+		}
+
 		foreach ($results as $key => $result) {
+			// A result that is not an object has nothing to fetch extra data for; it is kept as it is.
+			if (is_array($result) === false) {
+				continue;
+			}
+
 			$results[$key] = $this->fetchExtraDataForObject(
 				synchronization: $fetch->synchronization,
 				extraDataConfig: $fetch->config['extraDataConfigPerResult'],
@@ -8290,6 +8300,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		switch ($type) {
 			case 'register/schema':
 				// Not an external fetch: synchronize() pushes a register/schema source's objects out (runInternToExternAll).
+				// Nothing was read, so nothing may be retired for not being seen (#1051).
+				$fetchInfo = self::noFetchInfo(type: $type);
 				break;
 			case 'api':
 				$objects = $this->getAllObjectsFromApi(
@@ -8314,10 +8326,39 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			case 'nextcloud-form':
 				$objects = $this->getAllObjectsFromForm(synchronization: $synchronization, isTest: $isTest);
 				break;
+			default:
+				// A source type without a fetch (`array`, a typo, none) read nothing (#1051).
+				$fetchInfo = self::noFetchInfo(type: $type);
+				break;
 		}//end switch
 
 		return $objects;
 	}//end getAllObjectsFromSource()
+
+	/**
+	 * The fetch info of a source type this engine does not fetch from.
+	 *
+	 * An empty object list from such a type is not "the source has no records":
+	 * nothing was asked. Reported as complete, the deletion phase would retire
+	 * every target of the synchronization for not being seen, and below
+	 * MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD no ratio guard stops it (#1051).
+	 * Marked incomplete, deletion and the cursor watermark are skipped (REQ-009,
+	 * REQ-010, REQ-017).
+	 *
+	 * @param mixed $type The synchronization's source type.
+	 *
+	 * @return array{complete:bool,pagesFetched:int,failureReason:string} The fetch info.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
+	 */
+	private static function noFetchInfo(mixed $type): array {
+		$name = 'none';
+		if (is_string($type) === true && $type !== '') {
+			$name = $type;
+		}
+
+		return ['complete' => false, 'pagesFetched' => 0, 'failureReason' => 'no_fetch_for_source_type:'.$name];
+	}//end noFetchInfo()
 
 	/**
 	 * Reads every row of a `database` source's declared read statement, page by page.
@@ -8709,6 +8750,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
+	 * @throws InvalidArgumentException When sourceConfig.endpoint is not a string.
+	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-incremental-sync-mode-selects-a-cursor-filtered-fetch-request-req-016
 	 */
 	private function renderApiFetchRequest(ApiFetch $fetch): void {
@@ -8718,6 +8761,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$fetch->endpoint = $fetch->sourceConfig['endpoint'] ?? '';
+		if (is_string($fetch->endpoint) === false) {
+			// A misconfigured endpoint stops the run: an empty fetch would read as complete and could retire every target.
+			throw new InvalidArgumentException('The synchronization sourceConfig.endpoint must be a string, ' . get_debug_type($fetch->endpoint) . ' given');
+		}
+
 		if ($this->isTwigTemplate(value: $fetch->endpoint) === true) {
 			$fetch->endpoint = $this->renderApiFetchTemplate(fetch: $fetch, template: $fetch->endpoint);
 		}
@@ -14452,7 +14500,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return array
 	 * @throws ContainerExceptionInterface
 	 * @throws NotFoundExceptionInterface
-	 * @throws Exception
+	 * @throws Exception When the rule has no configuration, or a file could not be saved.
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 */
@@ -14475,6 +14523,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
 
 		// Check if associative array (multiple files with metadata).
+		// A file that could not be saved fails the rule (integriq#970a), after the
+		// others were tried, instead of reading as a success with a null path.
+		$failed = [];
 		if (is_array($files) === true && isset($files[0]) === true && array_keys($files[0]) !== range(0, count($files[0]) - 1)) {
 			$result = [];
 			foreach ($files as $key => $value) {
@@ -14504,18 +14555,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				// Determine if we should share the file - only if there are user-defined tags.
 				$shouldShare = (empty($allTags) === false);
 
-				try {
-					// Use the new saveFile method.
-					$file = $fileService->saveFile(
-						objectEntity: $objectEntity,
-						upload: new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $allTags)
-					);
-
-					$result[$key] = $file->getPath();
-				} catch (Exception $exception) {
-					$this->logger->error("Failed to save file $fileName: " . $exception->getMessage(), ['exception' => $exception]);
-					$result[$key] = null;
-				}
+				$upload = new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $allTags);
+				$result[$key] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
 			}//end foreach
 
 			$dataDot[$config['filePath']] = $result;
@@ -14530,22 +14571,36 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			// Determine if we should share the file - only if there are user-defined tags.
 			$shouldShare = (empty($tags) === false);
 
-			try {
-				// Use the new saveFile method.
-				$file = $fileService->saveFile(
-					objectEntity: $objectEntity,
-					upload: new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $tags)
-				);
-
-				$dataDot[$config['filePath']] = $file->getPath();
-			} catch (Exception $exception) {
-				$this->logger->error("Failed to save file $fileName: " . $exception->getMessage(), ['exception' => $exception]);
-				$dataDot[$config['filePath']] = null;
-			}
+			$upload = new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $tags);
+			$dataDot[$config['filePath']] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
 		}//end if
+
+		if ($failed !== []) {
+			throw new Exception(sprintf('%d file(s) could not be saved on object %s: %s', count($failed), $objectId, implode(', ', $failed)));
+		}
 
 		return $dataDot->jsonSerialize();
 	}//end processWriteFileRule()
+
+	/**
+	 * Save one file of a write_file rule; a failure is logged and its name collected.
+	 *
+	 * @param object             $fileService  OpenRegister's file service.
+	 * @param object             $objectEntity The object the file belongs to.
+	 * @param FileUpload         $upload       The file.
+	 * @param array<int, string> $failed       Names of the files that could not be saved, appended to.
+	 *
+	 * @return string|null The stored file's path, or null when it could not be saved.
+	 */
+	private function saveRuleFile(object $fileService, object $objectEntity, FileUpload $upload, array &$failed): ?string {
+		try {
+			return $fileService->saveFile(objectEntity: $objectEntity, upload: $upload)->getPath();
+		} catch (Exception $exception) {
+			$this->logger->error("Failed to save file {$upload->fileName}: " . $exception->getMessage(), ['exception' => $exception]);
+			$failed[] = (string) $upload->fileName;
+			return null;
+		}
+	}//end saveRuleFile()
 
 	/**
 	 * Processes an error rule.

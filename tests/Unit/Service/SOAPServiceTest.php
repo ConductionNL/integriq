@@ -287,4 +287,24 @@ XML;
 		$stack->push(Middleware::history($this->history));
 		return ['handler' => $stack];
 	}//end config()
+
+	/**
+	 * While a WSDL resolves its imports, only the WSDL's own http(s) host may be
+	 * loaded; a local file, another scheme or another host loads nothing (integriq#960).
+	 *
+	 * @return void
+	 */
+	public function testTheEntityLoaderOnlyReachesTheWsdlHost(): void {
+		$host = 'wsdl.example.test';
+
+		$this->assertSame('https://wsdl.example.test/types.xsd', SOAPService::allowedEntity(system: 'https://wsdl.example.test/types.xsd', wsdlHost: $host));
+		$this->assertSame('http://WSDL.example.test/a.xsd', SOAPService::allowedEntity(system: 'http://WSDL.example.test/a.xsd', wsdlHost: $host));
+		$this->assertNull(SOAPService::allowedEntity(system: 'file:///etc/passwd', wsdlHost: $host));
+		$this->assertNull(SOAPService::allowedEntity(system: '/etc/passwd', wsdlHost: $host));
+		$this->assertNull(SOAPService::allowedEntity(system: 'php://filter/resource=/etc/passwd', wsdlHost: $host));
+		$this->assertNull(SOAPService::allowedEntity(system: 'http://169.254.169.254/latest/meta-data/', wsdlHost: $host));
+		$this->assertNull(SOAPService::allowedEntity(system: 'https://wsdl.example.test/x.xsd', wsdlHost: null));
+		$this->assertSame('/tmp/abc.wsdl', SOAPService::allowedEntity(system: '/tmp/abc.wsdl', wsdlHost: $host, localWsdl: '/tmp/abc.wsdl'));
+		$this->assertNull(SOAPService::allowedEntity(system: '/tmp/other.xsd', wsdlHost: $host, localWsdl: '/tmp/abc.wsdl'));
+	}//end testTheEntityLoaderOnlyReachesTheWsdlHost()
 }//end class
