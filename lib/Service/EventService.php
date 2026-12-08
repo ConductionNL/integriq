@@ -2203,18 +2203,39 @@ class EventService implements EventServiceInterface {
 			$cloudEvent = [];
 		}
 
+		$publication = $this->brokerPublication(
+			cloudEvent: $cloudEvent,
+			subscriptionData: $delivery->subscriptionData,
+			action: $delivery->action
+		);
+		$startedAt = microtime(true);
 		try {
-			$result = $transport->publish(
-				publication: $this->brokerPublication(
-					cloudEvent: $cloudEvent,
-					subscriptionData: $delivery->subscriptionData,
-					action: $delivery->action
-				),
-				configuration: $configuration
-			);
+			$result = $transport->publish(publication: $publication, configuration: $configuration);
 		} catch (\Throwable $exception) {
+			$this->traceBrokerPublish(
+				delivery: $delivery,
+				brokerId: $brokerId,
+				publication: $publication,
+				status: 'error',
+				output: ['error' => $exception->getMessage()],
+				startedAt: $startedAt
+			);
 			return $this->failActionRun(delivery: $delivery, exception: $exception);
 		}
+
+		$this->traceBrokerPublish(
+			delivery: $delivery,
+			brokerId: $brokerId,
+			publication: $publication,
+			status: $result->isPublished() === true ? 'success' : 'error',
+			output: [
+				'status' => $result->getStatus(),
+				'statusCode' => $result->getStatusCode(),
+				'reference' => $result->getReference(),
+				'detail' => $result->getDetail(),
+			],
+			startedAt: $startedAt
+		);
 
 		if ($result->isPublished() === true) {
 			$this->recordDeliverySuccess(message: $delivery->message);
@@ -2234,6 +2255,62 @@ class EventService implements EventServiceInterface {
 		return false;
 
 	}//end dispatchBrokerAction()
+
+	/**
+	 * Records a broker publish as a redacted `call` step on the delivery's trace, if it has one.
+	 *
+	 * The broker is a trusted processor (Ruben, 8 Dec 2026, #2141): it gets the
+	 * CloudEvent as is. The trace keeps where it went and how it was answered,
+	 * never the event's `data`, so the step can be answered for without copying
+	 * personal data into the trace.
+	 *
+	 * @param ActionDelivery    $delivery    The message being dispatched and its trace.
+	 * @param string            $brokerId    The broker the message was handed to.
+	 * @param BrokerPublication $publication The publication that was sent.
+	 * @param string            $status      success or error.
+	 * @param array             $output      The broker's answer, or the error.
+	 * @param float             $startedAt   microtime(true) before the publish.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-broker-dispatch-leaves-a-redacted-trace-step-req-ebsc-005
+	 */
+	private function traceBrokerPublish(
+		ActionDelivery $delivery,
+		string $brokerId,
+		BrokerPublication $publication,
+		string $status,
+		array $output,
+		float $startedAt
+	): void {
+		if ($delivery->trace === null) {
+			return;
+		}
+
+		$cloudEvent = $publication->getCloudEvent();
+		$registry = new SensitiveFieldRegistry();
+		$delivery->trace->addStep(
+			type: 'call',
+			name: ($delivery->subscriptionData['name'] ?? $brokerId),
+			timing: null,
+			status: $status,
+			input: $registry->redactArray(
+				data: [
+					'brokerId' => $brokerId,
+					'topic' => $publication->getTopic(),
+					'routingKey' => $publication->getRoutingKey(),
+					'contentMode' => $publication->getContentMode(),
+					'eventId' => $publication->getEventId(),
+					'eventType' => ($cloudEvent['type'] ?? null),
+					'eventSource' => ($cloudEvent['source'] ?? null),
+					'headers' => $publication->getHeaders(),
+				]
+			),
+			output: $registry->redactArray(data: $output),
+			startedAtMicrotime: $startedAt,
+			finishedAtMicrotime: microtime(true),
+		);
+	}//end traceBrokerPublish()
 
 	/**
 	 * Build the publication one broker dispatch sends.

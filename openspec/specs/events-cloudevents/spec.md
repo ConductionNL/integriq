@@ -858,6 +858,31 @@ and offer a credential to replace it.
 - THEN the password is returned as a mask, never in clear
 - @e2e exclude a redaction rule; covered by PHPUnit on EventsController
 
+### Requirement: A broker dispatch leaves a redacted trace step (REQ-EBSC-005)
+
+The broker is a trusted processor (Ruben, 8 Dec 2026, #2141): a broker
+subscription SHALL hand the CloudEvent to the broker as is, and the operator who
+configures the subscription is responsible for what it sends there. Every broker
+publish that runs under a trace SHALL record one `call` step, as the webhook leg
+does: the broker id, topic, routing key, content mode, the event's id, type and
+source, and the configured headers as input, and the broker's answer (status,
+status code, reference, detail) or the error as output, both passed through
+`SensitiveFieldRegistry`. The step SHALL NOT carry the event's `data`.
+
+#### Scenario: a published event is traced without its data
+
+- **GIVEN** a broker subscription and an event whose `data` holds a BSN
+- **WHEN** the broker accepts the publish
+- **THEN** the trace holds a `call` step with status `success`, the topic and the event id
+- **AND** the step holds no `data` and no BSN
+
+#### Scenario: a failed publish is traced as an error
+
+- **GIVEN** a broker subscription whose transport throws
+- **WHEN** a matching event is processed
+- **THEN** the trace holds a `call` step with status `error` and the error message
+- **AND** the message is retried as before
+
 ### Requirement: Outside systems SHALL send CloudEvents to a receiver that checks and routes them (REQ-017)
 
 Integriq SHALL offer a receiver URL per configured source that accepts CloudEvents 1.0 in
