@@ -34,9 +34,6 @@ use OCA\OpenRegister\Service\ObjectService;
 /**
  * Reads the destination schemas of the enabled form mappings.
  *
- * @SuppressWarnings(PHPMD.StaticAccess) FormDestinationWrite::writeFor() is a pure, static
- * reading of one mapping record, shared with the submit path so both agree on the default.
- *
  * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema
  */
 class ActiveMappingDestinations {
@@ -62,7 +59,7 @@ class ActiveMappingDestinations {
 	/**
 	 * The distinct destination schemas of the enabled form mappings, in the
 	 * order first met. A mapping without a destination schema writes the
-	 * default one ({@see FormDestinationWrite::writeFor()}).
+	 * default one, as {@see FormDestinationWrite::writeFor()} does.
 	 *
 	 * @return list<string> The schema slugs or ids, empty when no mapping is enabled.
 	 *
@@ -90,7 +87,17 @@ class ActiveMappingDestinations {
 				continue;
 			}
 
-			$schemas[] = (string)FormDestinationWrite::writeFor(mapping: (array)$mapping->getObject())['schema'];
+			$schema = '';
+			$destination = ($mapping->getObject()['destinationSchema'] ?? null);
+			if (is_string($destination) === true) {
+				$schema = trim($destination);
+			}
+
+			if ($schema === '') {
+				$schema = FormDestinationWrite::DEFAULT_SCHEMA;
+			}
+
+			$schemas[] = $schema;
 		}
 
 		return array_values(array_unique($schemas));
