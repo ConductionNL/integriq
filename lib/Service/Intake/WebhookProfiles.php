@@ -213,6 +213,9 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	/**
 	 * ROD retour berichten.
 	 *
+	 * The account needs no right on `rod_message` (writes are admin-only): the audit rows are integriq's own
+	 * and are written with `_rbac: false` (INTEGRIQ-FIXES batch 7 part 5, #2145).
+	 *
 	 * @return WebhookProfile
 	 *
 	 * @spec openspec/changes/rod-retour-on-the-consumer-model/specs/rod-adapter/spec.md#requirement-the-retour-acts-as-the-rod-connections-account-req-020
@@ -223,6 +226,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 			channel: 'rod',
 			label: 'ROD',
 			schema: 'rod_message',
+			requiredActions: [],
 			legacySourceType: 'rod'
 		);
 
@@ -230,6 +234,9 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 
 	/**
 	 * OSO overstapdossiers and retours.
+	 *
+	 * The account needs no right on `oso_message` (writes are admin-only): the audit rows are integriq's own
+	 * and are written with `_rbac: false` (INTEGRIQ-FIXES batch 7 part 5, #2145).
 	 *
 	 * @return WebhookProfile
 	 *
@@ -241,6 +248,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 			channel: 'oso',
 			label: 'OSO',
 			schema: 'oso_message',
+			requiredActions: [],
 			legacySourceType: 'oso'
 		);
 
@@ -248,6 +256,9 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 
 	/**
 	 * UWLR and Edu-V retours.
+	 *
+	 * The account needs no right on `uwlr_eduv_message` (writes are admin-only): the audit rows are integriq's own
+	 * and are written with `_rbac: false` (INTEGRIQ-FIXES batch 7 part 5, #2145).
 	 *
 	 * @return WebhookProfile
 	 *
@@ -259,6 +270,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 			channel: 'uwlreduv',
 			label: 'UWLR/Edu-V',
 			schema: 'uwlr_eduv_message',
+			requiredActions: [],
 			legacySourceType: 'uwlr-eduv'
 		);
 
@@ -266,6 +278,9 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 
 	/**
 	 * Verzuimloket retours.
+	 *
+	 * The account needs no right on `verzuim_message` (writes are admin-only): the audit rows are integriq's own
+	 * and are written with `_rbac: false` (INTEGRIQ-FIXES batch 7 part 5, #2145).
 	 *
 	 * @return WebhookProfile
 	 *
@@ -277,6 +292,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 			channel: 'verzuimloket',
 			label: 'Verzuimloket',
 			schema: 'verzuim_message',
+			requiredActions: [],
 			legacySourceType: 'verzuimloket'
 		);
 
@@ -284,6 +300,9 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 
 	/**
 	 * iWMO and iJW retourberichten.
+	 *
+	 * The account needs no right on `iwmo_ijw_message` (writes are admin-only): the audit rows are integriq's own
+	 * and are written with `_rbac: false` (INTEGRIQ-FIXES batch 7 part 5, #2145).
 	 *
 	 * @return WebhookProfile
 	 *
@@ -295,6 +314,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 			channel: 'iwmoijw',
 			label: 'iWMO/iJW',
 			schema: 'iwmo_ijw_message',
+			requiredActions: [],
 			legacySourceType: 'iwmo-ijw'
 		);
 
