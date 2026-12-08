@@ -115,6 +115,112 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	}//end route()
 
 	/**
+	 * Route one delivered message once: a repeat of a delivery is answered with the first outcome.
+	 *
+	 * A channel's own message id is unique per channel (InboundMessage), so a
+	 * second delivery with the same channel and id is the same message: a
+	 * redelivery or a replay. A signature without a timestamp (the Teams
+	 * scheme) stays valid for ever, so without this a captured request could
+	 * open the same case again and again (#2140). The stored messages are the
+	 * record of what was seen, so nothing extra is kept. Only a routed or held
+	 * message counts as the first outcome: a message whose routing broke off
+	 * (received, failed) is routed again, as a redelivery after a refusal asks.
+	 *
+	 * @param InboundMessage $message The normalised message.
+	 *
+	 * @return ObjectEntity The stored `intake_message` object: the earlier one for a repeat.
+	 *
+	 * @spec openspec/changes/intake-delivery-is-routed-once/specs/intake-channels/spec.md
+	 */
+	public function routeOnce(InboundMessage $message): ObjectEntity {
+		$earlier = $this->earlierDelivery(message: $message);
+		if ($earlier !== null) {
+			$this->logger->info(
+				'Integriq intake: a repeated delivery was answered with its first outcome.',
+				['channel' => $message->getChannelId(), 'externalId' => $message->getExternalId(), 'message' => (string)$earlier->getUuid()]
+			);
+
+			return $earlier;
+		}
+
+		return $this->route(message: $message);
+
+	}//end routeOnce()
+
+	/**
+	 * The routed or held message stored earlier for the same channel and channel id, if any.
+	 *
+	 * @param InboundMessage $message The arriving message.
+	 *
+	 * @return ObjectEntity|null The earlier message, or null for a first delivery.
+	 *
+	 * @spec openspec/changes/intake-delivery-is-routed-once/specs/intake-channels/spec.md
+	 */
+	private function earlierDelivery(InboundMessage $message): ?ObjectEntity {
+		if ($message->getExternalId() === '') {
+			return null;
+		}
+
+		try {
+			// Unscoped: the public inbound leg reads what was delivered as the system, before any user is known.
+			$matches = $this->objectService->findAll(
+				config: [
+					'filters' => [
+						'register' => self::REGISTER,
+						'schema' => self::SCHEMA_MESSAGE,
+						'channelId' => $message->getChannelId(),
+						'externalId' => $message->getExternalId(),
+					],
+				],
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable $exception) {
+			$this->logger->warning(
+				'Integriq intake: earlier deliveries could not be read; the message is routed as new.',
+				['channel' => $message->getChannelId(), 'reason' => $exception->getMessage()]
+			);
+
+			return null;
+		}
+
+		foreach ((array)($matches['results'] ?? $matches) as $row) {
+			if (self::isFirstOutcomeOf(row: $row, message: $message) === true) {
+				return $row;
+			}
+		}
+
+		return null;
+
+	}//end earlierDelivery()
+
+	/**
+	 * Whether a stored row is the routed or held delivery of the same channel and channel id.
+	 *
+	 * The filters are checked again here: a filter the objects endpoint does
+	 * not apply comes back as a wider result set, not as an error.
+	 *
+	 * @param mixed          $row     The row read.
+	 * @param InboundMessage $message The arriving message.
+	 *
+	 * @return bool True when the row is the earlier delivery.
+	 *
+	 * @phpstan-assert-if-true ObjectEntity $row
+	 */
+	private static function isFirstOutcomeOf(mixed $row, InboundMessage $message): bool {
+		if (($row instanceof ObjectEntity) === false) {
+			return false;
+		}
+
+		$stored = $row->getObject();
+
+		return (string)($stored['channelId'] ?? '') === $message->getChannelId()
+			&& (string)($stored['externalId'] ?? '') === $message->getExternalId()
+			&& in_array((string)($stored['status'] ?? ''), [self::STATUS_ROUTED, self::STATUS_HELD], true);
+
+	}//end isFirstOutcomeOf()
+
+	/**
 	 * Route a held or failed message again, onto the same stored object.
 	 *
 	 * Routing runs once, on arrival, so a message held before its rule
