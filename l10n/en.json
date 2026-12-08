@@ -5314,7 +5314,8 @@
         "The flow is waiting on an approval step and has not finished yet.": "The flow is waiting on an approval step and has not finished yet.",
         "The flow did not complete.": "The flow did not complete.",
         "Triggered by": "Triggered by",
-        "Run flow": "Run flow"
+        "Run flow": "Run flow",
+        "Id of the retired integriq flow this run executed. No longer a reference: the flow schema is retired (retire-integriq-flow-schema), the id stays as history": "Id of the retired integriq flow this run executed. No longer a reference: the flow schema is retired (retire-integriq-flow-schema), the id stays as history"
     },
     "plurals": {}
 }
