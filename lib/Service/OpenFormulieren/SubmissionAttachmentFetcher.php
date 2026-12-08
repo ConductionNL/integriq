@@ -25,7 +25,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-attachments-are-stored-on-the-case-the-submission-created-req-005
  */
 
 declare(strict_types=1);
@@ -46,7 +46,7 @@ use Throwable;
 /**
  * Stores the attachments of one submission on the object it created.
  *
- * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-attachments-are-stored-on-the-case-the-submission-created-req-005
  */
 class SubmissionAttachmentFetcher {
 
@@ -122,7 +122,7 @@ class SubmissionAttachmentFetcher {
 	 *
 	 * @return list<array<string, mixed>> Per ref: key, filename, status (`stored`, `skipped`, `failed`) and fileId or error.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-an-attachment-that-cannot-be-fetched-does-not-stop-the-others
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-that-cannot-be-fetched-does-not-stop-the-others
 	 */
 	public function storeOnto(string $objectId, string $register, string $schema, array $refs): array {
 		$fileService = $this->resolveFileService();
@@ -180,7 +180,7 @@ class SubmissionAttachmentFetcher {
 	 *
 	 * @return array<string, mixed> The entry with its status and fileId or error.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
 	 */
 	private function storeOne(AttachmentDestination $destination, array $entry, string $url): array {
 		$refusal = self::refusalOf(url: $url);
@@ -260,7 +260,7 @@ class SubmissionAttachmentFetcher {
 	 *
 	 * @return string|null The reason, or null.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-only-https-attachment-urls-are-fetched
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-only-https-attachment-urls-are-fetched
 	 */
 	public static function refusalOf(string $url): ?string {
 		if ($url === '') {
@@ -287,7 +287,7 @@ class SubmissionAttachmentFetcher {
 	 *
 	 * @return array{key: string, filename: string}
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-attachments-are-stored-on-the-case-the-submission-created-req-005
 	 */
 	public static function entryOf(mixed $ref, int $index): array {
 		$ref = (array)$ref;
@@ -344,7 +344,7 @@ class SubmissionAttachmentFetcher {
 	 *
 	 * @return UploadMalwareCheckInterface|null The check.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
 	 */
 	private function resolveMalwareCheck(): ?UploadMalwareCheckInterface {
 		try {

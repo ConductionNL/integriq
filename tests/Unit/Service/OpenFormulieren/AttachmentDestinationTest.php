@@ -15,7 +15,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
+ * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
  */
 
 declare(strict_types=1);
@@ -82,7 +82,7 @@ class AttachmentDestinationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
 	 */
 	public function testACleanScanIsWrittenAndRecorded(): void {
 		$scanner = $this->createMock(originalClassName: UploadMalwareCheckInterface::class);
@@ -113,7 +113,7 @@ class AttachmentDestinationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
 	 */
 	public function testARefusedScanWritesNothing(): void {
 		$scanner = $this->createMock(originalClassName: UploadMalwareCheckInterface::class);
@@ -136,7 +136,7 @@ class AttachmentDestinationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
 	 */
 	public function testWithoutAScannerNothingIsWritten(): void {
 		$destination = new AttachmentDestination(files: $this->files(), scanner: null, object: $this->object());
