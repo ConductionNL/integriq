@@ -4,9 +4,7 @@
 		{ "name": "Dashboard", "path": "/index.php/apps/integriq/" },
 		{ "name": "Endpoints", "path": "/index.php/apps/integriq/endpoints" },
 		{ "name": "Sources", "path": "/index.php/apps/integriq/sources" },
-		{ "name": "Synchronizations", "path": "/index.php/apps/integriq/synchronizations" },
-		{ "name": "Flows", "path": "/index.php/apps/integriq/flows" },
-		{ "name": "Mappings", "path": "/index.php/apps/integriq/mappings" }
+		{ "name": "Flows", "path": "/index.php/apps/integriq/flows" }
 	],
 	"exceptions": [
 		{"request": "GET /ocs/v2.php/core/getapppassword", "budgetMs": 1000, "expires": "2027-03-01", "reason": "Newman setup only: Nextcloud core verifies the login password (a deliberate slow hash) once to issue the app password every later request uses."},
