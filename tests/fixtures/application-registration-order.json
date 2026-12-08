@@ -350,6 +350,7 @@
 	"context.registerServiceAlias(OCA\\Integriq\\BackgroundJob\\RetentionRebaseSchedulerInterface, OCA\\Integriq\\BackgroundJob\\RetentionRebaseJobScheduler)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectCreatedEvent, OCA\\Integriq\\EventListener\\ObjectCreatedEventListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\RegistrySubscriptionRequestedEvent, OCA\\Integriq\\EventListener\\RegistrySubscriptionRequestedListener, int)",
+	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\RegistrySubscriptionEndedEvent, OCA\\Integriq\\EventListener\\RegistrySubscriptionEndedListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectUpdatedEvent, OCA\\Integriq\\EventListener\\ObjectUpdatedEventListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectDeletedEvent, OCA\\Integriq\\BackgroundJob\\ViewDeletedEventListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectDeletedEvent, OCA\\Integriq\\EventListener\\ObjectDeletedEventListener, int)",
