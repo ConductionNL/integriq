@@ -430,10 +430,10 @@
       ]
     },
     {
-      "bom-ref": "guzzlehttp/guzzle-8.6.0.0",
+      "bom-ref": "guzzlehttp/guzzle-8.6.2.0",
       "type": "library",
       "name": "guzzle",
-      "version": "8.6.0",
+      "version": "8.6.2",
       "group": "guzzlehttp",
       "description": "Guzzle is a PHP HTTP client library",
       "author": "Graham Campbell, Michael Dowling, Jeremy Lindblom, George Mponos, Tobias Nyholm, Márk Sági-Kazár, Tobias Schultze",
@@ -444,17 +444,17 @@
           }
         }
       ],
-      "purl": "pkg:composer/guzzlehttp/guzzle@8.6.0",
+      "purl": "pkg:composer/guzzlehttp/guzzle@8.6.2",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://api.github.com/repos/guzzle/guzzle/zipball/ba6574fd975ab16f87dc356729a36777c03851e8",
-          "comment": "dist reference: ba6574fd975ab16f87dc356729a36777c03851e8"
+          "url": "https://api.github.com/repos/guzzle/guzzle/zipball/d55f64afcb060d98a911f6c078e87059092f2aea",
+          "comment": "dist reference: d55f64afcb060d98a911f6c078e87059092f2aea"
         },
         {
           "type": "vcs",
           "url": "https://github.com/guzzle/guzzle.git",
-          "comment": "source reference: ba6574fd975ab16f87dc356729a36777c03851e8"
+          "comment": "source reference: d55f64afcb060d98a911f6c078e87059092f2aea"
         },
         {
           "type": "issue-tracker",
@@ -463,18 +463,18 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/guzzle/guzzle/tree/8.6.0",
+          "url": "https://github.com/guzzle/guzzle/tree/8.6.2",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
       "properties": [
         {
           "name": "cdx:composer:package:distReference",
-          "value": "ba6574fd975ab16f87dc356729a36777c03851e8"
+          "value": "d55f64afcb060d98a911f6c078e87059092f2aea"
         },
         {
           "name": "cdx:composer:package:sourceReference",
-          "value": "ba6574fd975ab16f87dc356729a36777c03851e8"
+          "value": "d55f64afcb060d98a911f6c078e87059092f2aea"
         },
         {
           "name": "cdx:composer:package:type",
@@ -536,10 +536,10 @@
       ]
     },
     {
-      "bom-ref": "guzzlehttp/psr7-3.6.0.0",
+      "bom-ref": "guzzlehttp/psr7-3.6.1.0",
       "type": "library",
       "name": "psr7",
-      "version": "3.6.0",
+      "version": "3.6.1",
       "group": "guzzlehttp",
       "description": "PSR-7 message implementation that also provides common utility methods",
       "author": "Graham Campbell, Michael Dowling, George Mponos, Tobias Nyholm, Márk Sági-Kazár, Tobias Schultze, Márk Sági-Kazár",
@@ -550,17 +550,17 @@
           }
         }
       ],
-      "purl": "pkg:composer/guzzlehttp/psr7@3.6.0",
+      "purl": "pkg:composer/guzzlehttp/psr7@3.6.1",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://api.github.com/repos/guzzle/psr7/zipball/1fa0f8319c046b7dec80030460254283d851388e",
-          "comment": "dist reference: 1fa0f8319c046b7dec80030460254283d851388e"
+          "url": "https://api.github.com/repos/guzzle/psr7/zipball/6f23394b2526b93712bd77d2036243304c90beaa",
+          "comment": "dist reference: 6f23394b2526b93712bd77d2036243304c90beaa"
         },
         {
           "type": "vcs",
           "url": "https://github.com/guzzle/psr7.git",
-          "comment": "source reference: 1fa0f8319c046b7dec80030460254283d851388e"
+          "comment": "source reference: 6f23394b2526b93712bd77d2036243304c90beaa"
         },
         {
           "type": "issue-tracker",
@@ -569,18 +569,18 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/guzzle/psr7/tree/3.6.0",
+          "url": "https://github.com/guzzle/psr7/tree/3.6.1",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
       "properties": [
         {
           "name": "cdx:composer:package:distReference",
-          "value": "1fa0f8319c046b7dec80030460254283d851388e"
+          "value": "6f23394b2526b93712bd77d2036243304c90beaa"
         },
         {
           "name": "cdx:composer:package:sourceReference",
-          "value": "1fa0f8319c046b7dec80030460254283d851388e"
+          "value": "6f23394b2526b93712bd77d2036243304c90beaa"
         },
         {
           "name": "cdx:composer:package:type",
@@ -25607,10 +25607,10 @@
       ]
     },
     {
-      "ref": "guzzlehttp/guzzle-8.6.0.0",
+      "ref": "guzzlehttp/guzzle-8.6.2.0",
       "dependsOn": [
         "guzzlehttp/promises-3.2.0.0",
-        "guzzlehttp/psr7-3.6.0.0",
+        "guzzlehttp/psr7-3.6.1.0",
         "psr/http-client-1.0.3.0",
         "psr/http-factory-1.1.0.0",
         "symfony/deprecation-contracts-3.8.1.0",
@@ -25625,7 +25625,7 @@
       ]
     },
     {
-      "ref": "guzzlehttp/psr7-3.6.0.0",
+      "ref": "guzzlehttp/psr7-3.6.1.0",
       "dependsOn": [
         "psr/http-factory-1.1.0.0",
         "psr/http-message-2.0.0.0",
@@ -26037,7 +26037,7 @@
       "dependsOn": [
         "adbario/php-dot-notation-3.6.0.0",
         "elasticsearch/elasticsearch-9.5.0.0",
-        "guzzlehttp/guzzle-8.6.0.0",
+        "guzzlehttp/guzzle-8.6.2.0",
         "jwadhams/json-logic-php-1.5.1.0",
         "onelogin/php-saml-4.6.0.0",
         "php-soap/ext-soap-engine-1.9.0.0",
