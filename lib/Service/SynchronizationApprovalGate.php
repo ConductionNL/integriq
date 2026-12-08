@@ -154,7 +154,8 @@ class SynchronizationApprovalGate {
 
 		$record = $this->objectService->saveObject(
 			object: $object,
-			options: RegisterSave::options(register: ApprovalService::REGISTER, schema: ApprovalService::SCHEMA)
+			options: RegisterSave::options(register: ApprovalService::REGISTER, schema: ApprovalService::SCHEMA),
+			_rbac: false
 		);
 
 		return $this->approvalService->announce(approvalRequest: $record);
@@ -181,7 +182,8 @@ class SynchronizationApprovalGate {
 					'status' => 'approved',
 				],
 				'limit' => 10,
-			]
+			],
+			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -211,7 +213,8 @@ class SynchronizationApprovalGate {
 
 		$this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: ApprovalService::REGISTER, schema: ApprovalService::SCHEMA, uuid: $approvalRequest->getUuid())
+			options: RegisterSave::options(register: ApprovalService::REGISTER, schema: ApprovalService::SCHEMA, uuid: $approvalRequest->getUuid()),
+			_rbac: false
 		);
 
 	}//end markConsumed()
@@ -237,7 +240,8 @@ class SynchronizationApprovalGate {
 
 		$this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: ApprovalService::REGISTER, schema: ApprovalService::SCHEMA, uuid: $approvalRequest->getUuid())
+			options: RegisterSave::options(register: ApprovalService::REGISTER, schema: ApprovalService::SCHEMA, uuid: $approvalRequest->getUuid()),
+			_rbac: false
 		);
 
 	}//end markSuperseded()

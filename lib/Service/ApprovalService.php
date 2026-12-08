@@ -197,7 +197,8 @@ class ApprovalService implements ApprovalServiceInterface {
 				'createdAt' => $now->format('c'),
 				'expiresAt' => $expiresAt->format('c'),
 			],
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA),
+			_rbac: false
 		);
 
 		if ($trace !== null) {
@@ -313,7 +314,8 @@ class ApprovalService implements ApprovalServiceInterface {
 				'createdAt' => $now->format('c'),
 				'expiresAt' => $expiresAt->format('c'),
 			],
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA),
+			_rbac: false
 		);
 
 		$record = $this->announce(approvalRequest: $record);
@@ -365,7 +367,8 @@ class ApprovalService implements ApprovalServiceInterface {
 				'createdAt' => $now->format('c'),
 				'expiresAt' => $expiresAt->format('c'),
 			],
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA),
+			_rbac: false
 		);
 
 		$record = $this->announce(approvalRequest: $record);
@@ -389,7 +392,8 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		return $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid()),
+			_rbac: false
 		);
 
 	}//end recordResumeResult()
@@ -581,7 +585,8 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid()),
+			_rbac: false
 		);
 
 		$this->taskMirror->close(data: $data, outcome: 'transition:approved', actorUid: $approver->getUID());
@@ -625,7 +630,8 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid()),
+			_rbac: false
 		);
 
 		// The mirror ends the way the record did: dead-lettered when
@@ -661,7 +667,8 @@ class ApprovalService implements ApprovalServiceInterface {
 					'status' => 'pending',
 				],
 				'limit' => 500,
-			]
+			],
+			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -746,7 +753,8 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		return $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid()),
+			_rbac: false
 		);
 
 	}//end expireRecord()
@@ -774,7 +782,8 @@ class ApprovalService implements ApprovalServiceInterface {
 			$filters['status'] = explode(',', $statusFilter);
 		}
 
-		$matches = $this->objectService->findAll(config: ['filters' => $filters, 'limit' => 500]);
+		// RBAC off: the schema is admin/owner-only and this method filters per approver below.
+		$matches = $this->objectService->findAll(config: ['filters' => $filters, 'limit' => 500], _rbac: false);
 		$results = ($matches['results'] ?? $matches);
 
 		if ($this->groupManager->isAdmin($user->getUID()) === true) {
@@ -894,7 +903,8 @@ class ApprovalService implements ApprovalServiceInterface {
 		try {
 			return $this->objectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $approvalRequest->getUuid()),
+				_rbac: false
 			);
 		} catch (Throwable $e) {
 			$this->logger->warning(

@@ -156,7 +156,6 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	private const KNOWN_OPEN = [
 		'api_product',
 		'api_product_subscription',
-		'approval_request',
 		'event_message',
 		'ris_sync_record',
 		'sms_message',
