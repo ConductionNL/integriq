@@ -23,7 +23,7 @@
 - 📋 Pas bedrijfsregels toe op endpoint-verkeer en houd een audit trail per object bij
 
     ]]></description>
-	<version>0.4.58-unstable.20261208191000</version>
+	<version>0.4.58-unstable.20261208213900</version>
 	<licence>EUPL-1.2</licence>
 	<author mail="info@conduction.nl" homepage="https://www.conduction.nl/">Conduction</author>
 	<namespace>Integriq</namespace>
@@ -297,6 +297,9 @@
 			     AFTER InitializeRegister and InitializeActions; an untouched matrix
 			     writes what the register declares. Never throws. -->
 			<step>OCA\Integriq\Repair\ApplyObjectRights</step>
+			<!-- integriq#2105: writes each mailbox source's handler-group read rule
+			     onto mail_message after the register import reset it. Never throws. -->
+			<step>OCA\Integriq\Repair\ApplyMailHandlerAccess</step>
 			<!-- D33: broadens exchange.read only on an instance that still has the
 			     untouched ["admin"] default. AFTER InitializeActions, so a fresh install
 			     is seeded first and this step then has nothing to do. Never throws. -->
@@ -559,6 +562,9 @@
 			     AFTER InitializeRegister and InitializeActions; an untouched matrix
 			     writes what the register declares. Never throws. -->
 			<step>OCA\Integriq\Repair\ApplyObjectRights</step>
+			<!-- integriq#2105: writes each mailbox source's handler-group read rule
+			     onto mail_message after the register import reset it. Never throws. -->
+			<step>OCA\Integriq\Repair\ApplyMailHandlerAccess</step>
 			<!-- D33: broadens exchange.read only on an instance that still has the
 			     untouched ["admin"] default. AFTER InitializeActions, so a fresh install
 			     is seeded first and this step then has nothing to do. Never throws. -->

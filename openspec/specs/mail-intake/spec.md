@@ -119,3 +119,30 @@ object, both of which are evaluated before the declared rule lists.
 - WHEN it declares no `authorization` block
 - THEN the omission is detectable rather than defaulting to readable
 - @e2e exclude covered by the fragment coverage test
+
+### Requirement: A mailbox's handler group reads that mailbox's mail (REQ-MAIL-011)
+
+Ruben's decision on integriq#2105 (8 Dec 2026). A mailbox source MAY name a Nextcloud group in
+`configuration.handlerGroup`. Integriq SHALL then grant that group `read` on the `mail_message`
+objects whose `sourceId` is that source, through a rule `{"group": <handlerGroup>, "match":
+{"sourceId": <source uuid>}}` on the `mail_message` schema, and on no other message. Create,
+update and delete stay closed to everyone but administrators. A source without a handler group,
+or naming OpenRegister's reserved `public` or `authenticated` group, adds no rule. The rules SHALL
+be written again after every register import (which resets the block to REQ-MAIL-010's deny-all)
+and after every save or delete of a mailbox source.
+
+#### Scenario: the handler group reads its own mailbox
+- GIVEN mailbox source `S` with `configuration.handlerGroup` `post-burgerzaken`
+- WHEN a member of `post-burgerzaken` lists `mail_message`
+- THEN the messages with `sourceId` `S` are returned, and no message of another mailbox
+- @e2e exclude covered by PHPUnit on the rules written (MailHandlerAccessTest)
+
+#### Scenario: a mailbox without a handler group stays administrator-only
+- GIVEN a mailbox source without `handlerGroup`
+- WHEN the rules are written
+- THEN no read rule names that source
+
+#### Scenario: an import does not take the access away
+- GIVEN a mailbox source with a handler group
+- WHEN the register is imported again on upgrade
+- THEN the repair step ApplyMailHandlerAccess writes the source's read rule back
