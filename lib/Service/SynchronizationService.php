@@ -11957,20 +11957,40 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$bodyDot = new Dot($body);
 
 		if (isset($targetConfig['idPosition']) === true) {
-			return $bodyDot->get($targetConfig['idPosition']);
+			return self::contractTargetId(id: $bodyDot->get($targetConfig['idPosition']));
 		}
 
 		// Backwards compatible if older sync still use idposition (lowercase).
 		if (isset($targetConfig['idposition']) === true) {
-			return $bodyDot->get($targetConfig['idposition']);
+			return self::contractTargetId(id: $bodyDot->get($targetConfig['idposition']));
 		}
 
 		if (isset($body['id']) === true) {
-			return $body['id'];
+			return self::contractTargetId(id: $body['id']);
 		}
 
 		throw new Exception('Could not determine an id from target synchronization');
 	}//end createdTargetId()
+
+	/**
+	 * A remote id as the contract stores it: the contract's targetId is a string,
+	 * and a target that numbers its objects (Untis answers {"id": 4711}) would
+	 * otherwise leave the contract unsaved and the object written again on the
+	 * next run.
+	 *
+	 * @param mixed $id The id the target answered with.
+	 *
+	 * @return mixed The id, an integer one as its decimal string.
+	 *
+	 * @spec openspec/specs/staff-timetable-sync/spec.md#requirement-a-new-or-departing-employee-reaches-untis-without-a-manual-step-req-hrs-001
+	 */
+	private static function contractTargetId(mixed $id): mixed {
+		if (is_int($id) === true) {
+			return (string)$id;
+		}
+
+		return $id;
+	}//end contractTargetId()
 
 	/**
 	 * Update the object on the target.
