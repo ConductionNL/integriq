@@ -45,9 +45,9 @@ class OptOutLogTablesMigrationTest extends TestCase {
 		$columns = [];
 		$log = $this->table(columns: $columns, table: 'log');
 		$log->expects($this->once())->method('setPrimaryKey')->with(['id']);
-		$log->expects($this->exactly(2))->method('addIndex')->willReturnCallback(
+		$log->expects($this->exactly(count: 2))->method('addIndex')->willReturnCallback(
 			function (array $cols, ?string $name) use ($log): ITable {
-				$this->assertContains([$cols, $name], [[['at'], 'integriq_optlog_at'], [['correlation_id'], 'integriq_optlog_corr']]);
+				$this->assertContains(needle: [$cols, $name], haystack: [[['at'], 'integriq_optlog_at'], [['correlation_id'], 'integriq_optlog_corr']]);
 				return $log;
 			}
 		);
@@ -55,9 +55,9 @@ class OptOutLogTablesMigrationTest extends TestCase {
 		$short->expects($this->once())->method('setPrimaryKey')->with(['id']);
 		$short->expects($this->once())->method('addUniqueIndex')->with(['short_id'], 'integriq_unsub_short');
 
-		$schema = $this->createMock(ISchemaWrapper::class);
+		$schema = $this->createMock(originalClassName: ISchemaWrapper::class);
 		$schema->method('hasTable')->willReturn(false);
-		$schema->expects($this->exactly(2))->method('createTable')->willReturnCallback(
+		$schema->expects($this->exactly(count: 2))->method('createTable')->willReturnCallback(
 			static fn (string $name): ITable => match ($name) {
 				OptOutLogMapper::TABLE            => $log,
 				UnsubscribeShortLinkMapper::TABLE => $short,
@@ -65,17 +65,17 @@ class OptOutLogTablesMigrationTest extends TestCase {
 		);
 
 		$result = (new Version2Date20261006110000())->changeSchema(
-			$this->createMock(IOutput::class),
+			$this->createMock(originalClassName: IOutput::class),
 			static fn (): ISchemaWrapper => $schema,
 			[]
 		);
 
-		$this->assertSame($schema, $result);
+		$this->assertSame(expected: $schema, actual: $result);
 		$this->assertSame(
-			['id', 'at', 'kind', 'address', 'category', 'channel', 'source_app', 'correlation_id', 'detail'],
-			$columns['log']
+			expected: ['id', 'at', 'kind', 'address', 'category', 'channel', 'source_app', 'correlation_id', 'detail'],
+			actual: $columns['log']
 		);
-		$this->assertSame(['id', 'short_id', 'token', 'expires_at', 'created_at'], $columns['short']);
+		$this->assertSame(expected: ['id', 'short_id', 'token', 'expires_at', 'created_at'], actual: $columns['short']);
 
 	}//end testBothMissingTablesAreCreated()
 
@@ -87,7 +87,7 @@ class OptOutLogTablesMigrationTest extends TestCase {
 	public function testOnlyTheMissingTableIsCreated(): void {
 		$columns = [];
 		$short = $this->table(columns: $columns, table: 'short');
-		$schema = $this->createMock(ISchemaWrapper::class);
+		$schema = $this->createMock(originalClassName: ISchemaWrapper::class);
 		$schema->method('hasTable')->willReturnCallback(
 			static fn (string $name): bool => $name === OptOutLogMapper::TABLE
 		);
@@ -95,13 +95,13 @@ class OptOutLogTablesMigrationTest extends TestCase {
 			->with(UnsubscribeShortLinkMapper::TABLE)->willReturn($short);
 
 		$result = (new Version2Date20261006110000())->changeSchema(
-			$this->createMock(IOutput::class),
+			$this->createMock(originalClassName: IOutput::class),
 			static fn (): ISchemaWrapper => $schema,
 			[]
 		);
 
-		$this->assertSame($schema, $result);
-		$this->assertArrayNotHasKey('log', $columns);
+		$this->assertSame(expected: $schema, actual: $result);
+		$this->assertArrayNotHasKey(key: 'log', array: $columns);
 
 	}//end testOnlyTheMissingTableIsCreated()
 
@@ -111,13 +111,13 @@ class OptOutLogTablesMigrationTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUpToDateSchemaReturnsNull(): void {
-		$schema = $this->createMock(ISchemaWrapper::class);
+		$schema = $this->createMock(originalClassName: ISchemaWrapper::class);
 		$schema->method('hasTable')->willReturn(true);
 		$schema->expects($this->never())->method('createTable');
 
 		$this->assertNull(
-			(new Version2Date20261006110000())->changeSchema(
-				$this->createMock(IOutput::class),
+			actual: (new Version2Date20261006110000())->changeSchema(
+				$this->createMock(originalClassName: IOutput::class),
 				static fn (): ISchemaWrapper => $schema,
 				[]
 			)
@@ -134,8 +134,8 @@ class OptOutLogTablesMigrationTest extends TestCase {
 	 * @return ITable&\PHPUnit\Framework\MockObject\MockObject
 	 */
 	private function table(array &$columns, string $table): ITable {
-		$mock = $this->createMock(ITable::class);
-		$column = $this->createMock(IColumn::class);
+		$mock = $this->createMock(originalClassName: ITable::class);
+		$column = $this->createMock(originalClassName: IColumn::class);
 		$mock->method('addColumn')->willReturnCallback(
 			static function (string $name) use (&$columns, $table, $column): IColumn {
 				$columns[$table][] = $name;

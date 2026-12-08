@@ -40,7 +40,7 @@ class ViewUpdatedOrCreatedEventListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUpdatedObjectIsInspected(): void {
-		$object = $this->createMock(ObjectEntity::class);
+		$object = $this->createMock(originalClassName: ObjectEntity::class);
 		$object->expects($this->once())->method('getRegister')->willReturn('2');
 
 		(new ViewUpdatedOrCreatedEventListener())->handle(new ObjectUpdatedEvent($object));
@@ -53,7 +53,7 @@ class ViewUpdatedOrCreatedEventListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testACreatedEventWithoutANewObjectIsIgnored(): void {
-		$object = $this->createMock(ObjectEntity::class);
+		$object = $this->createMock(originalClassName: ObjectEntity::class);
 		$object->expects($this->never())->method('getRegister');
 		$object->expects($this->never())->method('getSchema');
 
@@ -67,7 +67,7 @@ class ViewUpdatedOrCreatedEventListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnrelatedEventIsIgnored(): void {
-		$event = $this->getMockBuilder(Event::class)->addMethods(['getNewObject'])->getMock();
+		$event = $this->getMockBuilder(className: Event::class)->addMethods(['getNewObject'])->getMock();
 		$event->expects($this->never())->method('getNewObject');
 
 		(new ViewUpdatedOrCreatedEventListener())->handle($event);

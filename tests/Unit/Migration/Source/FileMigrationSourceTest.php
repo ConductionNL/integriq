@@ -72,9 +72,9 @@ class FileMigrationSourceTest extends TestCase {
 	 */
 	private function source(): FileMigrationSource {
 		return new FileMigrationSource(
-			$this->createMock(IRootFolder::class),
+			$this->createMock(originalClassName: IRootFolder::class),
 			new ColumnMappingValidator(),
-			$this->createMock(LoggerInterface::class),
+			$this->createMock(originalClassName: LoggerInterface::class),
 			$this->session()
 		);
 	}//end source()
@@ -88,10 +88,10 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return IUserSession The session.
 	 */
 	private function session(): IUserSession {
-		$user = $this->createMock(IUser::class);
+		$user = $this->createMock(originalClassName: IUser::class);
 		$user->method('getUID')->willReturn('alice');
 
-		$session = $this->createMock(IUserSession::class);
+		$session = $this->createMock(originalClassName: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
 		return $session;
@@ -103,16 +103,16 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return FileMigrationSource The adapter.
 	 */
 	private function sourceOverAFolder(): FileMigrationSource {
-		$userFolder = $this->createMock(Folder::class);
-		$userFolder->method('get')->willReturn($this->createMock(Folder::class));
+		$userFolder = $this->createMock(originalClassName: Folder::class);
+		$userFolder->method('get')->willReturn($this->createMock(originalClassName: Folder::class));
 
-		$root = $this->createMock(IRootFolder::class);
+		$root = $this->createMock(originalClassName: IRootFolder::class);
 		$root->method('getUserFolder')->willReturn($userFolder);
 
 		return new FileMigrationSource(
 			$root,
 			new ColumnMappingValidator(),
-			$this->createMock(LoggerInterface::class),
+			$this->createMock(originalClassName: LoggerInterface::class),
 			$this->session()
 		);
 	}//end sourceOverAFolder()
@@ -129,8 +129,8 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAPathNamingAFolderIsRefusedAsAFolder(): void {
-		$this->expectException(InvalidArgumentException::class);
-		$this->expectExceptionMessage('is a folder, not a file');
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: 'is a folder, not a file');
 
 		$this->sourceOverAFolder()->read('case', ['path' => '/deliveries', 'mapping' => $this->storedMapping()]);
 	}//end testAPathNamingAFolderIsRefusedAsAFolder()
@@ -148,10 +148,10 @@ class FileMigrationSourceTest extends TestCase {
 		$first = $source->read('case', ['content' => self::DELIVERY, 'mapping' => $mapping]);
 		$second = $source->read('case', ['content' => self::SECOND_DELIVERY, 'mapping' => $mapping]);
 
-		$this->assertCount(2, $first);
-		$this->assertCount(1, $second);
-		$this->assertSame('Bakker', $second[0]->getData()['requesterName']);
-		$this->assertSame($mapping, $this->storedMapping(), 'Reading a delivery does not rewrite the mapping.');
+		$this->assertCount(expectedCount: 2, haystack: $first);
+		$this->assertCount(expectedCount: 1, haystack: $second);
+		$this->assertSame(expected: 'Bakker', actual: $second[0]->getData()['requesterName']);
+		$this->assertSame(expected: $mapping, actual: $this->storedMapping(), message: 'Reading a delivery does not rewrite the mapping.');
 	}//end testASecondDeliveryReusesTheStoredMapping()
 
 	/**
@@ -164,9 +164,9 @@ class FileMigrationSourceTest extends TestCase {
 		$records = $this->source()->read('case', ['content' => self::DELIVERY, 'mapping' => $this->storedMapping()]);
 
 		$data = $records[0]->getData();
-		$this->assertSame(['reference', 'requesterName', 'city'], array_keys($data));
-		$this->assertSame('Z-1', $data['reference']);
-		$this->assertSame('Utrecht', $data['city']);
+		$this->assertSame(expected: ['reference', 'requesterName', 'city'], actual: array_keys($data));
+		$this->assertSame(expected: 'Z-1', actual: $data['reference']);
+		$this->assertSame(expected: 'Utrecht', actual: $data['city']);
 	}//end testColumnsLandOnTheNamedTargetFields()
 
 	/**
@@ -182,18 +182,18 @@ class FileMigrationSourceTest extends TestCase {
 		$first = $source->read('case', $config);
 		$again = $source->read('case', $config);
 
-		$this->assertSame('Z-1', $first[0]->getForeignId());
-		$this->assertTrue($first[0]->isMatchable());
+		$this->assertSame(expected: 'Z-1', actual: $first[0]->getForeignId());
+		$this->assertTrue(condition: $first[0]->isMatchable());
 		$this->assertSame(
-			$first[0]->getForeignId(),
-			$again[0]->getForeignId(),
-			'A second run of the same source has to match on the same pair.'
+			expected: $first[0]->getForeignId(),
+			actual: $again[0]->getForeignId(),
+			message: 'A second run of the same source has to match on the same pair.'
 		);
 
 		$shape = $first[0]->toArray();
-		$this->assertSame('file', $shape['provenance']['provider']);
-		$this->assertSame('Z-1', $shape['provenance']['sourceIdentifier']);
-		$this->assertTrue($shape['match']['matchable']);
+		$this->assertSame(expected: 'file', actual: $shape['provenance']['provider']);
+		$this->assertSame(expected: 'Z-1', actual: $shape['provenance']['sourceIdentifier']);
+		$this->assertTrue(condition: $shape['match']['matchable']);
 	}//end testEveryRecordCarriesItsForeignIdentity()
 
 	/**
@@ -208,8 +208,8 @@ class FileMigrationSourceTest extends TestCase {
 
 		$records = $this->source()->read('case', ['content' => self::DELIVERY, 'mapping' => $mapping]);
 
-		$this->assertNull($records[0]->getForeignId());
-		$this->assertFalse($records[0]->isMatchable());
+		$this->assertNull(actual: $records[0]->getForeignId());
+		$this->assertFalse(condition: $records[0]->isMatchable());
 	}//end testAFileWithNoStableKeySaysSoRatherThanInventingOne()
 
 	/**
@@ -228,7 +228,7 @@ class FileMigrationSourceTest extends TestCase {
 			[]
 		);
 
-		$this->assertCount(1, $refusals);
+		$this->assertCount(expectedCount: 1, haystack: $refusals);
 		$this->assertStringContainsString('woonplaats', $refusals[0]);
 	}//end testAMappingOntoAMissingFieldIsRefusedNamingTheField()
 
@@ -245,7 +245,7 @@ class FileMigrationSourceTest extends TestCase {
 			['reference', 'caseType']
 		);
 
-		$this->assertCount(1, $refusals);
+		$this->assertCount(expectedCount: 1, haystack: $refusals);
 		$this->assertStringContainsString('caseType', $refusals[0]);
 		$this->assertStringContainsString('not mapped', $refusals[0]);
 	}//end testARequiredFieldLeftUnmappedStopsTheRunBeforeItStarts()
@@ -265,7 +265,7 @@ class FileMigrationSourceTest extends TestCase {
 			[]
 		);
 
-		$this->assertCount(1, $refusals);
+		$this->assertCount(expectedCount: 1, haystack: $refusals);
 		$this->assertStringContainsString('behandelaar', $refusals[0]);
 	}//end testAMappedColumnTheFileDoesNotCarryIsRefused()
 
@@ -276,8 +276,8 @@ class FileMigrationSourceTest extends TestCase {
 	 */
 	public function testAValidMappingRefusesNothing(): void {
 		$this->assertSame(
-			[],
-			$this->source()->preflight(
+			expected: [],
+			actual: $this->source()->preflight(
 				['content' => self::DELIVERY, 'mapping' => $this->storedMapping()],
 				['reference', 'requesterName', 'city'],
 				['reference']
@@ -294,8 +294,8 @@ class FileMigrationSourceTest extends TestCase {
 	public function testTheCountOfADeliveredFileIsComplete(): void {
 		$counted = $this->source()->count('case', ['content' => self::DELIVERY, 'mapping' => $this->storedMapping()]);
 
-		$this->assertSame(2, $counted['count']);
-		$this->assertTrue($counted['complete']);
+		$this->assertSame(expected: 2, actual: $counted['count']);
+		$this->assertTrue(condition: $counted['complete']);
 	}//end testTheCountOfADeliveredFileIsComplete()
 
 	/**
@@ -306,8 +306,8 @@ class FileMigrationSourceTest extends TestCase {
 	public function testASampleIsBounded(): void {
 		$sample = $this->source()->sample('case', ['content' => self::DELIVERY, 'mapping' => $this->storedMapping()], 1);
 
-		$this->assertCount(1, $sample);
-		$this->assertInstanceOf(MigrationRecord::class, $sample[0]);
+		$this->assertCount(expectedCount: 1, haystack: $sample);
+		$this->assertInstanceOf(expected: MigrationRecord::class, actual: $sample[0]);
 	}//end testASampleIsBounded()
 
 	/**
@@ -316,7 +316,7 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMappingWithNoColumnsIsRefused(): void {
-		$this->expectException(\InvalidArgumentException::class);
+		$this->expectException(exception: \InvalidArgumentException::class);
 
 		ColumnMapping::fromArray(['name' => 'leeg', 'columns' => []]);
 	}//end testAMappingWithNoColumnsIsRefused()
@@ -330,20 +330,20 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return FileMigrationSource The adapter.
 	 */
 	private function sourceOver(mixed $node, ?\Throwable $error=null, ?LoggerInterface $logger=null): FileMigrationSource {
-		$userFolder = $this->createMock(Folder::class);
+		$userFolder = $this->createMock(originalClassName: Folder::class);
 		if ($error !== null) {
 			$userFolder->method('get')->with('/in/delivery.csv')->willThrowException($error);
 		} else {
 			$userFolder->method('get')->with('/in/delivery.csv')->willReturn($node);
 		}
 
-		$root = $this->createMock(IRootFolder::class);
+		$root = $this->createMock(originalClassName: IRootFolder::class);
 		$root->method('getUserFolder')->with('alice')->willReturn($userFolder);
 
 		return new FileMigrationSource(
 			$root,
 			new ColumnMappingValidator(),
-			($logger ?? $this->createMock(LoggerInterface::class)),
+			($logger ?? $this->createMock(originalClassName: LoggerInterface::class)),
 			$this->session()
 		);
 	}//end sourceOver()
@@ -356,13 +356,13 @@ class FileMigrationSourceTest extends TestCase {
 	public function testTheAdapterDescribesItself(): void {
 		$source = $this->source();
 
-		$this->assertSame('file', $source->id());
+		$this->assertSame(expected: 'file', actual: $source->id());
 		$described = $source->describe();
-		$this->assertSame('file', $described['id']);
-		$this->assertSame('Delivered file', $described['label']);
-		$this->assertSame('row', $described['kinds'][0]['kind']);
-		$this->assertNull($described['kinds'][0]['identifier']);
-		$this->assertFalse($described['kinds'][0]['stableIdentifier']);
+		$this->assertSame(expected: 'file', actual: $described['id']);
+		$this->assertSame(expected: 'Delivered file', actual: $described['label']);
+		$this->assertSame(expected: 'row', actual: $described['kinds'][0]['kind']);
+		$this->assertNull(actual: $described['kinds'][0]['identifier']);
+		$this->assertFalse(condition: $described['kinds'][0]['stableIdentifier']);
 	}//end testTheAdapterDescribesItself()
 
 	/**
@@ -371,13 +371,13 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFileInTheUsersFolderIsRead(): void {
-		$file = $this->createMock(File::class);
+		$file = $this->createMock(originalClassName: File::class);
 		$file->method('getContent')->willReturn(self::DELIVERY);
 
 		$records = $this->sourceOver($file)->read('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()]);
 
-		$this->assertCount(2, $records);
-		$this->assertSame('Z-1', $records[0]->getForeignId());
+		$this->assertCount(expectedCount: 2, haystack: $records);
+		$this->assertSame(expected: 'Z-1', actual: $records[0]->getForeignId());
 	}//end testAFileInTheUsersFolderIsRead()
 
 	/**
@@ -386,12 +386,12 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonStringContentReadsAsAnEmptyFile(): void {
-		$file = $this->createMock(File::class);
+		$file = $this->createMock(originalClassName: File::class);
 		$file->method('getContent')->willReturn(false);
 
 		$counted = $this->sourceOver($file)->count('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()]);
 
-		$this->assertSame(['count' => 0, 'complete' => true], $counted);
+		$this->assertSame(expected: ['count' => 0, 'complete' => true], actual: $counted);
 	}//end testANonStringContentReadsAsAnEmptyFile()
 
 	/**
@@ -403,12 +403,12 @@ class FileMigrationSourceTest extends TestCase {
 		$source = $this->sourceOver(null, new NotFoundException('gone'));
 
 		$this->assertSame(
-			['count' => 0, 'complete' => false],
-			$source->count('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()])
+			expected: ['count' => 0, 'complete' => false],
+			actual: $source->count('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()])
 		);
 
-		$this->expectException(InvalidArgumentException::class);
-		$this->expectExceptionMessage('The delivered file "/in/delivery.csv" is not there.');
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: 'The delivered file "/in/delivery.csv" is not there.');
 		$source->read('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()]);
 	}//end testAMissingFileIsRefusedAsNotThere()
 
@@ -418,14 +418,14 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnreadableFileIsLoggedAndRefused(): void {
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			'migration-source.file.unreadable',
 			['path' => '/in/delivery.csv', 'error' => 'disk on fire']
 		);
 
-		$this->expectException(InvalidArgumentException::class);
-		$this->expectExceptionMessage('could not be read');
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: 'could not be read');
 		$this->sourceOver(null, new \RuntimeException('disk on fire'), $logger)
 			->read('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()]);
 	}//end testAnUnreadableFileIsLoggedAndRefused()
@@ -436,8 +436,8 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAConfigWithoutAPathIsRefused(): void {
-		$this->expectException(InvalidArgumentException::class);
-		$this->expectExceptionMessage('needs a path');
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: 'needs a path');
 		$this->source()->read('case', ['mapping' => $this->storedMapping()]);
 	}//end testAConfigWithoutAPathIsRefused()
 
@@ -448,13 +448,13 @@ class FileMigrationSourceTest extends TestCase {
 	 */
 	public function testAPathWithoutASignedInUserIsRefused(): void {
 		$source = new FileMigrationSource(
-			$this->createMock(IRootFolder::class),
+			$this->createMock(originalClassName: IRootFolder::class),
 			new ColumnMappingValidator(),
-			$this->createMock(LoggerInterface::class)
+			$this->createMock(originalClassName: LoggerInterface::class)
 		);
 
-		$this->expectException(InvalidArgumentException::class);
-		$this->expectExceptionMessage('needs a signed-in user');
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: 'needs a signed-in user');
 		$source->read('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()]);
 	}//end testAPathWithoutASignedInUserIsRefused()
 
@@ -464,8 +464,8 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAConfigWithoutAMappingIsRefused(): void {
-		$this->expectException(InvalidArgumentException::class);
-		$this->expectExceptionMessage('needs a stored column mapping');
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: 'needs a stored column mapping');
 		$this->source()->preflight(['content' => self::DELIVERY], [], []);
 	}//end testAConfigWithoutAMappingIsRefused()
 
@@ -480,6 +480,6 @@ class FileMigrationSourceTest extends TestCase {
 
 		$records = $this->source()->read('case', ['content' => self::DELIVERY, 'mapping' => $mapping]);
 
-		$this->assertSame('row', $records[0]->getKind());
+		$this->assertSame(expected: 'row', actual: $records[0]->getKind());
 	}//end testAMappingWithoutAKindYieldsRows()
 }//end class

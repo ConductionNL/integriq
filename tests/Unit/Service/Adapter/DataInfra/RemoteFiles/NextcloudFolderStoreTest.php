@@ -42,7 +42,7 @@ final class NextcloudFolderStoreTest extends TestCase {
 	 * @return NextcloudFolderStore
 	 */
 	private function store(Folder $userFolder): NextcloudFolderStore {
-		$root = $this->createMock(IRootFolder::class);
+		$root = $this->createMock(originalClassName: IRootFolder::class);
 		$root->method('getUserFolder')->with('pickup-user')->willReturn($userFolder);
 
 		return new NextcloudFolderStore(rootFolder: $root, userId: 'pickup-user');
@@ -57,25 +57,25 @@ final class NextcloudFolderStoreTest extends TestCase {
 	public function testFoldersAreWalkedAndTheFileGetsAFreeName(): void {
 		$stream = fopen('php://memory', 'r');
 
-		$file = $this->createMock(File::class);
+		$file = $this->createMock(originalClassName: File::class);
 		$file->method('getPath')->willReturn('/pickup-user/files/in/partner/report (2).csv');
 
-		$partner = $this->createMock(Folder::class);
+		$partner = $this->createMock(originalClassName: Folder::class);
 		$partner->expects($this->once())->method('getNonExistingName')->with('report.csv')->willReturn('report (2).csv');
 		$partner->expects($this->once())->method('newFile')->with('report (2).csv', $stream)->willReturn($file);
 
-		$in = $this->createMock(Folder::class);
+		$in = $this->createMock(originalClassName: Folder::class);
 		$in->method('nodeExists')->with('partner')->willReturn(false);
 		$in->expects($this->once())->method('newFolder')->with('partner')->willReturn($partner);
 
-		$userFolder = $this->createMock(Folder::class);
+		$userFolder = $this->createMock(originalClassName: Folder::class);
 		$userFolder->method('nodeExists')->with('in')->willReturn(true);
 		$userFolder->method('get')->with('in')->willReturn($in);
 		$userFolder->expects($this->never())->method('newFolder');
 
 		$path = $this->store(userFolder: $userFolder)->store(folder: '/in/./partner/', name: 'report.csv', stream: $stream);
 
-		$this->assertSame('/pickup-user/files/in/partner/report (2).csv', $path);
+		$this->assertSame(expected: '/pickup-user/files/in/partner/report (2).csv', actual: $path);
 
 	}//end testFoldersAreWalkedAndTheFileGetsAFreeName()
 
@@ -85,12 +85,12 @@ final class NextcloudFolderStoreTest extends TestCase {
 	 * @return void
 	 */
 	public function testAParentSegmentIsRefused(): void {
-		$userFolder = $this->createMock(Folder::class);
+		$userFolder = $this->createMock(originalClassName: Folder::class);
 		$userFolder->expects($this->never())->method('newFile');
 		$userFolder->expects($this->never())->method('newFolder');
 
-		$this->expectException(RemoteFileException::class);
-		$this->expectExceptionMessage('may not contain ".."');
+		$this->expectException(exception: RemoteFileException::class);
+		$this->expectExceptionMessage(message: 'may not contain ".."');
 
 		$this->store(userFolder: $userFolder)->store(folder: '../etc', name: 'x.csv', stream: fopen('php://memory', 'r'));
 
@@ -102,12 +102,12 @@ final class NextcloudFolderStoreTest extends TestCase {
 	 * @return void
 	 */
 	public function testASegmentTakenByAFileIsRefused(): void {
-		$userFolder = $this->createMock(Folder::class);
+		$userFolder = $this->createMock(originalClassName: Folder::class);
 		$userFolder->method('nodeExists')->with('in')->willReturn(true);
-		$userFolder->method('get')->with('in')->willReturn($this->createMock(File::class));
+		$userFolder->method('get')->with('in')->willReturn($this->createMock(originalClassName: File::class));
 
-		$this->expectException(RemoteFileException::class);
-		$this->expectExceptionMessage('"in" in the pickup folder is a file, not a folder.');
+		$this->expectException(exception: RemoteFileException::class);
+		$this->expectExceptionMessage(message: '"in" in the pickup folder is a file, not a folder.');
 
 		$this->store(userFolder: $userFolder)->store(folder: 'in', name: 'x.csv', stream: fopen('php://memory', 'r'));
 

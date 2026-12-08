@@ -68,7 +68,16 @@ final class RemoteFileSessionOpeningTest extends TestCase {
 	 * @return RemoteServer
 	 */
 	private function server(string $protocol='sftp', string $pin='', string $authMode='password'): RemoteServer {
-		return new RemoteServer(protocol: $protocol, host: 'sftp.example.nl', port: 2222, username: 'gemeente', rootPath: '/outgoing', hostKeyFingerprint: $pin, authMode: $authMode, credentialId: 'cred-1');
+		return new RemoteServer(
+			protocol: $protocol,
+			host: 'sftp.example.nl',
+			port: 2222,
+			username: 'gemeente',
+			rootPath: '/outgoing',
+			hostKeyFingerprint: $pin,
+			authMode: $authMode,
+			credentialId: 'cred-1'
+		);
 
 	}//end server()
 
@@ -88,8 +97,8 @@ final class RemoteFileSessionOpeningTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnavailableProtocolIsRefused(): void {
-		$this->expectException(RemoteFileException::class);
-		$this->expectExceptionMessage('SFTP is not available on this instance: phpseclib 3 is not installed.');
+		$this->expectException(exception: RemoteFileException::class);
+		$this->expectExceptionMessage(message: 'SFTP is not available on this instance: phpseclib 3 is not installed.');
 
 		(new RemoteFileSessionFactory(sftpClass: 'No\\Such\\Sftp'))->open(server: $this->server(), secret: 'geheim');
 
@@ -102,13 +111,13 @@ final class RemoteFileSessionOpeningTest extends TestCase {
 	 */
 	public function testAnFtpsServerOpensAnFtpsSession(): void {
 		if (function_exists('curl_init') === false || defined('CURLUSESSL_ALL') === false) {
-			$this->markTestSkipped('curl with TLS is not installed');
+			$this->markTestSkipped(message: 'curl with TLS is not installed');
 		}
 
 		$session = (new RemoteFileSessionFactory(sftpClass: FakeSftpConnection::class))->open(server: $this->server(protocol: 'ftps'), secret: 'geheim');
 
-		$this->assertInstanceOf(FtpsSession::class, $session);
-		$this->assertSame([], FakeSftpConnection::$instances);
+		$this->assertInstanceOf(expected: FtpsSession::class, actual: $session);
+		$this->assertSame(expected: [], actual: FakeSftpConnection::$instances);
 
 	}//end testAnFtpsServerOpensAnFtpsSession()
 
@@ -120,12 +129,12 @@ final class RemoteFileSessionOpeningTest extends TestCase {
 	public function testAnSftpServerConnectsChecksThePinAndLogsIn(): void {
 		$session = (new RemoteFileSessionFactory(sftpClass: FakeSftpConnection::class))->open(server: $this->server(pin: $this->pin()), secret: 'geheim');
 
-		$this->assertInstanceOf(SftpSession::class, $session);
-		$this->assertCount(1, FakeSftpConnection::$instances);
+		$this->assertInstanceOf(expected: SftpSession::class, actual: $session);
+		$this->assertCount(expectedCount: 1, haystack: FakeSftpConnection::$instances);
 		$sftp = FakeSftpConnection::$instances[0];
-		$this->assertSame(['sftp.example.nl', 2222, 15], $sftp->connectedTo);
-		$this->assertSame(['hostkey', 'login:gemeente'], $sftp->calls);
-		$this->assertSame('geheim', $sftp->credential);
+		$this->assertSame(expected: ['sftp.example.nl', 2222, 15], actual: $sftp->connectedTo);
+		$this->assertSame(expected: ['hostkey', 'login:gemeente'], actual: $sftp->calls);
+		$this->assertSame(expected: 'geheim', actual: $sftp->credential);
 
 	}//end testAnSftpServerConnectsChecksThePinAndLogsIn()
 
@@ -136,7 +145,7 @@ final class RemoteFileSessionOpeningTest extends TestCase {
 	 */
 	public function testAnSshKeyServerLogsInWithTheLoadedKey(): void {
 		if (class_exists(RemoteFileSessionFactory::KEY_LOADER_CLASS) === false) {
-			$this->markTestSkipped('phpseclib 3 is not installed');
+			$this->markTestSkipped(message: 'phpseclib 3 is not installed');
 		}
 
 		$private = \phpseclib3\Crypt\EC::createKey('Ed25519');
@@ -146,8 +155,8 @@ final class RemoteFileSessionOpeningTest extends TestCase {
 		);
 
 		$credential = FakeSftpConnection::$instances[0]->credential;
-		$this->assertInstanceOf(\phpseclib3\Crypt\Common\PrivateKey::class, $credential);
-		$this->assertSame($private->getPublicKey()->toString('OpenSSH'), $credential->getPublicKey()->toString('OpenSSH'));
+		$this->assertInstanceOf(expected: \phpseclib3\Crypt\Common\PrivateKey::class, actual: $credential);
+		$this->assertSame(expected: $private->getPublicKey()->toString('OpenSSH'), actual: $credential->getPublicKey()->toString('OpenSSH'));
 
 	}//end testAnSshKeyServerLogsInWithTheLoadedKey()
 
@@ -159,8 +168,8 @@ final class RemoteFileSessionOpeningTest extends TestCase {
 	public function testThePresentedFingerprintIsReadAndTheConnectionClosed(): void {
 		$fingerprint = (new RemoteFileSessionFactory(sftpClass: FakeSftpConnection::class))->presentedFingerprint(server: $this->server());
 
-		$this->assertSame($this->pin(), $fingerprint);
-		$this->assertSame(['hostkey', 'disconnect'], FakeSftpConnection::$instances[0]->calls);
+		$this->assertSame(expected: $this->pin(), actual: $fingerprint);
+		$this->assertSame(expected: ['hostkey', 'disconnect'], actual: FakeSftpConnection::$instances[0]->calls);
 
 	}//end testThePresentedFingerprintIsReadAndTheConnectionClosed()
 
@@ -174,12 +183,12 @@ final class RemoteFileSessionOpeningTest extends TestCase {
 
 		try {
 			(new RemoteFileSessionFactory(sftpClass: FakeSftpConnection::class))->presentedFingerprint(server: $this->server());
-			$this->fail('a server without a key gave a fingerprint');
+			$this->fail(message: 'a server without a key gave a fingerprint');
 		} catch (RemoteFileException $exception) {
-			$this->assertSame('The SFTP server sftp.example.nl presented no host key.', $exception->getMessage());
+			$this->assertSame(expected: 'The SFTP server sftp.example.nl presented no host key.', actual: $exception->getMessage());
 		}
 
-		$this->assertSame(['hostkey', 'disconnect'], FakeSftpConnection::$instances[0]->calls);
+		$this->assertSame(expected: ['hostkey', 'disconnect'], actual: FakeSftpConnection::$instances[0]->calls);
 
 	}//end testAServerPresentingNoKeyIsRefused()
 

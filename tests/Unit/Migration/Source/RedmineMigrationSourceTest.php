@@ -38,7 +38,7 @@ class RedmineMigrationSourceTest extends TestCase {
 	 * @return RegistrySourceGateway The double.
 	 */
 	private function gateway(): RegistrySourceGateway {
-		return $this->getMockBuilder(RegistrySourceGateway::class)
+		return $this->getMockBuilder(className: RegistrySourceGateway::class)
 			->disableOriginalConstructor()
 			->onlyMethods(['read'])
 			->getMock();
@@ -54,9 +54,9 @@ class RedmineMigrationSourceTest extends TestCase {
 		$described = (new RedmineMigrationSource($this->gateway()))->describe();
 
 		$kinds = array_column($described['kinds'], 'stableIdentifier', 'kind');
-		$this->assertTrue($kinds['issue']);
-		$this->assertTrue($kinds['project']);
-		$this->assertFalse($kinds['journal'], 'A journal entry is not addressable, so the adapter says so.');
+		$this->assertTrue(condition: $kinds['issue']);
+		$this->assertTrue(condition: $kinds['project']);
+		$this->assertFalse(condition: $kinds['journal'], message: 'A journal entry is not addressable, so the adapter says so.');
 	}//end testDescribeDeclaresWhichKindsHaveAStableKey()
 
 	/**
@@ -70,8 +70,8 @@ class RedmineMigrationSourceTest extends TestCase {
 
 		$counted = (new RedmineMigrationSource($gateway))->count('issue');
 
-		$this->assertSame(14000, $counted['count']);
-		$this->assertTrue($counted['complete']);
+		$this->assertSame(expected: 14000, actual: $counted['count']);
+		$this->assertTrue(condition: $counted['complete']);
 	}//end testACountIsTheSourcesOwnTotal()
 
 	/**
@@ -86,7 +86,7 @@ class RedmineMigrationSourceTest extends TestCase {
 
 		$counted = (new RedmineMigrationSource($gateway))->count('issue');
 
-		$this->assertFalse($counted['complete'], 'An unreachable source must not report a complete count.');
+		$this->assertFalse(condition: $counted['complete'], message: 'An unreachable source must not report a complete count.');
 	}//end testAnUnreachableSourceIsIncompleteNotZero()
 
 	/**
@@ -100,8 +100,8 @@ class RedmineMigrationSourceTest extends TestCase {
 
 		$adapter = new RedmineMigrationSource($gateway);
 
-		$this->assertSame(['count' => 0, 'complete' => false], $adapter->count('invoice'));
-		$this->assertSame([], (array)$adapter->read('invoice'));
+		$this->assertSame(expected: ['count' => 0, 'complete' => false], actual: $adapter->count('invoice'));
+		$this->assertSame(expected: [], actual: (array)$adapter->read('invoice'));
 	}//end testAnUnknownKindYieldsNothing()
 
 	/**
@@ -118,9 +118,9 @@ class RedmineMigrationSourceTest extends TestCase {
 
 		$records = (array)(new RedmineMigrationSource($gateway))->read('issue');
 
-		$this->assertCount(3, $records);
-		$this->assertSame('3', $records[2]->getForeignId());
-		$this->assertSame('drie', $records[2]->getData()['subject']);
+		$this->assertCount(expectedCount: 3, haystack: $records);
+		$this->assertSame(expected: '3', actual: $records[2]->getForeignId());
+		$this->assertSame(expected: 'drie', actual: $records[2]->getData()['subject']);
 	}//end testAReadPagesThroughTheSource()
 
 	/**
@@ -135,11 +135,11 @@ class RedmineMigrationSourceTest extends TestCase {
 
 		$sample = (new RedmineMigrationSource($gateway))->sample('issue', [], 5);
 
-		$this->assertCount(1, $sample);
+		$this->assertCount(expectedCount: 1, haystack: $sample);
 		$shape = $sample[0]->toArray();
-		$this->assertSame('redmine', $shape['provenance']['provider']);
-		$this->assertSame('42', $shape['provenance']['sourceIdentifier']);
-		$this->assertTrue($shape['match']['matchable']);
+		$this->assertSame(expected: 'redmine', actual: $shape['provenance']['provider']);
+		$this->assertSame(expected: '42', actual: $shape['provenance']['sourceIdentifier']);
+		$this->assertTrue(condition: $shape['match']['matchable']);
 	}//end testEveryIssueCarriesItsRedmineIdentity()
 
 	/**
@@ -154,9 +154,9 @@ class RedmineMigrationSourceTest extends TestCase {
 
 		$sample = (new RedmineMigrationSource($gateway))->sample('journal');
 
-		$this->assertCount(1, $sample);
-		$this->assertNull($sample[0]->getForeignId());
-		$this->assertFalse($sample[0]->isMatchable());
+		$this->assertCount(expectedCount: 1, haystack: $sample);
+		$this->assertNull(actual: $sample[0]->getForeignId());
+		$this->assertFalse(condition: $sample[0]->isMatchable());
 	}//end testAJournalEntryIsNotMatchable()
 
 	/**
@@ -180,8 +180,8 @@ class RedmineMigrationSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheAdapterIdIsRedmine(): void {
-		$this->assertSame(RedmineMigrationSource::ID, (new RedmineMigrationSource($this->gateway()))->id());
-		$this->assertSame('redmine', RedmineMigrationSource::ID);
+		$this->assertSame(expected: RedmineMigrationSource::ID, actual: (new RedmineMigrationSource($this->gateway()))->id());
+		$this->assertSame(expected: 'redmine', actual: RedmineMigrationSource::ID);
 	}//end testTheAdapterIdIsRedmine()
 
 	/**
@@ -192,7 +192,7 @@ class RedmineMigrationSourceTest extends TestCase {
 	 */
 	public function testAReadStopsAtAnUnreachablePageAndSkipsNonRows(): void {
 		$gateway = $this->gateway();
-		$gateway->expects($this->exactly(2))->method('read')->willReturnCallback(
+		$gateway->expects($this->exactly(count: 2))->method('read')->willReturnCallback(
 			static function (string $id, string $slug, string $endpoint, array $query): array {
 				if ($query['offset'] > 0) {
 					throw new SourceUnreachableException('redmine', 'down');
@@ -204,8 +204,8 @@ class RedmineMigrationSourceTest extends TestCase {
 
 		$records = (array)(new RedmineMigrationSource($gateway))->read('issue');
 
-		$this->assertCount(2, $records);
-		$this->assertSame(['1', '2'], array_map(static fn ($record) => $record->getForeignId(), $records));
+		$this->assertCount(expectedCount: 2, haystack: $records);
+		$this->assertSame(expected: ['1', '2'], actual: array_map(static fn ($record) => $record->getForeignId(), $records));
 	}//end testAReadStopsAtAnUnreachablePageAndSkipsNonRows()
 
 	/**
@@ -217,7 +217,7 @@ class RedmineMigrationSourceTest extends TestCase {
 		$gateway = $this->gateway();
 		$gateway->expects($this->once())->method('read')->willReturn(['total_count' => 99, 'issues' => []]);
 
-		$this->assertSame([], (array)(new RedmineMigrationSource($gateway))->read('issue'));
+		$this->assertSame(expected: [], actual: (array)(new RedmineMigrationSource($gateway))->read('issue'));
 	}//end testAnEmptyPageEndsARead()
 
 	/**
@@ -234,8 +234,8 @@ class RedmineMigrationSourceTest extends TestCase {
 		$adapter = new RedmineMigrationSource($gateway);
 		$sample = $adapter->sample('project', [], 2);
 
-		$this->assertSame(['7', '8'], array_map(static fn ($record) => $record->getForeignId(), $sample));
-		$this->assertSame([], $adapter->sample('invoice'));
+		$this->assertSame(expected: ['7', '8'], actual: array_map(static fn ($record) => $record->getForeignId(), $sample));
+		$this->assertSame(expected: [], actual: $adapter->sample('invoice'));
 	}//end testASampleIsBoundedAndSkipsNonRows()
 
 	/**
@@ -247,6 +247,6 @@ class RedmineMigrationSourceTest extends TestCase {
 		$gateway = $this->gateway();
 		$gateway->method('read')->willThrowException(new SourceUnreachableException('redmine', 'down'));
 
-		$this->assertSame([], (new RedmineMigrationSource($gateway))->sample('issue'));
+		$this->assertSame(expected: [], actual: (new RedmineMigrationSource($gateway))->sample('issue'));
 	}//end testASampleOfAnUnreachableSourceIsEmpty()
 }//end class
