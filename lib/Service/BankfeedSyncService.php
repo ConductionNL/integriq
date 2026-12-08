@@ -214,7 +214,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 				'accounts' => [],
 				'lifecycleState' => 'pending',
 			],
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION),
+			_rbac: false
 		);
 
 		return [
@@ -290,7 +291,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid()),
+			_rbac: false
 		);
 
 		$this->emitConsentEvent(type: self::EVENT_TYPE_CONSENT_GRANTED, connection: $saved);
@@ -358,7 +360,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 
 		$this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid()),
+			_rbac: false
 		);
 
 		return $data['accounts'];
@@ -387,7 +390,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 					'register' => self::REGISTER,
 					'schema' => self::SCHEMA_CONNECTION,
 				],
-			]
+			],
+			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -461,7 +465,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 		$data['lastSyncAt'] = $run->until;
 		$this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid()),
+			_rbac: false
 		);
 
 		// Keep the in-memory entity in step for callers holding the reference.
@@ -533,7 +538,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 				'transactionCount' => count($pull['transactions']),
 				'transactions' => $pull['transactions'],
 			],
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_BATCH)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_BATCH),
+			_rbac: false
 		);
 
 		$this->eventService->emitCloudEvent(
@@ -595,7 +601,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 			$data['lifecycleState'] = 'expired';
 			$saved = $this->objectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid()),
+				_rbac: false
 			);
 			$connection->setObject($saved->getObject());
 			$this->logger->info(
@@ -612,7 +619,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 			$data['expiryWarnedAt'] = $now->format('c');
 			$saved = $this->objectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid()),
+				_rbac: false
 			);
 			$connection->setObject($saved->getObject());
 			$this->logger->info(
@@ -645,7 +653,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid()),
+			_rbac: false
 		);
 
 		$this->logger->warning(
@@ -784,7 +793,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 					'consentReference' => $reference,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -815,7 +825,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 					'connectionId' => $connectionId,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
