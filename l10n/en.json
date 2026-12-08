@@ -501,10 +501,8 @@
         "Note: the backend handler for upload is still pending. Configuration is persisted so it activates once the dispatcher case lands.": "Note: the backend handler for upload is still pending. Configuration is persisted so it activates once the dispatcher case lands.",
         "Object filter (optional)": "Object filter (optional)",
         "Object ID path (optional)": "Object ID path (optional)",
-        "Only needed when changes flow back from target to source.": "Only needed when changes flow back from target to source.",
         "Operator": "Operator",
         "Optional: change detection": "Optional: change detection",
-        "Optional: for bidirectional sync": "Optional: for bidirectional sync",
         "Order": "Order",
         "Origin ID path (optional)": "Origin ID path (optional)",
         "Origin id:": "Origin id:",
@@ -602,7 +600,6 @@
         "Synchronization test failed": "Synchronization test failed",
         "Synchronizations to trigger when this one completes.": "Synchronizations to trigger when this one completes.",
         "Tags (comma-separated)": "Tags (comma-separated)",
-        "Target → Source mapping": "Target → Source mapping",
         "Target Type": "Target Type",
         "Template": "Template",
         "Test connection": "Test connection",
@@ -2170,7 +2167,6 @@
         "Mapping slug applied to incoming request payload": "Mapping slug applied to incoming request payload",
         "Mapping slug applied to outgoing response payload": "Mapping slug applied to outgoing response payload",
         "Mapping slug for source-to-target field transformation": "Mapping slug for source-to-target field transformation",
-        "Mapping slug for target-to-source reverse transformation (bidirectional sync)": "Mapping slug for target-to-source reverse transformation (bidirectional sync)",
         "Mapping slug used to compute the source hash": "Mapping slug used to compute the source hash",
         "Mapping/translation hooks applied to outbound payloads": "Mapping/translation hooks applied to outbound payloads",
         "Materialised payload sent to the consumer (may differ from raw event data after mapping)": "Materialised payload sent to the consumer (may differ from raw event data after mapping)",
@@ -2654,7 +2650,6 @@
         "Target Reference": "Target Reference",
         "Target Result": "Target Result",
         "Target Snapshot": "Target Snapshot",
-        "Target Source Mapping": "Target Source Mapping",
         "Target Source UUID for kind=notificaties: the Notificaties API to POST /notificaties to": "Target Source UUID for kind=notificaties: the Notificaties API to POST /notificaties to",
         "Target field to source expression. Every target field must exist on the case type": "Target field to source expression. Every target field must exist on the case type",
         "Target job UUID for kind=job": "Target job UUID for kind=job",
@@ -5323,7 +5318,10 @@
         "You can only change a subscription you own": "You can only change a subscription you own",
         "The broker address changed: enter its password or credential reference again": "The broker address changed: enter its password or credential reference again",
         "Public": "Public",
-        "Whether anonymous callers may read this endpoint without an authentication rule. Only GET on a register/schema endpoint without rules, mappings or conditions takes the public fast path; every other call runs the full rule pipeline.": "Whether anonymous callers may read this endpoint without an authentication rule. Only GET on a register/schema endpoint without rules, mappings or conditions takes the public fast path; every other call runs the full rule pipeline."
+        "Whether anonymous callers may read this endpoint without an authentication rule. Only GET on a register/schema endpoint without rules, mappings or conditions takes the public fast path; every other call runs the full rule pipeline.": "Whether anonymous callers may read this endpoint without an authentication rule. Only GET on a register/schema endpoint without rules, mappings or conditions takes the public fast path; every other call runs the full rule pipeline.",
+        "The endpoint filter is not supported on call logs.": "The endpoint filter is not supported on call logs.",
+        "%1$s is not a date.": "%1$s is not a date.",
+        "status_code takes one code or a low,high range, such as 400,499.": "status_code takes one code or a low,high range, such as 400,499."
     },
     "plurals": {}
 }

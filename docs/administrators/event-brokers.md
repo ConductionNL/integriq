@@ -75,6 +75,20 @@ when the produce failed. The request succeeded. The produce did not.
 Both are recorded as failed deliveries and both retry, so nothing is lost while
 you fix the binding.
 
+## What the broker receives, and what the trace keeps
+
+The broker gets the whole CloudEvent, `data` included. That is the point of a
+broker, so Integriq does not strip or bound it. Treat the broker as a trusted
+processor: you decide what a subscription sends there, and a subscription on
+events that carry personal data (a BSN, a name, an address) sends that data.
+Check the processing agreement with whoever runs the broker before you point
+such a subscription at it.
+
+Every publish leaves one step on the event's trace, the same as a webhook
+delivery: the broker, topic, routing key, content mode, the event's id, type
+and source, and the broker's answer or the error. Secret header values are
+masked. The event's `data` is never copied into the trace.
+
 ## Nothing configured yet
 
 A subscription pointing at the `log` transport writes a warning and refuses.

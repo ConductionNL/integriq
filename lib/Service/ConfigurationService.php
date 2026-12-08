@@ -1018,10 +1018,6 @@ class ConfigurationService implements ConfigurationServiceInterface {
 				$ids['mapping'][] = $data['sourceTargetMapping'];
 			}
 
-			if (empty($data['targetSourceMapping']) === false) {
-				$ids['mapping'][] = $data['targetSourceMapping'];
-			}
-
 			$ids = $this->collectSideExportIds(ids: $ids, side: ['type' => ($data['sourceType'] ?? ''), 'id' => ($data['sourceId'] ?? '')]);
 			$ids = $this->collectSideExportIds(ids: $ids, side: ['type' => ($data['targetType'] ?? ''), 'id' => ($data['targetId'] ?? '')]);
 

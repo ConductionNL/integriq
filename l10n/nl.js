@@ -659,7 +659,6 @@ OC.L10N.register(
         "On reject": "Bij afwijzing",
         "On timeout": "Bij time-out",
         "One CloudEvents type per line, e.g. com.nextcloud.files.node.created": "Eén CloudEvents-type per regel, bijv. com.nextcloud.files.node.created",
-        "Only needed when changes flow back from target to source.": "Alleen nodig wanneer wijzigingen terugvloeien van doel naar bron.",
         "Open": "Openen",
         "Open Sources": "Bronnen openen",
         "Open catalog item {name}": "Catalogusitem {name} openen",
@@ -668,7 +667,6 @@ OC.L10N.register(
         "Operator": "Operator",
         "Optional prefix stripped before comparison (e.g. 'Bearer '). Leave empty for a bare token.": "Optioneel prefix dat vóór vergelijking wordt verwijderd (bijv. 'Bearer '). Laat leeg voor een kale token.",
         "Optional: change detection": "Optioneel: wijzigingsdetectie",
-        "Optional: for bidirectional sync": "Optioneel: voor bidirectionele synchronisatie",
         "Options": "Opties",
         "Order": "Volgorde",
         "Origin ID": "Oorsprong-ID",
@@ -931,7 +929,6 @@ OC.L10N.register(
         "Target environment": "Doelomgeving",
         "Target property": "Doeleigenschap",
         "Target type": "Doeltype",
-        "Target → Source mapping": "Doel → Bron-mapping",
         "Template": "Sjabloon",
         "Test": "Testen",
         "Test connection": "Verbinding testen",
@@ -4565,7 +4562,6 @@ OC.L10N.register(
         "Target Reference": "Doelverwijzing",
         "Target Result": "Doelresultaat",
         "Target Snapshot": "Momentopname van het doel",
-        "Target Source Mapping": "Mapping van doel naar bron",
         "Target job UUID for kind=job": "UUID van de doeltaak bij kind=job",
         "Target-side object identifier": "Objectidentificatie aan de doelkant",
         "Target-specific configuration overrides": "Configuratie-overschrijvingen per doel",
@@ -4813,7 +4809,6 @@ OC.L10N.register(
         "Mapping slug applied to incoming request payload": "Mappingslug voor de payload van binnenkomende verzoeken",
         "Mapping slug applied to outgoing response payload": "Mappingslug voor de payload van uitgaande antwoorden",
         "Mapping slug for source-to-target field transformation": "Mappingslug voor het omzetten van velden van bron naar doel",
-        "Mapping slug for target-to-source reverse transformation (bidirectional sync)": "Mappingslug voor het terug omzetten van doel naar bron (synchronisatie in twee richtingen)",
         "Mapping slug used to compute the source hash": "Mappingslug waarmee de bronhash wordt berekend",
         "Mapping/translation hooks applied to outbound payloads": "Mapping- en vertaalhooks voor uitgaande payloads",
         "Materialised payload sent to the consumer (may differ from raw event data after mapping)": "Uitgewerkte payload die naar de afnemer gaat (kan na mapping afwijken van de ruwe gebeurtenisgegevens)",
@@ -5411,7 +5406,10 @@ OC.L10N.register(
         "You can only change a subscription you own": "Je kunt alleen een abonnement wijzigen dat van jou is",
         "The broker address changed: enter its password or credential reference again": "Het adres van de broker is gewijzigd: vul het wachtwoord of de verwijzing naar de inloggegevens opnieuw in",
         "Public": "Openbaar",
-        "Whether anonymous callers may read this endpoint without an authentication rule. Only GET on a register/schema endpoint without rules, mappings or conditions takes the public fast path; every other call runs the full rule pipeline.": "Of anonieme aanroepers dit endpoint mogen lezen zonder authenticatieregel. Alleen een GET op een register/schema-endpoint zonder regels, mappings of voorwaarden neemt het snelle openbare pad; elke andere aanroep doorloopt alle regels."
+        "Whether anonymous callers may read this endpoint without an authentication rule. Only GET on a register/schema endpoint without rules, mappings or conditions takes the public fast path; every other call runs the full rule pipeline.": "Of anonieme aanroepers dit endpoint mogen lezen zonder authenticatieregel. Alleen een GET op een register/schema-endpoint zonder regels, mappings of voorwaarden neemt het snelle openbare pad; elke andere aanroep doorloopt alle regels.",
+        "The endpoint filter is not supported on call logs.": "Het eindpuntfilter wordt niet ondersteund op aanroeplogs.",
+        "%1$s is not a date.": "%1$s is geen datum.",
+        "status_code takes one code or a low,high range, such as 400,499.": "status_code neemt één code of een bereik laag,hoog, zoals 400,499."
     },
     "nplurals=2; plural=(n != 1);"
 )

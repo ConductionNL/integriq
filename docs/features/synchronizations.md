@@ -37,6 +37,12 @@ A **Synchronization** defines a complete data flow between a source system and a
 |-------|-------------|
 | `mappingId` | Mapping applied to inbound data before writing to target |
 
+### One direction per synchronization
+
+A synchronization runs one way: from its source into its target. There is no reverse mapping (`targetSourceMapping` was retired in #2172; an older export that still carries it imports without it).
+
+To send changes made in the register back to the source, build a flow: start it on the object's update event, map the object, and write it to the source through a call step. Keep the source's own echo from coming back as a change by letting the pull compare hashes, as it already does.
+
 ## Process Flow
 
 ```

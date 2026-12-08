@@ -651,10 +651,8 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 			],
 			// 'a hash computed through a mapping' is gone: the contract step runs
 			// the hash mapping itself (`hashMapping`), see the test below.
-			'a reverse mapping' => [
-				['targetSourceMapping' => 'tender-to-tenderned'],
-				'targetSourceMapping',
-			],
+			// 'a reverse mapping' is gone: targetSourceMapping is retired (#2172),
+			// a synchronization runs one way and sending changes back is a flow.
 			'per-pass conditions' => [
 				['conditions' => [['==' => ['status', 'open']]]],
 				'conditions',
