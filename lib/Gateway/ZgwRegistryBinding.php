@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Gateway;
 
+use OCA\Integriq\Exception\EgressRefusedException;
+use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCP\Http\Client\IClientService;
 use OCP\IAppConfig;
 use Psr\Log\LoggerInterface;
@@ -64,11 +66,14 @@ class ZgwRegistryBinding implements ZgwRegistryBindingInterface {
 	 * @param IAppConfig $appConfig App configuration store.
 	 * @param IClientService $clientService HTTP client service, for the reachability test.
 	 * @param LoggerInterface $logger Structured logger.
+	 * @param EgressGuardInterface|null $egressGuard Refuses an internal or metadata base URL before it is probed
+	 *                                               (integriq#2110). The container always injects it.
 	 */
 	public function __construct(
 		private readonly IAppConfig $appConfig,
 		private readonly IClientService $clientService,
 		private readonly LoggerInterface $logger,
+		private readonly ?EgressGuardInterface $egressGuard = null,
 	) {
 	}//end __construct()
 
@@ -128,10 +133,22 @@ class ZgwRegistryBinding implements ZgwRegistryBindingInterface {
 	 * @return array{ok: bool, message: string, binding: array} The verdict.
 	 */
 	private function probe(array $binding, string $baseUrl): array {
+		$url = rtrim($baseUrl, '/') . '/zaken';
 		try {
+			$this->egressGuard?->assertAllowed(url: $url);
+		} catch (EgressRefusedException $e) {
+			return $this->verdict(
+				binding: $binding,
+				outcome: ['ok' => false, 'message' => sprintf('The ZGW registry at "%s" may not be called: %s', $baseUrl, $e->getMessage())]
+			);
+		}
+
+		try {
+			// No redirects: a hop is not judged by the guard, and a probe does
+			// not need one; a 3xx already shows the registry is there.
 			$response = $this->clientService->newClient()->get(
-				rtrim($baseUrl, '/') . '/zaken',
-				['timeout' => 10, 'headers' => ['Accept' => 'application/json']]
+				$url,
+				['timeout' => 10, 'headers' => ['Accept' => 'application/json'], 'allow_redirects' => false]
 			);
 		} catch (Throwable $e) {
 			return $this->unreachable(binding: $binding, failure: ['baseUrl' => $baseUrl, 'error' => $e->getMessage()]);

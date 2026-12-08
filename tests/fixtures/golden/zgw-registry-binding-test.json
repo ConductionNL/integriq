@@ -32,7 +32,8 @@
                     "timeout": 10,
                     "headers": {
                         "Accept": "application/json"
-                    }
+                    },
+                    "allow_redirects": false
                 }
             ]
         ],
@@ -114,7 +115,8 @@
                     "timeout": 10,
                     "headers": {
                         "Accept": "application/json"
-                    }
+                    },
+                    "allow_redirects": false
                 }
             ]
         ],
@@ -140,7 +142,8 @@
                     "timeout": 10,
                     "headers": {
                         "Accept": "application/json"
-                    }
+                    },
+                    "allow_redirects": false
                 }
             ]
         ],
@@ -166,7 +169,8 @@
                     "timeout": 10,
                     "headers": {
                         "Accept": "application/json"
-                    }
+                    },
+                    "allow_redirects": false
                 }
             ]
         ],
@@ -192,7 +196,8 @@
                     "timeout": 10,
                     "headers": {
                         "Accept": "application/json"
-                    }
+                    },
+                    "allow_redirects": false
                 }
             ]
         ],
@@ -218,7 +223,8 @@
                     "timeout": 10,
                     "headers": {
                         "Accept": "application/json"
-                    }
+                    },
+                    "allow_redirects": false
                 }
             ]
         ],
@@ -244,7 +250,8 @@
                     "timeout": 10,
                     "headers": {
                         "Accept": "application/json"
-                    }
+                    },
+                    "allow_redirects": false
                 }
             ]
         ],
@@ -270,7 +277,8 @@
                     "timeout": 10,
                     "headers": {
                         "Accept": "application/json"
-                    }
+                    },
+                    "allow_redirects": false
                 }
             ]
         ],
@@ -296,7 +304,8 @@
                     "timeout": 10,
                     "headers": {
                         "Accept": "application/json"
-                    }
+                    },
+                    "allow_redirects": false
                 }
             ],
             [

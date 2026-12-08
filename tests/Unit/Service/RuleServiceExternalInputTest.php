@@ -129,7 +129,7 @@ class RuleServiceExternalInputTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnExistingSourceIsReusedAndTheObjectAdded(): void {
-		$source = ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://api.example.test/zaken/1'], 'src-1');
+		$source = ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://api.example.test/zaken/1', 'isEnabled' => true], 'src-1');
 		$this->orObjectService->expects($this->once())->method('findAll')
 			->with(['filters' => ['register' => 'integriq', 'schema' => 'source', 'location' => 'https://api.example.test/zaken/1']], false, false)
 			->willReturn(['results' => [$source]]);
@@ -154,7 +154,7 @@ class RuleServiceExternalInputTest extends TestCase {
 	 * @return void
 	 */
 	public function testAListOfUrlsAddsOneObjectPerUrl(): void {
-		$source = ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://api.example.test/zaken/x'], 'src-1');
+		$source = ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://api.example.test/zaken/x', 'isEnabled' => true], 'src-1');
 		$this->orObjectService->expects($this->exactly(2))->method('findAll')->willReturn(['results' => [$source]]);
 		$this->callService->expects($this->exactly(2))->method('call')->willReturnOnConsecutiveCalls(
 			$this->answer(200, ['id' => 'zaak-1']),
@@ -170,28 +170,48 @@ class RuleServiceExternalInputTest extends TestCase {
 	}//end testAListOfUrlsAddsOneObjectPerUrl()
 
 	/**
-	 * An unknown URL gets a credential-less API source created for it, as the engine.
+	 * An unknown URL gets a credential-less API source recorded DISABLED, and is
+	 * not fetched until an administrator enables it (integriq#970).
 	 *
 	 * @return void
 	 */
-	public function testAnUnknownUrlGetsACredentialLessSource(): void {
-		$created = ObjectServiceMockBuilder::objectEntity($this, [], 'src-new');
+	public function testAnUnknownUrlGetsADisabledCredentialLessSource(): void {
+		$created = ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => false], 'src-new');
 		$this->orObjectService->method('findAll')->willReturn(['results' => []]);
 		$this->orObjectService->expects($this->once())->method('saveObject')
 			->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
-				'object' => ['location' => 'https://api.example.test/zaken/2', 'name' => '2', 'type' => 'api', 'isEnabled' => true],
+				'object' => ['location' => 'https://api.example.test/zaken/2', 'name' => '2', 'type' => 'api', 'isEnabled' => false],
 				'register' => 'integriq',
 				'schema' => 'source',
 				'uuid' => false,
 				'_rbac' => false,
 			]))
 			->willReturn($created);
-		$this->callService->expects($this->once())->method('call')->with($created)->willReturn($this->answer(200, ['id' => 'zaak-2']));
+		$this->callService->expects($this->never())->method('call');
 
 		$result = $this->service->extendExternalUrl(rule: $this->rule(['zaak']), data: ['zaak' => 'https://api.example.test/zaken/2']);
 
-		$this->assertSame(['zaak' => ['id' => 'zaak-2']], $result['extendedParameters']);
-	}//end testAnUnknownUrlGetsACredentialLessSource()
+		$this->assertInstanceOf(JSONResponse::class, $result);
+		$this->assertSame(400, $result->getStatus());
+	}//end testAnUnknownUrlGetsADisabledCredentialLessSource()
+
+	/**
+	 * A URL the egress guard refuses is neither recorded as a source nor fetched (integriq#970).
+	 *
+	 * @return void
+	 */
+	public function testARefusedUrlLeavesNoSource(): void {
+		$service = $this->service;
+		$this->callService->method('egressRefusalFor')->willReturn('The host "169.254.169.254" is link-local.');
+		$this->orObjectService->expects($this->never())->method('findAll');
+		$this->orObjectService->expects($this->never())->method('saveObject');
+		$this->callService->expects($this->never())->method('call');
+
+		$result = $service->extendExternalUrl(rule: $this->rule(['zaak']), data: ['zaak' => 'http://169.254.169.254/latest/meta-data/']);
+
+		$this->assertInstanceOf(JSONResponse::class, $result);
+		$this->assertSame(400, $result->getStatus());
+	}//end testARefusedUrlLeavesNoSource()
 
 	/**
 	 * A failed fetch answers 400 naming the field.
@@ -199,7 +219,7 @@ class RuleServiceExternalInputTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedFetchAnswersInvalidInputForTheField(): void {
-		$this->orObjectService->method('findAll')->willReturn([ObjectServiceMockBuilder::objectEntity($this, [], 'src-1')]);
+		$this->orObjectService->method('findAll')->willReturn([ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true], 'src-1')]);
 		$this->callService->method('call')->willReturn($this->answer(404, []));
 
 		$result = $this->service->extendExternalUrl(rule: $this->rule(['body.zaak']), data: ['body' => ['zaak' => 'https://api.example.test/zaken/9']]);
@@ -224,7 +244,7 @@ class RuleServiceExternalInputTest extends TestCase {
 	 */
 	public function testAFetchExceptionIsLoggedAndNotReturned(): void {
 		$internal = 'SQLSTATE[HY000] connect to db.internal.example:5432 failed';
-		$this->orObjectService->method('findAll')->willReturn([ObjectServiceMockBuilder::objectEntity(test: $this, body: [], uuid: 'src-1')]);
+		$this->orObjectService->method('findAll')->willReturn([ObjectServiceMockBuilder::objectEntity(test: $this, body: ['isEnabled' => true], uuid: 'src-1')]);
 		$this->callService->method('call')->willThrowException(new \Exception(message: $internal));
 		$this->logger->expects($this->once())->method('warning')->with(
 			'Rule extend_external_input could not retrieve the referenced object',
@@ -248,7 +268,7 @@ class RuleServiceExternalInputTest extends TestCase {
 	 * @return void
 	 */
 	public function testExistingExtendedParametersWin(): void {
-		$this->orObjectService->method('findAll')->willReturn(['results' => [ObjectServiceMockBuilder::objectEntity($this, [], 'src-1')]]);
+		$this->orObjectService->method('findAll')->willReturn(['results' => [ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true], 'src-1')]]);
 		$this->callService->method('call')->willReturn($this->answer(200, ['id' => 'fresh']));
 
 		$result = $this->service->extendExternalUrl(

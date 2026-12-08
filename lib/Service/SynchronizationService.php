@@ -14452,7 +14452,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return array
 	 * @throws ContainerExceptionInterface
 	 * @throws NotFoundExceptionInterface
-	 * @throws Exception
+	 * @throws Exception When the rule has no configuration, or a file could not be saved.
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 */
@@ -14475,6 +14475,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
 
 		// Check if associative array (multiple files with metadata).
+		// A file that could not be saved fails the rule (integriq#970a), after the
+		// others were tried, instead of reading as a success with a null path.
+		$failed = [];
 		if (is_array($files) === true && isset($files[0]) === true && array_keys($files[0]) !== range(0, count($files[0]) - 1)) {
 			$result = [];
 			foreach ($files as $key => $value) {
@@ -14504,18 +14507,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				// Determine if we should share the file - only if there are user-defined tags.
 				$shouldShare = (empty($allTags) === false);
 
-				try {
-					// Use the new saveFile method.
-					$file = $fileService->saveFile(
-						objectEntity: $objectEntity,
-						upload: new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $allTags)
-					);
-
-					$result[$key] = $file->getPath();
-				} catch (Exception $exception) {
-					$this->logger->error("Failed to save file $fileName: " . $exception->getMessage(), ['exception' => $exception]);
-					$result[$key] = null;
-				}
+				$upload = new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $allTags);
+				$result[$key] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
 			}//end foreach
 
 			$dataDot[$config['filePath']] = $result;
@@ -14530,22 +14523,36 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			// Determine if we should share the file - only if there are user-defined tags.
 			$shouldShare = (empty($tags) === false);
 
-			try {
-				// Use the new saveFile method.
-				$file = $fileService->saveFile(
-					objectEntity: $objectEntity,
-					upload: new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $tags)
-				);
-
-				$dataDot[$config['filePath']] = $file->getPath();
-			} catch (Exception $exception) {
-				$this->logger->error("Failed to save file $fileName: " . $exception->getMessage(), ['exception' => $exception]);
-				$dataDot[$config['filePath']] = null;
-			}
+			$upload = new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $tags);
+			$dataDot[$config['filePath']] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
 		}//end if
+
+		if ($failed !== []) {
+			throw new Exception(sprintf('%d file(s) could not be saved on object %s: %s', count($failed), $objectId, implode(', ', $failed)));
+		}
 
 		return $dataDot->jsonSerialize();
 	}//end processWriteFileRule()
+
+	/**
+	 * Save one file of a write_file rule; a failure is logged and its name collected.
+	 *
+	 * @param object             $fileService  OpenRegister's file service.
+	 * @param object             $objectEntity The object the file belongs to.
+	 * @param FileUpload         $upload       The file.
+	 * @param array<int, string> $failed       Names of the files that could not be saved, appended to.
+	 *
+	 * @return string|null The stored file's path, or null when it could not be saved.
+	 */
+	private function saveRuleFile(object $fileService, object $objectEntity, FileUpload $upload, array &$failed): ?string {
+		try {
+			return $fileService->saveFile(objectEntity: $objectEntity, upload: $upload)->getPath();
+		} catch (Exception $exception) {
+			$this->logger->error("Failed to save file {$upload->fileName}: " . $exception->getMessage(), ['exception' => $exception]);
+			$failed[] = (string) $upload->fileName;
+			return null;
+		}
+	}//end saveRuleFile()
 
 	/**
 	 * Processes an error rule.
