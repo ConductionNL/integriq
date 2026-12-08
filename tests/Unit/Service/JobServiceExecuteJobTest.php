@@ -443,6 +443,7 @@ class JobServiceExecuteJobTest extends TestCase {
 
 		$this->assertTrue(condition: $this->actionRanAsSystem);
 		$this->assertFalse(condition: SystemOperationContext::isActive(), message: 'the context ends with the action');
+		$this->assertNull(actual: $this->saved['job_log'][0]['userId'], message: 'a system run logs no run-as user (#2853)');
 	}//end testAScheduledRunWithoutAUserActsAsTheSystem()
 
 	/**
@@ -458,6 +459,7 @@ class JobServiceExecuteJobTest extends TestCase {
 		$this->service->executeJob(job: $this->job(overrides: ['userId' => 'alice']), scheduled: true);
 
 		$this->assertFalse(condition: $this->actionRanAsSystem);
+		$this->assertSame(expected: 'alice', actual: $this->saved['job_log'][0]['userId'], message: 'the log names the run-as user (#2853)');
 	}//end testAScheduledRunWithAUserActsAsThatUser()
 
 	/**
