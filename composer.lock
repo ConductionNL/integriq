@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "104a1caefa8c8fcece9e22b17d6abde5",
+    "content-hash": "20dc1e8aa48354167f525200e826f103",
     "packages": [
         {
             "name": "adbario/php-dot-notation",
@@ -440,16 +440,16 @@
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "8.6.0",
+            "version": "8.6.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/guzzle.git",
-                "reference": "ba6574fd975ab16f87dc356729a36777c03851e8"
+                "reference": "d55f64afcb060d98a911f6c078e87059092f2aea"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/ba6574fd975ab16f87dc356729a36777c03851e8",
-                "reference": "ba6574fd975ab16f87dc356729a36777c03851e8",
+                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/d55f64afcb060d98a911f6c078e87059092f2aea",
+                "reference": "d55f64afcb060d98a911f6c078e87059092f2aea",
                 "shasum": ""
             },
             "require": {
@@ -547,7 +547,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/guzzle/issues",
-                "source": "https://github.com/guzzle/guzzle/tree/8.6.0"
+                "source": "https://github.com/guzzle/guzzle/tree/8.6.2"
             },
             "funding": [
                 {
@@ -563,7 +563,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-22T16:48:13+00:00"
+            "time": "2026-12-01T23:28:28+00:00"
         },
         {
             "name": "guzzlehttp/promises",
@@ -7104,24 +7104,24 @@
         },
         {
             "name": "cyclonedx/cyclonedx-php-composer",
-            "version": "v6.2.0",
+            "version": "v7.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/CycloneDX/cyclonedx-php-composer.git",
-                "reference": "934440a5ef7c3c3cdb58c3c3d389d412630ccbf6"
+                "reference": "39706996613e0f01661421d23337c9cedb499f84"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/CycloneDX/cyclonedx-php-composer/zipball/934440a5ef7c3c3cdb58c3c3d389d412630ccbf6",
-                "reference": "934440a5ef7c3c3cdb58c3c3d389d412630ccbf6",
+                "url": "https://api.github.com/repos/CycloneDX/cyclonedx-php-composer/zipball/39706996613e0f01661421d23337c9cedb499f84",
+                "reference": "39706996613e0f01661421d23337c9cedb499f84",
                 "shasum": ""
             },
             "require": {
                 "composer-plugin-api": "^2.3",
                 "composer/spdx-licenses": "^1.5.7",
-                "cyclonedx/cyclonedx-library": "^4.0",
-                "package-url/packageurl-php": "^1.0",
-                "php": "^8.1"
+                "cyclonedx/cyclonedx-library": "^4.0 || ^5.0",
+                "package-url/packageurl-php": "^1.0 || ^2.0",
+                "php": "^8.3"
             },
             "require-dev": {
                 "composer/composer": "^2.3.0",
@@ -7132,7 +7132,7 @@
             "extra": {
                 "class": "CycloneDX\\Composer\\Plugin",
                 "branch-alias": {
-                    "dev-master": "6.x-dev"
+                    "dev-master": "7.x-dev"
                 },
                 "composer-normalize": {
                     "indent-size": 4,
@@ -7178,7 +7178,7 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-02-17T13:23:10+00:00"
+            "time": "2026-12-01T15:29:00+00:00"
         },
         {
             "name": "danog/advanced-json-rpc",
@@ -8912,16 +8912,16 @@
         },
         {
             "name": "phpmetrics/phpmetrics",
-            "version": "v2.11.0",
+            "version": "v2.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpmetrics/PhpMetrics.git",
-                "reference": "55c5e23b34afb8fa9b6c6ea95cbd59b710160235"
+                "reference": "9eed8bdb644963283d7015ce1adab728524138fb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpmetrics/PhpMetrics/zipball/55c5e23b34afb8fa9b6c6ea95cbd59b710160235",
-                "reference": "55c5e23b34afb8fa9b6c6ea95cbd59b710160235",
+                "url": "https://api.github.com/repos/phpmetrics/PhpMetrics/zipball/9eed8bdb644963283d7015ce1adab728524138fb",
+                "reference": "9eed8bdb644963283d7015ce1adab728524138fb",
                 "shasum": ""
             },
             "require": {
@@ -8970,7 +8970,7 @@
             ],
             "support": {
                 "issues": "https://github.com/PhpMetrics/PhpMetrics/issues",
-                "source": "https://github.com/phpmetrics/PhpMetrics/tree/v2.11.0"
+                "source": "https://github.com/phpmetrics/PhpMetrics/tree/v2.12.0"
             },
             "funding": [
                 {
@@ -8978,7 +8978,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-08-09T06:58:42+00:00"
+            "time": "2026-12-01T08:34:53+00:00"
         },
         {
             "name": "phpstan/phpdoc-parser",
@@ -9029,11 +9029,11 @@
         },
         {
             "name": "phpstan/phpstan",
-            "version": "2.3.7",
+            "version": "2.4.0",
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/90c91c2498849ab8cc4e873864bbf1cb2bf6ea12",
-                "reference": "90c91c2498849ab8cc4e873864bbf1cb2bf6ea12",
+                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/ea68c21b4f16a6969196a8c663dcf58e7bae5504",
+                "reference": "ea68c21b4f16a6969196a8c663dcf58e7bae5504",
                 "shasum": ""
             },
             "require": {
@@ -9089,7 +9089,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-19T10:31:11+00:00"
+            "time": "2026-12-04T09:27:29+00:00"
         },
         {
             "name": "phpunit/php-code-coverage",
@@ -12881,5 +12881,5 @@
     "platform-overrides": {
         "php": "8.3.16"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.6.0"
 }
