@@ -96,6 +96,33 @@ class ScriptRuleGuardListenerTest extends TestCase {
 	}//end testARunnableScriptRuleAndOtherObjectsPass()
 
 	/**
+	 * Limits below the minimum are refused as too low.
+	 *
+	 * @return void
+	 */
+	public function testLimitsBelowTheMinimumAreRefused(): void {
+		$refusal = $this->guard(available: true)->refusal(['source' => 'return item', 'timeoutMs' => 0, 'memoryMb' => 16]);
+
+		$this->assertSame('script_limit_too_low', $refusal['code']);
+		$this->assertSame('A script needs a time limit of at least 1 ms and a memory limit of at least 8 MB.', $refusal['message']);
+	}//end testLimitsBelowTheMinimumAreRefused()
+
+	/**
+	 * An unrelated event and an object whose register cannot be resolved pass untouched.
+	 *
+	 * @return void
+	 */
+	public function testOtherEventsAndUnresolvableObjectsPass(): void {
+		$event = $this->createMock(\OCP\EventDispatcher\Event::class);
+		$event->expects($this->never())->method('stopPropagation');
+		$this->guard(available: false)->handle($event);
+
+		$script = new ObjectCreatingEvent($this->rule(type: 'script', configuration: []));
+		$this->guard(available: false, unresolvable: true)->handle($script);
+		$this->assertFalse($script->isPropagationStopped());
+	}//end testOtherEventsAndUnresolvableObjectsPass()
+
+	/**
 	 * A rule of the given type.
 	 *
 	 * @param string $type          The rule type.
@@ -117,10 +144,11 @@ class ScriptRuleGuardListenerTest extends TestCase {
 	 *
 	 * @param bool   $available Whether the runner answers.
 	 * @param string $schema    The schema slug the saved object resolves to.
+	 * @param bool   $unresolvable Whether the register lookup fails.
 	 *
 	 * @return ScriptRuleGuardListener The guard.
 	 */
-	private function guard(bool $available, string $schema='rule'): ScriptRuleGuardListener {
+	private function guard(bool $available, string $schema='rule', bool $unresolvable=false): ScriptRuleGuardListener {
 		$runner = new class($available) implements ScriptRunnerInterface {
 			/**
 			 * @param bool $available Whether the runner answers.
@@ -159,7 +187,11 @@ class ScriptRuleGuardListenerTest extends TestCase {
 			}
 		};
 		$registerMapper = $this->createMock(RegisterMapper::class);
-		$registerMapper->method('find')->willReturn($slug('integriq'));
+		if ($unresolvable === true) {
+			$registerMapper->method('find')->willThrowException(new \RuntimeException('gone'));
+		} else {
+			$registerMapper->method('find')->willReturn($slug('integriq'));
+		}
 		$schemaMapper = $this->createMock(SchemaMapper::class);
 		$schemaMapper->method('find')->willReturn($slug($schema));
 		$l10n = $this->createMock(IL10N::class);
