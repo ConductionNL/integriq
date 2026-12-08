@@ -188,23 +188,22 @@ const MANIFEST_PAGES: ManifestPage[] = [
 		type: 'custom',
 		component: 'NotificatiesAbonnementenPage',
 	},
-	{ id: 'Jobs', route: '/jobs', type: 'index' },
+	// The Jobs, Mappings, Rules and Synchronizations index pages left the
+	// manifest on 7 Dec 2026 (#4431, flow-native-synchronization 3.4); their
+	// detail, log, contract and run pages stay.
 	{ id: 'JobLogs', route: '/jobs/logs', type: 'logs' },
-	{ id: 'Mappings', route: '/mappings', type: 'index' },
 	{
 		id: 'MappingDetail',
 		route: '/mappings/:id',
 		type: 'custom',
 		component: 'MappingDetailPage',
 	},
-	{ id: 'Rules', route: '/rules', type: 'index' },
 	{
 		id: 'RuleDetail',
 		route: '/rules/:id',
 		type: 'custom',
 		component: 'RuleDetailPage',
 	},
-	{ id: 'Synchronizations', route: '/synchronizations', type: 'index' },
 	{
 		id: 'SynchronizationContracts',
 		route: '/synchronizations/contracts',
