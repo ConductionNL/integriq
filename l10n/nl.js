@@ -5402,7 +5402,9 @@ OC.L10N.register(
         "Token flow settings (JSON)": "Instellingen van de tokenflow (JSON)",
         "Username and password": "Gebruikersnaam en wachtwoord",
         "Username and password (Basic)": "Gebruikersnaam en wachtwoord (Basic)",
-        "expected an object": "een object verwacht"
+        "expected an object": "een object verwacht",
+        "You can only change a subscription you own": "Je kunt alleen een abonnement wijzigen dat van jou is",
+        "The broker address changed: enter its password or credential reference again": "Het adres van de broker is gewijzigd: vul het wachtwoord of de verwijzing naar de inloggegevens opnieuw in"
     },
     "nplurals=2; plural=(n != 1);"
 )

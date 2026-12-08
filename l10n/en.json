@@ -5314,7 +5314,9 @@
         "The flow is waiting on an approval step and has not finished yet.": "The flow is waiting on an approval step and has not finished yet.",
         "The flow did not complete.": "The flow did not complete.",
         "Triggered by": "Triggered by",
-        "Run flow": "Run flow"
+        "Run flow": "Run flow",
+        "You can only change a subscription you own": "You can only change a subscription you own",
+        "The broker address changed: enter its password or credential reference again": "The broker address changed: enter its password or credential reference again"
     },
     "plurals": {}
 }
