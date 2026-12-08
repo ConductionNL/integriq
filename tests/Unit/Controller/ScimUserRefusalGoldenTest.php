@@ -28,6 +28,7 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 use OCA\Integriq\Controller\ScimController;
 use OCA\Integriq\Directory\ScimProvisioningService;
 use OCA\Integriq\Exception\DirectorySyncRefusalException;
+use OCA\Integriq\Service\Consumer\ConsumerPrivilegeGate;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http;
@@ -84,12 +85,16 @@ final class ScimUserRefusalGoldenTest extends TestCase {
 			$provisioning->expects($this->once())->method($method)->willReturn($answer);
 		}
 
+		$gate = $this->createMock(ConsumerPrivilegeGate::class);
+		$gate->method('mayUse')->willReturn(true);
+
 		$controller = new ScimController(
 			appName: 'integriq',
 			request: $request,
 			provisioningService: $provisioning,
 			authorizationService: $bridge,
-			logger: $logger
+			logger: $logger,
+			privilegeGate: $gate
 		);
 
 		if ($route === 'createUser') {

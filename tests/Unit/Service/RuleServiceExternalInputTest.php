@@ -30,6 +30,7 @@ use OCP\AppFramework\Http\JSONResponse;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
@@ -53,6 +54,11 @@ class RuleServiceExternalInputTest extends TestCase {
 	private $callService;
 
 	/**
+	 * @var LoggerInterface&MockObject
+	 */
+	private $logger;
+
+	/**
 	 * @var RuleService
 	 */
 	private RuleService $service;
@@ -67,6 +73,7 @@ class RuleServiceExternalInputTest extends TestCase {
 
 		$this->orObjectService = ObjectServiceMockBuilder::make($this);
 		$this->callService = $this->createMock(CallService::class);
+		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$this->service = new RuleService(
 			$this->createMock(ObjectService::class),
 			$this->createMock(RegisterMapper::class),
@@ -74,6 +81,8 @@ class RuleServiceExternalInputTest extends TestCase {
 			$this->callService,
 			$this->orObjectService,
 			$this->createMock(EndpointRulePluginRegistryInterface::class),
+			null,
+			$this->logger,
 		);
 
 	}//end setUp()
@@ -200,12 +209,38 @@ class RuleServiceExternalInputTest extends TestCase {
 		$this->assertSame(
 			[
 				'message' => 'Invalid Input',
-				'error' => 'The object on https://api.example.test/zaken/9 could not be fetched',
+				'error' => 'The object referenced in field body.zaak could not be retrieved',
 				'errors' => [['name' => 'zaak', 'code' => 'invalid-resource', 'reason' => 'The resource is not valid']],
 			],
 			$result->getData()
 		);
 	}//end testAFailedFetchAnswersInvalidInputForTheField()
+
+	/**
+	 * A fetch that throws answers the caller generically: the exception text
+	 * (internal host names, upstream bodies, SQL) only reaches the log (ADR-050).
+	 *
+	 * @return void
+	 */
+	public function testAFetchExceptionIsLoggedAndNotReturned(): void {
+		$internal = 'SQLSTATE[HY000] connect to db.internal.example:5432 failed';
+		$this->orObjectService->method('findAll')->willReturn([ObjectServiceMockBuilder::objectEntity(test: $this, body: [], uuid: 'src-1')]);
+		$this->callService->method('call')->willThrowException(new \Exception(message: $internal));
+		$this->logger->expects($this->once())->method('warning')->with(
+			'Rule extend_external_input could not retrieve the referenced object',
+			['property' => 'body.zaak', 'exception' => $internal]
+		);
+
+		$result = $this->service->extendExternalUrl(
+			rule: $this->rule(properties: ['body.zaak']),
+			data: ['body' => ['zaak' => 'https://api.example.test/zaken/9']]
+		);
+
+		$this->assertInstanceOf(expected: JSONResponse::class, actual: $result);
+		$this->assertSame(expected: 400, actual: $result->getStatus());
+		$this->assertSame(expected: 'The object referenced in field body.zaak could not be retrieved', actual: $result->getData()['error']);
+		$this->assertStringNotContainsString(needle: 'db.internal.example', haystack: (string)json_encode($result->getData()));
+	}//end testAFetchExceptionIsLoggedAndNotReturned()
 
 	/**
 	 * Extended parameters already on the input win over a freshly fetched object.

@@ -131,7 +131,8 @@ class EndpointsControllerHandlePathTest extends TestCase {
 	}//end endpoint()
 
 	/**
-	 * No match answers 404 naming path and method; a cache failure 409; both as problem documents with their instance.
+	 * No match answers 404 naming path and method; a cache failure 409 without the
+	 * exception text (ADR-050); both as problem documents with their instance.
 	 *
 	 * @return void
 	 */
@@ -144,9 +145,11 @@ class EndpointsControllerHandlePathTest extends TestCase {
 		$this->assertSame(expected: 'req-7', actual: $missing->getData()['instance']);
 		$this->assertStringEndsWith(suffix: '/not-found', string: $missing->getData()['type']);
 
-		$ambiguous = $this->controller(new RuntimeException('two endpoints match'), '', new JSONResponse())->handlePath('a/b');
+		$ambiguous = $this->controller(new RuntimeException('two endpoints match: internal-config-id 42'), '', new JSONResponse())->handlePath('a/b');
 		$this->assertSame(expected: 409, actual: $ambiguous->getStatus());
-		$this->assertSame(expected: 'two endpoints match', actual: $ambiguous->getData()['error']);
+		$this->assertSame(expected: 'The endpoint for this path could not be resolved uniquely', actual: $ambiguous->getData()['error']);
+		$this->assertSame(expected: 'The endpoint for this path could not be resolved uniquely', actual: $ambiguous->getData()['detail']);
+		$this->assertStringNotContainsString(needle: 'internal-config-id', haystack: (string)json_encode($ambiguous->getData()));
 		$this->assertSame(expected: 'req-7', actual: $ambiguous->getData()['instance']);
 		$this->assertSame(['find a/b PATCH', 'find a/b PATCH'], $this->calls);
 

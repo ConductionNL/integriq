@@ -848,7 +848,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function findSynchronizationObject(string|int $id): ObjectEntity {
 		$object = $this->orObjectService->find(
 			id: (string)$id,
-			options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization')
+			options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization'),
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		if ($object === null) {
@@ -881,7 +883,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function findAllSynchronizationObjects(array $filters = []): array {
 		$config = ['filters' => array_merge(['register' => 'integriq', 'schema' => 'synchronization'], $filters)];
 		try {
-			$matches = $this->orObjectService->findAll(config: $config);
+			$matches = $this->orObjectService->findAll(
+				config: $config,
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
+			);
 		} catch (DoesNotExistException $e) {
 			// The `openconnector` register/schema has not been provisioned on this
 			// instance yet (InitializeRegister repair step never ran, or it was
@@ -1065,7 +1071,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$this->orObjectService->saveObject(
 			object: $object,
-			options: RegisterSave::options(register: 'integriq', schema: 'synchronization', uuid: $uuidValue)
+			options: RegisterSave::options(register: 'integriq', schema: 'synchronization', uuid: $uuidValue),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 	}//end persistSynchronization()
 
@@ -1077,8 +1085,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * object itself, rather than relying on the retired QBMapper JOIN.
 	 *
 	 * @param array $filters    Filters keyed by contract field (e.g. `synchronizationId`).
-	 * @param bool  $systemRead True to read without OpenRegister's RBAC and multitenancy
-	 *                          filters; only for a caller authenticated another way.
+	 * @param bool  $systemRead True to read without OpenRegister's multitenancy filter as
+	 *                          well (RBAC never applies to contracts); only for a caller
+	 *                          authenticated another way.
 	 *
 	 * @return \OCA\OpenRegister\Db\ObjectEntity[] The OpenRegister contract objects.
 	 *
@@ -1090,7 +1099,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$config = ['filters' => array_merge(['register' => 'integriq', 'schema' => 'synchronization_contract'], $filters)];
-		$matches = $this->orObjectService->findAll(config: $config, _rbac: $systemRead === false, _multitenancy: $systemRead === false);
+		$matches = $this->orObjectService->findAll(
+			config: $config,
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			// Tenancy still applies unless the caller asked for a system read.
+			_rbac: false,
+			_multitenancy: $systemRead === false
+		);
 
 		return array_values(($matches['results'] ?? $matches));
 	}//end findAllContractObjects()
@@ -1166,7 +1181,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->orObjectService->find(
 			id: (string)$id,
-			options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization_contract')
+			options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization_contract'),
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			_rbac: false
 		);
 	}//end findContractObject()
 
@@ -1610,7 +1627,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$saved = $this->orObjectService->saveObject(
 			object: $object,
-			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuidValue)
+			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuidValue),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return $saved->jsonSerialize();
@@ -1643,7 +1662,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$uuid = $object['uuid'];
 		$saved = $this->orObjectService->saveObject(
 			object: $object,
-			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuid)
+			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuid),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return $saved->jsonSerialize();
@@ -1689,7 +1710,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$saved = $this->orObjectService->saveObject(
 			object: $merged,
-			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuidValue)
+			options: RegisterSave::options(register: 'integriq', schema: 'synchronization_contract', uuid: $uuidValue),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 		return $saved->jsonSerialize();
@@ -3544,7 +3567,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				object: $object
 			);
 		} catch (\Throwable $itemException) {
-			$this->recordExternItemFailure(run: $run, object: $object, exception: $itemException);
+			$this->recordExternItemFailure(run: $run, object: $object, exception: $itemException, contractIndex: $contractIndex);
 			$run->objectTimes[]  = round((microtime(true) - $objectStartTime) * 1000, 2);
 			$run->objectFailed[] = true;
 			return;
@@ -3612,12 +3635,18 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param ExternSyncRun $run The run.
 	 * @param array $object The item.
 	 * @param \Throwable $exception What the item threw.
+	 * @param array|null $contractIndex The run's contracts indexed by origin id.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
 	 */
-	private function recordExternItemFailure(ExternSyncRun $run, array $object, \Throwable $exception): void {
+	private function recordExternItemFailure(
+		ExternSyncRun $run,
+		array $object,
+		\Throwable $exception,
+		?array $contractIndex = null
+	): void {
 		$run->result['objects']['invalid']++;
 
 		$this->logger->warning(
@@ -3632,8 +3661,48 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$this->captureSyncItemFailure(synchronization: $run->synchronization, object: $object, exception: $exception);
 		$run->result = $this->takeValidationFindings(result: $run->result);
+		$this->keepTargetOfFailedItem(run: $run, object: $object, contractIndex: $contractIndex);
 		$this->keepClaimedTargetOfFailedItem(run: $run, object: $object);
 	}//end recordExternItemFailure()
+
+	/**
+	 * Keep the existing target of an item that failed out of the deletion pass (iq-b-f4).
+	 *
+	 * An item that threw (a mapping error, a validation failure after a schema
+	 * change, a transient sub-fetch error) is still in the source, so its
+	 * published target must not be read as disappeared. Its contract is looked
+	 * up by origin id and the target kept. When that cannot be decided (no
+	 * origin id, no contract index), the failure is counted as unattributed and
+	 * the run deletes nothing.
+	 *
+	 * @param ExternSyncRun $run           The run.
+	 * @param array         $object        The failed item.
+	 * @param array|null    $contractIndex The run's contracts indexed by origin id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
+	 */
+	private function keepTargetOfFailedItem(ExternSyncRun $run, array $object, ?array $contractIndex): void {
+		if ($contractIndex === null) {
+			$run->unattributedFailures++;
+			return;
+		}
+
+		try {
+			$originId = $this->getOriginId(synchronization: $run->synchronization, object: $object);
+		} catch (\Throwable) {
+			$run->unattributedFailures++;
+			return;
+		}
+
+		foreach (($contractIndex[$originId] ?? []) as $contract) {
+			$targetId = ($contract['targetId'] ?? null);
+			if (is_string($targetId) === true && $targetId !== '') {
+				$run->targetIds[] = $targetId;
+			}
+		}
+	}//end keepTargetOfFailedItem()
 
 	/**
 	 * Keep the target of a contract this run claimed out of the deletion pass when its item fails.
@@ -3813,7 +3882,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$guardInfo = null;
 		if ($run->isTest === false) {
 			$fetchComplete = ($run->rateLimitException === null && ($run->fetchInfo['complete'] ?? true));
-			$deletedCount = $this->deleteMissingObjects(run: $run, fetchComplete: $fetchComplete, guardInfo: $guardInfo);
+			// A failed item whose target could not be identified makes the set of
+			// kept targets incomplete, exactly like an incomplete fetch (iq-b-f4).
+			$deletionBasisComplete = ($fetchComplete === true && $run->unattributedFailures === 0);
+			if ($fetchComplete === true && $deletionBasisComplete === false) {
+				$this->logger->warning(
+					'Synchronization deletion pass skipped: failed items could not be matched to their targets',
+					[
+						'synchronization' => ($run->synchronization['name'] ?? ($run->synchronization['uuid'] ?? null)),
+						'unattributedFailures' => $run->unattributedFailures,
+					]
+				);
+			}
+
+			$deletedCount = $this->deleteMissingObjects(run: $run, fetchComplete: $deletionBasisComplete, guardInfo: $guardInfo);
 			$this->advanceCursorWatermark(run: $run, fetchComplete: $fetchComplete);
 		}
 
@@ -4070,7 +4152,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		if (empty($synchronization['sourceTargetMapping']) === false) {
 			$mapping = $this->orObjectService->find(
 				id: (string)$synchronization['sourceTargetMapping'],
-				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping')
+				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'),
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
 			);
 		}
 
@@ -5279,7 +5363,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			try {
 				$sourceHashMapping = $this->orObjectService->find(
 					id: (string)$synchronization['sourceHashMapping'],
-					options: new ObjectFindOptions(register: 'integriq', schema: 'mapping')
+					options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'),
+					// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+					_rbac: false
 				);
 			} catch (DoesNotExistException $exception) {
 				return new Exception($exception->getMessage());
@@ -5587,9 +5673,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Apply the deletion-ratio guard to a bulk deletion pass.
 	 *
-	 * The guard is skipped for a restricted (single-object) delete and below
-	 * MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD contracts. It trips when the share of
-	 * candidates exceeds the threshold, unless deletion is forced.
+	 * The guard is skipped for a restricted (single-object) delete. It trips when
+	 * the share of candidates exceeds the threshold or, below
+	 * MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD contracts, when every target would
+	 * go; forced deletion overrides it.
 	 *
 	 * @param DeletionRun $run    The deletion pass; its guard outcome is updated.
 	 * @param array       $counts `candidates`, the number of targets to delete, and `total`, the contracts with a target.
@@ -5602,13 +5689,22 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$candidateCount = $counts['candidates'];
 		$totalContracts = $counts['total'];
 		$run->guardInfo = ['guarded' => false, 'reason' => null, 'ratio' => null, 'threshold' => null];
-		if ($run->deleteRestriction === true || $totalContracts < self::MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD) {
+		if ($run->deleteRestriction === true || $totalContracts === 0) {
 			return false;
 		}
 
 		$ratio = ($candidateCount / $totalContracts);
 		$threshold = ($run->sourceConfig['deletionRatioThreshold'] ?? self::DEFAULT_DELETION_RATIO_THRESHOLD);
-		if ($ratio > $threshold && $run->forceDeletion === false) {
+		// Below MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD one deletion is already a
+		// large share, so the ratio itself cannot be the test there; the guard
+		// still refuses to remove every target of a small synchronization in one
+		// pass without forceDeletion (iq-b-f4).
+		$tripped = ($ratio > $threshold);
+		if ($totalContracts < self::MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD) {
+			$tripped = ($candidateCount >= $totalContracts);
+		}
+
+		if ($tripped === true && $run->forceDeletion === false) {
 			$run->guardInfo = [
 				'guarded' => true,
 				'reason' => 'ratio_threshold_exceeded',
@@ -6219,7 +6315,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		try {
 			return $this->orObjectService->find(
 				id: (string)$synchronization['sourceTargetMapping'],
-				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping')
+				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'),
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
 			);
 		} catch (DoesNotExistException $exception) {
 			return new Exception($exception->getMessage());

@@ -108,6 +108,13 @@ PATCH  /apps/integriq/api/scim/v2/Groups/{id}
 Authenticate with a consumer API key as a bearer token. A call without a valid
 credential is rejected before any account is read.
 
+A valid key is not enough on its own: the consumer must also hold the `scim`
+scope (list it in the consumer's `scopes`) or act as an administrator account
+(its `userId`), and the request must come from inside the consumer's own `ips`
+or `domains` allow-list when it has one. Any other consumer gets 403. SCIM never
+writes an administrator, a group sub-admin or an account with delegated admin
+settings.
+
 A deactivation disables the Nextcloud account. It never deletes it, and neither
 does `DELETE` on a user, which is a deprovision. Deleting an account deletes the
 trail behind everything it did, which is the finding an auditor writes up rather
