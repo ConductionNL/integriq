@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/open-formulieren-attachments-onto-the-case/tasks.md
+ * @spec openspec/changes/archive/2026-12-08-open-formulieren-attachments-onto-the-case/tasks.md
  */
 
 declare(strict_types=1);
@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\OpenFormulieren;
 
 use OCA\Integriq\Service\OpenFormulieren\SubmissionAttachmentFetcher;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\UploadMalwareCheckInterface;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\File\FileTarget;
 use OCA\OpenRegister\Service\File\FileUpload;
@@ -57,6 +58,20 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	private array $downloaded = [];
 
 	/**
+	 * File names the malware check scanned.
+	 *
+	 * @var list<string>
+	 */
+	private array $scanned = [];
+
+	/**
+	 * Verdicts recorded per stored file id.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $recorded = [];
+
+	/**
 	 * The fetcher over these downloads and these files already on the object.
 	 *
 	 * @param array<string, array{0: int, 1: string}> $answers     URL => [status, body].
@@ -65,7 +80,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 *
 	 * @return SubmissionAttachmentFetcher
 	 */
-	private function fetcher(array $answers, array $present = [], bool $withService = true): SubmissionAttachmentFetcher {
+	private function fetcher(array $answers, array $present = [], bool $withService = true, string $scan = 'clean'): SubmissionAttachmentFetcher {
 		$case = new ObjectEntity();
 		$case->setUuid('case-1');
 		$objects = $this->getMockBuilder(className: ObjectService::class)->disableOriginalConstructor()->getMock();
@@ -73,7 +88,12 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		if ($withService === true) {
-			$container->method('get')->willReturn($this->fileService(present: $present));
+			$container->method('get')->willReturnMap(
+				[
+					[FileService::class, $this->fileService(present: $present)],
+					[UploadMalwareCheckInterface::class, $this->scanner(scan: $scan)],
+				]
+			);
 		} else {
 			$container->method('get')->willThrowException(new RuntimeException(message: 'no such service'));
 		}
@@ -105,7 +125,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 
 				$response = $this->createMock(originalClassName: IResponse::class);
 				$response->method('getStatusCode')->willReturn($answers[$url][0]);
-				$response->method('getHeader')->willReturn('');
+				$response->method('getHeader')->willReturn((string)($answers[$url][2] ?? ''));
 				$response->method('getBody')->willReturn($answers[$url][1]);
 
 				return $response;
@@ -116,6 +136,39 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 
 		return $clients;
 	}//end clients()
+
+	/**
+	 * A malware check: `clean` passes, `infected` refuses, `absent` is not a check at all.
+	 *
+	 * @param string $scan The scan's behaviour.
+	 *
+	 * @return mixed The check, or a non-check object for `absent`.
+	 */
+	private function scanner(string $scan): mixed {
+		if ($scan === 'absent') {
+			return new \stdClass();
+		}
+
+		$scanner = $this->createMock(originalClassName: UploadMalwareCheckInterface::class);
+		$scanner->method('scanBytes')->willReturnCallback(
+			function (string $fileName, string $bytes) use ($scan): array {
+				$this->scanned[] = $fileName;
+				if ($scan === 'infected' || $bytes === 'EICAR') {
+					throw new RuntimeException(message: 'The file "' . $fileName . '" is infected.');
+				}
+
+				return ['verdict' => 'clean', 'engine' => 'test', 'scannedAt' => '2026-12-08T11:00:00Z', 'members' => 0];
+			}
+		);
+		$scanner->method('record')->willReturnCallback(
+			function (int $fileId, array $verdict): bool {
+				$this->recorded[$fileId] = $verdict['verdict'];
+				return true;
+			}
+		);
+
+		return $scanner;
+	}//end scanner()
 
 	/**
 	 * A FileService whose object has these files and records each one added.
@@ -150,7 +203,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 * A stored attachment is a file on the created object, tagged; an
 	 * unreachable one is recorded failed and the next is still stored.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-an-attachment-that-cannot-be-fetched-does-not-stop-the-others
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-that-cannot-be-fetched-does-not-stop-the-others
 	 *
 	 * @return void
 	 */
@@ -203,7 +256,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	/**
 	 * A redelivered submission adds no second copy: a file the object has is skipped.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-a-redelivered-submission-adds-no-second-copy
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-redelivered-submission-adds-no-second-copy
 	 *
 	 * @return void
 	 */
@@ -223,7 +276,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	/**
 	 * Only https is fetched, never with credentials in the URL, and nothing without a URL.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-only-https-attachment-urls-are-fetched
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-only-https-attachment-urls-are-fetched
 	 *
 	 * @return void
 	 */
@@ -314,4 +367,76 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 		$this->assertSame(expected: 'skipped', actual: $outcomes[SubmissionAttachmentFetcher::MAX_ATTACHMENTS]['status']);
 		$this->assertCount(expectedCount: SubmissionAttachmentFetcher::MAX_ATTACHMENTS, haystack: $this->added);
 	}//end testRefsBeyondTheCapAreSkipped()
+	/**
+	 * Each attachment is scanned before it is written, and the verdict is kept on the stored file.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
+	 */
+	public function testAnAttachmentIsScannedBeforeItIsStored(): void {
+		$outcomes = $this->fetcher(
+			answers: [
+				'https://of.example.nl/files/1' => [200, 'JPEGBYTES'],
+				'https://of.example.nl/files/2' => [200, 'EICAR'],
+			]
+		)->storeOnto(
+			objectId: 'case-1',
+			register: 'dossiq',
+			schema: 'case',
+			refs: [
+				['key' => 'foto', 'url' => 'https://of.example.nl/files/1', 'filename' => 'foto.jpg'],
+				['key' => 'virus', 'url' => 'https://of.example.nl/files/2', 'filename' => 'virus.pdf'],
+			]
+		);
+
+		$this->assertSame(expected: ['stored', 'failed'], actual: array_column($outcomes, 'status'));
+		$this->assertSame(expected: ['foto.jpg', 'virus.pdf'], actual: $this->scanned);
+		$this->assertSame(expected: ['foto.jpg'], actual: array_column($this->added, 'name'));
+		$this->assertSame(expected: [101 => 'clean'], actual: $this->recorded);
+		$this->assertStringContainsString(needle: 'infected', haystack: $outcomes[1]['error']);
+	}//end testAnAttachmentIsScannedBeforeItIsStored()
+
+	/**
+	 * Without OpenRegister's malware check nothing is downloaded or written, and each attachment is failed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
+	 */
+	public function testWithoutAMalwareCheckNothingIsStored(): void {
+		$outcomes = $this->fetcher(answers: ['https://of.example.nl/files/1' => [200, 'x']], scan: 'absent')->storeOnto(
+			objectId: 'case-1',
+			register: 'dossiq',
+			schema: 'case',
+			refs: [['key' => 'foto', 'url' => 'https://of.example.nl/files/1', 'filename' => 'foto.jpg']]
+		);
+
+		$this->assertSame(expected: 'failed', actual: $outcomes[0]['status']);
+		$this->assertSame(expected: SubmissionAttachmentFetcher::NO_SCAN, actual: $outcomes[0]['error']);
+		$this->assertSame(expected: [], actual: $this->downloaded);
+		$this->assertSame(expected: [], actual: $this->added);
+	}//end testWithoutAMalwareCheckNothingIsStored()
+	/**
+	 * An attachment that announces more than the size cap is not scanned or written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-attachments-beyond-the-limits-are-not-stored
+	 */
+	public function testAnOversizedAttachmentIsNotStored(): void {
+		$outcomes = $this->fetcher(
+			answers: ['https://of.example.nl/big' => [200, 'x', (string)(SubmissionAttachmentFetcher::MAX_FILE_SIZE + 1)]]
+		)->storeOnto(
+			objectId: 'case-1',
+			register: 'dossiq',
+			schema: 'case',
+			refs: [['key' => 'big', 'url' => 'https://of.example.nl/big', 'filename' => 'big.zip']]
+		);
+
+		$this->assertSame(expected: 'failed', actual: $outcomes[0]['status']);
+		$this->assertStringContainsString(needle: 'larger than', haystack: $outcomes[0]['error']);
+		$this->assertSame(expected: [], actual: $this->scanned);
+		$this->assertSame(expected: [], actual: $this->added);
+	}//end testAnOversizedAttachmentIsNotStored()
 }//end class

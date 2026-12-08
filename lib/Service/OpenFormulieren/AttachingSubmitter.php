@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-attachments-are-stored-on-the-case-the-submission-created-req-005
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use OCP\IUserSession;
 /**
  * The submit first, the attachments after it, never the other way round.
  *
- * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#requirement-best-effort-attachment-handling-req-005
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-attachments-are-stored-on-the-case-the-submission-created-req-005
  */
 class AttachingSubmitter {
 
@@ -65,7 +65,7 @@ class AttachingSubmitter {
 	 *
 	 * @throws FormSubmitRefusedException As the submitter throws it.
 	 *
-	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
 	 */
 	public function submit(array $body, string $payloadHash): array {
 		$answer = $this->submitter->submit(
