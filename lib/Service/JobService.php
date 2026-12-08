@@ -256,7 +256,9 @@ class JobService implements JobServiceInterface {
 			$jobData['jobListId'] = null;
 			return $this->objectService->saveObject(
 				object: $jobData,
-				options: RegisterSave::options(register: 'integriq', schema: 'job', uuid: $job->getUuid())
+				options: RegisterSave::options(register: 'integriq', schema: 'job', uuid: $job->getUuid()),
+				// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+				_rbac: false
 			);
 		}
 
@@ -280,7 +282,9 @@ class JobService implements JobServiceInterface {
 		// Save the job to the database.
 		return $this->objectService->saveObject(
 			object: $jobData,
-			options: RegisterSave::options(register: 'integriq', schema: 'job', uuid: $job->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'job', uuid: $job->getUuid()),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 	}//end scheduleJob()
@@ -1155,7 +1159,9 @@ class JobService implements JobServiceInterface {
 					'schema' => 'job',
 					'isEnabled' => true,
 				],
-			]
+			],
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			_rbac: false
 		);
 		$jobs = ($matches['results'] ?? $matches);
 		$results = [];
