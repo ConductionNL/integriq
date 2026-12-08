@@ -37,8 +37,6 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\UploadMalwareCheckInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\FileService;
-use OCA\OpenRegister\Service\File\FileTarget;
-use OCA\OpenRegister\Service\File\FileUpload;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Http\Client\IClientService;
 use Psr\Container\ContainerInterface;
@@ -139,8 +137,8 @@ class SubmissionAttachmentFetcher {
 		}
 
 		$present = $this->fileNamesOf(fileService: $fileService, object: $object);
-		$scanner  = $this->resolveMalwareCheck();
-		$outcomes = [];
+		$destination = new AttachmentDestination(files: $fileService, scanner: $this->resolveMalwareCheck(), object: $object);
+		$outcomes    = [];
 		foreach (array_values($refs) as $index => $ref) {
 			$entry = self::entryOf(ref: $ref, index: $index);
 			if ($index >= self::MAX_ATTACHMENTS) {
@@ -153,13 +151,7 @@ class SubmissionAttachmentFetcher {
 				continue;
 			}
 
-			$outcome = $this->storeOne(
-				fileService: $fileService,
-				scanner: $scanner,
-				object: $object,
-				entry: $entry,
-				url: self::urlOf(ref: $ref)
-			);
+			$outcome = $this->storeOne(destination: $destination, entry: $entry, url: self::urlOf(ref: $ref));
 			if ($outcome['status'] === 'stored') {
 				$present[$entry['filename']] = true;
 			}
@@ -182,42 +174,32 @@ class SubmissionAttachmentFetcher {
 	 * check before they are written, as every OpenRegister upload path does;
 	 * without a scan nothing is written.
 	 *
-	 * @param FileService                      $fileService OpenRegister's FileService.
-	 * @param UploadMalwareCheckInterface|null $scanner     OpenRegister's upload malware check; null when unavailable.
-	 * @param ObjectEntity                     $object      The created object.
-	 * @param array<string, mixed>             $entry       The entry: key and filename.
-	 * @param string                           $url         The attachment URL.
+	 * @param AttachmentDestination $destination The created object, its FileService and the malware check.
+	 * @param array<string, mixed>  $entry       The entry: key and filename.
+	 * @param string                $url         The attachment URL.
 	 *
 	 * @return array<string, mixed> The entry with its status and fileId or error.
 	 *
 	 * @spec openspec/changes/open-formulieren-attachments-onto-the-case/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
 	 */
-	private function storeOne(
-		FileService $fileService,
-		?UploadMalwareCheckInterface $scanner,
-		ObjectEntity $object,
-		array $entry,
-		string $url
-	): array {
+	private function storeOne(AttachmentDestination $destination, array $entry, string $url): array {
 		$refusal = self::refusalOf(url: $url);
 		if ($refusal !== null) {
 			return $entry + ['status' => 'failed', 'error' => $refusal];
 		}
 
-		if ($scanner === null) {
+		if ($destination->canScan() === false) {
 			return $entry + ['status' => 'failed', 'error' => self::NO_SCAN];
 		}
 
 		try {
-			$content = $this->download(url: $url);
-			$verdict = $scanner->scanBytes(fileName: (string)$entry['filename'], bytes: $content);
-			$file    = $fileService->addFile(
-				target: new FileTarget(object: $object),
-				upload: new FileUpload(fileName: (string)$entry['filename'], content: $content, share: false, tags: [self::TAG])
+			$fileId = $destination->write(
+				fileName: (string)$entry['filename'],
+				content: $this->download(url: $url),
+				tags: [self::TAG]
 			);
-			$scanner->record(fileId: (int)$file->getId(), verdict: $verdict);
 
-			return $entry + ['status' => 'stored', 'fileId' => (int)$file->getId()];
+			return $entry + ['status' => 'stored', 'fileId' => $fileId];
 		} catch (Throwable $exception) {
 			// Throwable: a failed attachment is recorded, never thrown past the
 			// job, so the next attachment is still tried.
@@ -368,7 +350,9 @@ class SubmissionAttachmentFetcher {
 		try {
 			$check = $this->container->get(UploadMalwareCheckInterface::class);
 		} catch (Throwable $exception) {
-			$this->logger->error('[SubmissionAttachmentFetcher] OpenRegister upload malware check unavailable; no attachment stored: ' . $exception->getMessage());
+			$this->logger->error(
+				'[SubmissionAttachmentFetcher] OpenRegister upload malware check unavailable; no attachment stored: ' . $exception->getMessage()
+			);
 			return null;
 		}
 
