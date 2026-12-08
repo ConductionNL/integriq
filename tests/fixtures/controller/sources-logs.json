@@ -151,7 +151,7 @@
             }
         ]
     },
-    "special-filters-dropped": {
+    "special-filters-applied": {
         "status": 200,
         "data": {
             "results": [
@@ -174,6 +174,17 @@
             {
                 "filters": {
                     "method": "GET",
+                    "created": {
+                        "gte": "2026-01-01T00:00:00+00:00",
+                        "lte": "2026-02-01T23:59:59+00:00"
+                    },
+                    "statusCode": {
+                        "gte": 200,
+                        "lte": 299
+                    },
+                    "durationMs": {
+                        "gt": 1000
+                    },
                     "register": "integriq",
                     "schema": "call_log"
                 },
@@ -181,6 +192,75 @@
                 "offset": 0
             }
         ]
+    },
+    "date-time-bounds": {
+        "status": 200,
+        "data": {
+            "results": [
+                {
+                    "id": 1
+                },
+                {
+                    "id": 2
+                },
+                {
+                    "id": 3
+                }
+            ],
+            "page": 1,
+            "pages": 3,
+            "results_count": 3,
+            "total": 47
+        },
+        "queries": [
+            {
+                "filters": {
+                    "created": {
+                        "gte": "2026-01-01T08:00:00+00:00",
+                        "lte": "2026-01-01T09:30:00+00:00"
+                    },
+                    "register": "integriq",
+                    "schema": "call_log"
+                },
+                "limit": 20,
+                "offset": 0
+            }
+        ]
+    },
+    "endpoint-refused": {
+        "status": 400,
+        "data": {
+            "error": "The endpoint filter is not supported on call logs."
+        },
+        "queries": []
+    },
+    "date-malformed": {
+        "status": 400,
+        "data": {
+            "error": "date_from is not a date."
+        },
+        "queries": []
+    },
+    "status-code-malformed": {
+        "status": 400,
+        "data": {
+            "error": "status_code takes one code or a low,high range, such as 400,499."
+        },
+        "queries": []
+    },
+    "status-code-reversed": {
+        "status": 400,
+        "data": {
+            "error": "status_code takes one code or a low,high range, such as 400,499."
+        },
+        "queries": []
+    },
+    "status-code-three-parts": {
+        "status": 400,
+        "data": {
+            "error": "status_code takes one code or a low,high range, such as 400,499."
+        },
+        "queries": []
     },
     "status-code-single": {
         "status": 200,
@@ -204,6 +284,7 @@
         "queries": [
             {
                 "filters": {
+                    "statusCode": 500,
                     "register": "integriq",
                     "schema": "call_log"
                 },
@@ -234,10 +315,6 @@
         "queries": [
             {
                 "filters": {
-                    "date_from": "",
-                    "endpoint": "0",
-                    "status_code": null,
-                    "slow_requests": 0,
                     "register": "integriq",
                     "schema": "call_log"
                 },
