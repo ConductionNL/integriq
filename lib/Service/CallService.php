@@ -254,6 +254,10 @@ class CallService implements CallServiceInterface {
 	 * @param EgressGuardInterface|null $egressGuard Refuses a call, or a redirect, to an internal or metadata address (integriq#1004).
 	 *                                               The container always injects it; null (unit tests) skips the check.
 	 *
+	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) The eleventh is the egress guard (integriq#1004), optional and
+	 *                                                 defaulted like the two before it, so every existing caller
+	 *                                                 and test double keeps working; grouping them would only move the list.
+	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
 	 */
 	public function __construct(
