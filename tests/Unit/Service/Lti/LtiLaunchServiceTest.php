@@ -962,6 +962,41 @@ class LtiLaunchServiceTest extends TestCase {
 
 	}//end testVerifyDeepLinkingResponseRejectsWrongMessageType()
 
+	/**
+	 * verifyDeepLinkingResponse() rejects a deep-linking response of another LTI version.
+	 *
+	 * @return void
+	 */
+	public function testVerifyDeepLinkingResponseRejectsWrongVersion(): void {
+		$toolClientId = 'tool-dl-client-3';
+		$tool = new ObjectEntity();
+		$tool->setUuid('tool-dl-3');
+		$tool->setObject(['clientId' => $toolClientId, 'jwksUri' => 'https://tool.example/jwks.json']);
+
+		$resolver = $this->createMock(LtiRegistrationResolverService::class);
+		$resolver->method('findToolByClientId')->willReturnCallback(fn ($clientId) => ($clientId === $toolClientId) ? $tool : null);
+
+		$service = $this->makeService($resolver, $this->makeJwksResolver());
+
+		$now = time();
+		$idToken = $this->signAsPlatform(
+			[
+				'iss' => $toolClientId,
+				'aud' => $toolClientId,
+				'iat' => $now,
+				'exp' => ($now + 300),
+				'https://purl.imsglobal.org/spec/lti/claim/message_type' => 'LtiDeepLinkingResponse',
+				'https://purl.imsglobal.org/spec/lti/claim/version' => '1.1',
+				'https://purl.imsglobal.org/spec/lti-dl/claim/content_items' => [],
+			]
+		);
+
+		$this->expectException(LtiValidationException::class);
+		$this->expectExceptionMessage('Unsupported LTI version');
+		$service->verifyDeepLinkingResponse($idToken);
+
+	}//end testVerifyDeepLinkingResponseRejectsWrongVersion()
+
 	// =========================================================================
 	// REQ-LTI-011 — registration trust gate, integration
 	//
