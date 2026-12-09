@@ -357,4 +357,31 @@ class PaymentsControllerTest extends TestCase {
 		$this->assertSame('payment_provider_unavailable', $failed->getData()['error']);
 	}//end testTerminalsMapsAMissingSourceAndAProviderFailure()
 
+	/**
+	 * Terminals and the key check both refuse an unauthenticated caller.
+	 *
+	 * @return void
+	 */
+	public function testTerminalsAndCheckRequireAuthentication(): void {
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$controller = new PaymentsController(
+			'integriq',
+			$this->request,
+			$this->paymentIntentService,
+			$this->signatureService,
+			$userSession,
+			$this->actionAuth,
+			$this->l,
+			$this->logger
+		);
+
+		$this->actionAuth->expects($this->never())->method($this->anything());
+		$this->paymentIntentService->expects($this->never())->method($this->anything());
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->terminals('pay')->getStatus());
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->check()->getStatus());
+
+	}//end testTerminalsAndCheckRequireAuthentication()
+
 }//end class

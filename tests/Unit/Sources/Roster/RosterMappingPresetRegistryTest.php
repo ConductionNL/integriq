@@ -174,6 +174,28 @@ class RosterMappingPresetRegistryTest extends TestCase {
 		$this->assertSame('next tuesday-ish', $session['startsAt']);
 		$this->assertSame('Programmeren', $session['title']);
 	}//end testUnreadableTimePassesThroughForPlanninqToReject()
+
+	/**
+	 * A boolean or object vendor value is not text and is not sent; a list
+	 * sends its first scalar.
+	 *
+	 * @return void
+	 */
+	public function testANonScalarVendorValueIsNotSent(): void {
+		$preset = ['fields' => [
+			'title' => ['from' => 'flag'],
+			'subject' => ['from' => 'obj'],
+			'roomLabel' => ['from' => 'rooms'],
+		]];
+
+		$session = (new RosterSessionMapper())->map(
+			$preset,
+			['flag' => true, 'obj' => new \stdClass(), 'rooms' => [' B12 ', 'C3']],
+			['groupMap' => [], 'teacherMap' => []]
+		);
+
+		$this->assertSame(['roomLabel' => 'B12'], $session);
+	}//end testANonScalarVendorValueIsNotSent()
 	/**
 	 * A seed row without an id or without a fields map is skipped.
 	 *

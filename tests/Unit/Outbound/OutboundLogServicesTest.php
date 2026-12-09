@@ -573,4 +573,26 @@ class OutboundLogServicesTest extends TestCase {
 		$this->assertSame('beheerder', $this->records[$again]['attempts'][0]['by']);
 
 	}//end testARetryHandsThePipelineTheWholeRequestAndAnswersTheWholeOutcome()
+
+	/**
+	 * Forwarding a forward keeps its subject, and a malformed forward list on the original starts afresh.
+	 *
+	 * @return void
+	 */
+	public function testForwardingAForwardKeepsItsSubjectAndRepairsTheLinkList(): void {
+		$uuid = $this->recordedMessage();
+		$this->records[$uuid]['subject'] = 'FWD: Ontvangstbevestiging';
+		$this->records[$uuid]['forwardedTo'] = 'not-a-list';
+
+		$forward = (new ForwardService($this->recorder, $this->objectService))->forward(
+			$uuid,
+			[['address' => 'info@anderegemeente.example']],
+			'behandelaar'
+		);
+
+		$forwardUuid = (string)$forward->getUuid();
+		$this->assertSame('FWD: Ontvangstbevestiging', $this->records[$forwardUuid]['subject']);
+		$this->assertSame([['message' => $forwardUuid, 'by' => 'behandelaar']], $this->records[$uuid]['forwardedTo']);
+
+	}//end testForwardingAForwardKeepsItsSubjectAndRepairsTheLinkList()
 }//end class

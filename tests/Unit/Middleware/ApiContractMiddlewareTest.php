@@ -330,4 +330,22 @@ class ApiContractMiddlewareTest extends TestCase {
 
 		return $property->getValue($response);
 	}//end headersOf()
+
+	/**
+	 * A request URI that does not carry the path info gives the successor link without a front controller.
+	 *
+	 * @return void
+	 */
+	public function testSuccessorLinkWithoutAFrontControllerPrefix(): void {
+		$request = $this->createMock(originalClassName: IRequest::class);
+		$request->method('getPathInfo')->willReturn('/apps/integriq/api/things/7/parts');
+		$request->method('getRequestUri')->willReturn('/rewritten/elsewhere');
+		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager->method('getAppVersion')->willReturn('1.2.3');
+
+		$response = (new ApiContractMiddleware(request: $request, appManager: $appManager))
+			->afterController(controller: null, methodName: 'any', response: new JSONResponse(data: ['id' => 7]));
+
+		$this->assertSame(expected: '</apps/integriq/api/v1/things/7/parts>; rel="successor-version"', actual: $this->headersOf(response: $response)['Link']);
+	}//end testSuccessorLinkWithoutAFrontControllerPrefix()
 }//end class

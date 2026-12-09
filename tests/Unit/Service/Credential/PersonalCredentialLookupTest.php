@@ -145,4 +145,17 @@ class PersonalCredentialLookupTest extends TestCase {
 
 		self::assertSame(expected: 'c-mine', actual: $lookup->credentialIdFor(provider: 'microsoft-entra', userId: 'pjansen'));
 	}//end testAPlainListAnswerIsRead()
+
+	/**
+	 * The person's one credential without an id is no grant.
+	 *
+	 * @return void
+	 */
+	public function testACredentialWithoutAnIdIsNoGrant(): void {
+		$row = new ObjectEntity();
+		$row->setOwner('pjansen');
+		$row->setObject(['scope' => 'personal']);
+
+		self::assertNull(actual: $this->lookup(rows: [$row])->credentialIdFor(provider: 'microsoft-entra', userId: 'pjansen'));
+	}//end testACredentialWithoutAnIdIsNoGrant()
 }//end class

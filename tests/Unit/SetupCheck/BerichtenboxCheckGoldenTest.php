@@ -112,4 +112,18 @@ class BerichtenboxCheckGoldenTest extends TestCase {
 
 		$this->assertSame(file_get_contents($path), $actual);
 	}//end testGoldenRecord()
+
+	/**
+	 * The check sits in the system category under its translated name.
+	 *
+	 * @return void
+	 */
+	public function testCategoryAndName(): void {
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->expects($this->once())->method('t')->with('Integriq: MijnOverheid Berichtenbox')->willReturn('Integriq: MijnOverheid Berichtenbox (nl)');
+		$check = new BerichtenboxCheck($this->createMock(ContainerInterface::class), $l10n);
+
+		$this->assertSame('system', $check->getCategory());
+		$this->assertSame('Integriq: MijnOverheid Berichtenbox (nl)', $check->getName());
+	}//end testCategoryAndName()
 }//end class

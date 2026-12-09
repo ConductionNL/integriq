@@ -123,11 +123,12 @@ class ObjectenApiControllerTest extends TestCase {
 	/**
 	 * The controller over the fixtures, with a token that may read and write `aaa`.
 	 *
-	 * @param IRequest $request The request double.
+	 * @param IRequest $request    The request double.
+	 * @param string   $permission The token's permission on `aaa`.
 	 *
 	 * @return ObjectenApiController The controller.
 	 */
-	private function controller(IRequest $request): ObjectenApiController {
+	private function controller(IRequest $request, string $permission = ObjectenTokenService::READ_WRITE): ObjectenApiController {
 		$tokens = new ObjectenTokenService(
 			objecttypes: $this->registry(),
 			credentialRead: static fn (string $reference): ?string => ($reference === 'cred-1' ? 'the-key' : null)
@@ -137,7 +138,7 @@ class ObjectenApiControllerTest extends TestCase {
 				[
 					'credential' => 'cred-1',
 					'principal' => 'leverancier',
-					'permissions' => ['aaa' => ObjectenTokenService::READ_WRITE],
+					'permissions' => ['aaa' => $permission],
 				],
 			]
 		);
@@ -390,4 +391,31 @@ class ObjectenApiControllerTest extends TestCase {
 		$notAType = $this->controller(request: $this->request(authorization: 'Token the-key', type: $base . 'objects/aaa'));
 		$this->assertSame(404, $notAType->objects()->getStatus());
 	}//end testAnObjecttypeUrlKeepsThe403And404Split()
+
+	/**
+	 * An update of a uuid this objecttype does not hold answers 404 and writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnUpdateOfAUuidThisObjecttypeDoesNotHoldIsRefused(): void {
+		$request = $this->request(authorization: 'Token the-key', type: 'aaa', params: ['record' => ['data' => ['straatnaam' => 'Biltstraat']]]);
+
+		$this->assertSame(404, $this->controller(request: $request)->updateObject(uuid: 'k-1')->getStatus());
+		$this->assertSame([], $this->written);
+	}//end testAnUpdateOfAUuidThisObjecttypeDoesNotHoldIsRefused()
+
+	/**
+	 * A read-only token may read but is refused a write, with a sentence that says so.
+	 *
+	 * @return void
+	 */
+	public function testAReadOnlyTokenIsRefusedAWrite(): void {
+		$controller = $this->controller(request: $this->request(authorization: 'Token the-key', type: 'aaa'), permission: ObjectenTokenService::READ);
+
+		$response = $controller->deleteObject(uuid: 'm-1');
+
+		$this->assertSame(403, $response->getStatus());
+		$this->assertSame('This token may read that objecttype but not write it.', $response->getData()['detail']);
+		$this->assertSame([], $this->written);
+	}//end testAReadOnlyTokenIsRefusedAWrite()
 }//end class

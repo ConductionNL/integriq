@@ -252,6 +252,54 @@ class HermiqVerdictContractTest extends TestCase {
 	}//end testAVerdictUnderAnotherKeyIsRefused()
 
 	/**
+	 * An answer whose signature is not a detached signature is unsigned.
+	 *
+	 * @return void
+	 */
+	public function testAnAnswerWithoutAUsableSignatureIsUnsigned(): void {
+		$this->approval = $this->approval();
+		$verifier       = $this->verifier(
+			onTheWire: fn (array $answer): array => ['verdict' => $answer['verdict'], 'signature' => base64_encode('short')]
+		);
+
+		try {
+			$verifier->verify(approvalId: 'approval-1', toolId: self::TOOL, binding: self::BINDING, actingAgent: self::AGENT);
+			$this->fail('An unsigned verdict must be refused.');
+		} catch (AgentActionRefusedException $e) {
+			$this->assertSame('unsigned-verdict', $e->reason);
+		}
+	}//end testAnAnswerWithoutAUsableSignatureIsUnsigned()
+
+	/**
+	 * A validly signed approval that names nobody as approver is refused as the agent's own.
+	 *
+	 * @return void
+	 */
+	public function testASignedApprovalWithoutAnApproverIsRefused(): void {
+		$this->approval = $this->approval();
+		$keyPair        = sodium_crypto_sign_keypair();
+		$verifier       = $this->verifier(
+			onTheWire: function (array $answer) use ($keyPair): array {
+				$verdict = array_merge($answer['verdict'], ['decidedBy' => '']);
+				$this->config['hermiq/' . ApprovalVerdictVerifier::PUBLIC_KEY_NAME] = base64_encode(sodium_crypto_sign_publickey($keyPair));
+				return [
+					'verdict'   => $verdict,
+					'signature' => base64_encode(
+						sodium_crypto_sign_detached(ApprovalVerdictSigner::canonical(verdict: $verdict), sodium_crypto_sign_secretkey($keyPair))
+					),
+				];
+			}
+		);
+
+		try {
+			$verifier->verify(approvalId: 'approval-1', toolId: self::TOOL, binding: self::BINDING, actingAgent: self::AGENT);
+			$this->fail('An approval without an approver must be refused.');
+		} catch (AgentActionRefusedException $e) {
+			$this->assertSame('approver-is-agent', $e->reason);
+		}
+	}//end testASignedApprovalWithoutAnApproverIsRefused()
+
+	/**
 	 * A verdict Hermiq signed for another request is refused, even though the signature holds.
 	 *
 	 * @return void

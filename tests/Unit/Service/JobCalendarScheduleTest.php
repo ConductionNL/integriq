@@ -360,4 +360,50 @@ class JobCalendarScheduleTest extends TestCase {
 		$this->assertSame([], $normal['skipDates']);
 		$this->assertSame('Europe/Amsterdam', $normal['timeZone']->getName());
 	}//end testNormaliseDeduplicatesAndSorts()
+	/**
+	 * A calendar that never matches yields an empty preview.
+	 *
+	 * @return void
+	 */
+	public function testPreviewOfACalendarThatNeverMatchesIsEmpty(): void {
+		$this->assertSame(
+			[],
+			$this->calendar->preview(
+				calendar: self::calendar(['weekdays' => [6], 'dayOfMonth' => 'firstWorkingDay']),
+				count: 3,
+				from: self::amsterdam('2026-10-01 00:00')
+			)
+		);
+	}//end testPreviewOfACalendarThatNeverMatchesIsEmpty()
+
+	/**
+	 * An explicit null skipDates means no dates are skipped.
+	 *
+	 * @return void
+	 */
+	public function testNullSkipDatesSkipNothing(): void {
+		$this->assertSame([], $this->calendar->normalise(self::calendar(['skipDates' => null]))['skipDates']);
+	}//end testNullSkipDatesSkipNothing()
+
+	/**
+	 * A month whose every working day is skipped has no first working day.
+	 *
+	 * @return void
+	 */
+	public function testMonthWithAllWorkingDaysSkippedMovesToTheNextMonth(): void {
+		$skip = [];
+		for ($day = 1; $day <= 28; $day++) {
+			$date = sprintf('2027-02-%02d', $day);
+			if ((int)(new DateTimeImmutable($date))->format('N') <= 5) {
+				$skip[] = $date;
+			}
+		}
+
+		$next = $this->calendar->nextRunAfter(
+			after: self::amsterdam('2027-01-31 12:00'),
+			calendar: self::calendar(['weekdays' => self::EVERY_DAY, 'dayOfMonth' => 'firstWorkingDay', 'skipDates' => $skip])
+		);
+
+		$this->assertSame('2027-03-01T07:00:00+01:00', $next?->format('c'));
+	}//end testMonthWithAllWorkingDaysSkippedMovesToTheNextMonth()
 }//end class

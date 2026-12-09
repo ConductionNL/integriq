@@ -61,7 +61,6 @@ class OpenRegisterStubDriftTest extends TestCase {
 		'Db/SchemaMapper.php::findBySlug',
 		'Dto/DeletionAnalysis.php::__construct',
 		'Exception/ReferentialIntegrityException.php::__construct',
-		'Exception/ValidationException.php::__construct',
 		'Mcp/Attribute/McpTool.php::__construct',
 		'Mcp/AttributeToolScanner.php::scanClass',
 		'Mcp/AttributeToolScanner.php::scanClasses',

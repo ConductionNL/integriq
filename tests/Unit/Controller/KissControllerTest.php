@@ -297,4 +297,37 @@ class KissControllerTest extends TestCase {
 		$this->assertSame(['error' => 'not_configured', 'message' => 'No active KISS source configured'], $response->getData());
 
 	}//end testCreateKlantcontactFailureEnvelopesAreExact()
+
+	/**
+	 * The contact-succeeded flag and the involved party are passed on to the push.
+	 *
+	 * @return void
+	 */
+	public function testCreateKlantcontactPassesFlagAndInvolvedParty(): void {
+		$this->request->method('getParams')->willReturn(
+			[
+				'onderwerp' => 'Melding',
+				'channel' => 'telefoon',
+				'indicationContactSucceeded' => '1',
+				'involvedParty' => ['bsn' => '999993653'],
+				'tekst' => 42,
+			]
+		);
+
+		$this->syncService->expects($this->once())
+			->method('pushCustomerContact')
+			->with(
+				[
+					'onderwerp' => 'Melding',
+					'channel' => 'telefoon',
+					'tekst' => '42',
+					'indicationContactSucceeded' => true,
+					'involvedParty' => ['bsn' => '999993653'],
+				]
+			)
+			->willReturn(['id' => 'kiss-id-2']);
+
+		$this->assertSame(Http::STATUS_OK, $this->controller->createCustomerContact()->getStatus());
+
+	}//end testCreateKlantcontactPassesFlagAndInvolvedParty()
 }//end class

@@ -312,4 +312,31 @@ final class IssuerKeyServiceTest extends TestCase {
 		$this->assertFalse($this->service->hasKey());
 		$this->assertSame(['keys' => []], $this->service->jwks());
 	}//end testAPublicKeyWithoutAKidCountsAsNoKey()
+
+	/**
+	 * A broker that answers the mint without a credential leaves nothing stored and refuses.
+	 *
+	 * @return void
+	 */
+	public function testCreateRefusesWhenTheBrokerReturnsNoCredential(): void {
+		$broker = new class {
+			/**
+			 * A mint that answers no credential entity.
+			 *
+			 * @return mixed
+			 */
+			public function mintCredential(CredentialMint $mint, CredentialMintOptions $options): mixed {
+				return null;
+			}//end mintCredential()
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($broker);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->expects($this->never())->method('setValueString');
+		$service = new IssuerKeyService(appConfig: $appConfig, urlGenerator: $this->createMock(IURLGenerator::class), container: $container, organisations: $this->organisations);
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('The issuer key could not be stored in the credential broker.');
+		$service->create(owner: 'admin');
+	}//end testCreateRefusesWhenTheBrokerReturnsNoCredential()
 }//end class
