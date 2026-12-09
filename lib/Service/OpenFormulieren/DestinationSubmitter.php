@@ -133,6 +133,8 @@ class DestinationSubmitter implements DestinationSubmitterInterface {
 	 * @throws FormSubmitRefusedException 422 when the form has no enabled mapping.
 	 */
 	private function enabledMapping(string $formSlug): array {
+		// Unscoped, as in ActiveMappingDestinations: the mapping is admin-only configuration
+		// (99-config-records-lockdown, #2145) and the webhook runs before any user is known.
 		$matches = $this->objectService->findAll(
 			config: [
 				'filters' => [
@@ -142,7 +144,9 @@ class DestinationSubmitter implements DestinationSubmitterInterface {
 					'isEnabled' => true,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		foreach (($matches['results'] ?? $matches) as $candidate) {
 			if ($candidate instanceof ObjectEntity === true && ($candidate->getObject()['formSlug'] ?? null) === $formSlug) {
