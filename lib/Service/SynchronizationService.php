@@ -77,6 +77,7 @@ use OCA\Integriq\Service\Synchronization\BrokerSigningGuard;
 use OCA\Integriq\Service\Synchronization\RunPrerequisiteGuard;
 use OCA\Integriq\Service\Synchronization\SourceItemRequest;
 use OCA\Integriq\Service\Synchronization\TargetWrite;
+use OCA\Integriq\Service\Synchronization\TargetOwnerField;
 use OCA\Integriq\Service\Synchronization\DeletionRun;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseSourceException;
 use OCA\Integriq\Service\Adapter\DataInfra\DatabaseAdapter;
@@ -6920,6 +6921,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$this->assignTargetId(write: $write, targetObject: $targetObject);
 
 		$targetObject = $this->replaceRelatedOriginIds(object: $targetObject, config: $sourceConfig['originIdsToReplace'] ?? []);
+		// OpenRegister refuses an owner set through a save (#4619).
+		$targetObject = TargetOwnerField::strip(object: $targetObject);
 		$write->targetObject = $targetObject;
 
 		$canBufferWrite = ($this->bufferWrites === true
