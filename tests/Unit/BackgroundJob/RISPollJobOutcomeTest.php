@@ -192,4 +192,26 @@ class RISPollJobOutcomeTest extends TestCase {
 		$this->assertSame(900, $job->getInterval());
 		$this->assertFalse($job->getAllowParallelRuns());
 	}
+
+	public function testTheSourceIsReadAsTheEngineBecauseCronHasNoUser(): void {
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->method('findAll')->willReturn(['results' => [$this->record(['caseId' => 'z-7', 'risType' => 'ibabs', 'sourceId' => 'src-a'])]]);
+		$seen = [];
+		$objects->expects($this->once())->method('find')->willReturnCallback(
+			static function ($id, $options=null, $_rbac=true, $_multitenancy=true) use (&$seen): ObjectEntity {
+				$seen = ['id' => $id, 'options' => $options, '_rbac' => $_rbac, '_multitenancy' => $_multitenancy];
+				return new ObjectEntity();
+			}
+		);
+		$ibabs = $this->createMock(IBabsConnectorServiceInterface::class);
+		$ibabs->expects($this->once())->method('pollDecisions')->willReturn([]);
+
+		(new RISPollJob($this->createMock(ITimeFactory::class), $ibabs, $objects, $this->logger()))->run(null);
+
+		$this->assertSame('src-a', $seen['id']);
+		$this->assertFalse($seen['_rbac'], 'sources are admin-only: cron reads them as the engine');
+		$this->assertFalse($seen['_multitenancy']);
+		$this->assertSame('source', $seen['options']->schema);
+		$this->assertFalse($seen['options']->render, 'the poll needs the credentials, not the rendered source');
+	}
 }
