@@ -26,6 +26,7 @@ use Jose\Component\KeyManagement\JWKFactory;
 use Jose\Component\Signature\Algorithm\ES256;
 use Jose\Component\Signature\JWSBuilder;
 use Jose\Component\Signature\Serializer\CompactSerializer;
+use OCA\Integriq\Event\WalletOfferConcludedEvent;
 use OCA\Integriq\Exception\EudiIssuanceException;
 use OCA\Integriq\Service\EudiCredentialOfferService;
 use OCA\Integriq\Service\EudiIssuerKeyService;
@@ -34,6 +35,8 @@ use OCA\Integriq\Service\OrganisationBridgeService;
 use OCA\Integriq\Service\WebhookSignatureService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use OCP\EventDispatcher\Event;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\ICache;
@@ -74,11 +77,20 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	private array $sentRequests = [];
 
 	/**
+	 * Events the service dispatched.
+	 *
+	 * @var list<Event>
+	 */
+	private array $dispatched = [];
+
+	/**
 	 * Build a fully-wired EudiCredentialOfferService against in-memory fakes.
+	 *
+	 * @param IEventDispatcher|null $dispatcher The dispatcher, or null for one that records.
 	 *
 	 * @return EudiCredentialOfferService
 	 */
-	private function makeService(): EudiCredentialOfferService {
+	private function makeService(?IEventDispatcher $dispatcher=null): EudiCredentialOfferService {
 		$objectService = $this->createMock(ObjectService::class);
 
 		$objectService->method('find')->willReturnCallback(
@@ -201,10 +213,93 @@ class EudiCredentialOfferServiceTest extends TestCase {
 			$organisationBridge,
 			$clientService,
 			$cacheFactory,
-			new NullLogger()
+			new NullLogger(),
+			($dispatcher ?? $this->dispatcher())
 		);
 
 	}//end makeService()
+
+	/**
+	 * An event dispatcher that records what it is given.
+	 *
+	 * @return IEventDispatcher
+	 */
+	private function dispatcher(): IEventDispatcher {
+		$dispatcher = $this->createMock(IEventDispatcher::class);
+		$dispatcher->method('dispatchTyped')->willReturnCallback(
+			function (Event $event): void {
+				$this->dispatched[] = $event;
+			}
+		);
+		return $dispatcher;
+
+	}//end dispatcher()
+
+	/**
+	 * Issuing the credential reports the claim: one event and one signed callback (REQ-EUDI-010).
+	 *
+	 * @return void
+	 */
+	public function testIssuanceReportsTheClaimToTheConsumer(): void {
+		$service = $this->makeService();
+		$offer = $service->createOffer(
+			[
+				'format' => 'jwt_vc_json',
+				'subjectId' => 'learner-1',
+				'credentialPayload' => 'abc',
+				'callbackUrl' => 'https://example.test/eudi-callback',
+			],
+			'consumer-1'
+		);
+		$token = $service->exchangeToken(
+			[
+				'grant_type' => 'urn:ietf:params:oauth:grant-type:pre-authorized_code',
+				'pre-authorized_code' => $offer['offerCode'],
+			]
+		);
+		$this->assertSame([], $this->dispatched, 'the token exchange alone reports nothing');
+
+		$service->issueCredential($token['access_token'], ['proof' => ['jwt' => $this->buildProofJwt($token['c_nonce'])]]);
+
+		$this->assertCount(1, $this->dispatched);
+		$event = $this->dispatched[0];
+		$this->assertInstanceOf(WalletOfferConcludedEvent::class, $event);
+		$this->assertSame($offer['uuid'], $event->getExternalReference());
+		$this->assertSame('consumer-1', $event->getConsumerId());
+		$this->assertSame('claimed', $event->getStatus());
+		$this->assertSame('jwt_vc_json', $event->getFormat());
+
+		$this->assertCount(1, $this->sentRequests);
+		$this->assertSame('https://example.test/eudi-callback', $this->sentRequests[0]['uri']);
+		$body = json_decode($this->sentRequests[0]['options']['body'], true);
+		$this->assertSame(['type' => 'nl.conduction.eudi.credential.claimed', 'offerId' => $offer['uuid'], 'status' => 'claimed'], $body);
+		$this->assertMatchesRegularExpression('/^t=\d+,v1=[0-9a-f]{64}$/', $this->sentRequests[0]['options']['headers']['X-OpenConnector-Signature']);
+
+	}//end testIssuanceReportsTheClaimToTheConsumer()
+
+	/**
+	 * A failing listener never withholds the credential.
+	 *
+	 * @return void
+	 */
+	public function testAFailingClaimListenerDoesNotWithholdTheCredential(): void {
+		$failing = $this->createMock(IEventDispatcher::class);
+		$failing->method('dispatchTyped')->willThrowException(new \RuntimeException('listener broke'));
+		$service = $this->makeService(dispatcher: $failing);
+		$offer = $service->createOffer(['format' => 'jwt_vc_json', 'subjectId' => 'learner-1', 'credentialPayload' => 'abc'], 'consumer-1');
+		$token = $service->exchangeToken(
+			[
+				'grant_type' => 'urn:ietf:params:oauth:grant-type:pre-authorized_code',
+				'pre-authorized_code' => $offer['offerCode'],
+			]
+		);
+
+		$result = $service->issueCredential($token['access_token'], ['proof' => ['jwt' => $this->buildProofJwt($token['c_nonce'])]]);
+
+		$this->assertSame('abc', $result['credential']);
+		$this->assertSame([], $this->sentRequests, 'no callback URL, no callback');
+
+	}//end testAFailingClaimListenerDoesNotWithholdTheCredential()
 
 	/**
 	 * A missing required field is rejected with 400 and persists nothing.
