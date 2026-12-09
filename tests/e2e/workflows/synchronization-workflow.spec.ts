@@ -23,26 +23,16 @@ import type { ApiClient } from './_fixture.ts'
  *   [OR register/schema  "target"]    ← assert the synced objects land here
  *
  * No external network is needed: the Source points at OpenRegister's REST
- * endpoint (`http://localhost/index.php/apps/openregister/api/objects/...`),
- * which integriq can reach in-container (verified: HTTP 200) and which
- * loopback-exempts from the TLS policy. This is a genuine api→register/schema
- * transfer, not a render smoke.
- *
- * ⚠️ THE FIXTURE'S SOURCE IS THE WRONG SHAPE (ocon#1190). That HTTP 200 is a
- * session/redirect page, not the seeded objects: the in-container fetch has no
- * admin session. So this fixture exercises Nextcloud's auth middleware, not
- * the sync engine. It needs an EXTERNAL-shaped source — one that answers
- * without a Nextcloud session — and `sourceType: 'register/schema'` is not the
- * way out either: reading FROM a register/schema is `@todo: implement` in
- * `getAllObjectsFromSource()`. Still open; see the note on the first fixme.
- *
- * SETUP + LINKING are asserted live (register/schema/source/sync created and
- * persisted, the run endpoint resolves the sync, etc).
- *
- * THE ACTUAL DATA-MOVEMENT ASSERTIONS ARE test.fixme — blocked by two real
- * bugs in the current `development` tree (see the BUG markers below). The
- * fixme bodies are written to PASS the moment the bugs are fixed, so they
- * double as regression guards.
+ * endpoint on the instance itself (`E2E_INTERNAL_BASE_URL`, default
+ * `http://localhost`, the address the server reaches itself on; the CI
+ * container serves on port 80) and logs in as the admin, like any external
+ * API that needs credentials. Without credentials OpenRegister answers an
+ * anonymous read of a non-public schema with a correct, EMPTY list, which no
+ * engine can tell from an empty source (#1190): the fixture used to do that.
+ * The engine refuses loopback hosts unless the administrator allows them, so
+ * the run adds that host to `egress_allowed_hosts` and puts the old value
+ * back in afterAll. This is a genuine api→register/schema transfer, not a
+ * render smoke.
  */
 import { expect, test } from '@playwright/test'
 import {
@@ -56,6 +46,15 @@ import {
 } from './_fixture.ts'
 
 const RUN = makeRunId()
+
+/** Where the server reaches itself; CI's container serves on port 80. */
+const INTERNAL_BASE = (process.env.E2E_INTERNAL_BASE_URL ?? 'http://localhost').replace(/\/$/, '')
+const ADMIN_USER = process.env.NC_ADMIN_USER ?? 'admin'
+const ADMIN_PASS = process.env.NC_ADMIN_PASS ?? 'admin'
+const EGRESS_KEY = '/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/egress_allowed_hosts'
+
+/** The egress allow-list as it was before this run, put back in afterAll. */
+let egressBefore: string | null = null
 
 interface SyncFixture {
 	api: ApiClient
@@ -133,22 +132,27 @@ async function buildPipeline(api: ApiClient): Promise<SyncFixture> {
 	).toBe(2)
 
 	// 4. A Source pointing at the OR REST endpoint serving the seeded objects.
-	const sourceLocation = `http://localhost/index.php/apps/openregister/api/objects/${registerId}/${srcSchemaId}`
+	//    It logs in, as an external API that needs credentials would: an
+	//    anonymous read answers an empty list (#1190).
+	const sourceLocation = `${INTERNAL_BASE}/index.php/apps/openregister/api/objects/${registerId}/${srcSchemaId}`
 	const source = await createObject(api, 'source', {
 		name: `${RUN}-source`,
 		description: RUN,
 		location: sourceLocation,
 		type: 'json',
 		isEnabled: true,
+		configuration: { auth: [ADMIN_USER, ADMIN_PASS] },
 	})
 	const sourceId = idOf(source)
 	expect(sourceId, 'source must persist with an id').toBeTruthy()
 
-	// 5. A Mapping (identity pass-through — name/city carry over unchanged).
+	// 5. A Mapping that carries name/city over. Not a pass-through: the source
+	//    objects carry OpenRegister's own `@self` (owner included), and
+	//    OpenRegister refuses an owner set through a save.
 	const mapping = await createObject(api, 'mapping', {
 		name: `${RUN}-mapping`,
 		description: RUN,
-		passThrough: true,
+		passThrough: false,
 		mapping: { name: '{{ name }}', city: '{{ city }}' },
 	})
 	const mappingId = idOf(mapping)
@@ -178,14 +182,41 @@ async function buildPipeline(api: ApiClient): Promise<SyncFixture> {
 	return { api, registerId, srcSchemaId, tgtSchemaId, sourceId, mappingId, syncId }
 }
 
+/**
+ * Allow the instance's own host as an egress target for this run.
+ *
+ * @param api The admin API client.
+ */
+async function allowInternalHost(api: ApiClient): Promise<void> {
+	const read = await api.request.get(`${EGRESS_KEY}?format=json`, { failOnStatusCode: false })
+	egressBefore = read.ok() ? String((await read.json())?.ocs?.data?.data ?? '') : ''
+	const host = new URL(INTERNAL_BASE).hostname
+	const hosts = egressBefore.split(',').map((h) => h.trim()).filter((h) => h !== '')
+	if (hosts.includes(host) === false) {
+		hosts.push(host)
+	}
+	const write = await api.request.post(`${EGRESS_KEY}?format=json`, {
+		data: { value: hosts.join(',') },
+		failOnStatusCode: false,
+	})
+	expect(write.status(), 'the admin may allow the internal host').toBe(200)
+}
+
 test.beforeAll(async ({ browser, baseURL }) => {
 	const api = await makeApiClient(browser, baseURL!)
+	await allowInternalHost(api)
 	fx = await buildPipeline(api)
 })
 
 test.afterAll(async () => {
 	if (!fx) return
 	const { api } = fx
+	if (egressBefore !== null) {
+		await api.request.post(`${EGRESS_KEY}?format=json`, {
+			data: { value: egressBefore },
+			failOnStatusCode: false,
+		})
+	}
 	// Delete the synchronization/source/mapping objects this run created.
 	await cleanupByPrefix(api, 'synchronization', RUN)
 	await cleanupByPrefix(api, 'source', RUN)
@@ -258,47 +289,11 @@ test.describe('Synchronization workflow — pipeline setup & linking', () => {
 
 test.describe('Synchronization workflow — data movement (the high-value check)', () => {
 	/*
-	 * BUG A (FIXED): SynchronizationService created its run-log via the orphaned
-	 * SynchronizationLogMapper (`new SynchronizationLog()` — entity deleted in the
-	 * or-cutover 7df241bc), so every run threw a 500. The write path now goes
-	 * through SynchronizationLogService → OpenRegister (schema `synchronization_log`,
-	 * write-once because the schema is append-only), matching the read path.
-	 *
-	 * BUG B (FIXED): Synchronization::$conditions/$followUps/$actions are now
-	 * nullable-safe and hydrate() coerces a null JSON field to []; a sync object
-	 * created without those keys no longer 500s on hydrate.
-	 *
-	 * MAPPER CUTOVER (FIXED): the engine's surviving QBMappers (SourceMapper /
-	 * MappingMapper / RuleMapper / SynchronizationContractMapper /
-	 * SynchronizationContractLogMapper) were migrated onto the OpenRegister object
-	 * API (registers/schemas `source` / `mapping` / `rule` /
-	 * `synchronization_contract` / `synchronization_contract_log`). A real run now
-	 * resolves its source/mapping (no more `relation "oc_openconnector_sources"
-	 * does not exist`), executes the full engine and returns HTTP 200 with a
-	 * `message: "Success"` run-log (verified live).
-	 *
-	 * REMAINING BLOCKER for this specific assertion (NOT the mapper cutover):
-	 * ocon#1190. The Source in this fixture points at OpenRegister's own REST
-	 * endpoint, and the in-container CallService request reaches it
-	 * UNAUTHENTICATED (no admin session), so OR answers 200 with a ~322-byte
-	 * session/redirect body instead of the 2 seeded objects.
-	 *
-	 * THE SYMPTOM HAS CHANGED, and this note with it. The engine no longer
-	 * reads that body as an empty page: an unparseable 200 is now a FAILED
-	 * page, logged as such and naming the HTML shape, so the run reports a
-	 * failure instead of a success that found nothing. That was the product
-	 * half of #1190 and it is fixed.
-	 *
-	 * What is still open is the FIXTURE half: this Source is the wrong shape.
-	 * Pointing it at an authenticated localhost endpoint tests Nextcloud's auth
-	 * middleware, not the sync engine, so it needs an external-shaped source
-	 * that answers without a Nextcloud session. `sourceType: 'register/schema'`
-	 * is not the way out — reading FROM a register/schema is `@todo: implement`
-	 * in `getAllObjectsFromSource()`.
-	 *
-	 * The body below PASSES once the source fetch returns the seeded objects.
+	 * #1190: the source logs in, so the run finds the 2 seeded objects and
+	 * the target register gains them with the mapped values. Before, the
+	 * source read anonymously and the run reported a success that found 0.
 	 */
-	test.fixme('running the sync transfers the 2 source objects into the target register', async () => {
+	test('running the sync transfers the 2 source objects into the target register', async () => {
 		const { api, syncId, registerId, tgtSchemaId } = fx!
 
 		const resp = await api.request.post(
@@ -333,20 +328,11 @@ test.describe('Synchronization workflow — data movement (the high-value check)
 	})
 
 	/*
-	 * The run now completes and the SynchronizationService returns a
-	 * `message: "Success"` run-log object for the run (verified live, HTTP 200).
-	 * This assertion stays test.fixme because it reads the log back through GET
-	 * /api/synchronizations/logs, which is subject to OpenRegister's in-request
-	 * object-search visibility limit: an object written during the same request is
-	 * not always returned by a subsequent search in that window (a known OR
-	 * constraint being addressed separately). It PASSES once the just-written log
-	 * is searchable.
-	 *
-	 * Tracked as ocon#1190 (second half). Recorded here rather than left as a
-	 * floating comment: a fixme with an issue number is honest quarantine, one
-	 * without is indistinguishable from a test somebody gave up on.
+	 * The run's log is readable back through GET /api/synchronizations/logs
+	 * straight after the run (the second half of #1190, verified live
+	 * 9 Dec 2026 on NC 34 + PostgreSQL 16).
 	 */
-	test.fixme('the run records a synchronization log with a success status', async () => {
+	test('the run records a synchronization log with a success status', async () => {
 		const { api, syncId } = fx!
 
 		await api.request.post(`${OC_API}/synchronizations/${syncId}/run`, {
