@@ -342,6 +342,7 @@ class CatalogController extends Controller {
 	 */
 	private function entryFromStoredData(array $data): array {
 		return [
+			'slug' => ($data['slug'] ?? ''),
 			'mechanism' => ($data['mechanism'] ?? 'always-available'),
 			'flagKey' => ($data['flagKey'] ?? ''),
 			'sourceTemplateSlug' => ($data['sourceTemplateSlug'] ?? ''),
