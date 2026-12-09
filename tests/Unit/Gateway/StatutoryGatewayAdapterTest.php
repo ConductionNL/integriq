@@ -186,6 +186,29 @@ class StatutoryGatewayAdapterTest extends TestCase {
 	}//end testAPublicationCarryingTheDocumentInlineIsRefused()
 
 	/**
+	 * A reference and instruction missing their required fields are refused
+	 * field by field, before anything is sent.
+	 *
+	 * @return void
+	 */
+	public function testAnIncompletePublicationNamesEveryMissingField(): void {
+		$transport = $this->transport();
+		$transport->expects($this->never())->method('send');
+
+		$refusals = (new PublicationGateway($transport))->validate(['app' => 'opencatalogi'], ['effectiveDate' => '']);
+
+		$this->assertSame(
+			[
+				'The document reference names no "id", so nothing can be published.',
+				'The document reference names no "url", so nothing can be published.',
+				'The publication instruction names no "publicationType".',
+				'The publication instruction names no "effectiveDate".',
+			],
+			$refusals
+		);
+	}//end testAnIncompletePublicationNamesEveryMissingField()
+
+	/**
 	 * A refused publication is a failed delivery with the platform's reason,
 	 * and it can be replayed.
 	 *

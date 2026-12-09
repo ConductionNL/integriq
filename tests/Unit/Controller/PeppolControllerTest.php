@@ -250,6 +250,19 @@ class PeppolControllerTest extends TestCase {
 	}//end testInboundRecordsADeliveryCallback()
 
 	/**
+	 * A delivery callback without a detail passes null, not an empty string.
+	 *
+	 * @return void
+	 */
+	public function testInboundDeliveryCallbackWithoutDetailPassesNull(): void {
+		$this->identifyAs(params: ['transmissionId' => 8, 'status' => 'delivered']);
+		$this->transmissionService->expects($this->once())->method('handleDeliveryCallback')->with('8', 'delivered', null);
+
+		$this->assertSame(['received' => true], $this->controller->inbound()->getData());
+
+	}//end testInboundDeliveryCallbackWithoutDetailPassesNull()
+
+	/**
 	 * An inbound document passes its sender, and an empty type and reference
 	 * when it carries none.
 	 *

@@ -183,6 +183,28 @@ class RetentionRebaseJobTest extends TestCase {
 	}//end testAnArgumentWithoutAKnownKindDoesNothing()
 
 	/**
+	 * A later run continues the stored progress, and a page answer without
+	 * a result list counts as an empty page.
+	 *
+	 * @return void
+	 */
+	public function testALaterRunContinuesTheStoredProgressAndReadsAnOddPageAsEmpty(): void {
+		$this->stored[RetentionRebaseJob::PROGRESS_KEY] = '{"startedAt":"2026-11-14T09:00:00+00:00","processed":500,"updated":7}';
+		$objectService = ObjectServiceMockBuilder::make($this);
+		$objectService->expects($this->once())->method('findAll')->willReturn(['results' => 'not a list']);
+		$objectService->expects($this->never())->method('saveObject');
+		$job = new RetentionRebaseJob($this->clock(), $objectService, $this->config(), $this->createMock(IJobList::class), new NullLogger());
+
+		$this->runJob(job: $job, argument: ['kinds' => ['callLog'], 'kind' => 0, 'offset' => 500]);
+
+		$progress = json_decode($this->stored[RetentionRebaseJob::PROGRESS_KEY], true);
+		$this->assertSame('done', $progress['status']);
+		$this->assertSame('2026-11-14T09:00:00+00:00', $progress['startedAt']);
+		$this->assertSame(500, $progress['processed']);
+		$this->assertSame(7, $progress['updated']);
+	}//end testALaterRunContinuesTheStoredProgressAndReadsAnOddPageAsEmpty()
+
+	/**
 	 * The expiry: created plus the retention, null for 0 (keep), false when
 	 * created cannot be read.
 	 *
