@@ -101,4 +101,54 @@ class BerichtenboxHealthTest extends TestCase {
 		$this->assertSame('expires-soon', $findings['certificates'][0]['problem']);
 		$this->assertSame('berichtenbox', $findings['certificates'][0]['slug']);
 	}//end testLettersWithoutAResultAndExpiringCertificatesAreReported()
+
+	/**
+	 * A source without mTLS, one with incomplete mTLS and one with a long-lived certificate:
+	 * the first two are named, the third is not; a refused account counts nothing waiting.
+	 *
+	 * @return void
+	 */
+	public function testCertificateProblemsAndARefusedAccount(): void {
+		$crypto = new AesTestCrypto();
+		$key = openssl_pkey_new(['private_key_bits' => 2048]);
+		$x509 = openssl_csr_sign(openssl_csr_new(['commonName' => 'x'], $key), null, $key, 400);
+		openssl_x509_export($x509, $pem);
+		openssl_pkey_export($key, $keyPem);
+
+		$sources = [
+			$this->entity(['slug' => 'no-mtls', 'configuration' => ['providerId' => 'berichtenbox', 'authentication' => ['mode' => 'basic']]]),
+			$this->entity(['slug' => 'half-mtls', 'configuration' => ['providerId' => 'berichtenbox', 'authentication' => ['mode' => 'mtls', 'mtls' => ['encryptedCertificate' => 'x']]]]),
+			$this->entity([
+				'slug' => 'fine',
+				'configuration' => [
+					'providerId' => 'berichtenbox',
+					'authentication' => ['mode' => 'mtls', 'mtls' => ['encryptedCertificate' => $crypto->encrypt($pem), 'encryptedPrivateKey' => $crypto->encrypt($keyPem)]],
+				],
+			]),
+		];
+		$objectService = $this->createMock(OrObjectService::class);
+		$objectService->method('findAll')->willReturn(['results' => $sources]);
+		$store = $this->getMockBuilder(ConnectionStore::class)->disableOriginalConstructor()->onlyMethods(['readSourceRaw'])->getMock();
+		$store->method('readSourceRaw')->willReturnArgument(0);
+		$account = $this->getMockBuilder(DigitalPostAccount::class)->disableOriginalConstructor()->onlyMethods(['describe', 'runOrRefuse'])->getMock();
+		$account->method('describe')->willReturn(['state' => 'ok']);
+		$account->expects($this->once())->method('runOrRefuse')->willReturnCallback(
+			static function (string $what, callable $operation, callable $refuse): void {
+				$refuse('the account is disabled');
+			}
+		);
+
+		$findings = (new BerichtenboxHealth($objectService, $store, new MtlsConfigResolver($crypto), $account))
+			->findings(new DateTimeImmutable('now', new DateTimeZone('UTC')));
+
+		$this->assertSame(3, $findings['sources']);
+		$this->assertSame(0, $findings['waiting']);
+		$this->assertSame(
+			[
+				['slug' => 'no-mtls', 'problem' => 'missing', 'validTo' => ''],
+				['slug' => 'half-mtls', 'problem' => \OCA\Integriq\Exception\MtlsTransportException::ERROR_MATERIAL_MISSING, 'validTo' => ''],
+			],
+			$findings['certificates']
+		);
+	}//end testCertificateProblemsAndARefusedAccount()
 }//end class
