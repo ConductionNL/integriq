@@ -137,4 +137,32 @@ class ServiceFetchInputsTest extends TestCase {
 
 		$this->assertSame(['bsn' => '999 993', 'actueel' => 'true', 'vast' => 'ja'], $query);
 	}//end testTheQueryIsRendered()
+
+	/**
+	 * A declared input without a name is ignored rather than accepted under ''.
+	 *
+	 * @return void
+	 */
+	public function testAnUnnamedDeclaredInputIsIgnored(): void {
+		$accepted = (new ServiceFetchInputs())->accepted(
+			declared: [['type' => 'string', 'required' => true], ['name' => 'bsn', 'type' => 'string']],
+			given: ['' => 'x', 'bsn' => '999993653']
+		);
+
+		$this->assertSame(['bsn' => '999993653'], $accepted);
+	}//end testAnUnnamedDeclaredInputIsIgnored()
+
+	/**
+	 * Booleans become `true` / `false`, scalars their text, anything else ''.
+	 *
+	 * @return void
+	 */
+	public function testTextRendersBooleansScalarsAndOthers(): void {
+		$inputs = new ServiceFetchInputs();
+
+		$this->assertSame('true', $inputs->text(true));
+		$this->assertSame('false', $inputs->text(false));
+		$this->assertSame('12', $inputs->text(12));
+		$this->assertSame('', $inputs->text(['x']));
+	}//end testTextRendersBooleansScalarsAndOthers()
 }//end class

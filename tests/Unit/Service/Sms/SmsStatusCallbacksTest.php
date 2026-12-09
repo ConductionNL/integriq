@@ -172,6 +172,7 @@ class SmsStatusCallbacksTest extends TestCase {
 			'a changed body' => [http_build_query(['MessageSid' => 'SM123', 'MessageStatus' => 'failed']), self::KEY, $good],
 			'no signature' => [$body, self::KEY, ''],
 			'no signing key stored' => [$body, null, $good],
+			'a nested field cannot be signed' => [$body . '&Extra[]=x', self::KEY, $good],
 		];
 
 	}//end badTwilioCallbacks()

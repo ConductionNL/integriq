@@ -306,4 +306,16 @@ final class SubscriptionReleaseTest extends TestCase {
 		$this->assertSame([], $unsubscribed);
 		$this->assertArrayHasKey('12345678', $roster->identities('kvk'));
 	}//end testReleasingAtAnUnknownRegistryKeepsTheIdentity()
+
+	/**
+	 * The listener releases nothing for another event.
+	 *
+	 * @return void
+	 */
+	public function testTheListenerIgnoresAnotherEvent(): void {
+		$handler = $this->createMock(SubscriptionRequestHandlerInterface::class);
+		$handler->expects($this->never())->method('release');
+
+		(new RegistrySubscriptionEndedListener(handler: $handler, logger: $this->createMock(LoggerInterface::class)))->handle(new \OCP\EventDispatcher\Event());
+	}//end testTheListenerIgnoresAnotherEvent()
 }//end class

@@ -104,4 +104,16 @@ final class ShortLinkBaseCheckTest extends TestCase {
 		// 'Stop:' (5) + 'zd.nl' (5) + '/u/' (3) + 10-character id.
 		$this->assertSame(expected: 23, actual: ShortLinkBaseCheck::stopTextLength(base: 'https://zd.nl/'));
 	}
+
+	/**
+	 * The overview page lists the check by its translated name under `system`.
+	 *
+	 * @return void
+	 */
+	public function testNameAndCategory(): void {
+		$check = $this->check(shortBase: '', instanceUrl: 'https://zd.nl/');
+
+		$this->assertSame(expected: 'Integriq: SMS stop link', actual: $check->getName());
+		$this->assertSame(expected: 'system', actual: $check->getCategory());
+	}
 }

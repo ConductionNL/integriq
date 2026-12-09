@@ -280,4 +280,23 @@ class NotifyNlEmailServiceTest extends TestCase {
 		$this->assertFalse($this->service->applyCallback(reference: 'mail-row', providerMessageId: 'notify-1', status: 'delivered', detail: null));
 
 	}//end testACallbackForAnotherRowChangesNothing()
+
+	/**
+	 * A row that is not a source, a disabled NotifyNL source and a source of
+	 * another type are all passed over, so no source answers.
+	 *
+	 * @return void
+	 */
+	public function testOnlyAnEnabledSmsSourceCanAnswer(): void {
+		$disabled = new ObjectEntity();
+		$disabled->setObject(['slug' => 'notifynl', 'type' => 'sms', 'isEnabled' => false, 'configuration' => ['provider' => 'notifynl']]);
+		$otherType = new ObjectEntity();
+		$otherType->setObject(['slug' => 'notifynl', 'type' => 'api', 'isEnabled' => true, 'configuration' => ['provider' => 'notifynl']]);
+		$this->objectService->method('findAll')->willReturn(['results' => ['not-a-source', $disabled, $otherType]]);
+		$this->gate->method('check')->willReturn(['send' => true, 'category' => 'service']);
+		$this->notifyNl->expects($this->never())->method('sendEmail');
+
+		$this->expectExceptionObject(new SmsProviderException(message: 'No enabled NotifyNL source answers to "".', errorCode: 'unknown-source'));
+		$this->service->sendEmail(emailAddress: 'jan@example.nl', templateId: 'tpl', personalisation: [], options: []);
+	}//end testOnlyAnEnabledSmsSourceCanAnswer()
 }//end class

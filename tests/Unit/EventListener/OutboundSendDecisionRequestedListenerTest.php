@@ -73,6 +73,18 @@ class OutboundSendDecisionRequestedListenerTest extends TestCase {
 	}//end setUp()
 
 	/**
+	 * An unrelated event never reaches the registry.
+	 *
+	 * @return void
+	 */
+	public function testAnUnrelatedEventIsIgnored(): void {
+		$registry = $this->createMock(\OCA\Integriq\Outbound\Identity\OptOutRegistryInterface::class);
+		$registry->expects($this->never())->method('isAuthorityEnabled');
+
+		(new OutboundSendDecisionRequestedListener(registry: $registry, logger: new NullLogger()))->handle(new \OCP\EventDispatcher\Event());
+	}//end testAnUnrelatedEventIsIgnored()
+
+	/**
 	 * Five addresses, two opted out: handled, two refused, three allowed.
 	 *
 	 * @return void

@@ -458,4 +458,21 @@ class FscCallServiceTest extends TestCase {
 		$this->assertSame([], $capturedPayload);
 
 	}//end testCallServiceDefaultsMethodAndPayload()
+
+	/**
+	 * callService() passes a given method (upper-cased) and payload through to the provider.
+	 *
+	 * @return void
+	 */
+	public function testCallServicePassesMethodAndPayloadThrough(): void {
+		$this->sources[] = $this->sourceEntity();
+		$this->logProvider->method('resolveService')->willReturn($this->resolution());
+		$this->logProvider->expects($this->once())->method('call')
+			->with($this->anything(), $this->anything(), 'PUT', ['zaak' => 'Z-1'])
+			->willReturn(['ref' => 'FSC-MOCK-2', 'statusCode' => 200, 'body' => []]);
+
+		$result = $this->service->callService(['organisation' => 'org-a', 'service' => 'svc-a', 'method' => 'put', 'payload' => ['zaak' => 'Z-1']]);
+
+		$this->assertSame('FSC-MOCK-2', $result['ref']);
+	}//end testCallServicePassesMethodAndPayloadThrough()
 }//end class

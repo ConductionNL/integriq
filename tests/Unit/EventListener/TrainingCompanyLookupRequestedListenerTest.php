@@ -229,7 +229,35 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 			expected: ['found' => false, 'erkenningNumber' => null, 'endDate' => null],
 			actual: TrainingCompanyLookupService::answerFor(body: ['leerbedrijven' => 'none'], number: '1')
 		);
+		self::assertSame(
+			expected: ['found' => true, 'erkenningNumber' => 'E-2', 'endDate' => null],
+			actual: TrainingCompanyLookupService::answerFor(
+				body: ['leerbedrijven' => [['kvkNummer' => '1', 'erkenningsnummer' => 'E-2', 'einddatumErkenning' => 20290131]]],
+				number: '1'
+			)
+		);
 	}//end testAnUnreadableAnswerIsReadSafely()
+
+	/**
+	 * A source that the gateway reports as unconfigured mid-call is refused as not available.
+	 *
+	 * @return void
+	 */
+	public function testASourceTheGatewayCannotFindIsNotAvailable(): void {
+		$entity = new ObjectEntity();
+		$entity->setObject(['slug' => 'sbb', 'isEnabled' => true]);
+		$store = $this->createMock(originalClassName: ConnectionStore::class);
+		$store->method('findSourceBySlug')->willReturn($entity);
+		$gateway = $this->createMock(originalClassName: \OCA\Integriq\PropertySource\RegistrySourceGateway::class);
+		$gateway->expects($this->once())->method('read')->willThrowException(
+			new \OCA\Integriq\PropertySource\Exception\MissingSourceConfigurationException(providerId: 'sbb', sourceSlug: 'sbb')
+		);
+
+		$result = (new TrainingCompanyLookupService(connectionStore: $store, gateway: $gateway))->lookup(request: ['source' => 'sbb', 'number' => '12345678']);
+
+		self::assertSame(expected: 'source-not-available', actual: $result['refusal']['code'] ?? null);
+		self::assertSame(expected: 'No sbb source is configured.', actual: $result['refusal']['reason'] ?? null);
+	}//end testASourceTheGatewayCannotFindIsNotAvailable()
 
 	/**
 	 * Other events are left alone.
@@ -240,4 +268,30 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 		$this->listener(source: self::seededSource())->handle(event: new Event());
 		self::assertSame(expected: [], actual: $this->calls);
 	}//end testOtherEventsAreIgnored()
+
+	/**
+	 * A lookup that throws is a refusal the asking app can show, and is logged.
+	 *
+	 * @return void
+	 */
+	public function testALookupThatThrowsIsAnUnavailableRefusal(): void {
+		$lookup = $this->createMock(originalClassName: TrainingCompanyLookupService::class);
+		$lookup->method('lookup')->willThrowException(new RuntimeException('database gone'));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(
+			'Integriq: a training company lookup failed',
+			['sourceApp' => 'learniq', 'source' => 'sbb', 'error' => 'database gone']
+		);
+
+		$event = self::ask(
+			listener: new TrainingCompanyLookupRequestedListener(lookup: $lookup, logger: $logger),
+			request: ['source' => 'sbb', 'number' => '00000013']
+		);
+
+		self::assertSame(
+			['code' => TrainingCompanyLookupService::REFUSAL_UNAVAILABLE, 'reason' => 'The training company source did not answer.'],
+			array_intersect_key($event->getRefusal() ?? [], ['code' => true, 'reason' => true])
+		);
+		self::assertNull($event->getAnswer());
+	}//end testALookupThatThrowsIsAnUnavailableRefusal()
 }//end class

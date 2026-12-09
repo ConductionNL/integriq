@@ -133,4 +133,26 @@ class PaymentBatchRequestTest extends TestCase {
 		$this->assertFalse(condition: $check->passes(iban: 'NL91'));
 		$this->assertFalse(condition: $check->passes(iban: ''));
 	}//end testTheIbanCheckIsMod97()
+
+	/**
+	 * Lines that are not a list count as no lines at all.
+	 *
+	 * @return void
+	 */
+	public function testLinesThatAreNotAListCountAsNoLines(): void {
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage('A payment batch needs at least one line.');
+		PaymentBatchRequest::fromArray(payload: array_merge(self::envelope(), ['lines' => 'L1']));
+	}//end testLinesThatAreNotAListCountAsNoLines()
+
+	/**
+	 * A batch reference that is not a scalar reads as empty and is refused.
+	 *
+	 * @return void
+	 */
+	public function testANonScalarBatchRefReadsAsEmpty(): void {
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage('A payment batch needs `batchRef` and `debtorIban`.');
+		PaymentBatchRequest::fromArray(payload: array_merge(self::envelope(), ['batchRef' => ['B1']]));
+	}//end testANonScalarBatchRefReadsAsEmpty()
 }//end class

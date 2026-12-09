@@ -454,4 +454,16 @@ class XMLResponseTest extends TestCase {
 
 	}//end testConstructorSetsTheXmlContentType()
 
+	/**
+	 * Rendering without an encoder fails loudly instead of emitting nothing.
+	 *
+	 * @return void
+	 */
+	public function testArrayToXmlWithoutAnEncoderThrows(): void {
+		$this->expectException(\LogicException::class);
+		$this->expectExceptionMessage('needs an XML encoder');
+
+		(new XMLResponse(['a' => 1]))->arrayToXml(['a' => 1]);
+	}//end testArrayToXmlWithoutAnEncoderThrows()
+
 }//end class

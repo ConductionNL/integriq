@@ -29,7 +29,7 @@ final class ConsumerUserCheckTest extends TestCase {
 	/**
 	 * @param array<int, array<string, mixed>>|null $consumers The consumer objects; null when OpenRegister cannot be asked.
 	 */
-	private function check(?array $consumers): ConsumerUserCheck {
+	private function check(?array $consumers, array $rawRows = []): ConsumerUserCheck {
 		$container = $this->createMock(ContainerInterface::class);
 		if ($consumers === null) {
 			$container->method('get')->willThrowException(new RuntimeException('no OpenRegister'));
@@ -46,6 +46,7 @@ final class ConsumerUserCheckTest extends TestCase {
 					return 'uuid-' . ($this->data['n'] ?? '0');
 				}
 			}, $consumers);
+			$rows = array_merge($rawRows, $rows);
 			$service = new class($rows) {
 				public array $config = [];
 
@@ -115,4 +116,14 @@ final class ConsumerUserCheckTest extends TestCase {
 		$this->assertSame(SetupResult::WARNING, $result->getSeverity());
 		$this->assertSame('The Integriq API consumers could not be read.', $result->getDescription());
 	}//end testConsumersThatCannotBeReadWarn()
+
+	public function testTheCheckIsNamed(): void {
+		$this->assertSame('Integriq: API consumers', $this->check([])->getName());
+	}//end testTheCheckIsNamed()
+
+	public function testRowsThatAreNotConsumerObjectsAreSkipped(): void {
+		$result = $this->check([['name' => 'Zaaksysteem', 'userId' => 'zs-bot']], ['not a consumer', new \stdClass()])->run();
+
+		$this->assertSame(SetupResult::SUCCESS, $result->getSeverity());
+	}//end testRowsThatAreNotConsumerObjectsAreSkipped()
 }//end class

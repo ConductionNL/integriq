@@ -75,6 +75,13 @@ class FeedDeclarationServiceTest extends TestCase {
 	private array $store = ['endpoint' => [], 'api_product' => []];
 
 	/**
+	 * Rows every findAll answers with ahead of the stored ones, as a broken index might.
+	 *
+	 * @var array<int, mixed>
+	 */
+	private array $junkRows = [];
+
+	/**
 	 * The enabled apps and where they live.
 	 *
 	 * @var array<string, string>
@@ -134,7 +141,7 @@ class FeedDeclarationServiceTest extends TestCase {
 					$found[] = $this->entity(uuid: $uuid, data: $data);
 				}
 
-				return ['results' => $found];
+				return ['results' => array_merge($this->junkRows, $found)];
 			}
 		);
 		$objects->method('saveObject')->willReturnCallback(
@@ -474,4 +481,22 @@ class FeedDeclarationServiceTest extends TestCase {
 		$this->assertSame(['endpoint' => [], 'api_product' => []], $this->store);
 		$this->assertSame('feeds/planninq/x', FeedDeclarationService::endpointPath(app: 'planninq', key: 'x'));
 	}//end testAnAppWithoutADeclarationGetsNothing()
+
+	/**
+	 * A row that is not an entity, and a feed endpoint without a feed block,
+	 * are not taken for a declared feed: the declared datasets are still created
+	 * and the hand-made endpoint is left alone.
+	 *
+	 * @return void
+	 */
+	public function testRowsThatAreNotFeedEndpointsAreIgnored(): void {
+		$this->shillinq();
+		$this->junkRows = ['not-an-entity'];
+		$this->store['endpoint']['hand-made'] = ['targetType' => 'feed', 'feed' => 'broken', 'endpoint' => 'feeds/hand-made'];
+
+		$summary = $this->service()->sync();
+
+		$this->assertSame(['created' => 4, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0, 'refused' => []], $summary);
+		$this->assertArrayHasKey('hand-made', $this->store['endpoint']);
+	}//end testRowsThatAreNotFeedEndpointsAreIgnored()
 }//end class

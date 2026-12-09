@@ -151,4 +151,26 @@ class DocumentFetchRequestedListenerTest extends TestCase {
 		self::assertArrayNotHasKey('thread', $drive->getResult());
 		self::assertSame('BYTES', $drive->getResult()['content']);
 	}//end testTheDispatchedEventReachesTheThreadFetch()
+
+	public function testAnotherEventIsIgnored(): void {
+		$this->adapter->expects(self::never())->method('fetch');
+		$this->talk->expects(self::never())->method('fetch');
+		$guard = $this->createMock(DocumentConnectionGuardInterface::class);
+		$guard->expects(self::never())->method('isLinked');
+
+		(new DocumentFetchRequestedListener($this->adapter, $guard, $this->createMock(LoggerInterface::class), $this->talk))->handle(new \OCP\EventDispatcher\Event());
+	}//end testAnotherEventIsIgnored()
+
+	public function testAFailingSourceLeavesTheFetchUnanswered(): void {
+		$this->talk->method('fetch')->willThrowException(new \RuntimeException('Talk is down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with('Integriq: a document fetch failed', self::callback(static fn (array $context): bool => $context['error'] === 'Talk is down'));
+		$guard = $this->createMock(DocumentConnectionGuardInterface::class);
+		$guard->method('isLinked')->willReturn(true);
+
+		$event = new DocumentFetchRequestedEvent('dossiq', '', 'pjansen', 'chatMessage:talk:abc123:42');
+		(new DocumentFetchRequestedListener($this->adapter, $guard, $logger, $this->talk))->handle($event);
+
+		self::assertFalse($event->isHandled());
+	}//end testAFailingSourceLeavesTheFetchUnanswered()
 }//end class

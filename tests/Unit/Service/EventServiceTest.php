@@ -1351,6 +1351,38 @@ class EventServiceTest extends TestCase {
 	}//end testPullEventsPagesOnCreatedWithoutRepeatsOrSkips()
 
 	/**
+	 * #1276: pages that stay within one second carry forward every id sent in it.
+	 *
+	 * @return void
+	 */
+	public function testPullEventsWithinOneSecondCarriesTheSentIdsForward(): void {
+		$rows = [
+			$this->pendingMessage('a', '2026-12-08T10:00:00+00:00'),
+			$this->pendingMessage('b', '2026-12-08T10:00:00+00:00'),
+			$this->pendingMessage('c', '2026-12-08T10:00:00+00:00'),
+		];
+		$limits = [];
+		$this->objectService->method('findAll')->willReturnCallback(
+			function (array $config) use (&$limits, $rows) {
+				$limits[] = $config['limit'];
+				return ['results' => array_slice($rows, 0, $config['limit'])];
+			}
+		);
+
+		$subscription = ObjectServiceMockBuilder::objectEntity($this, [], 'sub-1');
+		$first = $this->service->pullEvents($subscription, 1, null);
+		$second = $this->service->pullEvents($subscription, 1, $first['cursor']);
+		$third = $this->service->pullEvents($subscription, 1, $second['cursor']);
+
+		$this->assertSame('a', $first['messages'][0]->getUuid());
+		$this->assertSame('b', $second['messages'][0]->getUuid());
+		$this->assertSame('c', $third['messages'][0]->getUuid());
+		$this->assertSame([1, 2, 3], $limits, 'the second-page cursor still names a, so the third read skips a and b');
+		$decoded = json_decode(base64_decode(strtr($second['cursor'], '-_', '+/')), true);
+		$this->assertSame(['a', 'b'], $decoded['s']);
+	}//end testPullEventsWithinOneSecondCarriesTheSentIdsForward()
+
+	/**
 	 * #1276: a cursor this app did not write (an old uuid cursor) reads from the start.
 	 *
 	 * @return void

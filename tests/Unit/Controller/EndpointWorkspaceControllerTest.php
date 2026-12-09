@@ -183,6 +183,14 @@ final class EndpointWorkspaceControllerTest extends TestCase {
 		$this->assertSame([], $reader->withUsers(entries: [], configuration: []));
 	}
 
+	public function testTheReaderAnswersNullWhenFindReturnsNothing(): void {
+		$objects = $this->createMock(ObjectService::class);
+		$objects->expects($this->once())->method('find')->willReturn(null);
+		$reader = new WorkspaceSourceReader($objects, $this->adapterSet(), new WorkspaceUserMatcher($this->userManager()));
+
+		$this->assertNull($reader->configurationOf(id: 'src-1'));
+	}
+
 	public function testTheMatcherNeverGuessesAUser(): void {
 		$matcher = new WorkspaceUserMatcher($this->userManager());
 

@@ -101,6 +101,13 @@ class ScriptRuleTest extends TestCase {
 		(new ScriptRule($this->runner(fn (array $item) => $item, false)))->run('return item', $this->request());
 	}
 
+	public function testAScriptThatReturnsNoRequestFails(): void {
+		$runner = $this->runner(fn (array $item) => 'not a request');
+		$this->expectException(ScriptRunFailedException::class);
+		$this->expectExceptionMessage('returned no request');
+		(new ScriptRule($runner))->run('return 1', $this->request());
+	}
+
 	public function testAnAnswerOverOneMegabyteFails(): void {
 		$runner = $this->runner(fn (array $item) => ['body' => str_repeat('x', ScriptRule::MAX_OUTPUT_BYTES)] + $item);
 		$this->expectException(ScriptRunFailedException::class);

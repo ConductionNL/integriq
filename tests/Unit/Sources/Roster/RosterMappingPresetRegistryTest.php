@@ -174,4 +174,27 @@ class RosterMappingPresetRegistryTest extends TestCase {
 		$this->assertSame('next tuesday-ish', $session['startsAt']);
 		$this->assertSame('Programmeren', $session['title']);
 	}//end testUnreadableTimePassesThroughForPlanninqToReject()
+	/**
+	 * A seed row without an id or without a fields map is skipped.
+	 *
+	 * @return void
+	 */
+	public function testASeedRowWithoutIdOrFieldsIsSkipped(): void {
+		$seed = (string)tempnam(sys_get_temp_dir(), 'roster-seed');
+		file_put_contents($seed, (string)json_encode(['presets' => [
+			['id' => '', 'fields' => ['a' => []]],
+			['id' => 'roster-nofields', 'fields' => 'none'],
+			['id' => 'roster-ok', 'sourceSystem' => 'ok', 'target' => 'planninq', 'contractVersion' => 2, 'fields' => ['title' => ['from' => 'name']]],
+		]]));
+
+		try {
+			$registry = new RosterMappingPresetRegistry($seed);
+		} finally {
+			unlink($seed);
+		}
+
+		$this->assertSame(['roster-ok'], array_keys($registry->all()));
+		$this->assertFalse($registry->has('roster-nofields'));
+		$this->assertSame(2, $registry->get('roster-ok')['contractVersion']);
+	}//end testASeedRowWithoutIdOrFieldsIsSkipped()
 }//end class

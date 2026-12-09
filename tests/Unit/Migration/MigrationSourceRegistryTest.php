@@ -158,4 +158,33 @@ class MigrationSourceRegistryTest extends TestCase {
 
 		(new MigrationPreviewReader(new MigrationSourceRegistry([])))->preview('redmine');
 	}//end testAPreviewOfAnUnknownSourceFails()
+
+	/**
+	 * A source that fails mid-read is reported as an incomplete, empty kind
+	 * instead of breaking the whole preview.
+	 *
+	 * @return void
+	 */
+	public function testAFailingReadIsReportedIncompleteAndEmpty(): void {
+		$adapter = $this->createMock(MigrationSourceAdapterInterface::class);
+		$adapter->method('id')->willReturn('redmine');
+		$adapter->method('describe')->willReturn(
+			[
+				'id' => 'redmine',
+				'label' => 'Redmine',
+				'kinds' => [
+					['kind' => 'case', 'label' => 'Case', 'identifier' => 'id', 'stableIdentifier' => true],
+				],
+			]
+		);
+		$adapter->method('count')->willReturn(['count' => 9, 'complete' => true]);
+		$adapter->method('sample')->willThrowException(new \RuntimeException('connection reset'));
+
+		$preview = (new MigrationPreviewReader(new MigrationSourceRegistry([$adapter])))->preview('redmine');
+
+		$this->assertFalse($preview['complete']);
+		$this->assertSame(0, $preview['kinds'][0]['count']);
+		$this->assertSame('partial', $preview['kinds'][0]['countIs']);
+		$this->assertSame([], $preview['kinds'][0]['sample']);
+	}//end testAFailingReadIsReportedIncompleteAndEmpty()
 }//end class

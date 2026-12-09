@@ -206,6 +206,18 @@ final class ConsumerCredentialsControllerTest extends TestCase {
 		$this->assertSame(500, $this->controller()->destroy('c-1', 'cred-old')->getStatus());
 	}
 
+	public function testAFailedSaveOfACertificatePinIsAServerError(): void {
+		$this->params = ['label' => 'Zaaksysteem', 'type' => 'clientCertificate', 'certificate' => ClientCertificateFixtures::pems()['pkio']];
+		$this->saveFails = true;
+		$before = $this->stored;
+
+		$response = $this->controller()->create('c-1');
+
+		$this->assertSame(500, $response->getStatus());
+		$this->assertArrayNotHasKey('credential', $response->getData());
+		$this->assertSame($before, $this->stored);
+	}
+
 	public function testOnlyAnAdministratorManagesCredentials(): void {
 		$this->params = ['label' => 'Partner'];
 		$before = $this->stored;
