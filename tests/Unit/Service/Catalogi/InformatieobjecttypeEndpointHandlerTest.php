@@ -202,4 +202,24 @@ class InformatieobjecttypeEndpointHandlerTest extends TestCase {
 		self::assertSame(self::BASE_URL . '/informatieobjecttypen?status=concept&page=1', (new InformatieobjecttypeEndpointHandler(gate: $this->gate(binding: null), typesReader: static fn (): array => []))->page(items: [], page: 2, listUrl: self::BASE_URL . '/informatieobjecttypen', query: ['status' => 'concept'])['previous']);
 	}//end testAConceptReaderSeesConceptsWhenAsked()
 
+
+	/**
+	 * Only the definitive types' URLs are listed; a stored object without an id is skipped.
+	 *
+	 * @return void
+	 */
+	public function testDefinitiveUrlsSkipConceptsAndIdlessObjects(): void {
+		$handler = $this->handler(
+			stored: [
+				['id' => 'final', 'name' => 'A', 'active' => true],
+				['id' => 'draft', 'name' => 'B', 'active' => false],
+				['name' => 'No id', 'active' => true],
+			]
+		);
+
+		self::assertSame(
+			[self::BASE_URL . '/informatieobjecttypen/final'],
+			$handler->definitiveUrls(binding: self::binding(), baseUrl: self::BASE_URL)
+		);
+	}//end testDefinitiveUrlsSkipConceptsAndIdlessObjects()
 }//end class

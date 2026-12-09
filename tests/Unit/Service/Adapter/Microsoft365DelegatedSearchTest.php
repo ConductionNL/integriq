@@ -257,4 +257,19 @@ class Microsoft365DelegatedSearchTest extends TestCase {
 		self::assertNotSame(expected: [], actual: $used);
 		self::assertSame(expected: ['cred-pjansen'], actual: array_values(array_unique($used)));
 	}//end testAChatThreadIsReadWithThePersonsGrant()
+	/**
+	 * Blank terms with a grant: the delegated half answers empty without a request.
+	 *
+	 * @return void
+	 */
+	public function testBlankTermsWithAGrantMakeNoDelegatedRequest(): void {
+		$this->grants->method('credentialIdFor')->willReturn('cred-pjansen');
+		$this->broker->expects(self::never())->method('request');
+
+		$answer = $this->adapter()->search(terms: '   ', from: null, to: null, entityTypes: ['message'], limit: 10, userId: 'pjansen');
+
+		self::assertSame(expected: [], actual: $answer['hits']);
+		self::assertSame(expected: 0, actual: $answer['moreCount']);
+		self::assertNotContains(needle: 'delegated-grant-missing', haystack: $answer['notices']);
+	}//end testBlankTermsWithAGrantMakeNoDelegatedRequest()
 }//end class

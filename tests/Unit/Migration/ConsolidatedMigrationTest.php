@@ -416,4 +416,33 @@ class ConsolidatedMigrationTest extends TestCase {
 		$this->assertNotSame([], $fromMigration);
 		$this->assertSame($fromRepairStep, $fromMigration);
 	}
+	/**
+	 * An app manager that cannot find or load openregister is logged, and the
+	 * drain still proceeds to the service lookup.
+	 *
+	 * @return void
+	 */
+	public function testAppManagerFailuresAreLoggedAndTheDrainContinues(): void {
+		$tables = $this->legacyTables();
+
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('getAppPath')->willThrowException(new \RuntimeException('no path'));
+		$appManager->method('loadApp')->willThrowException(new \RuntimeException('no load'));
+
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('chain-B: getAppPath(openregister) failed: no path', $this->arrayHasKey('exception'));
+		$logger->expects($this->once())->method('info')->with('chain-B: loadApp(openregister) skipped: no load');
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->once())->method('get')->willThrowException(new \RuntimeException('unresolvable'));
+
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->exactly(2))->method('warning');
+
+		$migration = new Version2Date20260908000000($this->appConfig, $this->db, $appManager, $logger, $container);
+		$migration->postSchemaChange($output, fn () => $this->schemaWith($tables), []);
+
+		$this->assertSame([], $this->statements);
+	}
 }

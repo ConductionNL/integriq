@@ -371,4 +371,56 @@ class UpstreamRouterTest extends TestCase {
 			$this->assertSame('sticky', $result->getObject()['routedReason']);
 		}
 	}//end testAStickyEndpointKeepsTheConsumerOnOneTarget()
+	/**
+	 * A rule that reads the JSON body routes on the decoded body.
+	 *
+	 * @return void
+	 */
+	public function testARuleOnTheBodyRoutesOnTheDecodedBody(): void {
+		$this->source(uuid: 'default');
+		$this->source(uuid: 'urgent');
+		$targets = [
+			['source' => 'default'],
+			['source' => 'urgent', 'when' => ['==' => [['var' => 'body.priority'], 'high']]],
+		];
+		$request = new UpstreamRequest(
+			endpoint: self::entity(uuid: 'endpoint-1', body: ['targetType' => 'api', 'targets' => $targets]),
+			method: 'POST',
+			upstreamPath: '/zaken',
+			parameters: [],
+			rawBody: '{"priority":"high"}'
+		);
+
+		$result = $this->router()->call(request: $request);
+
+		$this->assertSame(['urgent'], $this->called);
+		$this->assertSame('rule:1', $result->getObject()['routedReason']);
+	}//end testARuleOnTheBodyRoutesOnTheDecodedBody()
+
+	/**
+	 * A source that cannot be read is treated as missing, and the other target answers.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSourceIsLeftOut(): void {
+		$this->source(uuid: 'good');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->method('find')->willReturnCallback(
+			function (int|string $id): ?ObjectEntity {
+				if ($id === 'broken') {
+					throw new \RuntimeException('database gone');
+				}
+
+				return ($this->sources[$id] ?? null);
+			}
+		);
+		$objects->method('saveObject')->willReturnCallback(
+			static fn (array $object): ObjectEntity => self::entity(uuid: 'saved', body: $object)
+		);
+		$this->objects = $objects;
+
+		$this->router(point: 0)->call(request: self::request(targets: [['source' => 'broken'], ['source' => 'good']]));
+
+		$this->assertSame(['good'], $this->called);
+	}//end testAnUnreadableSourceIsLeftOut()
 }//end class

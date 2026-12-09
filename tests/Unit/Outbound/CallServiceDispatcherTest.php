@@ -31,7 +31,9 @@ use OCA\Integriq\Outbound\Call\CallServiceDispatcher;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCP\AppFramework\Db\DoesNotExistException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 class CallServiceDispatcherTest extends TestCase {
 
@@ -110,4 +112,78 @@ class CallServiceDispatcherTest extends TestCase {
 
 		$this->assertSame([], $this->endpoints, 'nothing was called');
 	}//end testAUrlItCannotTrustIsRefused()
+	/**
+	 * Headers, query and body reach the engine; a scalar response is the body; no headers is an empty list.
+	 *
+	 * @return void
+	 */
+	public function testTheRequestPartsReachTheEngineAndAScalarResponseIsTheBody(): void {
+		$objects = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor()->getMock();
+		$objects->method('find')->willReturn(
+			ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://zaken.example.nl/api/'], 'source-1')
+		);
+		$seen = [];
+		$callService = $this->getMockBuilder(CallService::class)->disableOriginalConstructor()->getMock();
+		$callService->method('call')->willReturnCallback(
+			function (...$args) use (&$seen) {
+				$seen = $args;
+				return ObjectServiceMockBuilder::objectEntity($this, ['response' => 'plain text', 'statusMessage' => 'Accepted'], 'log-2');
+			}
+		);
+
+		$result = (new CallServiceDispatcher($callService, $objects))->dispatch(
+			'source-1',
+			['method' => 'put', 'endpoint' => '/zaken', 'headers' => ['X-A' => '1'], 'query' => ['q' => 'z'], 'body' => '{}']
+		);
+
+		$this->assertSame('PUT', $seen[2]);
+		$this->assertSame(['headers' => ['X-A' => '1'], 'query' => ['q' => 'z'], 'body' => '{}'], $seen[3]);
+		$this->assertSame('plain text', $result['body']);
+		$this->assertSame([], $result['headers']);
+		$this->assertSame(0, $result['statusCode']);
+		$this->assertSame('Accepted', $result['detail']);
+	}//end testTheRequestPartsReachTheEngineAndAScalarResponseIsTheBody()
+
+	/**
+	 * An unknown source, and a lookup that finds nothing, are refused before any call.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownSourceIsRefused(): void {
+		$callService = $this->getMockBuilder(CallService::class)->disableOriginalConstructor()->getMock();
+		$callService->expects($this->never())->method('call');
+		$objects = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor()->getMock();
+		$objects->method('find')->willReturnOnConsecutiveCalls(
+			$this->throwException(new DoesNotExistException('gone')),
+			null
+		);
+		$dispatcher = new CallServiceDispatcher($callService, $objects);
+
+		foreach (['missing-1', 'missing-2'] as $target) {
+			try {
+				$dispatcher->dispatch($target, ['endpoint' => '/x']);
+				$this->fail('Expected a refusal for ' . $target);
+			} catch (CallDispatchException $exception) {
+				$this->assertSame('No source "' . $target . '" to call.', $exception->getMessage());
+			}
+		}
+	}//end testAnUnknownSourceIsRefused()
+
+	/**
+	 * An engine that throws is reported as a call that could not be made.
+	 *
+	 * @return void
+	 */
+	public function testAnEngineErrorIsADispatchError(): void {
+		$objects = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor()->getMock();
+		$objects->method('find')->willReturn(
+			ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://zaken.example.nl/api/'], 'source-1')
+		);
+		$callService = $this->getMockBuilder(CallService::class)->disableOriginalConstructor()->getMock();
+		$callService->method('call')->willThrowException(new RuntimeException('boom'));
+
+		$this->expectException(CallDispatchException::class);
+		$this->expectExceptionMessage('The call could not be made: boom');
+		(new CallServiceDispatcher($callService, $objects))->dispatch('source-1', ['endpoint' => '/x']);
+	}//end testAnEngineErrorIsADispatchError()
 }//end class
