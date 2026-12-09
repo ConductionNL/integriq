@@ -85,6 +85,33 @@ class FlowsControllerTest extends TestCase {
 	}//end setUp()
 
 	/**
+	 * Without a logged-in user the run is refused with 401 and nothing runs.
+	 *
+	 * @return void
+	 */
+	public function testRunWithoutAUserIsUnauthorized(): void {
+		$userSession = $this->createMock(originalClassName: IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+		$this->engineFlowRunner->expects($this->never())->method('runManually');
+		$this->actionAuth->expects($this->never())->method('requireAction');
+
+		$controller = new FlowsController(
+			appName: 'integriq',
+			request: $this->createMock(originalClassName: IRequest::class),
+			engineFlowRunner: $this->engineFlowRunner,
+			actionAuth: $this->actionAuth,
+			userSession: $userSession,
+			l: $l10n,
+		);
+		$response = $controller->run('flow-1');
+
+		$this->assertSame(401, $response->getStatus());
+		$this->assertSame(['error' => 'Not authenticated'], $response->getData());
+	}//end testRunWithoutAUserIsUnauthorized()
+
+	/**
 	 * TC-17: the Run action answers the run the engine runner reports, with its status,
 	 * and the run is started as the manual trigger.
 	 *

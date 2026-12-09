@@ -161,6 +161,23 @@ class OutboundLogServicesTest extends TestCase {
 	}//end testReadingABodyIsRecorded()
 
 	/**
+	 * A malformed read history is replaced by the new read, not appended to.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedReadHistoryStartsAfresh(): void {
+		$uuid = $this->recordedMessage();
+		$this->records[$uuid]['bodyReads'] = 'corrupt';
+		$reader = new MessageBodyReader($this->recorder, $this->objectService, $this->actionAuth(true));
+
+		$reader->read($uuid, $this->user('archivaris'));
+
+		$this->assertCount(1, $this->records[$uuid]['bodyReads']);
+		$this->assertSame('archivaris', $this->records[$uuid]['bodyReads'][0]['by']);
+
+	}//end testAMalformedReadHistoryStartsAfresh()
+
+	/**
 	 * A message that failed during an outage goes out afterwards, and the
 	 * attempt is appended to the same record.
 	 *

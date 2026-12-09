@@ -77,6 +77,18 @@ class RegistrationStoreTest extends TestCase {
 	}//end testATargetIsFoundBySlug()
 
 	/**
+	 * Only near matches means there is no such target.
+	 *
+	 * @return void
+	 */
+	public function testNoExactSlugMeansNoTarget(): void {
+		$objects = $this->objects(['findAll']);
+		$objects->method('findAll')->willReturn(['results' => [$this->entity('a', ['slug' => 'zgw-milieu-2'])]]);
+
+		$this->assertNull((new RegistrationStore($objects))->findTarget('zgw-milieu'));
+	}//end testNoExactSlugMeansNoTarget()
+
+	/**
 	 * A record matches on target, app and reference all three.
 	 *
 	 * @return void

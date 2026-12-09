@@ -210,4 +210,18 @@ final class RelatedObjectEmbedderTest extends TestCase {
 		$this->assertSame(expected: ['salary'], actual: array_column($embedded['mutations'], 'kind'));
 		$this->assertSame(expected: '812345671L01', actual: $embedded['administration']['loonheffingennummer']);
 	}//end testAnAnswerWrappedInResultsIsReadToo()
+	/**
+	 * A `results` value that is not a list reads as no matches.
+	 *
+	 * @return void
+	 */
+	public function testAResultsValueThatIsNoListReadsAsNothing(): void {
+		$objects = $this->createMock(originalClassName: OrObjectService::class);
+		$objects->expects($this->exactly(2))->method('findAll')->willReturn(['results' => 'not a list']);
+
+		$embedded = (new RelatedObjectEmbedder(objectService: $objects))->embed(declaration: self::DECLARATION, object: self::HANDOFF);
+
+		$this->assertSame(expected: [], actual: $embedded['mutations']);
+		$this->assertNull(actual: $embedded['administration']);
+	}//end testAResultsValueThatIsNoListReadsAsNothing()
 }//end class

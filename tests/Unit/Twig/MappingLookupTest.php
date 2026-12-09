@@ -148,6 +148,23 @@ class MappingLookupTest extends TestCase {
 	}//end testACodeBecomesItsName()
 
 	/**
+	 * Without OpenRegister an allowed lookup fails saying so.
+	 *
+	 * @return void
+	 */
+	public function testALookupWithoutOpenRegisterFails(): void {
+		$allowlist = $this->allowlist();
+		$allowlist->add(schema: 'codelijsten/gemeenten', principal: 'admin');
+		$objects = $this->createMock(SourceMappingServiceInterface::class);
+		$objects->method('getOpenRegisters')->willReturn(null);
+		$lookup = new MappingLookup(allowlist: $allowlist, objectService: $objects, logger: $this->createMock(LoggerInterface::class));
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('lookup() needs OpenRegister, which is not installed.');
+		$lookup->lookup(schema: 'codelijsten/gemeenten', filters: ['code' => '0363'], field: 'naam');
+	}//end testALookupWithoutOpenRegisterFails()
+
+	/**
 	 * A schema off the allowlist fails naming it, and nothing is read.
 	 *
 	 * @return void

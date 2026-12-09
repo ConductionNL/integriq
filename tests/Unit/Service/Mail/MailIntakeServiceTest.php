@@ -286,6 +286,19 @@ class MailIntakeServiceTest extends TestCase {
 	}//end testTheDuplicateLookupIsAnEngineRead()
 
 	/**
+	 * A first row that is not an object entity is no match.
+	 *
+	 * @return void
+	 */
+	public function testAFirstRowThatIsNotAnEntityIsNoMatch(): void {
+		$this->existingRows = [['messageId' => 'id-1']];
+
+		$this->assertNull($this->service->findByMessageId('source-1', 'id-1'));
+		$this->assertCount(1, $this->findAllCalls);
+
+	}//end testAFirstRowThatIsNotAnEntityIsNoMatch()
+
+	/**
 	 * The event refuses an outcome it does not know.
 	 *
 	 * @return void

@@ -178,6 +178,7 @@ class WebhookSignatureServiceTest extends TestCase {
 		$this->assertTrue($this->service->isRotationGraceActive((new \DateTime('-1 hour'))->format('c')));
 		$this->assertFalse($this->service->isRotationGraceActive((new \DateTime('-25 hour'))->format('c')));
 		$this->assertFalse($this->service->isRotationGraceActive(null));
+		$this->assertFalse($this->service->isRotationGraceActive('not a timestamp'));
 	}//end testRotationGraceWindow()
 
 	/**

@@ -80,4 +80,18 @@ final class FtpListingTest extends TestCase {
 			actual: (new FtpListing())->parse(answer: $answer, now: gmmktime(1, 0, 0, 11, 26, 2026))
 		);
 	}//end testADosListAnswerIsReadIntoEntries()
+
+	/**
+	 * A Unix line with an unknown month abbreviation keeps the entry without a time.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownMonthLeavesTheTimeUnknown(): void {
+		$answer = "-rw-r--r--    1 ftp      ftp            12 Mai 03 10:00 localised.csv\r\n";
+
+		$this->assertSame(
+			expected: [['name' => 'localised.csv', 'size' => 12, 'modifiedAt' => null, 'isDirectory' => false]],
+			actual: (new FtpListing())->parse(answer: $answer, now: gmmktime(1, 0, 0, 11, 26, 2026))
+		);
+	}//end testAnUnknownMonthLeavesTheTimeUnknown()
 }//end class

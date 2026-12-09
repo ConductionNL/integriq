@@ -518,4 +518,22 @@ class ExpressionValueSourcesTest extends TestCase {
 
 		$this->assertTrue($registry->isSecret(reference: 'SMTP_HOST'));
 	}//end testAReferenceWithoutASeparatorIsSecret()
+
+	/**
+	 * Without an injected reader the source reads the process environment.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAReaderTheProcessEnvironmentIsRead(): void {
+		$allowlist = $this->allowlist();
+		$allowlist->add(key: 'INTEGRIQ_TEST_ENV_READ', principal: 'beheerder');
+		putenv('INTEGRIQ_TEST_ENV_READ=from-the-process');
+		try {
+			$value = (new EnvironmentValueSource(allowlist: $allowlist))->resolve(key: 'INTEGRIQ_TEST_ENV_READ');
+		} finally {
+			putenv('INTEGRIQ_TEST_ENV_READ');
+		}
+
+		$this->assertSame('from-the-process', $value);
+	}//end testWithoutAReaderTheProcessEnvironmentIsRead()
 }//end class

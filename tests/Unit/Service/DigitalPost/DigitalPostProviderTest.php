@@ -66,6 +66,25 @@ class DigitalPostProviderTest extends TestCase {
 	}//end testTheLogBindingAnswersDeliveredAndSaysSimulated()
 
 	/**
+	 * The log binding's status echoes the reference as delivered, and recording a status writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testTheLogBindingStatusEchoesTheReference(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method($this->anything());
+		$provider = new LogDigitalPostProvider($logger);
+
+		$result = $provider->status('log-abc', ['ignored' => true]);
+		$provider->statusRecorded('log-abc', []);
+
+		$this->assertSame(DigitalPostResult::STATUS_DELIVERED, $result->getStatus());
+		$this->assertSame('log-abc', $result->getProviderReference());
+		$this->assertTrue($result->isSimulated());
+		$this->assertSame([], $provider->pollInbound());
+	}//end testTheLogBindingStatusEchoesTheReference()
+
+	/**
 	 * Postex sends over the shared transport, and carries no client of its own.
 	 *
 	 * @return void

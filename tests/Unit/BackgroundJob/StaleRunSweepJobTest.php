@@ -204,6 +204,40 @@ final class StaleRunSweepJobTest extends TestCase {
 	}//end testAStaleRunIsClosedAsFailed()
 
 	/**
+	 * A DateTime progress stamp is read as its own unix time: an old one closes
+	 * the run, a fresh one leaves it alone.
+	 *
+	 * @return void
+	 */
+	public function testADateTimeStampIsReadAsATimestamp(): void {
+		$old = new \DateTimeImmutable('@' . (time() - (StaleRunSweepJob::STALE_AFTER_SECONDS + 60)));
+		$fresh = new \DateTimeImmutable('@' . (time() - 60));
+
+		$saved = [];
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->method('findAll')->willReturn(
+			['results' => [
+				$this->runEntity(['status' => 'running', 'updatedAt' => $old], 'run-old'),
+				$this->runEntity(['status' => 'running', 'updatedAt' => $fresh], 'run-fresh'),
+			]]
+		);
+		$objects->expects($this->once())->method('saveObject')->willReturnCallback(
+			static function (...$args) use (&$saved) {
+				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
+				$saved[] = ($args[0] ?? null);
+				return null;
+			}
+		);
+
+		$this->invokeRun($this->makeJob($objects, $this->createMock(LoggerInterface::class)));
+
+		$this->assertCount(1, $saved);
+		$this->assertSame('failed', $saved[0]['status']);
+		$this->assertSame($old, $saved[0]['updatedAt']);
+
+	}//end testADateTimeStampIsReadAsATimestamp()
+
+	/**
 	 * A run with no usable timestamp is NOT closed.
 	 *
 	 * THE ARM THAT EARNS ITS PLACE. With no date the job cannot know the run is

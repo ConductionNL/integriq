@@ -48,6 +48,14 @@ use Psr\Log\LoggerInterface;
 class GatewayConnectionAuthorizerTest extends TestCase {
 
 	/**
+	 * The bearer credentials handed to the JWT check.
+	 *
+	 * @var list<string>
+	 */
+	private array $jwts = [];
+
+
+	/**
 	 * Call log rows written.
 	 *
 	 * @var list<array<string, mixed>>
@@ -98,6 +106,17 @@ class GatewayConnectionAuthorizerTest extends TestCase {
 				if ($header !== 'good-key') {
 					$resolved = null;
 					throw new AuthenticationException('Invalid API key');
+				}
+
+				$resolved = $consumerEntity;
+			}
+		);
+		$bridge->method('authorizeJwt')->willReturnCallback(
+			function (string $authorization) use (&$resolved, $consumerEntity): void {
+				$this->jwts[] = $authorization;
+				if ($authorization !== 'Bearer good-jwt') {
+					$resolved = null;
+					throw new AuthenticationException('Invalid token');
 				}
 
 				$resolved = $consumerEntity;
@@ -201,6 +220,16 @@ class GatewayConnectionAuthorizerTest extends TestCase {
 		$this->assertSame(401, $this->logged[0]['statusCode']);
 		$this->assertSame('Connection refused: no_consumer', $this->logged[0]['statusMessage']);
 		$this->assertArrayNotHasKey('consumer', $this->logged[0]);
+	}
+
+	public function testABearerCredentialIsCheckedAsAJwt(): void {
+		$allowed = $this->authorizer()->authorize(ask: self::ask(['credential' => 'Bearer good-jwt']));
+		$this->assertSame(200, $allowed['status']);
+		$this->assertSame('c-1', $allowed['consumer']);
+
+		$refused = $this->authorizer()->authorize(ask: self::ask(['credential' => 'Bearer forged']));
+		$this->assertSame(401, $refused['status']);
+		$this->assertSame(['Bearer good-jwt', 'Bearer forged'], $this->jwts);
 	}
 
 	public function testAWrongKeyIs401(): void {

@@ -248,4 +248,24 @@ class ApiProductPublishGuardListenerTest extends TestCase {
 		}
 
 	}//end testACreateThatIsNotAnActiveProductIsNotChecked()
+
+	/**
+	 * When the schema cannot be resolved the object is not taken for a product,
+	 * so the change is not checked and goes through.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvableSchemaIsNotChecked(): void {
+		$schemas = $this->createMock(SchemaMapper::class);
+		$schemas->method('find')->willThrowException(new \RuntimeException('no such schema'));
+		$l10n = $this->createMock(IL10N::class);
+		$this->check->expects(self::never())->method('blockingFindings');
+		$listener = new ApiProductPublishGuardListener(check: $this->check, schemaMapper: $schemas, l10n: $l10n, logger: new NullLogger());
+		$event = new ObjectUpdatingEvent(self::object('active'), self::object('deprecated'));
+
+		$listener->handle($event);
+
+		self::assertFalse($event->isPropagationStopped());
+		self::assertSame([], $event->getErrors());
+	}//end testAnUnresolvableSchemaIsNotChecked()
 }//end class
