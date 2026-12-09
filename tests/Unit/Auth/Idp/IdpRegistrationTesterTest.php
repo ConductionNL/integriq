@@ -203,4 +203,16 @@ class IdpRegistrationTesterTest extends TestCase {
 		$this->assertSame('No issuer is set.', $oidc[0]['reason']);
 		$this->assertSame([], $this->fetched);
 	}
+
+	public function testMetadataServedAsAStreamIsReadFromTheStream(): void {
+		$stream = fopen('php://memory', 'r+');
+		fwrite($stream, self::METADATA);
+		rewind($stream);
+		$this->bodies['https://idp.example/metadata'] = $stream;
+
+		$checks = $this->tester()->run(self::saml());
+
+		$this->assertSame(['check' => 'metadata', 'passed' => true, 'reason' => ''], $checks[0]);
+	}
+
 }

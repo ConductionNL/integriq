@@ -28,6 +28,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCP\AppFramework\Http\JSONResponse;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -198,4 +199,27 @@ class RuleServiceCoverageTest extends TestCase {
 		$this->assertSame($schema, $calls->args[0][1]);
 	}//end testAValidatedObjectIsAdded()
 
+	/**
+	 * A fetched object that fails validation answers invalid input for the field.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectThatFailsValidationAnswersInvalidInput(): void {
+		$calls = new stdClass();
+		$calls->args = [];
+		$this->orObjectService->method('findAll')->willReturn(['results' => [ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true], 'src-1')]]);
+		$this->callService->expects($this->once())->method('call')->willReturn($this->answer(['id' => 'zaak-1']));
+		$this->schemaMapper->expects($this->once())->method('find')->with(7)->willReturn(new stdClass());
+		$this->validatorAnswering(valid: false, calls: $calls);
+
+		$result = $this->service->extendExternalUrl(
+			rule: $this->rule(property: 'zaak', validate: true),
+			data: ['zaak' => 'https://api.example.test/zaken/1']
+		);
+
+		$this->assertInstanceOf(JSONResponse::class, $result);
+		$this->assertSame(400, $result->getStatus());
+		$this->assertSame('The object referenced in field zaak is not valid', $result->getData()['error']);
+		$this->assertCount(1, $calls->args);
+	}//end testAnObjectThatFailsValidationAnswersInvalidInput()
 }//end class

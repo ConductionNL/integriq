@@ -129,4 +129,34 @@ class RegistrySubscriptionPollJobRunTest extends TestCase {
 		$this->assertSame(2, $job->postChanges('brp', [$change], $provider));
 		$this->assertSame([['lastName' => 'Jansen'], ['naam' => 'Jansen']], $posted);
 	}
+
+	public function testAnIdentityWithoutRecordedTargetsGetsTheChangeUnmapped(): void {
+		$change = $this->change('111', ['naam' => 'Jansen']);
+		$change->expects($this->never())->method('mappedTo');
+
+		$provider = $this->createMockForIntersectionOfInterfaces([SubscriptionProviderInterface::class, MapsSourceFieldsInterface::class]);
+		$provider->expects($this->never())->method('fieldMapFor');
+		$roster = $this->createMock(SubscriptionRosterInterface::class);
+		$roster->expects($this->once())->method('targets')->with('brp', '111')->willReturn([]);
+
+		$posted = [];
+		$client = $this->createMock(RegistryUpdateClientInterface::class);
+		$client->method('postUpdate')->willReturnCallback(
+			function (string $registryId, array $payload) use (&$posted): int {
+				$posted[] = $payload;
+				return 200;
+			}
+		);
+
+		$job = new RegistrySubscriptionPollJob(
+			$this->createMock(ITimeFactory::class),
+			$this->createMock(SubscriptionRegistryInterface::class),
+			$roster,
+			$client,
+			$this->createMock(LoggerInterface::class)
+		);
+
+		$this->assertSame(1, $job->postChanges('brp', [$change], $provider));
+		$this->assertSame([['naam' => 'Jansen']], $posted);
+	}
 }

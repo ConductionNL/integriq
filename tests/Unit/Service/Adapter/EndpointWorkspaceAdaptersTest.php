@@ -183,4 +183,11 @@ final class EndpointWorkspaceAdaptersTest extends TestCase {
 
 		return new $class($broker, $appConfig, $this->createMock(LoggerInterface::class), $l10n);
 	}
+
+	public function testEachAdapterHasItsIconAndNeedsNoOtherApp(): void {
+		$this->assertSame('Laptop', $this->adapter(class: IntuneAdapter::class, status: 200, body: '{}')->getIcon());
+		$this->assertSame('Laptop', $this->adapter(class: JamfProAdapter::class, status: 200, body: '{}')->getIcon());
+		$this->assertSame('Monitor', $this->adapter(class: CitrixDaasAdapter::class, status: 200, body: '{}')->getIcon());
+		$this->assertNull($this->adapter(class: IntuneAdapter::class, status: 200, body: '{}')->getRequiredApp());
+	}
 }
