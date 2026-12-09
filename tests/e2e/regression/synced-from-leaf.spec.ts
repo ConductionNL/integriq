@@ -148,14 +148,8 @@ test.describe('Synced-from leaf — contract provenance on objects', () => {
 		// Sync contract leaves will appear after `occ upgrade` runs the
 		// chain-C cutover." Read that.
 		//
-		// ⚠️ NOTE FOR WHOEVER PICKS THIS UP: on a FRESH install that flag is
-		// never set, so this leaf is permanently disabled there.
-		// `Version2Date20260908000000` only sets `storage_migrated=true` after
-		// it successfully copies all 15 entities out of the legacy
-		// `oc_openconnector_*` tables — and a fresh install has none to copy.
-		// A brand-new integriq therefore never surfaces "Synced from" on
-		// any OpenRegister object. That is a product defect, not a test
-		// problem, and it is why this suite skips in CI rather than passing.
+		// On a fresh install (NC 34 + openregister main, 9 Dec 2026) the
+		// provider reports enabled, so this suite runs instead of skipping.
 		let disabledReason = 'integriq.storage_migrated is not true on this instance'
 		try {
 			const probe = await ctx.get(
@@ -288,31 +282,14 @@ test.describe('Synced-from leaf — contract provenance on objects', () => {
 	})
 
 	/*
-	 * QUARANTINED — ocon#1228. Its SELECTORS have never been validated.
-	 *
-	 * This assertion has never executed: the whole suite skipped unless
-	 * `integriq.storage_migrated` was true, and no fresh install set it
-	 * (ocon#1180). So `getByRole('tab', { name: 'Integrations' })` was written
-	 * speculatively and has never once matched anything.
-	 *
-	 * Everything reachable from here HAS now been fixed and is green: the
-	 * openregister 500 (ConductionNL/openregister#2441), the two API-level leaf
-	 * assertions above, and the navigation — which walked every element for
-	 * `el.__vue__.$router`, a Vue 2 internal, in a Vue 3 app. The route itself
-	 * is confirmed correct against OpenRegister's manifest
-	 * (`/objects/:register/:schema/:id`, `createWebHashHistory()`).
-	 *
-	 * What remains unknown is only what the rendered sidebar actually calls
-	 * that tab, and with which ARIA role. That cannot be settled from here: the
-	 * dev instance carries 1000+ schemas from earlier runs and has no
-	 * `slug: 'source'` schema to address, so the fixture this test needs cannot
-	 * be reproduced locally.
-	 *
-	 * Guessing selectors against a surface nobody has seen is how the original
-	 * ones got here. Quarantined with an issue rather than left red or
-	 * "fixed" by another guess.
+	 * #1228: the selectors below were read off the rendered page (NC 34 +
+	 * PostgreSQL 16, openregister main, 9 Dec 2026), not guessed. The object
+	 * detail has a top-level tab "Integrations"; inside it a second tablist,
+	 * also named "Integrations", holds one tab per provider, and this leaf's
+	 * tab is "Synced from". Its panel lists the contract as a link named after
+	 * the synchronization.
 	 */
-	test.fixme('leaf renders the contract row on an object-detail integration surface', async ({
+	test('leaf renders the contract row on an object-detail integration surface', async ({
 		page,
 	}) => {
 		test.skip(!storageMigrated, skipReason)
@@ -354,35 +331,35 @@ test.describe('Synced-from leaf — contract provenance on objects', () => {
 		const schemaId = await lookupId('schemas', TARGET_SCHEMA)
 		await idCtx.dispose()
 
-		// Navigate by HASH, not by reaching into the app's router instance.
-		//
-		// This used to walk every element looking for `el.__vue__.$router`.
-		// That is a VUE 2 internal and OpenRegister is Vue 3 (`"vue": "^3.5.0"`,
-		// `createRouter` in src/main.js), so the walk found nothing, `router`
-		// stayed null, and no navigation happened — silently, because the call
-		// ended in `.catch(() => undefined)`. The first visible symptom was the
-		// Integrations tab timing out 30s later on a page that had never left
-		// the index. Exactly the failure mode the comment above this one warns
-		// about for the old hardcoded ids.
-		//
-		// `createWebHashHistory()` means the route lives in the fragment, so a
-		// plain goto IS the client-side navigation — no router handle needed,
-		// and nothing to fall silent.
+		// OpenRegister routes with createWebHistory() under
+		// /index.php/apps/openregister, so the object page is a plain path. (It
+		// used to be a hash route; a hash goto now lands on the dashboard.)
 		await page.goto(
-			`${NEXTCLOUD}/index.php/apps/openregister/#/objects/${registerId}/${schemaId}/${targetId}`,
+			`${NEXTCLOUD}/index.php/apps/openregister/objects/${registerId}/${schemaId}/${targetId}`,
 		)
 		await page.waitForLoadState('domcontentloaded').catch(() => undefined)
 
-		// Open the Integrations tab, then the "Synced from" leaf.
-		const integrationsTab = page.getByRole('tab', { name: 'Integrations' })
-		await integrationsTab.waitFor({ state: 'visible', timeout: 30000 })
-		await integrationsTab.click()
+		// A fresh instance opens its first-run dialogs (setup, support) over
+		// every page; close them so they cannot take the clicks.
+		const objectTabs = page.getByRole('tab', { name: 'Integrations', exact: true })
+		await objectTabs.waitFor({ state: 'attached', timeout: 30000 })
+		for (let i = 0; i < 5 && (await page.getByRole('dialog').first().isVisible()); i++) {
+			await page.keyboard.press('Escape')
+			await page.waitForTimeout(300)
+		}
 
-		await page.getByText('Synced from', { exact: false }).first().click()
+		// The object's Integrations tab, then the "Synced from" provider tab.
+		await objectTabs.first().click()
+		await page
+			.getByRole('tablist', { name: 'Integrations' })
+			.getByRole('tab', { name: 'Synced from', exact: true })
+			.click()
 
-		// The rendered contract row shows the resolved synchronization name.
-		await expect(page.getByText('VNG Producten Sync').first()).toBeVisible({
-			timeout: 15000,
-		})
+		// The rendered contract row links to the resolved synchronization.
+		await expect(
+			page
+				.getByRole('tabpanel', { name: 'Synced from' })
+				.getByRole('link', { name: 'VNG Producten Sync' }),
+		).toBeVisible({ timeout: 15000 })
 	})
 })
