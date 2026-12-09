@@ -126,6 +126,30 @@ class FlowTemplateTest extends TestCase {
 	}//end testSelectorGrammar()
 
 	/**
+	 * `$` alone selects the whole payload; `*` over a scalar selects nothing.
+	 *
+	 * @return void
+	 */
+	public function testSelectorRootAndWildcardOverAScalar(): void {
+		$payload = ['status' => 'ok'];
+
+		$this->assertSame($payload, FlowTemplate::select(payload: $payload, selector: ' $ '));
+		$this->assertNull(FlowTemplate::select(payload: $payload, selector: '$.status[*]'));
+	}//end testSelectorRootAndWildcardOverAScalar()
+
+	/**
+	 * A boolean inside a string renders as `true` / `false`.
+	 *
+	 * @return void
+	 */
+	public function testABooleanRendersAsItsWord(): void {
+		$this->assertSame(
+			'on=true off=false',
+			FlowTemplate::renderString(template: 'on={{a}} off={{b}}', json: ['a' => true, 'b' => false])
+		);
+	}//end testABooleanRendersAsItsWord()
+
+	/**
 	 * Placeholder detection drives the "check the rendered value too" rule.
 	 *
 	 * @return void
