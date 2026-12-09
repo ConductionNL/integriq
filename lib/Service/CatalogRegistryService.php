@@ -734,8 +734,42 @@ class CatalogRegistryService implements CatalogRegistryServiceInterface {
 			return 'dormant';
 		}
 
+		// A stored adapter item carries no `_fallbackEnabled`: ask its provider
+		// now, or the detail dialog's live re-check answered "available" for a
+		// provider whose app is not even installed.
+		$adapterStatus = $this->adapterStatus(slug: (string)($entry['slug'] ?? ''));
+		if ($adapterStatus !== null) {
+			return $adapterStatus;
+		}
+
 		return 'available';
 	}//end resolveStatus()
+
+	/**
+	 * The live status of an adapter item, from its IntegrationProvider.
+	 *
+	 * @param string $slug The catalog item's slug, `adapter:<provider id>` for an adapter.
+	 *
+	 * @return string|null 'available' | 'dormant', or null when the slug names no registered provider.
+	 *
+	 * @spec openspec/specs/connector-catalog/spec.md#requirement-catalog-detail-modal-offers-an-authorized-enable-or-instantiate-action-req-002
+	 */
+	private function adapterStatus(string $slug): ?string {
+		if (str_starts_with($slug, 'adapter:') === false) {
+			return null;
+		}
+
+		$provider = $this->integrationRegistry->get(substr($slug, strlen('adapter:')));
+		if ($provider === null) {
+			return null;
+		}
+
+		if ($provider->isEnabled() === true) {
+			return 'available';
+		}
+
+		return 'dormant';
+	}//end adapterStatus()
 
 	/**
 	 * The status of a flag-gated entry: available when its app-config flag is on.
