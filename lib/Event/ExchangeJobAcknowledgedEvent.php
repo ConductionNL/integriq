@@ -18,7 +18,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+ * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use OCP\EventDispatcher\Event;
  * idempotent: an authority can send the same retour twice. The getters are
  * the contract; changing one breaks the owning app.
  *
- * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+ * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
  */
 class ExchangeJobAcknowledgedEvent extends Event {
 
@@ -70,7 +70,7 @@ class ExchangeJobAcknowledgedEvent extends Event {
 	 *
 	 * @return string The app id.
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function getOwnerApp(): string {
 		return $this->ownerApp;
@@ -81,7 +81,7 @@ class ExchangeJobAcknowledgedEvent extends Event {
 	 *
 	 * @return string The job uuid.
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function getJobId(): string {
 		return $this->jobId;
@@ -92,7 +92,7 @@ class ExchangeJobAcknowledgedEvent extends Event {
 	 *
 	 * @return string The record id the job sent.
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function getRecordId(): string {
 		return $this->recordId;
@@ -103,7 +103,7 @@ class ExchangeJobAcknowledgedEvent extends Event {
 	 *
 	 * @return string The target id.
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function getTarget(): string {
 		return $this->target;
@@ -114,7 +114,7 @@ class ExchangeJobAcknowledgedEvent extends Event {
 	 *
 	 * @return bool True when accepted.
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function isAccepted(): bool {
 		return $this->accepted;
@@ -125,7 +125,7 @@ class ExchangeJobAcknowledgedEvent extends Event {
 	 *
 	 * @return string The code.
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function getSignaalcode(): string {
 		return $this->signaalcode;
@@ -136,7 +136,7 @@ class ExchangeJobAcknowledgedEvent extends Event {
 	 *
 	 * @return string The description, empty when it gave none.
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function getDescription(): string {
 		return $this->description;
@@ -147,7 +147,7 @@ class ExchangeJobAcknowledgedEvent extends Event {
 	 *
 	 * @return string An ISO 8601 timestamp.
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function getReceivedAt(): string {
 		return $this->receivedAt;

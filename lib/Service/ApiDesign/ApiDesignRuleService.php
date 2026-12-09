@@ -245,7 +245,7 @@ class ApiDesignRuleService implements ApiDesignRuleServiceInterface {
 	 * @return list<array<string, mixed>>
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-gateway-api-design-rules-check/specs/api-design-rules/spec.md#requirement-a-product-with-an-open-error-is-not-published-req-adrc-003
-	 * @spec openspec/changes/gateway-design-findings-do-not-block-products/specs/api-design-rules/spec.md#requirement-a-product-with-an-open-error-is-not-published-req-adrc-003
+	 * @spec openspec/changes/archive/2026-11-25-gateway-design-findings-do-not-block-products/specs/api-design-rules/spec.md#requirement-a-product-with-an-open-error-is-not-published-req-adrc-003
 	 */
 	public function blockingFindings(array $findings): array {
 		$gatewayRules = array_flip($this->gatewayRuleIds());
@@ -265,7 +265,7 @@ class ApiDesignRuleService implements ApiDesignRuleServiceInterface {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/gateway-design-findings-do-not-block-products/specs/api-design-rules/spec.md#requirement-a-product-with-an-open-error-is-not-published-req-adrc-003
+	 * @spec openspec/changes/archive/2026-11-25-gateway-design-findings-do-not-block-products/specs/api-design-rules/spec.md#requirement-a-product-with-an-open-error-is-not-published-req-adrc-003
 	 */
 	private function gatewayRuleIds(): array {
 		$ids = [];

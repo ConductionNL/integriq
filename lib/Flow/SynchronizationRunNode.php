@@ -57,7 +57,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
  */
 
 declare(strict_types=1);
@@ -82,7 +82,7 @@ use UnexpectedValueException;
 /**
  * Runs a configured Synchronization as one flow step, fanning out its objects.
  *
- * @spec openspec/changes/integriq-flow-nodes/tasks.md#task-4-synchronizationrunnode-with-bounded-fan-out-seed-data-and-a-live-end-to-end-run
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/tasks.md#task-4-synchronizationrunnode-with-bounded-fan-out-seed-data-and-a-live-end-to-end-run
  *
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) The class sat at the
  *   threshold before `configKeys()` — a one-line vocabulary declaration —
@@ -157,7 +157,7 @@ class SynchronizationRunNode implements
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Run a synchronization');
@@ -168,7 +168,7 @@ class SynchronizationRunNode implements
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -187,7 +187,7 @@ class SynchronizationRunNode implements
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function configKeys(): array {
 		return ['synchronization', 'force', 'output', 'maxItems', 'onError'];
@@ -202,7 +202,7 @@ class SynchronizationRunNode implements
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function configForm(): array {
 		return (new SynchronizationRunConfigForm(l10n: $this->l10n))->fields();
@@ -217,7 +217,7 @@ class SynchronizationRunNode implements
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function validateConfig(array $config): void {
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
@@ -312,7 +312,7 @@ class SynchronizationRunNode implements
 	 *
 	 * @throws FlowNodeException On an unattributed run, a failed synchronisation or a ceiling breach.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function execute(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -345,7 +345,7 @@ class SynchronizationRunNode implements
 	 *
 	 * @throws FlowNodeException On a failed synchronisation or a ceiling breach.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private function runForEachItem(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -451,7 +451,7 @@ class SynchronizationRunNode implements
 	 *
 	 * @throws FlowNodeException When the reference resolves to nothing.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private function resolveSynchronization(string $reference): ObjectEntity {
 		try {
@@ -510,7 +510,7 @@ class SynchronizationRunNode implements
 	 *
 	 * @return FlowSuspension The suspension to throw.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md#requirement-a-rate-limited-synchronization-suspends-the-run-instead-of-ending-it
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md#requirement-a-rate-limited-synchronization-suspends-the-run-instead-of-ending-it
 	 */
 	private function suspendUntilTheLimitLifts(
 		TooManyRequestsHttpException $exception,
@@ -541,7 +541,7 @@ class SynchronizationRunNode implements
 	 * @throws FlowSuspension When the source rate-limits the run.
 	 * @throws FlowNodeException When the synchronisation fails.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private function runSynchronization(SynchronizationStepRun $run): array {
 		try {
@@ -595,7 +595,7 @@ class SynchronizationRunNode implements
 	 *
 	 * @return array<int, array<string, mixed>> The output items.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private function itemsFor(SynchronizationStepRun $run, array $objects): array {
 		if ($objects === []) {
@@ -664,7 +664,7 @@ class SynchronizationRunNode implements
 	 *
 	 * @throws FlowNodeException When the ceiling would be exceeded.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private function assertWithinCeiling(SynchronizationStepRun $run, int $objectCount): void {
 		if ((count($run->emitted) + max($objectCount, 1)) <= $run->maxItems) {
@@ -710,7 +710,7 @@ class SynchronizationRunNode implements
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private function warnOnLargeFanOut(SynchronizationStepRun $run): void {
 		$count = count($run->emitted);
@@ -758,7 +758,7 @@ class SynchronizationRunNode implements
 	 *
 	 * @return array The output item carrying explicit error state.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private function errorItem(SynchronizationStepRun $run, FlowNodeException $exception): array {
 		$json = (array)($run->item['json'] ?? []);

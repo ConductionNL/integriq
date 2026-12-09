@@ -22,7 +22,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use JsonSerializable;
 /**
  * One account as read from the directory.
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 class DirectoryEntry implements JsonSerializable {
 
@@ -47,7 +47,7 @@ class DirectoryEntry implements JsonSerializable {
 	 * @param array<string,mixed> $attributes Free-form directory attributes the mapping may read.
 	 * @param string|null $displayName The directory display name, for the run report only.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function __construct(
 		private readonly string $userId,
@@ -64,7 +64,7 @@ class DirectoryEntry implements JsonSerializable {
 	 *
 	 * @return string The account id.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function getUserId(): string {
 		return $this->userId;
@@ -76,7 +76,7 @@ class DirectoryEntry implements JsonSerializable {
 	 *
 	 * @return array<int,string> The directory group names.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function getDirectoryGroups(): array {
 		return $this->directoryGroups;
@@ -88,7 +88,7 @@ class DirectoryEntry implements JsonSerializable {
 	 *
 	 * @return boolean True when active.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function isActive(): bool {
 		return $this->active;
@@ -100,7 +100,7 @@ class DirectoryEntry implements JsonSerializable {
 	 *
 	 * @return array<string,mixed> The attributes.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
 	 */
 	public function getAttributes(): array {
 		return $this->attributes;
@@ -112,7 +112,7 @@ class DirectoryEntry implements JsonSerializable {
 	 *
 	 * @return string|null The display name.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 	 */
 	public function getDisplayName(): ?string {
 		return $this->displayName;
@@ -126,7 +126,7 @@ class DirectoryEntry implements JsonSerializable {
 	 *
 	 * @return self The entry.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public static function fromArray(array $row): self {
 		$groups = [];
@@ -171,7 +171,7 @@ class DirectoryEntry implements JsonSerializable {
 	 *
 	 * @return array<string,mixed> The serialised entry.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 	 */
 	public function jsonSerialize(): array {
 		return [

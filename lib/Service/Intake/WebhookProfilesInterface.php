@@ -117,7 +117,7 @@ interface WebhookProfilesInterface {
 	 *
 	 * @return array<string, WebhookProfile>
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function profiles(): array;
 
@@ -128,7 +128,7 @@ interface WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile|null
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function forAuthorizationType(string $authorizationType): ?WebhookProfile;
 
@@ -139,7 +139,7 @@ interface WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile|null
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function forChannel(string $channel): ?WebhookProfile;
 }

@@ -235,7 +235,7 @@ function credentialLabel(name, provider) {
  *
  * @param {object} formData The CnFormDialog form-data (a Source object).
  * @return {boolean} True for a per-user source.
- * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+ * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
  */
 export function isPerUser(formData) {
 	return readCredentialRef(formData)?.perUser === true
@@ -246,7 +246,7 @@ export function isPerUser(formData) {
  *
  * @param {object} formData The CnFormDialog form-data (a Source object).
  * @return {string|null} The provider slug, or null.
- * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+ * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
  */
 export function readPerUserProvider(formData) {
 	const ref = readCredentialRef(formData)
@@ -264,7 +264,7 @@ export function readPerUserProvider(formData) {
  * @param {object} configuration The current source `configuration` object (may be undefined).
  * @param {string} provider The OAuth 2.0 provider slug from the broker's catalogue.
  * @return {object} The next `configuration` object.
- * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+ * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
  */
 export function writePerUserRef(configuration, provider) {
 	const base = isRecord(configuration) ? { ...configuration } : {}
@@ -278,7 +278,7 @@ export function writePerUserRef(configuration, provider) {
  *
  * @param {Array<object>} providers The rows of GET /api/credentials/providers.
  * @return {Array<{id: string, label: string}>} The options.
- * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+ * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
  */
 export function perUserProviderOptions(providers) {
 	return (Array.isArray(providers) ? providers : [])

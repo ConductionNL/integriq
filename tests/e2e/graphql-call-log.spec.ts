@@ -14,7 +14,7 @@
  *
  * WHAT IT LEAVES. The seeded call_log rows are deleted afterwards.
  *
- * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+ * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
  */
 
 import type { APIRequestContext } from '@playwright/test'

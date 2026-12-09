@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/peppol-access-point-connector/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/tasks.md#task-4
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -43,7 +43,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Tests for participant lookup + the outbound transmission lifecycle.
  *
- * @spec openspec/changes/peppol-access-point-connector/specs/peppol-access-point-connector/spec.md
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/specs/peppol-access-point-connector/spec.md
  */
 class PeppolTransmissionServiceTest extends TestCase {
 

@@ -17,7 +17,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// The Dashboard data routes (/api/dashboard/{callstats,jobstats,syncstats}) were
 		// deleted in the chain-C OR-cutover: dashboard data now comes from declarative
 		// manifest widgets resolved by CnStatsBlockWidget against OR's aggregate endpoint.
-		// See openspec/changes/openconnector-services-direct-or-usage/proposal.md § 2a.
+		// See openspec/changes/archive/2026-06-14-openconnector-services-direct-or-usage/proposal.md § 2a.
 
 		// Metrics and health
 		// First-time setup wizard (ADR-042) - the standard CnSetupWizard contract.
@@ -41,7 +41,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// Re-enabled once `DSOSignatureVerifierService` implemented real
 		// PKIoverheid certificate-chain (RSA) / HMAC shared-secret signature
 		// verification — see
-		// openspec/changes/dso-stam-pkioverheid-signature-verification. Every
+		// openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification. Every
 		// request now MUST carry an `X-DSO-Signature` header that
 		// cryptographically verifies before the payload is parsed; the
 		// previous string-presence-only placeholder has been removed.
@@ -60,7 +60,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'dSO#status', 'url' => '/api/dso/verzoeken/{id}', 'verb' => 'GET'],
 		['name' => 'dSO#postOutbound', 'url' => '/api/dso/verzoeken/{id}/status', 'verb' => 'POST'],
 
-		// Peppol Access Point connector (openspec/changes/peppol-access-point-connector).
+		// Peppol Access Point connector (openspec/changes/archive/2026-07-12-peppol-access-point-connector).
 		// Participant/SMP lookup is an authenticated NC-session call (production
 		// binding for shillinq's PeppolTransmissionAdapterInterface::lookupParticipant).
 		// Outbound transmission is event-driven (PeppolOutboundConsumer), not a route.
@@ -70,7 +70,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'peppol#inbound', 'url' => '/api/peppol/inbound', 'verb' => 'POST'],
 
 		// Directory and group synchronisation
-		// (openspec/changes/directory-and-group-sync). The admin surface below is
+		// (openspec/changes/archive/2026-10-07-directory-and-group-sync). The admin surface below is
 		// session- and CSRF-protected; the SCIM endpoints that follow are not,
 		// because an identity system carries its own credential rather than a
 		// Nextcloud session — the credential check is the auth body of every SCIM
@@ -155,7 +155,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'outboundRecipients#preview', 'url' => '/api/outbound/recipients/preview', 'verb' => 'POST'],
 
 		// Sender identity and deliverability
-		// (openspec/changes/outbound-sender-identity-and-deliverability). An
+		// (openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability). An
 		// identity is the face on an account Nextcloud Mail owns (D12), so these
 		// routes read and check identities, take a message back inside its hold
 		// window, and let a recipient stop a case's updates. The unsubscribe leg
@@ -216,7 +216,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'scim#resourceTypes', 'url' => '/api/scim/v2/ResourceTypes', 'verb' => 'GET'],
 		['name' => 'scim#schemas', 'url' => '/api/scim/v2/Schemas', 'verb' => 'GET'],
 
-		// Live payment providers connector (openspec/changes/live-payment-providers).
+		// Live payment providers connector (openspec/changes/archive/2026-07-13-live-payment-providers).
 		// Payment creation is an authenticated NC-session call (production binding
 		// for shillinq's MolliePaymentAdapterInterface::createPayment, a follow-up
 		// change — not built here). The webhook is gated by webhook signature
@@ -225,7 +225,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// authoritative status from the provider.
 		['name' => 'payments#create', 'url' => '/api/payments', 'verb' => 'POST'],
 		['name' => 'payments#webhook', 'url' => '/api/payments/webhook', 'verb' => 'POST'],
-		// Payments review (openspec/changes/messaging-payments-review).
+		// Payments review (openspec/changes/archive/2026-11-24-messaging-payments-review).
 		['name' => 'payments#providers', 'url' => '/api/payments/providers', 'verb' => 'GET'],
 		['name' => 'payments#check', 'url' => '/api/payments/providers/check', 'verb' => 'POST'],
 		['name' => 'payments#refresh', 'url' => '/api/payments/{id}/refresh', 'verb' => 'POST'],
@@ -233,10 +233,10 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// administrator registering a device; gated by the payments.create action.
 		['name' => 'payments#terminals', 'url' => '/api/payments/sources/{slug}/terminals', 'verb' => 'GET'],
 		// The log provider's sandbox checkout: opening it settles a log-provider
-		// payment as paid and returns the payer (openspec/changes/payment-sandbox-checkout).
+		// payment as paid and returns the payer (openspec/changes/archive/2026-11-29-payment-sandbox-checkout).
 		['name' => 'sandboxCheckout#pay', 'url' => '/sandbox/checkout/{id}', 'verb' => 'GET'],
 
-		// NotifyNL SMS channel connector (openspec/changes/notifynl-sms-channel).
+		// NotifyNL SMS channel connector (openspec/changes/archive/2026-07-13-notifynl-sms-channel).
 		// send/status are authenticated NC-session calls (production binding for
 		// sibling apps' own local send adapters, e.g. procest) — mirrors
 		// peppol#participants. Inbound delivery-status callbacks are gated by
@@ -247,7 +247,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// A NotifyNL e-mail (REQ-SMSP-005), behind the notifynl.email action.
 		['name' => 'notifyNl#sendEmail', 'url' => '/api/notifynl/emails', 'verb' => 'POST'],
 
-		// KISS (Klantinteractie Servicesysteem) KCC bridge (openspec/changes/kiss-kcc-bridge).
+		// KISS (Klantinteractie Servicesysteem) KCC bridge (openspec/changes/archive/2026-07-14-kiss-kcc-bridge).
 		// Push is an authenticated NC-session call (production binding for sibling
 		// apps' own local adapters, e.g. procest's ContactMomentService) — mirrors
 		// notifyNl#send. The PULL side (KissPullJob) is cron-driven, not a route.
@@ -260,7 +260,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'kiss#createCustomerContact', 'url' => '/api/kiss/klantcontacten', 'verb' => 'POST'],
 
 		// iWMO/iJW (StUF iStandaarden Wmo 3.0 / Jeugdwet 3.0) bridge
-		// (openspec/changes/iwmo-ijw-adapter). Push is an authenticated NC-session
+		// (openspec/changes/archive/2026-07-14-iwmo-ijw-adapter). Push is an authenticated NC-session
 		// call (production binding for sibling apps' own social-domain case
 		// modules) — mirrors kiss#createCustomerContact. The inbound retour
 		// receiver is gated by webhook signature (HMAC), not an NC session; see
@@ -274,7 +274,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'iwmoIjw#inbound', 'url' => '/api/iwmo-ijw/retour', 'verb' => 'POST'],
 
 		// DUO ROD (Register Onderwijsdeelnemers) adapter
-		// (openspec/changes/integriq-adapter-rod). Push is an authenticated
+		// (openspec/changes/archive/2026-09-29-integriq-adapter-rod). Push is an authenticated
 		// NC-session call (learniq's own `bron-rod` DataExchangeJob) — mirrors
 		// iwmoIjw#createMessage. The inbound acknowledgement/retour receiver is
 		// gated by webhook signature (HMAC), not an NC session; see
@@ -343,7 +343,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'stufProvider#persons', 'url' => '/api/stuf-zkn/provider/{sourceId}/persons', 'verb' => 'POST'],
 
 		// FSC (Federatieve Service Connectiviteit) connectivity — the standard
-		// that replaced NLX in 2025 (openspec/changes/fsc-connectivity). Both
+		// that replaced NLX in 2025 (openspec/changes/archive/2026-07-15-fsc-connectivity). Both
 		// routes are authenticated NC-session calls (production binding for
 		// sibling apps reaching another organisation's published service via
 		// the directory + provider seam) — there is no inbound leg (see
@@ -352,7 +352,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'fsc#listServices', 'url' => '/api/fsc/services', 'verb' => 'GET'],
 		['name' => 'fsc#call', 'url' => '/api/fsc/call', 'verb' => 'POST'],
 
-		// ZGW version-translation shim (openspec/changes/zgw-version-translation)
+		// ZGW version-translation shim (openspec/changes/archive/2026-07-15-zgw-version-translation)
 		// — translates the fleet's current ZGW shape ("1.0", the shape
 		// procest/OpenRegister emit today) to/from VNG's incremental ZGW
 		// v1.6 stability line for sibling apps / municipalities on a
@@ -360,14 +360,14 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// fsc#call. See ZgwVersionTranslateController::translate().
 		['name' => 'zgwVersionTranslate#translate', 'url' => '/api/zgw-translate', 'verb' => 'POST'],
 
-		// Open Formulieren intake bridge (openspec/changes/open-formulieren-intake).
+		// Open Formulieren intake bridge (openspec/changes/archive/2026-07-14-open-formulieren-intake).
 		// Inbound submissions are gated by webhook signature (HMAC), not an NC
 		// session; see OpenFormulierenController::inbound(). The submit creates
 		// its case in the request, so nothing is staged to read or hand off
 		// (open-formulieren-submits-into-its-case task 1.4).
 		['name' => 'openFormulieren#inbound', 'url' => '/api/open-formulieren/submissions', 'verb' => 'POST'],
 
-		// LTI 1.3 / LTI Advantage adapter (openspec/changes/lti-13-platform).
+		// LTI 1.3 / LTI Advantage adapter (openspec/changes/archive/2026-07-13-lti-13-platform).
 		// Dedicated controller (DSOController precedent), not the generic
 		// Endpoint pipeline — every route here is called by an external
 		// Platform/Tool, never by an NC session; authentication is the
@@ -397,7 +397,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// Tenant-wide key management (Beheer > Authenticatie) — admin-gated, CSRF-protected.
 		['name' => 'lti#generateKey', 'url' => '/api/lti/{registrationType}/{registrationUuid}/keys/generate', 'verb' => 'POST'],
 		['name' => 'lti#rotateKey', 'url' => '/api/lti/{registrationType}/{registrationUuid}/keys/rotate', 'verb' => 'POST'],
-		// Registration trust gate (openspec/changes/lti-tool-provider-role, REQ-LTI-011) —
+		// Registration trust gate (openspec/changes/archive/2026-07-15-lti-tool-provider-role, REQ-LTI-011) —
 		// admin-gated, CSRF-protected. No route for LtiIdentityLinkService/
 		// resolveResourceMapping() — both are consumed cross-app via PHP service
 		// injection (see LtiController::approve()/suspend() precedent + design.md).
@@ -408,7 +408,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'ltiPlatformDetails#show', 'url' => '/api/lti/tools/{id}/platform-details', 'verb' => 'GET'],
 
 		// EUDI wallet credential issuance — OpenID4VCI pre-authorized code flow
-		// (openspec/changes/eudi-wallet-credential-issuance). Dedicated controller
+		// (openspec/changes/archive/2026-07-13-eudi-wallet-credential-issuance). Dedicated controller
 		// (DSOController/LtiController precedent), not the generic Endpoint
 		// pipeline. Per design.md D-ROUTE these four wallet-facing routes are
 		// registered ONLY because their verification is real and tested
@@ -429,7 +429,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'eudiIssuerKeyAdmin#generateKey', 'url' => '/api/admin/eudi/keys/generate', 'verb' => 'POST'],
 		['name' => 'eudiIssuerKeyAdmin#rotateKey', 'url' => '/api/admin/eudi/keys/rotate', 'verb' => 'POST'],
 
-		// PSD2 AIS bank-feed connector (openspec/changes/psd2-ais-bank-feed-connector).
+		// PSD2 AIS bank-feed connector (openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector).
 		// Redirect-based SCA consent flow: connect returns the bank SCA URL, the bank
 		// redirects the operator back to callback (GET — no NC request token possible
 		// on an external redirect; the in-body pending-requisition validation + action
@@ -439,7 +439,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'psd2#callback', 'url' => '/api/psd2/callback', 'verb' => 'GET'],
 		['name' => 'psd2#discoverAccounts', 'url' => '/api/psd2/connections/{connectionId}/accounts', 'verb' => 'POST'],
 
-		// Corporate card-feed connector (openspec/changes/corporate-card-feed).
+		// Corporate card-feed connector (openspec/changes/archive/2026-07-14-corporate-card-feed).
 		// enroll discovers a card program's cards and records a cardfeed_account
 		// (admin action RBAC — grants access to real card data). The scheduled
 		// transaction sync is cron-driven (CardfeedSyncJob), not a route.
@@ -532,7 +532,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 
 		// dashboard-http-datasource: governed, read-only "resolve one value
 		// from a configured source" façade for dashboard/widget hosts
-		// (openspec/changes/dashboard-http-datasource). Authenticated NC
+		// (openspec/changes/archive/2026-07-23-dashboard-http-datasource). Authenticated NC
 		// session; honours the source's own read-authorization (403
 		// otherwise); egress is always the stored source, never the caller.
 		['name' => 'datasource#resolve', 'url' => '/api/datasource/{sourceId}/resolve', 'verb' => 'POST'],
@@ -599,7 +599,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		//   GET  /api/objects/{register}/{schema}/export
 		//   GET  /api/objects/{register}/{schema}/{id}  (single-object read)
 		// Slug-translation per ADR-015 is now a thin SlugTranslatorService decorator.
-		// See openspec/changes/openconnector-services-direct-or-usage/proposal.md § 2a.
+		// See openspec/changes/archive/2026-06-14-openconnector-services-direct-or-usage/proposal.md § 2a.
 
 		// Event messages
 		['name' => 'events#messages', 'url' => '/api/events/{id}/messages', 'verb' => 'GET'],
@@ -727,7 +727,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'portal#getSettings', 'url' => '/api/admin/developer-portal', 'verb' => 'GET'],
 		['name' => 'portal#setSettings', 'url' => '/api/admin/developer-portal', 'verb' => 'PUT'],
 		['name' => 'productChannels#asyncapi', 'url' => '/api/products/{productSlug}/asyncapi.json', 'verb' => 'GET'],
-		// OpenAPI import and publish (openspec/changes/gateway-openapi-import-and-publish).
+		// OpenAPI import and publish (openspec/changes/archive/2026-11-25-gateway-openapi-import-and-publish).
 		// /api/openapi.json stays the app's own API contract; the gateway's published
 		// document has its own path. Import is admin-only (#[AuthorizedAdminSetting]);
 		// both documents are public routes, a private product's checked in the controller.

@@ -10,8 +10,8 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/psd2-ais-bank-feed-connector/tasks.md#task-3
- * @spec openspec/changes/psd2-ais-bank-feed-connector/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector/tasks.md#task-4
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the PSD2 SCA connect/callback + account discovery endpoints.
  *
- * @spec openspec/changes/psd2-ais-bank-feed-connector/specs/psd2-ais-bank-feed-connector/spec.md#requirement-redirect-based-sca-consent-flow-req-002
+ * @spec openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector/specs/psd2-ais-bank-feed-connector/spec.md#requirement-redirect-based-sca-consent-flow-req-002
  */
 class Psd2ControllerTest extends TestCase {
 

@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#requirement-the-inbound-webhook-acts-as-the-peppol-connections-account-req-020
+ * @spec openspec/changes/archive/2026-10-07-peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#requirement-the-inbound-webhook-acts-as-the-peppol-connections-account-req-020
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -138,7 +138,7 @@ class PeppolWebhookConsumerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#scenario-a-signed-callback-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/changes/archive/2026-10-07-peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#scenario-a-signed-callback-without-a-session-is-stored-as-the-connections-account
 	 */
 	public function testASignedCallbackIsStoredAsTheConnectionsAccount(): void {
 		$response = $this->controller(signature: $this->signWebhook($this->body))->inbound();
@@ -155,7 +155,7 @@ class PeppolWebhookConsumerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#scenario-a-connection-without-a-usable-account-answers-503
+	 * @spec openspec/changes/archive/2026-10-07-peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#scenario-a-connection-without-a-usable-account-answers-503
 	 */
 	public function testAConnectionWithoutAnAccountAnswers503(): void {
 		$this->addWebhookConsumer(profile: WebhookProfiles::peppol(), userId: '');
@@ -174,7 +174,7 @@ class PeppolWebhookConsumerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#scenario-a-wrong-signature-answers-401
+	 * @spec openspec/changes/archive/2026-10-07-peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#scenario-a-wrong-signature-answers-401
 	 */
 	public function testAWrongSignatureAnswers401(): void {
 		$response = $this->controller(signature: $this->signWebhook($this->body, secret: 'not-the-secret'))->inbound();
@@ -189,7 +189,7 @@ class PeppolWebhookConsumerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-refused-write-is-answered-503
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-refused-write-is-answered-503
 	 */
 	public function testARefusedWriteAnswers503(): void {
 		$this->worldRefuseWritesTo = ['peppol_transmission'];
@@ -207,7 +207,7 @@ class PeppolWebhookConsumerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#scenario-a-signed-callback-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/changes/archive/2026-10-07-peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#scenario-a-signed-callback-without-a-session-is-stored-as-the-connections-account
 	 */
 	public function testAnInboundDocumentIsEmittedAsTheConnectionsAccount(): void {
 		$this->body = '{"senderPeppolId":"0106:1","documentType":"invoice","payloadReference":"ap://doc-1"}';

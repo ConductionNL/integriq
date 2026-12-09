@@ -28,7 +28,7 @@
  *
  * @link https://www.integriq.app
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 
 declare(strict_types=1);
@@ -120,7 +120,7 @@ class SenderIdentityAlignmentContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
 	 */
 	public function testTheVerdictAndTheRiskFlagBothReachTheCaller(): void {
 		$user = $this->createMock(IUser::class);
@@ -152,7 +152,7 @@ class SenderIdentityAlignmentContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
 	 */
 	public function testAnAnonymousCallerIsRefused(): void {
 		$response = $this->controller(user: null)->checkAlignment('identity-1');
@@ -172,7 +172,7 @@ class SenderIdentityAlignmentContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
 	 */
 	public function testASignedInCallerWithoutTheActionIsRefused(): void {
 		$user = $this->createMock(IUser::class);
@@ -191,7 +191,7 @@ class SenderIdentityAlignmentContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
 	 */
 	public function testAnUnknownIdentityIsNotFound(): void {
 		$user = $this->createMock(IUser::class);

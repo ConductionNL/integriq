@@ -33,10 +33,10 @@ use Psr\Log\LoggerInterface;
  * Tests for the listener that forwards OR object lifecycle events into
  * EventService as CloudEvents.
  *
- * @spec openspec/changes/outbound-webhooks-activation/tasks.md#task-6
- * @spec openspec/changes/outbound-webhooks-activation/tasks.md#task-7
- * @spec openspec/changes/outbound-webhooks-activation/tasks.md#task-8
- * @spec openspec/changes/outbound-webhooks-activation/tasks.md#task-9
+ * @spec openspec/changes/archive/2026-07-14-outbound-webhooks-activation/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-07-14-outbound-webhooks-activation/tasks.md#task-7
+ * @spec openspec/changes/archive/2026-07-14-outbound-webhooks-activation/tasks.md#task-8
+ * @spec openspec/changes/archive/2026-07-14-outbound-webhooks-activation/tasks.md#task-9
  */
 class CloudEventListenerTest extends TestCase {
 

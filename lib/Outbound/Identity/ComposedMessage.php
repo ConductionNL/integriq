@@ -19,7 +19,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ namespace OCA\Integriq\Outbound\Identity;
 /**
  * A message being composed.
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 final class ComposedMessage {
 
@@ -53,7 +53,7 @@ final class ComposedMessage {
 	 *
 	 * @return array{body:string,quotingLevel:string,unsubscribeLink:string|null,headers:array<string,string>}
 	 *
-	 * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
 	 */
 	public function result(?string $link, array $headers): array {
 		return ['body' => $this->body, 'quotingLevel' => $this->level, 'unsubscribeLink' => $link, 'headers' => $headers];

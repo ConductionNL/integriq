@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
+ * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
  */
 
 declare(strict_types=1);
@@ -28,7 +28,7 @@ use RuntimeException;
  * Carries a short machine reason (for example `binding-mismatch`) so the audit
  * record and the agent both see why, and nothing about what was not run.
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
+ * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
  */
 class AgentActionRefusedException extends RuntimeException {
 
@@ -37,7 +37,7 @@ class AgentActionRefusedException extends RuntimeException {
 	 *
 	 * @param string $reason A short machine reason.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
+	 * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
 	 */
 	public function __construct(public readonly string $reason) {
 		parent::__construct(message: 'Refused: ' . $reason);

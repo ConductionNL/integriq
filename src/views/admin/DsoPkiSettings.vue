@@ -170,7 +170,7 @@ function modeOptionList(t) {
  * consumer. It holds the STAM signature trust (HMAC or PKIoverheid chain)
  * and the account every DSO-LV push is stored as.
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
  * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
  */
 export default {
@@ -205,7 +205,7 @@ export default {
 		 *
 		 * @param {object} data the stored connection
 		 * @return {void}
-		 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
 		 */
 		applySettings(data) {
 			this.mode = data.mode === 'pkioverheid' ? 'pkioverheid' : 'hmac'
@@ -219,7 +219,7 @@ export default {
 		 * The signature trust to store, besides the account.
 		 *
 		 * @return {object} the request fields
-		 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
 		 */
 		settingsBody() {
 			return {
@@ -235,7 +235,7 @@ export default {
 		 * Forget the typed secret once it is stored.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
 		 */
 		clearSecret() {
 			this.hmacSecret = ''
@@ -245,7 +245,7 @@ export default {
 		 * The text of a failed load.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
 		 */
 		loadFailedText() {
 			return this.t(
@@ -258,7 +258,7 @@ export default {
 		 * The text of a failed save.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
 		 */
 		saveFailedText() {
 			return this.t(
@@ -271,7 +271,7 @@ export default {
 		 * The text of a successful save.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
 		 */
 		savedText() {
 			return this.t('integriq', 'DSO signature configuration saved.')

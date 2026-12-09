@@ -52,7 +52,7 @@ use Throwable;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) -- a controller wires its services, gate, session, l10n and log
  *
  * @spec openspec/specs/peppol-access-point-connector/spec.md
- * @spec openspec/changes/peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#requirement-the-inbound-webhook-acts-as-the-peppol-connections-account-req-020
+ * @spec openspec/changes/archive/2026-10-07-peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#requirement-the-inbound-webhook-acts-as-the-peppol-connections-account-req-020
  *
  * @SuppressWarnings(PHPMD.ShortVariable)
  * @SuppressWarnings(PHPMD.ElseExpression)
@@ -178,7 +178,7 @@ class PeppolController extends Controller {
 	 * and a write OpenRegister refuses, answer 503 so the access point retries.
 	 *
 	 * @spec openspec/specs/peppol-access-point-connector/spec.md#requirement-inbound-receive-webhook-that-republishes-ap-callbacks-as-events-req-005
-	 * @spec openspec/changes/peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#requirement-the-inbound-webhook-acts-as-the-peppol-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#requirement-the-inbound-webhook-acts-as-the-peppol-connections-account-req-020
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]

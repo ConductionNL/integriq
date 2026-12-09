@@ -17,7 +17,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/openconnector-adopt-or-abstractions/tasks.md#task-7
+ * @spec openspec/changes/archive/2026-06-14-openconnector-adopt-or-abstractions/tasks.md#task-7
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -65,7 +65,7 @@ class SourceMappingService implements SourceMappingServiceInterface {
 	 * @param IAppManager $appManager Used to detect whether the OpenRegister app is installed.
 	 * @param ContainerInterface $container PSR-11 container used to resolve OpenRegister services.
 	 *
-	 * @spec openspec/changes/openconnector-adopt-or-abstractions/tasks.md#task-7
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-adopt-or-abstractions/tasks.md#task-7
 	 */
 	public function __construct(
 		private readonly IAppManager $appManager,

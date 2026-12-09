@@ -19,7 +19,7 @@
  *
  * @link https://www.integriq.app
  *
- * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+ * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use OCP\AppFramework\Http\JSONResponse;
  * consumer's heavy `zakenLijst` neither spends another consumer's allowance
  * nor that consumer's allowance for `zaakDetails`.
  *
- * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+ * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
  */
 class GraphqlOperationLimiter {
 
@@ -68,7 +68,7 @@ class GraphqlOperationLimiter {
 	 *
 	 * @return array{requestsPerWindow: int, windowSeconds: int}|null
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
 	 */
 	public static function limitFor(array $endpointData, GraphqlOperation $operation): ?array {
 		$limit = self::namedLimit(endpointData: $endpointData, operation: $operation);
@@ -94,7 +94,7 @@ class GraphqlOperationLimiter {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
 	 */
 	private static function namedLimit(array $endpointData, GraphqlOperation $operation): ?array {
 		$limits = ($endpointData['operationLimits'] ?? null);
@@ -121,7 +121,7 @@ class GraphqlOperationLimiter {
 	 *
 	 * @return JSONResponse|null A GraphQL error with 429 past the limit, null otherwise.
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
 	 */
 	public function enforce(array $endpointData, string $endpointKey, GraphqlOperation $operation, string $callerKey): ?JSONResponse {
 		$limit = self::limitFor(endpointData: $endpointData, operation: $operation);

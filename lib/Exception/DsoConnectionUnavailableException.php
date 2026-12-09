@@ -103,7 +103,7 @@ class DsoConnectionUnavailableException extends Exception {
 	 * @param string $message A secret-free description for the log.
 	 * @param string $channel The intake, one of the CHANNEL_* constants.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/design.md
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/design.md
 	 */
 	public function __construct(
 		private readonly string $reason,
@@ -131,7 +131,7 @@ class DsoConnectionUnavailableException extends Exception {
 	 *
 	 * @return string The error code, for example `dso_account_unavailable`.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/design.md
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/design.md
 	 */
 	public function getErrorCode(): string {
 		return $this->channel . '_' . (self::ERROR_CODES[$this->reason] ?? 'connection_not_configured');
@@ -143,7 +143,7 @@ class DsoConnectionUnavailableException extends Exception {
 	 *
 	 * @return string One of the CHANNEL_* constants.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/design.md
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/design.md
 	 */
 	public function getChannel(): string {
 		return $this->channel;

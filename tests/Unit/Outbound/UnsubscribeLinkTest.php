@@ -355,7 +355,7 @@ class UnsubscribeLinkTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
 	 */
 	public function testAMarketingLinkStopsMarketing(): void {
 		$material = $this->tokens()->materialFor('piet@example.org', 'channel', 'email', '', 'marketing', 'https://gem.nl');
@@ -385,7 +385,7 @@ class UnsubscribeLinkTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
 	 */
 	public function testAnInstanceMarketingLinkOffersEverything(): void {
 		$token = $this->tokens()->mintScoped('piet@example.org', 'instance', '', '', 'marketing');

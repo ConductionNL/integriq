@@ -23,7 +23,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+ * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use Throwable;
 /**
  * Runs a vendor delivery receipt as the SMS delivery receipts connection's account.
  *
- * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+ * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
  */
 class SmsReceiptDelivery implements SmsReceiptDeliveryInterface {
 
@@ -53,7 +53,7 @@ class SmsReceiptDelivery implements SmsReceiptDeliveryInterface {
 	 * @param SmsStatusCallbackServiceInterface $callbacks Finds the source and applies the callback.
 	 * @param LoggerInterface                   $logger    Logs a refused callback, never its token or key.
 	 *
-	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
 	 */
 	public function __construct(
 		private readonly WebhookGateInterface $gate,
@@ -73,7 +73,7 @@ class SmsReceiptDelivery implements SmsReceiptDeliveryInterface {
 	 * @return JSONResponse 200 `{received: true}`, 401 for a wrong token or a bad signature,
 	 *                      503 when the connection is not usable or the account's write was refused.
 	 *
-	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
 	 */
 	public function deliver(string $provider, string $token, callable $callbackOf): JSONResponse {
 		$identity = $this->gate->identifyAccount(profile: WebhookProfilesInterface::SMS_STATUS);

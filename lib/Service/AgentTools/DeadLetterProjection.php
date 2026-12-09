@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-109--the-dead-letter-read-must-be-payload-free-and-no-tool-may-return-or-accept-payload-content
+ * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-109--the-dead-letter-read-must-be-payload-free-and-no-tool-may-return-or-accept-payload-content
  */
 
 declare(strict_types=1);
@@ -27,7 +27,7 @@ namespace OCA\Integriq\Service\AgentTools;
  * copied wholesale, so a property added to either schema later never reaches
  * an agent by accident; `payload` and `lastResponse` are never read.
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-109--the-dead-letter-read-must-be-payload-free-and-no-tool-may-return-or-accept-payload-content
+ * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-109--the-dead-letter-read-must-be-payload-free-and-no-tool-may-return-or-accept-payload-content
  */
 class DeadLetterProjection implements DeadLetterProjectionInterface {
 
@@ -53,7 +53,7 @@ class DeadLetterProjection implements DeadLetterProjectionInterface {
 	 *
 	 * @return array<string,mixed> The row, exactly KEYS.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-109--the-dead-letter-read-must-be-payload-free-and-no-tool-may-return-or-accept-payload-content
+	 * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-109--the-dead-letter-read-must-be-payload-free-and-no-tool-may-return-or-accept-payload-content
 	 */
 	public function project(string $store, string $id, array $data): array {
 		$error = null;
@@ -89,7 +89,7 @@ class DeadLetterProjection implements DeadLetterProjectionInterface {
 	 *
 	 * @return string The error, at most ERROR_LENGTH characters and an ellipsis.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-109--the-dead-letter-read-must-be-payload-free-and-no-tool-may-return-or-accept-payload-content
+	 * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-109--the-dead-letter-read-must-be-payload-free-and-no-tool-may-return-or-accept-payload-content
 	 */
 	public function truncate(string $value): string {
 		if (mb_strlen($value) <= self::ERROR_LENGTH) {

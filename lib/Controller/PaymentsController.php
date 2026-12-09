@@ -52,8 +52,8 @@ use Throwable;
  *
  * @SuppressWarnings(PHPMD.ShortVariable)
  *
- * @spec openspec/changes/live-payment-providers/tasks.md#task-4
- * @spec openspec/changes/live-payment-providers/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/tasks.md#task-5
  */
 class PaymentsController extends Controller {
 	/**

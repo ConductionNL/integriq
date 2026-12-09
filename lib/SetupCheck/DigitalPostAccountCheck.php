@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
+ * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
 /**
  * Says whether digital post can be stored.
  *
- * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
+ * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
  */
 class DigitalPostAccountCheck implements ISetupCheck {
 
@@ -54,7 +54,7 @@ class DigitalPostAccountCheck implements ISetupCheck {
 	 * @param ContainerInterface $container Resolves the account and OpenRegister lazily.
 	 * @param IL10N              $l10n      The texts.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -68,7 +68,7 @@ class DigitalPostAccountCheck implements ISetupCheck {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
 	 */
 	public function getCategory(): string {
 		return 'system';
@@ -80,7 +80,7 @@ class DigitalPostAccountCheck implements ISetupCheck {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
 	 */
 	public function getName(): string {
 		return $this->l10n->t('Integriq: digital post account');
@@ -92,7 +92,7 @@ class DigitalPostAccountCheck implements ISetupCheck {
 	 *
 	 * @return SetupResult
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SetupResult's named constructors are the only way Nextcloud offers to build one.
 	 */

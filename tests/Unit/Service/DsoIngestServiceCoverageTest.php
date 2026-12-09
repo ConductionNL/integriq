@@ -11,7 +11,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/dso-connector-adapter/tasks.md
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -47,7 +47,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses \OCA\Integriq\Exception\DsoProviderException
  * @uses \OCA\Integriq\Exception\DsoTranslationException
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md
  */
 class DsoIngestServiceCoverageTest extends TestCase {
 

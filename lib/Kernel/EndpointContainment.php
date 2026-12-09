@@ -27,7 +27,7 @@ namespace OCA\Integriq\Kernel;
  * its Source location. The flow guard and the call engine both ask it, so the
  * two can never judge an endpoint differently.
  *
- * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
  */
 final class EndpointContainment {
 
@@ -73,7 +73,7 @@ final class EndpointContainment {
 	 *
 	 * @return string|null One of the ESCAPE_* codes, or null when contained.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function escapeCode(string $endpoint): ?string {
 		// A control character or a newline would let an endpoint smuggle a

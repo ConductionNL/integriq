@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -69,7 +69,7 @@ class MigrateWebhookConnectionsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
 	 */
 	public function testEachSourceTrustBecomesItsWebhooksConsumer(): void {
 		$this->addSource(type: 'peppol', secret: 'whsec_peppol');
@@ -106,7 +106,7 @@ class MigrateWebhookConnectionsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
 	 */
 	public function testItIsIdempotentAndSkipsUnusableSources(): void {
 		$this->addSource(type: 'peppol', secret: 'whsec_peppol');

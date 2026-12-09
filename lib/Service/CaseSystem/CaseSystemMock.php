@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+ * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ use OCA\Integriq\Service\Helper\RandomUuid;
  * write is kept by this instance only, so a caller can read back what it
  * wrote within one run and nothing outlives it.
  *
- * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+ * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
  */
 class CaseSystemMock {
 
@@ -61,7 +61,7 @@ class CaseSystemMock {
 	 *
 	 * @throws CaseSystemRefusal When the operation is refused.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
 	 */
 	public function run(string $operation, array $body): array {
 		return match ($operation) {
@@ -81,7 +81,7 @@ class CaseSystemMock {
 	 *
 	 * @return array{url:string,identification:string,title:string}
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
 	 */
 	private function readCase(string $reference): array {
 		$index = $this->caseIndex(reference: $reference);
@@ -101,7 +101,7 @@ class CaseSystemMock {
 	 *
 	 * @return array{documents:list<array{url:string,name:string}>}
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
 	 */
 	private function listDocuments(string $case): array {
 		$index = $this->caseIndex(reference: $case);
@@ -126,7 +126,7 @@ class CaseSystemMock {
 	 *
 	 * @throws CaseSystemRefusal When no fixture document has that address.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
 	 */
 	private function readDocument(string $url): array {
 		foreach ($this->cases() as $case) {
@@ -149,7 +149,7 @@ class CaseSystemMock {
 	 *
 	 * @throws CaseSystemRefusal When the kind or the case is unknown.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
 	 */
 	private function addDocument(array $body): array {
 		$kind = (string)($body['kind'] ?? '');
@@ -181,7 +181,7 @@ class CaseSystemMock {
 	 *
 	 * @throws CaseSystemRefusal When the kind is not meeting or the date is not a date.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
 	 */
 	private function createCase(array $body): array {
 		$date = (string)($body['date'] ?? '');
@@ -209,7 +209,7 @@ class CaseSystemMock {
 	 *
 	 * @return integer|null
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
 	 */
 	private function caseIndex(string $reference): ?int {
 		foreach ($this->cases() as $index => $case) {
@@ -226,7 +226,7 @@ class CaseSystemMock {
 	 *
 	 * @return list<array{url:string,identification:string,title:string,documents:list<array{url:string,name:string,content:string}>}>
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
 	 */
 	private function cases(): array {
 		if ($this->cases === null) {
@@ -242,7 +242,7 @@ class CaseSystemMock {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
 	 */
 	private static function uuid(): string {
 		return RandomUuid::version4();

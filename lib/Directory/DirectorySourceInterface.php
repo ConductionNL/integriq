@@ -37,7 +37,7 @@ interface DirectorySourceInterface {
 	 *
 	 * @return array<int,ObjectEntity> The directory connections.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function findConnections(): array;
 
@@ -68,7 +68,7 @@ interface DirectorySourceInterface {
 	 *
 	 * @return DirectorySnapshot What the directory answered.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function read(ObjectEntity $connection): DirectorySnapshot;
 }

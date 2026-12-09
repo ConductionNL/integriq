@@ -325,7 +325,7 @@ export default {
 		 * was opened with; a given description is previewed at once.
 		 *
 		 * @param {boolean} isOpen Whether the dialog is open.
-		 * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
+		 * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
 		 */
 		open(isOpen) {
 			if (isOpen) {

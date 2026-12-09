@@ -88,7 +88,7 @@ class OptOutMapper extends QBMapper implements OptOutMapperInterface {
 	 *
 	 * @return list<OptOut> The rows.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
 	 */
 	public function findForAddresses(array $addresses): array {
 		return $this->findIn(column: 'address', values: $addresses);
@@ -102,7 +102,7 @@ class OptOutMapper extends QBMapper implements OptOutMapperInterface {
 	 *
 	 * @return list<OptOut> The rows.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-contact-erasure-keeps-the-opt-out-req-ooa-010
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-contact-erasure-keeps-the-opt-out-req-ooa-010
 	 */
 	public function findForContactRefs(array $contactRefs): array {
 		return $this->findIn(column: 'contact_ref', values: $contactRefs);
@@ -116,7 +116,7 @@ class OptOutMapper extends QBMapper implements OptOutMapperInterface {
 	 *
 	 * @return OptOut|null The row.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-record-wishes-through-a-public-change-event-req-ooa-003
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-record-wishes-through-a-public-change-event-req-ooa-003
 	 */
 	public function findByLegacyRef(string $legacyRef): ?OptOut {
 		$qb = $this->db->getQueryBuilder();
@@ -164,7 +164,7 @@ class OptOutMapper extends QBMapper implements OptOutMapperInterface {
 	 *
 	 * @return list<OptOut> The rows.
 	 *
-	 * @spec openspec/changes/opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
 	 */
 	public function findWithPurpose(): array {
 		$qb = $this->db->getQueryBuilder();

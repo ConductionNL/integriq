@@ -99,7 +99,7 @@ interface PeppolTransmissionServiceInterface {
 	 * @return array<ObjectEntity> The created CloudEvent messages; empty when the fetch failed or the document was already stored.
 	 *
 	 * @spec openspec/specs/peppol-access-point-connector/spec.md#scenario-an-inbound-document-is-republished-as-a-cloudevent
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
 	 */
 	public function handleInboundDocument(string $senderPeppolId, string $documentType, string $payloadReference): array;
 

@@ -130,7 +130,7 @@ export function credentialSummary(result, t) {
  *
  * @param {object} api An external_api row: `{ name, gatewayApiId }`.
  * @return {string} The prefix, `imported-api` when the name gives none.
- * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
+ * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
  */
 export function prefixFor(api) {
 	const name = String(api?.name || api?.gatewayApiId || '')
@@ -149,7 +149,7 @@ export function prefixFor(api) {
  *
  * @param {object|string|null|undefined} document The external_api's `openApiDocument`.
  * @return {string} The text.
- * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
+ * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
  */
 export function documentText(document) {
 	if (typeof document === 'string') {

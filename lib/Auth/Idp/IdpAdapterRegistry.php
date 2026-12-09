@@ -63,7 +63,7 @@ class IdpAdapterRegistry {
 	 * @param IdpKindAdapterFactories|null $builtInAdapters The adapter factories this app ships per kind,
 	 *                                                      used when $kindAdapters names no builder for a kind.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
 	 */
 	public function __construct(
 		private readonly GovernmentIdpAdapterInterface $boundAdapter,
@@ -113,7 +113,7 @@ class IdpAdapterRegistry {
 	 *
 	 * @throws IdpAssertionException When the provider is not one this broker knows.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
 	 */
 	public function forRegistration(string $organisation, string $provider): GovernmentIdpAdapterInterface {
 		if (in_array($provider, self::PROVIDERS, true) === false) {
@@ -155,7 +155,7 @@ class IdpAdapterRegistry {
 	 *
 	 * @throws IdpAssertionException When the provider is not one this broker knows.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
 	 */
 	public function forLogin(string $organisation, string $provider): GovernmentIdpAdapterInterface {
 		if (in_array($provider, self::PROVIDERS, true) === false) {
@@ -183,7 +183,7 @@ class IdpAdapterRegistry {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
 	 */
 	public function spEntityId(IdpRegistration $registration): string {
 		return ($this->builtInAdapters?->spEntityId(registration: $registration) ?? $registration->text(key: 'spEntityId'));

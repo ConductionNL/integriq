@@ -14,7 +14,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/lti-tool-provider-role/specs/lti-platform/spec.md#req-lti-011
+ * @spec openspec/changes/archive/2026-07-15-lti-tool-provider-role/specs/lti-platform/spec.md#req-lti-011
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2

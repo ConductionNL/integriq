@@ -6,7 +6,7 @@
  * AVG opt-out that lives only in a database is a duty nobody can show they
  * met. Both need a page, and the private key must never be on one.
  *
- * Spec coverage: openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 
 import { buildManifest } from '@conduction/nextcloud-vue/src/utils/buildManifest.js'

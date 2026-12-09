@@ -125,7 +125,7 @@ interface BodyCapturePolicyInterface {
 	 *
 	 * @return array<string,mixed> The record to write.
 	 *
-	 * @spec openspec/changes/call-log-without-bodies/specs/outbound-call-log/spec.md#requirement-a-caller-can-have-a-call-recorded-without-any-body
+	 * @spec openspec/changes/archive/2026-11-25-call-log-without-bodies/specs/outbound-call-log/spec.md#requirement-a-caller-can-have-a-call-recorded-without-any-body
 	 */
 	public function withheldRecord(array $record): array;
 
@@ -142,7 +142,7 @@ interface BodyCapturePolicyInterface {
 	 *
 	 * @return array<string,mixed> The record without bodies.
 	 *
-	 * @spec openspec/changes/call-log-without-bodies/specs/outbound-call-log/spec.md#requirement-a-caller-can-have-a-call-recorded-without-any-body
+	 * @spec openspec/changes/archive/2026-11-25-call-log-without-bodies/specs/outbound-call-log/spec.md#requirement-a-caller-can-have-a-call-recorded-without-any-body
 	 */
 	public function withhold(array $record): array;
 

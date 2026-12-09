@@ -235,7 +235,7 @@ class UwlrEduVController extends Controller {
 	 *           (data provider `webhooks()`, which calls the method by name)
 	 *
 	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-an-unsigned-retour-is-rejected-before-processing
-	 * @spec openspec/changes/uwlr-eduv-retour-on-the-consumer-model/specs/uwlr-eduv-adapter/spec.md#requirement-the-retour-acts-as-the-uwlr-and-edu-v-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-uwlr-eduv-retour-on-the-consumer-model/specs/uwlr-eduv-adapter/spec.md#requirement-the-retour-acts-as-the-uwlr-and-edu-v-connections-account-req-020
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -324,7 +324,7 @@ class UwlrEduVController extends Controller {
 	 * @param callable $handler Receives the raw verified body; return value is ignored.
 	 *
 	 * @return JSONResponse `{received: true}` on success, 401 on signature failure.
-	 * @spec openspec/changes/uwlr-eduv-retour-on-the-consumer-model/specs/uwlr-eduv-adapter/spec.md#requirement-the-retour-acts-as-the-uwlr-and-edu-v-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-uwlr-eduv-retour-on-the-consumer-model/specs/uwlr-eduv-adapter/spec.md#requirement-the-retour-acts-as-the-uwlr-and-edu-v-connections-account-req-020
 	 */
 	private function handleSignedInbound(callable $handler): JSONResponse {
 		$receipt = new SignedWebhookReceipt(gate: $this->gate, request: $this->request, profile: WebhookProfilesInterface::UWLR_EDUV);

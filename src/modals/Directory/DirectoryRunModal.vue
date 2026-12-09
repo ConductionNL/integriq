@@ -14,7 +14,7 @@
   so an administrator comparing the two does not have to translate between two
   layouts.
 
-  @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+  @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 -->
 <template>
 	<CnDialog
@@ -107,7 +107,7 @@ export default {
 		 * The connection name shown under the title.
 		 *
 		 * @return {string} The name, or the empty string.
-		 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+		 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 		 */
 		subjectName() {
 			return this.source?.name || this.source?.id || ''
@@ -122,7 +122,7 @@ export default {
 		 * writes nothing and reports both sides.
 		 *
 		 * @param {boolean} isOpen Whether the modal has just been opened.
-		 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+		 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 		 */
 		open(isOpen) {
 			if (isOpen) {
@@ -141,7 +141,7 @@ export default {
 		 *
 		 * @param {object} options Run options: dryRun, confirmRemovals.
 		 * @return {Promise<void>} Resolves once the run record is in place.
-		 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+		 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 		 */
 		async start(options) {
 			const id = this.source?.id || this.source?.uuid
@@ -173,7 +173,7 @@ export default {
 		 * Close the modal.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+		 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 		 */
 		onClose() {
 			this.$emit('close')

@@ -69,7 +69,7 @@ interface OpenRegisterCredentialBridgeInterface {
 	 *
 	 * @throws AuthenticationException When the certificate is refused.
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
 	 */
 	public function authorizeClientCertificate(?ClientCertificate $certificate, array $consumers = []): void;
 

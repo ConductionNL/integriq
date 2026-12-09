@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
  * Handles document push (voorstellen, bijlagen), agendapunt creation,
  * and besluit/besluitenlijst retrieval via the iBabs REST API.
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
  */
 class IBabsConnectorService implements IBabsConnectorServiceInterface {
 
@@ -66,7 +66,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 * @param LoggerInterface $logger Logger for error handling.
 	 * @param IRootFolder $rootFolder Nextcloud root folder for file storage.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
 	 */
 	public function __construct(
 		private readonly CallService $callService,
@@ -83,7 +83,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 *
 	 * @return mixed The `organisatieId` configuration value, or null when it is not configured.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
 	 */
 	private function organisationId(ObjectEntity $source): mixed {
 		return ((new CallLogReader())->sourceConfig(source: $source)['organisatieId'] ?? null);
@@ -96,7 +96,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 *
 	 * @return array{success: false, message: string}
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
 	 */
 	private function failure(string $message): array {
 		return [
@@ -113,7 +113,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 *
 	 * @return mixed The id, or null when the body is no object or names none.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
 	 */
 	private function responseId(ObjectEntity $callLog, string $alternateKey): mixed {
 		$body = (new CallLogReader())->responseBody(callLog: $callLog);
@@ -132,7 +132,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 *
 	 * @return ObjectEntity The call log.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
 	 */
 	private function fetch(ObjectEntity $source, string $endpoint): ObjectEntity {
 		return $this->callService->call(
@@ -152,7 +152,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 *
 	 * @return array{success: bool, message: string} Result with success flag and message.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
 	 */
 	public function testConnection(ObjectEntity $source): array {
 		$organisationId = $this->organisationId(source: $source);
@@ -209,7 +209,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 *
 	 * @return array{success: bool, message: string, vergaderstukId: string|null} Upload result.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-2
 	 */
 	public function pushProposal(ObjectEntity $source, array $proposal): array {
 		$organisationId = $this->organisationId(source: $source);
@@ -267,7 +267,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-2
 	 */
 	private function pushFailureMessage(int $statusCode): string {
 		return match ($statusCode) {
@@ -297,7 +297,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 * (REQ-RIS-003) and tested, so it is kept — not deleted and not fake-wired —
 	 * pending that outbound pipeline, tracked as a follow-up issue.
 	 *
-	 * @spec                      openspec/changes/ibabs-notubiz-connector/tasks.md#task-3
+	 * @spec                      openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-3
 	 * @orphaned-write-capability exclude Outbound-push entry point (REQ-RIS-003); its Zaak->iBabs pipeline is unbuilt.
 	 */
 	public function createAgendaItem(
@@ -405,7 +405,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 *
 	 * @return array<int, array{caseId: string, ibabsStatus: string, zaakStatus: string, besluitdatum: string|null}> Besluit records.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-4
 	 */
 	public function pollDecisions(ObjectEntity $source, array $syncedItems = []): array {
 		$organisationId = $this->organisationId(source: $source);
@@ -498,7 +498,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 *
 	 * @return array{success: bool, message: string, filePath: string|null} Result with file path.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-5
 	 */
 	public function retrieveBesluitenlijst(
 		ObjectEntity $source,
@@ -554,7 +554,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 *
 	 * @return string|null The failure message, or null when the answer holds a besluitenlijst.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-5
 	 */
 	private function besluitenlijstFailure(ObjectEntity $callLog): ?string {
 		$statusCode = (new CallLogReader())->statusCode(callLog: $callLog);
@@ -615,7 +615,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 *
 	 * @return string The corresponding Procest zaak status.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-4
 	 */
 	public function mapDecisionStatus(string $ibabsStatus): string {
 		return self::BESLUIT_STATUS_MAP[strtolower($ibabsStatus)] ?? 'Besluit: onbekend';

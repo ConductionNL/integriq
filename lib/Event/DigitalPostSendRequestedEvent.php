@@ -99,7 +99,7 @@ class DigitalPostSendRequestedEvent extends Event {
 	 *
 	 * @return string The category.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
 	 */
 	public function getCategory(): string {
 		return $this->category;
@@ -110,7 +110,7 @@ class DigitalPostSendRequestedEvent extends Event {
 	 *
 	 * @return string The case ref.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function getCaseRef(): string {
 		return $this->caseRef;

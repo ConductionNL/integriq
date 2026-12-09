@@ -10,8 +10,8 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/corporate-card-feed/tasks.md#task-2
- * @spec openspec/changes/corporate-card-feed/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-07-14-corporate-card-feed/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-07-14-corporate-card-feed/tasks.md#task-6
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the generic REST card-feed provider (brokered dispatch, fail-closed on missing key).
  *
- * @spec openspec/changes/corporate-card-feed/specs/corporate-card-feed/spec.md#scenario-the-rest-provider-brokers-its-api-key
+ * @spec openspec/changes/archive/2026-07-14-corporate-card-feed/specs/corporate-card-feed/spec.md#scenario-the-rest-provider-brokers-its-api-key
  */
 class RestCardfeedProviderTest extends TestCase {
 

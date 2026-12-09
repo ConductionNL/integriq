@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ namespace OCA\Integriq\Service\Dso;
 /**
  * Sandbox DSO outbound provider: no network call, synthetic reference.
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
  */
 class LogDsoConnectorProvider implements DsoConnectorProviderInterface {
 
@@ -51,7 +51,7 @@ class LogDsoConnectorProvider implements DsoConnectorProviderInterface {
 	 *
 	 * @return string The stable `log` provider identifier.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
 	 */
 	public function getProviderId(): string {
 		return 'log';
@@ -62,7 +62,7 @@ class LogDsoConnectorProvider implements DsoConnectorProviderInterface {
 	 *
 	 * @return array<string, mixed> An empty schema — the log provider needs no configuration.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
 	 */
 	public function getConfigSchema(): array {
 		return ['type' => 'object', 'properties' => []];
@@ -78,7 +78,7 @@ class LogDsoConnectorProvider implements DsoConnectorProviderInterface {
 	 *
 	 * @return string The synthetic `MOCK-DSO-<n>` reference.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-the-log-provider-sends-nothing-over-the-network-and-returns-a-synthetic-ref
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-the-log-provider-sends-nothing-over-the-network-and-returns-a-synthetic-ref
 	 */
 	public function send(array $sourceConfiguration, string $requestId, string $type, array $payload): string {
 		self::$counter++;

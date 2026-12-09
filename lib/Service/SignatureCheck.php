@@ -13,7 +13,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -26,7 +26,7 @@ namespace OCA\Integriq\Service;
 /**
  * One verification in progress. Built and used by WebhookSignatureService only.
  *
- * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
  */
 final class SignatureCheck {
 	/**

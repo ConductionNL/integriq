@@ -6,8 +6,8 @@
  * connection editors. It holds the picker's options, busy flag and error,
  * and looks accounts up through Nextcloud's autocomplete.
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
- * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+ * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
  * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
  */
 import axios from '@nextcloud/axios'
@@ -27,8 +27,8 @@ export default {
 		 * Look up accounts for the picker through Nextcloud's autocomplete.
 		 *
 		 * @param {string} search The typed text.
-		 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
-		 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+		 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 		 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 		 */
 		async searchAccounts(search) {

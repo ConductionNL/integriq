@@ -103,7 +103,7 @@ class OpenFormulierenController extends Controller {
 	 * @return JSONResponse 201 with OpenRegister's answer (reference, id, ...), or a 400/401/422/503 error envelope.
 	 *
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-signed-inbound-submission-webhook-req-001
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-intake-acts-as-the-open-formulieren-connections-account-req-006
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-intake-acts-as-the-open-formulieren-connections-account-req-006
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -184,7 +184,7 @@ class OpenFormulierenController extends Controller {
 	 *
 	 * @return DsoIdentity|JSONResponse The identity, or the 401/503 answer.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	private function identify(string $rawBody): DsoIdentity|JSONResponse {
 		try {
@@ -222,7 +222,7 @@ class OpenFormulierenController extends Controller {
 	 *
 	 * @return JSONResponse The 503 answer.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	private function notStored(array $submissionMeta, string $reason): JSONResponse {
 		$this->logger->error(

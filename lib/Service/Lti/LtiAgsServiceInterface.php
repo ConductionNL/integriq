@@ -55,7 +55,7 @@ interface LtiAgsServiceInterface {
 	 * @throws LtiValidationException On any assertion/deployment/scope failure (no cross-deployment token — design.md D8).
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
 	 */
 	public function issueAccessToken(string $clientAssertion, string $requestedScope, ?string $deploymentUuid = null): array;
 

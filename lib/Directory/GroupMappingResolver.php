@@ -28,7 +28,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use OCP\IL10N;
 /**
  * Resolves declared mappings onto Nextcloud group ids.
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
  */
 class GroupMappingResolver {
 
@@ -52,7 +52,7 @@ class GroupMappingResolver {
 	 * @param IGroupManager $groupManager Nextcloud's group model, the only group model there is.
 	 * @param IL10N $l10n Translations, so a refusal reads as a sentence.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
 	 */
 	public function __construct(
 		private readonly IGroupManager $groupManager,
@@ -71,7 +71,7 @@ class GroupMappingResolver {
 	 *
 	 * @return array<int,string> The Nextcloud group ids the mapping targets.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
 	 */
 	public function managedGroups(array $configuration): array {
 		$targets = [];
@@ -97,7 +97,7 @@ class GroupMappingResolver {
 	 *
 	 * @return array<int,string> The Nextcloud group ids.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
 	 */
 	public function resolve(DirectoryEntry $entry, array $configuration): array {
 		$targets = [];
@@ -130,7 +130,7 @@ class GroupMappingResolver {
 	 *
 	 * @throws DirectorySyncRefusalException When a target group is missing and creation is off.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
 	 */
 	public function ensureTargets(array $configuration, bool $dryRun = false): array {
 		$createMissing = (bool)($configuration['mapping']['createMissingGroups'] ?? false);
@@ -171,7 +171,7 @@ class GroupMappingResolver {
 	 *
 	 * @return array<int,array<string,mixed>> The rules.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
 	 */
 	private function rules(array $configuration): array {
 		$rules = ($configuration['mapping']['rules'] ?? []);
@@ -201,7 +201,7 @@ class GroupMappingResolver {
 	 *
 	 * @return boolean True when the rule applies to this entry.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
 	 */
 	private function matches(DirectoryEntry $entry, array $rule): bool {
 		$directoryGroup = (string)($rule['directoryGroup'] ?? '');

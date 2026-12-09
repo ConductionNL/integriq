@@ -33,7 +33,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 
 declare(strict_types=1);
@@ -57,7 +57,7 @@ use Throwable;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 class DirectorySyncService implements DirectorySyncServiceInterface {
 
@@ -88,7 +88,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 * @param IL10N $l10n Translations, so a refusal reads as a sentence.
 	 * @param LoggerInterface $logger Logger for per-item failures.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function __construct(
 		private readonly DirectorySource $directorySource,
@@ -111,7 +111,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<int,array<string,mixed>> One run record per connection.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function runAll(bool $dryRun = false): array {
 		$records = [];
@@ -137,7 +137,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed> The run record.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function run(ObjectEntity $connection, bool $dryRun = false, bool $confirmRemovals = false): array {
 		$run = new DirectorySyncRun(connection: $connection, startedAt: microtime(true));
@@ -174,7 +174,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed> The guarded record.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 	 */
 	private function heldBack(array $record): array {
 		$record['status'] = 'guarded';
@@ -193,7 +193,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed> The successful record.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 	 */
 	private function applyPlan(DirectorySyncRun $run, array $record): array {
 		if ($run->dryRun === false) {
@@ -218,7 +218,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed> The plan: additions, removals, managed groups and current totals.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 	 */
 	public function plan(DirectorySnapshot $snapshot, array $configuration): array {
 		$managedGroups = $this->mappingResolver->managedGroups(configuration: $configuration);
@@ -261,7 +261,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,array<int,string>> Account ids per Nextcloud group id.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
 	 */
 	private function desiredMemberships(DirectorySnapshot $snapshot, array $configuration): array {
 		$desired = [];
@@ -293,7 +293,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,array<int,string>> Account ids per Nextcloud group id.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	private function currentMemberships(array $managedGroups): array {
 		$current = [];
@@ -325,7 +325,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed>|null The guard, or null when the run may proceed.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 	 */
 	private function guard(DirectorySyncRun $run, DirectorySnapshot $snapshot): ?array {
 		if (count($run->plan['removals']) === 0) {
@@ -353,7 +353,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed> The guard record.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 	 */
 	private function incompleteReadGuard(DirectorySyncRun $run): array {
 		$message = $this->l10n->t('The directory did not answer completely, so nothing was removed. Run it again, or confirm the removals to continue.');
@@ -379,7 +379,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed>|null The guard record, or null when the run may proceed.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 	 */
 	private function ratioGuard(DirectorySyncRun $run): ?array {
 		$total = (int)$run->plan['currentTotal'];
@@ -424,7 +424,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed> The guard record.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 	 */
 	private function guarded(SynchronizationDeletionGuardedEvent $event, string $message): array {
 		$this->eventDispatcher->dispatchTyped($event);
@@ -450,7 +450,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed> Counts applied and the per-item failures.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 	 */
 	private function apply(array $plan): array {
 		$added = 0;
@@ -489,7 +489,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed>|null The failure, or null when the membership was written.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 	 */
 	private function write(array $item, bool $add): ?array {
 		$userId = (string)$item['userId'];
@@ -518,7 +518,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @throws Throwable When Nextcloud refuses the write.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 	 */
 	private function writeMembership(array $item, bool $add): ?array {
 		$userId = (string)$item['userId'];
@@ -554,7 +554,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,array<string,integer|string>> The report, keyed by account id.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
 	 */
 	private function openWork(array $plan, array $configuration): array {
 		$expected = (array)($configuration['openWork']['consumers'] ?? []);
@@ -586,7 +586,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed> The record.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 	 */
 	private function baseRecord(DirectorySyncRun $run, DirectorySnapshot $snapshot): array {
 		$plan = $run->plan;
@@ -617,7 +617,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed> The record.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
 	 */
 	private function refusalRecord(DirectorySyncRefusalException $refusal, bool $dryRun): array {
 		return [
@@ -647,7 +647,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed> The record, with its run id.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 	 */
 	private function finish(DirectorySyncRun $run, array $record): array {
 		$connection = $run->connection;
@@ -694,7 +694,7 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 *
 	 * @return string The percentage.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 	 */
 	private function formatRatio(float $ratio): string {
 		return (string)round(($ratio * 100), 1) . '%';

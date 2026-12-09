@@ -21,7 +21,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use Throwable;
 /**
  * Builds the published metadata of a registration.
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
  */
 class IdpMetadataService {
 
@@ -101,7 +101,7 @@ class IdpMetadataService {
 	 *
 	 * @return IdpRegistration|null
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
 	 */
 	public function published(string $organisation, string $provider): ?IdpRegistration {
 		if (in_array($provider, IdpAdapterRegistry::PROVIDERS, true) === false) {
@@ -124,7 +124,7 @@ class IdpMetadataService {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
 	 */
 	public function metadataUrl(IdpRegistration $registration): string {
 		return $this->urlGenerator->linkToRouteAbsolute(
@@ -141,7 +141,7 @@ class IdpMetadataService {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
 	 */
 	public function entityId(IdpRegistration $registration): string {
 		$entityId = $registration->text(key: 'spEntityId');
@@ -162,7 +162,7 @@ class IdpMetadataService {
 	 *
 	 * @throws IdpMetadataUnavailableException When a certificate it names cannot be read.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
 	 */
 	public function samlMetadata(IdpRegistration $registration): string {
 		$certificates = ['signing' => $this->certificate(registration: $registration, role: 'signing')];
@@ -216,7 +216,7 @@ class IdpMetadataService {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
 	 */
 	public function oidcClient(IdpRegistration $registration): array {
 		$clientAuth = $registration->text(key: 'clientAuth');
@@ -248,7 +248,7 @@ class IdpMetadataService {
 	 *
 	 * @throws IdpMetadataUnavailableException When the certificate cannot be read.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
 	 */
 	public function jwks(IdpRegistration $registration): array {
 		$certificate = $this->certificate(registration: $registration, role: 'signing');

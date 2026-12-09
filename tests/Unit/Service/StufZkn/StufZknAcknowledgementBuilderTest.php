@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/stuf-zkn-bridge/tasks.md
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for Bv03/Fo03 StUF-ZKN reply shaping, including the no-internal-detail-leakage guard.
  *
- * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#requirement-bv03-fo03-acknowledgement-shaping-req-004
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#requirement-bv03-fo03-acknowledgement-shaping-req-004
  */
 class StufZknAcknowledgementBuilderTest extends TestCase {
 
@@ -51,7 +51,7 @@ class StufZknAcknowledgementBuilderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-successfully-processed-zaklk01-replies-with-a-bv03
+	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-successfully-processed-zaklk01-replies-with-a-bv03
 	 */
 	public function testBv03CorrelatesViaCrossRefnummer(): void {
 		$xml = $this->builder->buildBv03('REF-123', 'OpenConnector', 'Gemeente X');
@@ -71,7 +71,7 @@ class StufZknAcknowledgementBuilderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-an-unprocessable-message-replies-with-a-fo03-and-leaks-no-internal-detail
+	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-an-unprocessable-message-replies-with-a-fo03-and-leaks-no-internal-detail
 	 */
 	public function testFo03NeverLeaksInternalDetail(): void {
 		$secret = 'SQLSTATE[42S02]: Base table or view not found: super/secret/path/leak.php:42';

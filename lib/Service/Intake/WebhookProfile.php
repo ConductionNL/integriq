@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ namespace OCA\Integriq\Service\Intake;
 /**
  * One webhook's consumer type, written schema, rights and alert channel.
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
  */
 final class WebhookProfile {
 
@@ -71,8 +71,8 @@ final class WebhookProfile {
 	 * @param string|null  $intakeGroup       The group the schema's authorization block grants the account, or null when it grants no group.
 	 * @param string|null  $handlerGroup      The group that reads what the webhook stores, or null.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
-	 * @spec openspec/changes/intake-message-and-verdict-access-rules/specs/intake-access/spec.md#requirement-intake-messages-and-verdicts-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-iac-002
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#requirement-intake-messages-and-verdicts-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-iac-002
 	 *
 	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) a readonly value object: one named, defaulted field per property, no behaviour.
 	 */

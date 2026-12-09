@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/stuf-adapter/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-4
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -38,7 +38,7 @@ use Symfony\Component\Uid\Uuid;
  * @SuppressWarnings(PHPMD.ExcessiveClassLength)
  * @SuppressWarnings(PHPMD.ExcessivePublicCount)
  *
- * @spec openspec/changes/stuf-adapter/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-4
  */
 class StUFXMLBuilder {
 
@@ -85,7 +85,7 @@ class StUFXMLBuilder {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-adapter/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-4
 	 */
 	private function wrapInEnvelope(DOMDocument $doc, DOMElement $bodyContent): void {
 		$envelope = $doc->createElementNS(self::NS_SOAP, 'SOAP-ENV:Envelope');
@@ -596,7 +596,7 @@ class StUFXMLBuilder {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-adapter/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-4
 	 */
 	private function appendStufTexts(DOMElement $parent, array $texts): void {
 		foreach ($texts as $tag => $text) {
@@ -619,7 +619,7 @@ class StUFXMLBuilder {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-adapter/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-4
 	 */
 	private function appendPlainTexts(DOMElement $parent, array $texts): void {
 		foreach ($texts as $tag => $text) {

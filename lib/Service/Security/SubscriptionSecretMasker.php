@@ -70,7 +70,7 @@ class SubscriptionSecretMasker {
 	 *
 	 * @return array The same array with secret fields replaced by a marker.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-3
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-stored-broker-secrets-are-masked-on-the-apps-subscription-endpoints-req-ebsc-004
 	 */
 	public function mask(array $subscription): array {

@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-4
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -29,7 +29,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the event retry sweep background job.
  *
- * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-4
  */
 class EventRetryJobTest extends TestCase {
 

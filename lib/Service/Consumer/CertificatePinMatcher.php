@@ -27,7 +27,7 @@ use OCA\Integriq\Service\Helper\QuietCall;
 /**
  * Matches a certificate against a consumer's client certificate credentials.
  *
- * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
  */
 class CertificatePinMatcher {
 
@@ -54,7 +54,7 @@ class CertificatePinMatcher {
 	 *
 	 * @return int|null
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
 	 */
 	public function matching(mixed $credentials, ClientCertificate $certificate, DateTimeImmutable $now): ?int {
 		$list = self::credentialList(credentials: $credentials);

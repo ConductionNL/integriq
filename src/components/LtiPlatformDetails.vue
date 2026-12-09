@@ -10,7 +10,7 @@
   ltiPlatformDetails#show, so every URL is one this instance answers on and
   the issuer is the one the launch signs with.
 
-  @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
+  @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
 -->
 <template>
 	<section class="ltiPlatformDetails" data-testid="lti-platform-details">
@@ -96,7 +96,7 @@ export default {
 		 * The tool registration's id for the endpoint URL.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
+		 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
 		 */
 		objectId() {
 			return sectionObjectId(this.cnSectionContext)
@@ -106,7 +106,7 @@ export default {
 		 * The six rows, in the order a vendor form asks for them.
 		 *
 		 * @return {Array<{key: string, label: string, text: string, empty: string}>}
-		 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
+		 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
 		 */
 		rows() {
 			const details = this.details || {}
@@ -162,7 +162,7 @@ export default {
 			 * Read the details once the tool is known.
 			 *
 			 * @return {void}
-			 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
+			 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
 			 */
 			handler() {
 				if (this.objectId) {
@@ -179,7 +179,7 @@ export default {
 		 * Ask this instance for the tool's platform details.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
+		 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
 		 */
 		async load() {
 			this.loading = true
@@ -206,7 +206,7 @@ export default {
 		 *
 		 * @param {{key: string, text: string}} row the row
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
+		 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
 		 */
 		async copy(row) {
 			try {

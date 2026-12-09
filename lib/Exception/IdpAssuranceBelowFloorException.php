@@ -23,7 +23,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ namespace OCA\Integriq\Exception;
 /**
  * Thrown when an assertion's assurance level is below the floor.
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
  */
 class IdpAssuranceBelowFloorException extends IdpAssertionException {
 
@@ -58,7 +58,7 @@ class IdpAssuranceBelowFloorException extends IdpAssertionException {
 	 *
 	 * @return string The provider id.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
 	 */
 	public function getProvider(): string {
 		return $this->provider;
@@ -70,7 +70,7 @@ class IdpAssuranceBelowFloorException extends IdpAssertionException {
 	 *
 	 * @return string The level.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
 	 */
 	public function getLevelUsed(): string {
 		return $this->levelUsed;
@@ -82,7 +82,7 @@ class IdpAssuranceBelowFloorException extends IdpAssertionException {
 	 *
 	 * @return string The consumer's return address with `error=assurance_below_floor` and the relay state.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
 	 */
 	public function getReturnUrl(): string {
 		return $this->returnUrl;
@@ -96,7 +96,7 @@ class IdpAssuranceBelowFloorException extends IdpAssertionException {
 	 *
 	 * @return self The refusal.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
 	 */
 	public function withReturnUrl(string $returnUrl): self {
 		return new self(provider: $this->provider, levelUsed: $this->levelUsed, returnUrl: $returnUrl);

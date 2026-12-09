@@ -81,7 +81,7 @@ interface PortalConnectionInterface {
 	 * @return list<ObjectEntity> The consumers, normally zero or one.
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/design.md#contract-gaps
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/design.md
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/design.md
 	 */
 	public function findConsumers(string $authorizationType = self::AUTHORIZATION_TYPE): array;
 

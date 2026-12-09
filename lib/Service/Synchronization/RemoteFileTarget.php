@@ -35,7 +35,7 @@ use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileException;
  * to a pickup. A repeated push of the same object writes the same file
  * again; a delivered file is never deleted.
  *
- * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-deliver-a-file-to-an-sftp-or-ftps-server-req-hrx-005
+ * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-deliver-a-file-to-an-sftp-or-ftps-server-req-hrx-005
  */
 class RemoteFileTarget {
 
@@ -67,7 +67,7 @@ class RemoteFileTarget {
 	 *
 	 * @throws RemoteFileException When the object names no usable file or the server refuses.
 	 *
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-deliver-a-file-to-an-sftp-or-ftps-server-req-hrx-005
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-deliver-a-file-to-an-sftp-or-ftps-server-req-hrx-005
 	 */
 	public function deliver(array $source, array $targetConfig, array $targetObject): array {
 		$fileName = trim((string)($targetObject[(string)($targetConfig['fileNameField'] ?? 'fileName')] ?? ''));

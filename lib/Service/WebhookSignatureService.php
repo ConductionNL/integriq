@@ -15,7 +15,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
  * v1 pair over the previous secret is appended; receivers that match ANY v1
  * pair accept.
  *
- * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
  */
 class WebhookSignatureService implements WebhookSignatureServiceInterface {
 
@@ -75,7 +75,7 @@ class WebhookSignatureService implements WebhookSignatureServiceInterface {
 	 *
 	 * @throws \Exception When secure randomness is unavailable.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
 	 */
 	public function generateSecret(): string {
 		return self::SECRET_PREFIX . rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
@@ -94,7 +94,7 @@ class WebhookSignatureService implements WebhookSignatureServiceInterface {
 	 *
 	 * @return string The header value (`t=<unix>,v1=<hex>[,v1=<hex>]`).
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-2
 	 */
 	public function sign(string $rawBody, string $secret, ?string $previousSecret = null, ?int $timestamp = null): string {
 		$ts = ($timestamp ?? time());
@@ -123,7 +123,7 @@ class WebhookSignatureService implements WebhookSignatureServiceInterface {
 	 *
 	 * @return boolean True when the signature verifies.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
 	 */
 	public function verify(string $rawBody, string $headerValue, array $config): bool {
 		$check = new SignatureCheck(rawBody: $rawBody, headerValue: $headerValue);
@@ -152,7 +152,7 @@ class WebhookSignatureService implements WebhookSignatureServiceInterface {
 	 *
 	 * @return boolean True when a fresh timestamp carries a matching digest.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
 	 */
 	private function verifyTimestamped(SignatureCheck $check): bool {
 		$parsed = $this->parseTimestampedHeader(headerValue: $check->headerValue);
@@ -220,7 +220,7 @@ class WebhookSignatureService implements WebhookSignatureServiceInterface {
 	 *
 	 * @return boolean
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
 	 */
 	private function verifyGithub(SignatureCheck $check): bool {
 		$value = $check->headerValue;
@@ -273,7 +273,7 @@ class WebhookSignatureService implements WebhookSignatureServiceInterface {
 	 *
 	 * @return array{0: int, 1: string[]}|null [timestamp, [v1 hex, ...]] or null when unparseable.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
 	 */
 	private function parseTimestampedHeader(string $headerValue): ?array {
 		$pairs = $this->headerPairs(headerValue: $headerValue);
@@ -294,7 +294,7 @@ class WebhookSignatureService implements WebhookSignatureServiceInterface {
 	 *
 	 * @return array<int, array{0: string, 1: string}> The pairs, in order.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
 	 */
 	private function headerPairs(string $headerValue): array {
 		$pairs = [];
@@ -318,7 +318,7 @@ class WebhookSignatureService implements WebhookSignatureServiceInterface {
 	 *
 	 * @return integer|null The timestamp, or null when there is none.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
 	 */
 	private function headerTimestamp(array $pairs): ?int {
 		$timestamp = null;
@@ -338,7 +338,7 @@ class WebhookSignatureService implements WebhookSignatureServiceInterface {
 	 *
 	 * @return string[] The signatures.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
 	 */
 	private function headerSignatures(array $pairs): array {
 		$signatures = [];
@@ -358,7 +358,7 @@ class WebhookSignatureService implements WebhookSignatureServiceInterface {
 	 *
 	 * @return boolean True when the previous secret should still be used to sign.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-2
 	 */
 	public function isRotationGraceActive(?string $secretRotatedAt): bool {
 		if ($secretRotatedAt === null || $secretRotatedAt === '') {

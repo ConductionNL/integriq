@@ -41,7 +41,7 @@ import WebhookConnectionRow from './WebhookConnectionRow.vue'
  * consumer and account per webhook (Peppol, NotifyNL, ROD, OSO, UWLR/Edu-V,
  * Verzuimloket, iWMO/iJW, StUF-ZKN, verdicts and the intake channels).
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-an-administrator-chooses-each-webhooks-account-req-cm-021
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-an-administrator-chooses-each-webhooks-account-req-cm-021
  */
 export default {
 	name: 'WebhookConnectionsSettings',
@@ -58,7 +58,7 @@ export default {
 		}
 	},
 
-	/** @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-the-settings-list-every-webhook-without-its-secret */
+	/** @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-the-settings-list-every-webhook-without-its-secret */
 	async mounted() {
 		this.loading = true
 		try {
@@ -81,7 +81,7 @@ export default {
 		 * Put a saved connection's new state in the list.
 		 *
 		 * @param {object} saved The connection as the server describes it now.
-		 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+		 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
 		 */
 		replace(saved) {
 			this.connections = this.connections.map((connection) =>

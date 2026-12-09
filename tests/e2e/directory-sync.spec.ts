@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * Spec coverage: openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  *
  * Every scenario here drives the real screens. A directory connection is a
  * Source, so its run and preview live as row actions on the Sources index, and

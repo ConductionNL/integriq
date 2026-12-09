@@ -38,7 +38,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
  */
 
 declare(strict_types=1);
@@ -54,7 +54,7 @@ use Throwable;
 /**
  * Resolves and applies the flow run's owner, or refuses.
  *
- * @spec openspec/changes/integriq-flow-nodes/tasks.md#task-1-flow-node-scaffolding-guarded-registration-shared-helpers
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/tasks.md#task-1-flow-node-scaffolding-guarded-registration-shared-helpers
  */
 class FlowOwner {
 
@@ -90,7 +90,7 @@ class FlowOwner {
 	 *
 	 * @throws FlowNodeException When the run is unattributed or the user is gone.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function resolve(array $context, string $nodeId): IUser {
 		$ownerId = trim((string)($context[self::CONTEXT_KEY] ?? ''));
@@ -133,7 +133,7 @@ class FlowOwner {
 	 *
 	 * @throws Throwable Whatever the callback threw, unchanged.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function runAs(IUser $user, callable $callback): mixed {
 		$priorSessionUser = $this->userSession->getUser();

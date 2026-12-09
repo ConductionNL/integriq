@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#requirement-submissions-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-008
+ * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#requirement-submissions-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-008
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -105,7 +105,7 @@ class IntakeRecordAuthorizationTest extends TestCase {
 	 *
 	 * @dataProvider blocks
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
 	 */
 	public function testTheRegisterCarriesTheBlock(string $slug, array $block): void {
 		$schema = RegisterSchemaValidator::descriptor()['components']['schemas'][$slug];
@@ -124,7 +124,7 @@ class IntakeRecordAuthorizationTest extends TestCase {
 	 *
 	 * @dataProvider blocks
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
 	 */
 	public function testTheDemoRegisterCarriesTheSameBlock(string $slug, array $block): void {
 		$mock = json_decode(
@@ -147,7 +147,7 @@ class IntakeRecordAuthorizationTest extends TestCase {
 	 *
 	 * @dataProvider blocks
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
 	 */
 	public function testNoRuleGrantsAPseudoGroup(string $slug, array $block): void {
 		$schema = RegisterSchemaValidator::descriptor()['components']['schemas'][$slug];

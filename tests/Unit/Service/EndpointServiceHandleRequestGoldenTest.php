@@ -379,7 +379,7 @@ class EndpointServiceHandleRequestGoldenTest extends TestCase {
 	 * An endpoint of organisation A never proxies to a source of organisation B:
 	 * the call answers 404 and the source is not called (REQ-TEN-001).
 	 *
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 *
 	 * @return void
 	 */

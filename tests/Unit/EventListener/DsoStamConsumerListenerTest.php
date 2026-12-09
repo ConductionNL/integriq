@@ -227,7 +227,7 @@ class DsoStamConsumerListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/consumer-management/spec.md#scenario-a-second-open-formulieren-consumer-is-refused
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/consumer-management/spec.md#scenario-a-second-open-formulieren-consumer-is-refused
 	 */
 	public function testASecondOpenFormulierenConsumerIsRefused(): void {
 		$this->addOpenFormulierenConsumer(userId: 'of-intake', uuid: 'consumer-of-first');
@@ -246,7 +246,7 @@ class DsoStamConsumerListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/consumer-management/spec.md#scenario-a-second-open-formulieren-consumer-is-refused
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/consumer-management/spec.md#scenario-a-second-open-formulieren-consumer-is-refused
 	 */
 	public function testAnOpenFormulierenConsumerNextToADsoConsumerPasses(): void {
 		$this->addDsoConsumer(userId: 'dso-intake', uuid: 'consumer-dso');
@@ -263,7 +263,7 @@ class DsoStamConsumerListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-one-consumer-per-webhook
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-one-consumer-per-webhook
 	 */
 	public function testASecondWebhookConsumerIsRefused(): void {
 		$this->worldConsumers['consumer-peppol'] = ['name' => 'Peppol', 'authorizationType' => 'peppol-webhook', 'userId' => 'p'];

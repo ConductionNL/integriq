@@ -31,7 +31,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md
  */
 
 declare(strict_types=1);
@@ -63,7 +63,7 @@ use Throwable;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md
  */
 class DsoIngestService implements PortalRequestIntakeInterface {
 
@@ -152,7 +152,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 *
 	 * @return ObjectEntity The persisted `dso_verzoek` record (any status).
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	public function ingest(array $parsedRequest, ?DsoIdentity $identity = null): ObjectEntity {
@@ -409,7 +409,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 *
 	 * @throws DsoTranslationException When no verzoek exists for the uuid.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
 	 */
 	public function getRequest(string $uuid): array {
 		$request = $this->objectService->find(id: $uuid, options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA_VERZOEK));
@@ -429,7 +429,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The matching verzoeken (each with `id`).
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-rest-surface-to-list-and-complete-mapped-verzoeken-req-004
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-rest-surface-to-list-and-complete-mapped-verzoeken-req-004
 	 */
 	public function listVerzoeken(?string $status = null, int $limit = 100): array {
 		$filters = ['register' => self::REGISTER, 'schema' => self::SCHEMA_VERZOEK];
@@ -464,7 +464,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 * @throws DsoProviderException When no active DSO source is configured, or the transport
 	 *                              fails (a `status: failed` `dso_message` IS persisted first).
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
 	 */
 	public function postOutbound(string $requestUuid, string $type, array $fields = []): array {
 		if (in_array($type, self::OUTBOUND_TYPES, true) === false) {
@@ -532,7 +532,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 *
 	 * @throws DsoProviderException When no active source is configured.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
 	 */
 	public function resolveActiveSource(): ObjectEntity {
 		$matches = $this->objectService->findAll(config: $this->activeSourceQuery());
@@ -626,7 +626,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 *
 	 * @return DsoConnectorProviderInterface The resolved provider.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
 	 */
 	public function resolveProvider(array $configuration): DsoConnectorProviderInterface {
 		$providerId = (string)($configuration['provider'] ?? 'log');

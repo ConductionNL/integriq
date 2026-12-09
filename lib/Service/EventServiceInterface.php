@@ -71,7 +71,7 @@ interface EventServiceInterface extends CloudEventEmitterInterface {
 	 * @return boolean True when at least one `event_subscription` with
 	 *                 `status = 'active'` exists.
 	 *
-	 * @spec openspec/changes/outbound-webhooks-activation/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-07-14-outbound-webhooks-activation/tasks.md#task-3
 	 */
 	public function hasActiveSubscriptions(): bool;
 
@@ -139,8 +139,8 @@ interface EventServiceInterface extends CloudEventEmitterInterface {
 	 *
 	 * @return boolean True when delivered successfully.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-2
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-2
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-push-delivery-with-status-tracking-and-retry-sweep-req-002
 	 */
 	public function deliverMessage(ObjectEntity $message, ?ExecutionTraceContext $trace = null): bool;
@@ -164,7 +164,7 @@ interface EventServiceInterface extends CloudEventEmitterInterface {
 	 * @throws InvalidMessageStateException When the message is not in a replayable state.
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-2
 	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-audited-replay-returning-the-message-to-the-delivery-machine-req-dlr-003
 	 */
 	public function replayMessage(string $id, string $actorUid): ObjectEntity;
@@ -200,7 +200,7 @@ interface EventServiceInterface extends CloudEventEmitterInterface {
 	 * @throws InvalidMessageStateException When the message is not in a discardable state.
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-2
 	 */
 	public function discardMessage(string $id, string $actorUid): ObjectEntity;
 
@@ -227,7 +227,7 @@ interface EventServiceInterface extends CloudEventEmitterInterface {
 	 *
 	 * @return integer Number of successfully delivered messages.
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-3
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-push-delivery-with-status-tracking-and-retry-sweep-req-002
 	 */
 	public function processRetries(int $maxRetries = self::DEFAULT_MAX_RETRIES): int;
@@ -277,8 +277,8 @@ interface EventServiceInterface extends CloudEventEmitterInterface {
 	 * @throws Exception On event processing failure.
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function ingestDeliveryRequest(DeliveryRequestedEvent $request): array;
 

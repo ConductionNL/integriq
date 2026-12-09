@@ -23,7 +23,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-apis-on-other-gateways-are-listed-with-integriqs-own-req-fedg-001
+ * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-apis-on-other-gateways-are-listed-with-integriqs-own-req-fedg-001
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use OCP\IURLGenerator;
 /**
  * Keeps one inventory row per integriq API product.
  *
- * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-apis-on-other-gateways-are-listed-with-integriqs-own-req-fedg-001
+ * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-apis-on-other-gateways-are-listed-with-integriqs-own-req-fedg-001
  */
 class ApiProductInventory {
 
@@ -72,7 +72,7 @@ class ApiProductInventory {
 	 * @param OrObjectService $objectService Reads and writes the inventory rows.
 	 * @param IURLGenerator   $urlGenerator  Builds the gateway and description addresses.
 	 *
-	 * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-apis-on-other-gateways-are-listed-with-integriqs-own-req-fedg-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-apis-on-other-gateways-are-listed-with-integriqs-own-req-fedg-001
 	 */
 	public function __construct(
 		private readonly OrObjectService $objectService,
@@ -88,7 +88,7 @@ class ApiProductInventory {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-apis-on-other-gateways-are-listed-with-integriqs-own-req-fedg-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-apis-on-other-gateways-are-listed-with-integriqs-own-req-fedg-001
 	 */
 	public function mirror(ObjectEntity $product): void {
 		$data = $product->getObject();
@@ -108,7 +108,7 @@ class ApiProductInventory {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-apis-on-other-gateways-are-listed-with-integriqs-own-req-fedg-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-apis-on-other-gateways-are-listed-with-integriqs-own-req-fedg-001
 	 */
 	public function retire(ObjectEntity $product): void {
 		if ($this->rowOf(productUuid: $product->getUuid()) === null) {
@@ -127,7 +127,7 @@ class ApiProductInventory {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-apis-on-other-gateways-are-listed-with-integriqs-own-req-fedg-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-apis-on-other-gateways-are-listed-with-integriqs-own-req-fedg-001
 	 */
 	public function rowFor(ObjectEntity $product, ?string $ended): array {
 		$data = $product->getObject();

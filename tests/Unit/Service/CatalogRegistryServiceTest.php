@@ -247,7 +247,7 @@ class CatalogRegistryServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/hr-data-exchange/spec.md#requirement-a-learning-platform-learns-who-works-where-and-finished-trainings-come-back-req-hrx-002
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/hr-data-exchange/spec.md#requirement-a-learning-platform-learns-who-works-where-and-finished-trainings-come-back-req-hrx-002
 	 */
 	public function testTheLearningPlatformTemplatesAreEducationData(): void {
 		$bySlug = array_column($this->makeService()->collect(), null, 'slug');
@@ -263,7 +263,7 @@ class CatalogRegistryServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/hr-data-exchange/spec.md#requirement-a-ready-payroll-handoff-reaches-the-bureau-and-its-payslips-come-back-req-hrx-001
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/hr-data-exchange/spec.md#requirement-a-ready-payroll-handoff-reaches-the-bureau-and-its-payslips-come-back-req-hrx-001
 	 */
 	public function testThePayrollBureauTemplatesArePayroll(): void {
 		$bySlug = array_column($this->makeService()->collect(), null, 'slug');

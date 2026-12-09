@@ -9,7 +9,7 @@
  * The page provides `reload()`, `bulkUrl(verb)` (the path of the bulk
  * endpoint) and `bulkSuccessText(ok)` (the toast after a clean run).
  *
- * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
  * @spec openspec/specs/dead-letter-replay/spec.md#requirement-bulk-replay-and-discard-for-sync-item-dead-letters-req-dlr-011
  */
 import axios from '@nextcloud/axios'
@@ -45,7 +45,7 @@ export default {
 		 *
 		 * @param {object} row The list row.
 		 * @return {boolean} True when selected.
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		isSelected(row) {
 			return this.selected.includes(row.uuid || row.id)
@@ -55,7 +55,7 @@ export default {
 		 * Toggle a row in the bulk-selection set.
 		 *
 		 * @param {object} row The list row.
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		toggleSelect(row) {
 			const id = row.uuid || row.id
@@ -69,7 +69,7 @@ export default {
 		/**
 		 * Debounced reload used by the filter field.
 		 *
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		reloadDebounced() {
 			clearTimeout(this.reloadTimer)
@@ -79,7 +79,7 @@ export default {
 		/**
 		 * Apply the confirmed bulk verb (replay/discard) to the selected ids.
 		 *
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-bulk-replay-and-discard-for-sync-item-dead-letters-req-dlr-011
 		 */
 		async commitBulk() {
@@ -103,7 +103,7 @@ export default {
 		 *
 		 * @param {string} verb The bulk verb, `replay` or `discard`.
 		 * @return {Promise<object>} The per-id outcome.
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		async postBulk(verb) {
 			const res = await axios.post(generateUrl(this.bulkUrl(verb)), {
@@ -116,7 +116,7 @@ export default {
 		 * Toast how many ids the bulk run processed and how many failed.
 		 *
 		 * @param {object} results The per-id outcome, `ok` for a success.
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		reportBulkResults(results) {
 			const ok = Object.values(results).filter((r) => r === 'ok').length

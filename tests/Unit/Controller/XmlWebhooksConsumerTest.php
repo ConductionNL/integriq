@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -161,7 +161,7 @@ class XmlWebhooksConsumerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-consumers-account
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-consumers-account
 	 */
 	#[DataProvider('webhooks')]
 	public function testASignedDeliveryIsStoredAsTheConnectionsAccount(string $profile, string $method, string $body, ?array $outbound, string $schema): void {
@@ -192,7 +192,7 @@ class XmlWebhooksConsumerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-connection-without-a-usable-account-refuses-with-503
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-connection-without-a-usable-account-refuses-with-503
 	 */
 	#[DataProvider('webhooks')]
 	public function testAConnectionWithoutAnAccountAnswers503(string $profile, string $method, string $body, ?array $outbound, string $schema): void {
@@ -220,7 +220,7 @@ class XmlWebhooksConsumerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-wrong-signature-is-refused-with-401
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-wrong-signature-is-refused-with-401
 	 */
 	#[DataProvider('webhooks')]
 	public function testAWrongSignatureAnswers401(string $profile, string $method, string $body, ?array $outbound, string $schema): void {

@@ -41,7 +41,7 @@ interface OtelSettingsInterface {
 	 *
 	 * @return array<string, bool|float|string> enabled, endpoint, serviceName, samplingRatio, headerName, credentialName, allowLocal.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 	 */
 	public function all(): array;
 
@@ -54,7 +54,7 @@ interface OtelSettingsInterface {
 	 *
 	 * @throws InvalidArgumentException When a value is refused; the message is the translated reason.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 	 */
 	public function save(array $values): array;
 
@@ -63,7 +63,7 @@ interface OtelSettingsInterface {
 	 *
 	 * @return bool True when traces should be queued.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 	 */
 	public function isEnabled(): bool;
 
@@ -132,7 +132,7 @@ interface OtelSettingsInterface {
 	 *
 	 * @return bool True when the trace is exported.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 	 */
 	public function isSampled(string $traceId, string $status, bool $isReplay): bool;
 }

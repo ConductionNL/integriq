@@ -18,7 +18,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+ * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ use Throwable;
  * already fired for anyone else listening. Never throws into the adapter that
  * received the retour.
  *
- * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+ * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
  *
  * @template-implements IEventListener<Event>
  */
@@ -93,7 +93,7 @@ class ExchangeAcknowledgementListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof RodAcknowledgementReceivedEvent
@@ -132,7 +132,7 @@ class ExchangeAcknowledgementListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	private function report(AcknowledgedRecord $record, string $adapter): void {
 		if ($this->answersOwnedJob(record: $record, adapter: $adapter) === false) {
@@ -172,7 +172,7 @@ class ExchangeAcknowledgementListener implements IEventListener {
 	 *
 	 * @return bool True when the acknowledgement answers that job.
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	private function answersOwnedJob(AcknowledgedRecord $record, string $adapter): bool {
 		$job = $this->jobs->findJob(jobId: $record->jobId);

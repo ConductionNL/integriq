@@ -19,7 +19,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use OCP\IDBConnection;
  *
  * @template-extends QBMapper<OptOutLogEntry>
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
  */
 class OptOutLogMapper extends QBMapper implements OptOutLogMapperInterface {
 
@@ -51,7 +51,7 @@ class OptOutLogMapper extends QBMapper implements OptOutLogMapperInterface {
 	 *
 	 * @param IDBConnection $db The database connection.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
 	 */
 	public function __construct(IDBConnection $db) {
 		parent::__construct(db: $db, tableName: self::TABLE, entityClass: OptOutLogEntry::class);
@@ -65,7 +65,7 @@ class OptOutLogMapper extends QBMapper implements OptOutLogMapperInterface {
 	 *
 	 * @return OptOutLogEntry The stored row.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
 	 */
 	public function append(OptOutLogEntry $entry): OptOutLogEntry {
 		return $this->insert(entity: $entry);
@@ -81,7 +81,7 @@ class OptOutLogMapper extends QBMapper implements OptOutLogMapperInterface {
 	 *
 	 * @return list<OptOutLogEntry> The rows.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
 	 */
 	public function findPage(int $limit, int $offset, string $correlationId = ''): array {
 		$qb = $this->db->getQueryBuilder();
@@ -154,7 +154,7 @@ class OptOutLogMapper extends QBMapper implements OptOutLogMapperInterface {
 	 *
 	 * @return int How many rows were deleted.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
 	 */
 	public function deleteOlderThan(int $before): int {
 		$qb = $this->db->getQueryBuilder();
@@ -172,7 +172,7 @@ class OptOutLogMapper extends QBMapper implements OptOutLogMapperInterface {
 	 *
 	 * @return list<OptOutLogEntry> The entries.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
 	 */
 	public function findForAddresses(array $addresses): array {
 		$addresses = array_values(array_filter(array_unique($addresses), static fn (string $address): bool => $address !== ''));
@@ -197,7 +197,7 @@ class OptOutLogMapper extends QBMapper implements OptOutLogMapperInterface {
 	 *
 	 * @return OptOutLogEntry The entry.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
 	 */
 	public function redact(OptOutLogEntry $entry): OptOutLogEntry {
 		return $this->update(entity: $entry);

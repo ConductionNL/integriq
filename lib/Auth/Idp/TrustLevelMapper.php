@@ -66,7 +66,7 @@ class TrustLevelMapper {
 	 *
 	 * @var string
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
 	 */
 	public const FLOOR = self::TRUST_SUBSTANTIAL;
 
@@ -252,7 +252,7 @@ class TrustLevelMapper {
 	 *
 	 * @return string The canonical level name.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
 	 */
 	public function canonicalLevel(string $level, array $aliases = []): string {
 		$levelKey = strtolower(trim($level));
@@ -282,7 +282,7 @@ class TrustLevelMapper {
 	 *
 	 * @return boolean True when the level may log in at all.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
 	 */
 	public function meetsFloor(string $trust): bool {
 		return $this->satisfies(have: $trust, need: self::FLOOR);
@@ -297,7 +297,7 @@ class TrustLevelMapper {
 	 *
 	 * @return string The scheme's own name, or the level as given when unknown.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
 	 */
 	public function levelLabel(string $provider, string $level): string {
 		return (self::LABELS[strtolower(trim($provider))][strtolower(trim($level))] ?? $level);
@@ -311,7 +311,7 @@ class TrustLevelMapper {
 	 *
 	 * @return string The floor's name in that scheme, e.g. `DigiD Substantieel` or `EH3`.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
 	 */
 	public function floorLabel(string $provider): string {
 		$providerKey = strtolower(trim($provider));

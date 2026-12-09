@@ -36,7 +36,7 @@ interface UnmappedActivitiesInterface {
 	 *
 	 * @return array{activities: array<int, array<string, mixed>>, withoutIdentifier: int, scanned: int, limit: int} The list.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.2
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.2
 	 */
 	public function list(): array;
 }

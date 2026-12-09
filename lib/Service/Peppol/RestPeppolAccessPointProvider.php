@@ -143,7 +143,7 @@ class RestPeppolAccessPointProvider implements PeppolAccessPointProviderInterfac
 	 *
 	 * @throws PeppolProviderException When the reference is empty or foreign, or the fetch fails.
 	 *
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
 	 */
 	public function fetchInboundDocument(array $sourceConfiguration, string $reference): string {
 		$document = $this->dispatch(
@@ -167,7 +167,7 @@ class RestPeppolAccessPointProvider implements PeppolAccessPointProviderInterfac
 	 *
 	 * @throws PeppolProviderException When the reference is empty or names another host.
 	 *
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
 	 */
 	private function documentUrl(array $sourceConfiguration, string $reference): string {
 		$reference = trim($reference);

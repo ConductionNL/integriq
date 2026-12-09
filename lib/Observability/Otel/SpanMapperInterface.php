@@ -34,7 +34,7 @@ interface SpanMapperInterface {
 	 *
 	 * @return array The OTLP JSON payload.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-a-persisted-trace-is-exported-as-opentelemetry-spans-req-otel-001
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-a-persisted-trace-is-exported-as-opentelemetry-spans-req-otel-001
 	 */
 	public function map(array $trace, string $serviceName): array;
 
@@ -48,7 +48,7 @@ interface SpanMapperInterface {
 	 *
 	 * @return string 16 hex characters.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
 	 */
 	public function stepSpanId(array $step, string $traceId): string;
 

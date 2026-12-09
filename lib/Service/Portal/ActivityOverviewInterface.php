@@ -32,7 +32,7 @@ interface ActivityOverviewInterface {
 	 *
 	 * @return array{results: array<int, array<string, mixed>>} The rows.
 	 *
-	 * @spec openspec/changes/dso-activity-overview/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/tasks.md#task-2
 	 */
 	public function rows(): array;
 }

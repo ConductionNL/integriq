@@ -269,7 +269,7 @@ class CallRecorder implements CallRecorderInterface {
 	 *
 	 * @return ObjectEntity The replay's row.
 	 *
-	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
+	 * @spec openspec/changes/archive/2026-11-30-call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
 	 */
 	public function recordReplay(string $uuid, array $attempt): ObjectEntity {
 		$original = $this->read(uuid: $uuid);
@@ -338,7 +338,7 @@ class CallRecorder implements CallRecorderInterface {
 	 *
 	 * @throws DoesNotExistException When there is no such call in the caller's organisation.
 	 *
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	public function readInOrganisation(string $uuid): array {
 		return $this->readRecord(uuid: $uuid, multitenancy: true);

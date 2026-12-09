@@ -27,7 +27,7 @@ namespace OCA\Integriq\Service\Helper;
 /**
  * Runs a call with PHP warnings silenced for its duration only.
  *
- * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
  */
 final class QuietCall {
 
@@ -38,7 +38,7 @@ final class QuietCall {
 	 *
 	 * @return mixed
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
 	 */
 	public function run(callable $call): mixed {
 		set_error_handler(static fn (): bool => true);

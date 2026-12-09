@@ -33,7 +33,7 @@
  * Since public-webhooks-on-the-consumer-model the work is done by the
  * shared {@see WebhookTrustMigrator}, which every signed webhook uses.
  *
- * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-5
  */
 
 declare(strict_types=1);
@@ -50,7 +50,7 @@ use Throwable;
 /**
  * Creates the open-formulieren consumer from the legacy source trust.
  *
- * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-5
  */
 class MigrateOpenFormulierenConnection implements IRepairStep {
 
@@ -59,7 +59,7 @@ class MigrateOpenFormulierenConnection implements IRepairStep {
 	 *
 	 * @param ContainerInterface $container Resolves the migrator lazily, so the step loads without OpenRegister.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-5
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -72,7 +72,7 @@ class MigrateOpenFormulierenConnection implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-5
 	 */
 	public function getName(): string {
 		return 'Move the Open Formulieren webhook trust into an open-formulieren consumer';
@@ -86,7 +86,7 @@ class MigrateOpenFormulierenConnection implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-5
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) OpenFormulierenConnection::profile() is a pure, static
 	 * description of the webhook; resolving the whole connection only to read it would be worse.

@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/iwmo-ijw-adapter/tasks.md
+ * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
  * Tests for the retour envelope -> OR case status update translator, including the
  * kenmerk-must-resolve guard.
  *
- * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#requirement-inbound-retour-translation-to-an-or-case-status-update-req-003
+ * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#requirement-inbound-retour-translation-to-an-or-case-status-update-req-003
  */
 class InboundReturnTranslatorTest extends TestCase {
 
@@ -68,7 +68,7 @@ class InboundReturnTranslatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-wmo304-acceptance-retour-maps-to-status-accepted
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-wmo304-acceptance-retour-maps-to-status-accepted
 	 */
 	public function testWmo304AcceptanceMapsToAccepted(): void {
 		$xml = $this->envelope('Wmo304', 'WMO-ref-1', '<resultaat>akkoord</resultaat>');
@@ -100,7 +100,7 @@ class InboundReturnTranslatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-wmo302-retour-with-no-explicit-resultaat-defaults-to-rejected
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-wmo302-retour-with-no-explicit-resultaat-defaults-to-rejected
 	 */
 	public function testWmo302WithNoResultaatDefaultsToRejected(): void {
 		$xml = $this->envelope('Wmo302', 'WMO-ref-2');
@@ -131,7 +131,7 @@ class InboundReturnTranslatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-wmo305wmo307-map-to-care_startedcare_stopped-with-their-timestamps
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-wmo305wmo307-map-to-care_startedcare_stopped-with-their-timestamps
 	 */
 	public function testWmo305MapsToCareStartedWithTimestamp(): void {
 		$xml = $this->envelope('Wmo305', 'WMO-ref-3', '<startdatumWerkelijk>2026-08-05</startdatumWerkelijk>');
@@ -178,7 +178,7 @@ class InboundReturnTranslatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-wmo322-declaratie-retour-maps-betaalstatus-to-invoice_processedinvoice_rejected
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-wmo322-declaratie-retour-maps-betaalstatus-to-invoice_processedinvoice_rejected
 	 */
 	public function testWmo322ProcessedMapsPaymentReference(): void {
 		$xml = $this->envelope(
@@ -213,7 +213,7 @@ class InboundReturnTranslatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-retour-with-no-kenmerk-is-rejected-before-any-or-write
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-retour-with-no-kenmerk-is-rejected-before-any-or-write
 	 */
 	public function testEmptyKenmerkRaisesTranslationException(): void {
 		$xml = $this->envelope('Wmo304', '', '<resultaat>akkoord</resultaat>');

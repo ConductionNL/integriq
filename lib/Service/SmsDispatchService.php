@@ -156,7 +156,7 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	 *                              reach the request.
 	 *
 	 * @spec openspec/specs/notifynl-sms-channel/spec.md
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-a-caller-picks-the-sms-source-and-the-form-picks-the-provider-req-smsp-003
 	 */
 	public function sendMessage(
@@ -235,7 +235,7 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	 * @throws SmsProviderException With the gate's code (`opted-out`, `no-consent` or
 	 *                              `authority-unavailable`) when the send is refused.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	private function askOptOutList(string $address, string $category, array $gateOptions): array {
 		$decision = $this->gate->check(
@@ -288,7 +288,7 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	 *
 	 * @return array The options.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	private static function withUnsubscribeText(array $options, array $decision): array {
 		$smsText = (string)($decision['unsubscribe']['smsText'] ?? '');
@@ -341,7 +341,7 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	private function settleLogRow(ObjectEntity $sent, ?string $logRow, string $address): void {
 		$sentData = $sent->getObject();

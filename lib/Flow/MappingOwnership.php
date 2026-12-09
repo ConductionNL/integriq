@@ -31,7 +31,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-service-desk-templates/design.md
+ * @spec openspec/changes/archive/2026-11-12-connectors-service-desk-templates/design.md
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use UnexpectedValueException;
 /**
  * Reads and enforces the `ownership` declaration of a mapping.
  *
- * @spec openspec/changes/connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-every-mapped-field-has-an-owner-and-an-update-never-overwrites-the-other-sides-fields-req-sdc-002
+ * @spec openspec/changes/archive/2026-11-12-connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-every-mapped-field-has-an-owner-and-an-update-never-overwrites-the-other-sides-fields-req-sdc-002
  */
 class MappingOwnership {
 
@@ -73,7 +73,7 @@ class MappingOwnership {
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-every-mapped-field-has-an-owner-and-an-update-never-overwrites-the-other-sides-fields-req-sdc-002
+	 * @spec openspec/changes/archive/2026-11-12-connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-every-mapped-field-has-an-owner-and-an-update-never-overwrites-the-other-sides-fields-req-sdc-002
 	 */
 	public static function assertConfig(array $config, IL10N $l10n): void {
 		$mode = $config['ownership'] ?? null;
@@ -113,7 +113,7 @@ class MappingOwnership {
 	 *
 	 * @throws FlowNodeException When a mapped field has no owner.
 	 *
-	 * @spec openspec/changes/connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-every-mapped-field-has-an-owner-and-an-update-never-overwrites-the-other-sides-fields-req-sdc-002
+	 * @spec openspec/changes/archive/2026-11-12-connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-every-mapped-field-has-an-owner-and-an-update-never-overwrites-the-other-sides-fields-req-sdc-002
 	 */
 	public static function ownersOf(array $definition, string $reference, IL10N $l10n): array {
 		$unowned = self::unownedFields(definition: $definition);
@@ -142,7 +142,7 @@ class MappingOwnership {
 	 *
 	 * @return array<int, string> The unowned output fields, in mapping order.
 	 *
-	 * @spec openspec/changes/connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-every-mapped-field-has-an-owner-and-an-update-never-overwrites-the-other-sides-fields-req-sdc-002
+	 * @spec openspec/changes/archive/2026-11-12-connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-every-mapped-field-has-an-owner-and-an-update-never-overwrites-the-other-sides-fields-req-sdc-002
 	 */
 	public static function unownedFields(array $definition): array {
 		$ownership = $definition['ownership'] ?? [];
@@ -168,7 +168,7 @@ class MappingOwnership {
 	 *
 	 * @return boolean True for null, an empty string or an empty list.
 	 *
-	 * @spec openspec/changes/connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-every-mapped-field-has-an-owner-and-an-update-never-overwrites-the-other-sides-fields-req-sdc-002
+	 * @spec openspec/changes/archive/2026-11-12-connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-every-mapped-field-has-an-owner-and-an-update-never-overwrites-the-other-sides-fields-req-sdc-002
 	 */
 	public static function isEmpty(mixed $value): bool {
 		if ($value === null || $value === [] || $value === false) {
@@ -192,7 +192,7 @@ class MappingOwnership {
 	 *
 	 * @return array The mapped result with only the writing side's fields.
 	 *
-	 * @spec openspec/changes/connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-every-mapped-field-has-an-owner-and-an-update-never-overwrites-the-other-sides-fields-req-sdc-002
+	 * @spec openspec/changes/archive/2026-11-12-connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-every-mapped-field-has-an-owner-and-an-update-never-overwrites-the-other-sides-fields-req-sdc-002
 	 */
 	public static function keepWriterFields(array $mapped, array $ownership, string $mode): array {
 		$source = new Dot($mapped);

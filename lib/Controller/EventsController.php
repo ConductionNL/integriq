@@ -63,8 +63,8 @@ use OCP\IUserSession;
  * HTTP surface; keeping them here is the deliberate reuse constraint
  * (design.md), not sprawl.
  *
- * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-3
- * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-3
  * @spec openspec/specs/nextcloud-event-triggers/spec.md#requirement-non-admin-subscription-requests-for-nc-native-types-must-be-gated-via-the-existing-adr-023-action-matrix-req-005
  */
 class EventsController extends Controller {
@@ -544,7 +544,7 @@ class EventsController extends Controller {
 	 *
 	 * @return JSONResponse The full secret (once) plus the redacted subscription.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-3
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function generateSigningSecret(string $subscriptionId): JSONResponse {
@@ -596,7 +596,7 @@ class EventsController extends Controller {
 	 *
 	 * @return JSONResponse The new secret (once) plus the redacted subscription.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-3
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function rotateSigningSecret(string $subscriptionId): JSONResponse {
@@ -786,7 +786,7 @@ class EventsController extends Controller {
 	 * #[NoAdminRequired] endpoint. The IDOR gate misattributes the preceding
 	 * pull() method's @NoAdminRequired across the method boundary.
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-3
 	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-dead-letter-listing-and-detail-must-surface-action-kind-and-nextcloud-event-provenance-req-dlr-013
 	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-dead-letter-ui-in-the-events-section-req-dlr-006
 	 */
@@ -924,7 +924,7 @@ class EventsController extends Controller {
 	 *
 	 * @return boolean
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-3
 	 */
 	private function withinWindow(?string $lastAttempt, ?string $from, ?string $to): bool {
 		return (new TimeWindow(from: $from, to: $to))->contains(timestamp: $lastAttempt);
@@ -937,7 +937,7 @@ class EventsController extends Controller {
 	 *
 	 * @return JSONResponse The message detail with resolved subscription context.
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-3
 	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-dead-letter-listing-and-detail-must-surface-action-kind-and-nextcloud-event-provenance-req-dlr-013
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
@@ -992,7 +992,7 @@ class EventsController extends Controller {
 	 *
 	 * @return JSONResponse The updated message, or 409 on an invalid state.
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-3
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function replay(string $id): JSONResponse {
@@ -1006,7 +1006,7 @@ class EventsController extends Controller {
 	 *
 	 * @return JSONResponse The updated message, or 409 on an invalid state.
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-3
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function discard(string $id): JSONResponse {
@@ -1018,7 +1018,7 @@ class EventsController extends Controller {
 	 *
 	 * @return JSONResponse A per-id result map, or 400 when the id cap is exceeded.
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-3
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function bulkReplay(): JSONResponse {
@@ -1030,7 +1030,7 @@ class EventsController extends Controller {
 	 *
 	 * @return JSONResponse A per-id result map, or 400 when the id cap is exceeded.
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-3
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function bulkDiscard(): JSONResponse {

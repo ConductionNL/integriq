@@ -5,7 +5,7 @@
  * The id of the object a detail-page section sits on, from either shape of
  * the injected section context.
  *
- * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
  */
 import { describe, expect, it } from 'vitest'
 import { sectionObjectId } from '../../src/sectionObjectId.js'

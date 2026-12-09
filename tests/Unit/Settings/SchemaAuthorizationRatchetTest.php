@@ -356,7 +356,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-access-point-receives-the-ubl-document-itself-req-008
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-access-point-receives-the-ubl-document-itself-req-008
 	 */
 	public function testOnlyAdministratorsMayCreateAnEvent(): void {
 		$block = (array)($this->schemas()['event']['authorization'] ?? []);

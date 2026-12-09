@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/notifynl-sms-channel/tasks.md
+ * @spec openspec/changes/archive/2026-07-13-notifynl-sms-channel/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -35,7 +35,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the generic REST NotifyNL provider (JWT-signed dispatch).
  *
- * @spec openspec/changes/notifynl-sms-channel/specs/notifynl-sms-channel/spec.md#requirement-notifynl-rest-provider-with-jwt-signed-requests
+ * @spec openspec/changes/archive/2026-07-13-notifynl-sms-channel/specs/notifynl-sms-channel/spec.md#requirement-notifynl-rest-provider-with-jwt-signed-requests
  */
 class RestNotifyNlProviderTest extends TestCase {
 
