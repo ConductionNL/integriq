@@ -376,6 +376,32 @@ class SmsDispatchServiceTest extends TestCase {
 	}//end testSendMessageAddsTheShortStopText()
 
 	/**
+	 * A scalar `configuration` reads as empty (log provider), and a scalar
+	 * personalisation is replaced by one carrying only the stop text.
+	 *
+	 * @return void
+	 */
+	public function testScalarConfigurationAndPersonalisationAreTreatedAsEmpty(): void {
+		$this->optOuts->baseUrl = 'https://gem.nl';
+		$source = $this->entity(['type' => 'sms', 'configuration' => 'not-an-object']);
+		$this->objectService->method('findAll')->willReturn(['results' => [$source], 'total' => 1]);
+		$this->objectService->method('saveObject')->willReturn($this->entity(['status' => 'queued', 'attempts' => []], 'sms-uuid-1'));
+		$sent = [];
+		$this->logProvider->expects($this->once())->method('send')->willReturnCallback(
+			function (array $config, string $to, string $body, array $options) use (&$sent): DeliveryResult {
+				$sent = ['config' => $config, 'options' => $options];
+				return new DeliveryResult('MOCK-SMS-4', 'queued', null);
+			}
+		);
+
+		$this->service->sendMessage(to: '0612345678', body: 'Hallo.', options: ['personalisation' => 'scalar']);
+
+		$this->assertSame([], $sent['config']);
+		$this->assertSame(['unsubscribe'], array_keys($sent['options']['personalisation']));
+
+	}//end testScalarConfigurationAndPersonalisationAreTreatedAsEmpty()
+
+	/**
 	 * A provider failure marks the message failed (never throws out of sendMessage) and emits one event.
 	 *
 	 * @return void

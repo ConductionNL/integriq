@@ -182,4 +182,17 @@ class CatalogiBindingTest extends TestCase {
 		}
 	}//end testNoAppIdIsNamedInTheFacade()
 
+	/**
+	 * A resource field the field map leaves unmapped reads as empty.
+	 *
+	 * @return void
+	 */
+	public function testAnUnmappedFieldReadsAsEmpty(): void {
+		$binding = new CatalogiBinding(uuid: 'u', catalog: [], register: 'r', schema: 's', fieldMap: [], clients: []);
+
+		$mapped = $binding->mapType(object: ['id' => 'a', 'name' => 'Besluit', 'active' => true]);
+
+		self::assertSame('', $mapped['omschrijving']);
+		self::assertFalse($mapped['concept']);
+	}//end testAnUnmappedFieldReadsAsEmpty()
 }//end class

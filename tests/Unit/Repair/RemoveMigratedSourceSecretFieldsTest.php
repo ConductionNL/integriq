@@ -641,4 +641,23 @@ class RemoveMigratedSourceSecretFieldsTest extends TestCase {
 			$this->assertTrue($built['mapper']->updated);
 		}
 	}//end testAMissingOrShortVersionIsBumpedFromItsPaddedForm()
+
+	/**
+	 * The step names what it removes and when.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNameSaysItRemovesOnlyOnceClean(): void {
+		$step = new RemoveMigratedSourceSecretFields(
+			$this->createMock(ContainerInterface::class),
+			$this->createMock(IAppConfig::class),
+			new NullLogger(),
+			$this->createMock(\OCA\Integriq\Service\Security\InlineSecretMigrationFactoryInterface::class)
+		);
+
+		$this->assertSame(
+			'Remove migrated inline-secret fields (apikey/secret/password/jwt) from the Integriq source schema once clean',
+			$step->getName()
+		);
+	}//end testTheStepNameSaysItRemovesOnlyOnceClean()
 }//end class

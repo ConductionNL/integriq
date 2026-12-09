@@ -486,4 +486,19 @@ class SynchronizationContractProviderContractTest extends TestCase {
 
 	}//end testGoldenRowsAndQueries()
 
+	/**
+	 * A contract answer whose results are not a list gives an empty list.
+	 *
+	 * @return void
+	 */
+	public function testAResultsValueThatIsNotAListGivesAnEmptyList(): void {
+		$objectService = ObjectServiceMockBuilder::make($this);
+		$objectService->method('setRegister')->willReturn($objectService);
+		$objectService->method('setSchema')->willReturn($objectService);
+		$objectService->expects($this->once())->method('findAll')->willReturn(['results' => 'not-a-list']);
+		$provider = $this->provider('true', $objectService);
+
+		$this->assertSame([], $provider->list(new ObjectRef(register: 'r', schema: 's', id: 'object-9')));
+
+	}//end testAResultsValueThatIsNotAListGivesAnEmptyList()
 }//end class

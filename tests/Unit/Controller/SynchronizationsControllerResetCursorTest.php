@@ -129,4 +129,33 @@ class SynchronizationsControllerResetCursorTest extends TestCase {
 
 		$this->assertSame(404, $response->getStatus());
 	}//end testResetCursorReturns404OnUnknownSynchronization()
+
+	/**
+	 * An unauthenticated caller cannot reset a cursor.
+	 *
+	 * @return void
+	 */
+	public function testResetCursorRequiresAuthentication(): void {
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$this->synchronizationService->expects($this->never())->method('resetCursor');
+
+		$controller = new SynchronizationsController(
+			'integriq',
+			$this->createMock(IRequest::class),
+			$this->orObjectService,
+			$this->synchronizationService,
+			$l,
+			$this->createMock(\Psr\Log\LoggerInterface::class),
+			$userSession,
+			$this->createMock(ActionAuthService::class)
+		);
+
+		$response = $controller->resetCursor('sync-1');
+
+		$this->assertSame(401, $response->getStatus());
+		$this->assertSame(['error' => 'Not authenticated'], $response->getData());
+	}//end testResetCursorRequiresAuthentication()
 }//end class

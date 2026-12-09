@@ -251,4 +251,19 @@ class OpenFormulierenControllerTest extends TestCase {
 		$this->assertStringNotContainsString(needle: "'openFormulieren#handoff'", haystack: $routes);
 
 	}//end testOnlyTheInboundSubmitIsOffered()
+
+	/**
+	 * An unknown OpenRegister object during the submit reaches ApiContractMiddleware (404).
+	 *
+	 * @return void
+	 */
+	public function testInboundUnknownObjectReachesTheMiddleware(): void {
+		$this->signedSubmit();
+		$this->connection->method('runAs')->willReturnCallback(static fn ($account, callable $operation): mixed => $operation());
+		$this->submitter->method('submit')->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('gone'));
+
+		$this->expectException(\OCP\AppFramework\Db\DoesNotExistException::class);
+		$this->controller->inbound();
+
+	}//end testInboundUnknownObjectReachesTheMiddleware()
 }//end class

@@ -210,4 +210,40 @@ class EndpointRulePluginTest extends TestCase {
 		$this->assertFalse($registry->register($this->bsnMask()));
 		$this->assertSame(['bsn-mask'], $registry->ids());
 	}//end testASecondPluginWithATakenIdIsIgnored()
+
+	/**
+	 * A plug-in without an id is refused and logged.
+	 *
+	 * @return void
+	 */
+	public function testAPluginWithoutAnIdIsRefused(): void {
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('endpoint-rule-plugin.no-id', $this->anything());
+		$registry = new EndpointRulePluginRegistry(logger: $logger);
+		$plugin = new class implements EndpointRulePluginInterface {
+			/**
+			 * A blank id.
+			 *
+			 * @return string
+			 */
+			public function pluginId(): string {
+				return '  ';
+			}
+
+			/**
+			 * Unchanged.
+			 *
+			 * @param array $rule The rule.
+			 * @param array $data The data.
+			 *
+			 * @return array
+			 */
+			public function process(array $rule, array $data): array {
+				return $data;
+			}
+		};
+
+		$this->assertFalse($registry->register($plugin));
+		$this->assertSame([], $registry->ids());
+	}//end testAPluginWithoutAnIdIsRefused()
 }//end class

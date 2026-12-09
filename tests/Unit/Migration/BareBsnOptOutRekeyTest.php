@@ -152,6 +152,25 @@ class BareBsnOptOutRekeyTest extends TestCase {
 	}//end testLogEntriesUnderABareBsnAreRewritten()
 
 	/**
+	 * A row that cannot be saved keeps its plain address, is reported and is not counted.
+	 *
+	 * @return void
+	 */
+	public function testARowThatCannotBeSavedIsReportedAndNotCounted(): void {
+		$bsn = $this->row(address: '999993653', state: 'opted-out', updatedAt: 100);
+		$bsn->setId(7);
+		$this->mapper->method('findPage')->willReturn([$bsn]);
+		$this->mapper->method('findByKey')->willReturn(null);
+		$this->mapper->method('update')->willThrowException(new \RuntimeException('locked'));
+
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('warning')->with('Opt-out 7 kept its plain address: locked');
+		$output->expects($this->once())->method('info')->with('Opt-outs re-keyed from a bare BSN: 0, log entries: 0');
+		$this->migration->postSchemaChange($output, static fn () => null, []);
+
+	}//end testARowThatCannotBeSavedIsReportedAndNotCounted()
+
+	/**
 	 * Run the migration with a silent output.
 	 *
 	 * @return void
