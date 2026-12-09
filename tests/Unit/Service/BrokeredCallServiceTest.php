@@ -1893,7 +1893,7 @@ class BrokeredCallServiceTest extends TestCase {
 		$this->service->brokerInstance = $broker;
 
 		$this->expectException(exception: BrokeredCallConfigurationException::class);
-		$this->expectExceptionMessage(message: 'A credentialRef placeholder only accepts credentialId or credentialName (found: secret).');
+		$this->expectExceptionMessage(message: 'A credentialRef placeholder only accepts credentialId or credentialName, and an optional field (found: secret).');
 
 		$this->service->hydrateInjectableCredentials(
 			$this->injectableSource(authentication: ['apikey' => ['credentialRef' => ['credentialId' => self::NIL_UUID, 'secret' => 'leak']]])

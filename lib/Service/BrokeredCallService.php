@@ -89,6 +89,36 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	private const TLS_IDENTITY_KEYS = ['cert', 'ssl_key'];
 
 	/**
+	 * The field of a multi-field credential a placeholder reads when it names none: the secret itself.
+	 *
+	 * @var string
+	 */
+	private const FIELD_KEY = 'key';
+
+	/**
+	 * The configuration key whose placeholder supplies the source's base URL (integriq#2103).
+	 *
+	 * @var string
+	 */
+	public const LOCATION_KEY = 'location';
+
+	/**
+	 * FQCN of OpenRegister's field-aware inject request (openregister#4009).
+	 *
+	 * @var string
+	 */
+	private const INJECTABLE_REQUEST_CLASS = 'OCA\OpenRegister\Service\Credential\InjectableSecretRequest';
+
+	/**
+	 * The fields read per credential during ONE hydration, so a source whose URL, client id
+	 * and secret come from one credential reads it once. Cleared after every hydration: a
+	 * rotated secret is picked up by the next call, never served from an older read.
+	 *
+	 * @var array<string, array<string, array{value: string, secret: bool}>>
+	 */
+	private array $fieldCache = [];
+
+	/**
 	 * FQCN of the OpenRegister credential broker (resolved lazily — the class
 	 * only exists on OpenRegister versions that ship the credential broker).
 	 *
@@ -264,16 +294,20 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 		$this->assertBrokerAvailable();
 		$this->resolveBroker();
 
-		foreach (self::TLS_IDENTITY_KEYS as $key) {
-			$value = ($config[$key] ?? null);
-			if ($this->isPlaceholder(value: $value) === true) {
-				$config[$key] = $this->resolveInjectableSecret(ref: $value['credentialRef']);
-				continue;
-			}
+		try {
+			foreach (self::TLS_IDENTITY_KEYS as $key) {
+				$value = ($config[$key] ?? null);
+				if ($this->isPlaceholder(value: $value) === true) {
+					$config[$key] = $this->resolveInjectableSecret(ref: $value['credentialRef']);
+					continue;
+				}
 
-			if (is_array($value) === true) {
-				$config[$key] = $this->hydrateNode(node: $value);
+				if (is_array($value) === true) {
+					$config[$key] = $this->hydrateNode(node: $value);
+				}
 			}
+		} finally {
+			$this->fieldCache = [];
 		}
 
 		return $config;
@@ -325,13 +359,17 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 		$this->assertBrokerAvailable();
 		$this->resolveBroker();
 
-		$authentication = ($sourceData['configuration']['authentication'] ?? []);
-		if (is_array($authentication) === true) {
-			$sourceData['configuration']['authentication'] = $this->hydrateNode(node: $authentication);
-		}
+		try {
+			$authentication = ($sourceData['configuration']['authentication'] ?? []);
+			if (is_array($authentication) === true) {
+				$sourceData['configuration']['authentication'] = $this->hydrateNode(node: $authentication);
+			}
 
-		if (is_array($sourceData['configuration'] ?? null) === true) {
-			$sourceData['configuration'] = $this->hydrateInjectableTlsIdentity(config: $sourceData['configuration']);
+			if (is_array($sourceData['configuration'] ?? null) === true) {
+				$sourceData['configuration'] = $this->hydrateInjectableTlsIdentity(config: $sourceData['configuration']);
+			}
+		} finally {
+			$this->fieldCache = [];
 		}
 
 		return $sourceData;
@@ -358,6 +396,211 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 		return $this->resolveInjectableSecret(ref: $ref);
 
 	}//end resolveCredentialRef()
+
+	/**
+	 * Whether a configuration carries a credential placeholder outside its secret positions.
+	 *
+	 * A source's configuration is mostly per-implementation, not secret: the base URL, a
+	 * client id, a tenant, a header naming the caller (integriq#2103). Any of those may be a
+	 * `{"credentialRef": {"credentialId": "<uuid>", "field": "url"}}` placeholder, so one
+	 * credential, filled through one secret request, configures the whole source. The
+	 * authentication block and the TLS identity keep their own resolvers and are skipped here.
+	 *
+	 * @param array $config A source `configuration` or a merged call configuration.
+	 *
+	 * @return boolean Whether a placeholder sits anywhere but `authentication`, `cert` and `ssl_key`.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	public function hasInjectableConfiguration(array $config): bool {
+		foreach ($this->readableConfiguration(config: $config) as $value) {
+			if ($this->isPlaceholder(value: $value) === true) {
+				return true;
+			}
+
+			if (is_array($value) === true && $this->containsPlaceholder(node: $value) === true) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end hasInjectableConfiguration()
+
+	/**
+	 * Resolve every placeholder outside the secret positions to the credential field it names.
+	 *
+	 * Only a field the credential store marks readable (`secret: false`: the URL, the login or
+	 * client id) may be placed here. Those values reach the call log and an operator's screen,
+	 * which is what keeps a misconfigured source diagnosable; a secret field anywhere but under
+	 * `authentication`, `cert` or `ssl_key` is refused, because only there does the engine keep
+	 * it out of the log. A placeholder without `field` reads `key`, which is always secret, so
+	 * it is refused here too.
+	 *
+	 * @param array $config A source `configuration` or a merged call configuration.
+	 *
+	 * @return array The configuration with those placeholders replaced by their values.
+	 *
+	 * @throws BrokeredCallConfigurationException On any resolution failure, or a secret field outside its positions.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	public function hydrateInjectableConfiguration(array $config): array {
+		if ($this->hasInjectableConfiguration(config: $config) === false) {
+			return $config;
+		}
+
+		$this->assertBrokerAvailable();
+		$this->resolveBroker();
+
+		try {
+			foreach (array_keys($this->readableConfiguration(config: $config)) as $key) {
+				$config[$key] = $this->hydrateReadable(value: $config[$key], path: (string)$key);
+			}
+		} finally {
+			$this->fieldCache = [];
+		}
+
+		return $config;
+	}//end hydrateInjectableConfiguration()
+
+	/**
+	 * The configuration without the keys whose placeholders have their own resolvers.
+	 *
+	 * @param array $config A source `configuration` or a merged call configuration.
+	 *
+	 * @return array The remaining entries, keyed as in the configuration.
+	 */
+	private function readableConfiguration(array $config): array {
+		unset($config['authentication']);
+		foreach (self::TLS_IDENTITY_KEYS as $key) {
+			unset($config[$key]);
+		}
+
+		return $config;
+	}//end readableConfiguration()
+
+	/**
+	 * Replace placeholders in one configuration value with readable credential fields.
+	 *
+	 * @param mixed  $value The value.
+	 * @param string $path  Its dotted path in the configuration, for the error message.
+	 *
+	 * @return mixed The value with every placeholder resolved.
+	 *
+	 * @throws BrokeredCallConfigurationException On any resolution failure, or a secret field.
+	 */
+	private function hydrateReadable(mixed $value, string $path): mixed {
+		if ($this->isPlaceholder(value: $value) === true) {
+			$validated = $this->validateInnerRef(ref: $value['credentialRef']);
+			$field     = $this->resolveField(ref: $validated);
+			if ($field['secret'] !== false) {
+				throw new BrokeredCallConfigurationException(
+					message: 'configuration.' . $path . ' reads the credential field "' . ($validated['field'] ?? self::FIELD_KEY)
+						. '", which is secret. A secret field may only be placed under configuration.authentication, cert or '
+						. 'ssl_key, where it is kept out of the call log; outside them only a readable field (url, login) '
+						. 'may be referenced.'
+				);
+			}
+
+			return $field['value'];
+		}
+
+		if (is_array($value) === false) {
+			return $value;
+		}
+
+		foreach ($value as $key => $child) {
+			$value[$key] = $this->hydrateReadable(value: $child, path: $path . '.' . $key);
+		}
+
+		return $value;
+	}//end hydrateReadable()
+
+	/**
+	 * Read one named field of a multi-field credential through the broker (openregister#4009).
+	 *
+	 * The credential is read once per hydration: every placeholder naming it is answered from
+	 * that read. The owner and allowedApps guards, the inject-only rule and the refusal of a
+	 * host-locked proxy credential are the broker's, exactly as for a single secret.
+	 *
+	 * @param array{credentialId: string|null, credentialName: string|null, field: string|null} $ref The validated reference.
+	 *
+	 * @return array{value: string, secret: bool} The field and its sensitivity.
+	 *
+	 * @throws BrokeredCallConfigurationException On any resolution failure, or a field the credential does not hold.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	private function resolveField(array $ref): array {
+		$credentialId = $this->resolveCredentialId(ref: $ref);
+		if (isset($this->fieldCache[$credentialId]) === false) {
+			$this->fieldCache[$credentialId] = $this->readFields(credentialId: $credentialId, ref: $ref);
+		}
+
+		$name   = ($ref['field'] ?? self::FIELD_KEY);
+		$fields = $this->fieldCache[$credentialId];
+		$value  = ($fields[$name]['value'] ?? null);
+		if (is_string($value) === false || $value === '') {
+			throw new BrokeredCallConfigurationException(
+				message: 'The referenced credential holds no field "' . $name . '". Fill it in the credential (or its secret '
+					. 'request), or reference one of the fields it holds: ' . implode(', ', array_map('strval', array_keys($fields))) . '.'
+			);
+		}
+
+		return ['value' => $value, 'secret' => (($fields[$name]['secret'] ?? true) !== false)];
+	}//end resolveField()
+
+	/**
+	 * Every field of an inject-only credential, read through the broker's field-aware resolver.
+	 *
+	 * @param string $credentialId The resolved credential UUID.
+	 * @param array  $ref          The validated reference (for credential loading).
+	 *
+	 * @return array<string, array{value: string, secret: bool}> The fields by name.
+	 *
+	 * @throws BrokeredCallConfigurationException On any resolution failure.
+	 */
+	private function readFields(string $credentialId, array $ref): array {
+		$credential   = $this->loadCredential(credentialId: $credentialId, ref: $ref);
+		$actingUserId = $this->resolveActingUser(credential: $credential, credentialId: $credentialId);
+
+		$broker = $this->resolveBroker();
+		if (method_exists($broker, 'resolveInjectableFields') === false || class_exists(self::INJECTABLE_REQUEST_CLASS) === false) {
+			throw new BrokeredCallConfigurationException(
+				message: 'This source reads a named field of a credential (credentialRef.field), but the installed '
+					. 'OpenRegister credential broker reads only a single secret. Upgrade OpenRegister to a version whose '
+					. 'CredentialBrokerService provides resolveInjectableFields() (openregister#4009).'
+			);
+		}
+
+		$requestClass = self::INJECTABLE_REQUEST_CLASS;
+		try {
+			$fields = $broker->resolveInjectableFields(new $requestClass($credentialId, self::APP_ID, $actingUserId));
+		} catch (CredentialAccessDeniedException $exception) {
+			$this->logger->warning(
+				'[BrokeredCallService] credential broker refused a field read',
+				[
+					'credentialId' => $credentialId,
+					'sessionless' => ($actingUserId !== null),
+					'reason' => $exception->getMessage(),
+				]
+			);
+			throw new BrokeredCallConfigurationException(
+				message: 'The credential broker refused to read the credential ('
+					. $exception->getMessage() . '). Add "' . self::APP_ID . '" to the credential\'s allowedApps and '
+					. 'ensure the acting user owns it.'
+			);
+		}//end try
+
+		if (is_array($fields) === false) {
+			throw new BrokeredCallConfigurationException(
+				message: 'The referenced credential is a host-locked proxy credential and cannot be read '
+					. 'app-side; its secret never leaves OpenRegister. Reference a generic (inject-only) credential.'
+			);
+		}
+
+		return $fields;
+	}//end readFields()
 
 	/**
 	 * Whether any leaf under the given node is a credential placeholder (recursive).
@@ -453,6 +696,10 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 */
 	private function resolveInjectableSecret(array $ref): string {
 		$validated = $this->validateInnerRef(ref: $ref);
+		if ($validated['field'] !== null && $validated['field'] !== self::FIELD_KEY) {
+			return $this->resolveField(ref: $validated)['value'];
+		}
+
 		$credentialId = $this->resolveCredentialId(ref: $validated);
 		$credential = $this->loadCredential(credentialId: $credentialId, ref: $validated);
 		$actingUserId = $this->resolveActingUser(credential: $credential, credentialId: $credentialId);
@@ -509,22 +756,35 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 *
 	 * @param array $ref The inner reference object.
 	 *
-	 * @return array{credentialId: string|null, credentialName: string|null} The validated reference.
+	 * @return array{credentialId: string|null, credentialName: string|null, field: string|null} The validated reference.
 	 *
 	 * @throws BrokeredCallConfigurationException On any shape violation.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
 	private function validateInnerRef(array $ref): array {
-		$unknownKeys = array_diff(array_keys($ref), ['credentialId', 'credentialName']);
+		$unknownKeys = array_diff(array_keys($ref), ['credentialId', 'credentialName', 'field']);
 		if (empty($unknownKeys) === false) {
 			throw new BrokeredCallConfigurationException(
-				message: 'A credentialRef placeholder only accepts credentialId or credentialName '
+				message: 'A credentialRef placeholder only accepts credentialId or credentialName, and an optional field '
 					. '(found: ' . implode(', ', array_map('strval', $unknownKeys)) . ').'
 			);
 		}
 
-		return $this->extractSingleRefValue(ref: $ref);
+		$validated = $this->extractSingleRefValue(ref: $ref);
+		$validated['field'] = null;
+		if (array_key_exists('field', $ref) === true) {
+			if (is_string($ref['field']) === false || trim($ref['field']) === '') {
+				throw new BrokeredCallConfigurationException(
+					message: 'credentialRef.field must be a non-empty string naming a field of the credential '
+						. '(url, login, key, or a field a secret request filled).'
+				);
+			}
+
+			$validated['field'] = trim($ref['field']);
+		}
+
+		return $validated;
 	}//end validateInnerRef()
 
 	/**

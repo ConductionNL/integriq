@@ -161,6 +161,31 @@ At call time `authentication.apikey` becomes the vault secret, so the `Authoriza
 
 Because the injected secret ends up exactly where an embedded one would, the same CallLog redaction covers it — the win is that the **Source schema stores only a reference**, never the secret.
 
+### One credential configures the whole source (`credentialRef.field`) {#credential-fields}
+
+Most of a source's configuration differs per implementation without being secret: the base URL, a client id, a tenant. Standardise the source once, send the provider or client one keepiq secret request, and let every per-implementation value come from the credential it fills.
+
+A placeholder may name the field it reads with `field`: `url`, `login`, `key`, or any field a secret request filled. Without `field` it reads `key`, the secret itself.
+
+```json
+{
+  "location": "",
+  "configuration": {
+    "location": { "credentialRef": { "credentialId": "00000000-0000-0000-0000-000000000000", "field": "url" } },
+    "headers": { "X-Tenant": { "credentialRef": { "credentialId": "00000000-0000-0000-0000-000000000000", "field": "tenant" } } },
+    "authentication": {
+      "client_id": { "credentialRef": { "credentialId": "00000000-0000-0000-0000-000000000000", "field": "login" } },
+      "secret": { "credentialRef": { "credentialId": "00000000-0000-0000-0000-000000000000" } }
+    }
+  }
+}
+```
+
+- `configuration.location` as a placeholder supplies the base URL; the source's own `location` may then stay empty. The egress guard still checks the final URL.
+- Outside `authentication`, `cert` and `ssl_key`, only a **readable** field may be placed (the store marks `url` and the like as readable). Those values may appear in the call log, so a misconfigured source stays diagnosable. A secret field there is refused with a 409 config error.
+- The credential is read once per call and never cached across calls, so a rotated value is used by the next call.
+- Needs an OpenRegister whose credential broker reads fields (`resolveInjectableFields`, openregister#4009); an older broker fails closed with a 409 that says so.
+
 ### API Key
 
 Set a static value directly in the `headers` or `query` fields of the source:
