@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Registry;
 
+use OCA\Integriq\Service\Lock\LockPath;
 use OCP\IAppConfig;
 use OCP\Lock\ILockingProvider;
 
@@ -336,7 +337,7 @@ class SubscriptionRoster implements SubscriptionRosterInterface {
 	 * @return void
 	 */
 	private function locked(string $registryId, callable $write): void {
-		$path = (self::LOCK_PREFIX . $registryId);
+		$path = LockPath::of(prefix: self::LOCK_PREFIX, id: $registryId);
 		$this->lockingProvider?->acquireLock($path, ILockingProvider::LOCK_EXCLUSIVE);
 		try {
 			$this->appConfig->clearCache();

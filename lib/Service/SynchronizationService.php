@@ -82,6 +82,7 @@ use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseSourceException;
 use OCA\Integriq\Service\Adapter\DataInfra\DatabaseAdapter;
 use OCA\Integriq\Service\Forms\FormsSyncAdapter;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Service\Lock\LockPath;
 use OCA\Integriq\Service\Ownership\DisappearanceApplier;
 use OCA\Integriq\Service\Ownership\DisappearancePolicy;
 use OCA\Integriq\Service\Helper\FlowToken;
@@ -4645,7 +4646,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return null;
 		}
 
-		$path = 'integriq/synchronization-run/' . $synchronizationId;
+		$path = LockPath::of(prefix: 'integriq/synchronization-run/', id: $synchronizationId);
 		$this->lockingProvider->acquireLock(
 			$path,
 			ILockingProvider::LOCK_EXCLUSIVE,
