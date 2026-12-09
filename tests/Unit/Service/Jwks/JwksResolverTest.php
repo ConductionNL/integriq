@@ -252,4 +252,21 @@ class JwksResolverTest extends TestCase {
 		$this->assertNull($this->resolver()->fetchDocument(url: '/relative', ownerUuid: 'c-1'));
 		$this->assertSame(['warning', 'ConsumerKeys: invalid document url', ['registrationUuid' => 'c-1']], end($this->logs));
 	}//end testADocumentIsFetchedAsAJsonObject()
+
+	/**
+	 * A malformed cached set is a miss: logged as such, then refetched.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedCachedSetIsAMissAndRefetched(): void {
+		$this->cache->set('jwks:consumer:c-1', 'not json');
+		$this->answer = [200, self::jwks(kid: 'k1')];
+
+		$key = $this->resolver()->resolveKey(lookup: new JwksLookup(ownerType: 'consumer', ownerUuid: 'c-1', jwksUri: 'https://idp.example/certs', kid: 'k1'));
+
+		$this->assertSame('k1', $key?->get('kid'));
+		$this->assertCount(1, $this->calls);
+		$this->assertSame('warning', $this->logs[0][0]);
+		$this->assertSame('ConsumerKeys: malformed cached JWKS, treating as miss', $this->logs[0][1]);
+	}//end testAMalformedCachedSetIsAMissAndRefetched()
 }//end class

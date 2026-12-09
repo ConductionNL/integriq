@@ -46,6 +46,13 @@ final class RecordProvenanceServiceTest extends TestCase {
 	private array $store = [];
 
 	/**
+	 * Whether the object service's find() fails.
+	 *
+	 * @var boolean
+	 */
+	private bool $findThrows = false;
+
+	/**
 	 * Build the service over the fake store.
 	 *
 	 * @return RecordProvenanceService
@@ -56,6 +63,10 @@ final class RecordProvenanceServiceTest extends TestCase {
 			function (string|int $id, ?ObjectFindOptions $options = null): ?ObjectEntity {
 				$register = $options?->register;
 				$schema = $options?->schema;
+				if ($this->findThrows === true) {
+					throw new \RuntimeException('OpenRegister refused the read');
+				}
+
 				foreach (($this->store[$schema] ?? []) as $entity) {
 					if ($entity->getUuid() === $id) {
 						return $entity;
@@ -206,4 +217,26 @@ final class RecordProvenanceServiceTest extends TestCase {
 	public function testARecordNoSynchronizationWroteIsNotSynced(): void {
 		$this->assertSame(['synced' => false, 'none' => true], $this->makeService()->provenance(recordId: 'case-1'));
 	}//end testARecordNoSynchronizationWroteIsNotSynced()
+
+	/**
+	 * A contract without a synchronization, or one whose synchronization cannot
+	 * be read, still answers: synced, from an unknown source.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSynchronizationLeavesTheSourceUnknown(): void {
+		$this->store['synchronization_contract'] = [ObjectServiceMockBuilder::objectEntity($this, ['targetId' => 'person-7'], 'contract-7')];
+
+		$answer = $this->makeService()->provenance(recordId: 'person-7');
+		$this->assertTrue($answer['synced']);
+		$this->assertSame('Unknown source', $answer['sourceName']);
+		$this->assertSame(['id' => null, 'name' => null], $answer['synchronization']);
+
+		$this->store['synchronization_contract'] = [ObjectServiceMockBuilder::objectEntity($this, ['targetId' => 'person-7', 'synchronization' => 'sync-1'], 'contract-7')];
+		$this->findThrows = true;
+
+		$answer = $this->makeService()->provenance(recordId: 'person-7');
+		$this->assertSame('Unknown source', $answer['sourceName']);
+		$this->assertSame(['id' => null, 'name' => null], $answer['synchronization']);
+	}//end testAnUnreadableSynchronizationLeavesTheSourceUnknown()
 }//end class

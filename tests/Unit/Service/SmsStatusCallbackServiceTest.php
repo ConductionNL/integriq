@@ -225,4 +225,24 @@ class SmsStatusCallbackServiceTest extends TestCase {
 		$this->service->receive(source: self::source(['provider' => 'log']), callback: new SmsStatusCallback(url: $url, rawBody: '', params: []));
 
 	}//end testACallbackWithoutAUsableKeyChangesNothing()
+	/**
+	 * A configuration that is not an object names no provider, so the source
+	 * reads no status callbacks.
+	 *
+	 * @return void
+	 */
+	public function testAConfigurationThatIsNotAnObjectReadsNoCallbacks(): void {
+		$entity = new ObjectEntity();
+		$entity->setObject(['slug' => 'sms-een', 'type' => 'sms', 'isEnabled' => true, 'configuration' => 'twilio']);
+		$this->dispatch->expects($this->never())->method('handleStatusCallback');
+
+		try {
+			$this->service->receive(source: $entity, callback: new SmsStatusCallback(url: 'https://cloud.example.nl/x', rawBody: '', params: []));
+			$this->fail('A source without a configuration must not read callbacks.');
+		} catch (SmsProviderException $exception) {
+			$this->assertSame('bad_signature', $exception->getErrorCode());
+			$this->assertSame('This source reads no status callbacks.', $exception->getMessage());
+		}
+
+	}//end testAConfigurationThatIsNotAnObjectReadsNoCallbacks()
 }//end class

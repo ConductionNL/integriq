@@ -127,4 +127,25 @@ class EndpointRoutingListenerTest extends TestCase {
 		$this->listener()->handle($pathless);
 		$this->assertSame([], $pathless->getModifiedData());
 	}//end testOtherObjectsAreLeftAlone()
+
+	/**
+	 * A register that cannot be resolved means the object is not treated as an
+	 * endpoint, and another event is ignored outright.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvableRegisterOrAnotherEventChangesNothing(): void {
+		$registers = $this->createMock(RegisterMapper::class);
+		$registers->expects($this->once())->method('find')->willThrowException(new \RuntimeException('no such register'));
+		$schemas = $this->createMock(SchemaMapper::class);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$cache = new EndpointCacheService($this->createMock(ICacheFactory::class), $this->createMock(ORObjectService::class), new NullLogger(), $appConfig);
+		$listener = new EndpointRoutingListener(cache: $cache, registerMapper: $registers, schemaMapper: $schemas, logger: new NullLogger());
+
+		$event = new ObjectCreatingEvent(self::entity(['name' => 'p', 'endpoint' => 'a/b', 'method' => 'GET']));
+		$listener->handle($event);
+		$listener->handle(new \OCP\EventDispatcher\Event());
+
+		$this->assertSame([], $event->getModifiedData());
+	}//end testAnUnresolvableRegisterOrAnotherEventChangesNothing()
 }//end class

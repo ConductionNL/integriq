@@ -656,4 +656,40 @@ class ApprovalsControllerTest extends TestCase {
 		$this->assertSame(['error' => 'nope'], $this->controller->approve('approval-1')->getData());
 
 	}//end testApproveAsksForTheApproveAction()
+
+	/**
+	 * index() and show() answer 401 to a caller without a session, before the
+	 * service is asked anything.
+	 *
+	 * @return void
+	 */
+	public function testListAndShowNeedASignedInCaller(): void {
+		$this->approvalService->expects($this->never())->method('listFor');
+		$this->approvalService->expects($this->never())->method('find');
+		$anonymous = $this->createMock(IUserSession::class);
+		$anonymous->method('getUser')->willReturn(null);
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$controller = new ApprovalsController('integriq', $this->request, $this->approvalService, $this->createMock(\OCA\Integriq\Service\ApprovalDecisionService::class), $this->actionAuth, $anonymous, $l);
+
+		foreach ([$controller->index(), $controller->show('approval-1')] as $response) {
+			$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+			$this->assertSame(['error' => 'Not authenticated'], $response->getData());
+		}
+	}//end testListAndShowNeedASignedInCaller()
+
+	/**
+	 * show() refuses a caller who is neither an approver nor the requester.
+	 *
+	 * @return void
+	 */
+	public function testShowRefusesAnOutsider(): void {
+		$this->approvalService->method('find')->willReturn($this->entity(['status' => 'pending', 'requesterUserId' => 'bob']));
+		$this->approvalService->method('isAuthorizedApprover')->willReturn(false);
+
+		$response = $this->controller->show('approval-1');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame(['error' => 'Not authorized to view this approval request'], $response->getData());
+	}//end testShowRefusesAnOutsider()
 }//end class

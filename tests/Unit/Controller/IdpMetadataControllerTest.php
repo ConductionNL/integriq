@@ -190,6 +190,22 @@ class IdpMetadataControllerTest extends TestCase {
 	}//end testTheJwksIsOnlyForAPrivateKeyJwtClient()
 
 	/**
+	 * A JWKS whose key cannot be read answers 503, like the metadata.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableJwksKeyAnswers503(): void {
+		$this->metadata->method('published')->willReturn($this->registration(kind: IdpRegistration::KIND_OIDC));
+		$this->metadata->method('jwks')->willThrowException(new IdpMetadataUnavailableException(detail: 'reg-1 signing cred-signing'));
+
+		$response = $this->controller()->jwks(organisation: 'org-x', provider: 'digid');
+
+		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
+		$this->assertSame(['message' => 'The metadata is temporarily unavailable'], $response->getData());
+
+	}//end testAnUnreadableJwksKeyAnswers503()
+
+	/**
 	 * Both endpoints are public, without CSRF, rate limited and brute-force protected.
 	 *
 	 * @return void

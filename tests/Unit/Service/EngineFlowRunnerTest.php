@@ -113,11 +113,11 @@ class EngineFlowRunnerTest extends TestCase {
 	/**
 	 * A runner over a container that answers the given flow service (or throws).
 	 *
-	 * @param object|null $flows The flow service the container returns; null makes it throw.
+	 * @param mixed $flows The flow service the container returns; null makes it throw.
 	 *
 	 * @return EngineFlowRunner
 	 */
-	private function runnerOver(?object $flows): EngineFlowRunner {
+	private function runnerOver(mixed $flows): EngineFlowRunner {
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		if ($flows === null) {
 			$container->method('get')->willThrowException(new RuntimeException(message: 'not registered'));
@@ -275,6 +275,19 @@ class EngineFlowRunnerTest extends TestCase {
 		$this->assertSame(expected: "OpenRegister's flow engine is not available", actual: $answer['reason']);
 
 	}//end testAContainerWithoutTheFlowServiceIsA503()
+
+	/**
+	 * A container that answers something other than a service is treated as no engine.
+	 *
+	 * @return void
+	 */
+	public function testAContainerAnsweringANonObjectIsA503(): void {
+		$answer = $this->runnerOver(flows: 'not a service')->runManually(flowId: 'flow-1');
+
+		$this->assertSame(expected: 503, actual: $answer['status']);
+		$this->assertSame(expected: "OpenRegister's flow engine is not available", actual: $answer['reason']);
+
+	}//end testAContainerAnsweringANonObjectIsA503()
 
 	/**
 	 * A job's run tells the engine which Integriq path asked.

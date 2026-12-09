@@ -44,9 +44,11 @@ final class PublicEndpointSchemaCheckTest extends TestCase {
 	 *
 	 * @param array<int, array<string, mixed>>|null $endpoints The endpoint objects; null when OpenRegister cannot be asked.
 	 *
+	 * @param array<int, mixed>                     $rawRows   Rows handed to the check as they are, ahead of the endpoints.
+	 *
 	 * @return PublicEndpointSchemaCheck The check.
 	 */
-	private function check(?array $endpoints): PublicEndpointSchemaCheck {
+	private function check(?array $endpoints, array $rawRows = []): PublicEndpointSchemaCheck {
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		if ($endpoints === null) {
 			$container->method('get')->willThrowException(new RuntimeException('no OpenRegister'));
@@ -78,6 +80,7 @@ final class PublicEndpointSchemaCheckTest extends TestCase {
 					return 'uuid-' . ($this->data['n'] ?? '0');
 				}
 			}, $endpoints);
+			$rows = array_merge($rawRows, $rows);
 			$objects = new class($rows) {
 				/**
 				 * The scope flags of the last findAll call.
@@ -226,4 +229,29 @@ final class PublicEndpointSchemaCheckTest extends TestCase {
 		$this->assertSame(expected: SetupResult::WARNING, actual: $result->getSeverity());
 		$this->assertSame(expected: 'The Integriq endpoints could not be read.', actual: $result->getDescription());
 	}//end testEndpointsThatCannotBeReadWarn()
+
+	/**
+	 * The check carries its own name in the administration overview.
+	 *
+	 * @return void
+	 */
+	public function testTheCheckIsNamed(): void {
+		$this->assertSame(expected: 'Integriq: public endpoints', actual: $this->check(endpoints: [])->getName());
+	}//end testTheCheckIsNamed()
+
+	/**
+	 * A row that is not an endpoint object is skipped, and a public endpoint
+	 * whose target is not "<register>/<schema>" counts as having a read rule.
+	 *
+	 * @return void
+	 */
+	public function testNonObjectRowsAndMalformedTargetsAreNotNamed(): void {
+		$result = $this->check(
+			endpoints: [['name' => 'Kapot', 'isPublic' => true, 'targetType' => 'register/schema', 'targetId' => 'no-slash']],
+			rawRows: ['not an endpoint', new \stdClass()]
+		)->run();
+
+		$this->assertSame(expected: SetupResult::SUCCESS, actual: $result->getSeverity());
+		$this->assertSame(expected: 'Every public Integriq endpoint serves a schema with its own read rule.', actual: $result->getDescription());
+	}//end testNonObjectRowsAndMalformedTargetsAreNotNamed()
 }//end class

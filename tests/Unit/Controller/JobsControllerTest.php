@@ -231,7 +231,7 @@ class JobsControllerTest extends TestCase {
 			'run with forceRun yes' => ['run', ['forceRun' => 'yes'], true],
 			'run with forceRun 0'   => ['run', ['forceRun' => '0'], false],
 			'test always forces'    => ['test', [], true],
-			'test ignores forceRun' => ['test', ['forceRun' => 'false'], true],
+			'test ignores forceRun' => ['test', ['forceRun' => 'false', '_route' => 'x'], true],
 		];
 	}//end forceFlags()
 

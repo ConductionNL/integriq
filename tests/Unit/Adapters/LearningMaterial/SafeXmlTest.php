@@ -103,4 +103,17 @@ class SafeXmlTest extends TestCase {
 
 		$this->assertSame([], $safe->nodes(xpath: $xpath, expression: '//s:missing'));
 	}//end testNodesAreAListInDocumentOrderWithinTheContext()
+
+	/**
+	 * An expression XPath cannot evaluate gives no nodes rather than false.
+	 *
+	 * @return void
+	 */
+	public function testAnInvalidExpressionGivesNoNodes(): void {
+		$root  = (new SafeXml())->root(xml: '<r xmlns="'.self::SRU.'"><a>1</a></r>', namespace: self::SRU);
+		$xpath = new DOMXPath($root->ownerDocument);
+
+		// The warning DOMXPath raises for the broken expression is silenced: the return value is what is under test.
+		$this->assertSame([], @(new SafeXml())->nodes(xpath: $xpath, expression: '//['));
+	}//end testAnInvalidExpressionGivesNoNodes()
 }//end class

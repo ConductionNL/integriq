@@ -159,4 +159,20 @@ class EventsControllerSubscriptionOwnershipTest extends TestCase {
 		$this->request->method('getParams')->willReturn(['protocolSettings' => ['broker' => ['host' => 'mq.example.org', 'username' => 'u2']]]);
 		$this->assertSame(200, $controller->updateSubscription('sub-1')->getStatus());
 	}//end testAMovedBrokerNeedsItsCredentialAgain()
+	/**
+	 * A lookup that finds nothing (null, not a throw) is a 404 and saves nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnUpdateOfASubscriptionThatIsNotFoundIsNotFound(): void {
+		$controller = $this->controller();
+		$this->orObjectService->method('find')->willReturn(null);
+		$this->request->method('getParams')->willReturn(['style' => 'pull']);
+		$this->orObjectService->expects($this->never())->method('saveObject');
+
+		$response = $controller->updateSubscription('sub-1');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Subscription not found'], $response->getData());
+	}//end testAnUpdateOfASubscriptionThatIsNotFoundIsNotFound()
 }//end class

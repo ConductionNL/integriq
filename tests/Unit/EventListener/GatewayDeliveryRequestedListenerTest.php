@@ -203,4 +203,15 @@ class GatewayDeliveryRequestedListenerTest extends TestCase {
 		$this->assertSame('invalid-request', $untyped->getRefusal()['code']);
 
 	}//end testUnknownGatewaysAndIncompleteRequestsAreRefused()
+
+	/**
+	 * Another event is ignored: nothing goes over the wire.
+	 *
+	 * @return void
+	 */
+	public function testAnotherEventSendsNothing(): void {
+		$this->transport->expects($this->never())->method('send');
+
+		$this->listener->handle(new \OCP\EventDispatcher\Event());
+	}//end testAnotherEventSendsNothing()
 }//end class

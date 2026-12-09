@@ -70,4 +70,12 @@ class ThreadTranscriptTest extends TestCase {
 
 		self::assertSame('chat-19-a1b2c3-thread-v2.txt', (new ThreadTranscript())->answer(thread: $thread, fetchedAt: 'now')['fileName']);
 	}//end testAConversationIdIsMadeSafeForAFileName()
+	public function testANonArrayMessageIsSkipped(): void {
+		$content = (new ThreadTranscript())->render(
+			thread: ['platform' => 'teams', 'conversation' => ['name' => 'Ops', 'kind' => 'channel'], 'messages' => ['not a message', 42]],
+			fetchedAt: 'now'
+		);
+
+		self::assertSame("Platform: teams\nConversation: Ops (channel)\nParticipants: \nFetched at: now\n\n", $content);
+	}//end testANonArrayMessageIsSkipped()
 }//end class

@@ -398,6 +398,25 @@ class OidcRelyingPartyAdapterTest extends TestCase {
 		}
 	}
 
+	public function testABodyServedAsAStreamIsReadToo(): void {
+		$this->secrets['signing'] = OidcStubIssuer::rsaPem();
+		$adapter = $this->tamperedAdapter(
+			static function (string $method, string $uri, string $body) {
+				$stream = fopen('php://memory', 'r+');
+				fwrite($stream, $body);
+				rewind($stream);
+				return $stream;
+			}
+		);
+		$this->start(adapter: $adapter);
+		$this->issuer->claims = ['acr' => 'loa3-x', 'urn:kvk' => '12345678'];
+
+		$assertion = $adapter->readAssertion(['code' => 'code-1', 'state' => 'state-1']);
+
+		$this->assertSame('12345678', $assertion['subject']);
+		$this->assertSame('loa3-x', $assertion['assuranceLevel']);
+	}
+
 	public function testAnAuthorizationEndpointWithAQueryIsExtendedWithAnAmpersand(): void {
 		$this->issuer->discovery = ['authorization_endpoint' => OidcStubIssuer::AUTHORIZE.'?tenant=gemeente-x'];
 

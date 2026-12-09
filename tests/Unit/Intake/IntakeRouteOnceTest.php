@@ -59,6 +59,13 @@ class IntakeRouteOnceTest extends TestCase {
 	private array $saved = [];
 
 	/**
+	 * Raw rows findAll() answers ahead of the stored entities.
+	 *
+	 * @var array<int,mixed>
+	 */
+	private array $rawRows = [];
+
+	/**
 	 * The filters of every findAll() call, in order.
 	 *
 	 * @var array<int,array<string,mixed>>
@@ -96,6 +103,8 @@ class IntakeRouteOnceTest extends TestCase {
 				foreach ($this->stored as $index => $message) {
 					$rows[] = ObjectServiceMockBuilder::objectEntity(test: $this, body: $message, uuid: 'earlier-' . $index);
 				}
+
+				$rows = array_merge($this->rawRows, $rows);
 
 				return ['results' => $rows, 'total' => count($rows)];
 			}
@@ -169,6 +178,23 @@ class IntakeRouteOnceTest extends TestCase {
 		$this->assertSame(expected: [], actual: $this->saved);
 
 	}//end testAHeldFirstDeliveryAnswersTheRepeat()
+
+	/**
+	 * A row that is not an object entity is passed over, even when its data
+	 * would match; the entity after it is the earlier delivery.
+	 *
+	 * @return void
+	 */
+	public function testARowThatIsNotAnEntityIsPassedOver(): void {
+		$this->rawRows = [['channelId' => 'teams', 'externalId' => 'a1', 'status' => 'routed'], null];
+		$this->stored  = [['channelId' => 'teams', 'externalId' => 'a1', 'status' => 'routed', 'targetRef' => 'case-7']];
+
+		$answer = $this->service->routeOnce(message: self::message(externalId: 'a1'));
+
+		$this->assertSame(expected: 'earlier-0', actual: $answer->getUuid());
+		$this->assertSame(expected: [], actual: $this->saved);
+
+	}//end testARowThatIsNotAnEntityIsPassedOver()
 
 	/**
 	 * What counts as a new message: another id, another channel, a message

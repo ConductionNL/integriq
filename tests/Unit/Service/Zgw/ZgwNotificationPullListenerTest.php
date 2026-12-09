@@ -256,4 +256,41 @@ class ZgwNotificationPullListenerTest extends TestCase {
 		$this->assertNull($this->listener()->handle($this->statusNotification()));
 		$this->assertCount(1, $this->calls, 'Nothing is written after a failed read.');
 	}//end testAFailingPullDoesNotThrow()
+
+	/**
+	 * Without its pull synchronization the set pulls nothing.
+	 *
+	 * @return void
+	 */
+	public function testAMissingPullSynchronizationPullsNothing(): void {
+		unset($this->seeds['synchronization']['zgw-zaken-pull']);
+
+		$this->assertNull($this->listener()->handle($this->statusNotification()));
+		$this->assertSame([], $this->calls);
+	}//end testAMissingPullSynchronizationPullsNothing()
+
+	/**
+	 * Without the set's source no url is under it, so nothing is pulled.
+	 *
+	 * @return void
+	 */
+	public function testAMissingSourceRefusesThePull(): void {
+		unset($this->seeds['source']['zgw-set-zaken']);
+
+		$this->assertNull($this->listener()->handle($this->statusNotification()));
+		$this->assertSame([], $this->calls);
+	}//end testAMissingSourceRefusesThePull()
+
+	/**
+	 * A notification without a hoofdObject pulls its resourceUrl.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAHoofdObjectTheResourceIsPulled(): void {
+		$zaak = self::STORE . '/zaken/d4d5d0d6-2f3c-4f0b-9b5c-1d3a1c6e7f80';
+		$notification = $this->statusNotification(['hoofdObject' => '', 'resource' => 'zaak', 'resourceUrl' => $zaak, 'actie' => 'update']);
+
+		$this->assertSame($zaak, $this->listener()->handle($notification));
+		$this->assertSame($zaak, $this->calls[0][2]);
+	}//end testWithoutAHoofdObjectTheResourceIsPulled()
 }//end class
