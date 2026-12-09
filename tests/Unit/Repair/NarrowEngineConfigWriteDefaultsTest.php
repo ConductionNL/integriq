@@ -264,12 +264,14 @@ final class NarrowEngineConfigWriteDefaultsTest extends TestCase {
 	 * @return void
 	 */
 	public function testARowThatIsNotAListIsKept(): void {
-		$this->store['actions'] = json_encode(['object.mapping.create' => 'admin', 'job.run' => ['admin']], JSON_THROW_ON_ERROR);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueBool')->willReturn(false);
+		$appConfig->expects($this->once())->method('setValueBool')->with('integriq', NarrowEngineConfigWriteDefaults::MARKER_KEY, true);
+		$actionAuth = $this->createMock(ActionAuthServiceInterface::class);
+		$actionAuth->method('getMatrix')->willReturn(['object.mapping.create' => 'admin', 'job.run' => ['admin']]);
+		$actionAuth->expects($this->never())->method('setMatrix');
 
-		$this->step->run($this->createMock(IOutput::class));
-
-		$this->assertSame(0, $this->matrixWrites);
-		$this->assertTrue($this->store[NarrowEngineConfigWriteDefaults::MARKER_KEY]);
+		(new NarrowEngineConfigWriteDefaults($actionAuth, $appConfig, $this->createMock(LoggerInterface::class)))->run($this->createMock(IOutput::class));
 	}//end testARowThatIsNotAListIsKept()
 
 	/**
