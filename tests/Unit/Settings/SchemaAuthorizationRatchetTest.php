@@ -70,6 +70,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'eudi_issuance_session',
 		'eudi_status_list',
 		'event',
+		'event_message',
 		'event_subscription',
 		'execution_trace',
 		'flow_run',
@@ -157,7 +158,6 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	private const KNOWN_OPEN = [
 		'api_product',
 		'api_product_subscription',
-		'event_message',
 		'ris_sync_record',
 	];
 

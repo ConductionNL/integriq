@@ -2661,7 +2661,8 @@ class EventService implements EventServiceInterface {
 	public function replayMessage(string $id, string $actorUid): ObjectEntity {
 		$message = $this->objectService->find(
 			id: $id,
-			options: new ObjectFindOptions(register: 'integriq', schema: 'event_message')
+			options: new ObjectFindOptions(register: 'integriq', schema: 'event_message'),
+			_rbac: false
 		);
 		$messageData = $message->getObject();
 		$status = ($messageData['status'] ?? '');
@@ -2682,7 +2683,8 @@ class EventService implements EventServiceInterface {
 		// Attempts[] is deliberately preserved across the replay campaign.
 		$saved = $this->objectService->saveObject(
 			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
+			_rbac: false
 		);
 
 		// Re-enter the delivery machine immediately, through the SAME action
@@ -2693,7 +2695,8 @@ class EventService implements EventServiceInterface {
 
 		return $this->objectService->find(
 			id: $message->getUuid(),
-			options: new ObjectFindOptions(register: 'integriq', schema: 'event_message')
+			options: new ObjectFindOptions(register: 'integriq', schema: 'event_message'),
+			_rbac: false
 		);
 
 	}//end replayMessage()
@@ -2774,7 +2777,8 @@ class EventService implements EventServiceInterface {
 	public function discardMessage(string $id, string $actorUid): ObjectEntity {
 		$message = $this->objectService->find(
 			id: $id,
-			options: new ObjectFindOptions(register: 'integriq', schema: 'event_message')
+			options: new ObjectFindOptions(register: 'integriq', schema: 'event_message'),
+			_rbac: false
 		);
 		$messageData = $message->getObject();
 		$status = ($messageData['status'] ?? '');
@@ -2794,7 +2798,8 @@ class EventService implements EventServiceInterface {
 
 		return $this->objectService->saveObject(
 			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
+			_rbac: false
 		);
 
 	}//end discardMessage()
@@ -2865,7 +2870,8 @@ class EventService implements EventServiceInterface {
 			$message->setObject($messageData);
 			$this->objectService->saveObject(
 				object: $messageData,
-				options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid())
+				options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
+				_rbac: false
 			);
 			$this->logger->warning(
 				'Abandoned event message "' . $message->getUuid() . '" after exhausting ' . $limit
@@ -2918,7 +2924,8 @@ class EventService implements EventServiceInterface {
 					'schema' => 'event_message',
 					'status' => ['pending', 'failed'],
 				],
-			]
+			],
+			_rbac: false
 		);
 		$messages = ($matches['results'] ?? $matches);
 		$successCount = 0;
