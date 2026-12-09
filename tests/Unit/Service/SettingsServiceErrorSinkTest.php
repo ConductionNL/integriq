@@ -181,6 +181,19 @@ class SettingsServiceErrorSinkTest extends TestCase {
 	}//end testAnErrorSinkIsStoredUnderErrorsinkKeys()
 
 	/**
+	 * Empty entries in the submitted app list are dropped, not refused.
+	 *
+	 * @return void
+	 */
+	public function testEmptyAppEntriesAreDropped(): void {
+		$stored = $this->service()->saveErrorSinkSettings(values: ['apps' => 'integriq,, ,openregister,']);
+
+		$this->assertSame(expected: ['integriq', 'openregister'], actual: $stored['apps']);
+		$this->assertSame(expected: 'integriq,openregister', actual: $this->config['errorsink_apps']);
+
+	}//end testEmptyAppEntriesAreDropped()
+
+	/**
 	 * A wrong kind, level, app id, DSN or login is refused.
 	 *
 	 * @return void
