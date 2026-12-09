@@ -198,19 +198,116 @@ class StufZdsMessageBuilderTest extends TestCase {
 	}//end testOversizedDocumentsAreRefused()
 
 	/**
-	 * An actualiseerZaak sends only the updatable fields that were given.
+	 * An updateZaak is a ZDS 1.2 zakLk01 W with the old and the new object, of only the updatable fields given.
 	 *
 	 * @return void
 	 */
-	public function testCaseUpdateIsASparseLk02(): void {
-		$message = $this->builder->caseUpdate(caseIdentification: 'ZAAK-1', changes: ['einddatum' => '20261231', 'omschrijving' => null, 'status' => 'x'], routing: $this->routing);
-		$xpath   = $this->xpath($message['xml']);
-		$this->assertSame('ZAAK-1', $xpath->evaluate('string(//zkn:zakLk02/zkn:object/zkn:identificatie)'));
-		$this->assertSame('20261231', $xpath->evaluate('string(//zkn:zakLk02/zkn:object/zkn:einddatum)'));
-		$this->assertSame(0.0, $xpath->evaluate('count(//zkn:zakLk02/zkn:object/zkn:omschrijving)'));
-		$this->assertSame(0.0, $xpath->evaluate('count(//zkn:zakLk02/zkn:object/zkn:status)'));
-		$this->assertSame('W', $xpath->evaluate('string(//zkn:object/@stuf:verwerkingssoort)'));
-	}//end testCaseUpdateIsASparseLk02()
+	public function testCaseUpdateIsAnOldNewLk01(): void {
+		$message = $this->builder->caseUpdate(
+			caseIdentification: 'ZAAK-1',
+			changes: ['einddatum' => '20261231', 'omschrijving' => null, 'status' => 'x', 'resultaattoelichting' => 'Verleend'],
+			previous: ['einddatum' => '', 'omschrijving' => 'Oud', 'resultaattoelichting' => 'Open'],
+			routing: $this->routing
+		);
+		$xpath = $this->xpath($message['xml']);
+		$this->assertSame(0.0, $xpath->evaluate('count(//zkn:zakLk02)'));
+		$this->assertSame('Lk01', $xpath->evaluate('string(//zkn:zakLk01/zkn:stuurgegevens/stuf:berichtcode)'));
+		$this->assertSame('updateZaak', $xpath->evaluate('string(//zkn:zakLk01/zkn:stuurgegevens/stuf:functie)'));
+		$this->assertSame('W', $xpath->evaluate('string(//zkn:zakLk01/zkn:parameters/stuf:mutatiesoort)'));
+		$this->assertSame(2.0, $xpath->evaluate('count(//zkn:zakLk01/zkn:object)'));
+		$this->assertSame(2.0, $xpath->evaluate('count(//zkn:zakLk01/zkn:object[zkn:identificatie="ZAAK-1"][@stuf:verwerkingssoort="W"])'));
+		$this->assertSame('true', $xpath->evaluate('string(//zkn:zakLk01/zkn:object[1]/zkn:einddatum/@*[local-name()="nil"])'));
+		$this->assertSame('geenWaarde', $xpath->evaluate('string(//zkn:zakLk01/zkn:object[1]/zkn:einddatum/@stuf:noValue)'));
+		$this->assertSame('Open', $xpath->evaluate('string(//zkn:zakLk01/zkn:object[1]/zkn:resultaat/zkn:toelichting)'));
+		$this->assertSame('20261231', $xpath->evaluate('string(//zkn:zakLk01/zkn:object[2]/zkn:einddatum)'));
+		$this->assertSame('Verleend', $xpath->evaluate('string(//zkn:zakLk01/zkn:object[2]/zkn:resultaat/zkn:toelichting)'));
+		$this->assertSame(0.0, $xpath->evaluate('count(//zkn:object/zkn:omschrijving)'));
+		$this->assertSame(0.0, $xpath->evaluate('count(//zkn:object/zkn:status)'));
+		$this->assertSame(0.0, $xpath->evaluate('count(//zkn:object/zkn:resultaattoelichting)'));
+		$this->assertSame(['resultaat', 'einddatum'], $this->childNames(xpath: $xpath, object: 2));
+	}//end testCaseUpdateIsAnOldNewLk01()
+
+	/**
+	 * integriq's own provider side reads the updateZaak it builds as an update of the new values, with no clears.
+	 *
+	 * @return void
+	 */
+	public function testCaseUpdateRoundTripsThroughTheProviderMapper(): void {
+		$message = $this->builder->caseUpdate(
+			caseIdentification: 'ZAAK-1',
+			changes: ['omschrijving' => 'Nieuw', 'einddatum' => '20261231'],
+			previous: ['omschrijving' => 'Oud'],
+			routing: $this->routing
+		);
+		$operation = (new StufProviderOperationMapper())->caseOperation(message: $this->zakLk01(xml: $message['xml']), mutatiesoort: 'W');
+		$this->assertSame(StufProviderOperationMapper::ACTION_UPDATE, $operation['action']);
+		$this->assertSame('ZAAK-1', $operation['identifier']);
+		$this->assertSame('Nieuw', $operation['title']);
+		$this->assertArrayNotHasKey('clears', $operation);
+	}//end testCaseUpdateRoundTripsThroughTheProviderMapper()
+
+	/**
+	 * An actualiseerZaakstatus adds the status as a heeft relation in the new object of a W pair.
+	 *
+	 * @return void
+	 */
+	public function testCaseStatusUpdateIsAnOldNewLk01(): void {
+		$message = $this->builder->caseStatusUpdate(
+			caseIdentification: 'ZAAK-1',
+			status: ['volgnummer' => 3, 'omschrijving' => 'Afgehandeld', 'datumStatusGezet' => '20261231120000'],
+			routing: $this->routing
+		);
+		$xpath = $this->xpath($message['xml']);
+		$this->assertSame('actualiseerZaakstatus', $xpath->evaluate('string(//zkn:zakLk01/zkn:stuurgegevens/stuf:functie)'));
+		$this->assertSame('W', $xpath->evaluate('string(//zkn:zakLk01/zkn:parameters/stuf:mutatiesoort)'));
+		$this->assertSame(2.0, $xpath->evaluate('count(//zkn:zakLk01/zkn:object)'));
+		$this->assertSame(0.0, $xpath->evaluate('count(//zkn:zakLk01/zkn:object[1]/zkn:heeft)'));
+		$heeft = '//zkn:zakLk01/zkn:object[2]/zkn:heeft[@stuf:entiteittype="ZAKSTT"][@stuf:verwerkingssoort="T"]';
+		$this->assertSame('3', $xpath->evaluate('string(' . $heeft . '/zkn:gerelateerde[@stuf:entiteittype="STT"]/zkn:volgnummer)'));
+		$this->assertSame('Afgehandeld', $xpath->evaluate('string(' . $heeft . '/zkn:gerelateerde/zkn:omschrijving)'));
+		$this->assertSame('20261231120000', $xpath->evaluate('string(' . $heeft . '/zkn:datumStatusGezet)'));
+	}//end testCaseStatusUpdateIsAnOldNewLk01()
+
+	/**
+	 * A status without a statustype is refused before anything is built.
+	 *
+	 * @return void
+	 */
+	public function testCaseStatusUpdateWithoutAStatustypeIsRefused(): void {
+		$this->expectException(StufZknTranslationException::class);
+		$this->builder->caseStatusUpdate(caseIdentification: 'ZAAK-1', status: ['datumStatusGezet' => '20261231'], routing: $this->routing);
+	}//end testCaseStatusUpdateWithoutAStatustypeIsRefused()
+
+	/**
+	 * The zakLk01 element of a built envelope.
+	 *
+	 * @param string $xml The envelope.
+	 *
+	 * @return \SimpleXMLElement The zakLk01.
+	 */
+	private function zakLk01(string $xml): \SimpleXMLElement {
+		$document = new DOMDocument();
+		$document->loadXML($xml);
+
+		return simplexml_import_dom($document->getElementsByTagNameNS(StufZknNamespaces::ZKN, 'zakLk01')->item(0));
+	}//end zakLk01()
+
+	/**
+	 * The local names of the children of one object of the zakLk01, after its identificatie.
+	 *
+	 * @param DOMXPath $xpath  The xpath over the message.
+	 * @param int      $object The object's position (1-based).
+	 *
+	 * @return string[] The names.
+	 */
+	private function childNames(DOMXPath $xpath, int $object): array {
+		$names = [];
+		foreach ($xpath->query('//zkn:zakLk01/zkn:object[' . $object . ']/*[local-name()!="identificatie"]') as $node) {
+			$names[] = $node->localName;
+		}
+
+		return $names;
+	}//end childNames()
 
 	/**
 	 * A geefZaakdetails asks for the zaak and the scope elements.

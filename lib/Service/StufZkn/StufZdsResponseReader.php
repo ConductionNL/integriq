@@ -144,7 +144,17 @@ class StufZdsResponseReader {
 			'omschrijving' => $this->first(xml: $root, paths: [$object . 'omschrijving"]']),
 			'startdatum' => $this->first(xml: $root, paths: [$object . 'startdatum"]']),
 			'einddatum' => $this->first(xml: $root, paths: [$object . 'einddatum"]']),
-			'zaaktype' => ['omschrijving' => $this->first(xml: $root, paths: [$object . 'zaaktype"]/*[local-name()="omschrijving"]'])],
+			'resultaattoelichting' => $this->first(xml: $root, paths: [$object . 'resultaat"]/*[local-name()="toelichting"]']),
+			// ZDS 1.2 relates the zaaktype through isVan (#2705); the zaaktype element is read for older answers.
+			'zaaktype' => [
+				'omschrijving' => $this->first(
+					xml: $root,
+					paths: [
+						$object . 'isVan"]/*[local-name()="gerelateerde"]/*[local-name()="omschrijving"]',
+						$object . 'zaaktype"]/*[local-name()="omschrijving"]',
+					]
+				),
+			],
 		];
 	}//end caseFields()
 

@@ -246,7 +246,7 @@ final class EventListenerBindings {
 		$context->registerEventListener(TaskTerminalEvent::class, SharedApprovalTaskListener::class);
 		$context->registerEventListener(ExchangeJobRequestedEvent::class, ExchangeJobRequestedListener::class);
 		// StUF-ZDS case messages a sibling app asks for (decision 193: dossiq's
-		// creeerZaak/actualiseerZaak/geefZaakdetails/genereerZaakIdentificatie/vrijBericht).
+		// creeerZaak/updateZaak/actualiseerZaakstatus/geefZaakdetails/genereerZaakIdentificatie/vrijBericht).
 		$context->registerEventListener(StufZdsCaseRequestedEvent::class, StufZdsCaseRequestedListener::class);
 		// A confirmation a sibling app received on its own wire-contract URL (dossiq /api/stuf/inbound, one release).
 		$context->registerEventListener(StufZdsConfirmationReceivedEvent::class, StufZdsConfirmationReceivedListener::class);
