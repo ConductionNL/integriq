@@ -769,4 +769,26 @@ class SynchronizationRunNodeTest extends TestCase {
 
 	}//end testContinuePolicyKeepsRunningLaterItems()
 
+	/**
+	 * A rate-limited source suspends the run until the limit lifts instead of failing the node.
+	 *
+	 * @return void
+	 */
+	public function testARateLimitedSynchronizationSuspendsTheRun(): void {
+		$this->givenSynchronization();
+		$this->givenOwner();
+
+		$this->synchronizationService->method('synchronize')->willThrowException(
+			new \Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException(message: 'Rate Limit on Source has been exceeded.', headers: ['X-RateLimit-Reset' => (time() + 300)])
+		);
+
+		try {
+			$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync', 'onError' => 'continue'], $this->context()));
+			$this->fail('A rate-limited run must suspend.');
+		} catch (\OCA\OpenRegister\Service\Flow\FlowSuspension $suspension) {
+			$this->assertStringContainsString('demo-sync', $suspension->getMessage());
+			$this->assertNotNull($suspension->getResumeAt());
+		}
+
+	}//end testARateLimitedSynchronizationSuspendsTheRun()
 }//end class

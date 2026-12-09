@@ -19,7 +19,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+ * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ namespace OCA\Integriq\EventListener;
 /**
  * One acknowledged record. Built and used by ExchangeAcknowledgementListener only.
  *
- * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+ * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
  */
 final class AcknowledgedRecord {
 	/**
@@ -86,7 +86,7 @@ final class AcknowledgedRecord {
 	 *
 	 * @return self The acknowledged record.
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public static function fromKenmerk(string $kenmerk): self {
 		$parts = explode(':', $kenmerk, 2);

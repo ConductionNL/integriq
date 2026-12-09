@@ -58,9 +58,9 @@ class EndpointsControllerHandlePathTest extends TestCase {
 	 *
 	 * @return EndpointsController
 	 */
-	private function controller(mixed $found, string $accept, Response $served): EndpointsController {
+	private function controller(mixed $found, string $accept, Response $served, string $method = 'PATCH'): EndpointsController {
 		$request = $this->createMock(IRequest::class);
-		$request->method('getMethod')->willReturn('PATCH');
+		$request->method('getMethod')->willReturn($method);
 		$request->method('getId')->willReturn('req-7');
 		$request->method('getHeader')->willReturnCallback(static fn (string $name): string => ($name === 'Accept' ? $accept : ''));
 		$cache = $this->createMock(EndpointCacheService::class);
@@ -203,6 +203,23 @@ class EndpointsControllerHandlePathTest extends TestCase {
 		$this->assertSame($plain, $this->controller($this->endpoint([]), 'application/xml', $plain)->handlePath('p'));
 
 	}//end testOtherAnswersAreLeftAsServed()
+
+	/**
+	 * A public GET on a plain register/schema endpoint takes the fast path and
+	 * never reaches EndpointService; without a targetId it answers 500.
+	 *
+	 * @return void
+	 */
+	public function testASimpleEndpointTakesTheFastPath(): void {
+		$endpoint = $this->endpoint(['isPublic' => true, 'targetType' => 'register/schema']);
+
+		$response = $this->controller($endpoint, 'application/json', new JSONResponse(), 'GET')->handlePath('things');
+
+		$this->assertSame(500, $response->getStatus());
+		$this->assertSame(['error' => 'Endpoint misconfigured: empty targetId'], $response->getData());
+		$this->assertSame(['find things GET', 'cors ' . JSONResponse::class], $this->calls);
+
+	}//end testASimpleEndpointTakesTheFastPath()
 
 	/**
 	 * A path naming an `.xml` document is answered as XML without an XML

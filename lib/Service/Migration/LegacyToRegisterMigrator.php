@@ -33,7 +33,7 @@
  * On full success (no skips, no errors), flips
  * `integriq.storage_migrated` to 'true' and emits ONE audit-trail entry.
  *
- * Cross-ref: openspec/changes/openconnector-register-storage/specs/openconnector-storage-migration/spec.md REQ-001..REQ-012
+ * Cross-ref: openspec/changes/archive/2026-06-14-openconnector-register-storage/specs/openconnector-storage-migration/spec.md REQ-001..REQ-012
  *
  * @category Service
  * @package  OCA\Integriq\Service\Migration

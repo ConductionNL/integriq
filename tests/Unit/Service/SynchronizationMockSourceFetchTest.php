@@ -17,7 +17,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/sync-fetch-honours-source-mock/specs/source-management/spec.md#requirement-a-mock-mode-source-shall-answer-a-synchronizations-fetch-from-its-configuration
+ * @spec openspec/changes/archive/2026-11-30-sync-fetch-honours-source-mock/specs/source-management/spec.md#requirement-a-mock-mode-source-shall-answer-a-synchronizations-fetch-from-its-configuration
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2

@@ -283,7 +283,7 @@ class DSOParserServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-activiteiten-array-tagged-with-zaaktypen
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-activiteiten-array-tagged-with-zaaktypen
 	 */
 	public function testParseRequestKeepsTheStamActivityIdentifiers(): void {
 		$request = $this->parser->parseRequest(
@@ -322,7 +322,7 @@ class DSOParserServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-1.2
 	 */
 	public function testTheStamElementNamesParse(): void {
 		$request = $this->parser->parseRequest(
@@ -369,7 +369,7 @@ class DSOParserServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-1.1
 	 */
 	public function testRealImowIdsFitTheMappingPattern(): void {
 		$fragment = json_decode(
@@ -395,7 +395,7 @@ class DSOParserServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-the-old-integriq-code-field-still-parses
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-the-old-integriq-code-field-still-parses
 	 */
 	public function testTheOldCodeFieldStillParses(): void {
 		$request = $this->parser->parseRequest(

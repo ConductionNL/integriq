@@ -34,7 +34,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
  */
 
 declare(strict_types=1);
@@ -55,7 +55,7 @@ use OCP\EventDispatcher\IEventListener;
  * registration fan-in, and hiding the nodes behind a collection would trade
  * a visible list for an invisible one.
  *
- * @spec openspec/changes/integriq-flow-nodes/tasks.md#task-1-flow-node-scaffolding-guarded-registration-shared-helpers
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/tasks.md#task-1-flow-node-scaffolding-guarded-registration-shared-helpers
  */
 class FlowNodeListener implements IEventListener {
 	/**
@@ -79,6 +79,7 @@ class FlowNodeListener implements IEventListener {
 	 * @param SelfUrlHalNode $selfUrlHalNode The self-URL / HAL links node.
 	 * @param ApprovalRequestNode $approvalRequestNode The HITL approval step (retire-integriq-flow-schema).
 	 * @param EventEmitNode $eventEmitNode The CloudEvent emit step (retire-integriq-flow-schema).
+	 * @param IBabsAgendaItemNode $ibabsAgendaItemNode Places a document on an iBabs agenda (#1497).
 	 */
 	public function __construct(
 		private readonly SourceCallNode $sourceCallNode,
@@ -99,6 +100,7 @@ class FlowNodeListener implements IEventListener {
 		private readonly SelfUrlHalNode $selfUrlHalNode,
 		private readonly ApprovalRequestNode $approvalRequestNode,
 		private readonly EventEmitNode $eventEmitNode,
+		private readonly IBabsAgendaItemNode $ibabsAgendaItemNode,
 	) {
 
 	}//end __construct()
@@ -114,7 +116,7 @@ class FlowNodeListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof RegisterFlowNodesEvent) === false) {
@@ -139,6 +141,7 @@ class FlowNodeListener implements IEventListener {
 		$event->registerNode(node: $this->selfUrlHalNode);
 		$event->registerNode(node: $this->approvalRequestNode);
 		$event->registerNode(node: $this->eventEmitNode);
+		$event->registerNode(node: $this->ibabsAgendaItemNode);
 
 	}//end handle()
 }//end class

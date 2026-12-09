@@ -236,7 +236,7 @@ class IntakeChannelsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/intake-channels-on-the-consumer-model/specs/intake-channels/spec.md#scenario-each-channel-has-its-own-connection
+	 * @spec openspec/changes/archive/2026-10-07-intake-channels-on-the-consumer-model/specs/intake-channels/spec.md#scenario-each-channel-has-its-own-connection
 	 */
 	public function testAnUnconfiguredChannelIsRefused(): void {
 		$this->gate->method('identify')->willReturn(

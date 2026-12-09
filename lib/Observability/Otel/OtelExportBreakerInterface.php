@@ -33,7 +33,7 @@ interface OtelExportBreakerInterface {
 	 *
 	 * @return bool True while the cooldown runs.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
 	 */
 	public function isOpen(int $now): bool;
 
@@ -42,7 +42,7 @@ interface OtelExportBreakerInterface {
 	 *
 	 * @return int The unix time sends resume, 0 when sends never paused.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
 	 */
 	public function openUntil(): int;
 
@@ -58,7 +58,7 @@ interface OtelExportBreakerInterface {
 	 *                  memory cache counts them), so the caller logs one
 	 *                  warning per pause; null for every later one.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
 	 */
 	public function recordSkipped(): ?int;
 
@@ -70,7 +70,7 @@ interface OtelExportBreakerInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
 	 */
 	public function recordFailure(int $now): void;
 
@@ -79,7 +79,7 @@ interface OtelExportBreakerInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
 	 */
 	public function recordSuccess(): void;
 }

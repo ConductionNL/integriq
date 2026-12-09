@@ -10,8 +10,8 @@
  *
  * @param {object|undefined} sectionContext The injected `cnSectionContext`.
  * @return {string} The id, or '' while the object is not loaded.
- * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
- * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+ * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
  */
 export function sectionObjectId(sectionContext) {
 	const value =

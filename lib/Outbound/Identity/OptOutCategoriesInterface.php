@@ -177,7 +177,7 @@ interface OptOutCategoriesInterface {
 	 *
 	 * @return string One of KNOWN.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
 	 */
 	public function canonical(string $category, ?string $inReplyTo = null, string $sourceApp = ''): string;
 
@@ -191,7 +191,7 @@ interface OptOutCategoriesInterface {
 	 *
 	 * @return string `marketing`, `service` or empty.
 	 *
-	 * @spec openspec/changes/opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
 	 */
 	public function purposeOf(string $category): string;
 
@@ -207,7 +207,7 @@ interface OptOutCategoriesInterface {
 	 *
 	 * @return string `marketing`, `service` or empty.
 	 *
-	 * @spec openspec/changes/opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
 	 */
 	public function normalisePurpose(string $purpose): string;
 
@@ -218,7 +218,7 @@ interface OptOutCategoriesInterface {
 	 *
 	 * @return bool True for the floor and its aliases.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
 	 */
 	public function isExempt(string $category): bool;
 
@@ -231,7 +231,7 @@ interface OptOutCategoriesInterface {
 	 *
 	 * @return array<string,string> Alias to floor category.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
 	 */
 	public function aliases(): array;
 }

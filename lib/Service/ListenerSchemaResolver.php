@@ -53,7 +53,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-outbound-consumer-reacts-only-to-integriqs-own-event-schema-req-007
+ * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-outbound-consumer-reacts-only-to-integriqs-own-event-schema-req-007
  */
 
 declare(strict_types=1);
@@ -68,7 +68,7 @@ use Throwable;
  * Resolves an OpenRegister object's register and schema ids to slugs, scoped
  * to integriq's own register.
  *
- * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-outbound-consumer-reacts-only-to-integriqs-own-event-schema-req-007
+ * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-outbound-consumer-reacts-only-to-integriqs-own-event-schema-req-007
  */
 class ListenerSchemaResolver implements ListenerSchemaResolverInterface {
 
@@ -119,7 +119,7 @@ class ListenerSchemaResolver implements ListenerSchemaResolverInterface {
 	 *
 	 * @return bool True only when the entity sits in integriq's register and its schema is that slug.
 	 *
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-outbound-consumer-reacts-only-to-integriqs-own-event-schema-req-007
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-outbound-consumer-reacts-only-to-integriqs-own-event-schema-req-007
 	 */
 	public function matchesSchema(?object $entity, string $expectedSlug): bool {
 		if ($expectedSlug === '') {
@@ -151,7 +151,7 @@ class ListenerSchemaResolver implements ListenerSchemaResolverInterface {
 	 *
 	 * @return bool True when the entity's register is integriq's, by slug or by resolved id.
 	 *
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-outbound-consumer-reacts-only-to-integriqs-own-event-schema-req-007
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-outbound-consumer-reacts-only-to-integriqs-own-event-schema-req-007
 	 */
 	public function isOwnRegister(?object $entity): bool {
 		$rawRegister = $this->readAccessor(entity: $entity, getter: 'getRegister');

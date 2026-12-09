@@ -143,7 +143,7 @@ class OsoController extends Controller {
 	 * @return JSONResponse `{received: true}` on success, 401 on signature failure.
 	 *
 	 * @spec openspec/specs/oso-adapter/spec.md#requirement-req-004-push-export-signed-inbound-import-and-signed-export-retour
-	 * @spec openspec/changes/oso-inbound-on-the-consumer-model/specs/oso-adapter/spec.md#requirement-the-import-and-the-retour-act-as-the-oso-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-oso-inbound-on-the-consumer-model/specs/oso-adapter/spec.md#requirement-the-import-and-the-retour-act-as-the-oso-connections-account-req-020
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -168,7 +168,7 @@ class OsoController extends Controller {
 	 *           (data provider `webhooks()`, which calls the method by name)
 	 *
 	 * @spec openspec/specs/oso-adapter/spec.md#requirement-req-004-push-export-signed-inbound-import-and-signed-export-retour
-	 * @spec openspec/changes/oso-inbound-on-the-consumer-model/specs/oso-adapter/spec.md#requirement-the-import-and-the-retour-act-as-the-oso-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-oso-inbound-on-the-consumer-model/specs/oso-adapter/spec.md#requirement-the-import-and-the-retour-act-as-the-oso-connections-account-req-020
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -194,7 +194,7 @@ class OsoController extends Controller {
 	 * @param callable $handler Receives the raw verified body; return value is ignored.
 	 *
 	 * @return JSONResponse `{received: true}` on success, 401 on signature failure.
-	 * @spec openspec/changes/oso-inbound-on-the-consumer-model/specs/oso-adapter/spec.md#requirement-the-import-and-the-retour-act-as-the-oso-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-oso-inbound-on-the-consumer-model/specs/oso-adapter/spec.md#requirement-the-import-and-the-retour-act-as-the-oso-connections-account-req-020
 	 */
 	private function handleSignedInbound(callable $handler): JSONResponse {
 		$receipt = new SignedWebhookReceipt(gate: $this->gate, request: $this->request, profile: WebhookProfilesInterface::OSO);

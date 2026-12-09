@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+ * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use Throwable;
 /**
  * The mapping rows with their last arrival, and the unmapped activities.
  *
- * @spec openspec/changes/dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+ * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
  */
 class ActivityOverview implements ActivityOverviewInterface {
 
@@ -67,7 +67,7 @@ class ActivityOverview implements ActivityOverviewInterface {
 	 *
 	 * @return array{results: array<int, array<string, mixed>>} The rows.
 	 *
-	 * @spec openspec/changes/dso-activity-overview/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/tasks.md#task-2
 	 */
 	public function rows(): array {
 		$lastReceived = $this->lastReceivedByRow();
@@ -95,7 +95,7 @@ class ActivityOverview implements ActivityOverviewInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
 	 */
 	private static function unmappedRow(array $activity): array {
 		return [
@@ -117,7 +117,7 @@ class ActivityOverview implements ActivityOverviewInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
 	 */
 	private static function unmappedKey(array $activity): string {
 		if ($activity['imowId'] === '') {
@@ -161,7 +161,7 @@ class ActivityOverview implements ActivityOverviewInterface {
 	 *
 	 * @return string|null The arrival, or null.
 	 *
-	 * @spec openspec/changes/dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
 	 */
 	private function lastReceivedOf(string $rowId): ?string {
 		if ($rowId === '') {
@@ -209,7 +209,7 @@ class ActivityOverview implements ActivityOverviewInterface {
 	 *
 	 * @return array<ObjectEntity>
 	 *
-	 * @spec openspec/changes/dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
 	 */
 	private function recentVerzoeken(): array {
 		$result = $this->objectService->findAll(
@@ -234,7 +234,7 @@ class ActivityOverview implements ActivityOverviewInterface {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
 	 */
 	private static function mappedRowIds(array $verzoek): array {
 		$rowIds = [];

@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-105--exactly-six-curated-tools-must-exist-each-an-action-over-existing-configuration-or-a-payload-free-read-with-honest-scope-and-reach
+ * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-105--exactly-six-curated-tools-must-exist-each-an-action-over-existing-configuration-or-a-payload-free-read-with-honest-scope-and-reach
  */
 
 declare(strict_types=1);
@@ -28,7 +28,7 @@ use OCA\OpenRegister\Mcp\IMcpScannableServices;
  * Registered as `IMcpScannableServices::integriq`; no IMcpToolProvider alias
  * exists, so the read surface stays schema-declared (REQ-MCP-101).
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-105--exactly-six-curated-tools-must-exist-each-an-action-over-existing-configuration-or-a-payload-free-read-with-honest-scope-and-reach
+ * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-105--exactly-six-curated-tools-must-exist-each-an-action-over-existing-configuration-or-a-payload-free-read-with-honest-scope-and-reach
  */
 class IntegriqScannableServices implements IMcpScannableServices {
 
@@ -37,7 +37,7 @@ class IntegriqScannableServices implements IMcpScannableServices {
 	 *
 	 * @return list<class-string> The one class.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-105--exactly-six-curated-tools-must-exist-each-an-action-over-existing-configuration-or-a-payload-free-read-with-honest-scope-and-reach
+	 * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-105--exactly-six-curated-tools-must-exist-each-an-action-over-existing-configuration-or-a-payload-free-read-with-honest-scope-and-reach
 	 */
 	public function getScannableServiceClasses(): array {
 		return [IntegriqAgentTools::class];

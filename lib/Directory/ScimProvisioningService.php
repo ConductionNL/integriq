@@ -31,7 +31,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Creates, changes and deactivates Nextcloud accounts on a SCIM call.
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
  */
 class ScimProvisioningService implements ScimProvisioningServiceInterface {
 
@@ -149,7 +149,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 * @param GroupMappingResolver $mappingResolver Supplies the groups a connection declares it manages.
 	 * @param PrivilegedAccountGuard $accountGuard Tells whether an account is too privileged to be written over SCIM.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function __construct(
 		private readonly IUserManager $userManager,
@@ -331,7 +331,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return array<string,mixed> The SCIM user resource as it now stands.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function upsertUser(array $resource, string $consumerLabel): array {
 		$userId = (string)($resource['userName'] ?? $resource['id'] ?? '');
@@ -377,7 +377,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return array<string,mixed> What the account still holds, per consumer.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function deactivateUser(string $userId, string $consumerLabel, array $expectedConsumers = []): array {
 		$this->assertWritableUser(userId: $userId, consumerLabel: $consumerLabel);
@@ -400,7 +400,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return array<string,mixed>|null The resource, or null when there is no such account.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function getUser(string $userId): ?array {
 		$user = $this->userManager->get($userId);
@@ -421,7 +421,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return array<int,array<string,mixed>> The resources.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function listUsers(string $filterUserName = '', int $limit = 100, int $offset = 0): array {
 		// Clamped BEFORE the exact-filter branch, so both list routes agree on
@@ -461,7 +461,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return array<int,array<string,mixed>> The resources.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function listGroups(string $filterDisplayName = '', int $limit = 100, int $offset = 0): array {
 		$pageSize = $this->pageSize(requested: $limit);
@@ -598,7 +598,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *                                       false means "no such group", the exception
 	 *                                       means "not yours to write".
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
 	 */
@@ -651,7 +651,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function setActive(IUser $user, bool $active): void {
 		$user->setEnabled($active);
@@ -673,7 +673,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return array<string,mixed> The SCIM user resource.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function toUserResource(?IUser $user, string $userId): array {
 		if ($user === null) {

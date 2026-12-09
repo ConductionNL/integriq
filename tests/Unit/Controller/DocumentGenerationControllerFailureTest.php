@@ -217,4 +217,16 @@ class DocumentGenerationControllerFailureTest extends TestCase {
 		$this->assertSame([], $this->saved);
 
 	}//end testANonDocumentSourceIsRefusedOnActivate()
+
+	/**
+	 * An unknown OpenRegister object on activate reaches ApiContractMiddleware too.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownObjectOnActivateReachesTheMiddleware(): void {
+		$this->logger->expects($this->never())->method('error');
+
+		$this->expectException(\OCP\AppFramework\Db\DoesNotExistException::class);
+		$this->controllerFor(self::source(), new \OCP\AppFramework\Db\DoesNotExistException('gone'))->activate('source-1');
+	}//end testAnUnknownObjectOnActivateReachesTheMiddleware()
 }//end class

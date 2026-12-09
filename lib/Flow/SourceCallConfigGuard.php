@@ -43,7 +43,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
  */
 
 declare(strict_types=1);
@@ -57,7 +57,7 @@ use UnexpectedValueException;
 /**
  * Save-time configuration rules owned by the Source Call node.
  *
- * @spec openspec/changes/integriq-flow-nodes/tasks.md#task-3-explicit-failure-fail-closed-attribution-validation-and-scope
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/tasks.md#task-3-explicit-failure-fail-closed-attribution-validation-and-scope
  */
 final class SourceCallConfigGuard {
 
@@ -86,7 +86,7 @@ final class SourceCallConfigGuard {
 	 *
 	 * @throws UnexpectedValueException When the method is unsupported.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function assertMethod(array $config, IL10N $l10n): void {
 		$method = strtoupper(trim((string)($config['method'] ?? '')));
@@ -120,7 +120,7 @@ final class SourceCallConfigGuard {
 	 *
 	 * @throws UnexpectedValueException When the value is not a list of statuses.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function assertAcceptStatuses(array $config, IL10N $l10n): void {
 		if (array_key_exists('acceptStatuses', $config) === false) {
@@ -154,7 +154,7 @@ final class SourceCallConfigGuard {
 	 *
 	 * @throws UnexpectedValueException When a request part has the wrong shape.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function assertRequestParts(array $config, IL10N $l10n): void {
 		foreach (['query', 'headers'] as $field) {
@@ -196,7 +196,7 @@ final class SourceCallConfigGuard {
 	 *
 	 * @throws UnexpectedValueException When `bodyFrom` is unusable.
 	 *
-	 * @spec openspec/changes/connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-a-source-call-sends-a-mapped-object-whole-req-sdc-003
+	 * @spec openspec/changes/archive/2026-11-12-connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-a-source-call-sends-a-mapped-object-whole-req-sdc-003
 	 */
 	public static function assertBodyFrom(array $config, IL10N $l10n): void {
 		if (array_key_exists('bodyFrom', $config) === false) {
@@ -227,7 +227,7 @@ final class SourceCallConfigGuard {
 	 *
 	 * @throws UnexpectedValueException When the policy is unknown.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function assertOnError(array $config, IL10N $l10n): void {
 		if (array_key_exists('onError', $config) === false) {

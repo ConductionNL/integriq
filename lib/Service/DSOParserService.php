@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
  * Extracts aanvrager, locatie, activiteiten, bijlagen, and projectbeschrijving
  * from DSO-LV STAM koppelvlak payloads (JSON or XML).
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
  *
  * @SuppressWarnings(PHPMD.CyclomaticComplexity)
  * @SuppressWarnings(PHPMD.NPathComplexity)
@@ -84,7 +84,7 @@ class DSOParserService implements PortalRequestParserInterface {
 	 *
 	 * @param LoggerInterface $logger Logger for error handling.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
 	 */
 	public function __construct(
 		private readonly LoggerInterface $logger,
@@ -101,7 +101,7 @@ class DSOParserService implements PortalRequestParserInterface {
 	 *
 	 * @return array Array of validation error objects with 'field', 'error', and 'message' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-3
 	 */
 	public function validatePayload(array $payload): array {
 		$errors = [];
@@ -152,7 +152,7 @@ class DSOParserService implements PortalRequestParserInterface {
 	 *
 	 * @return array Validation error objects, in check order.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-3
 	 */
 	private function formatErrors(array $payload): array {
 		$errors = [];
@@ -194,7 +194,7 @@ class DSOParserService implements PortalRequestParserInterface {
 	 *
 	 * @return array The parsed and structured verzoek data.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
 	 */
 	public function parseRequest(array $payload): array {
 		$bouwkosten = null;
@@ -241,7 +241,7 @@ class DSOParserService implements PortalRequestParserInterface {
 	 *
 	 * @return bool True if the BSN passes the 11-proef.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-3
 	 *
 	 * @see \OCA\OpenRegister\Formats\BsnFormat::validate() Canonical BSN validation (ADR-011)
 	 */
@@ -282,7 +282,7 @@ class DSOParserService implements PortalRequestParserInterface {
 	 *
 	 * @return bool True if the date is valid ISO 8601.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-3
 	 */
 	public function validateISODate(string $date): bool {
 		$parsed = \DateTime::createFromFormat('Y-m-d', $date);
@@ -310,7 +310,7 @@ class DSOParserService implements PortalRequestParserInterface {
 	 *
 	 * @return array The parsed aanvrager data.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
 	 */
 	private function parseApplicant(array $applicant): array {
 		return [
@@ -334,7 +334,7 @@ class DSOParserService implements PortalRequestParserInterface {
 	 *
 	 * @return array The parsed locatie data.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
 	 */
 	private function parseLocation(array $location): array {
 		$parsed = [
@@ -366,7 +366,7 @@ class DSOParserService implements PortalRequestParserInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The parsed activiteiten.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-verzoek-payload-parsing-req-dso-004
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-verzoek-payload-parsing-req-dso-004
 	 */
 	private function parseActiviteiten(array $activiteiten): array {
 		$parsed = [];
@@ -402,7 +402,7 @@ class DSOParserService implements PortalRequestParserInterface {
 	 *
 	 * @return array{imowId: string|null, activityId: string|null, activityName: string|null} The fields.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-1.2
 	 */
 	private function activityIdentifiers(array $activity): array {
 		return [
@@ -482,7 +482,7 @@ class DSOParserService implements PortalRequestParserInterface {
 	 *
 	 * @return array|null The GeoJSON geometry object, or null if conversion fails.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
 	 *
 	 * @SuppressWarnings(PHPMD.UndefinedVariable) $matches is populated by reference by preg_match.
 	 */

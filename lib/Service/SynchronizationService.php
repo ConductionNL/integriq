@@ -1799,7 +1799,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws DoesNotExistException When there is no such source, or it belongs to another organisation.
 	 *
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function findSynchronizationSource(array $synchronization, string|int|null $id): ObjectEntity {
 		if ($id === null || $id === '') {
@@ -1822,7 +1822,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws DoesNotExistException When the source belongs to another organisation.
 	 *
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function assertSynchronizationOrganisation(array $synchronization, ObjectEntity $source): void {
 		if ($this->sameOrganisation(first: $this->organisationOf(object: $synchronization), second: $this->organisationOf(object: $source)) === true) {
@@ -2567,7 +2567,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array|null Returns a synchronization contract, an array for test cases, or null when not met.
 	 *
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-carry-the-objects-that-point-at-the-pushed-object-req-hrx-003
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-carry-the-objects-that-point-at-the-pushed-object-req-hrx-003
 	 */
 	private function synchronizeInternToExtern(
 		array $synchronization,
@@ -2642,7 +2642,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array<string, mixed> The object, with the relations embedded.
 	 *
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-carry-the-objects-that-point-at-the-pushed-object-req-hrx-003
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-carry-the-objects-that-point-at-the-pushed-object-req-hrx-003
 	 */
 	private function embedRelatedObjects(array $synchronization, array $object): array {
 		$declaration = ($synchronization['sourceConfig']['embedRelated'] ?? null);
@@ -2906,7 +2906,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-garbage-collection-never-runs-for-an-incremental-sync-req-018
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-source-object-fetching-and-pagination-req-002
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
 	 */
 	private function synchronizeExternToIntern(ExternSyncRun $run, ?string $source): SynchronizationRunLog {
 		$overallStartTime = microtime(true);
@@ -2951,7 +2951,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
 	 */
 	private function applyRelatedWriteBack(ExternSyncRun $run): void {
 		if ($run->isTest === true || is_array($run->synchronization['targetConfig']['relatedWriteBack'] ?? null) === false) {
@@ -3186,7 +3186,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return string|null The refusal, or null when the run may start.
 	 *
-	 * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-each-vendor-is-read-on-a-schedule-req-fedg-002
+	 * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-each-vendor-is-read-on-a-schedule-req-fedg-002
 	 */
 	private function signingRefusal(array $sourceConfig): ?string {
 		if (array_key_exists(BrokerSigningGuard::KEY, $sourceConfig) === false) {
@@ -8024,7 +8024,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/tables-bridge/spec.md#requirement-nextcloud-table-as-a-synchronization-target-req-001
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-nextcloud-table-sourcetarget-dispatch-req-014
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-ordered-per-execution-step-timeline-req-002
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-deliver-a-file-to-an-sftp-or-ftps-server-req-hrx-005
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-deliver-a-file-to-an-sftp-or-ftps-server-req-hrx-005
 	 */
 	public function updateTarget(
 		array $synchronizationContract,
@@ -8126,7 +8126,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @throws Exception When the target type is unsupported, no remote file client is available, or the delivery is refused.
 	 *
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-deliver-a-file-to-an-sftp-or-ftps-server-req-hrx-005
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-deliver-a-file-to-an-sftp-or-ftps-server-req-hrx-005
 	 */
 	private function updateTargetRemoteFile(array $synchronization, array $write): array {
 		$type = (string)($synchronization['targetType'] ?? '');
@@ -10057,7 +10057,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return ObjectEntity|null The answer, or null for a live source.
 	 *
-	 * @spec openspec/changes/sync-fetch-honours-source-mock/specs/source-management/spec.md#requirement-a-mock-mode-source-shall-answer-a-synchronizations-fetch-from-its-configuration
+	 * @spec openspec/changes/archive/2026-11-30-sync-fetch-honours-source-mock/specs/source-management/spec.md#requirement-a-mock-mode-source-shall-answer-a-synchronizations-fetch-from-its-configuration
 	 */
 	private function mockedSourceAnswer(array $source): ?ObjectEntity {
 		$configuration = ($source['configuration'] ?? []);
@@ -12394,7 +12394,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @throws DoesNotExistException When the source belongs to another organisation.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function rawSourceObject(array $synchronization, string $id): array {
 		try {
@@ -12559,7 +12559,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-write-back-can-stamp-the-time-req-hrx-006
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-write-back-can-stamp-the-time-req-hrx-006
 	 */
 	private function writeOutcomeBack(array $synchronization, array $contract, string $outcome, array $context): void {
 		$context['now'] = ($context['now'] ?? (new DateTimeImmutable())->format(DATE_ATOM));

@@ -130,7 +130,7 @@ class StufZknController extends Controller {
 	 *                                          401 JSON error on signature failure, 413, or 503.
 	 *
 	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#requirement-inbound-soap-endpoint-with-bv03-fo03-shaping-req-005
-	 * @spec openspec/changes/stuf-zkn-inbound-on-the-consumer-model/specs/stuf-zkn-bridge/spec.md#requirement-the-inbound-endpoint-acts-as-the-stuf-zkn-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-stuf-zkn-inbound-on-the-consumer-model/specs/stuf-zkn-bridge/spec.md#requirement-the-inbound-endpoint-acts-as-the-stuf-zkn-connections-account-req-020
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]

@@ -33,7 +33,7 @@ interface OptOutLogMapperInterface {
 	 *
 	 * @return OptOutLogEntry The stored row.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
 	 */
 	public function append(OptOutLogEntry $entry): OptOutLogEntry;
 
@@ -46,7 +46,7 @@ interface OptOutLogMapperInterface {
 	 *
 	 * @return list<OptOutLogEntry> The rows.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
 	 */
 	public function findPage(int $limit, int $offset, string $correlationId = ''): array;
 
@@ -57,7 +57,7 @@ interface OptOutLogMapperInterface {
 	 *
 	 * @return int How many rows were deleted.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
 	 */
 	public function deleteOlderThan(int $before): int;
 
@@ -68,7 +68,7 @@ interface OptOutLogMapperInterface {
 	 *
 	 * @return list<OptOutLogEntry> The entries.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
 	 */
 	public function findForAddresses(array $addresses): array;
 
@@ -79,7 +79,7 @@ interface OptOutLogMapperInterface {
 	 *
 	 * @return OptOutLogEntry The entry.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
 	 */
 	public function redact(OptOutLogEntry $entry): OptOutLogEntry;
 }

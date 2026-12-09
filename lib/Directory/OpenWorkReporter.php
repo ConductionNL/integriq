@@ -27,7 +27,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use Throwable;
 /**
  * Reports what an account still holds, per consumer.
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
  */
 class OpenWorkReporter {
 
@@ -66,7 +66,7 @@ class OpenWorkReporter {
 	 * @param IEventDispatcher $eventDispatcher Dispatcher for the out-of-process query.
 	 * @param LoggerInterface $logger Logger for a consumer that throws.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
 	 */
 	public function __construct(
 		private readonly IEventDispatcher $eventDispatcher,
@@ -82,7 +82,7 @@ class OpenWorkReporter {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
 	 */
 	public function registerConsumer(IOpenWorkConsumer $consumer): void {
 		$this->consumers[$consumer->getConsumerId()] = $consumer;
@@ -97,7 +97,7 @@ class OpenWorkReporter {
 	 *
 	 * @return array<string,integer|string> Counts per consumer id, or `unknown`.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
 	 */
 	public function report(string $userId, array $expectedConsumers = []): array {
 		$report = [];
@@ -136,7 +136,7 @@ class OpenWorkReporter {
 	 *
 	 * @return integer|null The count, or null when the consumer could not answer.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
 	 */
 	private function ask(IOpenWorkConsumer $consumer, string $userId): ?int {
 		try {

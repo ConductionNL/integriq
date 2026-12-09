@@ -162,7 +162,7 @@ class RodController extends Controller {
 	 *           (data provider `webhooks()`, which calls the method by name)
 	 *
 	 * @spec openspec/specs/rod-adapter/spec.md#requirement-req-004-push-endpoint-and-signed-retour-receiver
-	 * @spec openspec/changes/rod-retour-on-the-consumer-model/specs/rod-adapter/spec.md#requirement-the-retour-acts-as-the-rod-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-rod-retour-on-the-consumer-model/specs/rod-adapter/spec.md#requirement-the-retour-acts-as-the-rod-connections-account-req-020
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]

@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+ * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use OCP\IL10N;
 /**
  * Reads, validates and stores the export settings.
  *
- * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+ * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
  */
 class OtelSettings implements OtelSettingsInterface {
 
@@ -79,7 +79,7 @@ class OtelSettings implements OtelSettingsInterface {
 	 *
 	 * @return array<string, bool|float|string> enabled, endpoint, serviceName, samplingRatio, headerName, credentialName, allowLocal.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 	 */
 	public function all(): array {
 		return [
@@ -103,7 +103,7 @@ class OtelSettings implements OtelSettingsInterface {
 	 *
 	 * @throws InvalidArgumentException When a value is refused; the message is the translated reason.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 	 */
 	public function save(array $values): array {
 		$enabled = (bool)($values['enabled'] ?? false);
@@ -140,7 +140,7 @@ class OtelSettings implements OtelSettingsInterface {
 	 *
 	 * @return bool True when traces should be queued.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 	 */
 	public function isEnabled(): bool {
 		return $this->appConfig->getValueBool(self::APP_ID, 'otel_enabled', false) === true
@@ -229,7 +229,7 @@ class OtelSettings implements OtelSettingsInterface {
 	 *
 	 * @return bool True when the trace is exported.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 	 */
 	public function isSampled(string $traceId, string $status, bool $isReplay): bool {
 		if ($status === 'failed' || $isReplay === true) {

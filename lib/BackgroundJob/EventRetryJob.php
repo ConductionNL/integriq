@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-4
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -43,7 +43,7 @@ use Throwable;
  *
  * @psalm-api
  *
- * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-4
  */
 class EventRetryJob extends TimedJob {
 
@@ -61,7 +61,7 @@ class EventRetryJob extends TimedJob {
 	 * @param EventServiceInterface $eventService The event delivery service.
 	 * @param LoggerInterface $logger Logger for sweep outcomes and containment.
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-4
 	 */
 	public function __construct(
 		ITimeFactory $time,
@@ -95,7 +95,7 @@ class EventRetryJob extends TimedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-4
 	 */
 	public function run(mixed $argument): void {
 		try {

@@ -306,6 +306,17 @@ class SynchronizationContractServiceTest extends TestCase {
 	}//end testFindBySyncAndOriginReturnsNullWhenEmpty()
 
 	/**
+	 * persistBulk() of an empty batch writes nothing and returns an empty result.
+	 *
+	 * @return void
+	 */
+	public function testPersistBulkOfAnEmptyBatchWritesNothing(): void {
+		$this->orObjectService->expects($this->never())->method('saveObjects');
+
+		$this->assertSame([], $this->service->persistBulk([]));
+	}//end testPersistBulkOfAnEmptyBatchWritesNothing()
+
+	/**
 	 * findByOriginId() returns the first match payload.
 	 *
 	 * @return void

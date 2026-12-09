@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/platform-integrations-as-code/tasks.md
+ * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -38,7 +38,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 /**
  * Export writes a directory through the screen's export; import previews and writes only with --confirm.
  *
- * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+ * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
  */
 class ConfigCommandsTest extends TestCase {
 
@@ -322,7 +322,7 @@ class ConfigCommandsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
 	 */
 	public function testImportWithoutAKnownUserIsRefusedBeforeAnythingRuns(): void {
 		$this->configurations->method('exportConfiguration')->willReturn(self::exported());
@@ -346,7 +346,7 @@ class ConfigCommandsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
 	 */
 	public function testThePreviewAndTheImportRunAsTheNamedUser(): void {
 		$this->configurations->method('exportConfiguration')->willReturn(self::exported());

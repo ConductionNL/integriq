@@ -35,7 +35,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-intake-acts-as-the-open-formulieren-connections-account-req-006
+ * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-intake-acts-as-the-open-formulieren-connections-account-req-006
  */
 
 declare(strict_types=1);
@@ -56,7 +56,7 @@ use OCP\IUser;
 /**
  * Resolves, verifies and checks the identity of an Open Formulieren submission.
  *
- * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-intake-acts-as-the-open-formulieren-connections-account-req-006
+ * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-intake-acts-as-the-open-formulieren-connections-account-req-006
  */
 class OpenFormulierenConnection {
 
@@ -109,7 +109,7 @@ class OpenFormulierenConnection {
 	 * @param ORObjectService           $objectService Saves the consumer for the settings section.
 	 * @param ActiveMappingDestinations $destinations  The schemas the account's rights are checked on.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function __construct(
 		private readonly WebhookConnection $webhooks,
@@ -130,7 +130,7 @@ class OpenFormulierenConnection {
 	 *
 	 * @return WebhookProfile
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
 	 */
 	public static function profile(array $rightsSchemas = []): WebhookProfile {
@@ -170,7 +170,7 @@ class OpenFormulierenConnection {
 	 * @throws DsoConnectionUnavailableException When the connection, the account or its rights are missing.
 	 * @throws DsoSignatureException When the signature does not verify.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	public function authenticate(string $rawBody, callable $headerOf): DsoIdentity {
 		return $this->webhooks->authenticate(profile: $this->checkedProfile(), rawBody: $rawBody, headerOf: $headerOf);
@@ -196,7 +196,7 @@ class OpenFormulierenConnection {
 	 *
 	 * @throws DsoConnectionUnavailableException When two or more exist.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/design.md
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/design.md
 	 */
 	public function findConsumer(): ?ObjectEntity {
 		return $this->webhooks->findConsumer(profile: self::profile());
@@ -212,7 +212,7 @@ class OpenFormulierenConnection {
 	 *
 	 * @throws DsoConnectionUnavailableException With reason no_account, account_unknown or account_disabled.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	public function resolveAccount(string $userId): IUser {
 		return $this->webhooks->resolveAccount(profile: self::profile(), userId: $userId);
@@ -246,7 +246,7 @@ class OpenFormulierenConnection {
 	 *
 	 * @return ObjectEntity The saved consumer.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	public function saveConsumer(array $data, ?string $uuid): ObjectEntity {
 		return $this->objectService->saveObject(
@@ -264,7 +264,7 @@ class OpenFormulierenConnection {
 	 *
 	 * @return mixed Whatever the operation returns.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	public function runAs(IUser $account, callable $operation): mixed {
 		return $this->webhooks->runAs(account: $account, operation: $operation);

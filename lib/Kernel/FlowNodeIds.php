@@ -134,6 +134,13 @@ final class FlowNodeIds {
 	public const REFERENCE_NUMBER = 'openconnector.reference-number';
 
 	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\IBabsAgendaItemNode}.
+	 *
+	 * @var string
+	 */
+	public const IBABS_AGENDA_ITEM = 'openconnector.ibabs-agenda-item';
+
+	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\SelfUrlHalNode}.
 	 *
 	 * @var string

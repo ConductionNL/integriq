@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -53,7 +53,7 @@ use RuntimeException;
  * `false` rather than throwing, so a misconfiguration cannot be mistaken for
  * "verification skipped, allow the request".
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
  */
 class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 
@@ -87,7 +87,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 	 *
 	 * @return boolean True only when the signature cryptographically verifies.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-1
 	 */
 	public function verify(?string $signatureHeader, string $rawBody, array $trust): bool {
@@ -210,7 +210,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 	 *
 	 * @return boolean False for unparseable, not-yet-valid, or expired certificates.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
 	 */
 	public function isCertificateCurrentlyValid(string $certPem): bool {
 		$parsed = openssl_x509_parse($certPem);
@@ -244,7 +244,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 	 *
 	 * @return boolean True when the certificate chains to the trusted root.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
 	 */
 	public function chainIsTrusted(string $certPem, string $rootPem, string $intermediatePem = ''): bool {
 		$caFile = null;
@@ -281,7 +281,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 	 *
 	 * @return array<int, string> Human-readable errors; empty when the chain is valid.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
 	 */
 	public function validateChainConfig(string $certPem, string $rootPem, string $intermediatePem = ''): array {
 		$errors = [];
@@ -340,7 +340,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 	 * @return \OpenSSLCertificate|false The certificate, or false.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
 	 */
 	private function readCertificate(string $pem): \OpenSSLCertificate|false {
 		return (new QuietCall())->run(call: static fn (): \OpenSSLCertificate|false => openssl_x509_read($pem));

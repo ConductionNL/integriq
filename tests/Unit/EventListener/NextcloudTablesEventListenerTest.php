@@ -112,6 +112,20 @@ class NextcloudTablesEventListenerTest extends TestCase {
 	}//end testUnrelatedEventIsIgnored()
 
 	/**
+	 * Without any active subscription a row event is not persisted.
+	 *
+	 * @return void
+	 */
+	public function testNoActiveSubscriptionSkipsTheRowEvent(): void {
+		$eventService = $this->createMock(EventService::class);
+		$eventService->expects($this->once())->method('hasActiveSubscriptions')->willReturn(false);
+		$eventService->expects($this->never())->method('handleNextcloudEvent');
+
+		$listener = new NextcloudTablesEventListener($eventService, $this->createMock(LoggerInterface::class));
+		$listener->handle(new RowAddedEvent(new Row(tableId: 3, rowId: 19, values: [])));
+	}//end testNoActiveSubscriptionSkipsTheRowEvent()
+
+	/**
 	 * Each row event sends exactly this payload under its type, and a failure
 	 * is logged with the event's class and never thrown.
 	 *

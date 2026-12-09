@@ -35,7 +35,7 @@ interface DeadLetterProjectionInterface {
 	 *
 	 * @return array<string,mixed> The row, exactly KEYS.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-109--the-dead-letter-read-must-be-payload-free-and-no-tool-may-return-or-accept-payload-content
+	 * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-109--the-dead-letter-read-must-be-payload-free-and-no-tool-may-return-or-accept-payload-content
 	 */
 	public function project(string $store, string $id, array $data): array;
 
@@ -46,7 +46,7 @@ interface DeadLetterProjectionInterface {
 	 *
 	 * @return string The error, at most ERROR_LENGTH characters and an ellipsis.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-109--the-dead-letter-read-must-be-payload-free-and-no-tool-may-return-or-accept-payload-content
+	 * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-109--the-dead-letter-read-must-be-payload-free-and-no-tool-may-return-or-accept-payload-content
 	 */
 	public function truncate(string $value): string;
 }

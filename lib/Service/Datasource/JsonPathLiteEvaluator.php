@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
+ * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -34,7 +34,7 @@ namespace OCA\Integriq\Service\Datasource;
 /**
  * Stateless evaluator for the `$.a.b.c` / `$.a[0].b` value-expression dialect.
  *
- * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
+ * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
  */
 class JsonPathLiteEvaluator {
 	/**
@@ -52,7 +52,7 @@ class JsonPathLiteEvaluator {
 	 *
 	 * @return mixed The resolved value, or null when the path does not resolve.
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
 	 */
 	public function evaluate(mixed $data, string $expr): mixed {
 		$path = self::relativePath(expr: $expr);
@@ -70,7 +70,7 @@ class JsonPathLiteEvaluator {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
 	 */
 	private static function relativePath(string $expr): ?string {
 		$expr = trim($expr);
@@ -92,7 +92,7 @@ class JsonPathLiteEvaluator {
 	 *
 	 * @return mixed
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
 	 */
 	private static function walk(mixed $data, array $tokens): mixed {
 		$current = $data;

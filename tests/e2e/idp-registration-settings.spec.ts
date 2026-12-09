@@ -4,7 +4,7 @@
  *
  * tests/e2e/idp-registration-settings.spec.ts
  *
- * Spec coverage: openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md
  * (REQ-IDPC-008, Beheer > Authenticatie configures the registrations; the
  * screen side of REQ-IDPC-007, readiness is one answer for the screen and
  * the runtime). Task 12 of openspec/changes/portal-idp-broker-config/tasks.md.

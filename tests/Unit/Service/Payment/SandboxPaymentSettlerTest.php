@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-2
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
 /**
  * A log-provider payment is settled on the sandbox checkout (REQ-LPP-010).
  *
- * @spec openspec/changes/payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
+ * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
  */
 class SandboxPaymentSettlerTest extends TestCase {
 

@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/zgw-version-translation/tasks.md
+ * @spec openspec/changes/archive/2026-07-15-zgw-version-translation/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
  * field-level `1.6` delta (VNG `zaken-api` CHANGELOG 1.5.1, `resultaattoelichting`
  * removed as a duplicate of `toelichting`, issue #2157).
  *
- * @spec openspec/changes/zgw-version-translation/specs/zgw-version-translation/spec.md#scenario-resultaat-translates-the-verified-resultaattoelichting-delta-both-directions
+ * @spec openspec/changes/archive/2026-07-15-zgw-version-translation/specs/zgw-version-translation/spec.md#scenario-resultaat-translates-the-verified-resultaattoelichting-delta-both-directions
  */
 class ResultTranslatorTest extends TestCase {
 

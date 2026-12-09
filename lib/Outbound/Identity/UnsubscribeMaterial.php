@@ -19,7 +19,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ namespace OCA\Integriq\Outbound\Identity;
 /**
  * A decision's unsubscribe material on one channel.
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 final class UnsubscribeMaterial {
 
@@ -58,7 +58,7 @@ final class UnsubscribeMaterial {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
 	 */
 	public function isPhone(): bool {
 		return in_array($this->channel, RecipientKey::PHONE_CHANNELS, true);
@@ -69,7 +69,7 @@ final class UnsubscribeMaterial {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
 	 */
 	public function smsText(): string {
 		return (string)($this->material['smsText'] ?? '');
@@ -80,7 +80,7 @@ final class UnsubscribeMaterial {
 	 *
 	 * @return array<string,string>
 	 *
-	 * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
 	 */
 	public function headers(): array {
 		if ($this->channel === RecipientKey::CHANNEL_EMAIL && is_array($this->material['headers'] ?? null) === true) {

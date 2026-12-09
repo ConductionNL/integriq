@@ -22,7 +22,7 @@
  * admin, who is not the agent. Without Hermiq on the instance the flow is
  * skipped, naming the missing app.
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md
+ * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md
  */
 
 import type { APIRequestContext, APIResponse } from '@playwright/test'

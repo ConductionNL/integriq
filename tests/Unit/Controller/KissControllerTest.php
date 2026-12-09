@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/kiss-kcc-bridge/tasks.md
+ * @spec openspec/changes/archive/2026-07-14-kiss-kcc-bridge/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the KISS push (createKlantcontact) endpoint.
  *
- * @spec openspec/changes/kiss-kcc-bridge/specs/kiss-kcc-bridge/spec.md#requirement-push-endpoint-registering-a-klantcontact-and-linking-a-case
+ * @spec openspec/changes/archive/2026-07-14-kiss-kcc-bridge/specs/kiss-kcc-bridge/spec.md#requirement-push-endpoint-registering-a-klantcontact-and-linking-a-case
  */
 class KissControllerTest extends TestCase {
 
@@ -297,4 +297,37 @@ class KissControllerTest extends TestCase {
 		$this->assertSame(['error' => 'not_configured', 'message' => 'No active KISS source configured'], $response->getData());
 
 	}//end testCreateKlantcontactFailureEnvelopesAreExact()
+
+	/**
+	 * The contact-succeeded flag and the involved party are passed on to the push.
+	 *
+	 * @return void
+	 */
+	public function testCreateKlantcontactPassesFlagAndInvolvedParty(): void {
+		$this->request->method('getParams')->willReturn(
+			[
+				'onderwerp' => 'Melding',
+				'channel' => 'telefoon',
+				'indicationContactSucceeded' => '1',
+				'involvedParty' => ['bsn' => '999993653'],
+				'tekst' => 42,
+			]
+		);
+
+		$this->syncService->expects($this->once())
+			->method('pushCustomerContact')
+			->with(
+				[
+					'onderwerp' => 'Melding',
+					'channel' => 'telefoon',
+					'tekst' => '42',
+					'indicationContactSucceeded' => true,
+					'involvedParty' => ['bsn' => '999993653'],
+				]
+			)
+			->willReturn(['id' => 'kiss-id-2']);
+
+		$this->assertSame(Http::STATUS_OK, $this->controller->createCustomerContact()->getStatus());
+
+	}//end testCreateKlantcontactPassesFlagAndInvolvedParty()
 }//end class

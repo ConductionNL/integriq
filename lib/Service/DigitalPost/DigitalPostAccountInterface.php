@@ -44,7 +44,7 @@ interface DigitalPostAccountInterface {
 	 *
 	 * @throws DsoConnectionUnavailableException When two or more exist.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function findConsumer(): ?ObjectEntity;
 
@@ -55,7 +55,7 @@ interface DigitalPostAccountInterface {
 	 *
 	 * @throws DsoConnectionUnavailableException When there is no usable account.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function resolve(): IUser;
 
@@ -68,7 +68,7 @@ interface DigitalPostAccountInterface {
 	 *
 	 * @throws DsoConnectionUnavailableException With reason no_account, account_unknown or account_disabled.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function account(string $userId): IUser;
 
@@ -79,7 +79,7 @@ interface DigitalPostAccountInterface {
 	 *
 	 * @return list<string>|null The missing actions, or null when OpenRegister cannot say.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function missingRights(string $userId): ?array;
 
@@ -91,7 +91,7 @@ interface DigitalPostAccountInterface {
 	 *
 	 * @return mixed Whatever the operation returns.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function runAs(IUser $account, callable $operation): mixed;
 
@@ -107,7 +107,7 @@ interface DigitalPostAccountInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function runOrRefuse(string $what, callable $operation, callable $refuse): void;
 
@@ -117,7 +117,7 @@ interface DigitalPostAccountInterface {
 	 * @return array{configured: bool, userId: string, state: string, displayName: string, message: string}
 	 *         `state` is `ok`, or the reason the account is not usable.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
 	 */
 	public function describe(): array;
 
@@ -129,7 +129,7 @@ interface DigitalPostAccountInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
 	 */
 	public function alert(DsoConnectionUnavailableException $exception, string $what): void;
 }

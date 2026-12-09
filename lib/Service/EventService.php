@@ -92,8 +92,8 @@ use RuntimeException;
  * normalization, so a two-way constructor dependency would be circular (see that class's
  * docblock).
  *
- * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-2
- * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-2
  * @spec openspec/specs/peppol-access-point-connector/spec.md#requirement-delivery-status-cloudevents-on-every-state-change-req-004
  */
 class EventService implements EventServiceInterface {
@@ -147,7 +147,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @var string
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public const DELIVERY_REQUESTED_TYPE = 'nl.conduction.delivery.requested';
 
@@ -255,7 +255,7 @@ class EventService implements EventServiceInterface {
 	 * @return boolean True when at least one `event_subscription` with
 	 *                 `status = 'active'` exists.
 	 *
-	 * @spec openspec/changes/outbound-webhooks-activation/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-07-14-outbound-webhooks-activation/tasks.md#task-3
 	 */
 	public function hasActiveSubscriptions(): bool {
 		$matches = $this->objectService->findAll(
@@ -489,7 +489,7 @@ class EventService implements EventServiceInterface {
 	 * @return boolean
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function doesEventMatchSubscription(ObjectEntity $event, ObjectEntity $subscription): bool {
 		$eventData = $event->getObject();
@@ -533,7 +533,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return array<string, string> The attribute, or [] when the object has no organisation.
 	 *
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function organisationAttribute(ObjectEntity $object): array {
 		$organisation = $this->organisationOf(object: $object);
@@ -688,8 +688,8 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return boolean True when delivered successfully.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-2
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-2
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-push-delivery-with-status-tracking-and-retry-sweep-req-002
 	 */
 	public function deliverMessage(ObjectEntity $message, ?ExecutionTraceContext $trace = null): bool {
@@ -843,7 +843,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-2
 	 */
 	private function buildPushRequest(PushDelivery $delivery): void {
 		$subscriptionData = $delivery->subscriptionData;
@@ -882,7 +882,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return string|null The previous secret, or null outside the grace period.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-2
 	 */
 	private function previousSigningSecret(array $subscriptionData): ?string {
 		if ($this->signatureService->isRotationGraceActive(
@@ -1122,7 +1122,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-2
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-retry-backoff-policy-must-be-independently-configurable-req-009
 	 * @spec openspec/specs/webhook-signing/spec.md#requirement-an-unsigned-subscription-and-an-unsigned-attempt-are-marked-req-sow-003
 	 */
@@ -1203,7 +1203,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return string ISO 8601 timestamp of the next scheduled attempt.
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-2
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-retry-backoff-policy-must-be-independently-configurable-req-009
 	 */
 	private function computeNextAttempt(DateTime $base, int $retryCount, ?int $retryAfter, array $retryPolicy = []): string {
@@ -1232,7 +1232,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return integer|null Seconds to wait, or null when the header is absent/unparseable.
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-2
 	 */
 	private function parseRetryAfter(string $header): ?int {
 		$header = trim($header);
@@ -1266,7 +1266,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return array The attempts array with the new entry appended.
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-2
 	 * @spec openspec/specs/webhook-signing/spec.md#requirement-an-unsigned-subscription-and-an-unsigned-attempt-are-marked-req-sow-003
 	 */
 	private function appendAttempt(array $attempts, string $at, ?int $statusCode, ?string $error, ?bool $signed = null): array {
@@ -2541,7 +2541,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	private function dispatchDeliveryConcluded(
 		ObjectEntity $message,
@@ -2655,7 +2655,7 @@ class EventService implements EventServiceInterface {
 	 * @throws InvalidMessageStateException When the message is not in a replayable state.
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-2
 	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-audited-replay-returning-the-message-to-the-delivery-machine-req-dlr-003
 	 */
 	public function replayMessage(string $id, string $actorUid): ObjectEntity {
@@ -2772,7 +2772,7 @@ class EventService implements EventServiceInterface {
 	 * @throws InvalidMessageStateException When the message is not in a discardable state.
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-2
 	 */
 	public function discardMessage(string $id, string $actorUid): ObjectEntity {
 		$message = $this->objectService->find(
@@ -2910,7 +2910,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return integer Number of successfully delivered messages.
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-3
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-push-delivery-with-status-tracking-and-retry-sweep-req-002
 	 */
 	public function processRetries(int $maxRetries = self::DEFAULT_MAX_RETRIES): int {
@@ -3175,8 +3175,8 @@ class EventService implements EventServiceInterface {
 	 * @throws Exception On event processing failure.
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function ingestDeliveryRequest(DeliveryRequestedEvent $request): array {
 		$run = $this->startDeliveryIngest(request: $request);
@@ -3593,7 +3593,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
 	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	public function handleObjectCreated(ObjectEntity $object): array {
 		$objectData = $object->getObject();
@@ -3635,7 +3635,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
 	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	public function handleObjectUpdated(ObjectEntity $oldObject, ObjectEntity $newObject): array {
 		$oldData = $oldObject->getObject();
@@ -3681,7 +3681,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
 	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	public function handleObjectDeleted(ObjectEntity $object): array {
 		$objectData = $object->getObject();

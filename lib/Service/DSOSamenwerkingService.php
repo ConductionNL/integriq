@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
  * Supports sending adviesverzoeken to partner organisations identified by OIN,
  * and storing received adviezen linked to a zaak.
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
  */
 class DSOSamenwerkingService {
 
@@ -76,7 +76,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'success', 'adviesverzoekId', and 'message' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 *
 	 * @orphaned-write-capability exclude Deferred, NOT dismissed — tracked in
 	 * ConductionNL/integriq#1536. Zero production callers, verified on both
@@ -109,7 +109,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'success', 'adviesverzoekId', and 'message' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function deliver(AdviesverzoekRun $run, MtlsJsonPost $post): array {
 		try {
@@ -129,7 +129,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'success', 'adviesverzoekId', and 'message' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function failed(AdviesverzoekRun $run, \Exception $exception): array {
 		$this->logger->error(
@@ -157,7 +157,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'success', 'adviesverzoekId', and 'message' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function answered(AdviesverzoekRun $run, int $statusCode): array {
 		if ($statusCode >= 200 && $statusCode < 300) {
@@ -187,7 +187,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'success', 'adviesverzoekId', and 'message' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function accepted(AdviesverzoekRun $run): array {
 		$this->logger->info(
@@ -218,7 +218,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'stored', 'adviesId', and 'caseId' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	public function receiveAdvies(array $adviesPayload, string $caseId): array {
 		$field = $this->missingAdviesField(adviesPayload: $adviesPayload);
@@ -237,7 +237,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return string|null The field.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function missingAdviesField(array $adviesPayload): ?string {
 		foreach (self::REQUIRED_ADVIES_FIELDS as $field) {
@@ -258,7 +258,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'stored', 'adviesId', 'caseId' and 'error' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function refuseAdvies(string $caseId, string $field): array {
 		$this->logger->warning(
@@ -286,7 +286,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'stored', 'adviesId', and 'caseId' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function storeAdvies(array $adviesPayload, string $caseId): array {
 		$adviesId = $adviesPayload['adviesId'];
@@ -320,7 +320,7 @@ class DSOSamenwerkingService {
 	 * @return array Payload array with 'adviesverzoekId', 'caseId', 'partnerOin',
 	 *               'termijn', and 'zaakDocumenten' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	public function buildAdviesverzoekPayload(array $case, string $partnerOin, string $term): array {
 		$adviesverzoekId = uniqid(prefix: 'avz-', more_entropy: true);

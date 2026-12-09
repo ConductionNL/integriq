@@ -19,7 +19,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
+ * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ use OCA\Integriq\Service\CallServiceInterface;
 /**
  * A dashboard value asked of a source, and its cache keys.
  *
- * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
+ * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
  */
 final class DatasourceQuery {
 
@@ -50,7 +50,7 @@ final class DatasourceQuery {
 	 * @param array        $params    Query parameters forwarded to the source call (url/host already removed).
 	 * @param integer|null $ttl       The requested cache TTL in seconds, if any.
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
 	 */
 	public function __construct(
 		public readonly string $sourceId,
@@ -67,7 +67,7 @@ final class DatasourceQuery {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
 	 */
 	public function freshKey(): string {
 		return 'fresh_' . $this->cacheKey;
@@ -78,7 +78,7 @@ final class DatasourceQuery {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
 	 */
 	public function staleKey(): string {
 		return 'stale_' . $this->cacheKey;
@@ -89,7 +89,7 @@ final class DatasourceQuery {
 	 *
 	 * @return array
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-egress-is-constrained-to-the-source-never-the-caller
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-egress-is-constrained-to-the-source-never-the-caller
 	 */
 	public function requestConfig(): array {
 		if (empty($this->params) === true) {

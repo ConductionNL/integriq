@@ -153,4 +153,29 @@ class SelfUrlHalNodeTest extends TestCase {
 		$this->node->execute($this->call([['id' => 'kc-1']]));
 
 	}//end testAnUnknownEndpointFailsTheStep()
+
+	/**
+	 * A failing endpoint read fails the step like an unknown endpoint.
+	 *
+	 * @return void
+	 */
+	public function testAFailingEndpointReadFailsTheStep(): void {
+		$this->objects->method('find')->willThrowException(new \RuntimeException('database down'));
+
+		$this->expectException(FlowNodeException::class);
+		$this->expectExceptionMessage('Endpoint "klantcontacten" was not found.');
+		$this->node->execute($this->call([['id' => 'kc-1']]));
+
+	}//end testAFailingEndpointReadFailsTheStep()
+
+	/**
+	 * No items means no endpoint read and no output.
+	 *
+	 * @return void
+	 */
+	public function testNoItemsReadsNothing(): void {
+		$this->objects->expects($this->never())->method('find');
+		$this->assertSame([], $this->node->execute($this->call([])));
+
+	}//end testNoItemsReadsNothing()
 }//end class

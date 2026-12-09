@@ -16,7 +16,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md
  */
 
 declare(strict_types=1);
@@ -397,7 +397,7 @@ class OptOutRegistryTest extends TestCase {
 	/**
 	 * An erasure redacts the person's earlier log entries: hashed key, kind, decision and date stay.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#scenario-the-earlier-entries-no-longer-show-the-address
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#scenario-the-earlier-entries-no-longer-show-the-address
 	 *
 	 * @return void
 	 */
@@ -459,7 +459,7 @@ class OptOutRegistryTest extends TestCase {
 	/**
 	 * Another person's entries are untouched, and a later send is logged as before.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#scenario-another-persons-entries-are-untouched
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#scenario-another-persons-entries-are-untouched
 	 *
 	 * @return void
 	 */

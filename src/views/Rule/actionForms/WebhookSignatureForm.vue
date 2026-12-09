@@ -6,7 +6,7 @@
   secret and timestamp tolerance. The rule verifies the inbound signature
   over the RAW request body before any other rule runs; order it first.
 
-  @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5
+  @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5
 -->
 <template>
 	<div class="action-form">
@@ -63,7 +63,7 @@ export default {
 	components: { NcSelect, NcTextField },
 	props: { ...valueProp },
 	computed: {
-		/** @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5 */
+		/** @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5 */
 		schemeOptions() {
 			return SCHEMES.map((row) => ({
 				id: row.id,
@@ -71,7 +71,7 @@ export default {
 			}))
 		},
 
-		/** @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5 */
+		/** @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5 */
 		selectedSchemeOption() {
 			return (
 				this.schemeOptions.find(
@@ -89,7 +89,7 @@ export default {
 		 *
 		 * @param {{id: string, label: string}|null} option The selected entry
 		 *   from `schemeOptions` (openconnector / stripe / github).
-		 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5
 		 */
 		onSchemePick(option) {
 			this.patch('scheme', option?.id || 'openconnector')

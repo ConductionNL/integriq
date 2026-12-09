@@ -17,7 +17,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/stuf-zkn-bridge/tasks.md
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/tasks.md
  */
 
 declare(strict_types=1);
@@ -27,7 +27,7 @@ namespace OCA\Integriq\Service\StufZkn;
 /**
  * The stuurgegevens of one outbound StUF-ZKN message.
  *
- * @spec openspec/changes/stuf-zkn-bridge/tasks.md
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/tasks.md
  */
 final class Stuurgegevens {
 

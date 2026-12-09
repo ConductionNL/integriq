@@ -27,7 +27,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
  */
 
 declare(strict_types=1);
@@ -51,7 +51,7 @@ use Throwable;
  *
  * @SuppressWarnings(PHPMD.StaticAccess) IdPMetadataParser::parseXML() is the toolkit's metadata reader.
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
  */
 class SamlServiceProviderAdapter implements GovernmentIdpAdapterInterface {
 	use RegistrationAdapterSupport;
@@ -100,7 +100,7 @@ class SamlServiceProviderAdapter implements GovernmentIdpAdapterInterface {
 	 * @param string             $entityId     Our EntityID: the registration's own, else its metadata address (D3).
 	 * @param string             $acsUrl       The shared assertion consumer service of the registration's provider.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
 	 */
 	public function __construct(
 		private readonly IdpRegistration $registration,
@@ -127,7 +127,7 @@ class SamlServiceProviderAdapter implements GovernmentIdpAdapterInterface {
 	 *
 	 * @throws IdpAssertionException When there is no relay state, or the metadata or the signing key cannot be used.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
 	 */
 	public function beginAuthentication(array $context): array {
 		$relayState = trim((string)($context['relayState'] ?? ''));
@@ -166,7 +166,7 @@ class SamlServiceProviderAdapter implements GovernmentIdpAdapterInterface {
 	 *
 	 * @throws IdpAssertionException When the callback carries no Response, or the Response does not verify.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
 	 */
 	public function readAssertion(array $callback): array {
 		$encoded = ($callback['SAMLResponse'] ?? null);

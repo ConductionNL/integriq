@@ -10,7 +10,7 @@
   send. A failed or replayed trace is always sent. The collector login is a
   credential name from the credential store, never a secret typed here.
 
-  @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+  @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 -->
 <template>
 	<section class="integriq-admin__section" data-testid="admin-otel-section">
@@ -121,7 +121,7 @@ export default {
 	computed: {
 		/**
 		 * @return {string} The setting endpoint.
-		 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+		 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 		 */
 		settingUrl() {
 			return URL
@@ -132,7 +132,7 @@ export default {
 			 * The sampling ratio shown as a percentage.
 			 *
 			 * @return {string}
-			 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+			 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 			 */
 			get: function () {
 				return String(Math.round(this.form.samplingRatio * 100))
@@ -142,7 +142,7 @@ export default {
 			 * Store a typed percentage as a ratio.
 			 *
 			 * @param {string} value The percentage.
-			 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+			 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 			 */
 			set: function (value) {
 				const percent = Number(value)
@@ -161,7 +161,7 @@ export default {
 		 *
 		 * @param {object|null} data The stored setting.
 		 * @return {void}
-		 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+		 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 		 */
 		applyStored(data) {
 			this.form = { ...this.form, ...data }
@@ -171,7 +171,7 @@ export default {
 		 * What to store.
 		 *
 		 * @return {object} The request body.
-		 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
+		 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-is-configured-by-an-administrator-req-otel-005
 		 */
 		settingBody() {
 			return { ...this.form }

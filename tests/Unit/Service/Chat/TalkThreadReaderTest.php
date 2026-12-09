@@ -204,4 +204,13 @@ class TalkThreadReaderTest extends TestCase {
 		self::assertSame([], $thread['participants']);
 		self::assertSame([['id' => '42', 'at' => '2025-03-03T09:12:00+00:00', 'actorLabel' => 'pjansen', 'text' => 'message 42', 'isHit' => true]], $thread['messages']);
 	}//end testAContextOfZeroReadsOnlyTheHitAndAOneToOneKind()
+
+	public function testAParticipantWithoutADisplayNameIsLabelledByActorId(): void {
+		$this->container->method('get')->willReturn($this->participants(names: ['pjansen' => '']));
+		$this->comments->method('get')->willReturn($this->comment(id: 42, actorId: 'pjansen'));
+
+		$thread = $this->reader()->read(room: $this->room(), token: 'abc123', messageId: '42', userId: 'pjansen', context: 0);
+
+		self::assertSame([['id' => 'pjansen', 'label' => 'pjansen']], $thread['participants']);
+	}//end testAParticipantWithoutADisplayNameIsLabelledByActorId()
 }//end class

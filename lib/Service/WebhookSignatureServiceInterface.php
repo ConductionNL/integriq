@@ -40,7 +40,7 @@ interface WebhookSignatureServiceInterface {
 	 *
 	 * @throws \Exception When secure randomness is unavailable.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
 	 */
 	public function generateSecret(): string;
 
@@ -57,7 +57,7 @@ interface WebhookSignatureServiceInterface {
 	 *
 	 * @return string The header value (`t=<unix>,v1=<hex>[,v1=<hex>]`).
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-2
 	 */
 	public function sign(string $rawBody, string $secret, ?string $previousSecret = null, ?int $timestamp = null): string;
 
@@ -74,7 +74,7 @@ interface WebhookSignatureServiceInterface {
 	 *
 	 * @return boolean True when the signature verifies.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-1
 	 */
 	public function verify(string $rawBody, string $headerValue, array $config): bool;
 
@@ -85,7 +85,7 @@ interface WebhookSignatureServiceInterface {
 	 *
 	 * @return boolean True when the previous secret should still be used to sign.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-2
 	 */
 	public function isRotationGraceActive(?string $secretRotatedAt): bool;
 }

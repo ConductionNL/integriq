@@ -19,7 +19,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use OCP\App\IAppManager;
 /**
  * The idpRegistration objects and their readiness (design D2, D6).
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
  */
 class IdpRegistrationService {
 
@@ -82,7 +82,7 @@ class IdpRegistrationService {
 	 *
 	 * @return list<IdpRegistration>
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 	 */
 	public function all(): array {
 		$objects = $this->objectService->findAll(
@@ -117,7 +117,7 @@ class IdpRegistrationService {
 	 *
 	 * @return list<IdpRegistration>
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
 	 */
 	public function findAll(string $organisation, string $provider): array {
 		if (trim($organisation) === '' || trim($provider) === '') {
@@ -161,7 +161,7 @@ class IdpRegistrationService {
 	 *
 	 * @return IdpRegistration|null
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
 	 */
 	public function find(string $organisation, string $provider): ?IdpRegistration {
 		return ($this->findAll(organisation: $organisation, provider: $provider)[0] ?? null);
@@ -178,7 +178,7 @@ class IdpRegistrationService {
 	 *
 	 * @throws IdpRegistrationConflictException When another registration exists for the organisation and provider.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
 	 */
 	public function save(array $data, ?string $uuid = null): IdpRegistration {
 		$candidate = new IdpRegistration(id: (string)$uuid, data: $data);
@@ -217,7 +217,7 @@ class IdpRegistrationService {
 	 *
 	 * @return IdpReadiness
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
 	 */
 	public function readiness(IdpRegistration $registration): IdpReadiness {
 		if ($registration->isEnabled() === false) {

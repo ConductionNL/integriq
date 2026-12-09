@@ -10,8 +10,8 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/live-payment-providers/tasks.md#task-4
- * @spec openspec/changes/live-payment-providers/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/tasks.md#task-5
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for payment creation + the signed inbound receive webhook.
  *
- * @spec openspec/changes/live-payment-providers/specs/live-payment-providers/spec.md
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/specs/live-payment-providers/spec.md
  */
 class PaymentsControllerTest extends TestCase {
 
@@ -356,5 +356,32 @@ class PaymentsControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_BAD_GATEWAY, $failed->getStatus());
 		$this->assertSame('payment_provider_unavailable', $failed->getData()['error']);
 	}//end testTerminalsMapsAMissingSourceAndAProviderFailure()
+
+	/**
+	 * Terminals and the key check both refuse an unauthenticated caller.
+	 *
+	 * @return void
+	 */
+	public function testTerminalsAndCheckRequireAuthentication(): void {
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$controller = new PaymentsController(
+			'integriq',
+			$this->request,
+			$this->paymentIntentService,
+			$this->signatureService,
+			$userSession,
+			$this->actionAuth,
+			$this->l,
+			$this->logger
+		);
+
+		$this->actionAuth->expects($this->never())->method($this->anything());
+		$this->paymentIntentService->expects($this->never())->method($this->anything());
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->terminals('pay')->getStatus());
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->check()->getStatus());
+
+	}//end testTerminalsAndCheckRequireAuthentication()
 
 }//end class

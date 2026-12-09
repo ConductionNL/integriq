@@ -59,7 +59,7 @@ import { NcButton, NcSelectUsers } from '@nextcloud/vue'
  * Admin editor for the digital post service account: the account of the
  * one `digital-post` consumer. Saving writes that consumer.
  *
- * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+ * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
  */
 export default {
 	name: 'DigitalPostAccountSettings',
@@ -85,7 +85,7 @@ export default {
 		/**
 		 * The one-line state of the account.
 		 *
-		 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+		 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 		 */
 		state() {
 			const account = this.account || { state: 'no_connection' }
@@ -119,7 +119,7 @@ export default {
 		},
 	},
 
-	/** @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007 */
+	/** @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007 */
 	async mounted() {
 		try {
 			const { data } = await axios.get(
@@ -141,7 +141,7 @@ export default {
 		 * Show the account as the server describes it.
 		 *
 		 * @param {object} account The described account.
-		 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+		 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 		 */
 		apply(account) {
 			this.account = account
@@ -159,7 +159,7 @@ export default {
 		 * Look up accounts for the picker through Nextcloud's autocomplete.
 		 *
 		 * @param {string} text The typed text.
-		 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+		 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 		 */
 		async search(text) {
 			if (!text || text.length < 2) {
@@ -192,7 +192,7 @@ export default {
 			}
 		},
 
-		/** @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007 */
+		/** @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007 */
 		async save() {
 			this.saving = true
 			this.accountError = ''

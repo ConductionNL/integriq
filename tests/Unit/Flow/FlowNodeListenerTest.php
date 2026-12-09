@@ -31,6 +31,8 @@ use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\ContractSweepNode;
 use OCA\Integriq\Flow\DownloadNode;
 use OCA\Integriq\Flow\EventEmitNode;
+use OCA\Integriq\Flow\IBabsAgendaItemNode;
+use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\Integriq\Flow\ExtendExternalInputNode;
 use OCA\Integriq\Flow\FetchFileNode;
 use OCA\Integriq\Flow\FilePartsCreateNode;
@@ -246,6 +248,13 @@ class FlowNodeListenerTest extends TestCase {
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
+			),
+			ibabsAgendaItemNode: new IBabsAgendaItemNode(
+				container: $this->createMock(ContainerInterface::class),
+				rawSources: $this->createMock(RawSourceResolver::class),
+				l10n: $l10n,
+				urlGenerator: $urlGenerator,
+				logger: $this->createMock(LoggerInterface::class)
 			)
 		);
 
@@ -281,7 +290,8 @@ class FlowNodeListenerTest extends TestCase {
 		$this->assertArrayHasKey('openconnector.selfurl-hal', $nodes);
 		$this->assertArrayHasKey('openconnector.approval-request', $nodes);
 		$this->assertArrayHasKey('openconnector.event-emit', $nodes);
-		$this->assertCount(18, $nodes);
+		$this->assertArrayHasKey('openconnector.ibabs-agenda-item', $nodes);
+		$this->assertCount(19, $nodes);
 
 		foreach ($nodes as $node) {
 			$this->assertNotSame('', $node->getDisplayName());

@@ -25,7 +25,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+ * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use OCP\EventDispatcher\Event;
 /**
  * Terminal outcome of a cross-app delivery request.
  *
- * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+ * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
  *
  * @SuppressWarnings(PHPMD.ExcessiveParameterList) -- the ADR-041 event contract is a flat
  * readonly provenance envelope (sourceApp, subject coordinates, kind/channel, correlation);
@@ -91,7 +91,7 @@ class DeliveryConcludedEvent extends Event {
 	 *
 	 * @return string The source app id.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getSourceApp(): string {
 		return $this->sourceApp;
@@ -102,7 +102,7 @@ class DeliveryConcludedEvent extends Event {
 	 *
 	 * @return string The correlation id.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getCorrelationId(): string {
 		return $this->correlationId;
@@ -113,7 +113,7 @@ class DeliveryConcludedEvent extends Event {
 	 *
 	 * @return string The subject id.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getSubjectId(): string {
 		return $this->subjectId;
@@ -124,7 +124,7 @@ class DeliveryConcludedEvent extends Event {
 	 *
 	 * @return string The channel.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getChannel(): string {
 		return $this->channel;
@@ -135,7 +135,7 @@ class DeliveryConcludedEvent extends Event {
 	 *
 	 * @return string One of the STATUS_* constants.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getStatus(): string {
 		return $this->status;
@@ -146,7 +146,7 @@ class DeliveryConcludedEvent extends Event {
 	 *
 	 * @return string The event uuid.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getEventId(): string {
 		return $this->eventId;
@@ -157,7 +157,7 @@ class DeliveryConcludedEvent extends Event {
 	 *
 	 * @return string The message uuid.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getMessageId(): string {
 		return $this->messageId;
@@ -168,7 +168,7 @@ class DeliveryConcludedEvent extends Event {
 	 *
 	 * @return int The attempt count.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getAttempts(): int {
 		return $this->attempts;
@@ -179,7 +179,7 @@ class DeliveryConcludedEvent extends Event {
 	 *
 	 * @return string|null The error, or null on success.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getError(): ?string {
 		return $this->error;
@@ -190,7 +190,7 @@ class DeliveryConcludedEvent extends Event {
 	 *
 	 * @return string ISO 8601 timestamp.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getConcludedAt(): string {
 		return $this->concludedAt;

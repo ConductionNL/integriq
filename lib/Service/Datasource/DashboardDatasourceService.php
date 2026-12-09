@@ -24,7 +24,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md
+ * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -51,7 +51,7 @@ use Psr\Log\LoggerInterface;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md
+ * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md
  */
 class DashboardDatasourceService implements DashboardDatasourceServiceInterface {
 
@@ -137,9 +137,9 @@ class DashboardDatasourceService implements DashboardDatasourceServiceInterface 
 	 * @throws \OCA\OpenRegister\Exception\NotAuthorizedException When the current user may not read the source.
 	 * @throws \OCP\AppFramework\Db\DoesNotExistException When the source does not exist.
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-egress-is-constrained-to-the-source-never-the-caller
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-egress-is-constrained-to-the-source-never-the-caller
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
 	 * @spec openspec/specs/dashboard-http-datasource/spec.md#requirement-caller-authorization-honours-the-source-s-read-access
 	 */
 	public function resolve(string $sourceId, string $valueExpr, array $params = [], ?int $ttl = null): array {
@@ -192,7 +192,7 @@ class DashboardDatasourceService implements DashboardDatasourceServiceInterface 
 	 *
 	 * @return array{value: mixed, fetchedAt: string, stale: bool} The resolved value and cache-freshness metadata.
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
 	 */
 	private function fetchValue(ObjectEntity $source, DatasourceQuery $query): array {
 		$effectiveTtl = $this->effectiveTtl(sourceData: $source->getObject(), requestedTtl: $query->ttl);
@@ -230,7 +230,7 @@ class DashboardDatasourceService implements DashboardDatasourceServiceInterface 
 	 *
 	 * @return array|null The decoded body (empty when it is no JSON object or list), or null when the call threw or answered outside 2xx.
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-egress-is-constrained-to-the-source-never-the-caller
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-egress-is-constrained-to-the-source-never-the-caller
 	 */
 	private function fetchBody(ObjectEntity $source, DatasourceQuery $query): ?array {
 		try {
@@ -268,7 +268,7 @@ class DashboardDatasourceService implements DashboardDatasourceServiceInterface 
 	 *
 	 * @return array{value: mixed, fetchedAt: string, stale: bool}
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
 	 */
 	private function staleOrNullResponse(string $staleKey): array {
 		$stale = $this->cache->get($staleKey);
@@ -317,7 +317,7 @@ class DashboardDatasourceService implements DashboardDatasourceServiceInterface 
 	 *
 	 * @return boolean True when the window's call budget is exhausted.
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
 	 */
 	private function isRateLimited(string $sourceId): bool {
 		$now = time();

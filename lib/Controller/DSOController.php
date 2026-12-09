@@ -19,8 +19,8 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-1
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -58,8 +58,8 @@ use Throwable;
  * Controller for the DSO STAM koppelvlak inbound endpoint plus the
  * authenticated dso-connector-adapter read/outbound surface.
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-1
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md
  *
  * @SuppressWarnings(PHPMD.ShortVariable)
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) -- the error mapping switches on
@@ -86,7 +86,7 @@ class DSOController extends Controller {
 	 *                                  endpoints).
 	 * @param IL10N $l The localization service.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-3
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	public function __construct(
@@ -130,7 +130,7 @@ class DSOController extends Controller {
 	 * @return JSONResponse HTTP 202 once stored, 400 on validation error, 401 on signature error,
 	 *                      503 when the verzoek could not be stored.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-4
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -211,7 +211,7 @@ class DSOController extends Controller {
 	 *
 	 * @return array<string, mixed> The parsed verzoek.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-1
 	 */
 	private function parseVerzoek(array $body): array {
 		$request = $this->parser->parseRequest(payload: $body);
@@ -335,7 +335,7 @@ class DSOController extends Controller {
 	 *
 	 * @return JSONResponse `{results: [...]}`, or a 401 error envelope.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-rest-surface-to-list-and-complete-mapped-verzoeken-req-004
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-rest-surface-to-list-and-complete-mapped-verzoeken-req-004
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -364,7 +364,7 @@ class DSOController extends Controller {
 	 *
 	 * @return JSONResponse The verzoek record, or a 401/404 error envelope.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-rest-surface-to-list-and-complete-mapped-verzoeken-req-004
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-rest-surface-to-list-and-complete-mapped-verzoeken-req-004
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -403,7 +403,7 @@ class DSOController extends Controller {
 	 *
 	 * @return JSONResponse The dispatch outcome, or a 400/401/404/502/503 error envelope.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -457,7 +457,7 @@ class DSOController extends Controller {
 	 *
 	 * @return string The raw request body.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-3
 	 */
 	private function getRawContent(): string {
 		return (new RawRequestBody())->read();

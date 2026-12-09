@@ -17,7 +17,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use OCP\IDBConnection;
  *
  * @template-extends QBMapper<UnsubscribeShortLink>
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
  */
 class UnsubscribeShortLinkMapper extends QBMapper implements UnsubscribeShortLinkMapperInterface {
 
@@ -49,7 +49,7 @@ class UnsubscribeShortLinkMapper extends QBMapper implements UnsubscribeShortLin
 	 *
 	 * @param IDBConnection $db The database connection.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
 	 */
 	public function __construct(IDBConnection $db) {
 		parent::__construct(db: $db, tableName: self::TABLE, entityClass: UnsubscribeShortLink::class);
@@ -63,7 +63,7 @@ class UnsubscribeShortLinkMapper extends QBMapper implements UnsubscribeShortLin
 	 *
 	 * @return UnsubscribeShortLink The stored link.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
 	 */
 	public function store(UnsubscribeShortLink $link): UnsubscribeShortLink {
 		return $this->insert(entity: $link);
@@ -77,7 +77,7 @@ class UnsubscribeShortLinkMapper extends QBMapper implements UnsubscribeShortLin
 	 *
 	 * @return UnsubscribeShortLink|null The link.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
 	 */
 	public function findByShortId(string $shortId): ?UnsubscribeShortLink {
 		$qb = $this->db->getQueryBuilder();

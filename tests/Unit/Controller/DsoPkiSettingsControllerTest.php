@@ -224,7 +224,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
 	 */
 	public function testAChosenAccountJoinsTheIntakeGroup(): void {
 		$this->worldGroupGrants = ['dso-intake' => ['create', 'update']];
@@ -244,7 +244,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
 	 */
 	public function testARefusedAccountDoesNotStayInTheIntakeGroup(): void {
 		$this->addAccount(uid: 'reader', grants: ['read']);
@@ -262,7 +262,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
 	 */
 	public function testThePreviousAccountLeavesTheIntakeGroup(): void {
 		$this->worldGroupGrants = ['dso-intake' => ['create', 'update']];
@@ -284,7 +284,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/intake-handler-group-notice/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced
+	 * @spec openspec/changes/archive/2026-11-12-intake-handler-group-notice/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced
 	 */
 	public function testGetReportsWhetherTheHandlerGroupIsEmpty(): void {
 		$this->addDsoConsumer(userId: 'dso-intake');

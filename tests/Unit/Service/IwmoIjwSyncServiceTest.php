@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/iwmo-ijw-adapter/tasks.md
+ * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -44,7 +44,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.TooManyPublicMethods)
  *
- * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md
+ * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md
  */
 class IwmoIjwSyncServiceTest extends TestCase {
 
@@ -290,7 +290,7 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-successful-outbound-send-persists-a-sent-record-with-its-ref
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-successful-outbound-send-persists-a-sent-record-with-its-ref
 	 */
 	public function testSendBerichtPersistsSentRecordOnSuccess(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -315,7 +315,7 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-the-sent-envelope-carries-the-raw-bsn-but-the-audit-record-does-not
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-the-sent-envelope-carries-the-raw-bsn-but-the-audit-record-does-not
 	 */
 	public function testSendBerichtHashesBsnBeforePersistence(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -334,7 +334,7 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-failed-outbound-send-persists-a-failed-record-with-the-error-and-is-retried-later
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-failed-outbound-send-persists-a-failed-record-with-the-error-and-is-retried-later
 	 */
 	public function testSendBerichtPersistsFailedRecordAndRethrows(): void {
 		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);
@@ -551,7 +551,7 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
 	 */
 	public function testOneFailingRetryDoesNotAbortSweep(): void {
 		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);

@@ -8,7 +8,7 @@
   - returned and when it was connected; Disconnect revokes it in OpenRegister's
   - credential broker, after which the next call answers the connect prompt.
   -
-  - @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
+  - @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
   -->
 <template>
 	<NcAppSettingsSection
@@ -115,7 +115,7 @@ export default {
 		 * Read the user's connected accounts from the broker.
 		 *
 		 * @return {Promise<void>} Resolves once loaded.
-		 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
+		 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
 		 */
 		async load() {
 			this.loading = true
@@ -138,7 +138,7 @@ export default {
 		 *
 		 * @param {{id: string}} account The account.
 		 * @return {Promise<void>} Resolves once the broker answered.
-		 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
+		 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
 		 */
 		async disconnect(account) {
 			this.busy = account.id
@@ -161,7 +161,7 @@ export default {
 		 *
 		 * @param {string} value An ISO date-time.
 		 * @return {string} The date, or the value as given when it is not a date.
-		 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
+		 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
 		 */
 		formatDate(value) {
 			const date = new Date(value)

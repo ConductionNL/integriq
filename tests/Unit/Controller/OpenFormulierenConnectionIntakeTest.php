@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-intake-acts-as-the-open-formulieren-connections-account-req-006
+ * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-intake-acts-as-the-open-formulieren-connections-account-req-006
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -295,7 +295,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-active-source-configured-fails-closed
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-active-source-configured-fails-closed
 	 */
 	public function testNoConnectionAnswers503AndWritesNothing(): void {
 		$this->worldConsumers = [];
@@ -314,7 +314,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-a-missing-account-fails-loud
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-a-missing-account-fails-loud
 	 */
 	public function testAConnectionWithoutAnAccountAnswers503(): void {
 		$this->addOpenFormulierenConsumer(userId: '');
@@ -333,7 +333,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-a-missing-account-fails-loud
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-a-missing-account-fails-loud
 	 */
 	public function testADisabledAccountAnswers503(): void {
 		$this->addAccount(uid: 'of-intake', grants: ['create', 'update'], enabled: false);
@@ -352,7 +352,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-an-account-without-rights-writes-nothing-half
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-an-account-without-rights-writes-nothing-half
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
 	 */
 	public function testAnAccountWithoutCreateOnTheDestinationWritesNothing(): void {
@@ -375,7 +375,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-an-account-without-rights-writes-nothing-half
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-an-account-without-rights-writes-nothing-half
 	 */
 	public function testRightsThatCannotBeCheckedFailClosed(): void {
 		$this->worldHasPermissionHandler = false;
@@ -393,7 +393,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-active-source-configured-fails-closed
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-active-source-configured-fails-closed
 	 */
 	public function testTwoConnectionsAnswer503(): void {
 		$this->addOpenFormulierenConsumer(userId: 'of-intake', uuid: 'consumer-of-2');

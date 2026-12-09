@@ -11,7 +11,7 @@
  * LaunchPad's `live-data-tile-widget`) can probe for the
  * `dashboard-http-datasource` façade at runtime and degrade cleanly when
  * Integriq is absent or disabled — see
- * openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md
+ * openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md
  * "Requirement: dashboard-http-datasource capability is advertised for leaf
  * probing".
  *
@@ -33,7 +33,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-dashboard-http-datasource-capability-is-advertised-for-leaf-probing
+ * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-dashboard-http-datasource-capability-is-advertised-for-leaf-probing
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use OCP\Capabilities\ICapability;
 /**
  * Advertises the `dashboard-http-datasource` capability.
  *
- * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-dashboard-http-datasource-capability-is-advertised-for-leaf-probing
+ * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-dashboard-http-datasource-capability-is-advertised-for-leaf-probing
  */
 class Capabilities implements ICapability {
 
@@ -65,7 +65,7 @@ class Capabilities implements ICapability {
 	 *
 	 * @return array<string, array<string, mixed>> The capabilities document fragment.
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-dashboard-http-datasource-capability-is-advertised-for-leaf-probing
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-dashboard-http-datasource-capability-is-advertised-for-leaf-probing
 	 */
 	public function getCapabilities(): array {
 		return [

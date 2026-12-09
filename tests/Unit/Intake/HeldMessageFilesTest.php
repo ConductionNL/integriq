@@ -216,6 +216,29 @@ class HeldMessageFilesTest extends TestCase {
 	}//end testAFileThatCannotBeReadBackIsLogged()
 
 	/**
+	 * keep() leaves a file list that is not a list alone, and restore() skips
+	 * an entry that is not a row.
+	 *
+	 * @return void
+	 */
+	public function testMalformedListsAndEntriesAreSkipped(): void {
+		$this->fileService->expects($this->once())->method('addFile');
+		$message = $this->reportWithFiles();
+		$payload = $message->toObject();
+		$payload['attachments'] = 'not a list';
+
+		$kept = (new HeldMessageFiles($this->fileService, $this->logger))->keep(uuid: 'held-6', message: $message, payload: $payload);
+		$this->assertSame('not a list', $kept['attachments']);
+
+		$restored = (new HeldMessageFiles($this->fileService, $this->logger))->restore(
+			uuid: 'held-6',
+			object: ['attachments' => ['junk', ['name' => 'a.pdf']], 'media' => []]
+		);
+		$this->assertSame(['attachments' => [['name' => 'a.pdf']], 'media' => []], $restored);
+
+	}//end testMalformedListsAndEntriesAreSkipped()
+
+	/**
 	 * A report with one attachment and one photo.
 	 *
 	 * @return InboundMessage The message.

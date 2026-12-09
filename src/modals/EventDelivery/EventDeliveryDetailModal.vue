@@ -15,7 +15,7 @@
   Replay / Discard buttons are guarded by an inline confirmation step
   (REQ-DLR-006) before any request is sent.
 
-  @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+  @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 -->
 <template>
 	<CnDialog
@@ -172,7 +172,7 @@ export default {
 		 * The dead-letter row the shared detail behaviour reads.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		record() {
 			return this.message
@@ -182,7 +182,7 @@ export default {
 		 * Whether replay/discard verbs are permitted on this message.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		canAct() {
 			return ['failed', 'abandoned'].includes(this.message?.status)
@@ -205,7 +205,7 @@ export default {
 		 * Status-badge CSS modifier class.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		badgeClass() {
 			return `deliveryDetail__badge--${this.message?.status || 'unknown'}`
@@ -220,7 +220,7 @@ export default {
 		 * @param {string|number} id the message uuid or id
 		 * @param {string} verb 'replay' or 'discard'
 		 * @return {string} the URL
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		verbPath(id, verb) {
 			return `/apps/integriq/api/events/dead-letter/${id}/${verb}`
@@ -231,7 +231,7 @@ export default {
 		 *
 		 * @param {string} verb 'replay' or 'discard'
 		 * @return {string} the translated text
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		doneText(verb) {
 			return verb === 'replay'

@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-3
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -29,7 +29,7 @@ namespace OCA\Integriq\Controller;
 /**
  * The raw body of the current request.
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-3
  */
 final class RawRequestBody {
 
@@ -38,7 +38,7 @@ final class RawRequestBody {
 	 *
 	 * @return string The raw request body, or '' when it cannot be read.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-3
 	 */
 	public function read(): string {
 		$content = file_get_contents(filename: 'php://input');

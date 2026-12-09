@@ -26,7 +26,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Psr\Log\LoggerInterface;
 /**
  * The category list, the exempt floor and the aliases.
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
  */
 class OptOutCategories implements OptOutCategoriesInterface {
 
@@ -69,7 +69,7 @@ class OptOutCategories implements OptOutCategoriesInterface {
 	 *
 	 * @return string One of KNOWN.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
 	 */
 	public function canonical(string $category, ?string $inReplyTo = null, string $sourceApp = ''): string {
 		$category = strtolower(trim($category));
@@ -109,7 +109,7 @@ class OptOutCategories implements OptOutCategoriesInterface {
 	 *
 	 * @return string `marketing`, `service` or empty.
 	 *
-	 * @spec openspec/changes/opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
 	 */
 	public function purposeOf(string $category): string {
 		return (self::PURPOSE_OF[strtolower(trim($category))] ?? self::PURPOSE_ALL);
@@ -128,7 +128,7 @@ class OptOutCategories implements OptOutCategoriesInterface {
 	 *
 	 * @return string `marketing`, `service` or empty.
 	 *
-	 * @spec openspec/changes/opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
 	 */
 	public function normalisePurpose(string $purpose): string {
 		$purpose = strtolower(trim($purpose));
@@ -156,7 +156,7 @@ class OptOutCategories implements OptOutCategoriesInterface {
 	 *
 	 * @return bool True for the floor and its aliases.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
 	 */
 	public function isExempt(string $category): bool {
 		$category = strtolower(trim($category));
@@ -178,7 +178,7 @@ class OptOutCategories implements OptOutCategoriesInterface {
 	 *
 	 * @return array<string,string> Alias to floor category.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
 	 */
 	public function aliases(): array {
 		$aliases = self::DEFAULT_ALIASES;

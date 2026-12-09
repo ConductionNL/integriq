@@ -14,7 +14,7 @@
   when it was last used, so two keys can live side by side while a partner
   switches to the new one.
 
-  @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+  @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
   @spec openspec/specs/api-product-gateway/spec.md#requirement-a-developer-manages-the-keys-of-their-own-application-req-devp-003
 -->
 <template>
@@ -202,7 +202,7 @@ export default {
 		 * The API keys.
 		 *
 		 * @return {object[]} the keys
-		 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
 		 */
 		apiKeys() {
 			return this.credentials.filter(
@@ -214,7 +214,7 @@ export default {
 		 * The pinned client certificates.
 		 *
 		 * @return {object[]} the certificates
-		 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
 		 */
 		certificates() {
 			return this.credentials.filter(
@@ -240,7 +240,7 @@ export default {
 	 * Load the credentials.
 	 *
 	 * @return {void}
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
 	 */
 	created() {
 		this.load()
@@ -253,7 +253,7 @@ export default {
 		 * Read the credentials. A failure says so in the panel.
 		 *
 		 * @return {Promise<void>} resolves once read
-		 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
 		 */
 		async load() {
 			this.loading = true
@@ -274,7 +274,7 @@ export default {
 		 * Generate a key and show it once.
 		 *
 		 * @return {Promise<void>} resolves once generated
-		 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
 		 */
 		async generate() {
 			const body = { label: this.label.trim() }
@@ -296,7 +296,7 @@ export default {
 		 * Pin a client certificate: the certificate itself, or an issuing CA with a subject pattern.
 		 *
 		 * @return {Promise<void>} resolves once pinned
-		 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
 		 */
 		async pin() {
 			const pattern = this.subjectPattern.trim()
@@ -323,7 +323,7 @@ export default {
 		 * @param {object} body the request body, with its label
 		 * @param {string} failure what to say when the server gives no reason
 		 * @return {Promise<object|null>} the answer, or null after a failure
-		 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
 		 */
 		async create(body, failure) {
 			if (!body.label || this.busy) return null
@@ -348,7 +348,7 @@ export default {
 		 *
 		 * @param {object} credential the credential to revoke
 		 * @return {Promise<void>} resolves once revoked
-		 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
 		 */
 		async revoke(credential) {
 			if (this.busy) return
@@ -377,7 +377,7 @@ export default {
 		 * Copy the key shown once to the clipboard.
 		 *
 		 * @return {Promise<void>} resolves once copied
-		 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
 		 */
 		async copyKey() {
 			try {

@@ -10,7 +10,7 @@
  * @copyright 2024 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * @spec openspec/changes/openconnector-adopt-or-abstractions/tasks.md#task-7
+ * @spec openspec/changes/archive/2026-06-14-openconnector-adopt-or-abstractions/tasks.md#task-7
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2

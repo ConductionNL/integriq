@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/live-payment-providers/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/tasks.md#task-3
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -32,7 +32,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the Mollie Payments API v2 provider (brokered dispatch).
  *
- * @spec openspec/changes/live-payment-providers/specs/live-payment-providers/spec.md#scenario-the-mollie-provider-brokers-its-api-key
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/specs/live-payment-providers/spec.md#scenario-the-mollie-provider-brokers-its-api-key
  */
 class MolliePaymentProviderTest extends TestCase {
 

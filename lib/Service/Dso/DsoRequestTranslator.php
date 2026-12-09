@@ -32,7 +32,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-inbound-verzoek-translation-with-a-literal-leak-guard-req-002
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-inbound-verzoek-translation-with-a-literal-leak-guard-req-002
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use OCA\Integriq\Exception\DsoTranslationException;
 /**
  * Parsed DSO Verzoek array -> normalised `dso_verzoek` handoff fields.
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-inbound-verzoek-translation-with-a-literal-leak-guard-req-002
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-inbound-verzoek-translation-with-a-literal-leak-guard-req-002
  */
 class DsoRequestTranslator {
 
@@ -85,7 +85,7 @@ class DsoRequestTranslator {
 	 * @throws DsoTranslationException When `verzoekId` is missing/empty, or `type` is not one of
 	 *                                 the recognised Verzoek types.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-a-full-aanvraag-verzoek-translates-to-mapped
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-a-full-aanvraag-verzoek-translates-to-mapped
 	 */
 	public function translate(array $request): array {
 		$requestId = trim((string)($request['verzoekId'] ?? ''));
@@ -125,7 +125,7 @@ class DsoRequestTranslator {
 	 *
 	 * @return string The resolved title.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-1.2
 	 */
 	private function resolveTitle(array $request, string $type): string {
 		$activiteiten = (array)($request['activiteiten'] ?? []);
@@ -152,7 +152,7 @@ class DsoRequestTranslator {
 	 *
 	 * @return string The label, empty when the activiteit has none.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-1.2
 	 */
 	private function activityLabel(array $activity): string {
 		foreach (['activityName', 'omschrijving', 'activityId', 'code'] as $key) {

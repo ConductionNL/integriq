@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/live-payment-providers/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/tasks.md#task-2
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for the sandbox/mock payment provider.
  *
- * @spec openspec/changes/live-payment-providers/specs/live-payment-providers/spec.md#requirement-payment-provider-abstraction-with-log-and-mollie-bindings-req-lpp-002
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/specs/live-payment-providers/spec.md#requirement-payment-provider-abstraction-with-log-and-mollie-bindings-req-lpp-002
  */
 class LogPaymentProviderTest extends TestCase {
 
@@ -152,7 +152,7 @@ class LogPaymentProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-1
 	 */
 	public function testTheCheckoutIsIntegriqsSandboxRoute(): void {
 		$urlGenerator = $this->createMock(\OCP\IURLGenerator::class);

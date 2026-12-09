@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
  * functions, so the assertions exercise real X.509 parsing, chain-of-trust
  * validation, and RSA-SHA256 signature verification — not mocked crypto.
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
  */
 class DSOSignatureVerifierServiceTest extends TestCase {
 

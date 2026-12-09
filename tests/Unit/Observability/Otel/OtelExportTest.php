@@ -15,7 +15,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md
+ * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md
  */
 
 declare(strict_types=1);
@@ -56,7 +56,7 @@ use RuntimeException;
 /**
  * Tests for the export path.
  *
- * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md
+ * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md
  */
 class OtelExportTest extends TestCase {
 

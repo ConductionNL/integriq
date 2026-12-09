@@ -26,7 +26,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Throwable;
 /**
  * Creates each webhook's consumer from its legacy source trust.
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
  *
  * @SuppressWarnings(PHPMD.StaticAccess) WebhookProfiles is a final catalogue of pure lookups; there is nothing to inject.
  */
@@ -55,7 +55,7 @@ class MigrateWebhookConnections implements IRepairStep {
 	 * @param ContainerInterface $container Resolves the migrator lazily, so the step loads without OpenRegister.
 	 * @param WebhookProfilesInterface $webhookProfiles The fixed webhook profiles.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -69,7 +69,7 @@ class MigrateWebhookConnections implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function getName(): string {
 		return 'Move the trust of the signed public webhooks into their consumers';
@@ -83,7 +83,7 @@ class MigrateWebhookConnections implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
 	 */
 	public function run(IOutput $output): void {
 		try {

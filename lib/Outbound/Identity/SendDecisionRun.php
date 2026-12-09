@@ -20,7 +20,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use OCA\Integriq\Db\OptOut;
 /**
  * One batch decision in progress. Built and used by OptOutRegistry only.
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
  */
 final class SendDecisionRun {
 	/**
@@ -94,7 +94,7 @@ final class SendDecisionRun {
 	 *
 	 * @return array{channel:string,category:string,sourceApp:string,correlationId:string,probe:bool}
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
 	 */
 	public function logContext(): array {
 		return [
@@ -114,7 +114,7 @@ final class SendDecisionRun {
 	 *
 	 * @return SendDecision The decision, without a code yet.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
 	 */
 	public function decisionFor(AddressedRecipient $addressed): SendDecision {
 		return new SendDecision(address: (string)$addressed->key, category: $this->category);

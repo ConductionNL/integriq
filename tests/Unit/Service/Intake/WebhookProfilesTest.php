@@ -95,7 +95,7 @@ class WebhookProfilesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
 	 */
 	public function testSmsDeliveryReceiptsHaveTheirOwnConnection(): void {
 		$profile = WebhookProfiles::all()[WebhookProfilesInterface::SMS_STATUS];

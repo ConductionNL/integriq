@@ -12,7 +12,7 @@
  * tool waits for the token: PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:9500 tool.php
  * See run-live.sh next to this file.
  *
- * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
+ * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
  */
 
 use Jose\Component\Core\AlgorithmManager;

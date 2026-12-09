@@ -30,7 +30,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Tests for the dialect-agnostic composite transactional fan-out rule.
  *
- * @spec openspec/changes/vng-klantinteracties-adapter/specs/rule-pipeline/spec.md#req-rule-006
+ * @spec openspec/changes/archive/2026-07-12-vng-klantinteracties-adapter/specs/rule-pipeline/spec.md#req-rule-006
  */
 class CompositeFanoutRuleTest extends TestCase {
 

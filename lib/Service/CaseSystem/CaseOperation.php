@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\CaseSystem;
 /**
  * Value object for one case-system operation (ADR-011).
  *
- * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+ * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
  */
 final class CaseOperation {
 

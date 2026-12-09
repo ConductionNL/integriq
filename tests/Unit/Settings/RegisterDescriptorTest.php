@@ -55,44 +55,44 @@ class RegisterDescriptorTest extends TestCase {
 	 * lib/Settings/integriq_register.json's `x-openregister.description`).
 	 *
 	 * Was 20 — `lti_identity_link` added by
-	 * openspec/changes/lti-tool-provider-role (REQ-LTI-012); count
+	 * openspec/changes/archive/2026-07-15-lti-tool-provider-role (REQ-LTI-012); count
 	 * re-verified at HEAD per that change's tasks.md §1.6.
 	 *
-	 * Was 24 — `payment_intent` added by openspec/changes/live-payment-providers.
+	 * Was 24 — `payment_intent` added by openspec/changes/archive/2026-07-13-live-payment-providers.
 	 *
-	 * Was 25 — `kiss_klantcontact` added by openspec/changes/kiss-kcc-bridge.
+	 * Was 25 — `kiss_klantcontact` added by openspec/changes/archive/2026-07-14-kiss-kcc-bridge.
 	 *
 	 * Was 26 — `openformulieren_form_mapping` and `openformulieren_submission`
-	 * added by openspec/changes/open-formulieren-intake.
+	 * added by openspec/changes/archive/2026-07-14-open-formulieren-intake.
 	 *
-	 * Was 28 — `iwmo_ijw_message` added by openspec/changes/iwmo-ijw-adapter.
+	 * Was 28 — `iwmo_ijw_message` added by openspec/changes/archive/2026-07-14-iwmo-ijw-adapter.
 	 *
 	 * Was 29 — `fsc_service` and `fsc_call` added by
-	 * openspec/changes/fsc-connectivity.
+	 * openspec/changes/archive/2026-07-15-fsc-connectivity.
 	 *
 	 * Was 31 (count re-verified at HEAD, prior "30" annotations in this
 	 * history had drifted from the true count — a pre-existing, harmless
 	 * comment inaccuracy fixed alongside this entry, not a structural bug:
 	 * the assertions below always iterate SCHEMA_SLUGS itself, never a
 	 * hardcoded literal) — `zgw_version_translation_log` added by
-	 * openspec/changes/zgw-version-translation, bringing the count to 32.
+	 * openspec/changes/archive/2026-07-15-zgw-version-translation, bringing the count to 32.
 	 *
 	 * Was 32 — `dso_verzoek` and `dso_message` added by
-	 * openspec/changes/dso-connector-adapter, bringing the count to 34.
+	 * openspec/changes/archive/2026-07-15-dso-connector-adapter, bringing the count to 34.
 	 *
 	 * Was 34 — `notificaties_abonnement` added by
 	 * openspec/changes/archive/2026-07-15-notificaties-api-subscriber, bringing the count to 35.
 	 *
-	 * Was 35 — `stuf_message` added by openspec/changes/stuf-zkn-bridge,
+	 * Was 35 — `stuf_message` added by openspec/changes/archive/2026-07-16-stuf-zkn-bridge,
 	 * bringing the count to 36.
 	 *
-	 * Was 49 — `rod_message` added by openspec/changes/integriq-adapter-rod,
+	 * Was 49 — `rod_message` added by openspec/changes/archive/2026-09-29-integriq-adapter-rod,
 	 * bringing the count to 50.
 	 *
 	 * Was 50 — `verzuim_message` added by openspec/changes/archive/2026-09-28-integriq-adapter-verzuimloket,
 	 * bringing the count to 51.
 	 *
-	 * Was 51 — `oso_message` added by openspec/changes/integriq-adapter-oso,
+	 * Was 51 — `oso_message` added by openspec/changes/archive/2026-09-29-integriq-adapter-oso,
 	 * bringing the count to 52.
 	 *
 	 * Was 52 — `uwlr_eduv_message` added by openspec/changes/archive/2026-09-29-integriq-adapter-uwlr-eduv,

@@ -150,4 +150,54 @@ class CompoundFileReaderDirectoryTest extends TestCase {
 
 	}//end testADirectoryWithoutARootEntryIsRefused()
 
+	/**
+	 * A name whose UTF-16 bytes cannot be converted reads empty.
+	 *
+	 * @return void
+	 */
+	public function testAnUnconvertibleNameReadsEmpty(): void {
+		$raw = $this->compoundFile();
+		$base = strpos($raw, (string)iconv('UTF-8', 'UTF-16LE', "x\0"));
+		$this->assertIsInt($base);
+		$raw = substr_replace($raw, pack('v', 5), ($base + 64), 2);
+
+		$entries = (new CompoundFileReader($raw))->getEntries();
+
+		$this->assertSame('', $entries[2]['name']);
+		$this->assertSame(2, $entries[2]['type']);
+
+	}//end testAnUnconvertibleNameReadsEmpty()
+
+	/**
+	 * A sector size below 128 bytes is refused.
+	 *
+	 * @return void
+	 */
+	public function testAnImplausibleSectorSizeIsRefused(): void {
+		$raw = substr_replace($this->compoundFile(), pack('v', 6), 30, 2);
+
+		$this->expectException(MessageParseException::class);
+		$this->expectExceptionMessage('Unsupported compound file: implausible sector size.');
+
+		new CompoundFileReader($raw);
+
+	}//end testAnImplausibleSectorSizeIsRefused()
+
+	/**
+	 * An unknown directory id has no children and no stream.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownEntryHasNoChildrenAndNoStream(): void {
+		$reader = new CompoundFileReader($this->compoundFile());
+
+		$this->assertSame([], $reader->getChildren(99));
+		$this->assertNotSame([], $reader->getChildren(0));
+
+		$this->expectException(MessageParseException::class);
+		$this->expectExceptionMessage('Unknown directory entry 99.');
+		$reader->readStream(99);
+
+	}//end testAnUnknownEntryHasNoChildrenAndNoStream()
+
 }//end class

@@ -40,7 +40,6 @@ namespace OCA\Integriq\Twig;
 
 use GuzzleHttp\Exception\GuzzleException;
 use InvalidArgumentException;
-use OC\Files\Node\File;
 use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\MappingLookupInterface;
 use OCA\Integriq\Service\MappingServiceInterface;
@@ -51,6 +50,7 @@ use OCA\OpenRegister\Service\FileService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\DB\Exception;
+use OCP\Files\File;
 use RuntimeException;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Uid\UuidV4;
@@ -288,18 +288,21 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 * @param string|int $fileId The file node ID to fetch.
 	 * @param string $objectId The object ID that owns the file.
 	 *
-	 * @return string|null The file contents when found, otherwise null.
+	 * @return string|null The file contents when found; null when the object, the file or OpenRegister is missing.
 	 *
 	 * @spec openspec/specs/authentication-twig/spec.md
 	 */
 	public function getFileContents(string|int $fileId, string $objectId): ?string {
-		$object = $this->objectService->getMapper('objectEntity')->find($objectId);
-		$files = $this->fileService->getFilesForEntity($object);
+		// Read as the caller: a mapping sees only the files of objects its caller may read.
+		$object = $this->objectService->getOpenRegisters()?->find(id: $objectId);
+		if ($object === null) {
+			return null;
+		}
 
-		$files = array_filter($files, fn ($file) => $file instanceof File === true && $file->getId() === (int)$fileId);
-
-		if (count($files) === 1) {
-			return $files[0]->getContent();
+		foreach ($this->fileService->getFilesForEntity($object, false) as $file) {
+			if ($file instanceof File === true && $file->getId() === (int)$fileId) {
+				return $file->getContent();
+			}
 		}
 
 		return null;

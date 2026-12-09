@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md
  * (REQ-FEDG-001, APIs on other gateways are listed; REQ-FEDG-003, a discovered
  * API can be brought behind integriq; the Playwright halves of tasks 1 and 4
  * in that change's tasks.md).

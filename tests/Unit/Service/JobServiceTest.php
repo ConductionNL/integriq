@@ -787,7 +787,7 @@ class JobServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bounded-jsonl-sync/specs/job-scheduling/spec.md#requirement-a-job-with-work-left-runs-again-on-the-next-tick
+	 * @spec openspec/changes/archive/2026-11-25-bounded-jsonl-sync/specs/job-scheduling/spec.md#requirement-a-job-with-work-left-runs-again-on-the-next-tick
 	 */
 	public function testResumeSoonSchedulesTheNextRunOnTheNextTick(): void {
 		$due = (new \DateTime('-1 hour'))->format('c');

@@ -19,7 +19,7 @@
  *   --batch-size=<n>  Override batch size; valid range [100, 100000].
  *   --verify-only     Skip migration; print per-entity legacy↔register row parity.
  *
- * Cross-ref: openspec/changes/openconnector-register-storage/specs/openconnector-storage-migration/spec.md
+ * Cross-ref: openspec/changes/archive/2026-06-14-openconnector-register-storage/specs/openconnector-storage-migration/spec.md
  * REQ-008 (OCC command must allow manual re-runnability), Task 15 + Task 17.
  *
  * @category Command

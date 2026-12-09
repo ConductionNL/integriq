@@ -343,7 +343,7 @@ export default {
 		 * Open the directory-run modal for one connection.
 		 *
 		 * @param {object} payload The modal-bus payload: source and mode.
-		 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+		 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 		 */
 		openDirectoryRun(payload) {
 			this.directoryRun = {
@@ -353,14 +353,14 @@ export default {
 			}
 		},
 
-		/** @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005 */
+		/** @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005 */
 		closeDirectoryRun() {
 			this.directoryRun = { open: false, source: null, mode: 'run' }
 		},
 
 		/**
 		 * @param payload
-		 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5
 		 */
 		openSubscriptionSigning(payload) {
 			this.subscriptionSigning = {
@@ -369,7 +369,7 @@ export default {
 			}
 		},
 
-		/** @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5 */
+		/** @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5 */
 		closeSubscriptionSigning() {
 			this.subscriptionSigning = { open: false, subscription: null }
 		},
@@ -449,7 +449,7 @@ export default {
 
 		/**
 		 * @param {object} [payload] `{ initialDocument, initialPrefix }`, given by the API inventory's row action.
-		 * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
+		 * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
 		 */
 		openOpenApiImport(payload) {
 			this.openApiImport = {

@@ -4,9 +4,9 @@
  *
  * tests/e2e/idp-assurance-floor.spec.ts
  *
- * Spec coverage: openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md
  * (REQ-IDPC-006, substantial is the assurance floor), with the refusal side
- * of openspec/changes/portal-idp-broker-config/specs/digid-eherkenning-auth-adapter/spec.md
+ * of openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/digid-eherkenning-auth-adapter/spec.md
  * (REQ-IDP-002, the callback returns the browser with a one-time code).
  * Task 12 of openspec/changes/portal-idp-broker-config/tasks.md.
  *

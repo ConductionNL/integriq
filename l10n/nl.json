@@ -5570,7 +5570,20 @@
         "Whether anonymous callers may read this endpoint without an authentication rule. Only GET on a register/schema endpoint without rules, mappings or conditions takes the public fast path; every other call runs the full rule pipeline.": "Of anonieme aanroepers dit endpoint mogen lezen zonder authenticatieregel. Alleen een GET op een register/schema-endpoint zonder regels, mappings of voorwaarden neemt het snelle openbare pad; elke andere aanroep doorloopt alle regels.",
         "The endpoint filter is not supported on call logs.": "Het eindpuntfilter wordt niet ondersteund op aanroeplogs.",
         "%1$s is not a date.": "%1$s is geen datum.",
-        "status_code takes one code or a low,high range, such as 400,499.": "status_code neemt één code of een bereik laag,hoog, zoals 400,499."
+        "status_code takes one code or a low,high range, such as 400,499.": "status_code neemt één code of een bereik laag,hoog, zoals 400,499.",
+        "Add to an iBabs agenda": "Toevoegen aan een iBabs-agenda",
+        "Place each item's iBabs document on a meeting agenda, the next upcoming meeting unless one is named.": "Zet het iBabs-document van elk item op de agenda van een vergadering, de eerstvolgende tenzij er een is genoemd.",
+        "iBabs source": "iBabs-bron",
+        "The iBabs source whose organisation and key are used.": "De iBabs-bron waarvan de organisatie en de sleutel worden gebruikt.",
+        "Document id": "Document-id",
+        "The iBabs document id per item. Supports {{dotted.path}} placeholders; defaults to {{vergaderstukId}}.": "Het iBabs-document-id per item. Ondersteunt {{dotted.path}}-plaatshouders; standaard {{vergaderstukId}}.",
+        "Meeting id": "Vergadering-id",
+        "Optional iBabs meeting id. Empty places the item on the next upcoming meeting.": "Optioneel iBabs-vergadering-id. Leeg zet het item op de eerstvolgende vergadering.",
+        "Item key the result is written under. Defaults to \"ibabsAgendaItem\".": "Itemsleutel waaronder het resultaat wordt geschreven. Standaard \"ibabsAgendaItem\".",
+        "Choose the iBabs source the agenda item is created through.": "Kies de iBabs-bron waarlangs het agendapunt wordt aangemaakt.",
+        "Step \"%1$s\" could not create the iBabs agenda item: %2$s": "Stap \"%1$s\" kon het iBabs-agendapunt niet aanmaken: %2$s",
+        "The item has no iBabs document id.": "Het item heeft geen iBabs-document-id.",
+        "The iBabs source \"%s\" was not found.": "De iBabs-bron \"%s\" is niet gevonden."
     },
     "plurals": {}
 }

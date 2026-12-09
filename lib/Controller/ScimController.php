@@ -28,7 +28,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 
 declare(strict_types=1);
@@ -54,7 +54,7 @@ use Psr\Log\LoggerInterface;
 /**
  * SCIM 2.0 `Users` and `Groups`, gated by its own credential.
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
  */
 class ScimController extends Controller {
 
@@ -100,7 +100,7 @@ class ScimController extends Controller {
 	 * @param LoggerInterface $logger Logger for rejections.
 	 * @param ConsumerPrivilegeGate $privilegeGate Requires the `scim` scope or an admin-acting consumer.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function __construct(
 		$appName,
@@ -119,7 +119,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse A SCIM ListResponse, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -158,7 +158,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The SCIM user resource, 404, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -183,7 +183,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The created SCIM user resource, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -214,7 +214,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The SCIM user resource, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -248,7 +248,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse What the account still holds, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -280,7 +280,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse A SCIM ListResponse, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -319,7 +319,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The ServiceProviderConfig, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -339,7 +339,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse A ListResponse of ResourceTypes, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -359,7 +359,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse A ListResponse of Schemas, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -381,7 +381,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The ListResponse.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function discoveryList(array $resources): JSONResponse {
 		return new JSONResponse(
@@ -403,7 +403,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The group resource, 404, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -452,7 +452,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse|null The rejection, or null when the call is authorised.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function authorize(): ?JSONResponse {
 		$header = (string)$this->request->getHeader('Authorization');
@@ -553,7 +553,7 @@ class ScimController extends Controller {
 	 *
 	 * @return array<string,mixed> The resource with only the selected attributes.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function selectAttributes(array $resource): array {
 		$keep = $this->attributeList(param: 'attributes');
@@ -594,7 +594,7 @@ class ScimController extends Controller {
 	 *
 	 * @return string[] The names, empty when the parameter is absent or blank.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function attributeList(string $param): array {
 		$raw = $this->request->getParam($param);
@@ -623,7 +623,7 @@ class ScimController extends Controller {
 	 *
 	 * @return integer The start index, at least 1.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function requestedStartIndex(): int {
 		$raw = $this->request->getParam('startIndex');
@@ -686,7 +686,7 @@ class ScimController extends Controller {
 	 *
 	 * @return string The value, or the empty string when the filter does not name it.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function filterValue(string $attribute): string {
 		$filter = (string)$this->request->getParam('filter', '');
@@ -710,7 +710,7 @@ class ScimController extends Controller {
 	 *
 	 * @return array<string,mixed> The resource fields the patch sets.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function normalisePatch(array $body): array {
 		$operations = ($body['Operations'] ?? $body['operations'] ?? null);
@@ -754,7 +754,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The ListResponse.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function listResponse(array $resources, int $total, int $startIndex): JSONResponse {
 		return new JSONResponse(
@@ -774,7 +774,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The SCIM error with scimType invalidValue.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function invalidCount(): JSONResponse {
 		$response = $this->scimError(status: Http::STATUS_BAD_REQUEST, detail: 'count must be a number.');
@@ -792,7 +792,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The error.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function scimError(int $status, string $detail): JSONResponse {
 		return new JSONResponse(

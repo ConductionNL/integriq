@@ -25,7 +25,7 @@ namespace OCA\Integriq\Auth\Idp;
 /**
  * What the Beheer authenticatie screen reads: the registrations with their readiness, and one registration's checks.
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
  */
 interface IdpRegistrationAdminInterface {
 
@@ -35,7 +35,7 @@ interface IdpRegistrationAdminInterface {
 	 *
 	 * @return array{brokerEnabled: bool, keepiqAvailable: bool, registrations: list<array<string, mixed>>}
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 	 */
 	public function overview(): array;
 
@@ -46,7 +46,7 @@ interface IdpRegistrationAdminInterface {
 	 *
 	 * @return array<int|string, mixed>|null The checks, or null for an unknown registration.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 	 */
 	public function checks(string $id): ?array;
 }//end interface

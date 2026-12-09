@@ -34,7 +34,7 @@ use Throwable;
 /**
  * The use of a consumer's listed credentials.
  *
- * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
  */
 class ConsumerCredentialUse {
 
@@ -59,7 +59,7 @@ class ConsumerCredentialUse {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
 	 */
 	public function matchesApiKey(ObjectEntity $consumer, string $uuid, string $apiKey): bool {
 		$now   = new DateTimeImmutable();
@@ -80,7 +80,7 @@ class ConsumerCredentialUse {
 	 *
 	 * @return ObjectEntity|null
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
 	 */
 	public function certificateHolder(array $consumers, ClientCertificate $certificate): ?ObjectEntity {
 		$now = new DateTimeImmutable();
@@ -112,7 +112,7 @@ class ConsumerCredentialUse {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
 	 */
 	private function recordUse(ObjectEntity $consumer, string $uuid, int $index, DateTimeImmutable $now): void {
 		$credential = ($consumer->getObject()[ConsumerCredentials::FIELD][$index] ?? null);

@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-4
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -42,7 +42,7 @@ use Psr\Log\LoggerInterface;
  * @psalm-api
  * @SuppressWarnings(PHPMD.LongVariable)
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-4
  */
 class RISPollJob extends TimedJob {
 
@@ -61,7 +61,7 @@ class RISPollJob extends TimedJob {
 	 * @param OrObjectService $orObjectService OR object service for sync records.
 	 * @param LoggerInterface $logger Logger for error handling.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-4
 	 */
 	public function __construct(
 		ITimeFactory $time,
@@ -96,7 +96,7 @@ class RISPollJob extends TimedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-4
 	 */
 	public function run(mixed $argument): void {
 		$this->logger->info('RISPollJob: starting besluit poll');

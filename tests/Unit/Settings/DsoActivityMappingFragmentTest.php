@@ -14,7 +14,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-2.1
  */
 
 declare(strict_types=1);
@@ -190,7 +190,7 @@ class DsoActivityMappingFragmentTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-verzoek-that-maps-nothing-stores-an-empty-case-type-list
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-verzoek-that-maps-nothing-stores-an-empty-case-type-list
 	 */
 	public function testAnUnmappedVerzoekValidatesWithAnEmptyCaseTypeList(): void {
 		$unmapped = [

@@ -24,7 +24,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Authenticates a webhook delivery and answers its refusals.
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) the connection, the alerts, the profiles and the HTTP
  * types of one 401/503 answer; splitting them would spread one refusal over several classes.
@@ -60,7 +60,7 @@ class WebhookGate implements WebhookGateInterface {
 	 * @param IL10N               $l        The refusal message.
 	 * @param LoggerInterface     $logger   Secret-free diagnostics.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function __construct(
 		private readonly WebhookConnection $webhooks,
@@ -80,7 +80,7 @@ class WebhookGate implements WebhookGateInterface {
 	 *
 	 * @return DsoIdentity|JSONResponse The identity, or the 401/503 answer.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
 	 */
 	public function identify(WebhookProfile|string $profile, string $rawBody, IRequest $request): DsoIdentity|JSONResponse {
 		$profile = $this->profileOf(profile: $profile);
@@ -111,7 +111,7 @@ class WebhookGate implements WebhookGateInterface {
 	 *
 	 * @return DsoIdentity|JSONResponse The identity, or the 503 answer.
 	 *
-	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
 	 */
 	public function identifyAccount(WebhookProfile|string $profile): DsoIdentity|JSONResponse {
 		$profile = $this->profileOf(profile: $profile);
@@ -131,7 +131,7 @@ class WebhookGate implements WebhookGateInterface {
 	 *
 	 * @return mixed Whatever the work returns.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
 	 */
 	public function deliver(DsoIdentity $identity, callable $operation): mixed {
 		return $this->webhooks->runAs(account: $identity->account, operation: $operation);
@@ -146,7 +146,7 @@ class WebhookGate implements WebhookGateInterface {
 	 *
 	 * @return JSONResponse The 503 answer.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-refused-write-is-answered-503
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-refused-write-is-answered-503
 	 */
 	public function notStored(WebhookProfile|string $profile, string $reason): JSONResponse {
 		$profile = $this->profileOf(profile: $profile);

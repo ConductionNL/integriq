@@ -236,7 +236,7 @@ class LtiController extends Controller {
 	 * @return JSONResponse The access token on success; 400/401/403 per the specific failure.
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -323,7 +323,7 @@ class LtiController extends Controller {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
 	 */
 	private function scorePayload(): array {
 		return array_diff_key($this->request->getParams(), ['_route' => true, 'deployment' => true, 'lineItemId' => true]);

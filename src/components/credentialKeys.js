@@ -28,7 +28,7 @@ export function portalKeysUrl(applicationId) {
  *
  * @param {string} consumerId the consumer's id
  * @return {string} the URL
- * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
  */
 export function consumerCredentialsUrl(consumerId) {
 	return generateUrl('/apps/integriq/api/consumers/{id}/credentials', {
@@ -41,7 +41,7 @@ export function consumerCredentialsUrl(consumerId) {
  *
  * @param {string} url the credential route
  * @return {Promise<object[]>} the credentials
- * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
  */
 export async function listCredentials(url) {
 	const response = await axios.get(url)
@@ -54,7 +54,7 @@ export async function listCredentials(url) {
  * @param {string} url the credential route
  * @param {object} body the label, and the expiry or the certificate fields
  * @return {Promise<{key: string, credential: object|null}>} the key ('' for a certificate) and the credential entry
- * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
  */
 export async function createCredential(url, body) {
 	const response = await axios.post(url, body)
@@ -70,7 +70,7 @@ export async function createCredential(url, body) {
  * @param {string} url the credential route
  * @param {string} credentialId the credential's id
  * @return {Promise<void>} resolves once revoked
- * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
  */
 export async function revokeCredential(url, credentialId) {
 	await axios.delete(url + '/' + encodeURIComponent(credentialId))

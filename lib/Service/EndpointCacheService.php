@@ -78,7 +78,7 @@ class EndpointCacheService implements EndpointCacheServiceInterface {
 	 * @param LoggerInterface $logger Logger for error handling.
 	 * @param IAppConfig $appConfig App config to read admin-tunable TTL.
 	 *
-	 * @spec openspec/changes/openconnector-adopt-or-abstractions/tasks.md#task-7
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-adopt-or-abstractions/tasks.md#task-7
 	 */
 	public function __construct(
 		private readonly ICacheFactory $cacheFactory,

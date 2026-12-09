@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
+ * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
  */
 
 declare(strict_types=1);
@@ -51,7 +51,7 @@ use OCA\OpenRegister\Service\ObjectService as OrObjectService;
  * the gateway's credentials through the egress guard. Security schemes in the
  * document are kept as shapes only, as on an import.
  *
- * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
+ * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
  */
 class ApiDocumentExport {
 
@@ -101,7 +101,7 @@ class ApiDocumentExport {
 	 *
 	 * @return array{stored: list<string>, unchanged: list<string>, failed: array<string, string>}
 	 *
-	 * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
+	 * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
 	 */
 	public function run(ApiDocumentExportSettings $settings): array {
 		$report = ['stored' => [], 'unchanged' => [], 'failed' => []];

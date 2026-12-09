@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-6
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
  * Handles vergaderstuk push with OAuth2 authentication, token refresh,
  * and multiple vergadertype support (college, raad, commissie).
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-6
  */
 class NotuBizConnectorService {
 
@@ -60,7 +60,7 @@ class NotuBizConnectorService {
 	 * @param AuthenticationService $authenticationService Service for OAuth2 token management.
 	 * @param LoggerInterface $logger Logger for error handling.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-6
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-6
 	 */
 	public function __construct(
 		private readonly CallService $callService,
@@ -79,7 +79,7 @@ class NotuBizConnectorService {
 	 *
 	 * @return array{success: bool, message: string} Result with success flag and message.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-6
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-6
 	 */
 	public function testConnection(ObjectEntity $source): array {
 		$config = (new CallLogReader())->sourceConfig(source: $source);
@@ -144,7 +144,7 @@ class NotuBizConnectorService {
 	 *
 	 * @return bool True if token was refreshed successfully.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-6
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-6
 	 */
 	public function refreshToken(ObjectEntity $source): bool {
 		$config = (new CallLogReader())->sourceConfig(source: $source);
@@ -184,7 +184,7 @@ class NotuBizConnectorService {
 	 *
 	 * @return string The NotuBiz vergadertype code.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-7
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-7
 	 */
 	public function mapVergadertype(string $caseType): string {
 		$key = strtolower($caseType);

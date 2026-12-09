@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md
  * (REQ-PUOA-001 to 003), through the credential broker's REAL connect flow.
  * This is the run task 3 of that change owes: personal-connected-accounts.spec.ts
  * answers the broker in the browser, this one does not.

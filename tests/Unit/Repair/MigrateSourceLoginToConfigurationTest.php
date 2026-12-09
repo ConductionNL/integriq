@@ -330,4 +330,18 @@ class MigrateSourceLoginToConfigurationTest extends TestCase {
 	public function testItHasAName(): void {
 		$this->assertStringContainsString('source logins', $this->step->getName());
 	}//end testItHasAName()
+
+	/**
+	 * A configuration that is not a map, or whose headers are not a map, is replaced by the moved login.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedConfigurationOrHeaderMapStartsAfresh(): void {
+		$migrated = $this->step->migrate(source: ['auth' => 'apikey', 'apikey' => 'sleutel-123', 'authorizationHeader' => 'API-KEY', 'configuration' => 'kapot']);
+		$this->assertSame(['headers' => ['API-KEY' => 'sleutel-123']], $migrated['configuration']);
+
+		$migrated = $this->step->migrate(source: ['headers' => ['X-A' => 'b'], 'configuration' => ['headers' => 'kapot']]);
+		$this->assertSame(['headers' => ['X-A' => 'b']], $migrated['configuration']);
+		$this->assertNull($migrated['headers']);
+	}//end testAMalformedConfigurationOrHeaderMapStartsAfresh()
 }//end class

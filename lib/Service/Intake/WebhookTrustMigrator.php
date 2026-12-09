@@ -30,7 +30,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 /**
  * Creates a webhook's consumer from its legacy source trust.
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
  */
 class WebhookTrustMigrator implements WebhookTrustMigratorInterface {
 
@@ -66,7 +66,7 @@ class WebhookTrustMigrator implements WebhookTrustMigratorInterface {
 	 * @param OrObjectService     $objectService Reads the legacy source and writes the consumer.
 	 * @param DsoConnectionAlerts $alerts        Asks the administrators to choose the account.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function __construct(
 		private readonly WebhookConnection $webhooks,
@@ -85,7 +85,7 @@ class WebhookTrustMigrator implements WebhookTrustMigratorInterface {
 	 *
 	 * @return bool True when a consumer was created.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite exposes only a static
 	 * entry point, as in MigrateDsoStamConnection.

@@ -310,4 +310,33 @@ class ErrorSinkListenerTest extends TestCase {
 		$this->assertContains(needle: [BeforeMessageLoggedEvent::class, ErrorSinkListener::class], haystack: $listeners);
 
 	}//end testApplicationRegistersTheListenerForBeforeMessageLoggedEvent()
+
+	/**
+	 * Outside a request the id is empty, and a non-scalar field is sent empty.
+	 *
+	 * @return void
+	 */
+	public function testNoRequestAndANonScalarFieldAreSentEmpty(): void {
+		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList->method('add')->willReturnCallback(
+			function (string $job, $argument): void {
+				$this->queued[] = [$job, $argument];
+			}
+		);
+		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time->method('getTime')->willReturn(1760000000);
+		$request = $this->createMock(originalClassName: IRequest::class);
+		$request->method('getId')->willThrowException(new \RuntimeException('no request'));
+		$listener = new ErrorSinkListener(settings: $this->settings(), redactor: new BodyRedactor(), jobList: $jobList, time: $time, request: $request);
+
+		$listener->handle(
+			new BeforeMessageLoggedEvent('openregister', 3, ['Exception' => 'E', 'Message' => 'boom', 'File' => ['not', 'scalar'], 'Line' => 7])
+		);
+
+		$this->assertCount(expectedCount: 1, haystack: $this->queued);
+		$this->assertSame(expected: '', actual: $this->queued[0][1]['event']['requestId']);
+		$this->assertSame(expected: '', actual: $this->queued[0][1]['event']['file']);
+		$this->assertSame(expected: 7, actual: $this->queued[0][1]['event']['line']);
+
+	}//end testNoRequestAndANonScalarFieldAreSentEmpty()
 }//end class

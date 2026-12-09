@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+ * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use Throwable;
  * the tests validate every recorded request against them. A ZGW error answers
  * its own status with its `detail`, never its body.
  *
- * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+ * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
  */
 class ZgwCaseSystem {
 
@@ -46,7 +46,7 @@ class ZgwCaseSystem {
 	 *
 	 * @param CallServiceCaseSystemTransport $transport Sends each request on a named source.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 	 */
 	public function __construct(
 		private readonly CallServiceCaseSystemTransport $transport,
@@ -65,7 +65,7 @@ class ZgwCaseSystem {
 	 *
 	 * @throws CaseSystemRefusal When the operation is refused.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 	 */
 	public function run(string $operation, array $body, array $configuration, string $sourceName): array {
 		return match ($operation) {
@@ -86,7 +86,7 @@ class ZgwCaseSystem {
 	 *
 	 * @return array{url:string,identification:string,title:string} An empty url when not found.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	private function readCase(array $body, array $configuration): array {
 		$reference = self::text(body: $body, key: 'reference', operation: 'read-case');
@@ -123,7 +123,7 @@ class ZgwCaseSystem {
 	 *
 	 * @return array{documents:list<array{url:string,name:string}>}
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	private function listDocuments(array $body, array $configuration): array {
 		$case = self::text(body: $body, key: 'case', operation: 'list-documents');
@@ -162,7 +162,7 @@ class ZgwCaseSystem {
 	 *
 	 * @return array{name:string,content:string} The content in base64.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	private function readDocument(array $body, array $configuration): array {
 		$url = self::text(body: $body, key: 'document', operation: 'read-document');
@@ -187,7 +187,7 @@ class ZgwCaseSystem {
 	 *
 	 * @return array{url:string} The document's address.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 	 */
 	private function addDocument(DocumentAdditionRun $run): array {
 		$run->case = self::text(body: $run->body, key: 'case', operation: 'add-document');
@@ -285,7 +285,7 @@ class ZgwCaseSystem {
 	 *
 	 * @return array<string,mixed>
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 	 */
 	private function documentPayload(DocumentAdditionRun $run): array {
 		$payload = [
@@ -362,7 +362,7 @@ class ZgwCaseSystem {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 	 */
 	private function removeOrphan(string $documenten, string $url): void {
 		try {
@@ -381,7 +381,7 @@ class ZgwCaseSystem {
 	 *
 	 * @return array{url:string,identification:string}
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	private function createCase(array $body, array $configuration): array {
 		if (($body['kind'] ?? '') !== 'meeting') {
@@ -426,7 +426,7 @@ class ZgwCaseSystem {
 	 *
 	 * @throws CaseSystemRefusal When the API answered an error.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 	 */
 	private static function accepted(array $answer, string $api): mixed {
 		$status = $answer['status'];
@@ -459,7 +459,7 @@ class ZgwCaseSystem {
 	 *
 	 * @return list<mixed>
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	private static function listOf(mixed $data): array {
 		if (is_array($data) === false) {
@@ -480,7 +480,7 @@ class ZgwCaseSystem {
 	 *
 	 * @return array{url:string,identification:string,title:string}
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	private static function caseOf(array $zaak): array {
 		return [
@@ -501,7 +501,7 @@ class ZgwCaseSystem {
 	 *
 	 * @throws CaseSystemRefusal When the field is missing.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	private static function text(array $body, string $key, string $operation): string {
 		$value = trim((string)($body[$key] ?? ''));
@@ -522,7 +522,7 @@ class ZgwCaseSystem {
 	 *
 	 * @throws CaseSystemRefusal When the setting is empty (409: the administrator has to set it).
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	private static function setting(array $configuration, string $key): string {
 		$value = trim((string)($configuration[$key] ?? ''));

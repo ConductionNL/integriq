@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/fsc-connectivity/tasks.md
+ * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
  * Tests for the sandbox FSC provider (found/unknown-organisation/unknown-service
  * resolution against a static stand-in, synthetic call refs, no network).
  *
- * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#requirement-directory-resolution-req-002
+ * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#requirement-directory-resolution-req-002
  */
 class LogFscConnectivityProviderTest extends TestCase {
 
@@ -91,7 +91,7 @@ class LogFscConnectivityProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-known-organisation-and-service-resolve-to-a-routable-endpoint
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-known-organisation-and-service-resolve-to-a-routable-endpoint
 	 */
 	public function testResolveServiceResolvesKnownEntry(): void {
 		$resolution = $this->provider->resolveService(
@@ -112,7 +112,7 @@ class LogFscConnectivityProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-an-unknown-organisation-is-rejected-before-any-call-is-attempted
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-an-unknown-organisation-is-rejected-before-any-call-is-attempted
 	 */
 	public function testResolveServiceThrowsForUnknownOrganisation(): void {
 		$this->expectException(FscDirectoryException::class);
@@ -127,7 +127,7 @@ class LogFscConnectivityProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-known-organisation-with-an-unknown-service-is-rejected
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-known-organisation-with-an-unknown-service-is-rejected
 	 */
 	public function testResolveServiceThrowsForUnknownService(): void {
 		$this->expectException(FscDirectoryException::class);
@@ -168,7 +168,7 @@ class LogFscConnectivityProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-the-log-provider-performs-no-network-call
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-the-log-provider-performs-no-network-call
 	 */
 	public function testCallReturnsSyntheticRefAndEchoesPayload(): void {
 		$resolution = $this->provider->resolveService(

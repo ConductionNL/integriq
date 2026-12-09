@@ -10,8 +10,8 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/peppol-access-point-connector/tasks.md#task-3
- * @spec openspec/changes/peppol-access-point-connector/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/tasks.md#task-6
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the Peppol participant lookup + signed inbound receive webhook.
  *
- * @spec openspec/changes/peppol-access-point-connector/specs/peppol-access-point-connector/spec.md
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/specs/peppol-access-point-connector/spec.md
  */
 class PeppolControllerTest extends TestCase {
 

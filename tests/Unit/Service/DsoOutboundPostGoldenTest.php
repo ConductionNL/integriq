@@ -11,7 +11,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-14
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-14
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -33,7 +33,7 @@ use RuntimeException;
 /**
  * Pins the requests, log lines, retries and results of both DSO outbound posts.
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-14
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-14
  */
 class DsoOutboundPostGoldenTest extends TestCase {
 

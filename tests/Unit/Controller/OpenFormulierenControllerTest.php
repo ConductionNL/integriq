@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/open-formulieren-intake/tasks.md
+ * @spec openspec/changes/archive/2026-07-14-open-formulieren-intake/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -44,7 +44,7 @@ use Psr\Log\NullLogger;
  * Tests for the signed inbound submission webhook. The status read and the
  * handoff trigger went with the staging schema (task 1.4).
  *
- * @spec openspec/changes/open-formulieren-intake/specs/open-formulieren-intake/spec.md
+ * @spec openspec/changes/archive/2026-07-14-open-formulieren-intake/specs/open-formulieren-intake/spec.md
  */
 class OpenFormulierenControllerTest extends TestCase {
 
@@ -98,7 +98,7 @@ class OpenFormulierenControllerTest extends TestCase {
 	/**
 	 * No usable Open Formulieren connection answers 503 before any state change.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-active-source-configured-fails-closed
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-active-source-configured-fails-closed
 	 */
 	public function testInboundWithNoConnectionReturns503(): void {
 		$this->connection->method('authenticate')->willThrowException(
@@ -118,7 +118,7 @@ class OpenFormulierenControllerTest extends TestCase {
 	}//end testInboundWithNoConnectionReturns503()
 
 	/**
-	 * @spec openspec/changes/open-formulieren-intake/specs/open-formulieren-intake/spec.md#scenario-invalid-signature-is-rejected
+	 * @spec openspec/changes/archive/2026-07-14-open-formulieren-intake/specs/open-formulieren-intake/spec.md#scenario-invalid-signature-is-rejected
 	 */
 	public function testInboundInvalidSignatureReturns401BeforeAnySideEffect(): void {
 		$this->connection->method('authenticate')->willThrowException(new DsoSignatureException('bad'));
@@ -251,4 +251,19 @@ class OpenFormulierenControllerTest extends TestCase {
 		$this->assertStringNotContainsString(needle: "'openFormulieren#handoff'", haystack: $routes);
 
 	}//end testOnlyTheInboundSubmitIsOffered()
+
+	/**
+	 * An unknown OpenRegister object during the submit reaches ApiContractMiddleware (404).
+	 *
+	 * @return void
+	 */
+	public function testInboundUnknownObjectReachesTheMiddleware(): void {
+		$this->signedSubmit();
+		$this->connection->method('runAs')->willReturnCallback(static fn ($account, callable $operation): mixed => $operation());
+		$this->submitter->method('submit')->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('gone'));
+
+		$this->expectException(\OCP\AppFramework\Db\DoesNotExistException::class);
+		$this->controller->inbound();
+
+	}//end testInboundUnknownObjectReachesTheMiddleware()
 }//end class

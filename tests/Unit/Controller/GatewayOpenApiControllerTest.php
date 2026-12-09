@@ -281,4 +281,20 @@ class GatewayOpenApiControllerTest extends TestCase {
 		$this->subscriptions = ['consumer-1|priv-1'];
 		$this->assertSame(200, $this->controller(authorization: 'Bearer a.b.c')->product(id: 'priv-1')->getStatus());
 	}//end testASubscribedConsumerReadsAPrivateProduct()
+
+	/**
+	 * A product store that cannot be read answers 404 rather than a 500.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableProductStoreAnswersNotFound(): void {
+		$this->objects = $this->createMock(OrObjectService::class);
+		$this->objects->expects($this->once())->method('find')->willThrowException(new \RuntimeException('not a uuid'));
+		$this->objects->expects($this->once())->method('findAll')->willThrowException(new \RuntimeException('database gone'));
+
+		$response = $this->controller()->product(id: 'public-api');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame('not_found', $response->getData()['error']);
+	}//end testAnUnreadableProductStoreAnswersNotFound()
 }//end class

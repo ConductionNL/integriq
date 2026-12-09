@@ -218,6 +218,35 @@ class MailboxSourceHandlerTest extends TestCase {
 	}//end testUnknownProtocolRefusesThePoll()
 
 	/**
+	 * pollAll skips a row that is not an object and counts a refusing mailbox as failed.
+	 *
+	 * @return void
+	 */
+	public function testPollAllSkipsNonObjectsAndCountsFailures(): void {
+		$objectService = ObjectServiceMockBuilder::make($this);
+		$objectService->method('findAll')->willReturn([
+			'results' => [
+				'not-an-entity',
+				ObjectServiceMockBuilder::objectEntity($this, ['type' => 'mailbox', 'configuration' => ['protocol' => 'pop3']], 'source-2'),
+			],
+		]);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning');
+		$messageParser = new MessageParser(new EmlParser(), new MsgParser());
+		$handler = new MailboxSourceHandler(
+			$objectService,
+			$this->intakeService,
+			new MockMailboxTransport($messageParser),
+			new ImapMailboxTransport($messageParser),
+			new GraphMailboxTransport($this->createMock(IClientService::class)),
+			$logger,
+		);
+
+		$this->assertSame(['polled' => 0, 'failed' => 1, 'created' => 0], $handler->pollAll());
+
+	}//end testPollAllSkipsNonObjectsAndCountsFailures()
+
+	/**
 	 * A mailbox in mock mode never reaches a real mail server, whatever
 	 * protocol it also names.
 	 *

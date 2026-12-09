@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -28,7 +28,7 @@ namespace OCA\Integriq\Service;
 /**
  * One adviesverzoek send; built and used by DSOSamenwerkingService only.
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
  */
 final class AdviesverzoekRun {
 
@@ -58,7 +58,7 @@ final class AdviesverzoekRun {
 	 *
 	 * @return mixed
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	public function partnerOin(): mixed {
 		return $this->payload['partnerOin'];
@@ -70,7 +70,7 @@ final class AdviesverzoekRun {
 	 *
 	 * @return mixed
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	public function caseId(): mixed {
 		return $this->payload['caseId'];

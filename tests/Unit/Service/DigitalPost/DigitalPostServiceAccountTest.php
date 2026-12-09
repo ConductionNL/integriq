@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+ * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
  */
 
 declare(strict_types=1);
@@ -54,7 +54,7 @@ use ReflectionProperty;
 /**
  * Sends and polls run as the digital post account, or refuse out loud.
  *
- * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+ * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
  */
 class DigitalPostServiceAccountTest extends TestCase {
 	use DsoConnectionWorld;
@@ -220,7 +220,7 @@ class DigitalPostServiceAccountTest extends TestCase {
 	/**
 	 * Without a session the letter is stored as the account, and nobody is signed in afterwards.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-letter-sent-without-a-user-session-is-stored-as-the-service-account
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-letter-sent-without-a-user-session-is-stored-as-the-service-account
 	 *
 	 * @return void
 	 */
@@ -249,7 +249,7 @@ class DigitalPostServiceAccountTest extends TestCase {
 	/**
 	 * An interactive send is stored as the account, keeps who asked, and restores the session.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-an-interactive-send-keeps-the-person-who-asked
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-an-interactive-send-keeps-the-person-who-asked
 	 *
 	 * @return void
 	 */
@@ -272,7 +272,7 @@ class DigitalPostServiceAccountTest extends TestCase {
 	/**
 	 * Without a consumer the send is refused, nothing is stored or sent, and the admins hear of it.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
 	 *
 	 * @return void
 	 */
@@ -294,7 +294,7 @@ class DigitalPostServiceAccountTest extends TestCase {
 	/**
 	 * A disabled account refuses the same way.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
 	 *
 	 * @return void
 	 */
@@ -315,7 +315,7 @@ class DigitalPostServiceAccountTest extends TestCase {
 	/**
 	 * An account outside the group lacks the rights, and the send is refused before the provider.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
 	 *
 	 * @return void
 	 */
@@ -336,7 +336,7 @@ class DigitalPostServiceAccountTest extends TestCase {
 	/**
 	 * The status job reads and updates as the account.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 *
 	 * @return void
 	 */

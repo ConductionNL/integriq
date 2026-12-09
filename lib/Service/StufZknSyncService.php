@@ -411,7 +411,7 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 	 *
 	 * @return ObjectEntity|null The resolved source, or null when none is active.
 	 *
-	 * @spec openspec/changes/stuf-zkn-inbound-on-the-consumer-model/specs/stuf-zkn-bridge/spec.md#requirement-the-inbound-endpoint-acts-as-the-stuf-zkn-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-stuf-zkn-inbound-on-the-consumer-model/specs/stuf-zkn-bridge/spec.md#requirement-the-inbound-endpoint-acts-as-the-stuf-zkn-connections-account-req-020
 	 */
 	private function tryResolveActiveSource(): ?ObjectEntity {
 		$matches = $this->objectService->findAll(

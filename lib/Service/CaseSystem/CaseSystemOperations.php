@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+ * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use Psr\Http\Message\ResponseInterface;
  * request, the way it hands a soap source to SOAPService, and writes the call
  * log, redaction and rate limit from the PSR-7 answer as for any source.
  *
- * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+ * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
  */
 class CaseSystemOperations {
 
@@ -53,7 +53,7 @@ class CaseSystemOperations {
 	 * @param ZgwCaseSystem  $zgw  The ZGW mapping.
 	 * @param CaseSystemMock $mock The fixtures for mock mode.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	public function __construct(
 		private readonly ZgwCaseSystem $zgw,
@@ -70,7 +70,7 @@ class CaseSystemOperations {
 	 *
 	 * @return ResponseInterface A JSON answer; a refusal carries {message}.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	public function handle(ObjectEntity $source, string $endpoint, array $config): ResponseInterface {
 		$operation = self::operationOf(endpoint: $endpoint);
@@ -100,7 +100,7 @@ class CaseSystemOperations {
 	 *
 	 * @throws CaseSystemRefusal When the case system refuses.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	private function run(CaseOperation $operation, ObjectEntity $source): array {
 		$sourceData = $source->getObject();
@@ -124,7 +124,7 @@ class CaseSystemOperations {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	public static function unknownOperationMessage(string $operation): string {
 		return 'The case system has no operation "' . $operation . '". It answers: ' . implode(', ', self::OPERATIONS) . '.';
@@ -137,7 +137,7 @@ class CaseSystemOperations {
 	 *
 	 * @return string The operation, or the endpoint itself when it is not under /case-system/.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	private static function operationOf(string $endpoint): string {
 		$path = trim((string)parse_url($endpoint, PHP_URL_PATH), '/');
@@ -155,7 +155,7 @@ class CaseSystemOperations {
 	 *
 	 * @return array<string,mixed>|null
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	private static function bodyOf(array $config): ?array {
 		if (is_array($config['json'] ?? null) === true) {
@@ -178,7 +178,7 @@ class CaseSystemOperations {
 	 *
 	 * @return ResponseInterface
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	private static function json(int $status, array $answer): ResponseInterface {
 		return new Response(

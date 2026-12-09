@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/iwmo-ijw-adapter/tasks.md
+ * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the iWMO/iJW push (createBericht) endpoint and the signed inbound retour receiver.
  *
- * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#requirement-push-endpoint-and-signed-inbound-retour-receiver-req-004
+ * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#requirement-push-endpoint-and-signed-inbound-retour-receiver-req-004
  */
 class IwmoIjwControllerTest extends TestCase {
 
@@ -165,7 +165,7 @@ class IwmoIjwControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-valid-push-request-returns-a-ref-and-berichttype
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-valid-push-request-returns-a-ref-and-berichttype
 	 */
 	public function testCreateBerichtReturnsResult(): void {
 		$this->request->method('getParams')->willReturn(['kind' => 'toewijzing', 'domain' => 'wmo']);
@@ -205,7 +205,7 @@ class IwmoIjwControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-push-request-with-no-active-source-returns-not_configured
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-push-request-with-no-active-source-returns-not_configured
 	 */
 	public function testCreateBerichtReportsNotConfiguredCleanly(): void {
 		$this->request->method('getParams')->willReturn(['kind' => 'toewijzing', 'domain' => 'wmo']);

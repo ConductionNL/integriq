@@ -25,7 +25,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+ * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use OCP\EventDispatcher\Event;
  * means the request was accepted but nothing is configured to deliver it,
  * which a fail-closed consumer records as a refusal, not a success).
  *
- * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+ * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
  *
  * @SuppressWarnings(PHPMD.ExcessiveParameterList) -- the ADR-041 event contract is a flat
  * readonly provenance envelope (sourceApp, subject coordinates, kind/channel, correlation);
@@ -130,7 +130,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return string The source app id.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getSourceApp(): string {
 		return $this->sourceApp;
@@ -141,7 +141,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return string The register slug/id.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getSubjectRegister(): string {
 		return $this->subjectRegister;
@@ -152,7 +152,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return string The schema slug/id.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getSubjectSchema(): string {
 		return $this->subjectSchema;
@@ -163,7 +163,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return string The object id/uuid.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getSubjectId(): string {
 		return $this->subjectId;
@@ -174,7 +174,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return string The label.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getSubjectLabel(): string {
 		return $this->subjectLabel;
@@ -185,7 +185,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return string The delivery kind.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getDeliveryKind(): string {
 		return $this->deliveryKind;
@@ -196,7 +196,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return string The channel.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getChannel(): string {
 		return $this->channel;
@@ -207,7 +207,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return array<string, mixed> The payload.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getPayload(): array {
 		return $this->payload;
@@ -218,7 +218,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return string The correlation id.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getCorrelationId(): string {
 		return $this->correlationId;
@@ -229,7 +229,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return string|null The external reference.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getExternalReference(): ?string {
 		return $this->externalReference;
@@ -240,7 +240,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return string|null The user id, or null for system-produced requests.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getUserId(): ?string {
 		return $this->userId;
@@ -253,7 +253,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function setHandled(bool $handled): void {
 		$this->handled = $handled;
@@ -264,7 +264,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return bool True when handled.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function isHandled(): bool {
 		return $this->handled;
@@ -277,7 +277,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function setResultId(string $resultId): void {
 		$this->resultId = $resultId;
@@ -288,7 +288,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return string|null The event object uuid.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getResultId(): ?string {
 		return $this->resultId;
@@ -301,7 +301,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function setMatchedSubscriptions(int $matchedSubscriptions): void {
 		$this->matchedSubscriptions = $matchedSubscriptions;
@@ -312,7 +312,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return int The matched subscription count.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function getMatchedSubscriptions(): int {
 		return $this->matchedSubscriptions;
@@ -326,7 +326,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function setRefusal(string $reason, string $code): void {
 		$this->refusal = ['code' => $code, 'reason' => $reason];
@@ -337,7 +337,7 @@ class DeliveryRequestedEvent extends Event {
 	 *
 	 * @return array<string,mixed>|null The refusal.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function getRefusal(): ?array {
 		return $this->refusal;

@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -32,7 +32,7 @@ use OCP\Http\Client\IResponse;
 /**
  * One JSON POST over a fresh client, optionally with a client certificate.
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
  */
 final class MtlsJsonPost {
 
@@ -59,7 +59,7 @@ final class MtlsJsonPost {
 	 *
 	 * @throws \Exception When the client cannot reach the endpoint.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
 	 */
 	public function post(string $uri, array $payload): IResponse {
 		$clientOptions = [

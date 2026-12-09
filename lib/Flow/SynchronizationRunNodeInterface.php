@@ -47,7 +47,7 @@ interface SynchronizationRunNodeInterface {
 	 *
 	 * @return string The type identifier.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function getId(): string;
 
@@ -56,7 +56,7 @@ interface SynchronizationRunNodeInterface {
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function getDisplayName(): string;
 
@@ -65,7 +65,7 @@ interface SynchronizationRunNodeInterface {
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function getDescription(): string;
 
@@ -74,7 +74,7 @@ interface SynchronizationRunNodeInterface {
 	 *
 	 * @return string The icon URL.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function getIcon(): string;
 
@@ -85,7 +85,7 @@ interface SynchronizationRunNodeInterface {
 	 *
 	 * @return boolean Whether it is available.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function isAvailableForScope(int $scope): bool;
 
@@ -99,7 +99,7 @@ interface SynchronizationRunNodeInterface {
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function configKeys(): array;
 
@@ -112,7 +112,7 @@ interface SynchronizationRunNodeInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function configForm(): array;
 
@@ -125,7 +125,7 @@ interface SynchronizationRunNodeInterface {
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function validateConfig(array $config): void;
 
@@ -138,7 +138,7 @@ interface SynchronizationRunNodeInterface {
 	 *
 	 * @throws FlowNodeException On an unattributed run, a failed synchronisation or a ceiling breach.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function execute(FlowNodeCall $call): array;
 }

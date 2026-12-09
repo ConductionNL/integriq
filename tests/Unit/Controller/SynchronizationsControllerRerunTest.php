@@ -136,4 +136,33 @@ final class SynchronizationsControllerRerunTest extends TestCase {
 
 		$this->assertSame(200, $response->getStatus());
 	}//end testAnUnknownTriggerIsNotPassedOn()
+
+	/**
+	 * An engine exception that carries headers answers with them.
+	 *
+	 * @return void
+	 */
+	public function testAFailureWithHeadersAnswersWithThem(): void {
+		$service = $this->createMock(SynchronizationService::class);
+		$service->method('synchronize')->willThrowException(
+			new class('Too many requests') extends \Exception {
+				/**
+				 * The headers to answer with.
+				 *
+				 * @return array<string, string>
+				 */
+				public function getHeaders(): array {
+					return ['Retry-After' => '30'];
+				}
+			}
+		);
+
+		$response = $this->makeController([], $service, $this->createMock(SynchronizationRunProgressService::class))->run('sync-1');
+
+		$this->assertSame(400, $response->getStatus());
+		// getHeaders() reaches the Nextcloud server; read the stored headers directly.
+		$headers = (new \ReflectionProperty(\OCP\AppFramework\Http\Response::class, 'headers'))->getValue($response);
+		$this->assertSame('30', $headers['Retry-After']);
+		$this->assertSame('Too many requests', $response->getData()['message']);
+	}//end testAFailureWithHeadersAnswersWithThem()
 }//end class

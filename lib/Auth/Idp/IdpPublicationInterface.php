@@ -27,7 +27,7 @@ use OCA\Integriq\Exception\IdpMetadataUnavailableException;
 /**
  * The published metadata of the registrations, as the public metadata endpoints serve it.
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
  */
 interface IdpPublicationInterface {
 
@@ -51,7 +51,7 @@ interface IdpPublicationInterface {
 	 *
 	 * @throws IdpMetadataUnavailableException When a certificate cannot be read.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
 	 */
 	public function document(string $organisation, string $provider): ?array;
 
@@ -65,7 +65,7 @@ interface IdpPublicationInterface {
 	 *
 	 * @throws IdpMetadataUnavailableException When a certificate cannot be read.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
 	 */
 	public function jwks(string $organisation, string $provider): ?array;
 }//end interface

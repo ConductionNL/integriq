@@ -23,7 +23,7 @@ $lastName = $config->getUserValue($userId, 'core', 'lastName', '');
 $middleName = $config->getUserValue($userId, 'core', 'middleName', '');
 ```
 
-See [examples/other-app-integration.php](../../examples/other-app-integration.php) for complete integration examples.
+See [examples/other-app-integration.php](https://github.com/ConductionNL/integriq/blob/development/examples/other-app-integration.php) for complete integration examples.
 
 ## Security Features
 

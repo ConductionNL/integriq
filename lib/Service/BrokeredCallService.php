@@ -824,7 +824,7 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 *
 	 * @throws BrokeredCallConfigurationException When the shape is anything else.
 	 *
-	 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+	 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
 	 */
 	private static function validatePerUserRef(array $ref): array {
 		$provider = ($ref['provider'] ?? null);
@@ -856,7 +856,7 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 * @throws PerUserAccountNotConnectedException When the user has no such credential.
 	 * @throws BrokeredCallConfigurationException  Without a signed-in user, or with more than one credential.
 	 *
-	 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+	 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
 	 */
 	private function resolvePerUserCredentialId(string $provider): string {
 		$uid = (string)($this->userSession->getUser()?->getUID() ?? '');

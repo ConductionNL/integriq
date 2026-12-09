@@ -250,7 +250,7 @@ class SynchronizationAction {
 	 *
 	 * @return array The response, with `resumeSoon` when batches remain.
 	 *
-	 * @spec openspec/changes/bounded-jsonl-sync/specs/job-scheduling/spec.md#requirement-a-job-with-work-left-runs-again-on-the-next-tick
+	 * @spec openspec/changes/archive/2026-11-25-bounded-jsonl-sync/specs/job-scheduling/spec.md#requirement-a-job-with-work-left-runs-again-on-the-next-tick
 	 */
 	private function withResume(array $response, mixed $objects): array {
 		if (is_array($objects) === false || isset($objects['result']['resume']) === false) {

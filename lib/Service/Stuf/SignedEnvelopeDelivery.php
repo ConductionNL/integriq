@@ -144,7 +144,7 @@ final class SignedEnvelopeDelivery {
 	 *
 	 * @throws Exception The client's signing refusal when encryption is on without a certificate.
 	 *
-	 * @spec openspec/changes/sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
+	 * @spec openspec/changes/archive/2026-11-17-sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
 	 */
 	private function partnerCertificate(SignedEnvelopeRequest $request): ?string {
 		$encryption = $request->sourceConfiguration['encryption'] ?? false;
@@ -171,7 +171,7 @@ final class SignedEnvelopeDelivery {
 	 *
 	 * @return string The request body.
 	 *
-	 * @spec openspec/changes/sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
+	 * @spec openspec/changes/archive/2026-11-17-sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
 	 */
 	private function signedRequest(SignedEnvelopeRequest $request, string $certificateRef, ?string $partnerCertificate): string {
 		if ($partnerCertificate === null) {
