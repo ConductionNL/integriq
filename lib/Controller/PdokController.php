@@ -71,7 +71,7 @@ class PdokController extends Controller {
 	 *
 	 * @return JSONResponse Normalised suggestion documents or a 400 / 503 error envelope.
 	 *
-	 * @spec openspec/changes/add-pdok-adapter/tasks.md#OC-8
+	 * @spec openspec/changes/archive/2026-05-31-add-pdok-adapter/tasks.md#OC-8
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -97,7 +97,7 @@ class PdokController extends Controller {
 	 *
 	 * @return JSONResponse Normalised lookup payload, or 400 / 404 / 503.
 	 *
-	 * @spec openspec/changes/add-pdok-adapter/tasks.md#OC-8
+	 * @spec openspec/changes/archive/2026-05-31-add-pdok-adapter/tasks.md#OC-8
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -126,7 +126,7 @@ class PdokController extends Controller {
 	 *
 	 * @return JSONResponse Normalised results or 400 / 503.
 	 *
-	 * @spec openspec/changes/add-pdok-adapter/tasks.md#OC-8
+	 * @spec openspec/changes/archive/2026-05-31-add-pdok-adapter/tasks.md#OC-8
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -153,7 +153,7 @@ class PdokController extends Controller {
 	 *
 	 * @return JSONResponse Normalised address or 400 / 503.
 	 *
-	 * @spec openspec/changes/add-pdok-adapter/tasks.md#OC-8
+	 * @spec openspec/changes/archive/2026-05-31-add-pdok-adapter/tasks.md#OC-8
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]

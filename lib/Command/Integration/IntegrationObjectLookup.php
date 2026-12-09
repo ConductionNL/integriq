@@ -20,7 +20,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
+ * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
  */
 
 declare(strict_types=1);
@@ -70,7 +70,7 @@ class IntegrationObjectLookup {
 	 *
 	 * @return ObjectEntity|null The object, or null when none or more than one matches.
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
 	 */
 	public function resolve(string $schema, string $reference): ?ObjectEntity {
 		$reference = trim($reference);
@@ -108,7 +108,7 @@ class IntegrationObjectLookup {
 	 *
 	 * @return array<int, ObjectEntity> The objects.
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
 	 */
 	public function list(string $schema): array {
 		return $this->findAll(schema: $schema, filters: [], limit: self::LIST_LIMIT);

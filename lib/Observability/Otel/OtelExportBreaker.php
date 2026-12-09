@@ -19,7 +19,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
+ * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use Throwable;
 /**
  * Pauses sends after repeated collector failures.
  *
- * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
+ * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
  */
 class OtelExportBreaker implements OtelExportBreakerInterface {
 
@@ -79,7 +79,7 @@ class OtelExportBreaker implements OtelExportBreakerInterface {
 	 *
 	 * @return bool True while the cooldown runs.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
 	 */
 	public function isOpen(int $now): bool {
 		return $this->openUntil() > $now;
@@ -91,7 +91,7 @@ class OtelExportBreaker implements OtelExportBreakerInterface {
 	 *
 	 * @return int The unix time sends resume, 0 when sends never paused.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
 	 */
 	public function openUntil(): int {
 		return $this->appConfig->getValueInt(self::APP_ID, 'otel_breaker_open_until', 0);
@@ -110,7 +110,7 @@ class OtelExportBreaker implements OtelExportBreakerInterface {
 	 *                  memory cache counts them), so the caller logs one
 	 *                  warning per pause; null for every later one.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
 	 */
 	public function recordSkipped(): ?int {
 		$skipped = $this->countSkipped();
@@ -160,7 +160,7 @@ class OtelExportBreaker implements OtelExportBreakerInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
 	 */
 	public function recordFailure(int $now): void {
 		$failures = ($this->appConfig->getValueInt(self::APP_ID, 'otel_breaker_failures', 0) + 1);
@@ -178,7 +178,7 @@ class OtelExportBreaker implements OtelExportBreakerInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
 	 */
 	public function recordSuccess(): void {
 		if ($this->appConfig->getValueInt(self::APP_ID, 'otel_breaker_failures', 0) !== 0) {

@@ -31,7 +31,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
  */
 
 declare(strict_types=1);
@@ -51,7 +51,7 @@ use OCP\IUserManager;
 /**
  * Resolves, verifies and checks the identity of a signed webhook delivery.
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
  */
 class WebhookConnection implements WebhookConnectionInterface {
 
@@ -63,7 +63,7 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 * @param IUserManager            $userManager      Resolves the consumer's account.
 	 * @param DsoAccountRights        $rights           Checks the account's rights on the profile's schema.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function __construct(
 		private readonly DsoConnection $consumers,
@@ -86,7 +86,7 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 * @throws DsoConnectionUnavailableException When the connection, the account or its rights are missing.
 	 * @throws DsoSignatureException When the signature does not verify.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
 	 */
 	public function authenticate(WebhookProfile $profile, string $rawBody, callable $headerOf): DsoIdentity {
 		$consumer = $this->requireConsumer(profile: $profile);
@@ -123,7 +123,7 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 *
 	 * @throws DsoConnectionUnavailableException When the connection, the account or its rights are missing.
 	 *
-	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
 	 */
 	public function authorize(WebhookProfile $profile): DsoIdentity {
 		return $this->identityOf(profile: $profile, consumer: $this->requireConsumer(profile: $profile));
@@ -155,7 +155,7 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
 	 */
 	private static function trustOf(array $data): array {
 		$trust = ($data['authorizationConfiguration'] ?? []);
@@ -174,7 +174,7 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 *
 	 * @return array{scheme: string, secret: string, toleranceSeconds: int}
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
 	 */
 	private static function signatureConfig(array $trust, WebhookProfile $profile): array {
 		return [
@@ -207,7 +207,7 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 *
 	 * @throws DsoConnectionUnavailableException When two or more exist.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function findConsumer(WebhookProfile $profile): ?ObjectEntity {
 		$consumers = $this->findConsumers(profile: $profile);
@@ -233,7 +233,7 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 *
 	 * @throws DsoConnectionUnavailableException With reason no_account, account_unknown or account_disabled.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
 	 */
 	public function resolveAccount(WebhookProfile $profile, string $userId): IUser {
 		if ($userId === '') {
@@ -313,7 +313,7 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 *
 	 * @return mixed Whatever the operation returns.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
 	 */
 	public function runAs(IUser $account, callable $operation): mixed {
 		return $this->consumers->runAs(account: $account, operation: $operation);

@@ -79,7 +79,7 @@ interface SignedSoapProfileInterface {
 	 *
 	 * @throws DigikoppelingException Fail-closed when signing material is unavailable, or signing or encryption fails.
 	 *
-	 * @spec openspec/changes/sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
+	 * @spec openspec/changes/archive/2026-11-17-sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
 	 */
 	public function buildSignedEncryptedRequest(string $certificateRef, string $stufBodyXml, string $partnerCertificatePem): string;
 
@@ -94,7 +94,7 @@ interface SignedSoapProfileInterface {
 	 *
 	 * @throws DigikoppelingException When the key is unavailable, decryption fails, or the signature does not verify.
 	 *
-	 * @spec openspec/changes/sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
+	 * @spec openspec/changes/archive/2026-11-17-sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
 	 */
 	public function decryptAndVerifyResponse(string $certificateRef, string $responseXml, ?string $expectedCertificatePem = null): string;
 }

@@ -19,7 +19,7 @@
  *
  * @link https://www.integriq.app
  *
- * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
+ * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Throwable;
  * broker, a refused or empty credential) refuses every call: the route fails
  * closed.
  *
- * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
+ * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
  */
 class GatewayServerSecret {
 
@@ -86,7 +86,7 @@ class GatewayServerSecret {
 	 *
 	 * @return bool False also when no secret can be read.
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
 	 */
 	public function verify(#[SensitiveParameter] string $presented): bool {
 		if ($presented === '') {

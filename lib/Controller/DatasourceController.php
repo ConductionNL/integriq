@@ -18,7 +18,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md
+ * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -42,7 +42,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Controller for the `dashboard-http-datasource` resolve endpoint.
  *
- * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md
+ * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md
  */
 class DatasourceController extends Controller {
 	/**
@@ -79,9 +79,9 @@ class DatasourceController extends Controller {
 	 *
 	 * @return JSONResponse `{value, fetchedAt, stale}` on success; 400/403/404/500 with an `error` key otherwise.
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-egress-is-constrained-to-the-source-never-the-caller
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-caller-authorization-honours-the-sources-read-access
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-egress-is-constrained-to-the-source-never-the-caller
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-caller-authorization-honours-the-sources-read-access
 	 */
 	#[NoAdminRequired]
 	public function resolve(DashboardDatasourceServiceInterface $service, string $sourceId): JSONResponse {

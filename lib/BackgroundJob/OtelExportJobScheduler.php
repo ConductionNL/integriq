@@ -45,7 +45,7 @@ class OtelExportJobScheduler implements TraceExportSchedulerInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-export-never-delays-the-traced-work-req-otel-002
 	 */
 	public function scheduleExport(string $traceId): void {
 		$this->jobList->add(OtelExportJob::class, ['traceId' => $traceId, 'attempt' => 0]);

@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/fsc-connectivity/tasks.md
+ * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
  * Tests for the generic REST FSC directory+call client (resolution, auth header,
  * ref extraction, error mapping).
  *
- * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#requirement-fsc-provider-abstraction-with-log-and-rest-bindings-req-001
+ * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#requirement-fsc-provider-abstraction-with-log-and-rest-bindings-req-001
  */
 class FscDirectoryClientTest extends TestCase {
 
@@ -133,7 +133,7 @@ class FscDirectoryClientTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-known-organisation-and-service-resolve-to-a-routable-endpoint
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-known-organisation-and-service-resolve-to-a-routable-endpoint
 	 */
 	public function testResolveServiceQueriesExpectedPath(): void {
 		$client = $this->buildClient(
@@ -156,7 +156,7 @@ class FscDirectoryClientTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-an-unknown-organisation-is-rejected-before-any-call-is-attempted
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-an-unknown-organisation-is-rejected-before-any-call-is-attempted
 	 */
 	public function testResolveServiceThrowsDirectoryExceptionOn404(): void {
 		$client = $this->buildClient([new Response(404, [], '')]);
@@ -228,7 +228,7 @@ class FscDirectoryClientTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-the-rest-provider-sends-the-expected-bearer-auth-header-on-call
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-the-rest-provider-sends-the-expected-bearer-auth-header-on-call
 	 */
 	public function testCallSendsBearerAuthorizationHeader(): void {
 		$client = $this->buildClient([new Response(200, [], json_encode(['ok' => true]))]);

@@ -39,7 +39,7 @@ interface OutboundRetryServiceInterface {
 	 *
 	 * @return array{message:string,retried:array<int,string>,skipped:array<int,string>,succeeded:bool,detail:string} The outcome.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function retry(string $uuid, string $actorUid): array;
 

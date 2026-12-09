@@ -177,7 +177,7 @@ class SourcesControllerTest extends TestCase {
 	 * REQ-TEN-001: testing a source of another organisation answers 404 and
 	 * never calls the source.
 	 *
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 *
 	 * @return void
 	 */
@@ -197,7 +197,7 @@ class SourcesControllerTest extends TestCase {
 	 * REQ-TEN-001: tripping or resetting the breaker of another organisation's
 	 * source answers 404 and changes nothing.
 	 *
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 *
 	 * @return void
 	 */

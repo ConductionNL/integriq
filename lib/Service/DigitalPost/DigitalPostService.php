@@ -77,7 +77,7 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function handleSendRequest(DigitalPostSendRequestedEvent $event): void {
 		$send = $this->startSend(event: $event);
@@ -171,7 +171,7 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	private function sendAsAccount(DigitalPostSend $send): void {
 		$decision = $this->askOptOuts(event: $send->event);

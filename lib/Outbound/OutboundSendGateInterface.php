@@ -44,7 +44,7 @@ interface OutboundSendGateInterface {
 	 * @return array<string,mixed> The decision: `send`, `overridden`, `code`, `reason`, `unsubscribe`,
 	 *         `address` (the key, never a plain BSN), `category`.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function check(string $channel, string $category, string $address, array $options = []): array;
 
@@ -58,7 +58,7 @@ interface OutboundSendGateInterface {
 	 *
 	 * @return array{body:string,unsubscribeLink:string|null,headers:array<string,string>} The result.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
 	 */
 	public function compose(string $body, array $decision, string $channel, string $caseRef = ''): array;
 
@@ -77,7 +77,7 @@ interface OutboundSendGateInterface {
 	 *
 	 * @return string|null The row uuid, or null when it could not be written.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function open(
 		string $channel,
@@ -98,7 +98,7 @@ interface OutboundSendGateInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function handedOver(?string $uuid, string $address, ?string $reference = null): void;
 
@@ -112,7 +112,7 @@ interface OutboundSendGateInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function failed(?string $uuid, string $address, string $step, string $reason): void;
 
@@ -126,7 +126,7 @@ interface OutboundSendGateInterface {
 	 *
 	 * @return string|null The row uuid.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function recordRefusal(string $channel, string $subjectRef, array $decision, array $options = []): ?string;
 }

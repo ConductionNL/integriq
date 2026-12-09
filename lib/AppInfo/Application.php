@@ -661,7 +661,7 @@ class Application extends App implements IBootstrap {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private function registerMappingFunctions(IEventDispatcher $dispatcher): void {
 		// Same shape, same reasoning, for mapping: the transformation engine is

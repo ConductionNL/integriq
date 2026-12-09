@@ -10,7 +10,7 @@
  * and drops the row. The source form writes a per-user reference and nothing
  * beside it.
  *
- * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
+ * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

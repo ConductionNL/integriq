@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-each-vendor-is-read-on-a-schedule-req-fedg-002
+ * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-each-vendor-is-read-on-a-schedule-req-fedg-002
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ namespace OCA\Integriq\Service\Synchronization;
  * `CredentialBrokerService::SIGNING_SCHEMES`. Until OpenRegister ships that
  * constant with `aws-sigv4` in it, every run that needs the scheme is refused.
  *
- * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-each-vendor-is-read-on-a-schedule-req-fedg-002
+ * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-each-vendor-is-read-on-a-schedule-req-fedg-002
  */
 class BrokerSigningGuard {
 
@@ -75,7 +75,7 @@ class BrokerSigningGuard {
 	 *
 	 * @return string|null The refusal, or null when the run may start.
 	 *
-	 * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-each-vendor-is-read-on-a-schedule-req-fedg-002
+	 * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-each-vendor-is-read-on-a-schedule-req-fedg-002
 	 */
 	public function refusal(array $sourceConfig): ?string {
 		if (array_key_exists(self::KEY, $sourceConfig) === false) {
@@ -106,7 +106,7 @@ class BrokerSigningGuard {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-each-vendor-is-read-on-a-schedule-req-fedg-002
+	 * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-each-vendor-is-read-on-a-schedule-req-fedg-002
 	 */
 	private function schemes(): array {
 		if ($this->brokerSchemes !== null) {

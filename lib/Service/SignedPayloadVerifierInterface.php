@@ -95,7 +95,7 @@ interface SignedPayloadVerifierInterface {
 	 *
 	 * @return boolean True only when the signature cryptographically verifies.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-1
 	 */
 	public function verify(?string $signatureHeader, string $rawBody, array $trust): bool;
@@ -119,7 +119,7 @@ interface SignedPayloadVerifierInterface {
 	 *
 	 * @return boolean False for unparseable, not-yet-valid, or expired certificates.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
 	 */
 	public function isCertificateCurrentlyValid(string $certPem): bool;
 
@@ -138,7 +138,7 @@ interface SignedPayloadVerifierInterface {
 	 *
 	 * @return boolean True when the certificate chains to the trusted root.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
 	 */
 	public function chainIsTrusted(string $certPem, string $rootPem, string $intermediatePem = ''): bool;
 
@@ -151,7 +151,7 @@ interface SignedPayloadVerifierInterface {
 	 *
 	 * @return array<int, string> Human-readable errors; empty when the chain is valid.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
 	 */
 	public function validateChainConfig(string $certPem, string $rootPem, string $intermediatePem = ''): array;
 }

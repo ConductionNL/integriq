@@ -47,9 +47,9 @@ interface DashboardDatasourceServiceInterface {
 	 * @throws \OCA\OpenRegister\Exception\NotAuthorizedException When the current user may not read the source.
 	 * @throws \OCP\AppFramework\Db\DoesNotExistException When the source does not exist.
 	 *
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-egress-is-constrained-to-the-source-never-the-caller
-	 * @spec openspec/changes/dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-resolve-endpoint-returns-a-single-value-from-a-named-source
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-egress-is-constrained-to-the-source-never-the-caller
+	 * @spec openspec/changes/archive/2026-07-23-dashboard-http-datasource/specs/dashboard-http-datasource/spec.md#requirement-responses-are-cached-with-stale-on-error-fallback
 	 * @spec openspec/specs/dashboard-http-datasource/spec.md#requirement-caller-authorization-honours-the-source-s-read-access
 	 */
 	public function resolve(string $sourceId, string $valueExpr, array $params = [], ?int $ttl = null): array;

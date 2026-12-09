@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use OCP\IL10N;
  * renderer every Integriq node resolves item paths through; SourceCallNode,
  * where this code came from, carries the same exception in the baseline.
  *
- * @spec openspec/changes/connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-a-source-call-sends-a-mapped-object-whole-req-sdc-003
+ * @spec openspec/changes/archive/2026-11-12-connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-a-source-call-sends-a-mapped-object-whole-req-sdc-003
  */
 final class SourceCallRequest {
 
@@ -56,7 +56,7 @@ final class SourceCallRequest {
 	 *
 	 * @return array The request configuration.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function build(array $config, array $json): array {
 		$requestConfig = [];
@@ -88,7 +88,7 @@ final class SourceCallRequest {
 	 *
 	 * @return array `['json' => ...]`, `['body' => ...]` or nothing.
 	 *
-	 * @spec openspec/changes/connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-a-source-call-sends-a-mapped-object-whole-req-sdc-003
+	 * @spec openspec/changes/archive/2026-11-12-connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-a-source-call-sends-a-mapped-object-whole-req-sdc-003
 	 */
 	public static function body(array $config, array $json): array {
 		$bodyFrom = trim((string)($config['bodyFrom'] ?? ''));
@@ -125,7 +125,7 @@ final class SourceCallRequest {
 	 *
 	 * @throws FlowNodeException When the path does not resolve to an object.
 	 *
-	 * @spec openspec/changes/connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-a-source-call-sends-a-mapped-object-whole-req-sdc-003
+	 * @spec openspec/changes/archive/2026-11-12-connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-a-source-call-sends-a-mapped-object-whole-req-sdc-003
 	 */
 	public static function assertBodyFromResolves(array $config, array $json, int $index, IL10N $l10n): void {
 		$path = trim((string)($config['bodyFrom'] ?? ''));

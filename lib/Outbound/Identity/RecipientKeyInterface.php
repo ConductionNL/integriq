@@ -62,7 +62,7 @@ interface RecipientKeyInterface {
 	 *
 	 * @return string|null The key.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-digital-post-recipient-is-never-stored-as-a-plain-bsn-req-ooa-008
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-digital-post-recipient-is-never-stored-as-a-plain-bsn-req-ooa-008
 	 */
 	public function normalise(string $channel, string $address): ?string;
 
@@ -73,7 +73,7 @@ interface RecipientKeyInterface {
 	 *
 	 * @return string `bsn:` plus the HMAC.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-digital-post-recipient-is-never-stored-as-a-plain-bsn-req-ooa-008
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-digital-post-recipient-is-never-stored-as-a-plain-bsn-req-ooa-008
 	 */
 	public function hashBsn(string $bsn): string;
 
@@ -87,7 +87,7 @@ interface RecipientKeyInterface {
 	 *
 	 * @return string `h:` plus the HMAC, or the key when it is already hashed or empty.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
 	 */
 	public function hashKey(string $key): string;
 }

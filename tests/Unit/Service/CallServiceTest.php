@@ -794,7 +794,7 @@ class CallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/source-broker-credentials/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 * @spec openspec/changes/archive/2026-07-15-source-broker-credentials/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
 	public function testCallReResolvesSourceWithRenderFalse(): void {
 		$double = new RenderBoundarySimulatingObjectService();
@@ -853,7 +853,7 @@ class CallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/source-broker-credentials/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 * @spec openspec/changes/archive/2026-07-15-source-broker-credentials/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
 	public function testRenderedSourceStillDispatchesWithCredential(): void {
 		$double = new RenderBoundarySimulatingObjectService();
@@ -961,7 +961,7 @@ class CallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/source-broker-credentials/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 * @spec openspec/changes/archive/2026-07-15-source-broker-credentials/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
 	public function testUnpersistedSourceFallsBackWithoutReResolve(): void {
 		$double = new RenderBoundarySimulatingObjectService();
@@ -1000,7 +1000,7 @@ class CallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/source-broker-credentials/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 * @spec openspec/changes/archive/2026-07-15-source-broker-credentials/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
 	public function testOverruleAuthSkipsReResolveAndKeepsCallerAuth(): void {
 		$double = new RenderBoundarySimulatingObjectService();
@@ -2522,7 +2522,7 @@ class CallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-service-desk-templates/design.md
+	 * @spec openspec/changes/archive/2026-11-12-connectors-service-desk-templates/design.md
 	 */
 	public function testBasicAuthScrubsThePasswordAndNotTheUserName(): void {
 		$values = $this->callPrivate('collectSecretValues', ['auth' => ['stackiq', 'mock-password']], 'https://desk.example.org/api');

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/gateway-openapi-import-and-publish
+ * Spec coverage: openspec/changes/archive/2026-11-25-gateway-openapi-import-and-publish
  * (Task 3, the import dialog; REQ-OAPI-001).
  *
  * GIVEN an administrator on the sources page WHEN they import a vendor

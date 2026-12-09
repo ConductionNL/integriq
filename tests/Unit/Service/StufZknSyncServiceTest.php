@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/stuf-zkn-bridge/tasks.md
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -43,7 +43,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.TooManyPublicMethods)
  *
- * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md
  */
 class StufZknSyncServiceTest extends TestCase {
 
@@ -426,7 +426,7 @@ XML;
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-redelivered-inbound-message-is-acknowledged-without-duplicating-state
+	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-redelivered-inbound-message-is-acknowledged-without-duplicating-state
 	 */
 	public function testRedeliveredInboundMessageDoesNotDuplicate(): void {
 		$first = $this->service->receiveInbound($this->zakLk01(referenceNumber: 'REF-DUP'));
@@ -494,7 +494,7 @@ XML;
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-inbound-receipt-works-even-with-no-active-source-configured
+	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-inbound-receipt-works-even-with-no-active-source-configured
 	 */
 	public function testReceiveInboundWorksWithoutAnyConfiguredSource(): void {
 		$reply = $this->service->receiveInbound($this->zakLk01());
@@ -508,7 +508,7 @@ XML;
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
+	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
 	 */
 	public function testRetryFailedIsIsolatedPerRow(): void {
 		$this->sources[] = $this->sourceEntity();

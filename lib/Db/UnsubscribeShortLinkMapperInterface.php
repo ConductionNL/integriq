@@ -33,7 +33,7 @@ interface UnsubscribeShortLinkMapperInterface {
 	 *
 	 * @return UnsubscribeShortLink The stored link.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
 	 */
 	public function store(UnsubscribeShortLink $link): UnsubscribeShortLink;
 
@@ -44,7 +44,7 @@ interface UnsubscribeShortLinkMapperInterface {
 	 *
 	 * @return UnsubscribeShortLink|null The link.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
 	 */
 	public function findByShortId(string $shortId): ?UnsubscribeShortLink;
 }

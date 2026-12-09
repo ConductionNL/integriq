@@ -22,7 +22,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/revive-dead-capabilities/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-07-14-revive-dead-capabilities/tasks.md#task-4
  */
 
 declare(strict_types=1);

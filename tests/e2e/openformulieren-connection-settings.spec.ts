@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md
  * (REQ-007, the Open Formulieren connection's account is chosen and checked by an administrator).
  *
  * What an administrator does here: open the Open Formulieren connection section, see

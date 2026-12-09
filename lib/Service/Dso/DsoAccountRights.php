@@ -83,7 +83,7 @@ class DsoAccountRights {
 	 *                           when OpenRegister cannot answer the question.
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/design.md#contract-gaps
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/design.md
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/design.md
 	 */
 	public function missing(string $userId, array $actions, string $schema = DsoConnection::SCHEMA_VERZOEK): ?array {
 		$handler = $this->resolvePermissionHandler();

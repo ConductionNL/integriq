@@ -27,7 +27,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use RuntimeException;
 /**
  * Holds a message for its identity's window, and lets it be withdrawn.
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 class HoldQueue implements HoldQueueInterface {
 
@@ -198,7 +198,7 @@ class HoldQueue implements HoldQueueInterface {
 	 *
 	 * @return ObjectEntity The record, now held for review.
 	 *
-	 * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
+	 * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
 	 */
 	public function holdForReview(string $uuid, string $check, string $reason): ObjectEntity {
 		$record = $this->recorder->read($uuid);
@@ -233,7 +233,7 @@ class HoldQueue implements HoldQueueInterface {
 	 *
 	 * @throws RuntimeException When the message is not held for review.
 	 *
-	 * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
+	 * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
 	 */
 	public function releaseHeld(string $uuid, string $actorUid): ObjectEntity {
 		$record = $this->recorder->read($uuid);

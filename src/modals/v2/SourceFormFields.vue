@@ -528,7 +528,7 @@ export default {
 		 * configuration, so a raw JSON editor beside it would hold a stale draft.
 		 *
 		 * @return {boolean} True for a case-system or CTI source.
-		 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+		 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
 		 */
 		ownsConfiguration() {
 			return this.isCaseSystem || this.isCti
@@ -586,7 +586,7 @@ export default {
 		 * Whether this is a case-system source, which gets its own fields.
 		 *
 		 * @return {boolean} True for a case-system source.
-		 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+		 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
 		 */
 		isCaseSystem() {
 			return String(this.formData?.type ?? '') === 'case-system'
@@ -733,7 +733,7 @@ export default {
 		 * The picker option of the per-user source's provider, or null.
 		 *
 		 * @return {object|null} The selected option.
-		 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+		 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
 		 */
 		selectedPerUserProvider() {
 			const id = readPerUserProvider(this.formData)
@@ -1144,7 +1144,7 @@ export default {
 		 *
 		 * @param {boolean} value The new switch state.
 		 * @return {void}
-		 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+		 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
 		 */
 		onTogglePerUser(value) {
 			this.perUserEnabled = value
@@ -1162,7 +1162,7 @@ export default {
 		 *
 		 * @param {object|null} option The picked provider option.
 		 * @return {void}
-		 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+		 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
 		 */
 		onPerUserProviderPick(option) {
 			if (!option?.id) return
@@ -1176,7 +1176,7 @@ export default {
 		 * Load the broker catalogue's OAuth 2.0 providers; only those can back a per-user source.
 		 *
 		 * @return {Promise<void>} Resolves once the options are loaded.
-		 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+		 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
 		 */
 		async fetchPerUserProviders() {
 			this.perUserProvidersLoading = true

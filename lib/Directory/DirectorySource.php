@@ -30,7 +30,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 
 declare(strict_types=1);
@@ -47,7 +47,7 @@ use Throwable;
 /**
  * Reads a directory connection and answers a snapshot of it.
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 class DirectorySource implements DirectorySourceInterface {
 
@@ -95,7 +95,7 @@ class DirectorySource implements DirectorySourceInterface {
 	 * @param IL10N $l10n Translations, so a refusal reads as a sentence.
 	 * @param LoggerInterface $logger Logger for secret-free diagnostics.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function __construct(
 		private readonly OrObjectService $orObjectService,
@@ -115,7 +115,7 @@ class DirectorySource implements DirectorySourceInterface {
 	 *
 	 * @return array<int,ObjectEntity> The directory connections.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function findConnections(): array {
 		$matches = $this->orObjectService->findAll(config: self::connectionQuery());
@@ -159,7 +159,7 @@ class DirectorySource implements DirectorySourceInterface {
 	 *
 	 * @return array<string,mixed> The findAll configuration.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	private static function connectionQuery(): array {
 		return [
@@ -180,7 +180,7 @@ class DirectorySource implements DirectorySourceInterface {
 	 *
 	 * @return array<int,ObjectEntity> The directory connections.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	private function directoryRows(array $matches): array {
 		$rows = ($matches['results'] ?? $matches);
@@ -212,7 +212,7 @@ class DirectorySource implements DirectorySourceInterface {
 	 *
 	 * @return DirectorySnapshot What the directory answered.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function read(ObjectEntity $connection): DirectorySnapshot {
 		$configuration = (array)($connection->getObject()['configuration'] ?? []);
@@ -236,7 +236,7 @@ class DirectorySource implements DirectorySourceInterface {
 	 *
 	 * @return DirectorySnapshot The fixture as a snapshot.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	private function readFixture(array $configuration): DirectorySnapshot {
 		$rows = (array)($configuration['fixture']['users'] ?? []);
@@ -258,7 +258,7 @@ class DirectorySource implements DirectorySourceInterface {
 	 *
 	 * @return DirectorySnapshot What the directory answered.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	private function readScim(ObjectEntity $connection, array $configuration): DirectorySnapshot {
 		$read = new ScimRead(connection: $connection, endpoint: (string)($configuration['usersEndpoint'] ?? '/Users'));
@@ -289,7 +289,7 @@ class DirectorySource implements DirectorySourceInterface {
 	 *
 	 * @return integer The page size.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	private function pageSizeOf(array $configuration): int {
 		$pageSize = (int)($configuration['pageSize'] ?? self::PAGE_SIZE);
@@ -309,7 +309,7 @@ class DirectorySource implements DirectorySourceInterface {
 	 *
 	 * @return boolean True when the page was empty or the total is reached, so the read is complete.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	private function addPage(ScimRead $read, array $body): bool {
 		$resources = (array)($body['Resources'] ?? []);
@@ -331,7 +331,7 @@ class DirectorySource implements DirectorySourceInterface {
 	 *
 	 * @return array<string,mixed>|null The decoded page, or null when the page did not answer.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	private function callPage(ScimRead $read): ?array {
 		try {
@@ -372,7 +372,7 @@ class DirectorySource implements DirectorySourceInterface {
 	 *
 	 * @return array<string,mixed>|null The decoded page, or null when it cannot be read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	private function pageBody(mixed $body): ?array {
 		if (is_array($body) === true) {
@@ -403,7 +403,7 @@ class DirectorySource implements DirectorySourceInterface {
 	 *
 	 * @return DirectorySnapshot The snapshot.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 	 */
 	private function toSnapshot(array $rows, bool $complete): DirectorySnapshot {
 		$entries = [];

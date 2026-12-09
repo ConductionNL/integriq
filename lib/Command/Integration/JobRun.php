@@ -19,7 +19,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
+ * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
  */
 
 declare(strict_types=1);
@@ -78,7 +78,7 @@ class JobRun extends IntegrationCommand {
 	 *
 	 * @return int 0 when the job ran, 1 when it failed, 2 when not found.
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$job = $this->resolveOrReport(output: $output, schema: 'job', reference: (string) $input->getArgument('job'));

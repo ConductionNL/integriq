@@ -22,7 +22,7 @@ namespace OCA\Integriq\Directory;
  * Static SCIM discovery documents. They describe exactly what ScimController
  * and ScimProvisioningService do, so a change there changes them here too.
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
  */
 final class ScimDiscovery {
 
@@ -64,7 +64,7 @@ final class ScimDiscovery {
 	 *
 	 * @return array<string,mixed> The ServiceProviderConfig.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public static function serviceProviderConfig(int $maxResults): array {
 		return [
@@ -93,7 +93,7 @@ final class ScimDiscovery {
 	 *
 	 * @return array<int,array<string,mixed>> The ResourceTypes.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public static function resourceTypes(): array {
 		return [
@@ -122,7 +122,7 @@ final class ScimDiscovery {
 	 *
 	 * @return array<int,array<string,mixed>> The Schemas.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public static function schemas(): array {
 		return [
@@ -182,7 +182,7 @@ final class ScimDiscovery {
 	 *
 	 * @return array<string,mixed> The definition.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private static function attribute(
 		string $name,

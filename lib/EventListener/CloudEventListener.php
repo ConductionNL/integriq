@@ -49,7 +49,7 @@ use Psr\Log\LoggerInterface;
  *   (and, on a match, an `event_message`) OR object — without this guard,
  *   that persistence would re-trigger this very listener and recurse forever.
  *
- * @spec openspec/changes/outbound-webhooks-activation/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-07-14-outbound-webhooks-activation/tasks.md#task-2
  */
 class CloudEventListener implements IEventListener {
 	/**
@@ -110,7 +110,7 @@ class CloudEventListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/outbound-webhooks-activation/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-07-14-outbound-webhooks-activation/tasks.md#task-4
 	 */
 	public function handle(Event $event): void {
 		if ($this->isObjectEvent(event: $event) === false) {

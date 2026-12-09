@@ -16,7 +16,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-2
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -29,7 +29,7 @@ use Exception;
 /**
  * Thrown when a replay/discard is attempted on a message in a non-eligible state.
  *
- * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-2
  */
 class InvalidMessageStateException extends Exception {
 

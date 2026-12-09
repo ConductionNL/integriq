@@ -10,8 +10,8 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/live-payment-providers/tasks.md#task-4
- * @spec openspec/changes/live-payment-providers/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/tasks.md#task-5
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for payment creation + the signed inbound receive webhook.
  *
- * @spec openspec/changes/live-payment-providers/specs/live-payment-providers/spec.md
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/specs/live-payment-providers/spec.md
  */
 class PaymentsControllerTest extends TestCase {
 

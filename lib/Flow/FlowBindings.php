@@ -70,7 +70,7 @@ final class FlowBindings {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function registerListeners(IEventDispatcher $dispatcher): void {
 		// Deliberately NOT guarded on the OR event class existing.

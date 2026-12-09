@@ -29,7 +29,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * One delivery request on its way through EventService::ingestDeliveryRequest().
  * Built and filled there; it never leaves EventService.
  *
- * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+ * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
  */
 final class DeliveryIngestRun {
 
@@ -78,7 +78,7 @@ final class DeliveryIngestRun {
 	 *
 	 * @return bool True when a person was named and the send is not allowed.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function isRefused(): bool {
 		return ($this->optOut !== null && $this->optOut['decision']['send'] !== true);

@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/corporate-card-feed/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-07-14-corporate-card-feed/tasks.md#task-2
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for the sandbox card-feed provider: the full path with no network call and no secret.
  *
- * @spec openspec/changes/corporate-card-feed/specs/corporate-card-feed/spec.md#scenario-the-log-provider-drives-the-full-path-without-a-network-call-or-secret
+ * @spec openspec/changes/archive/2026-07-14-corporate-card-feed/specs/corporate-card-feed/spec.md#scenario-the-log-provider-drives-the-full-path-without-a-network-call-or-secret
  */
 class LogCardfeedProviderTest extends TestCase {
 

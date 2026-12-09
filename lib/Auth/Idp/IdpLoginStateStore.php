@@ -160,7 +160,7 @@ class IdpLoginStateStore {
 	 *
 	 * @return string The organisation, or '' when the relay names no live, verified state.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
 	 */
 	public function organisationFor(string $relay, string $signingKey, ?int $now = null): string {
 		$relay = trim($relay);

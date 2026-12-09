@@ -587,7 +587,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#scenario-two-colleagues-each-see-their-own-calendar
+	 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#scenario-two-colleagues-each-see-their-own-calendar
 	 */
 	public function testPerUserRefResolvesEachUsersOwnCredential(): void {
 		$rows = [
@@ -613,7 +613,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-per-user-oauth/tasks.md#verification
+	 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/tasks.md#verification
 	 */
 	public function testNoTokenValueReachesAnObjectALogOrTheAnswer(): void {
 		$this->objectService->method('findAll')->willReturn(['results' => [self::connectedAccount(uuid: 'cred-alice', owner: 'alice')]]);
@@ -661,7 +661,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-without-a-connected-account-is-sent-to-connect-it-req-puoa-002
+	 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-without-a-connected-account-is-sent-to-connect-it-req-puoa-002
 	 */
 	public function testPerUserRefNeverFallsBackToAnotherCredential(): void {
 		$this->objectService->method('findAll')->willReturn(
@@ -688,7 +688,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+	 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
 	 */
 	public function testPerUserRefRefusesASessionlessCall(): void {
 		$this->objectService->expects($this->never())->method('findAll');

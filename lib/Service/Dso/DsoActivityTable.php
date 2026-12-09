@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-activiteiten-to-zaaktype-mapping-req-dso-010
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-activiteiten-to-zaaktype-mapping-req-dso-010
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 /**
  * The DSO activity mapping table, read from OpenRegister.
  *
- * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-activiteiten-to-zaaktype-mapping-req-dso-010
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-activiteiten-to-zaaktype-mapping-req-dso-010
  */
 class DsoActivityTable implements ActivityMappingTableInterface {
 
@@ -73,7 +73,7 @@ class DsoActivityTable implements ActivityMappingTableInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The active rows.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-3.1
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-3.1
 	 */
 	public function activeRows(): array {
 		$active = [];
@@ -94,7 +94,7 @@ class DsoActivityTable implements ActivityMappingTableInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The rows.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-2.2
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-2.2
 	 */
 	public function allRows(): array {
 		$rows = [];

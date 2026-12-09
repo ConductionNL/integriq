@@ -20,7 +20,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+ * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use UnexpectedValueException;
  * client shows it as one, and every refusal happens before the source is
  * called. The handler holds no state and calls nothing.
  *
- * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+ * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
  */
 class GraphqlProxyHandler {
 
@@ -79,7 +79,7 @@ class GraphqlProxyHandler {
 	 *
 	 * @return GraphqlOperation|JSONResponse The operation to forward, or the refusal.
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
 	 */
 	public function check(
 		array $endpointData,
@@ -102,7 +102,7 @@ class GraphqlProxyHandler {
 	 *
 	 * @return GraphqlOperation|JSONResponse The operation, or the refusal.
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
 	 */
 	private function operation(GraphqlHttpRequest $request): GraphqlOperation|JSONResponse {
 		$fields = $this->request(request: $request);
@@ -139,7 +139,7 @@ class GraphqlProxyHandler {
 	 *
 	 * @return JSONResponse|null
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
 	 */
 	private function policyRefusal(array $endpointData, GraphqlOperation $operation, string $caller): ?JSONResponse {
 		if ($caller === self::CALLER_ADMINISTRATOR && $operation->isIntrospection() === true) {

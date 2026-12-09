@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-5
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -41,7 +41,7 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 /**
  * Tests for the dead-letter REST surface.
  *
- * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-5
  */
 class EventsControllerTest extends TestCase {
 

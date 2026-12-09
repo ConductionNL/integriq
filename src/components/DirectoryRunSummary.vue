@@ -13,7 +13,7 @@
   looked and an app that looked and found nothing are different answers, and
   only one of them is safe to act on.
 
-  @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+  @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 -->
 <template>
 	<div class="directoryRun" data-testid="directory-run-summary">
@@ -140,7 +140,7 @@ export default {
 		 * The memberships this run added, or would add.
 		 *
 		 * @return {Array} The additions.
-		 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+		 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 		 */
 		additions() {
 			return this.record?.additions || []
@@ -150,7 +150,7 @@ export default {
 		 * The memberships this run removed, or would remove.
 		 *
 		 * @return {Array} The removals.
-		 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+		 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 		 */
 		removals() {
 			return this.record?.removals || []
@@ -160,7 +160,7 @@ export default {
 		 * The items this run could not process, with their reasons.
 		 *
 		 * @return {Array} The failures.
-		 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+		 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 		 */
 		failures() {
 			return this.record?.failures || []
@@ -170,7 +170,7 @@ export default {
 		 * What each leaver still holds, one line per account.
 		 *
 		 * @return {Array} The open-work report rows.
-		 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
+		 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-leavers-open-work-is-reported-never-silently-dropped-req-ds-004
 		 */
 		openWork() {
 			const report = this.record?.openWork || {}

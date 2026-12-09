@@ -6,7 +6,7 @@
  * REQ-FEDG-003): the row action opens the OpenAPI import with the description
  * the API's gateway exported, as text, and a prefix from the API's name.
  *
- * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
+ * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
  */
 import { describe, expect, it, vi } from 'vitest'
 

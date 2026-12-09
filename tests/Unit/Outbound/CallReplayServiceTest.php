@@ -341,7 +341,7 @@ class CallReplayServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-		 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
+		 * @spec openspec/changes/archive/2026-11-30-call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
 	 */
 	public function testAReplayIsANewRowAndNeverTouchesTheCall(): void {
 		$uuid = $this->failedCall();

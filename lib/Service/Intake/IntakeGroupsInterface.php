@@ -147,7 +147,7 @@ interface IntakeGroupsInterface {
 	 *
 	 * @return IGroup|null The group, or null when the group backend refused it.
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-2
 	 */
 	public function ensure(string $groupId): ?IGroup;
 
@@ -159,7 +159,7 @@ interface IntakeGroupsInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-2
 	 */
 	public function isMember(string $groupId, string $userId): bool;
 
@@ -173,7 +173,7 @@ interface IntakeGroupsInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/intake-handler-group-notice/specs/intake-access/spec.md#requirement-the-connection-settings-say-when-nobody-can-read-the-intake-records-req-iac-001
+	 * @spec openspec/changes/archive/2026-11-12-intake-handler-group-notice/specs/intake-access/spec.md#requirement-the-connection-settings-say-when-nobody-can-read-the-intake-records-req-iac-001
 	 */
 	public function hasMembers(string $groupId): bool;
 
@@ -184,7 +184,7 @@ interface IntakeGroupsInterface {
 	 *
 	 * @return array{id: string, empty: bool}
 	 *
-	 * @spec openspec/changes/intake-handler-group-notice/specs/intake-access/spec.md#requirement-the-connection-settings-say-when-nobody-can-read-the-intake-records-req-iac-001
+	 * @spec openspec/changes/archive/2026-11-12-intake-handler-group-notice/specs/intake-access/spec.md#requirement-the-connection-settings-say-when-nobody-can-read-the-intake-records-req-iac-001
 	 */
 	public function describe(string $groupId): array;
 
@@ -196,7 +196,7 @@ interface IntakeGroupsInterface {
 	 *
 	 * @return bool True when the account is a member afterwards.
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-2
 	 */
 	public function enrol(string $groupId, string $userId): bool;
 
@@ -208,7 +208,7 @@ interface IntakeGroupsInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-2
 	 */
 	public function withdraw(string $groupId, string $userId): void;
 }

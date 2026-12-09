@@ -26,7 +26,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
+ * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use RuntimeException;
 /**
  * Splits a configuration document into stable files and joins them back.
  *
- * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
+ * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
  */
 class ConfigurationDirectoryCodec {
 
@@ -94,7 +94,7 @@ class ConfigurationDirectoryCodec {
 	 *
 	 * @throws InvalidArgumentException When two entities of one component map onto one file.
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
 	 */
 	public function split(array $document, string $configuration): array {
 		$files    = [];
@@ -141,7 +141,7 @@ class ConfigurationDirectoryCodec {
 	 *
 	 * @throws InvalidArgumentException When the index is missing or a listed file is missing, outside the layout or no JSON object.
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
 	 */
 	public function join(array $files): array {
 		if (isset($files[self::INDEX_FILE]) === false) {
@@ -177,7 +177,7 @@ class ConfigurationDirectoryCodec {
 	 *
 	 * @throws RuntimeException When the directory or a file cannot be written.
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
 	 */
 	public function writeDirectory(string $directory, array $files): array {
 		$directory = rtrim($directory, '/');
@@ -201,7 +201,7 @@ class ConfigurationDirectoryCodec {
 	 *
 	 * @return list<string> The relative paths removed.
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
 	 */
 	private function removeStale(string $directory, array $files): array {
 		$removed = [];
@@ -228,7 +228,7 @@ class ConfigurationDirectoryCodec {
 	 *
 	 * @throws RuntimeException When the directory or the file cannot be written.
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
 	 */
 	private function writeFile(string $target, string $content): bool {
 		if (is_dir(dirname($target)) === false && mkdir(dirname($target), 0775, true) === false) {
@@ -255,7 +255,7 @@ class ConfigurationDirectoryCodec {
 	 *
 	 * @throws InvalidArgumentException When the directory has no index.
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
 	 */
 	public function readDirectory(string $directory): array {
 		$directory = rtrim($directory, '/');

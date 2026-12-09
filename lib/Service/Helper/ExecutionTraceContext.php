@@ -446,7 +446,7 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 	 *
 	 * @return int Microseconds since the epoch.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-a-persisted-trace-is-exported-as-opentelemetry-spans-req-otel-001
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-a-persisted-trace-is-exported-as-opentelemetry-spans-req-otel-001
 	 */
 	public function getStartedAtUs(): int {
 		return $this->startedAtUs;
@@ -459,7 +459,7 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
 	 */
 	public function setParentSpanId(string $parentSpanId): void {
 		$this->parentSpanId = $parentSpanId;
@@ -470,7 +470,7 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 	 *
 	 * @return string|null 16 hex characters, or null.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
 	 */
 	public function getParentSpanId(): ?string {
 		return $this->parentSpanId;
@@ -484,7 +484,7 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
 	 */
 	public function setOtelTraceId(string $otelTraceId): void {
 		$this->otelTraceId = $otelTraceId;
@@ -496,7 +496,7 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 	 *
 	 * @return string|null The dashed trace id, or null.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
 	 */
 	public function getInboundOtelTraceId(): ?string {
 		return $this->otelTraceId;
@@ -508,7 +508,7 @@ class ExecutionTraceContext implements ExecutionTraceContextInterface {
 	 *
 	 * @return string The dashed trace id.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
 	 */
 	public function getOtelTraceId(): string {
 		return ($this->otelTraceId ?? $this->traceId);

@@ -71,7 +71,7 @@ class IntakeReplyService implements IntakeReplyServiceInterface {
 	 *
 	 * @throws IntakeChannelException When the message is unknown, or its channel is.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-direct-reply-to-a-citizen-s-message-passes-an-opt-out-req-ooa-009
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-direct-reply-to-a-citizen-s-message-passes-an-opt-out-req-ooa-009
 	 */
 	public function reply(string $messageUuid, string $text): ReplyResult {
 		$stored = $this->findMessage(messageUuid: $messageUuid);

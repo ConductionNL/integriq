@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -31,7 +31,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 /**
  * Readers for a source's configuration and a call log's answer.
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
  */
 final class CallLogReader {
 
@@ -42,7 +42,7 @@ final class CallLogReader {
 	 *
 	 * @return array<string,mixed> Normalised configuration.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
 	 */
 	public function sourceConfig(ObjectEntity $source): array {
 		$sourceData = $source->getObject();
@@ -66,7 +66,7 @@ final class CallLogReader {
 	 *
 	 * @return int HTTP status code, or 0 if absent.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
 	 */
 	public function statusCode(?ObjectEntity $callLog): int {
 		if ($callLog === null) {
@@ -85,7 +85,7 @@ final class CallLogReader {
 	 *
 	 * @return mixed The decoded response body, the raw string when it is no JSON, or null.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
 	 */
 	public function responseBody(?ObjectEntity $callLog): mixed {
 		if ($callLog === null) {

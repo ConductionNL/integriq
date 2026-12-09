@@ -35,7 +35,7 @@ interface WebhookTrustMigratorInterface {
 	 *
 	 * @return bool True when a consumer was created.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite exposes only a static
 	 * entry point, as in MigrateDsoStamConnection.

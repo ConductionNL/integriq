@@ -88,7 +88,7 @@ import accountPicker from '../../mixins/accountPicker.js'
  * One signed public webhook's connection: its account and its signature
  * trust. Saving writes the webhook's consumer.
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
  */
 export default {
 	name: 'WebhookConnectionRow',
@@ -151,7 +151,7 @@ export default {
 		/**
 		 * The one-line state of the webhook's account.
 		 *
-		 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-the-settings-list-every-webhook-without-its-secret
+		 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-the-settings-list-every-webhook-without-its-secret
 		 */
 		accountState() {
 			const state = this.connection.account.state
@@ -187,7 +187,7 @@ export default {
 	},
 
 	methods: {
-		/** @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account */
+		/** @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account */
 		async save() {
 			this.saving = true
 			this.accountError = ''
@@ -211,7 +211,7 @@ export default {
 		 * The connection as the settings endpoint takes it.
 		 *
 		 * @return {object} The account, scheme, secret and header.
-		 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+		 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
 		 */
 		payload() {
 			return {
@@ -228,7 +228,7 @@ export default {
 		 *
 		 * @param {object} data The settings endpoint's answer.
 		 * @return {void}
-		 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+		 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
 		 */
 		onSaved(data) {
 			this.secret = ''
@@ -249,7 +249,7 @@ export default {
 		 *
 		 * @param {object} e The axios error.
 		 * @return {void}
-		 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+		 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
 		 */
 		onFailed(e) {
 			const body = (e.response && e.response.data) || {}

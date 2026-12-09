@@ -7,7 +7,7 @@
   It names the organisation whose logins stop, so nobody removes the wrong
   organisation's login by accident.
 
-  @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+  @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 -->
 <template>
 	<CnDialog
@@ -49,7 +49,7 @@ import { NcButton } from '@nextcloud/vue'
 /**
  * The confirmation before a registration is deleted.
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
  */
 export default {
 	name: 'IdpRegistrationDeleteDialog',
@@ -89,7 +89,7 @@ export default {
 		 * Close when the dialog asks to close.
 		 *
 		 * @param {boolean} open Whether the dialog stays open.
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		onOpenChanged(open) {
 			if (!open) {

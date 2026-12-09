@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -28,7 +28,7 @@ namespace OCA\Integriq\Service;
 /**
  * One status push with its retry progress; built and used by DSOStatusService only.
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
  */
 final class StatusPushRun {
 
@@ -57,7 +57,7 @@ final class StatusPushRun {
 	 *
 	 * @return mixed
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
 	 */
 	public function requestId(): mixed {
 		return $this->payload['verzoekId'];
@@ -69,7 +69,7 @@ final class StatusPushRun {
 	 *
 	 * @return mixed
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
 	 */
 	public function dsoStatus(): mixed {
 		return $this->payload['status'];

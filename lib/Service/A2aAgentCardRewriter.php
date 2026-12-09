@@ -20,7 +20,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/gateway-a2a-agent-card/specs/endpoint-runtime/spec.md#requirement-an-a2a-agents-card-points-at-the-gateway-req-a2a-001
+ * @spec openspec/changes/archive/2026-11-17-gateway-a2a-agent-card/specs/endpoint-runtime/spec.md#requirement-an-a2a-agents-card-points-at-the-gateway-req-a2a-001
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ namespace OCA\Integriq\Service;
 /**
  * Points every agent address in an A2A agent card at the gateway.
  *
- * @spec openspec/changes/gateway-a2a-agent-card/specs/endpoint-runtime/spec.md#requirement-an-a2a-agents-card-points-at-the-gateway-req-a2a-001
+ * @spec openspec/changes/archive/2026-11-17-gateway-a2a-agent-card/specs/endpoint-runtime/spec.md#requirement-an-a2a-agents-card-points-at-the-gateway-req-a2a-001
  */
 class A2aAgentCardRewriter {
 
@@ -56,7 +56,7 @@ class A2aAgentCardRewriter {
 	 *
 	 * @return bool True for a card path.
 	 *
-	 * @spec openspec/changes/gateway-a2a-agent-card/tasks.md#task-1-the-a2a-endpoint-target-with-card-rewriting
+	 * @spec openspec/changes/archive/2026-11-17-gateway-a2a-agent-card/tasks.md#task-1-the-a2a-endpoint-target-with-card-rewriting
 	 */
 	public function isCardPath(string $path): bool {
 		return $this->cardPrefix(path: $path) !== null;
@@ -72,7 +72,7 @@ class A2aAgentCardRewriter {
 	 *
 	 * @return string The gateway address, no trailing slash.
 	 *
-	 * @spec openspec/changes/gateway-a2a-agent-card/tasks.md#task-1-the-a2a-endpoint-target-with-card-rewriting
+	 * @spec openspec/changes/archive/2026-11-17-gateway-a2a-agent-card/tasks.md#task-1-the-a2a-endpoint-target-with-card-rewriting
 	 */
 	public function gatewayAddress(string $endpointBase, string $path): string {
 		$prefix = trim((string)$this->cardPrefix(path: $path), '/');
@@ -101,7 +101,7 @@ class A2aAgentCardRewriter {
 	 *
 	 * @return mixed The card, in the form it came in.
 	 *
-	 * @spec openspec/changes/gateway-a2a-agent-card/specs/endpoint-runtime/spec.md#requirement-an-a2a-agents-card-points-at-the-gateway-req-a2a-001
+	 * @spec openspec/changes/archive/2026-11-17-gateway-a2a-agent-card/specs/endpoint-runtime/spec.md#requirement-an-a2a-agents-card-points-at-the-gateway-req-a2a-001
 	 */
 	public function rewrite(mixed $body, string $agentAddress, string $gatewayAddress): mixed {
 		$agent = rtrim(trim($agentAddress), '/');

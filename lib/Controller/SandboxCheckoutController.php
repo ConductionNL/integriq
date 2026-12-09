@@ -22,7 +22,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-2
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use OCP\IRequest;
  *
  * @SuppressWarnings(PHPMD.ShortVariable)
  *
- * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-2
  */
 class SandboxCheckoutController extends Controller {
 	/**
@@ -76,7 +76,7 @@ class SandboxCheckoutController extends Controller {
 	 *
 	 * @return RedirectResponse|JSONResponse A 303 to the return address, or 404.
 	 *
-	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-2
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]

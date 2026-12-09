@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/dso-connector-adapter/tasks.md
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -49,7 +49,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * and the outbound status/besluit post, including per-verzoek/
  * per-message failure isolation and the not-configured outbound path.
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md
  */
 class DsoIngestServiceTest extends TestCase {
 
@@ -287,7 +287,7 @@ class DsoIngestServiceTest extends TestCase {
 	}//end addSourceFixture()
 
 	/**
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-successful-ingest-reaches-mapped
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-successful-ingest-reaches-mapped
 	 */
 	public function testIngestReachesMappedForValidVerzoek(): void {
 		$service = $this->buildService();
@@ -306,7 +306,7 @@ class DsoIngestServiceTest extends TestCase {
 	}//end testIngestReachesMappedForValidVerzoek()
 
 	/**
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-a-verzoek-with-no-verzoekid-is-refused-not-fabricated
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-a-verzoek-with-no-verzoekid-is-refused-not-fabricated
 	 */
 	public function testIngestFailsClosedForMissingVerzoekId(): void {
 		$service = $this->buildService();
@@ -444,7 +444,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * OpenRegister: the entry keeps the STAM identifiers and gains the row's
 	 * case types and strategy, and the register accepts what intake writes.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-one-to-one-activiteit-mapping-creates-zaak
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-one-to-one-activiteit-mapping-creates-zaak
 	 */
 	public function testIngestMapsAnActiviteitOnItsImowId(): void {
 		$this->addMappingRow('row-bouwen', $this->demoRow('dso-activity-mapping-demo-bouwen'));
@@ -484,7 +484,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * Without an imowId the activityId matches; an old push with only `code`
 	 * is read as that activityId.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-the-fallback-identifier-matches
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-the-fallback-identifier-matches
 	 */
 	public function testIngestFallsBackOnTheActivityId(): void {
 		$this->addMappingRow(
@@ -524,7 +524,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * The onderliggende activiteit is tried first: its row decides, even
 	 * when the parent activity has a row too.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-the-onderliggende-activiteit-wins
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-the-onderliggende-activiteit-wins
 	 */
 	public function testTheUnderlyingActiviteitWins(): void {
 		$this->addMappingRow('row-milieu', $this->demoRow('dso-activity-mapping-demo-milieu'));
@@ -601,8 +601,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * An empty table maps nothing, and nothing is built in to fall back on.
 	 * The case type list is stored empty, not null.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-fresh-install-ships-no-activity-codes
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-verzoek-that-maps-nothing-stores-an-empty-case-type-list
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-fresh-install-ships-no-activity-codes
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-verzoek-that-maps-nothing-stores-an-empty-case-type-list
 	 */
 	public function testAnEmptyTableMapsNothing(): void {
 		$service = $this->buildService();
@@ -622,7 +622,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * One activity with two case types: the entry records both with their
 	 * departments, and a case type two activities share is listed once.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-one-to-many-mapping-creates-multiple-deelzaken
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-one-to-many-mapping-creates-multiple-deelzaken
 	 */
 	public function testOneActivityMapsToSeveralCaseTypes(): void {
 		$this->addMappingRow('row-milieu', $this->demoRow('dso-activity-mapping-demo-milieu'));
@@ -655,7 +655,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * A samenloop rule decides its pair: the demo kappen row combines with
 	 * bouwen although both rows say deelzaken.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-samenloop-rule-combines-a-pair
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-samenloop-rule-combines-a-pair
 	 */
 	public function testASamenloopRuleCombinesAPair(): void {
 		$this->addMappingRow('row-bouwen', $this->demoRow('dso-activity-mapping-demo-bouwen'));
@@ -680,7 +680,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * One deelzaken rule splits a pair whose rows both say gecombineerd.
 	 * Without rules, gecombineerd needs every row to say so.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-samenloop-handling-req-dso-011
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-samenloop-handling-req-dso-011
 	 */
 	public function testADeelzakenRuleSplitsAndWithoutRulesEveryRowDecides(): void {
 		$row = static fn (string $id, string $strategy, array $rules = []): array => [
@@ -714,7 +714,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * A row an administrator changes is used for the next verzoek, and the
 	 * table is read once per verzoek.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-modified-mapping-applied-to-next-verzoek
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-modified-mapping-applied-to-next-verzoek
 	 */
 	public function testAChangedRowAppliesToTheNextVerzoek(): void {
 		$this->addMappingRow('row-bouwen', $this->demoRow('dso-activity-mapping-demo-bouwen'));
@@ -784,7 +784,7 @@ class DsoIngestServiceTest extends TestCase {
 	 * Per-verzoek isolation: a translation failure on one verzoek MUST NOT
 	 * affect a second, valid verzoek ingested after it.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
 	 */
 	public function testTranslationFailureIsolatesToOneVerzoek(): void {
 		$service = $this->buildService();
@@ -799,7 +799,7 @@ class DsoIngestServiceTest extends TestCase {
 	}//end testTranslationFailureIsolatesToOneVerzoek()
 
 	/**
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-rest-surface-to-list-and-complete-mapped-verzoeken-req-004
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-rest-surface-to-list-and-complete-mapped-verzoeken-req-004
 	 */
 	public function testListVerzoekenFiltersByStatus(): void {
 		$service = $this->buildService();
@@ -816,7 +816,7 @@ class DsoIngestServiceTest extends TestCase {
 	}//end testListVerzoekenFiltersByStatus()
 
 	/**
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
 	 */
 	public function testPostOutboundThrowsWhenNotConfigured(): void {
 		$service = $this->buildService();
@@ -830,7 +830,7 @@ class DsoIngestServiceTest extends TestCase {
 	}//end testPostOutboundThrowsWhenNotConfigured()
 
 	/**
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
 	 */
 	public function testPostOutboundDispatchesViaLogProviderByDefault(): void {
 		$this->addSourceFixture(configuration: []);
@@ -848,7 +848,7 @@ class DsoIngestServiceTest extends TestCase {
 	}//end testPostOutboundDispatchesViaLogProviderByDefault()
 
 	/**
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
 	 */
 	public function testPostOutboundPersistsFailedMessageAndRethrowsOnProviderFailure(): void {
 		$this->addSourceFixture(configuration: ['provider' => 'rest']);

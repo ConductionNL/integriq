@@ -39,7 +39,7 @@ use OCA\Integriq\Exception\DigikoppelingException;
 /**
  * Encrypts a SOAP Body for a partner certificate and decrypts an encrypted answer.
  *
- * @spec openspec/changes/sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
+ * @spec openspec/changes/archive/2026-11-17-sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
  *
  * @SuppressWarnings(PHPMD.ErrorControlOperator)
  * @SuppressWarnings(PHPMD.LongVariable)
@@ -131,7 +131,7 @@ class WsSecurityEncryptor {
 	 *
 	 * @throws DigikoppelingException When the envelope or the certificate is unusable, or encryption fails.
 	 *
-	 * @spec openspec/changes/sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
+	 * @spec openspec/changes/archive/2026-11-17-sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
 	 */
 	public function encrypt(string $soapEnvelopeXml, string $partnerCertificatePem): string {
 		$doc = $this->load(xml: $soapEnvelopeXml, action: 'encrypt');
@@ -172,7 +172,7 @@ class WsSecurityEncryptor {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
+	 * @spec openspec/changes/archive/2026-11-17-sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
 	 */
 	public function isEncrypted(string $soapEnvelopeXml): bool {
 		$doc = new DOMDocument();
@@ -197,7 +197,7 @@ class WsSecurityEncryptor {
 	 *
 	 * @throws DigikoppelingException When the answer cannot be decrypted, naming why.
 	 *
-	 * @spec openspec/changes/sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
+	 * @spec openspec/changes/archive/2026-11-17-sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
 	 */
 	public function decrypt(string $soapEnvelopeXml, string $privateKeyPem): string {
 		$doc = $this->load(xml: $soapEnvelopeXml, action: 'decrypt');

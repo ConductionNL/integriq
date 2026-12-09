@@ -19,7 +19,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-samenloop-handling-req-dso-011
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-samenloop-handling-req-dso-011
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ namespace OCA\Integriq\Service\Dso;
 /**
  * Samenloop rules over matched mapping rows.
  *
- * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-samenloop-handling-req-dso-011
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-samenloop-handling-req-dso-011
  */
 class DsoSamenloop {
 
@@ -54,7 +54,7 @@ class DsoSamenloop {
 	 *
 	 * @return string The strategy.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-3.3
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-3.3
 	 */
 	public function rowStrategy(array $row): string {
 		if (($row['samenloopStrategy'] ?? null) === self::GECOMBINEERD) {
@@ -78,7 +78,7 @@ class DsoSamenloop {
 	 *
 	 * @return string `gecombineerd` or `deelzaken`.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-3.3
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-3.3
 	 */
 	public function decide(array $rows): string {
 		if (count($rows) === 1) {

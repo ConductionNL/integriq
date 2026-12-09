@@ -35,7 +35,7 @@ interface PortalRequestParserInterface {
 	 *
 	 * @return array Array of validation error objects with 'field', 'error', and 'message' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-3
 	 */
 	public function validatePayload(array $payload): array;
 
@@ -49,7 +49,7 @@ interface PortalRequestParserInterface {
 	 *
 	 * @return array The parsed and structured verzoek data.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
 	 */
 	public function parseRequest(array $payload): array;
 
@@ -68,7 +68,7 @@ interface PortalRequestParserInterface {
 	 *
 	 * @return bool True if the BSN passes the 11-proef.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-3
 	 *
 	 * @see \OCA\OpenRegister\Formats\BsnFormat::validate() Canonical BSN validation (ADR-011)
 	 */
@@ -81,7 +81,7 @@ interface PortalRequestParserInterface {
 	 *
 	 * @return bool True if the date is valid ISO 8601.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-3
 	 */
 	public function validateISODate(string $date): bool;
 }

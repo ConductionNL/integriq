@@ -129,7 +129,7 @@ class ConfigurationController extends Controller {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/revive-dead-capabilities/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-07-14-revive-dead-capabilities/tasks.md#task-3
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]

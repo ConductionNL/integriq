@@ -10,9 +10,9 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/corporate-card-feed/tasks.md#task-3
- * @spec openspec/changes/corporate-card-feed/tasks.md#task-4
- * @spec openspec/changes/corporate-card-feed/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-07-14-corporate-card-feed/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-07-14-corporate-card-feed/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-07-14-corporate-card-feed/tasks.md#task-5
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -40,7 +40,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/corporate-card-feed/specs/corporate-card-feed/spec.md
+ * @spec openspec/changes/archive/2026-07-14-corporate-card-feed/specs/corporate-card-feed/spec.md
  */
 class CardfeedSyncServiceTest extends TestCase {
 

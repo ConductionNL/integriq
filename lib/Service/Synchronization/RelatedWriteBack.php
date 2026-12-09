@@ -44,7 +44,7 @@ use Throwable;
  * so that listener runs. A related object that cannot be read or saved is
  * logged and never fails the run, whose writes already happened.
  *
- * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
+ * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
  */
 class RelatedWriteBack {
 
@@ -70,7 +70,7 @@ class RelatedWriteBack {
 	 *
 	 * @return int How many related objects were moved.
 	 *
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
 	 */
 	public function apply(array $synchronization, array $targetIds): int {
 		$config = $this->config(synchronization: $synchronization);

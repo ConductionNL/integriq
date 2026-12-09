@@ -23,7 +23,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 
 declare(strict_types=1);
@@ -46,7 +46,7 @@ use Throwable;
 /**
  * Admin-only REST surface for directory connections and their runs.
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 class DirectorySyncController extends Controller {
 
@@ -60,7 +60,7 @@ class DirectorySyncController extends Controller {
 	 * @param OrObjectService $orObjectService Reads the run records back.
 	 * @param IL10N $l10n Translations.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function __construct(
 		$appName,
@@ -79,7 +79,7 @@ class DirectorySyncController extends Controller {
 	 *
 	 * @return JSONResponse The connections.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function connections(): JSONResponse {
@@ -114,7 +114,7 @@ class DirectorySyncController extends Controller {
 	 *
 	 * @return JSONResponse The run record.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function run(string $id): JSONResponse {
@@ -151,7 +151,7 @@ class DirectorySyncController extends Controller {
 	 *
 	 * @return JSONResponse The run records.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function runs(): JSONResponse {
@@ -205,7 +205,7 @@ class DirectorySyncController extends Controller {
 	 *
 	 * @return ObjectEntity|null The connection, or null when there is none.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	private function findConnection(string $id): ?ObjectEntity {
 		foreach ($this->directorySource->findConnections() as $connection) {

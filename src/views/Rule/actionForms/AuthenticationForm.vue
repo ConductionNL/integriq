@@ -177,17 +177,17 @@ export default {
 
 	emits: ['update:value'],
 	computed: {
-		/** @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005 */
+		/** @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005 */
 		anyOf() {
 			return !this.nested && isAnyOf(this.value)
 		},
 
-		/** @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005 */
+		/** @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005 */
 		methods() {
 			return methodsOf(this.value)
 		},
 
-		/** @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005 */
+		/** @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005 */
 		showsScopes() {
 			if (this.nested) {
 				return false
@@ -232,7 +232,7 @@ export default {
 		 * current method as the first of the list.
 		 *
 		 * @param {boolean} on True for `anyOf`.
-		 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
 		 */
 		onAnyOfToggle(on) {
 			this.$emit('update:value', withAnyOf(this.value, !!on))
@@ -243,7 +243,7 @@ export default {
 		 *
 		 * @param {number} index The method's position.
 		 * @param {object} next The edited method.
-		 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
 		 */
 		onMethodInput(index, next) {
 			this.$emit('update:value', withMethod(this.value, index, next))
@@ -252,7 +252,7 @@ export default {
 		/**
 		 * Add a method at the end of the `anyOf` list.
 		 *
-		 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
 		 */
 		onMethodAdd() {
 			this.$emit('update:value', withAddedMethod(this.value))
@@ -262,7 +262,7 @@ export default {
 		 * Remove one method of the `anyOf` list; the last one stays.
 		 *
 		 * @param {number} index The method's position.
-		 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
 		 */
 		onMethodRemove(index) {
 			this.$emit('update:value', withoutMethod(this.value, index))

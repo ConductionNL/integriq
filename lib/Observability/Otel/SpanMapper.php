@@ -20,7 +20,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-spans-carry-no-message-content-req-otel-003
+ * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-spans-carry-no-message-content-req-otel-003
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use InvalidArgumentException;
  *
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) -- the complexity sits in the URL masking, kept as one guarded step
  *
- * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-spans-carry-no-message-content-req-otel-003
+ * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-spans-carry-no-message-content-req-otel-003
  */
 class SpanMapper implements SpanMapperInterface {
 
@@ -87,7 +87,7 @@ class SpanMapper implements SpanMapperInterface {
 	 *
 	 * @return array The OTLP JSON payload.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-a-persisted-trace-is-exported-as-opentelemetry-spans-req-otel-001
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-a-persisted-trace-is-exported-as-opentelemetry-spans-req-otel-001
 	 */
 	public function map(array $trace, string $serviceName): array {
 		$frame = $this->frameFor(trace: $trace);
@@ -392,7 +392,7 @@ class SpanMapper implements SpanMapperInterface {
 	 *
 	 * @return array The root span.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-a-persisted-trace-is-exported-as-opentelemetry-spans-req-otel-001
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-a-persisted-trace-is-exported-as-opentelemetry-spans-req-otel-001
 	 */
 	private function rootSpan(array $trace, TraceFrame $frame): array {
 		$rootEnd = $this->micros(micros: ($trace['finishedAtUs'] ?? null), iso: ($trace['finishedAt'] ?? null));
@@ -457,7 +457,7 @@ class SpanMapper implements SpanMapperInterface {
 	 *
 	 * @return string 16 hex characters.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
 	 */
 	public function stepSpanId(array $step, string $traceId): string {
 		$own = (string)($step['spanId'] ?? '');
@@ -590,7 +590,7 @@ class SpanMapper implements SpanMapperInterface {
 	 *
 	 * @return array<string, mixed> The attributes.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-spans-carry-no-message-content-req-otel-003
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-spans-carry-no-message-content-req-otel-003
 	 */
 	private function httpAttributes(mixed $input, mixed $output): array {
 		$values = [];
@@ -618,7 +618,7 @@ class SpanMapper implements SpanMapperInterface {
 	 *
 	 * @return string The safe URL, or '' when it cannot be parsed.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-spans-carry-no-message-content-req-otel-003
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-spans-carry-no-message-content-req-otel-003
 	 */
 	private function safeUrl(string $url): string {
 		$url = substr($url, 0, strcspn($url, '?#'));

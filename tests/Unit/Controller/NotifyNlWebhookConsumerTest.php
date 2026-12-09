@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-the-status-callback-acts-as-the-notifynl-connections-account-req-020
+ * @spec openspec/changes/archive/2026-10-07-notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-the-status-callback-acts-as-the-notifynl-connections-account-req-020
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -135,7 +135,7 @@ class NotifyNlWebhookConsumerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-signed-status-callback-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/changes/archive/2026-10-07-notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-signed-status-callback-without-a-session-is-stored-as-the-connections-account
 	 */
 	public function testASignedCallbackIsStoredAsTheConnectionsAccount(): void {
 		$response = $this->controller(signature: $this->signWebhook($this->body))->inbound();
@@ -152,7 +152,7 @@ class NotifyNlWebhookConsumerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-missing-connection-answers-503
+	 * @spec openspec/changes/archive/2026-10-07-notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-missing-connection-answers-503
 	 */
 	public function testNoConnectionAnswers503(): void {
 		$this->worldConsumers = [];
@@ -171,7 +171,7 @@ class NotifyNlWebhookConsumerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-missing-connection-answers-503
+	 * @spec openspec/changes/archive/2026-10-07-notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-missing-connection-answers-503
 	 */
 	public function testAnAccountWithoutRightsAnswers503(): void {
 		$this->addAccount(uid: 'notifynl-intake', grants: ['read']);
@@ -189,7 +189,7 @@ class NotifyNlWebhookConsumerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-wrong-signature-answers-401
+	 * @spec openspec/changes/archive/2026-10-07-notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-wrong-signature-answers-401
 	 */
 	public function testAWrongSignatureAnswers401(): void {
 		$response = $this->controller(signature: $this->signWebhook($this->body, secret: 'not-the-secret'))->inbound();

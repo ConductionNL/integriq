@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ namespace OCA\Integriq\Service\Intake;
 /**
  * The profile of every webhook on the consumer model.
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
  *
  * @SuppressWarnings(PHPMD.TooManyPublicMethods) a catalogue: one named factory per webhook, plus the lookups.
  */
@@ -42,7 +42,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return array<string, WebhookProfile>
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public static function all(): array {
 		$profiles = [
@@ -76,7 +76,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile|null
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public static function byAuthorizationType(string $authorizationType): ?WebhookProfile {
 		$type = strtolower($authorizationType);
@@ -99,7 +99,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile|null
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public static function byChannel(string $channel): ?WebhookProfile {
 		foreach (self::all() as $profile) {
@@ -117,7 +117,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return array<string, WebhookProfile>
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function profiles(): array {
 		return self::all();
@@ -131,7 +131,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile|null
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function forAuthorizationType(string $authorizationType): ?WebhookProfile {
 		return self::byAuthorizationType(authorizationType: $authorizationType);
@@ -145,7 +145,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile|null
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function forChannel(string $channel): ?WebhookProfile {
 		return self::byChannel(channel: $channel);
@@ -160,7 +160,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile
 	 *
-	 * @spec openspec/changes/peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#requirement-the-inbound-webhook-acts-as-the-peppol-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#requirement-the-inbound-webhook-acts-as-the-peppol-connections-account-req-020
 	 */
 	public static function peppol(): WebhookProfile {
 		return new WebhookProfile(
@@ -182,7 +182,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile
 	 *
-	 * @spec openspec/changes/notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-the-status-callback-acts-as-the-notifynl-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-the-status-callback-acts-as-the-notifynl-connections-account-req-020
 	 */
 	public static function notifyNl(): WebhookProfile {
 		return new WebhookProfile(
@@ -207,7 +207,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile
 	 *
-	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
 	 */
 	public static function smsStatus(): WebhookProfile {
 		return new WebhookProfile(
@@ -229,7 +229,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile
 	 *
-	 * @spec openspec/changes/rod-retour-on-the-consumer-model/specs/rod-adapter/spec.md#requirement-the-retour-acts-as-the-rod-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-rod-retour-on-the-consumer-model/specs/rod-adapter/spec.md#requirement-the-retour-acts-as-the-rod-connections-account-req-020
 	 */
 	public static function rod(): WebhookProfile {
 		return new WebhookProfile(
@@ -251,7 +251,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile
 	 *
-	 * @spec openspec/changes/oso-inbound-on-the-consumer-model/specs/oso-adapter/spec.md#requirement-the-import-and-the-retour-act-as-the-oso-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-oso-inbound-on-the-consumer-model/specs/oso-adapter/spec.md#requirement-the-import-and-the-retour-act-as-the-oso-connections-account-req-020
 	 */
 	public static function oso(): WebhookProfile {
 		return new WebhookProfile(
@@ -273,7 +273,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile
 	 *
-	 * @spec openspec/changes/uwlr-eduv-retour-on-the-consumer-model/specs/uwlr-eduv-adapter/spec.md#requirement-the-retour-acts-as-the-uwlr-and-edu-v-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-uwlr-eduv-retour-on-the-consumer-model/specs/uwlr-eduv-adapter/spec.md#requirement-the-retour-acts-as-the-uwlr-and-edu-v-connections-account-req-020
 	 */
 	public static function uwlrEduV(): WebhookProfile {
 		return new WebhookProfile(
@@ -295,7 +295,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile
 	 *
-	 * @spec openspec/changes/verzuimloket-retour-on-the-consumer-model/specs/verzuimloket-adapter/spec.md#requirement-the-retour-acts-as-the-verzuimloket-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-verzuimloket-retour-on-the-consumer-model/specs/verzuimloket-adapter/spec.md#requirement-the-retour-acts-as-the-verzuimloket-connections-account-req-020
 	 */
 	public static function verzuimloket(): WebhookProfile {
 		return new WebhookProfile(
@@ -317,7 +317,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile
 	 *
-	 * @spec openspec/changes/iwmo-ijw-retour-on-the-consumer-model/specs/iwmo-ijw-adapter/spec.md#requirement-the-retour-acts-as-the-iwmo-and-ijw-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-iwmo-ijw-retour-on-the-consumer-model/specs/iwmo-ijw-adapter/spec.md#requirement-the-retour-acts-as-the-iwmo-and-ijw-connections-account-req-020
 	 */
 	public static function iwmoIjw(): WebhookProfile {
 		return new WebhookProfile(
@@ -341,7 +341,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile
 	 *
-	 * @spec openspec/changes/stuf-zkn-inbound-on-the-consumer-model/specs/stuf-zkn-bridge/spec.md#requirement-the-inbound-endpoint-acts-as-the-stuf-zkn-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-stuf-zkn-inbound-on-the-consumer-model/specs/stuf-zkn-bridge/spec.md#requirement-the-inbound-endpoint-acts-as-the-stuf-zkn-connections-account-req-020
 	 */
 	public static function stufZkn(): WebhookProfile {
 		return new WebhookProfile(
@@ -362,8 +362,8 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile
 	 *
-	 * @spec openspec/changes/intake-channels-on-the-consumer-model/specs/intake-channels/spec.md#requirement-a-channel-acts-as-its-connections-account-req-ic-020
-	 * @spec openspec/changes/intake-message-and-verdict-access-rules/specs/intake-access/spec.md#requirement-intake-messages-and-verdicts-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-iac-002
+	 * @spec openspec/changes/archive/2026-10-07-intake-channels-on-the-consumer-model/specs/intake-channels/spec.md#requirement-a-channel-acts-as-its-connections-account-req-ic-020
+	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#requirement-intake-messages-and-verdicts-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-iac-002
 	 */
 	public static function intakeChannel(string $channelId): WebhookProfile {
 		$schema = 'intake_message';

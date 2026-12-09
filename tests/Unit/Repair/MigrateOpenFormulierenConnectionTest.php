@@ -12,7 +12,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-existing-configuration-migrates-without-an-account
+ * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-existing-configuration-migrates-without-an-account
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -98,7 +98,7 @@ class MigrateOpenFormulierenConnectionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-existing-configuration-migrates-without-an-account
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-existing-configuration-migrates-without-an-account
 	 */
 	public function testTheSourceTrustBecomesOneConsumerWithoutAnAccount(): void {
 		$this->addSource(secret: 'whsec_old');
@@ -123,7 +123,7 @@ class MigrateOpenFormulierenConnectionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-existing-configuration-migrates-without-an-account
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-existing-configuration-migrates-without-an-account
 	 */
 	public function testASecondRunCreatesNothing(): void {
 		$this->addSource(secret: 'whsec_old');
@@ -142,7 +142,7 @@ class MigrateOpenFormulierenConnectionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-existing-configuration-migrates-without-an-account
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-existing-configuration-migrates-without-an-account
 	 */
 	public function testNoUsableSourceCreatesNothing(): void {
 		$this->step()->run($this->createMock(IOutput::class));

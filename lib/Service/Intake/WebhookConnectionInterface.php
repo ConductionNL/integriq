@@ -44,7 +44,7 @@ interface WebhookConnectionInterface {
 	 * @throws DsoConnectionUnavailableException When the connection, the account or its rights are missing.
 	 * @throws DsoSignatureException When the signature does not verify.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
 	 */
 	public function authenticate(WebhookProfile $profile, string $rawBody, callable $headerOf): DsoIdentity;
 
@@ -59,7 +59,7 @@ interface WebhookConnectionInterface {
 	 *
 	 * @throws DsoConnectionUnavailableException When the connection, the account or its rights are missing.
 	 *
-	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
 	 */
 	public function authorize(WebhookProfile $profile): DsoIdentity;
 
@@ -83,7 +83,7 @@ interface WebhookConnectionInterface {
 	 *
 	 * @throws DsoConnectionUnavailableException When two or more exist.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function findConsumer(WebhookProfile $profile): ?ObjectEntity;
 
@@ -97,7 +97,7 @@ interface WebhookConnectionInterface {
 	 *
 	 * @throws DsoConnectionUnavailableException With reason no_account, account_unknown or account_disabled.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
 	 */
 	public function resolveAccount(WebhookProfile $profile, string $userId): IUser;
 
@@ -125,7 +125,7 @@ interface WebhookConnectionInterface {
 	 *
 	 * @return mixed Whatever the operation returns.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
 	 */
 	public function runAs(IUser $account, callable $operation): mixed;
 }

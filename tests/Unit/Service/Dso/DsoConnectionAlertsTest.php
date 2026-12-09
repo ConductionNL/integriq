@@ -189,7 +189,7 @@ class DsoConnectionAlertsTest extends TestCase {
 	/**
 	 * The Open Formulieren intake has its own throttle; the DSO key keeps its name.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/design.md
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/design.md
 	 */
 	public function testEachChannelIsThrottledOnItsOwn(): void {
 		$this->assertTrue($this->alerts->notify(reason: 'no_account'));

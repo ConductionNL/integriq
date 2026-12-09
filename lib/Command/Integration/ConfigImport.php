@@ -26,7 +26,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+ * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Previews, and on confirmation imports, a configuration directory.
  *
- * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+ * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
  */
 class ConfigImport extends Command {
 
@@ -71,7 +71,7 @@ class ConfigImport extends Command {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
 	 */
 	public function __construct(
 		private readonly ConfigurationServiceInterface $configurations,
@@ -119,7 +119,7 @@ class ConfigImport extends Command {
 	 *
 	 * @return int 0 on a preview or an import, 1 on a failure.
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$user = $this->userScope->resolve(uid: (string) $input->getOption('user'));
@@ -143,7 +143,7 @@ class ConfigImport extends Command {
 	 *
 	 * @return int 0 on a preview or an import, 1 on a failure.
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
 	 */
 	private function previewAndImport(InputInterface $input, OutputInterface $output): int {
 		$directory = (string) $input->getArgument('directory');

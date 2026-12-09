@@ -68,7 +68,7 @@ final class BrokerBindings {
 		// registry below: autowiring would build one with an EMPTY transport
 		// list, which fails as "no transport answers to rabbitmq" on the
 		// first matched event rather than at boot
-		// (openspec/changes/event-broker-transport).
+		// (openspec/changes/archive/2026-09-29-event-broker-transport).
 		//
 		// `log` is LAST, so a real transport always wins its own id and the
 		// dormant one only answers to `log`.

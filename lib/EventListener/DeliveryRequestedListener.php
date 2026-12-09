@@ -23,7 +23,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+ * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ use Psr\Log\LoggerInterface;
  * but no delivery route is configured". On ingest failure the event stays
  * unhandled — the consumer's fail-closed guard then records a refusal.
  *
- * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+ * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
  */
 class DeliveryRequestedListener implements IEventListener {
 	/**
@@ -74,7 +74,7 @@ class DeliveryRequestedListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof DeliveryRequestedEvent) === false) {

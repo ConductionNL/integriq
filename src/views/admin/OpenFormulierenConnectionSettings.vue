@@ -142,7 +142,7 @@ function schemeOptionList(t) {
  * `open-formulieren` consumer. It holds the webhook signature trust and the
  * account every submission is stored as. Mirrors DsoPkiSettings.
  *
- * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
  */
 export default {
 	name: 'OpenFormulierenConnectionSettings',
@@ -176,7 +176,7 @@ export default {
 		 *
 		 * @param {object} data the stored connection
 		 * @return {void}
-		 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 		 */
 		applySettings(data) {
 			this.scheme = data.scheme || 'openconnector'
@@ -189,7 +189,7 @@ export default {
 		 * The signature trust to store, besides the account.
 		 *
 		 * @return {object} the request fields
-		 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 		 */
 		settingsBody() {
 			return {
@@ -204,7 +204,7 @@ export default {
 		 * Forget the typed secret once it is stored.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 		 */
 		clearSecret() {
 			this.secret = ''
@@ -214,7 +214,7 @@ export default {
 		 * The text of a failed load.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 		 */
 		loadFailedText() {
 			return this.t(
@@ -227,7 +227,7 @@ export default {
 		 * The text of a failed save.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 		 */
 		saveFailedText() {
 			return this.t(
@@ -240,7 +240,7 @@ export default {
 		 * The text of a successful save.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 		 */
 		savedText() {
 			return this.t('integriq', 'Open Formulieren connection saved.')
@@ -250,7 +250,7 @@ export default {
 		 * The account state when none is set.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-account-set-is-shown-plainly
+		 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-account-set-is-shown-plainly
 		 */
 		noAccountText() {
 			return this.t(
@@ -264,7 +264,7 @@ export default {
 		 *
 		 * @param {string} name the account's display name
 		 * @return {string}
-		 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-account-set-is-shown-plainly
+		 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-account-set-is-shown-plainly
 		 */
 		refusalText(name) {
 			return this.t(

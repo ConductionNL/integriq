@@ -84,7 +84,7 @@ class DsoStamConsumerListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-1
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-1
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
@@ -129,7 +129,7 @@ class DsoStamConsumerListener implements IEventListener {
 	 *
 	 * @return array{0: string, 1: string} The code and the message.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-one-consumer-per-webhook
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-one-consumer-per-webhook
 	 */
 	private function refusal(string $type, ?string $webhookLabel): array {
 		if ($type === OpenFormulierenConnection::AUTHORIZATION_TYPE) {

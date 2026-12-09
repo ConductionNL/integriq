@@ -34,7 +34,7 @@ interface LtiPlatformLoginServiceInterface {
 	 *
 	 * @return string The `iss` value a tool registers for this platform.
 	 *
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
 	 */
 	public function platformIssuer(): string;
 
@@ -45,7 +45,7 @@ interface LtiPlatformLoginServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
 	 */
 	public function initiateLogin(LtiLaunchRequestedEvent $event): void;
 
@@ -65,7 +65,7 @@ interface LtiPlatformLoginServiceInterface {
 	 *
 	 * @throws LtiValidationException Naming the failed check in `details.check`.
 	 *
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-the-platform-authorizes-the-tools-login-redirect-and-posts-the-launch-token-req-ltil-002
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-the-platform-authorizes-the-tools-login-redirect-and-posts-the-launch-token-req-ltil-002
 	 */
 	public function authorizeLaunch(array $params, ?string $sessionUid): array;
 }

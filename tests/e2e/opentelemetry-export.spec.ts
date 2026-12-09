@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md
  * (REQ-OTEL-005, export is configured by an administrator).
  *
  * What an administrator does here: open the integriq admin settings, switch

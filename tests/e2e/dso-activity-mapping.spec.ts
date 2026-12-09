@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md
+ * Spec coverage: openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md
  * (REQ-DSO-012, administrators maintain the activity table).
  *
  * What an administrator does here: open the DSO activities section on the

@@ -23,7 +23,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use OCP\EventDispatcher\Event;
  * readonly envelope the consumer stubs mirror verbatim.
  * @SuppressWarnings(PHPMD.BooleanArgumentFlag) -- requiresConsent is a contract field.
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
  */
 class OutboundSendDecisionRequestedEvent extends Event {
 
@@ -176,7 +176,7 @@ class OutboundSendDecisionRequestedEvent extends Event {
 	 *
 	 * @return bool True for a probe.
 	 *
-	 * @spec openspec/changes/opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-a-probe-answers-without-writing-req-ooa-012
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-a-probe-answers-without-writing-req-ooa-012
 	 */
 	public function isProbe(): bool {
 		return $this->probe;

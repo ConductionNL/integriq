@@ -13,7 +13,7 @@
  * A method inside `anyOf` may not hold an `anyOf` of its own: the service
  * answers such an entry with "not supported".
  *
- * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
  */
 
 /** The method a new `anyOf` entry starts as. */
@@ -31,7 +31,7 @@ const RULE_KEYS = ['requiredScopes']
  *
  * @param {object|undefined} value The rule's authentication configuration.
  * @return {boolean} True for the `anyOf` shape.
- * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
  */
 export function isAnyOf(value) {
 	return Array.isArray(value?.anyOf)
@@ -42,7 +42,7 @@ export function isAnyOf(value) {
  *
  * @param {object|undefined} value The rule's authentication configuration.
  * @return {Array<object>} The methods, each a plain object.
- * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
  */
 export function methodsOf(value) {
 	if (isAnyOf(value)) {
@@ -93,7 +93,7 @@ function rulePart(value) {
  * @param {object|undefined} value The configuration.
  * @param {boolean} anyOf True for the `anyOf` shape.
  * @return {object} The configuration in the asked shape.
- * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
  */
 export function withAnyOf(value, anyOf) {
 	if (anyOf === isAnyOf(value)) {
@@ -116,7 +116,7 @@ export function withAnyOf(value, anyOf) {
  * @param {number} index The position.
  * @param {object} method The new method; an `anyOf` of its own is dropped.
  * @return {object} The next configuration.
- * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
  */
 export function withMethod(value, index, method) {
 	const methods = methodsOf(value).slice()
@@ -131,7 +131,7 @@ export function withMethod(value, index, method) {
  *
  * @param {object} value The `anyOf` configuration.
  * @return {object} The next configuration.
- * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
  */
 export function withAddedMethod(value) {
 	return { ...value, anyOf: [...methodsOf(value), { ...DEFAULT_METHOD }] }
@@ -145,7 +145,7 @@ export function withAddedMethod(value) {
  * @param {object} value The `anyOf` configuration.
  * @param {number} index The position.
  * @return {object} The next configuration.
- * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
  */
 export function withoutMethod(value, index) {
 	const methods = methodsOf(value)

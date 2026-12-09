@@ -12,7 +12,7 @@
  * provider allows and disables it locally. After that, the user's next call
  * to a per-user source answers the connect prompt again.
  *
- * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
+ * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
  */
 
 /** The credential kind of a connected OAuth 2.0 account. */
@@ -26,7 +26,7 @@ export const CREDENTIALS_URL = '/apps/openregister/api/credentials'
  *
  * @param {string} id The credential UUID.
  * @return {string} The app-relative URL (DELETE).
- * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
+ * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
  */
 export function disconnectUrl(id) {
 	return `/apps/openregister/api/credentials/oauth2/${encodeURIComponent(id)}`
@@ -38,7 +38,7 @@ export function disconnectUrl(id) {
  *
  * @param {object} account The `account` the broker stored with the token set.
  * @return {string} The identity, '' when the provider returned none.
- * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
+ * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
  */
 export function accountIdentity(account) {
 	const value = account && typeof account === 'object' ? account : {}
@@ -57,7 +57,7 @@ export function accountIdentity(account) {
  *
  * @param {Array<object>} rows The rows of GET /api/credentials.
  * @return {Array<{id: string, provider: string, identity: string, connectedOn: string}>} The accounts.
- * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
+ * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
  */
 export function connectedAccounts(rows) {
 	return (Array.isArray(rows) ? rows : [])
@@ -84,7 +84,7 @@ export function connectedAccounts(rows) {
  * @param {{get: (url: string) => Promise<{data: object}>}} http An axios-like client.
  * @param {(url: string) => string} [urlOf] Makes the app-relative URL absolute (generateUrl).
  * @return {Promise<Array<object>>} The accounts, see connectedAccounts().
- * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
+ * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
  */
 export async function loadConnectedAccounts(http, urlOf = (url) => url) {
 	const { data } = await http.get(urlOf(CREDENTIALS_URL))
@@ -99,7 +99,7 @@ export async function loadConnectedAccounts(http, urlOf = (url) => url) {
  * @param {(url: string) => string} [urlOf] Makes the app-relative URL absolute (generateUrl).
  * @return {Promise<void>} Resolves once the broker answered.
  * @throws {Error} Without an id.
- * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
+ * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-sees-and-disconnects-their-own-accounts-req-puoa-003
  */
 export async function disconnectAccount(http, id, urlOf = (url) => url) {
 	if (typeof id !== 'string' || id === '') {

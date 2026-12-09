@@ -69,7 +69,7 @@ export function testSourceHandler({ item }) {
  * confirmation, which a fire-and-forget handler could neither show nor accept.
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
  */
 export function runDirectorySyncHandler({ item }) {
 	modalBus.emit(EVENT_OPEN_DIRECTORY_RUN, { source: item, mode: 'run' })
@@ -79,7 +79,7 @@ export function runDirectorySyncHandler({ item }) {
  * Open the directory-run modal for a source's "Preview directory run" action.
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
  */
 export function previewDirectorySyncHandler({ item }) {
 	modalBus.emit(EVENT_OPEN_DIRECTORY_RUN, { source: item, mode: 'preview' })
@@ -140,7 +140,7 @@ export function refreshPaymentHandler({ item }) {
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
  * @return {Promise<object|null>} The server's answer.
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
  */
 export function releaseHeldMessageHandler({ item }) {
 	return releaseHeldMessage(item)
@@ -151,7 +151,7 @@ export function releaseHeldMessageHandler({ item }) {
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
  * @return {Promise<object|null>} The server's answer.
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
  */
 export function withdrawHeldMessageHandler({ item }) {
 	return withdrawHeldMessage(item)
@@ -262,7 +262,7 @@ export function testRegistrationTargetHandler({ item }) {
  * Open the webhook signing-secret manager for a subscription row.
  *
  * @param {{ item: object }} ctx Row-action context from CnIndexPage.
- * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5
  */
 export function manageSigningHandler({ item }) {
 	modalBus.emit(EVENT_OPEN_SUBSCRIPTION_SIGNING, { subscription: item })
@@ -347,7 +347,7 @@ export function openOpenApiImportHandler() {
  * description.
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
- * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
+ * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
  */
 export function bringApiBehindIntegriqHandler({ item }) {
 	modalBus.emit(EVENT_OPEN_OPENAPI_IMPORT, {

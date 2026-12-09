@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/stuf-adapter/tasks.md#task-8
+ * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-8
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -41,7 +41,7 @@ use SimpleXMLElement;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/stuf-adapter/tasks.md#task-8
+ * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-8
  */
 class StUFZKNService {
 
@@ -413,7 +413,7 @@ class StUFZKNService {
 	 *
 	 * @return SimpleXMLElement|null The SOAP body element, or null if not found.
 	 *
-	 * @spec openspec/changes/stuf-adapter/tasks.md#task-8
+	 * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-8
 	 */
 	private function extractSoapBody(SimpleXMLElement $xml, array $namespaces): ?SimpleXMLElement {
 		$soapNs = $this->resolveNamespace(namespaces: $namespaces, hint: 'soap');
@@ -450,7 +450,7 @@ class StUFZKNService {
 	 *
 	 * @return string The namespace URI, or empty string if not found.
 	 *
-	 * @spec openspec/changes/stuf-adapter/tasks.md#task-8
+	 * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-8
 	 */
 	private function resolveNamespace(array $namespaces, string $hint): string {
 		return StufNamespaces::byHint(namespaces: $namespaces, hint: $hint);

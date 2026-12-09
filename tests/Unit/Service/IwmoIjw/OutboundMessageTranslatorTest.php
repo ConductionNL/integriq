@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/iwmo-ijw-adapter/tasks.md
+ * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
  * Tests for the toewijzing/declaratie -> Wmo/Jw envelope translator, including the
  * literal-leak guard.
  *
- * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#requirement-outbound-berichttype-translation-with-a-literal-leak-guard-req-002
+ * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#requirement-outbound-berichttype-translation-with-a-literal-leak-guard-req-002
  */
 class OutboundMessageTranslatorTest extends TestCase {
 
@@ -84,7 +84,7 @@ class OutboundMessageTranslatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-complete-toewijzing-translates-to-a-valid-wmo303-envelope
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-complete-toewijzing-translates-to-a-valid-wmo303-envelope
 	 */
 	public function testToewijzingTranslatesToWmo303(): void {
 		$result = $this->translator->translate($this->toewijzing, OutboundMessageTranslator::KIND_TOEWIJZING, 'wmo');
@@ -105,7 +105,7 @@ class OutboundMessageTranslatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-the-same-case-object-translates-to-jw303-when-domain-is-jw
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-the-same-case-object-translates-to-jw303-when-domain-is-jw
 	 */
 	public function testToewijzingTranslatesToJw303ForJwDomain(): void {
 		$result = $this->translator->translate($this->toewijzing, OutboundMessageTranslator::KIND_TOEWIJZING, 'jw');
@@ -120,7 +120,7 @@ class OutboundMessageTranslatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-complete-declaratie-translates-to-a-valid-wmo321jw321-envelope
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-complete-declaratie-translates-to-a-valid-wmo321jw321-envelope
 	 */
 	public function testDeclaratieTranslatesToWmo321(): void {
 		$result = $this->translator->translate($this->declaratie, OutboundMessageTranslator::KIND_DECLARATIE, 'wmo');
@@ -152,7 +152,7 @@ class OutboundMessageTranslatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-missing-required-field-never-reaches-the-xml--literal-leak-guard
+	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-missing-required-field-never-reaches-the-xml--literal-leak-guard
 	 */
 	public function testMissingRequiredFieldRaisesTranslationException(): void {
 		$incomplete = $this->toewijzing;

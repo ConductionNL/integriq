@@ -19,7 +19,7 @@
  *
  * @link https://www.integriq.app
  *
- * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
+ * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ use Throwable;
  * against that endpoint's limit; a topic check finds the endpoint whose filter
  * covers the topic and counts nothing, because it is not a new connection.
  *
- * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
+ * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
  */
 class GatewayConnectionAuthorizer {
 
@@ -90,7 +90,7 @@ class GatewayConnectionAuthorizer {
 	 *
 	 * @return array{status: int, reason: string, consumer: string|null, headers: array<string, string>}
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
 	 */
 	public function authorize(array $ask): array {
 		if ($this->serverSecret->verify(presented: (string)($ask['serverSecret'] ?? '')) === false) {
@@ -128,7 +128,7 @@ class GatewayConnectionAuthorizer {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
 	 */
 	public static function isBrokerConnect(string $protocol, string $target): bool {
 		return $protocol === 'mqtt' && trim($target) === '';
@@ -148,7 +148,7 @@ class GatewayConnectionAuthorizer {
 	 *
 	 * @return ObjectEntity|null
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
 	 */
 	private function endpointFor(string $protocol, string $target, ?ObjectEntity $consumer): ?ObjectEntity {
 		if (self::isBrokerConnect(protocol: $protocol, target: $target) === false) {
@@ -180,7 +180,7 @@ class GatewayConnectionAuthorizer {
 	 *
 	 * @return array{status: int, reason: string, consumer: string|null, headers: array<string, string>}
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
 	 */
 	private function decide(?ObjectEntity $endpoint, ?ObjectEntity $consumer, mixed $connectionLimit): array {
 		if ($consumer === null) {
@@ -222,7 +222,7 @@ class GatewayConnectionAuthorizer {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
 	 */
 	public static function consumerAllowed(array $endpointData, string $consumerUuid, array $consumerData): bool {
 		$allowed = ($endpointData['allowedConsumers'] ?? []);

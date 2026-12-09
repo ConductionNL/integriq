@@ -10,8 +10,8 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/live-payment-providers/tasks.md#task-4
- * @spec openspec/changes/live-payment-providers/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/tasks.md#task-6
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -38,7 +38,7 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 /**
  * Tests for payment creation + the verified-webhook status lifecycle.
  *
- * @spec openspec/changes/live-payment-providers/specs/live-payment-providers/spec.md
+ * @spec openspec/changes/archive/2026-07-13-live-payment-providers/specs/live-payment-providers/spec.md
  */
 class PaymentIntentServiceTest extends TestCase {
 
@@ -172,7 +172,7 @@ class PaymentIntentServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
+	 * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
 	 */
 	public function testCreatePaymentFindsASourceByItsMetadataSlug(): void {
 		$source  = $this->entity(data: ['type' => 'payment', 'configuration' => ['provider' => 'log']]);
@@ -208,7 +208,7 @@ class PaymentIntentServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
+	 * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
 	 */
 	public function testCreatePaymentUnknownSlugNamesTheIntegriqRegister(): void {
 		$this->objectService->method('findAll')->willReturn(['results' => [], 'total' => 0]);

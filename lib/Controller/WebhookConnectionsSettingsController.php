@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-an-administrator-chooses-each-webhooks-account-req-cm-021
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-an-administrator-chooses-each-webhooks-account-req-cm-021
  */
 
 declare(strict_types=1);
@@ -54,7 +54,7 @@ use Throwable;
 /**
  * Admin-only controller for the webhook connections.
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-an-administrator-chooses-each-webhooks-account-req-cm-021
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-an-administrator-chooses-each-webhooks-account-req-cm-021
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) the connection, the profiles, the admin check, l10n,
  * logger and the HTTP and OpenRegister types it answers with; one admin form, one class.
@@ -82,7 +82,7 @@ class WebhookConnectionsSettingsController extends Controller {
 	 * @param LoggerInterface   $logger        Diagnostics.
 	 * @param WebhookProfilesInterface $webhookProfiles The fixed webhook profiles.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/design.md
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public function __construct(
 		IRequest $request,
@@ -103,7 +103,7 @@ class WebhookConnectionsSettingsController extends Controller {
 	 *
 	 * @return JSONResponse `{connections: [...]}`.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-the-settings-list-every-webhook-without-its-secret
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-the-settings-list-every-webhook-without-its-secret
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function getConfig(): JSONResponse {
@@ -128,7 +128,7 @@ class WebhookConnectionsSettingsController extends Controller {
 	 *
 	 * @return JSONResponse The saved state, or 400/404/409 with errors.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function setConfig(string $authorizationType): JSONResponse {
@@ -247,7 +247,7 @@ class WebhookConnectionsSettingsController extends Controller {
 	 *
 	 * @return array{id: string, empty: bool}|null
 	 *
-	 * @spec openspec/changes/intake-message-and-verdict-access-rules/specs/intake-access/spec.md#requirement-the-webhook-settings-say-when-nobody-can-read-what-a-webhook-stores-req-iac-003
+	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#requirement-the-webhook-settings-say-when-nobody-can-read-what-a-webhook-stores-req-iac-003
 	 */
 	private function describeHandlerGroup(WebhookProfile $profile): ?array {
 		if ($profile->handlerGroup === null) {
@@ -270,7 +270,7 @@ class WebhookConnectionsSettingsController extends Controller {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
 	 */
 	private function withdrawPrevious(WebhookProfile $profile, ?ObjectEntity $consumer, string $userId): void {
 		$previous = (string)(($consumer?->getObject() ?? [])['userId'] ?? '');
@@ -389,7 +389,7 @@ class WebhookConnectionsSettingsController extends Controller {
 	 *
 	 * @return list<string>|null The missing actions, or null when they could not be checked.
 	 *
-	 * @spec openspec/changes/intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
 	 */
 	private function checkRights(WebhookProfile $profile, string $userId): ?array {
 		if ($profile->intakeGroup === null) {

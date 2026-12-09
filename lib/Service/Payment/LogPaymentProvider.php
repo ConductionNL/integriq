@@ -26,7 +26,7 @@
  * @link https://www.Integriq.nl
  *
  * @spec openspec/specs/live-payment-providers/spec.md#scenario-the-log-provider-creates-a-payment-without-a-network-call-or-secret
- * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-1
  */
 
 declare(strict_types=1);
@@ -73,7 +73,7 @@ class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderPro
 	 *
 	 * @param IURLGenerator|null $urlGenerator Builds the sandbox checkout address; null keeps the example host.
 	 *
-	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-1
 	 */
 	public function __construct(
 		private readonly ?IURLGenerator $urlGenerator = null,
@@ -100,7 +100,7 @@ class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderPro
 	 * @return array{providerPaymentId: string, paymentStatus: string, checkoutUrl: string, extras: array}
 	 *
 	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-the-log-provider-creates-a-payment-without-a-network-call-or-secret
-	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-1
 	 */
 	public function createPayment(array $sourceConfiguration, array $payload): array {
 		if (($payload['method'] ?? null) === 'pointofsale') {
@@ -131,7 +131,7 @@ class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderPro
 	 *
 	 * @return string The checkout address.
 	 *
-	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-1
 	 */
 	private function checkoutUrlFor(string $providerPaymentId): string {
 		if ($this->urlGenerator === null) {
