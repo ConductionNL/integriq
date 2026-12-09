@@ -21,7 +21,9 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\DSOSamenwerkingService;
+use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
+use OCP\Http\Client\IResponse;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -127,4 +129,47 @@ class DSOSamenwerkingServiceTest extends TestCase {
 		$this->assertSame('zaak-001', $result['caseId']);
 
 	}//end testReceiveAdviesStoresValidAdvies()
+	/**
+	 * The PEM certificate is a 0600 file for the one POST and is gone afterwards (#1536).
+	 *
+	 * @return void
+	 */
+	public function testCertificateIsMaterialisedForTheCallOnly(): void {
+		$seen = [];
+		$client = $this->createMock(IClient::class);
+		$client->method('post')->willReturnCallback(
+			function (string $uri, array $options) use (&$seen): IResponse {
+				$seen = ['uri' => $uri, 'cert' => $options['cert'] ?? null];
+				if ($seen['cert'] !== null) {
+					$seen['contents'] = file_get_contents((string)$seen['cert']);
+					$seen['mode'] = fileperms((string)$seen['cert']) & 0777;
+				}
+
+				$response = $this->createMock(IResponse::class);
+				$response->method('getStatusCode')->willReturn(201);
+				return $response;
+			}
+		);
+		$clientService = $this->createMock(IClientService::class);
+		$clientService->method('newClient')->willReturn($client);
+		$service = new DSOSamenwerkingService(logger: $this->createMock(LoggerInterface::class), clientService: $clientService);
+
+		$result = $service->sendAdviesverzoekWithCertificate(
+			case: ['id' => 'z-1'],
+			partnerOin: '00000001234567890000',
+			term: '2027-01-15',
+			dsoSwfUrl: 'https://swf.example.nl',
+			certificate: '-----BEGIN CERTIFICATE-----\\nX\\n-----END CERTIFICATE-----'
+		);
+
+		$this->assertTrue($result['success']);
+		$this->assertSame('https://swf.example.nl/adviesverzoeken', $seen['uri']);
+		$this->assertSame("-----BEGIN CERTIFICATE-----\nX\n-----END CERTIFICATE-----", $seen['contents']);
+		$this->assertSame(0600, $seen['mode']);
+		$this->assertFileDoesNotExist((string)$seen['cert']);
+
+		$service->sendAdviesverzoekWithCertificate(case: ['id' => 'z-2'], partnerOin: '00000001234567890000', term: '2027-01-15', dsoSwfUrl: 'https://swf.example.nl');
+		$this->assertNull($seen['cert']);
+
+	}//end testCertificateIsMaterialisedForTheCallOnly()
 }//end class
