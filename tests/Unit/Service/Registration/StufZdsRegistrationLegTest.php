@@ -330,4 +330,19 @@ class StufZdsRegistrationLegTest extends TestCase {
 			$this->assertSame($steps, $refusal->getSteps());
 		}
 	}//end testARefusedDocumentIsOutsideRefusedAndKeepsTheZaakForTheRetry()
+
+	public function testADocumentThatCannotBeExpressedIsAMappingFailure(): void {
+		$delivered = [];
+		$reads     = [];
+		$leg       = $this->documentLeg($delivered, $reads, new StufZknTranslationException(message: 'titel too long'));
+		$steps = [['step' => 'zaak', 'reference' => '0363-Z-1']];
+
+		try {
+			$leg->register(self::documentTarget(), [], self::HANDOVER + ['pdf' => ['fileId' => 7]], $steps);
+			$this->fail('A document that cannot be expressed was taken for an added one.');
+		} catch (RegistrationRefusal $refusal) {
+			$this->assertSame([RegistrationRefusal::MAPPING_FAILED, false], [$refusal->getReason(), $refusal->isRetryable()]);
+			$this->assertSame('titel too long', $refusal->getMessage());
+		}
+	}//end testADocumentThatCannotBeExpressedIsAMappingFailure()
 }//end class
