@@ -85,4 +85,28 @@ class WatchedFileIngestJobSystemContextTest extends TestCase {
 			argument: ['fileId' => 42]
 		);
 	}//end testAnIncompleteJobIngestsNothing()
+
+	/**
+	 * A failing ingest is logged, not thrown, and the elevation still ends.
+	 *
+	 * @return void
+	 */
+	public function testAFailingIngestIsLogged(): void {
+		$service = $this->createMock(originalClassName: WatchedFolderService::class);
+		$service->method('ingest')->willThrowException(new \RuntimeException('disk full'));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('error')
+			->with('integriq: watched file 42 could not be ingested: disk full');
+
+		self::runJob(
+			job: new WatchedFileIngestJob(
+				time: $this->createMock(originalClassName: ITimeFactory::class),
+				service: $service,
+				logger: $logger
+			),
+			argument: ['fileId' => 42, 'synchronizationId' => 'sync-1']
+		);
+
+		$this->assertFalse(condition: SystemOperationContext::isActive());
+	}//end testAFailingIngestIsLogged()
 }//end class

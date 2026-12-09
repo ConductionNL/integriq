@@ -266,4 +266,22 @@ class TraceCaseRecorderTest extends TestCase {
 			)
 		);
 	}//end testRedactedPathsAreFoundAtEveryDepth()
+
+	/**
+	 * A synchronization step that names its own synchronization belongs to it,
+	 * and a snapshot that is not an object records an empty input.
+	 *
+	 * @return void
+	 */
+	public function testAStepThatNamesItsSynchronizationAndHasNoObjectInput(): void {
+		$trace = self::syncTrace();
+		$trace['steps'][1]['synchronizationId'] = 'other-sync';
+		$trace['steps'][1]['input'] = 'not an object';
+
+		$case = $this->recorder(trace: $trace)->record(traceId: '3f2c1a9e-0000-4000-8000-000000000001', stepOrder: 2);
+
+		$this->assertSame('other-sync', $case['subjectId']);
+		$this->assertSame([], $case['input']);
+		$this->assertSame(['name' => 'Ada'], $case['expectedOutput']);
+	}//end testAStepThatNamesItsSynchronizationAndHasNoObjectInput()
 }//end class
