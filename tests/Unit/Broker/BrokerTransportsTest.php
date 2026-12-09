@@ -146,6 +146,33 @@ class BrokerTransportsTest extends TestCase {
 	}//end testRabbitMqRoutedTrueIsAPublish()
 
 	/**
+	 * An ordering key travels as the AMQP correlation_id property.
+	 *
+	 * @return void
+	 */
+	public function testRabbitMqOrderingKeyIsTheCorrelationId(): void {
+		$transport = new RabbitMqHttpTransport(
+			clientService: $this->clientAnswering(200, '{"routed": true}'),
+			binding: new CloudEventHttpBinding()
+		);
+
+		$publication = new BrokerPublication(
+			cloudEvent: ['specversion' => '1.0', 'id' => 'e-1', 'source' => '/s', 'type' => 't', 'data' => []],
+			topic: 'zaken',
+			routingKey: 'zaak.created',
+			orderingKey: 'zaak-42'
+		);
+		$result = $transport->publish(
+			publication: $publication,
+			configuration: ['baseUrl' => 'https://rabbit.example.nl', 'vhost' => '/', 'username' => 'u', 'password' => 'p']
+		);
+
+		$this->assertTrue($result->isPublished());
+		$this->assertSame('zaak-42', $this->seen['options']['json']['properties']['correlation_id']);
+		$this->assertSame('e-1', $this->seen['options']['json']['properties']['message_id']);
+	}//end testRabbitMqOrderingKeyIsTheCorrelationId()
+
+	/**
 	 * A RabbitMQ publish with no configured baseUrl is reported as not
 	 * configured, never attempted.
 	 *
