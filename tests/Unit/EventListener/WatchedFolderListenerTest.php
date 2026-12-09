@@ -89,6 +89,19 @@ final class WatchedFolderListenerTest extends TestCase {
 	}//end testAFileOutsideAWatchedFolderIsIgnored()
 
 	/**
+	 * An event that is neither a create nor a write is ignored before the folder map is asked.
+	 *
+	 * @return void
+	 */
+	public function testAnUnrelatedEventIsIgnored(): void {
+		$folders = $this->createMock(originalClassName: WatchedFolderMap::class);
+		$folders->expects($this->never())->method('watching');
+		$folders->expects($this->never())->method('queue');
+
+		(new WatchedFolderListener(folders: $folders))->handle(new \OCP\EventDispatcher\Event());
+	}//end testAnUnrelatedEventIsIgnored()
+
+	/**
 	 * A file in a folder.
 	 *
 	 * @param int $id       The file id.
