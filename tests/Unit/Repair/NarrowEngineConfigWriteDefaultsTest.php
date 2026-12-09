@@ -25,6 +25,7 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 
 use OCA\Integriq\Repair\NarrowEngineConfigWriteDefaults;
 use OCA\Integriq\Service\ActionAuthService;
+use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\ObjectRightsService;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
@@ -247,4 +248,53 @@ final class NarrowEngineConfigWriteDefaultsTest extends TestCase {
 			$this->assertContains('authenticated', $block['read'], $schema . '.read');
 		}
 	}//end testApplyingTheNarrowedMatrixKeepsTheLockdown()
+
+	/**
+	 * The step names what it does.
+	 *
+	 * @return void
+	 */
+	public function testTheNameSaysWhatItDoes(): void {
+		$this->assertSame('Make engine configuration writes admin-only where the default was never changed', $this->step->getName());
+	}//end testTheNameSaysWhatItDoes()
+
+	/**
+	 * A row that is not a list of groups is not the old default and is kept.
+	 *
+	 * @return void
+	 */
+	public function testARowThatIsNotAListIsKept(): void {
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueBool')->willReturn(false);
+		$appConfig->expects($this->once())->method('setValueBool')->with('integriq', NarrowEngineConfigWriteDefaults::MARKER_KEY, true);
+		$actionAuth = $this->createMock(ActionAuthServiceInterface::class);
+		$actionAuth->method('getMatrix')->willReturn(['object.mapping.create' => 'admin', 'job.run' => ['admin']]);
+		$actionAuth->expects($this->never())->method('setMatrix');
+
+		(new NarrowEngineConfigWriteDefaults($actionAuth, $appConfig, $this->createMock(LoggerInterface::class)))->run($this->createMock(IOutput::class));
+	}//end testARowThatIsNotAListIsKept()
+
+	/**
+	 * A matrix that cannot be written is warned about, logged, and the marker
+	 * is not set so the next upgrade tries again.
+	 *
+	 * @return void
+	 */
+	public function testAMatrixThatCannotBeWrittenIsRetriedNextTime(): void {
+		$appConfig  = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueBool')->willReturn(false);
+		$appConfig->expects($this->never())->method('setValueBool');
+		$actionAuth = $this->createMock(ActionAuthServiceInterface::class);
+		$actionAuth->method('getMatrix')->willReturn(['object.job.update' => ['authenticated', 'admin']]);
+		$actionAuth->expects($this->once())->method('setMatrix')
+			->with(['object.job.update' => ['admin']])
+			->willThrowException(new \JsonException('Malformed UTF-8'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with('[integriq] engine configuration write rights not narrowed: Malformed UTF-8');
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('warning')->with('Could not narrow the engine configuration write rights: Malformed UTF-8');
+		$output->expects($this->never())->method('info');
+
+		(new NarrowEngineConfigWriteDefaults($actionAuth, $appConfig, $logger))->run($output);
+	}//end testAMatrixThatCannotBeWrittenIsRetriedNextTime()
 }//end class
