@@ -26,6 +26,7 @@ use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\Intake\WebhookConnection;
 use OCA\Integriq\Service\Intake\WebhookGate;
 use OCA\Integriq\Service\Intake\WebhookProfile;
+use OCA\Integriq\Service\Intake\WebhookProfiles;
 use OCP\IL10N;
 use OCP\IUser;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -53,6 +54,21 @@ class WebhookGateTest extends TestCase {
 		$this->assertSame($identity, $this->gate($webhooks)->identifyAccount('peppol-webhook'));
 
 	}//end testAConsumerTypeIsResolvedToItsProfile()
+
+	/**
+	 * A profile passed as such is used as it is.
+	 *
+	 * @return void
+	 */
+	public function testAProfileIsUsedAsGiven(): void {
+		$profile  = WebhookProfiles::peppol();
+		$identity = new DsoIdentity(account: $this->createMock(IUser::class), consumerUuid: 'c-2');
+		$webhooks = $this->createMock(WebhookConnection::class);
+		$webhooks->expects($this->once())->method('authorize')->with($this->identicalTo($profile))->willReturn($identity);
+
+		$this->assertSame($identity, $this->gate($webhooks)->identifyAccount($profile));
+
+	}//end testAProfileIsUsedAsGiven()
 
 	/**
 	 * An unknown consumer type is a programming error and throws.
