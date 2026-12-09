@@ -79,6 +79,7 @@ class FlowNodeListener implements IEventListener {
 	 * @param SelfUrlHalNode $selfUrlHalNode The self-URL / HAL links node.
 	 * @param ApprovalRequestNode $approvalRequestNode The HITL approval step (retire-integriq-flow-schema).
 	 * @param EventEmitNode $eventEmitNode The CloudEvent emit step (retire-integriq-flow-schema).
+	 * @param IBabsAgendaItemNode $ibabsAgendaItemNode Places a document on an iBabs agenda (#1497).
 	 */
 	public function __construct(
 		private readonly SourceCallNode $sourceCallNode,
@@ -99,6 +100,7 @@ class FlowNodeListener implements IEventListener {
 		private readonly SelfUrlHalNode $selfUrlHalNode,
 		private readonly ApprovalRequestNode $approvalRequestNode,
 		private readonly EventEmitNode $eventEmitNode,
+		private readonly IBabsAgendaItemNode $ibabsAgendaItemNode,
 	) {
 
 	}//end __construct()
@@ -139,6 +141,7 @@ class FlowNodeListener implements IEventListener {
 		$event->registerNode(node: $this->selfUrlHalNode);
 		$event->registerNode(node: $this->approvalRequestNode);
 		$event->registerNode(node: $this->eventEmitNode);
+		$event->registerNode(node: $this->ibabsAgendaItemNode);
 
 	}//end handle()
 }//end class

@@ -509,6 +509,51 @@
         "scope2": false,
         "scope3": false
     },
+    "OCA\\Integriq\\Flow\\IBabsAgendaItemNode": {
+        "getId": "openconnector.ibabs-agenda-item",
+        "getDisplayName": "t(Add to an iBabs agenda)",
+        "getDescription": "t(Place each item's iBabs document on a meeting agenda, the next upcoming meeting unless one is named.)",
+        "getIcon": "core/actions/calendar.svg",
+        "configKeys": [
+            "source",
+            "document",
+            "meeting",
+            "output",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "source",
+                "label": "t(iBabs source)",
+                "type": "select",
+                "help": "t(The iBabs source whose organisation and key are used.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/source"
+            },
+            {
+                "key": "document",
+                "label": "t(Document id)",
+                "type": "text",
+                "help": "t(The iBabs document id per item. Supports {{dotted.path}} placeholders; defaults to {{vergaderstukId}}.)"
+            },
+            {
+                "key": "meeting",
+                "label": "t(Meeting id)",
+                "type": "text",
+                "help": "t(Optional iBabs meeting id. Empty places the item on the next upcoming meeting.)"
+            },
+            {
+                "key": "output",
+                "label": "t(Output key)",
+                "type": "text",
+                "help": "t(Item key the result is written under. Defaults to \"ibabsAgendaItem\".)"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
     "OCA\\Integriq\\Flow\\AvgBsnPolicyNode": {
         "getId": "openconnector.avg-bsn-policy",
         "getDisplayName": "t(Protect citizen service numbers)",
