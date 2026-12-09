@@ -416,4 +416,45 @@ class MappingServiceTest extends TestCase {
 		$this->service->getRuleMapping(mappingId: 'gone', rule: new ObjectEntity());
 	}//end testAMissingMappingIsNotFoundForTheRule()
 
+	/**
+	 * Without OpenRegister's engine an evaluation fails naming it.
+	 *
+	 * @return void
+	 */
+	public function testExecuteMappingWithoutAnEngineFailsNamingIt(): void {
+		$service = new MappingService(orObjectService: $this->orObjectService);
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister\'s mapping engine is not available');
+		$service->executeMapping(mapping: ['name' => 'm', 'mapping' => ['a' => 'b']], input: []);
+	}//end testExecuteMappingWithoutAnEngineFailsNamingIt()
+
+	/**
+	 * A reference nothing resolves is refused, naming it.
+	 *
+	 * @return void
+	 */
+	public function testExecuteMappingRefusesAnUnresolvableReference(): void {
+		$this->orObjectService->method('find')->willThrowException(new DoesNotExistException('missing'));
+		$this->orObjectService->method('findAll')->willReturn(['results' => [], 'total' => 0]);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Mapping "no-such-mapping" could not be resolved through OpenRegister.');
+		$this->service->executeMapping(mapping: 'no-such-mapping', input: []);
+	}//end testExecuteMappingRefusesAnUnresolvableReference()
+
+	/**
+	 * Rows that come back as plain arrays are hydrated too.
+	 *
+	 * @return void
+	 */
+	public function testGetMappingsHydratesPlainRows(): void {
+		$this->orObjectService->method('findAll')->willReturn([['name' => 'plain', 'mapping' => []]]);
+
+		$result = $this->service->getMappings();
+
+		$this->assertCount(1, $result);
+		$this->assertSame('plain', $result[0]->getName());
+	}//end testGetMappingsHydratesPlainRows()
+
 }//end class

@@ -329,5 +329,53 @@ namespace OCA\Integriq\Tests\Unit\Service {
 
 			$this->assertSame(['unknown', 'Expiry unknown: keepiq did not answer.'], [$block['status'], $block['notice']]);
 		}
+		/**
+		 * A keepiq reference without a credential id is no reference; nothing else is kept, so none.
+		 *
+		 * @return void
+		 */
+		public function testAnEmptyCredentialIdIsNoReference(): void {
+			$data = ['configuration' => ['authentication' => ['mtls' => ['certificate' => ['credentialRef' => ['credentialId' => '']]]]]];
+
+			$block = $this->reader(inlineNotAfter: null)->certificate(data: $data, now: new DateTimeImmutable(self::NOW));
+
+			$this->assertSame(['configured' => false, 'none' => true], $block);
+			$this->assertSame([], CredentialExpiryRequestedEvent::$asked);
+		}
+
+		/**
+		 * A text that only claims to be a PEM certificate has no expiry.
+		 *
+		 * @return void
+		 */
+		public function testAnUnparseablePemIsNoCertificate(): void {
+			$data = ['configuration' => ['cert' => "-----BEGIN CERTIFICATE-----\nnot base64\n-----END CERTIFICATE-----"]];
+
+			$block = $this->reader(inlineNotAfter: null)->certificate(data: $data, now: new DateTimeImmutable(self::NOW));
+
+			$this->assertSame(['configured' => false, 'none' => true], $block);
+		}
+
+		/**
+		 * keepiq failing to answer is logged and the expiry is unknown.
+		 *
+		 * @return void
+		 */
+		public function testAKeepiqFailureIsLoggedAndUnknown(): void {
+			$mtls = $this->createMock(MtlsConfigResolver::class);
+			$dispatcher = $this->createMock(IEventDispatcher::class);
+			$dispatcher->method('dispatchTyped')->willThrowException(new \RuntimeException('keepiq down'));
+			$logger = $this->createMock(LoggerInterface::class);
+			$logger->expects($this->once())->method('warning')
+				->with('[ConnectionMonitorService] keepiq could not answer a certificate expiry: keepiq down');
+			$l10n = $this->createMock(IL10N::class);
+			$l10n->method('t')->willReturnArgument(0);
+			$reader = new ConnectionCertificateReader($mtls, $dispatcher, $l10n, $logger);
+
+			$block = $reader->certificate(data: $this->keepiqSource(organisation: ['x']), now: new DateTimeImmutable(self::NOW));
+
+			$this->assertSame(['keepiq', 'unknown'], [$block['keptIn'], $block['status']]);
+			$this->assertSame([['k-1', '']], CredentialExpiryRequestedEvent::$asked);
+		}
 	}
 }
