@@ -240,4 +240,30 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 		$this->listener(source: self::seededSource())->handle(event: new Event());
 		self::assertSame(expected: [], actual: $this->calls);
 	}//end testOtherEventsAreIgnored()
+
+	/**
+	 * A lookup that throws is a refusal the asking app can show, and is logged.
+	 *
+	 * @return void
+	 */
+	public function testALookupThatThrowsIsAnUnavailableRefusal(): void {
+		$lookup = $this->createMock(originalClassName: TrainingCompanyLookupService::class);
+		$lookup->method('lookup')->willThrowException(new RuntimeException('database gone'));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(
+			'Integriq: a training company lookup failed',
+			['sourceApp' => 'learniq', 'source' => 'sbb', 'error' => 'database gone']
+		);
+
+		$event = self::ask(
+			listener: new TrainingCompanyLookupRequestedListener(lookup: $lookup, logger: $logger),
+			request: ['source' => 'sbb', 'number' => '00000013']
+		);
+
+		self::assertSame(
+			['code' => TrainingCompanyLookupService::REFUSAL_UNAVAILABLE, 'reason' => 'The training company source did not answer.'],
+			array_intersect_key($event->getRefusal() ?? [], ['code' => true, 'reason' => true])
+		);
+		self::assertNull($event->getAnswer());
+	}//end testALookupThatThrowsIsAnUnavailableRefusal()
 }//end class
