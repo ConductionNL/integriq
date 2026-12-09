@@ -99,7 +99,9 @@ class ProductPolicyService implements ProductPolicyServiceInterface {
 						'status' => 'active',
 					],
 					'limit' => 5,
-				]
+				],
+				// The gateway resolves a consumer's subscription for API callers without a Nextcloud session.
+				_rbac: false
 			);
 		} catch (Throwable $e) {
 			$this->logger->warning('integriq: failed to resolve api_product_subscription: ' . $e->getMessage());

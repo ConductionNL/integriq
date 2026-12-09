@@ -51,6 +51,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	private const CLOSED = [
 		'addresses',
 		'agent_action',
+		'api_product_subscription',
 		'app_connection',
 		'bankfeed_batch',
 		'bankfeed_connection',
@@ -156,8 +157,11 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	 * @var array<int,string>
 	 */
 	private const KNOWN_OPEN = [
+		// Object rights are set on the action-rights screen (ObjectRightsService::SCHEMAS, seed rows
+		// object.api_product.*), which writes the block at runtime; the register ships none (#2145).
 		'api_product',
-		'api_product_subscription',
+		// No writer inside integriq (RISPollJob only reads it): waits for the RIS writer to name its
+		// principal before it gets a block (NOTE to the RIS/decidiq owner, #2145).
 		'ris_sync_record',
 	];
 
