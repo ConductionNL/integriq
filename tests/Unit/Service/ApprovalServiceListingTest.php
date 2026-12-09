@@ -88,7 +88,9 @@ class ApprovalServiceListingTest extends TestCase {
 		$ownElsewhere = $this->request('r3', 'juridisch', 'hanna');
 		$noGroup = $this->request('r4', null, 'piet');
 		$this->objects->expects($this->once())->method('findAll')->with(
-			['filters' => ['register' => 'integriq', 'schema' => 'approval_request'], 'limit' => 500]
+			['filters' => ['register' => 'integriq', 'schema' => 'approval_request'], 'limit' => 500],
+			// RBAC off: the schema is admin/owner-only, this method is the per-approver filter.
+			false
 		)->willReturn([$forInkoop, $elsewhere, $ownElsewhere, $noGroup]);
 
 		$visible = $this->service()->listFor(user: $this->user('hanna'));

@@ -663,6 +663,25 @@ class PeppolTransmissionServiceTest extends TestCase {
 	}//end testHandleDeliveryCallbackAdvancesKnownTransmission()
 
 	/**
+	 * The public delivery callback has no user, so its lookup and its write are system calls.
+	 *
+	 * @return void
+	 */
+	public function testTheDeliveryCallbackReadsAndWritesAsTheSystem(): void {
+		$existing = $this->entity(['status' => 'sent', 'transmissionId' => 'AP-TX-123'], 'tx-uuid-1');
+
+		$this->objectService->expects($this->once())->method('findAll')
+			->with($this->anything(), false, false)
+			->willReturn(['results' => [$existing], 'total' => 1]);
+		$this->objectService->expects($this->once())->method('saveObject')
+			->with($this->anything(), $this->anything(), false)
+			->willReturn($this->entity(['status' => 'delivered'], 'tx-uuid-1'));
+
+		$this->service->handleDeliveryCallback('AP-TX-123', 'delivered', 'Accepted');
+
+	}//end testTheDeliveryCallbackReadsAndWritesAsTheSystem()
+
+	/**
 	 * A rejection callback with no supplied detail is given a non-empty default (REQ-004).
 	 *
 	 * @return void

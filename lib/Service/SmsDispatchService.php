@@ -328,7 +328,8 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 					'attempts' => [],
 				]
 			),
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE),
+			_rbac: false
 		);
 	}//end queueMessage()
 
@@ -391,7 +392,8 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 
 			$saved = $this->objectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE, uuid: $message->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE, uuid: $message->getUuid()),
+				_rbac: false
 			);
 
 			$this->emitDeliveryStatus(message: $saved);
@@ -404,7 +406,8 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 
 			$saved = $this->objectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE, uuid: $message->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE, uuid: $message->getUuid()),
+				_rbac: false
 			);
 
 			$this->logger->warning(
@@ -430,7 +433,7 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	 * @spec openspec/specs/notifynl-sms-channel/spec.md
 	 */
 	public function pollStatus(string $uuid): ObjectEntity {
-		$message = $this->objectService->find(id: $uuid, options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA_MESSAGE));
+		$message = $this->objectService->find(id: $uuid, options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA_MESSAGE), _rbac: false);
 		if ($message instanceof ObjectEntity === false) {
 			throw new SmsProviderException(message: 'No sms_message found for uuid "' . $uuid . '".');
 		}
@@ -458,7 +461,8 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 			return $message;
 		}
 
-		return $this->applyStatus(message: $message, result: $result);
+		// The poll runs for any caller the status endpoint's action gate let through: write as the engine.
+		return $this->applyStatus(message: $message, result: $result, rbac: false);
 	}//end pollStatus()
 
 	/**
@@ -504,19 +508,24 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	/**
 	 * Persist a resolved {@see DeliveryResult} onto a message and emit the delivery-status CloudEvent.
 	 *
-	 * @param ObjectEntity $message The message to update.
-	 * @param DeliveryResult $result The resolved status.
+	 * A delivery callback writes as its connection's account with RBAC on (REQ-SMSP-006): that
+	 * account holds update through the `sms-intake` group. The status poll writes as the engine.
+	 *
+	 * @param ObjectEntity   $message The message to update.
+	 * @param DeliveryResult $result  The resolved status.
+	 * @param bool           $rbac    Whether OpenRegister checks the caller's rights on the write.
 	 *
 	 * @return ObjectEntity The updated message.
 	 */
-	private function applyStatus(ObjectEntity $message, DeliveryResult $result): ObjectEntity {
+	private function applyStatus(ObjectEntity $message, DeliveryResult $result, bool $rbac=true): ObjectEntity {
 		$data = $message->getObject();
 		$data['status'] = $result->status;
 		$data['detail'] = $result->detail;
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE, uuid: $message->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE, uuid: $message->getUuid()),
+			_rbac: $rbac
 		);
 
 		$this->emitDeliveryStatus(message: $saved);
@@ -600,7 +609,8 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 					'slug' => $sourceSlug,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
 		$source = null;

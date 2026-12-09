@@ -61,7 +61,7 @@ final class ActiveSourceLookup {
 	 * @spec openspec/specs/rod-adapter/spec.md#requirement-req-004-push-endpoint-and-signed-retour-receiver
 	 */
 	public function first(string $sourceType): ?ObjectEntity {
-		$results = self::resultsOf(matches: $this->objectService->findAll(config: self::enabledQuery(sourceType: $sourceType, limit: 1)));
+		$results = self::resultsOf(matches: $this->objectService->findAll(config: self::enabledQuery(sourceType: $sourceType, limit: 1), _rbac: false));
 
 		if (empty($results) === true) {
 			return null;

@@ -155,6 +155,9 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	/**
 	 * Peppol access point callbacks.
 	 *
+	 * Writes on `peppol_transmission` are admin-only; the account holds create and update through
+	 * the `peppol-intake` group it joins when it is chosen (INTEGRIQ-FIXES batch 7 part 10, #2145).
+	 *
 	 * @return WebhookProfile
 	 *
 	 * @spec openspec/changes/peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#requirement-the-inbound-webhook-acts-as-the-peppol-connections-account-req-020
@@ -165,13 +168,17 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 			channel: 'peppol',
 			label: 'Peppol',
 			schema: 'peppol_transmission',
-			legacySourceType: 'peppol'
+			legacySourceType: 'peppol',
+			intakeGroup: IntakeGroups::PEPPOL_INTAKE
 		);
 
 	}//end peppol()
 
 	/**
 	 * NotifyNL delivery status callbacks.
+	 *
+	 * Writes on `sms_message` are admin-only; the account holds create and update through the
+	 * `sms-intake` group it joins when it is chosen (INTEGRIQ-FIXES batch 7 part 12, #2145).
 	 *
 	 * @return WebhookProfile
 	 *
@@ -183,7 +190,8 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 			channel: 'notifynl',
 			label: 'NotifyNL',
 			schema: 'sms_message',
-			legacySourceType: 'sms'
+			legacySourceType: 'sms',
+			intakeGroup: IntakeGroups::SMS_INTAKE
 		);
 
 	}//end notifyNl()
@@ -193,7 +201,9 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * The account finds the SMS source the route token names and updates the
 	 * message the receipt reports on, so it needs read and update on
-	 * `sms_message` (and read on the SMS sources).
+	 * `sms_message`. Read is open to every signed-in account; update comes from
+	 * the `sms-intake` group the account joins when it is chosen (INTEGRIQ-FIXES
+	 * batch 7 part 12, #2145). The SMS sources are read as the engine.
 	 *
 	 * @return WebhookProfile
 	 *
@@ -205,7 +215,8 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 			channel: 'smsstatus',
 			label: 'SMS delivery receipts',
 			schema: 'sms_message',
-			requiredActions: ['read', 'update']
+			requiredActions: ['read', 'update'],
+			intakeGroup: IntakeGroups::SMS_INTAKE
 		);
 
 	}//end smsStatus()
