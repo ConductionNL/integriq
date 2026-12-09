@@ -103,7 +103,8 @@ class ProductSubscriptionService {
 				'requesterUserId' => $requesterUserId,
 				'createdAt' => $now->format('c'),
 			],
-			options: RegisterSave::options(register: self::REGISTER, schema: 'api_product_subscription')
+			options: RegisterSave::options(register: self::REGISTER, schema: 'api_product_subscription'),
+			_rbac: false
 		);
 
 		if ((bool)($tier['requiresApproval'] ?? false) === false) {
@@ -121,7 +122,8 @@ class ProductSubscriptionService {
 		$data['approvalRequestId'] = $approvalRequest->getUuid();
 		$subscription = $this->orObjectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: 'api_product_subscription', uuid: $subscription->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: 'api_product_subscription', uuid: $subscription->getUuid()),
+			_rbac: false
 		);
 
 		return ['subscription' => $subscription, 'pending' => true];
@@ -148,7 +150,8 @@ class ProductSubscriptionService {
 
 		return $this->orObjectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: 'api_product_subscription', uuid: $subscription->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: 'api_product_subscription', uuid: $subscription->getUuid()),
+			_rbac: false
 		);
 	}//end activate()
 
