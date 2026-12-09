@@ -616,4 +616,21 @@ class JobServiceExecuteJobTest extends TestCase {
 
 		return $user;
 	}//end enabledUser()
+
+	/**
+	 * A jobClass that is not a string is skipped with a WARNING naming it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	public function testANonStringJobClassIsSkipped(): void {
+		$this->saved = [];
+		$this->receivedArguments = null;
+		$this->serviceWithAdmins()->executeJob($this->job(['jobClass' => ['OCA\\Integriq\\Service\\Job\\SynchronizationAction']]), true);
+
+		$this->assertNull($this->receivedArguments);
+		$this->assertSame('WARNING', $this->saved['job_log'][0]['level']);
+		$this->assertStringContainsString('is not an integriq job action', $this->saved['job_log'][0]['message']);
+	}//end testANonStringJobClassIsSkipped()
 }//end class

@@ -268,4 +268,43 @@ class StatutoryGatewayAdapterTest extends TestCase {
 		$this->assertFalse($outcome->wasTransmitted());
 		$this->assertStringContainsString('decisionDate', $outcome->getReason());
 	}//end testAnIncompleteRestrictionIsRefusedBeforeTheLookup()
+
+	/**
+	 * A restriction without a property reference is refused before anything is looked up.
+	 *
+	 * @return void
+	 */
+	public function testAWkpbRestrictionWithoutAPropertyIsRefused(): void {
+		$resolver = $this->resolver();
+		$resolver->expects($this->never())->method('resolve');
+
+		$outcome = (new WkpbGateway($this->transport(), $resolver))->register(
+			'',
+			['restrictionType' => 'gemeentelijk monument', 'decisionDate' => '2026-09-18', 'decisionReference' => 'B-2026-1']
+		);
+
+		$this->assertFalse($outcome->wasTransmitted());
+		$this->assertSame('A restriction needs a property reference. Nothing was sent.', $outcome->getReason());
+	}//end testAWkpbRestrictionWithoutAPropertyIsRefused()
+
+	/**
+	 * A property source that fails counts as an unresolvable property.
+	 *
+	 * @return void
+	 */
+	public function testAFailingPropertySourceIsAnUnresolvableProperty(): void {
+		$resolver = $this->resolver();
+		$resolver->method('resolve')->willThrowException(new \OCA\Integriq\PropertySource\Exception\PropertySourceException('bag', 'BAG is down'));
+
+		$transport = $this->transport();
+		$transport->expects($this->never())->method('send');
+
+		$outcome = (new WkpbGateway($transport, $resolver))->register(
+			'adres-1',
+			['restrictionType' => 'gemeentelijk monument', 'decisionDate' => '2026-09-18', 'decisionReference' => 'B-2026-1']
+		);
+
+		$this->assertFalse($outcome->wasTransmitted());
+		$this->assertSame('The property reference "adres-1" does not resolve. Nothing was sent.', $outcome->getReason());
+	}//end testAFailingPropertySourceIsAnUnresolvableProperty()
 }//end class
