@@ -614,6 +614,37 @@ a guess.
 - **AND** no outbound request SHALL be dispatched
 - @e2e exclude backend config validation — covered by PHPUnit
 
+### Requirement: A credential placeholder may configure any field of a source (REQ-SBC-005)
+
+A `{"credentialRef": {...}}` placeholder MUST be accepted anywhere in a Source's
+`configuration`, not only under `authentication`, and MAY name the credential field
+it reads with `field` (`url`, `login`, `key`, or a field a secret request filled;
+default `key`). Placeholders under `authentication`, `cert` and `ssl_key` MAY read any
+field. Everywhere else the engine MUST only substitute a field the credential store
+marks readable (`secret: false`) and MUST refuse a secret field with a synthetic 409
+config error. A `configuration.location` placeholder MUST supply the source's base URL,
+and the source's own `location` MAY then be empty. A credential MUST be read at most
+once per call and never reused across calls. A broker without the field read MUST
+fail closed with a 409 naming the missing capability (integriq#2103).
+
+#### Scenario: one credential supplies the URL, client id and secret
+
+- **GIVEN** a source with an empty `location`, `configuration.location =
+  {"credentialRef": {"credentialId": "<uuid>", "field": "url"}}` and authentication
+  placeholders reading `login` and `key` of the same credential
+- **WHEN** `CallService::call(...)` runs
+- **THEN** the request SHALL go to the credential's URL with its login and secret
+- **AND** the credential's fields SHALL be read once for the readable placeholders
+- @e2e exclude backend credential resolution — covered by PHPUnit
+
+#### Scenario: a secret field outside the secret positions is refused
+
+- **GIVEN** `configuration.query.apiKey = {"credentialRef": {"credentialId": "<uuid>", "field": "key"}}`
+- **WHEN** `call(...)` runs
+- **THEN** a synthetic 409 `call_log` SHALL name `configuration.query.apiKey` and the secret field
+- **AND** no outbound request SHALL be dispatched and the secret SHALL NOT appear in the log
+- @e2e exclude backend config validation — covered by PHPUnit
+
 ### Requirement: Brokered dispatch through CredentialBrokerService (REQ-SBC-002)
 
 `CallService::dispatchRequest()` MUST route a source whose merged

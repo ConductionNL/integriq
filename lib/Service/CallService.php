@@ -2456,8 +2456,8 @@ class CallService implements CallServiceInterface {
 			);
 		}
 
-		// Phase 4: Guard — source must have a location.
-		if (empty($sourceData['location'] ?? '') === true) {
+		// Phase 4: Guard — source must have a location, or read it from a credential (integriq#2103).
+		if (empty($sourceData['location'] ?? '') === true && $this->locationFromCredential(sourceData: $sourceData) === false) {
 			return $this->saveEarlyErrorLog(
 				source: $source,
 				statusCode: 409,
@@ -3112,11 +3112,81 @@ class CallService implements CallServiceInterface {
 			return true;
 		}
 
+		if ($this->hydrateReadableConfiguration(run: $run) === true) {
+			return true;
+		}
+
 		$run->prepared['brokeredCredential'] = $brokeredCredential;
 
 		return false;
 
 	}//end resolveCredentials()
+
+	/**
+	 * Whether the source reads its base URL from a credential (`configuration.location` placeholder).
+	 *
+	 * @param array $sourceData The source data.
+	 *
+	 * @return bool True when `configuration.location` is a credential placeholder.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	private function locationFromCredential(array $sourceData): bool {
+		$location = ($sourceData['configuration'][BrokeredCallService::LOCATION_KEY] ?? null);
+
+		return is_array($location) === true && array_keys($location) === ['credentialRef'];
+
+	}//end locationFromCredential()
+
+	/**
+	 * Resolve credential placeholders outside the secret positions: URL, client id, any readable field.
+	 *
+	 * A source standardised once and configured per implementation through one secret request
+	 * (integriq#2103) carries `{credentialRef: {credentialId, field}}` placeholders wherever its
+	 * configuration differs per implementation. They are resolved on the source's own
+	 * configuration and on the merged call configuration (merged at Phase 7, before this). A
+	 * `configuration.location` placeholder becomes the source's base URL; the egress guard
+	 * still checks the final URL at dispatch. Only readable fields are accepted here, so a
+	 * resolved value may appear in the call log; any failure is the usual synthetic 409.
+	 *
+	 * @param CallPreparation $run The call being prepared.
+	 *
+	 * @return bool True when the call is short-circuited.
+	 *
+	 * @throws \OCP\DB\Exception On persistence failure of a synthetic CallLog.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	private function hydrateReadableConfiguration(CallPreparation $run): bool {
+		$sourceConfiguration = $run->sourceData['configuration'] ?? null;
+		$fromSource          = (is_array($sourceConfiguration) === true
+			&& $this->brokeredCallService->hasInjectableConfiguration(config: $sourceConfiguration) === true);
+		if ($fromSource === false && $this->brokeredCallService->hasInjectableConfiguration(config: $run->config) === false) {
+			return false;
+		}
+
+		$locationFromCredential = $this->locationFromCredential(sourceData: $run->sourceData);
+		try {
+			if ($fromSource === true) {
+				$run->sourceData['configuration'] = $this->brokeredCallService->hydrateInjectableConfiguration(
+					config: $sourceConfiguration
+				);
+			}
+
+			$run->config = $this->brokeredCallService->hydrateInjectableConfiguration(config: $run->config);
+		} catch (BrokeredCallConfigurationException $exception) {
+			return $this->shortCircuit(run: $run, callLog: $this->configErrorLog(run: $run, exception: $exception));
+		}
+
+		if ($locationFromCredential === true) {
+			$run->sourceData['location'] = (string)$run->sourceData['configuration'][BrokeredCallService::LOCATION_KEY];
+			// The base URL is the source's, never a request option.
+			unset($run->config[BrokeredCallService::LOCATION_KEY]);
+		}
+
+		return false;
+
+	}//end hydrateReadableConfiguration()
 
 	/**
 	 * Resolve the app-injected secret placeholders, then the TLS identity ones.

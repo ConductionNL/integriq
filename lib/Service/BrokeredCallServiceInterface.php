@@ -97,6 +97,30 @@ interface BrokeredCallServiceInterface {
 	public function hasInjectableTlsIdentity(array $config): bool;
 
 	/**
+	 * Whether a configuration carries a credential placeholder outside `authentication`, `cert` and `ssl_key`.
+	 *
+	 * @param array $config A source `configuration` or a merged call configuration.
+	 *
+	 * @return boolean Whether such a placeholder is present (integriq#2103).
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	public function hasInjectableConfiguration(array $config): bool;
+
+	/**
+	 * Resolve placeholders outside the secret positions to the readable credential field each names.
+	 *
+	 * @param array $config A source `configuration` or a merged call configuration.
+	 *
+	 * @return array The configuration with those placeholders resolved.
+	 *
+	 * @throws BrokeredCallConfigurationException On a resolution failure or a secret field outside its positions.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	public function hydrateInjectableConfiguration(array $config): array;
+
+	/**
 	 * Resolve a configuration's TLS client identity placeholders to their PEM material.
 	 *
 	 * Interim custody for mTLS sources (integriq#2102, option 2): the certificate and key
