@@ -67,6 +67,8 @@ class SourceNestedAuthWriteOnlyTest extends TestCase {
 		'configuration.authentication.mtls',
 		'configuration.directory.authentication.encryptedToken',
 		'configuration.directory.authentication.mtls',
+		// integriq#1484: the inline private key of a TLS client identity (Guzzle `ssl_key`).
+		'configuration.ssl_key',
 	];
 
 	/**
@@ -677,6 +679,21 @@ class SourceNestedAuthWriteOnlyTest extends TestCase {
 			. 'additions re-import; found ' . $version
 		);
 	}//end testSourceSchemaVersionWasBumped()
+
+	/**
+	 * An inline TLS private key is write-only, the public certificate is not (#1484).
+	 *
+	 * @return void
+	 */
+	public function testTheInlineClientKeyIsWriteOnlyAndTheCertificateIsNot(): void {
+		$paths = (array)($this->effectiveSchema()['x-openregister-writeonly-paths'] ?? []);
+
+		$this->assertContains('configuration.ssl_key', $paths, 'an inline TLS private key is a secret (#1484)');
+		$this->assertNotContains('configuration.cert', $paths, 'the public certificate stays readable: its expiry date is shown');
+
+		$handover = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/Service/Security/ConnectionHandoverService.php');
+		$this->assertStringContainsString('render: false', $handover, 'the handover mints the key from an unrendered read');
+	}//end testTheInlineClientKeyIsWriteOnlyAndTheCertificateIsNot()
 
 	/**
 	 * The engine re-resolves the source RAW before it authenticates. `_render: false` is the
