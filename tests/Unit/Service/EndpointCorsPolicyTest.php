@@ -102,4 +102,16 @@ class EndpointCorsPolicyTest extends TestCase {
 
 		$this->assertSame('*', $this->headers(['cors' => ['allowedOrigin' => '*']])['Access-Control-Allow-Origin']);
 	}//end testANamedOriginIsAnsweredAsWritten()
+
+	/**
+	 * A declared list holding only blanks falls back to the defaults.
+	 *
+	 * @return void
+	 */
+	public function testABlankListFallsBackToTheDefaults(): void {
+		$headers = $this->headers(['cors' => ['allowedOrigin' => '*', 'allowedMethods' => ['', '  '], 'allowedHeaders' => ['']]]);
+
+		$this->assertSame('GET, OPTIONS', $headers['Access-Control-Allow-Methods']);
+		$this->assertSame('Authorization, Content-Type, X-Requested-With', $headers['Access-Control-Allow-Headers']);
+	}//end testABlankListFallsBackToTheDefaults()
 }//end class

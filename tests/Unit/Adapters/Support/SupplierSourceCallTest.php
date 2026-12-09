@@ -66,6 +66,19 @@ class SupplierSourceCallTest extends TestCase {
 	}//end testWithheldBodiesAreNotLogged()
 
 	/**
+	 * Headers that are not a map are dropped; the JSON Accept header always goes.
+	 *
+	 * @return void
+	 */
+	public function testMalformedHeadersAreReplacedByTheAcceptHeader(): void {
+		$call = $this->supplierCall(slugs: ['lvs-boom'], status: 200, body: '{}');
+
+		$call->json(slug: 'lvs-boom', endpoint: '/ping', config: ['headers' => 'X-Bad: 1']);
+
+		$this->assertSame(expected: ['headers' => ['Accept' => 'application/json']], actual: $this->calls[0][3]);
+	}//end testMalformedHeadersAreReplacedByTheAcceptHeader()
+
+	/**
 	 * A refused credential throws with the status, and says it was refused.
 	 *
 	 * @return void
