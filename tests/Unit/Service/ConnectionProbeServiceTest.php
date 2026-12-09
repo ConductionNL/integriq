@@ -102,6 +102,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	/**
 	 * Build the service with a real resolver and registry around the doubles.
 	 *
+	 * @param LoggerInterface|null $logger A logger double, or null for a silent one.
+	 *
 	 * @return ConnectionProbeService
 	 */
 	private function makeService(?LoggerInterface $logger = null): ConnectionProbeService {

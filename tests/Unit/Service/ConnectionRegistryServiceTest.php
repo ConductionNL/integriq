@@ -929,7 +929,10 @@ class ConnectionRegistryServiceTest extends TestCase {
 
 		$first = $service->sync(app: 'dossiq');
 		$this->assertSame(expected: 1, actual: $first['updated']);
-		$this->assertSame(expected: ['available' => false, 'unavailableMessage' => 'No longer declared by dossiq.'], actual: $this->rows[$brpUuid]['declaration']);
+		$this->assertSame(
+			expected: ['available' => false, 'unavailableMessage' => 'No longer declared by dossiq.'],
+			actual: $this->rows[$brpUuid]['declaration']
+		);
 		$this->assertSame(expected: 'unavailable', actual: $this->rows[$brpUuid]['status']);
 
 		$saves  = count($this->saves);
