@@ -7955,10 +7955,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 					);
 				}
 			}
-
-			// @todo log error.
-			// Throw an exception if the specified position doesn't exist.
-			return [];
+			// A list of scalars (or of non-associative arrays) holds no sub-object: leave it as it is.
 		}//end foreach
 
 		return $targetObject;

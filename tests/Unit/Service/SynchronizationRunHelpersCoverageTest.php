@@ -218,7 +218,7 @@ class SynchronizationRunHelpersCoverageTest extends TestCase {
 	}//end testDeriveTargetUuid()
 
 	/**
-	 * A list of associative sub-objects is walked; the current code then returns an empty object.
+	 * A list of associative sub-objects is walked and the object comes back whole, list included.
 	 *
 	 * @return void
 	 */
@@ -228,10 +228,10 @@ class SynchronizationRunHelpersCoverageTest extends TestCase {
 			[
 				'subObjectsConfig' => [],
 				'synchronizationId' => 'sync-1',
-				'targetObject' => ['children' => [['name' => 'a'], 'scalar', ['name' => 'b']]],
+				'targetObject' => ['title' => 'x', 'children' => [['name' => 'a'], 'scalar', ['name' => 'b']], 'tags' => ['p', 'q']],
 			]
 		);
 
-		$this->assertSame([], $result);
+		$this->assertSame(['title' => 'x', 'children' => [['name' => 'a'], 'scalar', ['name' => 'b']], 'tags' => ['p', 'q']], $result);
 	}//end testUpdateIdsOnSubObjectsWalksAListOfSubObjects()
 }//end class

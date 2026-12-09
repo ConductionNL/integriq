@@ -229,8 +229,9 @@ class StorageService {
 	 * @spec openspec/specs/storage-uploads/spec.md
 	 */
 	public function writeFile(string $path, string $fileName, string $content): File {
-		$currentUser = $this->userSession->getUser();
-		$userFolder = $this->rootFolder->getUserFolder(userId: $currentUser->getUID());
+		// The upload files live in the Integriq system user's folder, as in writePart();
+		// there is no user session here (it ran on an undeclared property and always errored).
+		$userFolder = $this->rootFolder->getUserFolder(self::APP_USER);
 
 		$uploadFolder = $userFolder->get($path);
 
