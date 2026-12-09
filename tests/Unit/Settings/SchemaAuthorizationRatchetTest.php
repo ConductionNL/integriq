@@ -158,7 +158,6 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'api_product_subscription',
 		'approval_request',
 		'event_message',
-		'kiss_klantcontact',
 		'peppol_transmission',
 		'ris_sync_record',
 		'sms_message',
