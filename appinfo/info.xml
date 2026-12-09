@@ -23,7 +23,7 @@
 - 📋 Pas bedrijfsregels toe op endpoint-verkeer en houd een audit trail per object bij
 
     ]]></description>
-	<version>0.4.58-unstable.20261208213900</version>
+	<version>0.4.58-unstable.20261209010000</version>
 	<licence>EUPL-1.2</licence>
 	<author mail="info@conduction.nl" homepage="https://www.conduction.nl/">Conduction</author>
 	<namespace>Integriq</namespace>
@@ -400,6 +400,7 @@
 			     same migration on demand. -->
 			<step>OCA\Integriq\Repair\MigrateFlowStepsToGraph</step>
 			<step>OCA\Integriq\Repair\RemoveRetiredCronJobs</step>
+			<step>OCA\Integriq\Repair\RemoveRetiredActions</step>
 			<!-- RenameDutchColumns is NOT repeated here. It was registered twice
 			     — once above, after InitializeRegister and MagicMapper where its
 			     own comment reasons the placement out, and once here under a note
