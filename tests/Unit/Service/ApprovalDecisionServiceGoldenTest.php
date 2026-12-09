@@ -146,13 +146,23 @@ class ApprovalDecisionServiceGoldenTest extends TestCase {
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnArgument(0);
 
+		$objects = $this->createMock(OrObjectService::class);
+		if (($answers['synchronization'] ?? null) === 'gone') {
+			$objects->method('find')->willReturnCallback(
+				function ($id) {
+					$this->log[] = ['objects.find', $id];
+					throw new \OCP\AppFramework\Db\DoesNotExistException('gone');
+				}
+			);
+		}
+
 		return new ApprovalDecisionService(
 			$this->createMock(IRequest::class),
 			$approvals,
 			$endpoints,
 			$this->createMock(SynchronizationService::class),
 			$flows,
-			$this->createMock(OrObjectService::class),
+			$objects,
 			$l,
 			$logger,
 			$signal
@@ -270,6 +280,12 @@ class ApprovalDecisionServiceGoldenTest extends TestCase {
 					['logger.warning', 'ApprovalDecisionService: approve refused, the flow run belongs to the retired flow runner', ['id', 'flowRunId']],
 				],
 				[410, ['error' => 'This approval paused a flow of the old flow runner, which no longer exists. Reject it, then run the flow again.']],
+			],
+			'synchronization-gone' => [
+				['synchronizationId' => 'sync-1'],
+				['synchronization' => 'gone'],
+				[['objects.find', 'sync-1']],
+				[404, ['error' => 'The gated synchronization no longer exists']],
 			],
 			'malformed' => [
 				['endpointId' => '', 'flowRunId' => null],
