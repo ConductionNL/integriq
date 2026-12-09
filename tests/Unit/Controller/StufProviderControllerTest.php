@@ -64,4 +64,22 @@ class StufProviderControllerTest extends TestCase {
 		$this->assertSame(500, $persons->getStatus());
 		$this->assertSame('<persons source="zsh" in="zakLv01"/>', $persons->render());
 	}//end testEachRouteNamesItsServiceAndReturnsTheReceiversAnswer()
+	/**
+	 * Without an override the body is read through StufZknRequestBody; a CLI
+	 * run has no request body, so the receiver is handed ''.
+	 *
+	 * @return void
+	 */
+	public function testTheBodyIsReadThroughTheRequestBodySeam(): void {
+		$receiver = $this->createMock(StufProviderReceiver::class);
+		$receiver->expects($this->once())->method('receive')
+			->with('', 'zsh', 'cases')
+			->willReturn(['statusCode' => 400, 'body' => '<Fo01/>']);
+
+		$controller = new StufProviderController('integriq', $this->createMock(IRequest::class), $receiver, new StufZknRequestBody());
+		$response = $controller->cases(sourceId: 'zsh');
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('<Fo01/>', $response->render());
+	}//end testTheBodyIsReadThroughTheRequestBodySeam()
 }//end class
