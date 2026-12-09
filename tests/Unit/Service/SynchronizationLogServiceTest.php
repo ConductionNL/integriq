@@ -208,4 +208,23 @@ final class SynchronizationLogServiceTest extends TestCase {
 
 	}//end testCompactionDropsEmptyStringReferences()
 
+	/**
+	 * Without a session (a background job) the log carries no session id.
+	 *
+	 * @return void
+	 */
+	public function testCreateFromArrayWithoutASessionLeavesTheSessionIdEmpty(): void {
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$session = $this->createMock(ISession::class);
+		$session->method('getId')->willThrowException(new \OCP\Session\Exceptions\SessionNotAvailableException('no session'));
+
+		$service = new SynchronizationLogService($this->createMock(OrObjectService::class), $userSession, $session);
+		$log = $service->createFromArray(['message' => 'cron']);
+
+		$this->assertNull($log->jsonSerialize()['sessionId']);
+		$this->assertNull($log->jsonSerialize()['userId']);
+
+	}//end testCreateFromArrayWithoutASessionLeavesTheSessionIdEmpty()
+
 }//end class

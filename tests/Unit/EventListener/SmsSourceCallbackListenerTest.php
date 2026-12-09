@@ -170,4 +170,49 @@ class SmsSourceCallbackListenerTest extends TestCase {
 		$this->assertSame([], $otherSchema->getModifiedData());
 
 	}//end testOtherSavesAreLeftAlone()
+
+	/**
+	 * Another event is ignored; a non-array configuration settles from nothing.
+	 *
+	 * @return void
+	 */
+	public function testOtherEventsAndANonArrayConfiguration(): void {
+		$other = new \OCP\EventDispatcher\Event();
+		$this->listener()->handle($other);
+		$this->assertFalse($other->isPropagationStopped());
+
+		$event = new ObjectCreatingEvent($this->entity(['type' => 'sms', 'configuration' => 'not a map']));
+		$this->listener()->handle($event);
+
+		$configuration = $event->getModifiedData()['configuration'];
+		$this->assertSame(['statusCallbackToken'], array_keys($configuration));
+		$this->assertMatchesRegularExpression('/^[0-9a-f]{48}$/', $configuration['statusCallbackToken']);
+
+	}//end testOtherEventsAndANonArrayConfiguration()
+
+	/**
+	 * An unresolvable register is logged and the save is left alone.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvableRegisterLeavesTheSaveAlone(): void {
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->method('find')->willThrowException(new \RuntimeException('gone'));
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('debug')
+			->with('[integriq] SMS source callback: could not resolve register/schema: gone');
+		$listener = new SmsSourceCallbackListener(
+			registerMapper: $registerMapper,
+			schemaMapper: $this->createMock(SchemaMapper::class),
+			crypto: $this->createMock(ICrypto::class),
+			logger: $logger
+		);
+
+		$event = new ObjectCreatingEvent($this->entity(['type' => 'sms', 'configuration' => []]));
+		$listener->handle($event);
+
+		$this->assertSame([], $event->getModifiedData());
+
+	}//end testAnUnresolvableRegisterLeavesTheSaveAlone()
 }//end class

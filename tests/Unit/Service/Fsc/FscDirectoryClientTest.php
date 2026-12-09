@@ -435,4 +435,24 @@ class FscDirectoryClientTest extends TestCase {
 		$this->assertSame('FSC-token-ref', $result['ref']);
 
 	}//end testCallNeverRoutesThroughMtlsTransportInTokenMode()
+
+	/**
+	 * A stored token that cannot be decrypted is a connectivity error naming why, and no call is made.
+	 *
+	 * @return void
+	 */
+	public function testAnUndecryptableTokenIsRefusedBeforeAnyCall(): void {
+		$this->crypto = $this->createMock(ICrypto::class);
+		$this->crypto->method('decrypt')->willThrowException(new \Exception('HMAC does not match.'));
+		$client = $this->buildClient([new Response(200, [], '{}')]);
+
+		try {
+			$client->call($this->configuration, ['endpoint' => 'https://outway.example.nl/brp'], 'POST', []);
+			$this->fail('An undecryptable token must be refused');
+		} catch (FscConnectivityException $exception) {
+			$this->assertSame('The stored FSC API token could not be decrypted: HMAC does not match.', $exception->getMessage());
+		}
+
+		$this->assertSame([], $this->history);
+	}//end testAnUndecryptableTokenIsRefusedBeforeAnyCall()
 }//end class

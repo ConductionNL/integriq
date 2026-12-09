@@ -261,4 +261,42 @@ class ProductChangeNoticeServiceTest extends TestCase {
 
 		$this->assertSame(0, $service->notifySubscribers(product: self::entity(uuid: 'p-1', data: ['name' => 'X']), kind: 'retired'));
 	}//end testANoticeThatCannotBeSavedIsNotCounted()
+	/**
+	 * A failing subscription lookup is logged and tells nobody; a malformed answer tells nobody.
+	 *
+	 * @return void
+	 */
+	public function testAFailedOrMalformedLookupTellsNobody(): void {
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->method('findAll')->willReturnOnConsecutiveCalls(
+			$this->throwException(new RuntimeException('db gone')),
+			['results' => 'not-a-list']
+		);
+		$objects->expects($this->never())->method('saveObject');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('integriq: product change notice lookup failed: db gone', $this->anything());
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$service = new ProductChangeNoticeService(orObjectService: $objects, l: $l, logger: $logger);
+		$product = self::entity(uuid: 'p-1', data: ['name' => 'X']);
+
+		$this->assertSame(0, $service->notifySubscribers(product: $product, kind: 'retired'));
+		$this->assertSame(0, $service->notifySubscribers(product: $product, kind: 'retired'));
+	}//end testAFailedOrMalformedLookupTellsNobody()
+
+	/**
+	 * A product without a name is named by its uuid, and an end date that does not parse is shown as given.
+	 *
+	 * @return void
+	 */
+	public function testAnUnnamedProductAndAnUnparseableDate(): void {
+		$this->withData(subscriptionsByProduct: [], consumerOwners: ['c-1' => 'developer1']);
+		$subscription = self::entity(uuid: 's-1', data: ['consumer' => 'c-1']);
+		$product = self::entity(uuid: 'p-9', data: ['name' => '  ']);
+
+		$this->service->notifyExpiring(subscription: $subscription, product: $product, expiresAt: 'next spring');
+
+		$this->assertSame('Your subscription to p-9 ends on next spring.', $this->saved[0]['message']);
+	}//end testAnUnnamedProductAndAnUnparseableDate()
 }//end class

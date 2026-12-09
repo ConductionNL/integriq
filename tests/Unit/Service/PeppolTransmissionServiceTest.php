@@ -928,4 +928,52 @@ class PeppolTransmissionServiceTest extends TestCase {
 		$this->assertSame([], $this->service->handleInboundDocument('0106:12345678', 'ubl-invoice-2.1', 'AP-DOC-9'));
 		$this->assertSame([], $this->inboundSaves);
 	}//end testARedeliveryOfAStoredDocumentIsANoOp()
+	/**
+	 * A delivered callback without a detail is given the default delivered text (REQ-004).
+	 *
+	 * @return void
+	 */
+	public function testHandleDeliveryCallbackDeliveredGetsDefaultDetail(): void {
+		$existing = $this->entity(
+			['objectUri' => '/objects/ar-invoice/1', 'status' => 'sent', 'transmissionId' => 'AP-TX-123'],
+			'tx-uuid-1'
+		);
+		$this->objectService->method('findAll')->willReturn(['results' => [$existing], 'total' => 1]);
+
+		$captured = null;
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$captured) {
+				$captured = $object;
+				return $this->entity($object, 'tx-uuid-1');
+			}
+		);
+
+		$this->service->handleDeliveryCallback('AP-TX-123', 'delivered', '');
+
+		$this->assertSame('delivered', $captured['status']);
+		$this->assertSame('Transmission delivered', $captured['detail']);
+	}//end testHandleDeliveryCallbackDeliveredGetsDefaultDetail()
+
+	/**
+	 * A file-id reference that is not a number names no file; the access point is not called.
+	 *
+	 * @return void
+	 */
+	public function testANonNumericFileIdIsNotRead(): void {
+		$created = $this->givenActiveSourceAndNoTransmission();
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved, $created) {
+				$saved[] = $object;
+				return (count($saved) === 1) ? $created : $this->entity($object, 'tx-uuid-142');
+			}
+		);
+		$this->rootFolder->expects($this->never())->method('getFirstNodeById');
+		$this->logProvider->expects($this->never())->method('submitDocument');
+
+		$result = $this->service->handleOutboundRequested($this->outboundRequest('nextcloud-file:47a1'));
+
+		$this->assertSame('failed', $result->getObject()['status']);
+		$this->assertStringContainsString('payload not readable', (string)$result->getObject()['detail']);
+	}//end testANonNumericFileIdIsNotRead()
 }//end class
