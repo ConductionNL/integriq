@@ -41,3 +41,21 @@ answer 404 and their admin calls are in `integriq-api-write-guards` (the DELETE 
 PUT, so it also proves the PUT created nothing). `POST /api/configurations/{id}/export` still
 answers 200 with empty components: a configuration id is a tag on the components, not a
 record, so an unused tag is an empty configuration, not a missing one.
+
+## integriq-scim-paging (#2116)
+
+Pages the SCIM list routes the way a real client does. Setup seeds five accounts over the
+provisioning API, creates a consumer with the `scim` scope and issues it an API key. It then
+asks `count=0` for the real `totalResults` and reads `/Users` two at a time with `startIndex`
+until that total is read, asserting every account comes back exactly once and a
+`startIndex` past the end answers an empty page. It also checks a filtered count probe,
+`/Groups` paging, `attributes` / `excludedAttributes`, the 400 `invalidValue` for a
+non-numeric `count`, and the three discovery routes with and without a credential.
+Teardown deletes the consumer and the accounts.
+
+Measured 9 Dec 2026 on NC 34.0.6 + PostgreSQL 16 with openregister main: 33 requests,
+75 assertions, 0 failed. With `requestedStartIndex()` patched to answer 1 (the bug #2116
+started from) the same run fails 15 assertions, so the regression cannot come back silently.
+
+`MAX_PAGE_SIZE` (200) stays: with paging it bounds one page, not the estate, and
+`/ServiceProviderConfig` advertises it as `filter.maxResults`.
