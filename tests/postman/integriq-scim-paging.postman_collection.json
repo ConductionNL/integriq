@@ -1,0 +1,1333 @@
+{
+  "info": {
+    "name": "integriq SCIM paging, attribute selection and discovery",
+    "_postman_id": "integriq-scim-paging-2116",
+    "description": "Newman test of integriq#2116: a SCIM client reads the whole estate, not one page. Setup seeds 5 Nextcloud accounts over the provisioning API, creates a consumer with the `scim` scope and issues it an API key. Folder 1 asks `count=0` for the real totalResults, then pages `/Users` two at a time with `startIndex` until totalResults is read, and asserts every account came back exactly once (the regression that started #2116 answered page 1 for every startIndex, so a client looped or stopped at one page). Folder 2 checks `attributes`, `excludedAttributes` and the 400 `invalidValue` for a non-numeric count. Folder 3 checks the discovery routes, with and without a credential. Folder 9 deletes the consumer and the accounts. Run it with tests/postman/integriq.postman_environment.json.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Setup",
+      "item": [
+        {
+          "name": "SP.1 seed account newman-scim-page-1",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userid\": \"newman-scim-page-1\", \"password\": \"Newman-Scim-Page-1-{{scimRunId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('scimRunId')) {",
+                  "    pm.collectionVariables.set('scimRunId', Date.now() + '-' + Math.random().toString(36).slice(2, 10));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the account exists (created now or left by an earlier run)', () => {",
+                  "    // 102 = the account exists already: an earlier run that stopped before teardown.",
+                  "    const code = pm.response.json().ocs.meta.statuscode;",
+                  "    pm.expect([100, 200, 102]).to.include(code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SP.2 seed account newman-scim-page-2",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userid\": \"newman-scim-page-2\", \"password\": \"Newman-Scim-Page-2-{{scimRunId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the account exists (created now or left by an earlier run)', () => {",
+                  "    // 102 = the account exists already: an earlier run that stopped before teardown.",
+                  "    const code = pm.response.json().ocs.meta.statuscode;",
+                  "    pm.expect([100, 200, 102]).to.include(code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SP.3 seed account newman-scim-page-3",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userid\": \"newman-scim-page-3\", \"password\": \"Newman-Scim-Page-3-{{scimRunId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the account exists (created now or left by an earlier run)', () => {",
+                  "    // 102 = the account exists already: an earlier run that stopped before teardown.",
+                  "    const code = pm.response.json().ocs.meta.statuscode;",
+                  "    pm.expect([100, 200, 102]).to.include(code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SP.4 seed account newman-scim-page-4",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userid\": \"newman-scim-page-4\", \"password\": \"Newman-Scim-Page-4-{{scimRunId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the account exists (created now or left by an earlier run)', () => {",
+                  "    // 102 = the account exists already: an earlier run that stopped before teardown.",
+                  "    const code = pm.response.json().ocs.meta.statuscode;",
+                  "    pm.expect([100, 200, 102]).to.include(code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SP.5 seed account newman-scim-page-5",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userid\": \"newman-scim-page-5\", \"password\": \"Newman-Scim-Page-5-{{scimRunId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the account exists (created now or left by an earlier run)', () => {",
+                  "    // 102 = the account exists already: an earlier run that stopped before teardown.",
+                  "    const code = pm.response.json().ocs.meta.statuscode;",
+                  "    pm.expect([100, 200, 102]).to.include(code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SP.6 a consumer with the scim scope",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{orBase}}/consumer",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"newman-scim-paging\", \"description\": \"Newman: pages the SCIM list routes (#2116)\", \"scopes\": [\"scim\"]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('scimConsumerUuid', b.uuid || b.id || (b['@self'] && b['@self'].id));",
+                  "pm.test('the consumer has an id', () => pm.expect(pm.collectionVariables.get('scimConsumerUuid')).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SP.7 an API key for that consumer",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{ocBase}}/consumers/{{scimConsumerUuid}}/credentials",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"type\": \"apiKey\", \"label\": \"newman-scim-paging\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('a key is issued once', () => {",
+                  "    pm.expect([200, 201]).to.include(pm.response.code);",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.key).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('scimKey', b.key);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Paging",
+      "item": [
+        {
+          "name": "PG.1 count=0 is the count probe: no Resources, the real totalResults",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{scimKey}}"
+              }
+            ],
+            "url": "{{scimBase}}/Users?count=0",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 ListResponse', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().schemas).to.include('urn:ietf:params:scim:api:messages:2.0:ListResponse');",
+                  "});",
+                  "const b = pm.response.json();",
+                  "pm.test('no resources on a count=0 probe', () => pm.expect(b.Resources).to.be.an('array').that.is.empty);",
+                  "pm.test('totalResults counts the whole estate, at least the 5 seeded accounts', () => pm.expect(b.totalResults).to.be.at.least(5));",
+                  "pm.collectionVariables.set('scimTotal', b.totalResults);",
+                  "pm.collectionVariables.set('scimStart', 1);",
+                  "pm.collectionVariables.set('scimSeen', '[]');",
+                  "pm.collectionVariables.set('scimPages', 0);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PG.2 page through /Users two at a time until totalResults is read",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{scimKey}}"
+              }
+            ],
+            "url": "{{scimBase}}/Users?count=2&startIndex={{scimStart}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "const start = Number(pm.collectionVariables.get('scimStart'));",
+                  "const total = Number(pm.collectionVariables.get('scimTotal'));",
+                  "pm.test('the envelope echoes the startIndex asked for (it used to answer 1 always)', () => pm.expect(b.startIndex).to.eql(start));",
+                  "pm.test('totalResults stays the whole estate on every page, not the page length', () => pm.expect(b.totalResults).to.eql(total));",
+                  "pm.test('a page holds at most count resources and itemsPerPage says how many', () => {",
+                  "    pm.expect(b.Resources.length).to.be.at.most(2);",
+                  "    pm.expect(b.itemsPerPage).to.eql(b.Resources.length);",
+                  "});",
+                  "const seen = JSON.parse(pm.collectionVariables.get('scimSeen'));",
+                  "const ids = b.Resources.map((r) => r.id);",
+                  "pm.test('no page repeats an account an earlier page returned', () => ids.forEach((id) => pm.expect(seen).to.not.include(id)));",
+                  "seen.push(...ids);",
+                  "pm.collectionVariables.set('scimSeen', JSON.stringify(seen));",
+                  "const pages = Number(pm.collectionVariables.get('scimPages')) + 1;",
+                  "pm.collectionVariables.set('scimPages', pages);",
+                  "const next = start + Math.max(1, ids.length);",
+                  "// Stop at totalResults, on an empty page, or after a hard cap so a broken server cannot loop forever.",
+                  "if (next <= total && ids.length > 0 && pages < 200) {",
+                  "    pm.collectionVariables.set('scimStart', next);",
+                  "    pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "    pm.collectionVariables.set('scimStart', next);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PG.3 the pages together are the whole estate, seeded accounts included",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{scimKey}}"
+              }
+            ],
+            "url": "{{scimBase}}/Users?count=1&startIndex={{scimStart}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const seen = JSON.parse(pm.collectionVariables.get('scimSeen'));",
+                  "const total = Number(pm.collectionVariables.get('scimTotal'));",
+                  "pm.test('more than one page was read', () => pm.expect(Number(pm.collectionVariables.get('scimPages'))).to.be.above(1));",
+                  "pm.test('every account was returned exactly once across the pages', () => pm.expect(seen.length).to.eql(total));",
+                  "pm.test('the 5 seeded accounts are among them', () => {",
+                  "    for (let i = 1; i <= 5; i++) pm.expect(seen).to.include('newman-scim-page-' + i);",
+                  "});",
+                  "pm.test('a startIndex past the end answers an empty page, not page 1 again', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().Resources).to.be.an('array').that.is.empty;",
+                  "    pm.expect(pm.response.json().totalResults).to.eql(total);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PG.4 a filtered count probe counts the match, not the page",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{scimKey}}"
+              }
+            ],
+            "url": "{{scimBase}}/Users?count=0&filter=userName%20eq%20%22newman-scim-page-3%22",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with totalResults 1 and no resources', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.totalResults).to.eql(1);",
+                  "    pm.expect(b.Resources).to.be.an('array').that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PG.5 /Groups pages with startIndex too",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{scimKey}}"
+              }
+            ],
+            "url": "{{scimBase}}/Groups?count=1&startIndex=2",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with the asked startIndex and at most one group', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.startIndex).to.eql(2);",
+                  "    pm.expect(b.Resources.length).to.be.at.most(1);",
+                  "    pm.expect(b.totalResults).to.be.at.least(b.Resources.length);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Attribute selection",
+      "item": [
+        {
+          "name": "AT.1 attributes=userName returns id, schemas and userName only",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{scimKey}}"
+              }
+            ],
+            "url": "{{scimBase}}/Users?count=2&attributes=userName",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('each resource carries only id, schemas and userName', () => {",
+                  "    pm.response.json().Resources.forEach((r) => pm.expect(Object.keys(r).sort()).to.eql(['id', 'schemas', 'userName']));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AT.2 excludedAttributes=members leaves the members out of /Groups",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{scimKey}}"
+              }
+            ],
+            "url": "{{scimBase}}/Groups?count=3&excludedAttributes=members",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('no group carries members, every group keeps its id', () => {",
+                  "    pm.response.json().Resources.forEach((r) => {",
+                  "        pm.expect(r).to.not.have.property('members');",
+                  "        pm.expect(r).to.have.property('id');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AT.3 a count that is no number answers 400 invalidValue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{scimKey}}"
+              }
+            ],
+            "url": "{{scimBase}}/Users?count=abc",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 SCIM error invalidValue', () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.schemas).to.include('urn:ietf:params:scim:api:messages:2.0:Error');",
+                  "    pm.expect(b.scimType).to.eql('invalidValue');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Discovery",
+      "item": [
+        {
+          "name": "DS.1 /ServiceProviderConfig answers the consumer",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{scimKey}}"
+              }
+            ],
+            "url": "{{scimBase}}/ServiceProviderConfig",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('schemas names ServiceProviderConfig', () => pm.expect(pm.response.json().schemas).to.include('urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig'));",
+                  "pm.test('it advertises filtering with the page bound and no bulk', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.filter.supported).to.eql(true);",
+                  "    pm.expect(b.filter.maxResults).to.be.a('number').and.above(0);",
+                  "    pm.expect(b.bulk.supported).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DS.2 /ServiceProviderConfig without a credential answers 401",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{scimBase}}/ServiceProviderConfig",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 and no discovery data', () => {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.json()).to.not.have.property('Resources');",
+                  "    pm.expect(pm.response.json()).to.not.have.property('authenticationSchemes');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DS.3 /ResourceTypes answers the consumer",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{scimKey}}"
+              }
+            ],
+            "url": "{{scimBase}}/ResourceTypes",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('schemas names ListResponse', () => pm.expect(pm.response.json().schemas).to.include('urn:ietf:params:scim:api:messages:2.0:ListResponse'));",
+                  "pm.test('it lists User and Group', () => {",
+                  "    const names = pm.response.json().Resources.map((r) => r.name);",
+                  "    pm.expect(names).to.include.members(['User', 'Group']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DS.4 /ResourceTypes without a credential answers 401",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{scimBase}}/ResourceTypes",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 and no discovery data', () => {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.json()).to.not.have.property('Resources');",
+                  "    pm.expect(pm.response.json()).to.not.have.property('authenticationSchemes');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DS.5 /Schemas answers the consumer",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{scimKey}}"
+              }
+            ],
+            "url": "{{scimBase}}/Schemas",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('schemas names ListResponse', () => pm.expect(pm.response.json().schemas).to.include('urn:ietf:params:scim:api:messages:2.0:ListResponse'));",
+                  "pm.test('it lists the core User and Group schemas', () => {",
+                  "    const ids = pm.response.json().Resources.map((r) => r.id);",
+                  "    pm.expect(ids).to.include.members(['urn:ietf:params:scim:schemas:core:2.0:User', 'urn:ietf:params:scim:schemas:core:2.0:Group']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DS.6 /Schemas without a credential answers 401",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{scimBase}}/Schemas",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 and no discovery data', () => {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.json()).to.not.have.property('Resources');",
+                  "    pm.expect(pm.response.json()).to.not.have.property('authenticationSchemes');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Teardown",
+      "item": [
+        {
+          "name": "TD.1 cleanup \u2014 DELETE consumer",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "url": "{{orBase}}/consumer/{{scimConsumerUuid}}",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TD.2 cleanup \u2014 DELETE account newman-scim-page-1",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "url": "{{base_url}}/ocs/v2.php/cloud/users/newman-scim-page-1?format=json",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TD.3 cleanup \u2014 DELETE account newman-scim-page-2",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "url": "{{base_url}}/ocs/v2.php/cloud/users/newman-scim-page-2?format=json",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TD.4 cleanup \u2014 DELETE account newman-scim-page-3",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "url": "{{base_url}}/ocs/v2.php/cloud/users/newman-scim-page-3?format=json",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TD.5 cleanup \u2014 DELETE account newman-scim-page-4",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "url": "{{base_url}}/ocs/v2.php/cloud/users/newman-scim-page-4?format=json",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TD.6 cleanup \u2014 DELETE account newman-scim-page-5",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "url": "{{base_url}}/ocs/v2.php/cloud/users/newman-scim-page-5?format=json",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "ocBase",
+      "value": "{{base_url}}/index.php/apps/integriq/api"
+    },
+    {
+      "key": "orBase",
+      "value": "{{base_url}}/index.php/apps/openregister/api/objects/integriq"
+    },
+    {
+      "key": "scimBase",
+      "value": "{{base_url}}/index.php/apps/integriq/api/scim/v2"
+    },
+    {
+      "key": "scimRunId",
+      "value": ""
+    },
+    {
+      "key": "scimConsumerUuid",
+      "value": ""
+    },
+    {
+      "key": "scimKey",
+      "value": ""
+    },
+    {
+      "key": "scimTotal",
+      "value": ""
+    },
+    {
+      "key": "scimStart",
+      "value": ""
+    },
+    {
+      "key": "scimSeen",
+      "value": ""
+    },
+    {
+      "key": "scimPages",
+      "value": ""
+    }
+  ]
+}
