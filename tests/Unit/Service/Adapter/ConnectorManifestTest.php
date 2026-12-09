@@ -82,6 +82,7 @@ class ConnectorManifestTest extends TestCase {
 							'authModes'    => ['aws-sigv4'],
 						],
 						['capabilities' => ['no-id']],
+						['id' => 'data-infra-odd', 'capabilities' => 'object-read', 'authModes' => ['basic', 7]],
 					],
 				]
 			)
@@ -132,6 +133,30 @@ class ConnectorManifestTest extends TestCase {
 
 		self::assertSame(expected: [], actual: $manifest->authModes(id: 'data-infra-s3'));
 	}//end testAMissingManifestYieldsNothing()
+
+	/**
+	 * A field that is not a list yields nothing; non-string items are dropped.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedFieldYieldsOnlyItsStrings(): void {
+		$manifest = new ConnectorManifest(manifestPath: $this->path);
+
+		self::assertSame(expected: [], actual: $manifest->capabilities(id: 'data-infra-odd'));
+		self::assertSame(expected: ['basic'], actual: $manifest->authModes(id: 'data-infra-odd'));
+	}//end testAMalformedFieldYieldsOnlyItsStrings()
+
+	/**
+	 * A manifest that is not JSON with a connectors list yields nothing.
+	 *
+	 * @return void
+	 */
+	public function testAManifestWithoutAConnectorsListYieldsNothing(): void {
+		file_put_contents($this->path, '{"connectors": "none"}');
+		$manifest = new ConnectorManifest(manifestPath: $this->path);
+
+		self::assertNull(actual: $manifest->entry(id: 'data-infra-s3'));
+	}//end testAManifestWithoutAConnectorsListYieldsNothing()
 
 	/**
 	 * The S3 adapter reads its capabilities and auth modes from the entry, not from a constant.
