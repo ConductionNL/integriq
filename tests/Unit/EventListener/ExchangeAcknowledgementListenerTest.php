@@ -345,4 +345,19 @@ class ExchangeAcknowledgementListenerTest extends TestCase {
 		);
 
 	}//end testAFailureWhileReportingIsLoggedNotThrown()
+
+	/**
+	 * A job whose target no adapter carries is not answered by any acknowledgement.
+	 *
+	 * @return void
+	 */
+	public function testAJobWithAnUnknownTargetIsNotAnswered(): void {
+		$this->job(uuid: 'job-unknown', target: 'no-such-target');
+
+		$this->listener->handle(new RodAcknowledgementReceivedEvent('job-unknown:lp-1', 'BRON-102', 'x', false));
+
+		$this->assertSame([], $this->dispatched);
+		$this->assertSame([], $this->rejections());
+
+	}//end testAJobWithAnUnknownTargetIsNotAnswered()
 }//end class
