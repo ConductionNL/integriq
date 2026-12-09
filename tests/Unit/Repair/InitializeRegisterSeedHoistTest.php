@@ -119,6 +119,30 @@ final class InitializeRegisterSeedHoistTest extends TestCase {
 	}//end testASeedWithoutSlugIsLeftOut()
 
 	/**
+	 * A seed block that is not a list hoists nothing, and an already listed
+	 * object that is not an array stays listed as it was.
+	 *
+	 * @return void
+	 */
+	public function testASeedBlockThatIsNoListHoistsNothing(): void {
+		$descriptor = [
+			'components' => [
+				'objects' => ['opaque'],
+				'schemas' => [
+					'notificaties_abonnement' => ['x-openregister-seed' => 'not a list'],
+					'plain' => 'not a schema',
+				],
+			],
+		];
+
+		$hoisted = (new SchemaSeedHoist())->hoist(descriptor: $descriptor);
+
+		$this->assertSame(expected: ['opaque'], actual: $hoisted['components']['objects']);
+		$this->assertSame(expected: [], actual: $hoisted['components']['schemas']['notificaties_abonnement']);
+		$this->assertSame(expected: 'not a schema', actual: $hoisted['components']['schemas']['plain']);
+	}//end testASeedBlockThatIsNoListHoistsNothing()
+
+	/**
 	 * A descriptor without schemas is returned unchanged.
 	 *
 	 * @return void
