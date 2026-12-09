@@ -177,4 +177,38 @@ final class RunSummaryServiceTest extends TestCase {
 			to: new DateTimeImmutable('2026-06-30')
 		);
 	}//end testAWindowLongerThanThirtyOneDaysIsRefused()
+
+	/**
+	 * A run started after the window's last day is not counted.
+	 *
+	 * @return void
+	 */
+	public function testRunsAfterTheWindowAreLeftOut(): void {
+		$later = ['synchronizationId' => 'sync-1', 'sourceId' => 'source-kvk', 'status' => 'success', 'startedAt' => '2026-09-30T10:00:00+02:00', 'found' => 1];
+		$inside = ['synchronizationId' => 'sync-1', 'sourceId' => 'source-kvk', 'status' => 'success', 'startedAt' => '2026-09-28T10:00:00+02:00', 'found' => 1];
+		$summary = $this->makeService([$later, $inside])->summarise(
+			sourceId: 'source-kvk',
+			from: new DateTimeImmutable('2026-09-27'),
+			to: new DateTimeImmutable('2026-09-28')
+		);
+
+		$this->assertSame(1, array_sum(array_column($summary['days'], 'runs')));
+		$this->assertSame(['run-1'], array_column($summary['runs'], 'id'));
+	}//end testRunsAfterTheWindowAreLeftOut()
+
+	/**
+	 * A window that ends before it starts is refused.
+	 *
+	 * @return void
+	 */
+	public function testABackwardsWindowIsRefused(): void {
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('The window ends before it starts.');
+
+		$this->makeService([])->summarise(
+			sourceId: 'source-kvk',
+			from: new DateTimeImmutable('2026-09-28'),
+			to: new DateTimeImmutable('2026-09-27')
+		);
+	}//end testABackwardsWindowIsRefused()
 }//end class
