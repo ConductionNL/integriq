@@ -55,4 +55,25 @@ class BerichtenboxSourceSettingsDescribeTest extends TestCase {
 		$this->assertSame(['configured' => true, 'usable' => false, 'error' => 'The certificate has expired.'], $described['certificate']);
 		$this->assertFalse($described['adapterToken']);
 	}//end testAnUnresolvableCertificateIsDescribedUnusable()
+
+	/**
+	 * A source without an mTLS block has no certificate configured, and nothing is resolved.
+	 *
+	 * @return void
+	 */
+	public function testASourceWithoutMtlsHasNoCertificate(): void {
+		$resolver = $this->createMock(MtlsConfigResolver::class);
+		$resolver->expects($this->never())->method('resolve');
+		$settings = new BerichtenboxSourceSettings(
+			$resolver,
+			$this->createMock(ICrypto::class),
+			$this->createMock(IL10N::class),
+			$this->createMock(IAppConfig::class)
+		);
+
+		$described = $settings->describe(['configuration' => ['authentication' => ['encryptedToken' => 't']]]);
+
+		$this->assertSame(['configured' => false], $described['certificate']);
+		$this->assertTrue($described['adapterToken']);
+	}//end testASourceWithoutMtlsHasNoCertificate()
 }//end class

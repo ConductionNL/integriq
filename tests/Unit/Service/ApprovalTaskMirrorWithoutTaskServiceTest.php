@@ -46,4 +46,20 @@ class ApprovalTaskMirrorWithoutTaskServiceTest extends TestCase {
 		$this->assertTrue($mirror->isShared('skip'));
 		$this->assertFalse($mirror->isShared('retry'));
 	}//end testNothingIsMirroredWithoutTheTaskService()
+
+	/**
+	 * A request without a requester is mirrored as integriq.
+	 *
+	 * @return void
+	 */
+	public function testAMirrorWithoutRequesterActsAsIntegriq(): void {
+		$tasks = $this->getMockBuilder(\OCA\OpenRegister\Service\Task\TaskService::class)->disableOriginalConstructor()->getMock();
+		$tasks->expects($this->once())->method('import')
+			->with($this->anything(), 'integriq')
+			->willThrowException(new \RuntimeException('refused'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning');
+
+		$this->assertNull((new ApprovalTaskMirror($tasks, null, $logger))->create([], 'req-1'));
+	}//end testAMirrorWithoutRequesterActsAsIntegriq()
 }//end class
