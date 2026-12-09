@@ -105,6 +105,22 @@ interface IntakeGroupsInterface {
 	public const DOCUMENT_GENERATORS = 'documentgeneratie';
 
 	/**
+	 * The group of the NotifyNL and SMS delivery receipt webhook accounts: create and update on
+	 * `sms_message`, whose writes are otherwise admin-only (INTEGRIQ-FIXES batch 7 part 12, #2145).
+	 *
+	 * @var string
+	 */
+	public const SMS_INTAKE = 'sms-intake';
+
+	/**
+	 * The group of the Peppol webhook account: create and update on `peppol_transmission`, whose
+	 * writes are otherwise admin-only (INTEGRIQ-FIXES batch 7 part 10, #2145).
+	 *
+	 * @var string
+	 */
+	public const PEPPOL_INTAKE = 'peppol-intake';
+
+	/**
 	 * Every group the authorization blocks name.
 	 *
 	 * @var list<string>
@@ -120,6 +136,8 @@ interface IntakeGroupsInterface {
 		self::VERDICTS_HANDLERS,
 		self::DIGITAL_POST_SENDERS,
 		self::DOCUMENT_GENERATORS,
+		self::SMS_INTAKE,
+		self::PEPPOL_INTAKE,
 	];
 
 	/**

@@ -95,7 +95,7 @@ class SmsStatusCallbackService implements SmsStatusCallbackServiceInterface {
 
 		$query = ActiveSourceLookup::enabledQuery(sourceType: SmsDispatchService::SOURCE_TYPE, limit: self::SOURCE_LIMIT);
 		$found = null;
-		foreach (ActiveSourceLookup::resultsOf(matches: $this->objectService->findAll(config: $query)) as $candidate) {
+		foreach (ActiveSourceLookup::resultsOf(matches: $this->objectService->findAll(config: $query, _rbac: false)) as $candidate) {
 			if ($candidate instanceof ObjectEntity && $found === null && self::answersTo(source: $candidate, provider: $provider, token: $token) === true) {
 				$found = $candidate;
 			}

@@ -102,6 +102,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'rod_message',
 		'rule',
 		'sender_identity',
+		'sms_message',
 		'source',
 		'stuf_message',
 		'sync_item_dead_letter',
@@ -158,7 +159,6 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'api_product_subscription',
 		'event_message',
 		'ris_sync_record',
-		'sms_message',
 	];
 
 	/**
