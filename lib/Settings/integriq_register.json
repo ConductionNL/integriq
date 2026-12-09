@@ -6586,7 +6586,7 @@
         "slug": "stuf_message",
         "title": "StUF-ZKN Message",
         "icon": "FileXmlBox",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "summary": "Audit record for one inbound zakLk01/edcLk01 kennisgeving, one outbound zakLk01 kennisgeving send, or one StUF-ZDS case message sent by the ZDS case client",
         "description": "A StUF-ZKN Message tracks either one inbound zakLk01/edcLk01 kennisgeving (a municipality's legacy StUF estate pushing a zaak/document create/update/vervallen) or one outbound zakLk01 kennisgeving (an OR/ZGW zaak change translated and sent to a subscribed StUF consumer): never merged into a single mutable row, except that a redelivered inbound message with the same referentienummer updates its own row in place (idempotency), never creating a duplicate. See openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md.",
         "required": [
@@ -6670,6 +6670,8 @@
             "type": "string",
             "enum": [
               "creeerZaak",
+              "updateZaak",
+              "actualiseerZaakstatus",
               "actualiseerZaak",
               "geefZaakdetails",
               "genereerZaakIdentificatie",

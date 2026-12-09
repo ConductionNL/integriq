@@ -90,12 +90,14 @@ class InboundMessageTranslatorTest extends TestCase {
         {$identificationXml}
         <zkn:omschrijving>Vergunningaanvraag kap boom</zkn:omschrijving>
         {$notesXml}
-        <zkn:zaaktype>
-          <zkn:code>B0337</zkn:code>
-          <zkn:omschrijving>Kapvergunning</zkn:omschrijving>
-        </zkn:zaaktype>
         <zkn:registratiedatum>20260716</zkn:registratiedatum>
         <zkn:startdatum>20260716</zkn:startdatum>
+        <zkn:isVan StUF:entiteittype="ZAKZKT">
+          <zkn:gerelateerde StUF:entiteittype="ZKT">
+            <zkn:omschrijving>Kapvergunning</zkn:omschrijving>
+            <zkn:code>B0337</zkn:code>
+          </zkn:gerelateerde>
+        </zkn:isVan>
       </zkn:object>
     </zkn:zakLk01>
   </soap:Body>
@@ -171,6 +173,25 @@ XML;
 		$this->assertNull($result['fields']['toelichting']);
 
 	}//end testCompleteZakLk01ToevoegingTranslatesToNormalisedZaak()
+
+	/**
+	 * The zaaktype element older integriq bridges wrote is still read when there is no isVan (#2705).
+	 *
+	 * @return void
+	 */
+	public function testALegacyZaaktypeElementIsStillRead(): void {
+		$legacy = preg_replace(
+			'#<zkn:isVan .*</zkn:isVan>#s',
+			'<zkn:zaaktype><zkn:code>B0337</zkn:code><zkn:omschrijving>Kapvergunning</zkn:omschrijving></zkn:zaaktype>',
+			$this->zakLk01(processingKind: 'T')
+		);
+		$this->assertStringNotContainsString('isVan', (string)$legacy);
+
+		$result = $this->translator->translate((string)$legacy);
+
+		$this->assertSame('B0337', $result['fields']['zaaktypeCode']);
+		$this->assertSame('Kapvergunning', $result['fields']['zaaktypeOmschrijving']);
+	}//end testALegacyZaaktypeElementIsStillRead()
 
 	/**
 	 * A complete `edcLk01` translates to a normalised document representation, including the

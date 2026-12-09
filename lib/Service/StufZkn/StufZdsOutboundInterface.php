@@ -27,7 +27,7 @@ namespace OCA\Integriq\Service\StufZkn;
  */
 interface StufZdsOutboundInterface {
 	/**
-	 * Send a kennisgeving (creeerZaak, actualiseerZaak, vrijBericht) and classify the answer.
+	 * Send a kennisgeving (creeerZaak, updateZaak, actualiseerZaakstatus, vrijBericht) and classify the answer.
 	 *
 	 * @param array                                     $source    The source, `id` set.
 	 * @param string                                    $operation The operation.

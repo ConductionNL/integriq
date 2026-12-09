@@ -126,7 +126,8 @@ class StufZdsCaseRequestedListener implements IEventListener {
 
 		return match ($event->getOperation()) {
 			'creeerZaak' => $this->creeerZaak(event: $event, context: $context),
-			'actualiseerZaak' => $this->actualiseerZaak(event: $event, context: $context),
+			'updateZaak', 'actualiseerZaak' => $this->updateZaak(event: $event, context: $context),
+			'actualiseerZaakstatus' => $this->actualiseerZaakstatus(event: $event, context: $context),
 			'geefZaakdetails' => $this->geefZaakdetails(event: $event, context: $context),
 			'genereerZaakIdentificatie' => $this->client->genereerZaakIdentificatie(sourceId: $event->getSourceId(), context: $context),
 			'vrijBericht' => $this->vrijBericht(event: $event, context: $context),
@@ -175,22 +176,46 @@ class StufZdsCaseRequestedListener implements IEventListener {
 	}//end creeerZaak()
 
 	/**
-	 * Update the case the event names with its changes.
+	 * Update the case the event names with its changes (also the deprecated `actualiseerZaak`).
 	 *
 	 * @param StufZdsCaseRequestedEvent $event   The event.
 	 * @param array<string, mixed>      $context The call context.
 	 *
 	 * @return array<string, mixed> The client's result.
 	 */
-	private function actualiseerZaak(StufZdsCaseRequestedEvent $event, array $context): array {
-		$args = $event->getArguments();
-		return $this->client->actualiseerZaak(
+	private function updateZaak(StufZdsCaseRequestedEvent $event, array $context): array {
+		$args     = $event->getArguments();
+		$previous = null;
+		if (isset($args['previous']) === true && is_array($args['previous']) === true) {
+			$previous = $args['previous'];
+		}
+
+		return $this->client->updateZaak(
 			sourceId: $event->getSourceId(),
 			caseIdentification: (string)($args['caseIdentification'] ?? ''),
 			changes: (array)($args['changes'] ?? []),
+			context: $context,
+			previous: $previous
+		);
+	}//end updateZaak()
+
+	/**
+	 * Give the case the event names its new status.
+	 *
+	 * @param StufZdsCaseRequestedEvent $event   The event.
+	 * @param array<string, mixed>      $context The call context.
+	 *
+	 * @return array<string, mixed> The client's result.
+	 */
+	private function actualiseerZaakstatus(StufZdsCaseRequestedEvent $event, array $context): array {
+		$args = $event->getArguments();
+		return $this->client->actualiseerZaakstatus(
+			sourceId: $event->getSourceId(),
+			caseIdentification: (string)($args['caseIdentification'] ?? ''),
+			status: (array)($args['status'] ?? []),
 			context: $context
 		);
-	}//end actualiseerZaak()
+	}//end actualiseerZaakstatus()
 
 	/**
 	 * Read the details of the case the event names.

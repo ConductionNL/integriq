@@ -279,7 +279,13 @@ class InboundMessageTranslator {
 	 * @return array<string, mixed> The normalised zaak fields — see design.md's inbound field table.
 	 */
 	private function extractCaseFields(SimpleXMLElement $object, string $identification): array {
+		// ZDS 1.2 relates the zaaktype through isVan/gerelateerde (#2705); the
+		// zaaktype element older integriq bridges wrote is still read as a fallback.
 		$caseType = $object->children(StufZknNamespaces::ZKN)->zaaktype;
+		$relation = $object->xpath('./*[local-name()="isVan"]/*[local-name()="gerelateerde"]');
+		if (is_array($relation) === true && $relation !== []) {
+			$caseType = $relation[0];
+		}
 
 		return [
 			'identificatie' => $identification,

@@ -12,7 +12,11 @@
  * Operations and their arguments:
  * - `creeerZaak`: case (omschrijving, startdatum, betrokkenen[], documenten[]),
  *   zaaktypeOmschrijving, includeDocuments, payloadLimitBytes
- * - `actualiseerZaak`: caseIdentification, changes
+ * - `updateZaak`: caseIdentification, changes, optional previous (the old values;
+ *   when absent integriq asks the case system with geefZaakdetails first)
+ * - `actualiseerZaakstatus`: caseIdentification, status (volgnummer, code,
+ *   omschrijving, datumStatusGezet, toelichting)
+ * - `actualiseerZaak`: deprecated name of `updateZaak` (ZDS 1.2 has no zakLk02)
  * - `geefZaakdetails`: caseIdentification, wantedElements[]
  * - `genereerZaakIdentificatie`: none
  * - `vrijBericht`: name, payload

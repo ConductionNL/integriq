@@ -47,7 +47,25 @@ interface StufZdsCaseClientInterface {
 	public function creeerZaak(string $sourceId, array $case, string $zaaktypeOmschrijving, array $context=[]): array;
 
 	/**
-	 * Update a zaak (zakLk02) with the fields that changed.
+	 * Update a zaak (updateZaak_ZakLk01) with the fields that changed, old and new.
+	 *
+	 * @param string     $sourceId           The StUF-ZKN source.
+	 * @param string     $caseIdentification The zaak identificatie in the case system.
+	 * @param array      $changes            omschrijving, einddatum, resultaattoelichting.
+	 * @param array      $context            correlationId, sourceApp.
+	 * @param array|null $previous           The old values of the changed fields, or null to ask the case system (geefZaakdetails) first.
+	 *
+	 * @return array{success:bool,retrying:bool,referentienummer:string,messageId:string,caseIdentification:string|null,fout:array<string,string>|null}
+	 *
+	 * @throws StufZknProviderException    When the source cannot send.
+	 * @throws StufZknTranslationException When no zaak identificatie is given.
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-operations
+	 */
+	public function updateZaak(string $sourceId, string $caseIdentification, array $changes, array $context=[], ?array $previous=null): array;
+
+	/**
+	 * The pre-ZDS 1.2 name of updateZaak.
 	 *
 	 * @param string $sourceId           The StUF-ZKN source.
 	 * @param string $caseIdentification The zaak identificatie in the case system.
@@ -59,9 +77,28 @@ interface StufZdsCaseClientInterface {
 	 * @throws StufZknProviderException    When the source cannot send.
 	 * @throws StufZknTranslationException When no zaak identificatie is given.
 	 *
+	 * @deprecated Since #2705: use updateZaak().
+	 *
 	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-operations
 	 */
 	public function actualiseerZaak(string $sourceId, string $caseIdentification, array $changes, array $context=[]): array;
+
+	/**
+	 * Give a zaak a new status (actualiseerZaakstatus_ZakLk01).
+	 *
+	 * @param string $sourceId           The StUF-ZKN source.
+	 * @param string $caseIdentification The zaak identificatie in the case system.
+	 * @param array  $status             volgnummer, code, omschrijving, datumStatusGezet, toelichting.
+	 * @param array  $context            correlationId, sourceApp.
+	 *
+	 * @return array{success:bool,retrying:bool,referentienummer:string,messageId:string,caseIdentification:string|null,fout:array<string,string>|null}
+	 *
+	 * @throws StufZknProviderException    When the source cannot send.
+	 * @throws StufZknTranslationException When no zaak identificatie or no statustype is given.
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-operations
+	 */
+	public function actualiseerZaakstatus(string $sourceId, string $caseIdentification, array $status, array $context=[]): array;
 
 	/**
 	 * Send a vrij bericht from a template the source registers under `configuration.freeMessageTemplates`.

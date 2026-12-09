@@ -64,8 +64,8 @@
                 "status": "sent",
                 "attempts": 2,
                 "syncedAt": "TIME",
-                "berichttype": "zakLk02",
-                "operation": "actualiseerZaak",
+                "berichttype": "zakLk01",
+                "operation": "updateZaak",
                 "entiteittype": "ZAK",
                 "referentienummer": "REF",
                 "sourceId": "zsh",
@@ -80,7 +80,7 @@
             [
                 "dossiq",
                 "c-2",
-                "actualiseerZaak",
+                "updateZaak",
                 2,
                 {
                     "success": true,
