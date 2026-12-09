@@ -130,4 +130,16 @@ class WildcardResultsPathTest extends TestCase {
 		$this->assertSame([], $path->objects($this->law(), 'wet.bijlage.*.artikel'));
 		$this->assertSame([], $path->objects($this->law(), 'wet.hoofdstuk.*.nr'));
 	}//end testAPathReachingNothingOrScalarsGivesNoObjects()
+
+	/**
+	 * A path that continues past a scalar stops there instead of descending.
+	 *
+	 * @return void
+	 */
+	public function testAPathContinuingPastAScalarGivesNoObjects(): void {
+		$path = new WildcardResultsPath();
+
+		$this->assertSame([], $path->objects(['wet' => ['titel' => 'Awb']], 'wet.titel.*'));
+		$this->assertSame([], $path->objects(['wet' => [['titel' => 'Awb'], 'los']], 'wet.*.titel.*'));
+	}//end testAPathReachingNothingOrScalarsGivesNoObjects()
 }//end class
