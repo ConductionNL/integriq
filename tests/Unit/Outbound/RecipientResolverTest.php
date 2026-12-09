@@ -126,6 +126,21 @@ class RecipientResolverTest extends TestCase {
 	}//end testAnAdditionDoesNotCarryToTheNextMessage()
 
 	/**
+	 * A standing row without an address, a non-row entry and a part that is not
+	 * a list are dropped, not refused.
+	 *
+	 * @return void
+	 */
+	public function testBlankStandingRowsAndNonListPartsAreDropped(): void {
+		$result = $this->resolver->resolve(['standing' => ['  ', 42, 'aanvrager@example.org'], 'added' => 'not-a-list']);
+
+		$this->assertSame(['aanvrager@example.org'], array_column($result['standing'], 'address'));
+		$this->assertSame([], $result['added']);
+		$this->assertSame(['aanvrager@example.org'], array_column($result['resolved'], 'address'));
+
+	}//end testBlankStandingRowsAndNonListPartsAreDropped()
+
+	/**
 	 * An added external address is marked external; one already standing is not sent twice.
 	 *
 	 * @return void
