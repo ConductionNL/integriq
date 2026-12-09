@@ -183,6 +183,28 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 	}//end testThePageAndTheTotalAreReadAsThePrincipalInTheNamedScope()
 
 	/**
+	 * The full read asks for every object of the register and schema as the
+	 * principal, renders the rows and drops what is not one.
+	 *
+	 * @return void
+	 */
+	public function testTheFullReadIsMadeAsThePrincipal(): void {
+		$alice = $this->createMock(originalClassName: IUser::class);
+		$session = $this->session(prior: null);
+		$service = $this->service(session: $session);
+		$access = $this->access(services: [ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], alice: $alice, session: $session);
+
+		$read = $access->readObjects(register: 'reg', schema: 'boom', principal: 'alice');
+
+		$this->assertSame(expected: [['@self' => ['id' => 'o-21'], 'naam' => 'Eik']], actual: $read);
+		$this->assertSame(
+			expected: [['findAll', ['filters' => ['register' => 'reg', 'schema' => 'boom']], true, true, $alice]],
+			actual: $service->calls
+		);
+		$this->assertNull(actual: $session->getUser());
+	}//end testTheFullReadIsMadeAsThePrincipal()
+
+	/**
 	 * An ordered page asks OpenRegister for the sort; the total is counted without it.
 	 *
 	 * @return void

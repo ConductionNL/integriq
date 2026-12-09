@@ -215,4 +215,23 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 		$this->assertNull(actual: $input['none']);
 		$this->assertSame(expected: SensitiveFieldRegistry::PLACEHOLDER, actual: ExecutionTraceContext::WITHHELD_MARKER);
 	}//end testAShortSecretIsWithheldOnlyAsAWholeValue()
+	/**
+	 * Withholding nothing new (an already withheld value, an empty string, a
+	 * boolean) leaves the buffered steps exactly as they were.
+	 *
+	 * @return void
+	 */
+	public function testWithholdingNothingNewLeavesTheStepsAlone(): void {
+		$trace = new ExecutionTraceContext(entryPoint: 'endpoint');
+		$trace->withholdValue(value: 'hunter2-s3cret');
+		$trace->addStep(type: 'call', name: 'c', timing: null, status: 'success', input: ['a' => 'hunter2-s3cret', 'b' => 'plain']);
+		$before = $trace->getSteps();
+
+		$trace->withholdValue(value: 'hunter2-s3cret');
+		$trace->withholdValue(value: ['', false]);
+
+		$this->assertSame(expected: $before, actual: $trace->getSteps());
+		$this->assertSame(expected: SensitiveFieldRegistry::PLACEHOLDER, actual: $before[0]['input']['a']);
+		$this->assertSame(expected: 'plain', actual: $before[0]['input']['b']);
+	}//end testWithholdingNothingNewLeavesTheStepsAlone()
 }//end class

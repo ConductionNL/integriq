@@ -154,5 +154,6 @@ class AsyncApiDocumentServiceTest extends TestCase {
 		$this->assertSame($v2, $service->latestVersion([$v1, $v10, $v2, $v19]));
 		$this->assertSame($v10, $service->latestVersion([$v1, $v10]));
 		$this->assertNull($service->latestVersion([]));
+		$this->assertSame($v1, $service->latestVersion(['not a row', null, $v1]));
 	}//end testTheLatestActiveVersionIsDescribed()
 }//end class

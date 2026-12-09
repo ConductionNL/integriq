@@ -228,4 +228,30 @@ class DsoActivityMappingGuardListenerTest extends TestCase {
 			$this->assertFalse($event->isPropagationStopped(), $name);
 		}
 	}//end testWhatIsNotADuplicatePasses()
+	/**
+	 * An event that is neither a creating nor an updating event is ignored
+	 * before any register or schema lookup.
+	 *
+	 * @return void
+	 */
+	public function testAnotherEventIsIgnored(): void {
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$registerMapper->expects($this->never())->method('find');
+		$schemaMapper->expects($this->never())->method('find');
+		$objectService = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor()->getMock();
+		$objectService->expects($this->never())->method('findAll');
+		$listener = new DsoActivityMappingGuardListener(
+			table: new DsoActivityTable($objectService),
+			registerMapper: $registerMapper,
+			schemaMapper: $schemaMapper,
+			l10n: $this->createMock(IL10N::class),
+			logger: new NullLogger(),
+		);
+
+		$event = new \OCP\EventDispatcher\Event();
+		$listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+	}//end testAnotherEventIsIgnored()
 }//end class

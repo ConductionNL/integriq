@@ -347,6 +347,30 @@ class FetchFileNodeTest extends TestCase {
 	}//end testUnderStopAFailureEndsTheRun()
 
 	/**
+	 * A FlowNodeException from the rule is rethrown as-is, not wrapped again.
+	 *
+	 * @return void
+	 */
+	public function testANodeFailureIsRethrownUnwrapped(): void {
+		$this->givenOwner();
+
+		$original = new \OCA\Integriq\Flow\FlowNodeException('already a node failure', ['status' => 502]);
+		$this->synchronizations->method('runFetchFileRule')->willThrowException($original);
+
+		try {
+			$this->node->execute(new FlowNodeCall(
+				items: [$this->item(['syncedId' => 'obj-1'])],
+				config: ['rule' => 'grab-docs', 'onError' => 'stop'],
+				context: $this->context()
+			));
+			$this->fail('the failure must end the run');
+		} catch (\OCA\Integriq\Flow\FlowNodeException $thrown) {
+			$this->assertSame($original, $thrown);
+		}
+
+	}//end testANodeFailureIsRethrownUnwrapped()
+
+	/**
 	 * An empty page produces no items and touches nothing.
 	 *
 	 * @return void

@@ -216,4 +216,26 @@ class SourceOwnedDeleteGuardListenerTest extends TestCase {
 
 	}//end testAFailedReadAfterAContractWasFoundRefusesTheDelete()
 
+	/**
+	 * A record without a uuid has no ownership to look up and is not stopped.
+	 *
+	 * @return void
+	 */
+	public function testARecordWithoutAUuidIsNotLookedUp(): void {
+		$ownership = $this->getMockBuilder(RecordOwnershipService::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['forObjectOrFail'])
+			->getMock();
+		$ownership->expects($this->never())->method('forObjectOrFail');
+		$listener = new SourceOwnedDeleteGuardListener($ownership, new LocalDeleteGuard(), new NullLogger(), $this->createMock(ListenerSchemaResolver::class));
+
+		$entity = new ObjectEntity();
+		$entity->setObject(['naam' => 'Jansen']);
+		$event = new ObjectDeletingEvent($entity);
+		$listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+
+	}//end testARecordWithoutAUuidIsNotLookedUp()
+
 }//end class
