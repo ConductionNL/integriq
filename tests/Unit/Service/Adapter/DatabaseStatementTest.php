@@ -200,4 +200,15 @@ class DatabaseStatementTest extends TestCase {
 		$this->expectExceptionMessage('must be a number');
 		$statement->bind(values: ['amount' => 'abc'], after: null, limit: 1);
 	}//end testAListOrANonNumberIsRefused()
+	/**
+	 * A parameter whose name is not an identifier is refused.
+	 *
+	 * @return void
+	 */
+	public function testAParameterWithoutAUsableNameIsRefused(): void {
+		$this->expectException(DatabaseSourceException::class);
+		$this->expectExceptionMessage('Statement "bad" declares a parameter without a usable name.');
+
+		DatabaseStatement::fromDeclaration(declaration: ['name' => 'bad', 'sql' => 'SELECT 1', 'parameters' => [['name' => '1st']]]);
+	}//end testAParameterWithoutAUsableNameIsRefused()
 }//end class
