@@ -267,4 +267,57 @@ class CallServiceEgressTest extends TestCase {
 
 		$this->assertSame(expected: 200, actual: $this->callLogs()[0]['statusCode']);
 	}//end testWithoutAGuardTheCallGoesOut()
+	/**
+	 * egressRefusalFor() names the refusal for a refused URL and answers null for an allowed one.
+	 *
+	 * @return void
+	 */
+	public function testEgressRefusalForNamesTheRefusal(): void {
+		$service = $this->service();
+
+		$refusal = $service->egressRefusalFor(url: 'https://intern.example.invalid/api');
+
+		$this->assertIsString(actual: $refusal);
+		$this->assertStringContainsString(needle: 'intern.example.invalid', haystack: $refusal);
+		$this->assertNull(actual: $service->egressRefusalFor(url: 'https://zaken.example.invalid/api'));
+	}//end testEgressRefusalForNamesTheRefusal()
+
+	/**
+	 * An allowed redirect hop runs the source's own on_redirect callback afterwards.
+	 *
+	 * @return void
+	 */
+	public function testAnAllowedRedirectRunsTheEarlierCallback(): void {
+		$method = new ReflectionMethod(CallService::class, 'guardRedirects');
+		$seen = [];
+		$earlier = static function ($request, $response, $uri) use (&$seen): void {
+			$seen[] = (string)$uri;
+		};
+
+		$config = $method->invoke($this->service(), ['allow_redirects' => ['max' => 3, 'on_redirect' => $earlier]]);
+		$config['allow_redirects']['on_redirect'](null, null, 'https://zaken.example.invalid/next');
+
+		$this->assertSame(expected: 3, actual: $config['allow_redirects']['max']);
+		$this->assertSame(expected: ['https://zaken.example.invalid/next'], actual: $seen);
+	}//end testAnAllowedRedirectRunsTheEarlierCallback()
+
+	/**
+	 * renderValue() keeps non-string scalars in an array and renders the templated strings.
+	 *
+	 * @return void
+	 */
+	public function testRenderValueKeepsScalarsInArrays(): void {
+		$method = new ReflectionMethod(CallService::class, 'renderValue');
+
+		$rendered = $method->invoke(
+			$this->service(),
+			['n' => 5, 'flag' => true, 'name' => '{{ source.name }}', 'nested' => ['x' => '{{ source.name }}!']],
+			['name' => 'zaken']
+		);
+
+		$this->assertSame(
+			expected: ['n' => 5, 'flag' => true, 'name' => 'zaken', 'nested' => ['x' => 'zaken!']],
+			actual: $rendered
+		);
+	}//end testRenderValueKeepsScalarsInArrays()
 }//end class

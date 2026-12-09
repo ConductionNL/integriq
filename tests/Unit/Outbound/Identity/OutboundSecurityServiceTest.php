@@ -371,4 +371,27 @@ class OutboundSecurityServiceTest extends TestCase {
 		$this->assertNull($service->recipientKey(recipient: 'dana@example.org'));
 
 	}//end testRecipientKeyIsNullWhenNothingUsableIsFound()
+	/**
+	 * A certificate manager that throws, or names an empty or unreadable bundle,
+	 * leaves nothing to verify against.
+	 *
+	 * @return void
+	 */
+	public function testAnUnusableCaBundleVerifiesNothing(): void {
+		$identities = $this->createMock(SenderIdentityService::class);
+		$expected = ['verified' => false, 'detail' => 'No CA bundle is available, so no signature can be verified.'];
+
+		$throwing = $this->createMock(originalClassName: ICertificateManager::class);
+		$throwing->method('getAbsoluteBundlePath')->willThrowException(new \RuntimeException('no bundle'));
+		$empty = $this->createMock(originalClassName: ICertificateManager::class);
+		$empty->method('getAbsoluteBundlePath')->willReturn('');
+		$missing = $this->createMock(originalClassName: ICertificateManager::class);
+		$missing->method('getAbsoluteBundlePath')->willReturn(sys_get_temp_dir() . '/no-such-bundle-' . uniqid() . '.crt');
+
+		foreach ([$throwing, $empty, $missing] as $manager) {
+			$service = new OutboundSecurityService(objectService: $this->objectService, identities: $identities, certificateManager: $manager);
+			$this->assertSame($expected, $service->verify(message: "Subject: x\r\n\r\nbody"));
+		}
+
+	}//end testAnUnusableCaBundleVerifiesNothing()
 }//end class

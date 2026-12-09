@@ -500,4 +500,105 @@ class ZgwCaseSystemTest extends TestCase {
 		$this->assertCount(1, $this->sent);
 
 	}//end testGoldenAddDocument()
+	/**
+	 * A case address the Zaken API does not know answers an empty case.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownCaseAddressAnswersNoUrl(): void {
+		$this->answers['GET ' . self::ZAAK_URL] = ['status' => 404, 'data' => ['detail' => 'Niet gevonden.'], 'raw' => ''];
+
+		$this->assertSame(
+			['url' => '', 'identification' => '', 'title' => ''],
+			$this->mapping()->run(operation: 'read-case', body: ['reference' => self::ZAAK_URL], configuration: $this->configuration(), sourceName: 'Z')
+		);
+	}//end testAnUnknownCaseAddressAnswersNoUrl()
+
+	/**
+	 * A link without a document address is left out, and a non-list answer lists nothing.
+	 *
+	 * @return void
+	 */
+	public function testListDocumentsSkipsLinksWithoutADocument(): void {
+		$this->answers['GET /zaakinformatieobjecten'] = ['status' => 200, 'data' => ['results' => [['zaak' => self::ZAAK_URL], ['informatieobject' => '']]], 'raw' => ''];
+
+		$answer = $this->mapping()->run(operation: 'list-documents', body: ['case' => self::ZAAK_URL], configuration: $this->configuration(), sourceName: 'Z');
+		$this->assertSame(['documents' => []], $answer);
+		$this->assertNull($this->sentTo('GET', 'https://documenten'));
+
+		$this->answers['GET /zaakinformatieobjecten'] = ['status' => 200, 'data' => 'not a list', 'raw' => ''];
+		$this->assertSame(
+			['documents' => []],
+			$this->mapping()->run(operation: 'list-documents', body: ['case' => self::ZAAK_URL], configuration: $this->configuration(), sourceName: 'Z')
+		);
+	}//end testListDocumentsSkipsLinksWithoutADocument()
+
+	/**
+	 * A document without a download address is refused with 502.
+	 *
+	 * @return void
+	 */
+	public function testADocumentWithoutContentIsRefused(): void {
+		$this->answers['GET ' . self::EIO_URL] = ['status' => 200, 'data' => ['url' => self::EIO_URL, 'titel' => 'Leeg'], 'raw' => ''];
+
+		try {
+			$this->mapping()->run(operation: 'read-document', body: ['document' => self::EIO_URL], configuration: $this->configuration(), sourceName: 'Z');
+			$this->fail('A document without content must be refused.');
+		} catch (CaseSystemRefusal $refusal) {
+			$this->assertSame(502, $refusal->getStatus());
+			$this->assertSame('The document ' . self::EIO_URL . ' has no content to download.', $refusal->getMessage());
+		}
+	}//end testADocumentWithoutContentIsRefused()
+
+	/**
+	 * A non-2xx status below 400 is a 502 naming the status.
+	 *
+	 * @return void
+	 */
+	public function testARedirectStatusBecomesABadGateway(): void {
+		$this->answers['POST /zaken'] = ['status' => 302, 'data' => null, 'raw' => ''];
+
+		try {
+			$this->mapping()->run(operation: 'create-case', body: ['kind' => 'meeting', 'title' => 't', 'date' => '2026-11-12'], configuration: $this->configuration(), sourceName: 'Z');
+			$this->fail('A redirect must be a refusal.');
+		} catch (CaseSystemRefusal $refusal) {
+			$this->assertSame(502, $refusal->getStatus());
+			$this->assertSame('The Zaken API answered 302', $refusal->getMessage());
+		}
+	}//end testARedirectStatusBecomesABadGateway()
+
+	/**
+	 * A failing orphan delete does not replace the link's refusal.
+	 *
+	 * @return void
+	 */
+	public function testAFailingOrphanDeleteKeepsTheLinkRefusal(): void {
+		$transport = $this->createMock(CallServiceCaseSystemTransport::class);
+		$transport->method('send')->willReturnCallback(
+			static function (string $source, string $method, string $address): array {
+				if ($method === 'DELETE') {
+					throw new \RuntimeException('documenten unreachable');
+				}
+
+				if ($address === '/zaakinformatieobjecten') {
+					return ['status' => 400, 'data' => ['detail' => 'De zaak is gesloten.'], 'raw' => ''];
+				}
+
+				return ['status' => 201, 'data' => ['url' => self::EIO_URL], 'raw' => ''];
+			}
+		);
+
+		try {
+			(new ZgwCaseSystem(transport: $transport))->run(
+				operation: 'add-document',
+				body: ['case' => self::ZAAK_URL, 'name' => 'Besluit.pdf', 'kind' => 'decision', 'content' => base64_encode('x'), 'confidential' => false, 'ground' => ''],
+				configuration: $this->configuration(),
+				sourceName: 'Z',
+			);
+			$this->fail('A refused link must be a refusal.');
+		} catch (CaseSystemRefusal $refusal) {
+			$this->assertSame(400, $refusal->getStatus());
+			$this->assertSame('The Zaken API refused: De zaak is gesloten.', $refusal->getMessage());
+		}
+	}//end testAFailingOrphanDeleteKeepsTheLinkRefusal()
 }//end class

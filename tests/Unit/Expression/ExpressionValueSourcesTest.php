@@ -488,4 +488,34 @@ class ExpressionValueSourcesTest extends TestCase {
 		$this->assertFalse($allowlist->allows(key: 'SMTP_HOST'));
 		$this->assertFalse($allowlist->remove(key: 'SMTP_HOST'), 'removing what is not there is not a removal');
 	}//end testRemovingAKeyTakesItOffTheList()
+	/**
+	 * A source with a blank prefix is refused and logged; the registry describes what it holds.
+	 *
+	 * @return void
+	 */
+	public function testABlankPrefixIsRefusedAndTheRegistryDescribesItsSources(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with($this->stringContains('no prefix'));
+		$registry = new ExpressionValueSourceRegistry(logger: $logger);
+
+		$blank = $this->createMock(ExpressionValueSourceInterface::class);
+		$blank->method('prefix')->willReturn('  ');
+		$this->assertFalse($registry->register($blank));
+
+		$this->assertTrue($registry->register($this->source(allowlist: $this->allowlist())));
+		$described = $registry->describeAll();
+		$this->assertCount(1, $described);
+		$this->assertSame('env', $described[0]['prefix']);
+	}//end testABlankPrefixIsRefusedAndTheRegistryDescribesItsSources()
+
+	/**
+	 * A reference without a separator is treated as a secret.
+	 *
+	 * @return void
+	 */
+	public function testAReferenceWithoutASeparatorIsSecret(): void {
+		$registry = new ExpressionValueSourceRegistry(logger: $this->createMock(LoggerInterface::class));
+
+		$this->assertTrue($registry->isSecret(reference: 'SMTP_HOST'));
+	}//end testAReferenceWithoutASeparatorIsSecret()
 }//end class

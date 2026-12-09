@@ -94,4 +94,13 @@ final class HostKeyPinTest extends TestCase {
 		$this->expectExceptionMessage('The server presented a host key that cannot be read.');
 		(new HostKeyPin())->fingerprintOf(publicKey: 'ssh-rsa !!!notbase64');
 	}//end testAnUnreadableKeyIsRefused()
+	/**
+	 * An empty key is refused as no key at all.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyKeyIsRefused(): void {
+		$this->expectExceptionMessage('The server presented no host key.');
+		(new HostKeyPin())->fingerprintOf(publicKey: '');
+	}//end testAnEmptyKeyIsRefused()
 }//end class
