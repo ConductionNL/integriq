@@ -319,4 +319,20 @@ class EndpointResponseCacheTest extends TestCase {
 
 		$this->assertNull($this->cache->lookup(endpointId: 'ep-1', settings: $settings, request: self::request()));
 	}//end testACorruptEntryIsAMiss()
+
+	/**
+	 * A method the endpoint does not cache is never looked up, even when an
+	 * answer is held under its key; a non-list vary setting means no vary headers.
+	 *
+	 * @return void
+	 */
+	public function testAnUncachedMethodNeverReadsTheCache(): void {
+		$settings = $this->settings(['methods' => ['GET'], 'varyHeaders' => 'Accept-Language']);
+		$this->assertSame([], $settings['varyHeaders']);
+
+		$head = self::request(method: 'HEAD');
+		$this->stored[$this->cache->key(endpointId: 'ep-1', settings: $settings, request: $head)] = '{"status":200,"answer":{"body":"x"}}';
+
+		$this->assertNull($this->cache->lookup(endpointId: 'ep-1', settings: $settings, request: $head));
+	}//end testAnUncachedMethodNeverReadsTheCache()
 }//end class
