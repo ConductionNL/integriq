@@ -129,6 +129,8 @@ class UpstreamSelectorTest extends TestCase {
 		$this->assertSame('a', (new UpstreamSelector(random: static fn (int $max): int => 94))->pick(candidates: $targets)['source']);
 		$this->assertSame('b', (new UpstreamSelector(random: static fn (int $max): int => 95))->pick(candidates: $targets)['source']);
 		$this->assertSame('b', (new UpstreamSelector(random: static fn (int $max): int => 99))->pick(candidates: $targets)['source']);
+		// A random source answering past the total still picks a candidate: the last.
+		$this->assertSame('b', (new UpstreamSelector(random: static fn (int $max): int => $max))->pick(candidates: $targets)['source']);
 	}//end testThePickFollowsTheCumulativeWeights()
 
 	/**
