@@ -44,6 +44,7 @@ class StreamRouteMatcherTest extends TestCase {
 			'grpc service prefix' => ['grpc', '/zaken.v1.Zaken/*', '/zaken.v1.Zaken/GetZaak', true],
 			'grpc other service' => ['grpc', '/zaken.v1.Zaken/*', '/besluiten.v1.Besluiten/Get', false],
 			'empty route matches nothing' => ['websocket', ' ', '/ws', false],
+			'mqtt blank topic matches nothing' => ['mqtt', 'meldingen/#', '  ', false],
 			'mqtt exact topic' => ['mqtt', 'meldingen/nieuw', 'meldingen/nieuw', true],
 			'mqtt plus one level' => ['mqtt', 'meldingen/+/status', 'meldingen/123/status', true],
 			'mqtt plus is not two levels' => ['mqtt', 'meldingen/+/status', 'meldingen/1/2/status', false],
