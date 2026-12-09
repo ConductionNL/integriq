@@ -788,22 +788,39 @@ class EndpointServiceTest extends TestCase {
 	}//end testRenderSelfUrlAndHalReflectsItsOwnHost()
 
 	/**
+	 * An OpenRegister ObjectService mock whose getSchema() answers the given id.
+	 *
+	 * Newer OpenRegister declares getSchema() on ObjectService, older releases
+	 * reach it through __call; PHPUnit refuses addMethods() for a declared method
+	 * and onlyMethods() for an undeclared one, so pick by what the class has.
+	 *
+	 * @param integer $schemaId The schema id getSchema() returns.
+	 *
+	 * @return ORObjectService
+	 */
+	private function objectServiceWithSchema(int $schemaId): ORObjectService {
+		$builder = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor();
+		if (method_exists(ORObjectService::class, 'getSchema') === true) {
+			$builder->onlyMethods(['getSchema']);
+		} else {
+			$builder->addMethods(['getSchema']);
+		}
+
+		$mapper = $builder->getMock();
+		$mapper->method('getSchema')->willReturn($schemaId);
+		return $mapper;
+	}//end objectServiceWithSchema()
+
+	/**
 	 * checkPutMandatoryFields returns the schema's required fields absent from the PUT body.
 	 *
 	 * @return void
 	 */
 	public function testCheckPutMandatoryFieldsReturnsMissingFields(): void {
-		$mapper = $this->getMockBuilder(ORObjectService::class)
-			->disableOriginalConstructor()
-			->addMethods(['getSchema'])
-			->getMock();
-		$mapper->method('getSchema')->willReturn(42);
+		$mapper = $this->objectServiceWithSchema(schemaId: 42);
 
-		$schema = new class {
-			public function getRequired(): array {
-				return ['name', 'email'];
-			}
-		};
+		$schema = new \OCA\OpenRegister\Db\Schema();
+		$schema->setRequired(['name', 'email']);
 		// Configure the INJECTED mapper, not a container lookup: ADR-083 rule 1
 		// moved SchemaMapper into the constructor, so `$this->container` is never
 		// consulted here any more and a container stub would leave the subject
@@ -821,17 +838,10 @@ class EndpointServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testCheckPutMandatoryFieldsReturnsEmptyWhenComplete(): void {
-		$mapper = $this->getMockBuilder(ORObjectService::class)
-			->disableOriginalConstructor()
-			->addMethods(['getSchema'])
-			->getMock();
-		$mapper->method('getSchema')->willReturn(42);
+		$mapper = $this->objectServiceWithSchema(schemaId: 42);
 
-		$schema = new class {
-			public function getRequired(): array {
-				return ['name'];
-			}
-		};
+		$schema = new \OCA\OpenRegister\Db\Schema();
+		$schema->setRequired(['name']);
 		// See the sibling test: the subject holds the constructor-injected mapper,
 		// so this must configure $this->schemaMapper rather than the container.
 		$this->schemaMapper->method('find')->willReturn($schema);
