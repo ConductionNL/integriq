@@ -216,6 +216,22 @@ class LogCleanUpTaskTest extends TestCase {
 	}//end capturedRecord()
 
 	/**
+	 * A record whose request and response are not arrays is stripped as empty bags.
+	 *
+	 * @return void
+	 */
+	public function testNonArrayBagsAreStrippedAsEmpty(): void {
+		$record = $this->capturedRecord();
+		$record['request'] = 'not-a-bag';
+		$record['response'] = null;
+		$this->task(['call-2' => $record])->run(null);
+
+		$this->assertCount(1, $this->saves);
+		$this->assertSame([], $this->saves[0]['object']['request']);
+		$this->assertSame([], $this->saves[0]['object']['response']);
+	}//end testNonArrayBagsAreStrippedAsEmpty()
+
+	/**
 	 * Expired bodies are stripped, the record is kept with its status, timing and headers.
 	 *
 	 * @return void

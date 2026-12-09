@@ -52,6 +52,19 @@ final class ProviderIndexTest extends TestCase {
 		$this->assertSame(['a', 'b'], (new ProviderIndex(kind: 'Rod', providers: $generator))->ids());
 	}
 
+	public function testAddTakesANewIdAndNeverReplacesOne(): void {
+		$builtIn   = $this->provider('log');
+		$extension = $this->provider('log');
+		$extra     = $this->provider('rest');
+		$index     = new ProviderIndex(kind: 'Oso', providers: [$builtIn]);
+
+		$this->assertFalse($index->add($extension));
+		$this->assertTrue($index->add($extra));
+		$this->assertSame($builtIn, $index->get('log'));
+		$this->assertSame($extra, $index->get('rest'));
+		$this->assertSame(['log', 'rest'], $index->ids());
+	}
+
 	public function testAnUnknownIdNamesTheKindAndTheRegisteredIds(): void {
 		$index = new ProviderIndex(kind: 'Verzuimloket', providers: [$this->provider('log'), $this->provider('rest')]);
 

@@ -25,7 +25,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\AppInfo;
 
-// @todo Remove ViewUpdatedOrCreatedEventListener once it lives in the software catalog application.
 use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Middleware\ActionRefusalMiddleware;
 use OCA\Integriq\Middleware\ApiContractMiddleware;
@@ -412,8 +411,6 @@ class Application extends App implements IBootstrap {
 	 * @return void
 	 */
 	private function registerIntegrationScript(IEventDispatcher $dispatcher): void {
-		// @todo Remove this temporary listener to the software catalog application.
-		// $dispatcher->addServiceListener(eventName: ViewUpdatedOrCreatedEventListener::class, className: ViewUpdatedOrCreatedEventListener::class);
 		// Path-2 integration leaf: load the tiny `integriq-integration`
 		// bundle on EVERY full-page render (not just Integriq's own SPA)
 		// so the "Synced from" component is registered on the OpenRegister
