@@ -593,4 +593,32 @@ class CatalogRegistryServiceTest extends TestCase {
 
 		$this->assertSame([], $wrong, 'bookkeeping templates outside the bookkeeping categories');
 	}//end testEveryBookkeepingTemplateHasABookkeepingCategory()
+	/**
+	 * A provider in a group falls back to "<Group> integrations"; a contributed card is listed too.
+	 *
+	 * @return void
+	 */
+	public function testAGroupedProviderAndAContributedTemplate(): void {
+		$provider = $this->createMock(IntegrationProvider::class);
+		$provider->method('getId')->willReturn('some-grouped-adapter');
+		$provider->method('getLabel')->willReturn('Grouped');
+		$provider->method('getIcon')->willReturn('Database');
+		$provider->method('getGroup')->willReturn('finance');
+		$provider->method('isEnabled')->willReturn(true);
+		$this->registry->withProviders([$provider]);
+
+		$contributed = $this->createMock(\OCA\Integriq\Service\Catalog\ContributedTemplates::class);
+		$contributed->expects($this->atLeastOnce())->method('cards')->willReturn(
+			[['slug' => 'template:extension-card', 'name' => 'From an extension', 'sourceType' => 'api']]
+		);
+
+		$service = new CatalogRegistryService($this->registry, $this->orObjectService, $this->appConfig, new NullLogger(), null, $contributed);
+		$bySlug = array_column($service->collect(), null, 'slug');
+
+		$this->assertSame('Finance integrations', $bySlug['adapter:some-grouped-adapter']['category']);
+		$this->assertArrayHasKey('template:extension-card', $bySlug);
+		$this->assertSame('From an extension', $bySlug['template:extension-card']['name']);
+		$this->assertArrayNotHasKey('sourceType', $bySlug['template:extension-card']);
+		$this->assertArrayHasKey('icon', $bySlug['template:extension-card']);
+	}//end testAGroupedProviderAndAContributedTemplate()
 }//end class
