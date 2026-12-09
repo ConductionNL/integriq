@@ -554,6 +554,60 @@
         "scope2": false,
         "scope3": false
     },
+    "OCA\\Integriq\\Flow\\DsoAdviesverzoekNode": {
+        "getId": "openconnector.dso-adviesverzoek",
+        "getDisplayName": "t(Request advice over DSO-SWF)",
+        "getDescription": "t(Send an advice request for each case to a partner organisation, through the DSO-SWF source.)",
+        "getIcon": "core/actions/share.svg",
+        "configKeys": [
+            "source",
+            "case",
+            "partnerOin",
+            "term",
+            "output",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "source",
+                "label": "t(DSO-SWF source)",
+                "type": "select",
+                "help": "t(The source whose address and client certificate are used.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/source"
+            },
+            {
+                "key": "case",
+                "label": "t(Case path)",
+                "type": "text",
+                "help": "t(Dotted path to the case in the item. Empty uses the whole item.)"
+            },
+            {
+                "key": "partnerOin",
+                "label": "t(Partner OIN)",
+                "type": "text",
+                "help": "t(The OIN of the organisation asked for advice. Supports {{dotted.path}} placeholders.)",
+                "required": true
+            },
+            {
+                "key": "term",
+                "label": "t(Deadline)",
+                "type": "text",
+                "help": "t(The date the advice is due, as an ISO 8601 date. Supports {{dotted.path}} placeholders.)",
+                "required": true
+            },
+            {
+                "key": "output",
+                "label": "t(Output key)",
+                "type": "text",
+                "help": "t(Item key the result is written under. Defaults to \"adviesverzoek\".)"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
     "OCA\\Integriq\\Flow\\AvgBsnPolicyNode": {
         "getId": "openconnector.avg-bsn-policy",
         "getDisplayName": "t(Protect citizen service numbers)",

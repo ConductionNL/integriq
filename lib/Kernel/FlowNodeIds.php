@@ -141,6 +141,13 @@ final class FlowNodeIds {
 	public const IBABS_AGENDA_ITEM = 'openconnector.ibabs-agenda-item';
 
 	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\DsoAdviesverzoekNode}.
+	 *
+	 * @var string
+	 */
+	public const DSO_ADVIESVERZOEK = 'openconnector.dso-adviesverzoek';
+
+	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\SelfUrlHalNode}.
 	 *
 	 * @var string

@@ -80,6 +80,7 @@ class FlowNodeListener implements IEventListener {
 	 * @param ApprovalRequestNode $approvalRequestNode The HITL approval step (retire-integriq-flow-schema).
 	 * @param EventEmitNode $eventEmitNode The CloudEvent emit step (retire-integriq-flow-schema).
 	 * @param IBabsAgendaItemNode $ibabsAgendaItemNode Places a document on an iBabs agenda (#1497).
+	 * @param DsoAdviesverzoekNode $dsoAdviesverzoekNode Sends a DSO-SWF adviesverzoek (#1536).
 	 */
 	public function __construct(
 		private readonly SourceCallNode $sourceCallNode,
@@ -101,6 +102,7 @@ class FlowNodeListener implements IEventListener {
 		private readonly ApprovalRequestNode $approvalRequestNode,
 		private readonly EventEmitNode $eventEmitNode,
 		private readonly IBabsAgendaItemNode $ibabsAgendaItemNode,
+		private readonly DsoAdviesverzoekNode $dsoAdviesverzoekNode,
 	) {
 
 	}//end __construct()
@@ -142,6 +144,7 @@ class FlowNodeListener implements IEventListener {
 		$event->registerNode(node: $this->approvalRequestNode);
 		$event->registerNode(node: $this->eventEmitNode);
 		$event->registerNode(node: $this->ibabsAgendaItemNode);
+		$event->registerNode(node: $this->dsoAdviesverzoekNode);
 
 	}//end handle()
 }//end class
