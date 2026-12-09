@@ -38,6 +38,7 @@ use OCA\Integriq\Flow\ExtendExternalInputNode;
 use OCA\Integriq\Flow\FetchFileNode;
 use OCA\Integriq\Flow\FilePartsCreateNode;
 use OCA\Integriq\Flow\FilePartUploadNode;
+use OCA\Integriq\Flow\IBabsAgendaItemNode;
 use OCA\Integriq\Flow\ReferenceNumberNode;
 use OCA\Integriq\Flow\SelfUrlHalNode;
 use OCA\Integriq\Flow\SourceCallNode;
@@ -61,6 +62,7 @@ use ReflectionNamedType;
  * @covers \OCA\Integriq\Flow\ContractMatchNode
  * @covers \OCA\Integriq\Flow\ContractSweepNode
  * @covers \OCA\Integriq\Flow\EventEmitNode
+ * @covers \OCA\Integriq\Flow\IBabsAgendaItemNode
  * @covers \OCA\Integriq\Flow\DownloadNode
  * @covers \OCA\Integriq\Flow\ExtendExternalInputNode
  * @covers \OCA\Integriq\Flow\FetchFileNode
@@ -93,6 +95,7 @@ class PaletteMetadataGoldenTest extends TestCase {
 		FetchFileNode::class,
 		FilePartsCreateNode::class,
 		FilePartUploadNode::class,
+		IBabsAgendaItemNode::class,
 		AvgBsnPolicyNode::class,
 		CompositeFanoutNode::class,
 		ReferenceNumberNode::class,
