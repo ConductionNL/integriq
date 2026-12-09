@@ -100,6 +100,10 @@ final class RelatedWriteBackTest extends TestCase {
 		$objects = $this->createMock(originalClassName: OrObjectService::class);
 		$objects->method('find')->willReturnCallback(
 			function ($id, ?ObjectFindOptions $options = null): ?ObjectEntity {
+				if ($id === 'unreadable') {
+					throw new \RuntimeException('read failed');
+				}
+
 				$key = $options->register . '/' . $options->schema . '/' . $id;
 				if (isset($this->store[$key]) === false) {
 					return null;
@@ -225,4 +229,18 @@ final class RelatedWriteBackTest extends TestCase {
 		$this->assertSame(expected: 0, actual: $writeBack->apply(synchronization: $api, targetIds: ['slip-1']));
 		$this->assertSame(expected: [], actual: $this->saves);
 	}//end testNothingHappensWithoutADeclarationOrWrites()
+
+	/**
+	 * A related object that cannot be read is logged and moves nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableRelatedObjectIsLoggedAndSkipped(): void {
+		$this->store['humaniq/Payslip/slip-1']['payrollHandoffId'] = 'unreadable';
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with($this->stringContains(string: 'Could not read object unreadable'));
+
+		$this->assertSame(expected: 0, actual: $this->writeBack(logger: $logger)->apply(synchronization: $this->pull(), targetIds: ['slip-1']));
+		$this->assertSame(expected: [], actual: $this->saves);
+	}//end testAnUnreadableRelatedObjectIsLoggedAndSkipped()
 }//end class
