@@ -322,54 +322,62 @@ final class MappingRuntimeTest extends TestCase {
 	}//end testGetFilesOfAnObjectWithoutFilesIsEmpty()
 
 	/**
-	 * getFileContents() reads the object through the objectEntity mapper, asks
-	 * for its files and returns null when none of them is the requested file.
+	 * A runtime whose OpenRegister finds `object-1` and whose file service lists the given files.
+	 *
+	 * @param list<mixed> $files What getFilesForEntity returns.
+	 *
+	 * @return MappingRuntime
+	 */
+	private function runtimeWithFiles(array $files): MappingRuntime {
+		$object = new \OCA\OpenRegister\Db\ObjectEntity();
+		$openRegister = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$openRegister->expects($this->once())->method('find')->with('object-1')->willReturn($object);
+		$this->objectService->method('getOpenRegisters')->willReturn($openRegister);
+
+		$fileService = $this->createMock(FileService::class);
+		// The second argument has no default in OpenRegister: leaving it out was an ArgumentCountError.
+		$fileService->expects($this->once())->method('getFilesForEntity')->with($object, false)->willReturn($files);
+
+		return new MappingRuntime($this->mappingService, $this->callService, $fileService, $this->objectService, $this->contracts);
+	}//end runtimeWithFiles()
+
+	/**
+	 * getFileContents() reads the object through OpenRegister, asks for its
+	 * files and returns null when none of them is the requested file.
 	 *
 	 * @return void
 	 */
 	public function testGetFileContentsWithoutAMatchingFileIsNull(): void {
-		$object = new \OCA\OpenRegister\Db\ObjectEntity();
-		$mapper = new class($object) {
-			/**
-			 * The ids asked for.
-			 *
-			 * @var list<string>
-			 */
-			public array $asked = [];
-
-			/**
-			 * Constructor.
-			 *
-			 * @param object $object The object to return.
-			 */
-			public function __construct(private readonly object $object) {
-			}
-
-			/**
-			 * Find one object.
-			 *
-			 * @param string $id The id.
-			 *
-			 * @return object
-			 */
-			public function find(string $id): object {
-				$this->asked[] = $id;
-				return $this->object;
-			}
-		};
-		$this->objectService->expects($this->once())->method('getMapper')->with('objectEntity')->willReturn($mapper);
-
 		$other = $this->createMock(\OCP\Files\File::class);
-		$other->method('getId')->willReturn(7);
-		$files = $this->getMockBuilder(FileService::class)
-			->disableOriginalConstructor()
-			->addMethods(['getFilesForEntity'])
-			->getMock();
-		$files->expects($this->once())->method('getFilesForEntity')->with($object)->willReturn([$other, 'not a file']);
+		$other->method('getId')->willReturn(8);
 
-		$runtime = new MappingRuntime($this->mappingService, $this->callService, $files, $this->objectService, $this->contracts);
-
-		$this->assertNull($runtime->getFileContents(7, 'object-1'));
-		$this->assertSame(['object-1'], $mapper->asked);
+		$this->assertNull($this->runtimeWithFiles([$other, 'not a file'])->getFileContents(7, 'object-1'));
 	}//end testGetFileContentsWithoutAMatchingFileIsNull()
+
+	/**
+	 * getFileContents() returns the matching file's content, also when it is
+	 * not the first entry (array_filter kept keys, so `$files[0]` missed it).
+	 *
+	 * @return void
+	 */
+	public function testGetFileContentsReturnsTheMatchingFile(): void {
+		$other = $this->createMock(\OCP\Files\File::class);
+		$other->method('getId')->willReturn(8);
+		$wanted = $this->createMock(\OCP\Files\File::class);
+		$wanted->method('getId')->willReturn(7);
+		$wanted->method('getContent')->willReturn('the content');
+
+		$this->assertSame('the content', $this->runtimeWithFiles([$other, $wanted])->getFileContents('7', 'object-1'));
+	}//end testGetFileContentsReturnsTheMatchingFile()
+
+	/**
+	 * getFileContents() is null when OpenRegister is not available.
+	 *
+	 * @return void
+	 */
+	public function testGetFileContentsWithoutOpenRegisterIsNull(): void {
+		$this->objectService->method('getOpenRegisters')->willReturn(null);
+
+		$this->assertNull($this->runtime()->getFileContents(7, 'object-1'));
+	}//end testGetFileContentsWithoutOpenRegisterIsNull()
 }//end class
