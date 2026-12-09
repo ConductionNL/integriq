@@ -235,4 +235,28 @@ final class SourceDestroyedControllerTest extends TestCase {
 		$this->assertSame(expected: 403, actual: $response->getStatus());
 		$this->assertSame(expected: 'no_owner', actual: $response->getData()['outcome']);
 	}//end testASignedCallForASynchronizationWithoutAnOwnerIsForbidden()
+
+	/**
+	 * A record the synchronization holds no contract for answers 404 with the outcome.
+	 *
+	 * @return void
+	 */
+	public function testARecordWithoutAContractIsNotFound(): void {
+		$signer = new WebhookSignatureService(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$request = $this->request(signature: $signer->sign(self::BODY, self::SECRET));
+		$request->method('getParams')->willReturn(['id' => 'sync-1', 'originId' => 'doc-2']);
+
+		$engine = $this->createMock(originalClassName: SynchronizationService::class);
+		$engine->expects($this->once())->method('applySourceDestruction')->willReturn(
+			['outcome' => \OCA\Integriq\Service\SynchronizationServiceInterface::DESTRUCTION_NO_CONTRACT, 'synchronizationId' => 'sync-1', 'originId' => 'doc-2']
+		);
+
+		$response = $this->makeController(request: $request, engine: $engine)->destroyed('sync-1');
+
+		$this->assertSame(expected: 404, actual: $response->getStatus());
+		$this->assertSame(
+			expected: \OCA\Integriq\Service\SynchronizationServiceInterface::DESTRUCTION_NO_CONTRACT,
+			actual: $response->getData()['outcome']
+		);
+	}//end testARecordWithoutAContractIsNotFound()
 }//end class
