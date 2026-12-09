@@ -152,4 +152,24 @@ class OpenFormulierenMappingGuardListenerTest extends TestCase {
 
 		$this->assertFalse($event->isPropagationStopped());
 	}//end testAnotherSchemaIsNotChecked()
+
+	/**
+	 * An unrelated event and an object whose schema cannot be resolved are not checked.
+	 *
+	 * @return void
+	 */
+	public function testAnUnrelatedEventOrAnUnresolvableSchemaIsNotChecked(): void {
+		$this->listener([['code' => 'x']], checked: false)->handle(new \OCP\EventDispatcher\Event());
+
+		$check = $this->createMock(MappingCheck::class);
+		$check->expects($this->never())->method('findings');
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->method('find')->willThrowException(new \RuntimeException('gone'));
+		$listener = new OpenFormulierenMappingGuardListener($check, $registerMapper, $this->createMock(SchemaMapper::class), $this->createMock(IL10N::class), new NullLogger());
+		$event = new ObjectCreatingEvent($this->entity(['isEnabled' => true]));
+
+		$listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+	}//end testAnUnrelatedEventOrAnUnresolvableSchemaIsNotChecked()
 }//end class

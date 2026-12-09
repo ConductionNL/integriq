@@ -193,6 +193,35 @@ class DsoStamConsumerListenerTest extends TestCase {
 		$this->assertFalse($elsewhere->isPropagationStopped());
 
 	}//end testOtherTypesAndSchemasPass()
+
+	/**
+	 * An unrelated event is ignored, and a second consumer whose schema cannot be
+	 * resolved is not taken for a consumer and passes.
+	 *
+	 * @return void
+	 */
+	public function testAnUnrelatedEventOrAnUnresolvableSchemaPasses(): void {
+		$this->addDsoConsumer(userId: 'dso-intake', uuid: 'consumer-first');
+		$this->listener()->handle(new \OCP\EventDispatcher\Event());
+
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willThrowException(new \RuntimeException('gone'));
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->method('find')->willReturn($this->slugged('integriq'));
+		$listener = new DsoStamConsumerListener(
+			connection: $this->buildWorldConnection(objectService: $this->buildWorldObjectService()),
+			registerMapper: $registerMapper,
+			schemaMapper: $schemaMapper,
+			l10n: $this->createMock(IL10N::class),
+			logger: new NullLogger(),
+			webhookProfiles: new WebhookProfiles()
+		);
+		$event = new ObjectCreatingEvent($this->consumer('consumer-second'));
+
+		$listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+	}//end testAnUnrelatedEventOrAnUnresolvableSchemaPasses()
 	/**
 	 * A second open-formulieren consumer is refused the same way.
 	 *

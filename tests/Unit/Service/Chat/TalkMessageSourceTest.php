@@ -335,6 +335,7 @@ class TalkMessageSourceTest extends TestCase {
 		self::assertSame(ISearchQuery::SORT_DATE_DESC, $query->getSortOrder());
 		self::assertNull($query->getFilter('since'));
 		self::assertCount(0, $query->getFilters());
+		self::assertSame(0, $query->getFilters()->count());
 		self::assertFalse($query->getFilters()->has('term'));
 		self::assertNull($query->getFilters()->get('term'));
 		self::assertSame(expected: [], actual: iterator_to_array($query->getFilters()));

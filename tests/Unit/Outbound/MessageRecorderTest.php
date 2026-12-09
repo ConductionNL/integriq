@@ -89,6 +89,23 @@ class MessageRecorderTest extends TestCase {
 	}//end setUp()
 
 	/**
+	 * Attachments are described by name, type, size and reference; a non-list or non-array entry is dropped.
+	 *
+	 * @return void
+	 */
+	public function testAttachmentsAreDescribedAndJunkDropped(): void {
+		$recipients = [['address' => 'jan@example.org', 'name' => 'Jan', 'accountId' => 'jan']];
+		$this->recorder->start('zaak/1', 'mail', 'Onderwerp', 'Tekst', $recipients, ['attachments' => 'not-a-list']);
+		$this->assertSame([], $this->stored['attachments']);
+
+		$this->recorder->start('zaak/1', 'mail', 'Onderwerp', 'Tekst', $recipients, ['attachments' => ['junk', ['name' => 'brief.pdf', 'size' => '12']]]);
+		$this->assertSame(
+			[['name' => 'brief.pdf', 'mime' => 'application/octet-stream', 'size' => 12, 'fileRef' => '']],
+			$this->stored['attachments']
+		);
+	}//end testAttachmentsAreDescribedAndJunkDropped()
+
+	/**
 	 * Three recipients, one failure: the record says which one and where.
 	 *
 	 * @return void

@@ -108,6 +108,17 @@ class LogPaymentProviderTest extends TestCase {
 	}//end testFetchPaymentStatusReturnsSeededStatus()
 
 	/**
+	 * A mockStatuses value that is not a map is ignored: the status defaults to "open".
+	 *
+	 * @return void
+	 */
+	public function testFetchPaymentStatusIgnoresAMalformedSeed(): void {
+		$result = $this->provider->fetchPaymentStatus(sourceConfiguration: ['mockStatuses' => 'paid'], providerPaymentId: 'MOCK-PAY-1');
+
+		$this->assertSame(['providerPaymentId' => 'MOCK-PAY-1', 'paymentStatus' => 'open'], $result);
+	}//end testFetchPaymentStatusIgnoresAMalformedSeed()
+
+	/**
 	 * fetchPaymentStatus defaults to "open" when no mock status is seeded for the id.
 	 *
 	 * @return void
