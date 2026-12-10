@@ -1355,9 +1355,15 @@
               ],
               "limit": 10,
               "allowCreate": true,
+              "createEndpoint": {
+                "url": "/apps/integriq/api/environments"
+              },
+              "formExcludeFields": [
+                "sourceRef"
+              ],
               "emptyText": "This source is not used as a promotion environment."
             },
-            "_note": "Environments moved here from their own top-level index. The `environment` schema carries NO connection or credential material of its own — just name/slug/role plus `sourceRef` pointing at the `source` (type: api) that holds the location and credentialRef. So an environment is an attribute OF a source, and listing it beside the source it points at is where an operator can actually act on it. Promotion is not a daily operation, which is why it stopped being a top-level menu entry. Icon is 'Earth' from the SHARED widget registry (nextcloud-vue widgetIcons.js), not the menu vocabulary: an unregistered widget icon renders the '?' fallback (ADR-062 rule 8). ServerNetwork, the obvious name, is not in that registry."
+            "_note": "Environments moved here from their own top-level index. Create goes through POST /api/environments (createEndpoint), not OpenRegister's generic object route, so EnvironmentService refuses a sourceRef that does not resolve; an admin's generic write would skip OpenRegister's reference check (reference_validation_admin_bypass). The form does not ask for sourceRef: the list's filter seeds it with this source, and an edit cannot repoint it (#2174 row plt-environments). The `environment` schema carries NO connection or credential material of its own — just name/slug/role plus `sourceRef` pointing at the `source` (type: api) that holds the location and credentialRef. So an environment is an attribute OF a source, and listing it beside the source it points at is where an operator can actually act on it. Promotion is not a daily operation, which is why it stopped being a top-level menu entry. Icon is 'Earth' from the SHARED widget registry (nextcloud-vue widgetIcons.js), not the menu vocabulary: an unregistered widget icon renders the '?' fallback (ADR-062 rule 8). ServerNetwork, the obvious name, is not in that registry."
           },
           {
             "id": "src-files",
