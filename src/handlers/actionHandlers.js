@@ -319,7 +319,7 @@ export function openRegistryLookupHandler() {
 /**
  * Open "Connect a bank account" (psd2-ais-bank-feed-connector): pick a PSD2
  * source and the bank, and go to the bank to give consent. Wired to the
- * Sources page's "Connect a bank account" header action.
+ * Bank feeds page's "Connect a bank account" header action.
  *
  * @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#requirement-redirect-based-sca-consent-flow-req-002
  */

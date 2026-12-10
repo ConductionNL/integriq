@@ -2,7 +2,7 @@
 <!-- SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl> -->
 
 <!--
-  BankConnectDialog: "Connect a bank account" on the Sources page.
+  BankConnectDialog: "Connect a bank account" on the Bank feeds page.
   Mounted once in ModalHost.
 
   The PSD2 consent flow had three routes and no screen. Here a user picks a

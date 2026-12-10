@@ -296,7 +296,7 @@ describe('ModalHost', () => {
 	})
 
 	it('back from the bank with a granted connection, opens the bank dialog on it and cleans the URL', async () => {
-		window.history.replaceState(null, '', '/apps/integriq/sources?connectionId=c-1&consent=granted&page=2')
+		window.history.replaceState(null, '', '/apps/integriq/bank-feeds?connectionId=c-1&consent=granted&page=2')
 		mountHost()
 		await wrapper.vm.$nextTick()
 		expect(modal('BankConnectDialog').props('open')).toBe(true)
@@ -306,7 +306,7 @@ describe('ModalHost', () => {
 	})
 
 	it('leaves a ?ref it did not ask for alone', () => {
-		window.history.replaceState(null, '', '/apps/integriq/sources?ref=REQ-1')
+		window.history.replaceState(null, '', '/apps/integriq/bank-feeds?ref=REQ-1')
 		mountHost()
 		expect(modal('BankConnectDialog').props('open')).toBe(false)
 		expect(window.location.search).toBe('?ref=REQ-1')

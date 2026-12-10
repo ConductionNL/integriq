@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * "Connect a bank account" on the Sources page (psd2-ais-bank-feed-connector,
+ * "Connect a bank account" on the Bank feeds page (psd2-ais-bank-feed-connector,
  * #2174 row id-psd2). The three /api/psd2 routes had no caller in src/. These
  * tests mount the real dialog and assert what it sends: a PSD2 source by its
  * uuid, the bank's code and this page as the return address; that a bank
@@ -92,8 +92,8 @@ describe('the bank connect helpers', () => {
 
 	it('returns to this page without an earlier return or bank reference', () => {
 		expect(
-			returnUrl('https://nc.example/apps/integriq/sources?connectionId=x&consent=granted&ref=R&page=2#top'),
-		).toBe('https://nc.example/apps/integriq/sources?page=2')
+			returnUrl('https://nc.example/apps/integriq/bank-feeds?connectionId=x&consent=granted&ref=R&page=2#top'),
+		).toBe('https://nc.example/apps/integriq/bank-feeds?page=2')
 	})
 
 	it('reads a granted return, and nothing else', () => {
@@ -122,7 +122,7 @@ describe('the dialog', () => {
 		get.mockReset()
 		post.mockReset()
 		assign = vi.fn()
-		vi.stubGlobal('location', { href: 'https://nc.example/apps/integriq/sources', assign })
+		vi.stubGlobal('location', { href: 'https://nc.example/apps/integriq/bank-feeds', assign })
 	})
 
 	afterEach(() => {
@@ -147,7 +147,7 @@ describe('the dialog', () => {
 		expect(post).toHaveBeenCalledWith('/apps/integriq/api/psd2/connect', {
 			sourceSlug: 'src-uuid-1',
 			institutionId: 'SANDBOX_BANK',
-			redirectUrl: 'https://nc.example/apps/integriq/sources',
+			redirectUrl: 'https://nc.example/apps/integriq/bank-feeds',
 		})
 		expect(assign).toHaveBeenCalledWith('https://bank.example/sca/REQ-1')
 	})
