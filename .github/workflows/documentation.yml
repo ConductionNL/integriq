@@ -11,6 +11,7 @@ on:
     branches: [development]
   pull_request:
     branches: [development]
+  workflow_dispatch:
 
 permissions:
   contents: read
