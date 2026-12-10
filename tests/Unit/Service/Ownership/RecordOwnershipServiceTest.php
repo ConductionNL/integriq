@@ -335,4 +335,32 @@ class RecordOwnershipServiceTest extends TestCase {
 			throw $failure;
 		}
 	}//end testAFailedSynchronisationReadByIdIsMarkedInStrictMode()
+	/**
+	 * A synchronisation missing by id, or whose read by id fails outside strict mode, is still found by its uuid property.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#requirement-the-consuming-app-reads-ownership-through-one-contract-req-sor-006
+	 */
+	public function testASynchronisationNotReadableByIdFallsBackToItsUuid(): void {
+		foreach ([new \OCP\AppFramework\Db\DoesNotExistException('gone'), new RuntimeException('database gone')] as $failure) {
+			$objectService = $this->createMock(originalClassName: OrObjectService::class);
+			$objectService->method('findAll')->willReturnCallback(
+				function (array $config): array {
+					if (($config['filters']['schema'] ?? '') === 'synchronization') {
+						return ['results' => [$this->entity(row: ['uuid' => 'sync-1', 'sourceId' => 'brp', 'sourceConfig' => ['ownershipMode' => 'source']])]];
+					}
+
+					return ['results' => [$this->entity(row: ['targetId' => 'obj-1', 'synchronizationId' => 'sync-1'])]];
+				}
+			);
+			$objectService->method('find')->willThrowException($failure);
+			$service = new RecordOwnershipService(objectService: $objectService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+
+			$answer = $service->forObject(targetId: 'obj-1')->toArray();
+
+			$this->assertSame(expected: OwnershipState::MODE_SOURCE, actual: $answer['mode'], message: get_class($failure));
+			$this->assertSame(expected: 'brp', actual: $answer['source'], message: get_class($failure));
+		}
+	}//end testASynchronisationNotReadableByIdFallsBackToItsUuid()
 }//end class

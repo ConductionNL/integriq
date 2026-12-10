@@ -394,4 +394,24 @@ class McpProxyHandlerTest extends TestCase {
 			$this->assertSame(expected: $sent, actual: $this->relayed[$index]['endpoint'], message: $location . ' + ' . $path);
 		}
 	}//end testTheUpstreamPathJoinsTheLocationWithOneSlash()
+	/**
+	 * A relay that fails is logged, not thrown into the response callback.
+	 *
+	 * @return void
+	 */
+	public function testAFailedRelayIsLoggedNotThrown(): void {
+		$calls = $this->createMock(CallService::class);
+		$calls->expects($this->once())->method('relay')->willThrowException(new \RuntimeException('upstream reset'));
+		$limits = $this->createMock(InboundRateLimitService::class);
+		$limits->method('enforce')->willReturn(new RateLimitDecision(allowed: true, hasRateLimit: false, limit: 0, remaining: 0, retryAfter: 0));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('integriq: the MCP relay failed: upstream reset');
+
+		$log = [];
+		(new McpProxyHandler(calls: $calls, limits: $limits, logger: $logger))
+			->handle(call: $this->call(body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'))
+			->callback($this->recordingOutput(log: $log));
+
+		$this->assertSame([], $log, 'Nothing was relayed, so nothing is written');
+	}//end testAFailedRelayIsLoggedNotThrown()
 }//end class

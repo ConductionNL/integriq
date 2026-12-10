@@ -285,6 +285,8 @@ class PdokConnectorTest extends TestCase {
 			'free-upstream-throws' => ['free', ['status' => 0]],
 			'lookup-open-circuit' => ['lookup', ['circuit' => 'open']],
 			'lookup-stored-fresh' => ['lookup', ['stored' => [['pdokId' => 'adr-1', 'fetchedAt' => $fresh]]]],
+			// The register answered another address (a street) for this id: live, 10 Dec 2026.
+			'lookup-stored-other-address' => ['lookup', ['stored' => [['pdokId' => 'weg-9', 'fetchedAt' => $fresh]], 'status' => 200]],
 			'lookup-stored-stale' => ['lookup', ['stored' => [['pdokId' => 'adr-1', 'fetchedAt' => '2001-01-01T00:00:00Z']], 'status' => 200]],
 			'lookup-no-register' => ['lookup', ['noRegister' => true, 'status' => 200]],
 			'reverse-stored-empty-upstream-200' => ['reverse', ['stored' => [], 'status' => 200]],
