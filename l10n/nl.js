@@ -5409,7 +5409,9 @@ OC.L10N.register(
         "Whether anonymous callers may read this endpoint without an authentication rule. Only GET on a register/schema endpoint without rules, mappings or conditions takes the public fast path; every other call runs the full rule pipeline.": "Of anonieme aanroepers dit endpoint mogen lezen zonder authenticatieregel. Alleen een GET op een register/schema-endpoint zonder regels, mappings of voorwaarden neemt het snelle openbare pad; elke andere aanroep doorloopt alle regels.",
         "The endpoint filter is not supported on call logs.": "Het eindpuntfilter wordt niet ondersteund op aanroeplogs.",
         "%1$s is not a date.": "%1$s is geen datum.",
-        "status_code takes one code or a low,high range, such as 400,499.": "status_code neemt één code of een bereik laag,hoog, zoals 400,499."
+        "status_code takes one code or a low,high range, such as 400,499.": "status_code neemt één code of een bereik laag,hoog, zoals 400,499.",
+        "Fixed value": "Vaste waarde",
+        "Add fixed value": "Vaste waarde toevoegen"
     },
     "nplurals=2; plural=(n != 1);"
 )

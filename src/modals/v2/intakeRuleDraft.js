@@ -123,8 +123,15 @@ export function buildRulePayload(draft) {
 			continue
 		}
 
-		const source = text(row.source).trim()
-		fieldMapping[target] = source === '' && isPlainObject(row.fixed) ? row.fixed : source
+		if (isPlainObject(row.fixed)) {
+			// A fixed value without a value writes nothing, like a row without a target.
+			if (text(row.fixed.value).trim() !== '') {
+				fieldMapping[target] = { ...row.fixed, type: 'const' }
+			}
+			continue
+		}
+
+		fieldMapping[target] = text(row.source).trim()
 	}
 
 	const rule = {
