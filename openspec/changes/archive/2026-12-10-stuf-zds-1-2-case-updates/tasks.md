@@ -24,4 +24,5 @@
 
 ## 4. Follow-up (not in this change)
 
-- [ ] 4.1 dossiq: send `previous` with its updates to save the geefZaakdetails round trip, and use `actualiseerZaakstatus` for status changes
+4.1 dossiq: send `previous` with its updates to save the geefZaakdetails round trip, and use `actualiseerZaakstatus` for status changes.
+Moved (10 Dec 2026, ovf-a5) to dossiq's change `dossiq-delivers-nothing`: dossiq sends no case update today (only `vrijBericht` through `StufIntegriqBridge`), so the item belongs with the first dossiq caller of a case update, not with this change.
