@@ -24,6 +24,14 @@ resolution — unchanged and unforked.
 - AND no new credential or connection material is stored on the `environment` object itself
 - @e2e exclude no e2e drives the promotion pipeline. The Environments and promotion surface exists in the manifest, but nothing in tests/e2e/ exercises a preview, a confirmation or an audit entry, so this is uncovered rather than covered elsewhere
 
+#### Scenario: An environment created from the source page is checked like one created through the API
+- GIVEN an operator on a Source's page, in its Environments list
+- WHEN they add an environment there
+- THEN the form does not ask for a `sourceRef`: it is the Source whose page this is
+- AND the create goes through `POST /api/environments`, so a `sourceRef` that does not resolve is refused with 400 and nothing is stored
+- AND editing an environment in that list cannot change its `sourceRef`
+- @e2e exclude the check is the manifest wiring, asserted by tests/vitest/sourceEnvironmentsCreate.spec.js; the refusal itself by tests/Unit/Controller/EnvironmentControllerTest.php
+
 #### Scenario: An environment without a resolvable sourceRef cannot be used as a promotion target
 - GIVEN an `environment` object whose `sourceRef` no longer resolves to an existing Source
 - WHEN an operator attempts to preview or confirm a promotion to that environment
