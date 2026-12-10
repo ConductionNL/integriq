@@ -175,8 +175,17 @@
 						@update:modelValue="
 							updateMapping(index, 'target', $event || '')
 						" />
+					<NcSelect
+						v-if="row.fixed && isDossiqCaseTypeRow(row)"
+						:modelValue="dossiqCaseTypeOf(row)"
+						:options="dossiqCaseTypes"
+						label="label"
+						:inputLabel="t('integriq', 'Case type')"
+						:disabled="saving"
+						data-testid="intake-rule-mapping-case-type"
+						@update:modelValue="updateFixedValue(index, $event ? $event.id : '')" />
 					<NcTextField
-						v-if="row.fixed"
+						v-else-if="row.fixed"
 						:modelValue="fixedValueOf(row)"
 						:label="t('integriq', 'Fixed value')"
 						:disabled="saving"
@@ -360,6 +369,7 @@ import namedEditorDialog, { NAME_PATTERN } from '../../mixins/namedEditorDialog.
 import { editorSlotScopeProps } from '../editorSlotScope.js'
 import {
 	fetchChannels,
+	fetchDossiqCaseTypes,
 	fetchRegistersAndSchemas,
 	fetchWaitingMessages,
 	refusalOf,
@@ -428,6 +438,7 @@ export default {
 			channels: [],
 			channelsLoading: false,
 			caseTypes: [],
+			dossiqCaseTypes: [],
 			caseTypesLoading: false,
 			sampleText: '',
 			heldMessages: [],
@@ -685,10 +696,13 @@ export default {
 			this.loadError = ''
 			this.channelsLoading = true
 			this.caseTypesLoading = true
-			const [channels, lists] = await Promise.allSettled([
+			const [channels, lists, dossiqCaseTypes] = await Promise.allSettled([
 				fetchChannels(),
 				fetchRegistersAndSchemas(),
+				fetchDossiqCaseTypes(),
 			])
+			// No dossiq is normal: the fixed caseType row then stays a text field.
+			this.dossiqCaseTypes = dossiqCaseTypes.status === 'fulfilled' ? dossiqCaseTypes.value : []
 			this.channelsLoading = false
 			this.caseTypesLoading = false
 
@@ -775,6 +789,29 @@ export default {
 					{ target: '', source: '', fixed: { type: 'const', value: '' } },
 				],
 			}
+		},
+
+		/**
+		 * Whether a row is the fixed case type of a rule onto dossiq's case.
+		 *
+		 * @param {object} row The mapping row.
+		 * @return {boolean} True when the case type picker applies.
+		 */
+		isDossiqCaseTypeRow(row) {
+			return this.draft.targetSchema === 'case'
+				&& row.target === 'caseType'
+				&& this.dossiqCaseTypes.length > 0
+		},
+
+		/**
+		 * The picked case type of a row, or null.
+		 *
+		 * @param {object} row The mapping row.
+		 * @return {{id: string, label: string}|null} The option.
+		 */
+		dossiqCaseTypeOf(row) {
+			const id = this.fixedValueOf(row)
+			return this.dossiqCaseTypes.find((option) => option.id === id) || null
 		},
 
 		/**

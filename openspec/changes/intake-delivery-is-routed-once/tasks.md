@@ -13,5 +13,6 @@
 - [x] 3.3 dossiq: `ChannelIntake` writes a value of the case's `intakeChannel` enum (`intakeChannelOf()`: `form-submission` -> `forms`, `mail*`/`email` -> `email`, `phone`/`post`/`website` as is, any other channel -> `other`); before, the case save refused `teams` and every other id, so no routed message opened a case. Landed in dossiq#9371 (88150f19).
 - [x] 3.4 The rule dialog offers a "fixed value" row, so an administrator need not write the rule through the API.
   - Done 10 Dec (integriq-a5): "Add fixed value" adds a row whose value is a text field (`Fixed value`) in place of the message-source select; it saves as `{type: const, value}`, an empty one is left out. Vitest: the draft writes it and drops an empty one; the mounted dialog adds the row and edits its value. Strings in en, nl, de; other locales fall back to English.
-- [ ] 3.5 For a rule onto dossiq's `case`, offer the case types as a picker on the `caseType` row instead of a typed id (reads dossiq's case types; no board draws this dialog yet).
+- [x] 3.5 For a rule onto dossiq's `case`, offer the case types as a picker on the `caseType` row instead of a typed id (reads dossiq's case types; no board draws this dialog yet).
+  - Done 10 Dec (integriq-a5): `fetchDossiqCaseTypes()` reads `objects/dossiq/caseType`; a fixed `caseType` row of a rule onto `case` is a "Case type" select by title. Without dossiq (the read fails) the row stays the text field. Vitest: options sorted by title, the stored id preselected, a pick writes the id; a failed read keeps the text field.
 
