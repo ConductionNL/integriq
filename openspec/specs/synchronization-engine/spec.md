@@ -2010,3 +2010,41 @@ stored value out and an import SHALL drop it.
 - **GIVEN** an admin edits a synchronization
 - **THEN** the mapping tab offers the source-to-target mapping and the hash mapping
 - **AND** no target-to-source mapping
+
+### Requirement: A synchronization's conditions become a drop gate on the generated flow
+
+When `occ integriq:synchronization-to-flow` generates a flow from a
+synchronization that declares `conditions`, the generator SHALL put them on
+the first per-item step after `explode` (the `map` step, or `contract` when
+there is no mapping) as OpenRegister's step-level `condition` with
+`conditionMode: "drop"` (integriq#1969, openregister#14528), instead of
+refusing the synchronization. This mirrors the legacy engine: an item whose
+conditions fail is screened out before mapping and contract, earns no target
+id, and is therefore swept like an item the source no longer returns. Every
+`var` path SHALL be read from the source object on the item
+(`json.source.<path>`), a list of conditions SHALL all have to hold, and each
+SHALL keep the item unless it is strictly `false`, as the legacy engine does.
+
+The generator SHALL still refuse, by name, conditions it cannot carry: a path
+into the legacy flow token or a key with an encoded dot, an operator that
+rebinds `var` (`map`, `filter`, `reduce`, `all`, `some`, `none`), a value that
+is not an expression or a list of them, `sourceConfig.fetchExtraDataBeforeConditions`
+(no generated step fetches that data), and an OpenRegister that does not yet
+apply step conditions (the gate would be ignored). Source: integriq#1968.
+
+#### Scenario: Conditions gate the map step
+
+- **GIVEN** a migratable synchronization with a mapping and `conditions`
+  `[{"==": [{"var": "status"}, "open"]}]`
+- **WHEN** a flow is generated from it
+- **THEN** it is not refused
+- **AND** the `map` step carries `conditionMode: "drop"` and a `condition`
+  reading `json.source.status`
+
+#### Scenario: Conditions the gate cannot carry are refused by name
+
+- **GIVEN** a synchronization whose conditions read `flowToken.user`
+- **WHEN** a flow is generated from it
+- **THEN** generation is refused with a reason naming `"flowToken.user"`
+
+@e2e exclude migration command with no screen of its own; asserted by phpunit:SynchronizationFlowGeneratorTest

@@ -614,8 +614,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 
 		// `edgesFor()` chains nodes in ARRAY ORDER, so an empty map step rewires
 		// explode -> contract on its own. Nothing else has to know.
-		return array_merge(
-			$nodes,
+		$perItem = array_merge(
 			$this->mapNodesFor(mappingId: $mappingId),
 			$this->writeNodesFor(
 				reference: $reference,
@@ -627,6 +626,14 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 				synchronization: $synchronization
 			)
 		);
+
+		// The legacy engine screens each source item against `conditions`
+		// before mapping and contract; a drop gate on the first per-item step is
+		// that screen, and a dropped item never reaches the sweep's synced set,
+		// exactly as a skipped legacy item earns no target id (integriq#1968).
+		$perItem[0] += $this->actionRules->gateFor(synchronization: $synchronization);
+
+		return array_merge($nodes, $perItem);
 
 	}//end nodesFor()
 

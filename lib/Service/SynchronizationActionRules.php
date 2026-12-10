@@ -253,4 +253,20 @@ class SynchronizationActionRules {
 
 		return $ids;
 	}//end ruleIdsOf()
+
+	/**
+	 * The step keys that gate the first per-item step on the synchronization's `conditions`.
+	 *
+	 * Fronted here for the same reason as the semantic refusals: one door keeps
+	 * the generator inside its coupling budget.
+	 *
+	 * @param array $synchronization The synchronization's serialised record.
+	 *
+	 * @return array<string, mixed> `condition` + `conditionMode: drop`, or an empty array.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-synchronizations-conditions-become-a-drop-gate-on-the-generated-flow
+	 */
+	public function gateFor(array $synchronization): array {
+		return (new SynchronizationConditions())->gate(conditions: ($synchronization['conditions'] ?? []));
+	}//end gateFor()
 }//end class
