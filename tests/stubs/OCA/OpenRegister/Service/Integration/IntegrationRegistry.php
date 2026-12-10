@@ -33,12 +33,13 @@ class IntegrationRegistry {
 	private array $providers = [];
 
 	/**
-	 * Constructor (signature of openregister main).
+	 * Constructor (parameter of openregister main; optional here so a test
+	 * double extending the stub can be built without one).
 	 *
-	 * @param LoggerInterface $logger Logger for collision and config warnings.
+	 * @param LoggerInterface|null $logger Logger for collision and config warnings.
 	 */
 	public function __construct(
-		private LoggerInterface $logger,
+		private ?LoggerInterface $logger = null,
 	) {
 	}//end __construct()
 
@@ -53,12 +54,12 @@ class IntegrationRegistry {
 	public function addProvider(IntegrationProvider $provider): bool {
 		$id = $provider->getId();
 		if (isset($this->providers[$id]) === true) {
-			$this->logger->warning('[IntegrationRegistry] duplicate provider id "' . $id . '" — keeping first registration');
+			$this->logger?->warning('[IntegrationRegistry] duplicate provider id "' . $id . '" — keeping first registration');
 			return false;
 		}
 
 		if ($provider->getStorageStrategy() === 'external' && $provider->getOpenConnectorSource() === null) {
-			$this->logger->warning('[IntegrationRegistry] provider "' . $id . '" declares storage=external but no OpenConnector source — skipping');
+			$this->logger?->warning('[IntegrationRegistry] provider "' . $id . '" declares storage=external but no OpenConnector source — skipping');
 			return false;
 		}
 
