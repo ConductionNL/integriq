@@ -50,6 +50,15 @@ class SynchronizationSemanticRefusals {
 	private const SUPPORTED_SYNC_MODE = 'full';
 
 	/**
+	 * The engine class that applies a step's `condition` (openregister#14528).
+	 *
+	 * Named as a string so this class loads on an OpenRegister without it.
+	 *
+	 * @var string
+	 */
+	private const ENGINE_STEP_CONDITION = 'OCA\\OpenRegister\\Service\\Flow\\FlowStepCondition';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IL10N $l10n Translations, so a refusal reads as a sentence.
@@ -96,19 +105,76 @@ class SynchronizationSemanticRefusals {
 		// nothing but translations. A blanket refusal here could only ever say
 		// "there are actions"; the generator can say which ones, and emit
 		// steps for the ones that have an equivalent.
-		foreach (['conditions', 'followUps'] as $key) {
-			if ((array)($synchronization[$key] ?? []) === []) {
-				continue;
-			}
-
+		if ((array)($synchronization['followUps'] ?? []) !== []) {
 			$reasons[] = $this->l10n->t(
 				'%1$s: this synchronization declares them and no generated step evaluates them.',
-				[$key]
+				['followUps']
 			);
 		}
 
-		return array_merge($reasons, $this->sourceConfigRefusals(sourceConfig: $sourceConfig));
+		return array_merge(
+			$reasons,
+			$this->conditionRefusals(conditions: ($synchronization['conditions'] ?? []), sourceConfig: $sourceConfig),
+			$this->sourceConfigRefusals(sourceConfig: $sourceConfig)
+		);
 	}//end refusalsFor()
+
+	/**
+	 * Refusals about `conditions`, which otherwise become a drop gate (integriq#1968).
+	 *
+	 * Only what the gate cannot carry is refused: a path the flow item has no
+	 * equivalent for, an operator that rebinds `var`, an unreadable shape, and
+	 * extra data the legacy engine fetches before judging, which no generated
+	 * step fetches.
+	 *
+	 * @param mixed $conditions   The synchronization's `conditions`.
+	 * @param array $sourceConfig The synchronization's source configuration.
+	 *
+	 * @return array<int, string> The refusal reasons.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-synchronizations-conditions-become-a-drop-gate-on-the-generated-flow
+	 */
+	private function conditionRefusals(mixed $conditions, array $sourceConfig): array {
+		$translator = new SynchronizationConditions();
+		if ($translator->declared(conditions: $conditions) === false) {
+			return [];
+		}
+
+		$reasons = [];
+		// An engine without step conditions ignores the gate's keys, and the flow
+		// would write every item the synchronization screens out.
+		if (class_exists(self::ENGINE_STEP_CONDITION) === false) {
+			$reasons[] = $this->l10n->t('conditions: this OpenRegister does not apply step conditions yet, so the gate would be ignored.');
+		}
+
+		$problems = $translator->problemsIn(conditions: $conditions);
+		if ($problems['shape'] === true) {
+			$reasons[] = $this->l10n->t('conditions: not a JsonLogic expression or a list of them, so no step can evaluate them.');
+		}
+
+		if ($problems['paths'] !== []) {
+			$reasons[] = $this->l10n->t(
+				'conditions read %1$s, which the generated flow item does not carry.',
+				[implode(', ', $problems['paths'])]
+			);
+		}
+
+		if ($problems['scopes'] !== []) {
+			$reasons[] = $this->l10n->t(
+				'conditions use %1$s, which rebind what "var" means inside them, so the paths cannot be rewritten onto the flow item.',
+				[implode(', ', $problems['scopes'])]
+			);
+		}
+
+		$before = ($sourceConfig['fetchExtraDataBeforeConditions'] ?? false);
+		if ($before === true || $before === 'true') {
+			$reasons[] = $this->l10n->t(
+				'sourceConfig.fetchExtraDataBeforeConditions: the conditions judge extra data that no generated step fetches.'
+			);
+		}
+
+		return $reasons;
+	}//end conditionRefusals()
 
 	/**
 	 * Refusals hidden inside `sourceConfig`.

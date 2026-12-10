@@ -653,9 +653,23 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 			// the hash mapping itself (`hashMapping`), see the test below.
 			// 'a reverse mapping' is gone: targetSourceMapping is retired (#2172),
 			// a synchronization runs one way and sending changes back is a flow.
-			'per-pass conditions' => [
-				['conditions' => [['==' => ['status', 'open']]]],
-				'conditions',
+			// Plain per-pass conditions are no refusal any more: they become a
+			// drop gate (integriq#1968). What the gate cannot carry still is.
+			'conditions reading the legacy flow token' => [
+				['conditions' => [['==' => [['var' => 'flowToken.user'], 'x']]]],
+				'"flowToken.user"',
+			],
+			'conditions rebinding var' => [
+				['conditions' => ['some' => [['var' => 'lots'], ['==' => [['var' => 'open'], true]]]]],
+				'some',
+			],
+			'conditions that are not an expression' => [
+				['conditions' => ['open']],
+				'not a JsonLogic expression',
+			],
+			'conditions judging extra data fetched before them' => [
+				['conditions' => ['==' => [['var' => 'status'], 'open']], 'sourceConfig' => ['fetchExtraDataBeforeConditions' => true]],
+				'fetchExtraDataBeforeConditions',
 			],
 			// `actions` is no longer refused wholesale — a fetch_file/after
 			// rule is a step now. What is still refused is a rule whose
@@ -1077,4 +1091,70 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 		$this->assertArrayNotHasKey('payloadFrom', $write['config']);
 		$this->assertSame('target', $commit['config']['targetHashPosition']);
 	}//end testAMappedSynchronizationIsUnchanged()
+
+	/**
+	 * Conditions become a drop gate on the first per-item step (integriq#1968).
+	 *
+	 * The legacy engine screens the bare source object before mapping and
+	 * contract, and keeps an item unless the expression is strictly false; the
+	 * gate reads the same object under `json.source` and says `!== false`.
+	 *
+	 * @return void
+	 */
+	public function testConditionsBecomeADropGateOnTheFirstPerItemStep(): void {
+		$synchronization = $this->synchronization(
+			overrides: ['conditions' => [['==' => [['var' => 'status'], 'open']], ['var' => ['lot.0.id', null]]]]
+		);
+
+		$this->assertSame([], $this->generator->refusalsFor(synchronization: $synchronization));
+
+		$flow = $this->generator->generateFrom(synchronization: $synchronization);
+		$map  = $this->node(flow: $flow, id: 'map');
+
+		$this->assertSame('drop', $map['conditionMode']);
+		$this->assertSame(
+			[
+				'and' => [
+					['!==' => [['==' => [['var' => 'json.source.status'], 'open']], false]],
+					['!==' => [['var' => ['json.source.lot.0.id', null]], false]],
+				],
+			],
+			$map['condition']
+		);
+
+		// Only that step is gated; the config the node reads is untouched.
+		$this->assertArrayNotHasKey('condition', $map['config']);
+		$this->assertArrayNotHasKey('condition', $this->node(flow: $flow, id: 'contract'));
+
+	}//end testConditionsBecomeADropGateOnTheFirstPerItemStep()
+
+	/**
+	 * Without a map step the gate sits on the contract step, still before anything is matched.
+	 *
+	 * @return void
+	 */
+	public function testAnUnmappedSynchronizationGatesTheContractStep(): void {
+		$synchronization = $this->synchronization(
+			overrides: ['sourceTargetMapping' => '', 'conditions' => ['==' => [['var' => 'status'], 'open']]]
+		);
+
+		$contract = $this->node(flow: $this->generator->generateFrom(synchronization: $synchronization), id: 'contract');
+
+		$this->assertSame('drop', $contract['conditionMode']);
+		$this->assertSame(['!==' => [['==' => [['var' => 'json.source.status'], 'open']], false]], $contract['condition']);
+
+	}//end testAnUnmappedSynchronizationGatesTheContractStep()
+
+	/**
+	 * A synchronization without conditions gates nothing.
+	 *
+	 * @return void
+	 */
+	public function testNoConditionsMeansNoGate(): void {
+		foreach ($this->generator->generateFrom(synchronization: $this->synchronization())['nodes'] as $node) {
+			$this->assertArrayNotHasKey('condition', $node);
+			$this->assertArrayNotHasKey('conditionMode', $node);
+		}
+
+	}//end testNoConditionsMeansNoGate()
 }//end class
