@@ -613,7 +613,13 @@
         "Go to the bank": "Zur Bank",
         "Read the accounts again": "Konten erneut lesen",
         "The bank connection could not be started.": "Die Bankverbindung konnte nicht gestartet werden.",
-        "The accounts could not be read from the bank.": "Die Konten konnten nicht von der Bank gelesen werden."
+        "The accounts could not be read from the bank.": "Die Konten konnten nicht von der Bank gelesen werden.",
+        "What to export": "Was exportiert werden soll",
+        "A configuration group": "Eine Konfigurationsgruppe",
+        "Everything that writes into one register": "Alles, was in ein Register schreibt",
+        "Download the endpoints and synchronizations that write into one register, with the sources, mappings, rules and jobs they use. Credentials are always stripped from the export.": "Laden Sie die Endpunkte und Synchronisationen herunter, die in ein Register schreiben, mit den Quellen, Mappings, Regeln und Jobs, die sie verwenden. Zugangsdaten werden immer aus dem Export entfernt.",
+        "Could not load registers": "Register konnten nicht geladen werden",
+        "Register exported": "Register exportiert"
     },
     "plurals": {}
 }

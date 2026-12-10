@@ -5471,7 +5471,13 @@ OC.L10N.register(
         "Go to the bank": "Naar de bank",
         "Read the accounts again": "Rekeningen opnieuw lezen",
         "The bank connection could not be started.": "De bankkoppeling kon niet worden gestart.",
-        "The accounts could not be read from the bank.": "De rekeningen konden niet bij de bank worden gelezen."
+        "The accounts could not be read from the bank.": "De rekeningen konden niet bij de bank worden gelezen.",
+        "What to export": "Wat wil je exporteren",
+        "A configuration group": "Een configuratiegroep",
+        "Everything that writes into one register": "Alles wat in één register schrijft",
+        "Download the endpoints and synchronizations that write into one register, with the sources, mappings, rules and jobs they use. Credentials are always stripped from the export.": "Download de endpoints en synchronisaties die in één register schrijven, met de bronnen, mappings, regels en taken die ze gebruiken. Inloggegevens worden altijd uit de export verwijderd.",
+        "Could not load registers": "Registers konden niet worden geladen",
+        "Register exported": "Register geëxporteerd"
     },
     "nplurals=2; plural=(n != 1);"
 )
