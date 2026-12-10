@@ -329,7 +329,7 @@
                 "or.mapper.findAll",
                 {
                     "limit": 1,
-                    "filter": {
+                    "filters": {
                         "pdokId": "adr-1"
                     }
                 }
@@ -359,6 +359,165 @@
                         }
                     ],
                     "numFound": 1
+                }
+            ]
+        ]
+    },
+    "lookup-stored-other-address": {
+        "result": {
+            "docs": [
+                {
+                    "pdokId": "adr-0363200000218908",
+                    "displayName": "Lauriergracht 14H, 1016RD Amsterdam",
+                    "streetAddress": "Lauriergracht",
+                    "houseNumber": "14h",
+                    "houseNumberAddition": null,
+                    "postalCode": "1016RD",
+                    "addressLocality": "Amsterdam",
+                    "addressRegion": "Noord-Holland",
+                    "addressCountry": "NL",
+                    "bagAddressId": "0363200000218908",
+                    "bagBuildingId": [
+                        "0363100012170432"
+                    ],
+                    "location": {
+                        "type": "Point",
+                        "coordinates": [
+                            4.8825,
+                            52.371
+                        ]
+                    },
+                    "source": "pdok",
+                    "fetchedAt": "(clock)"
+                }
+            ],
+            "numFound": 1
+        },
+        "calls": [
+            [
+                "or.getMapper",
+                {
+                    "register": "integriq",
+                    "schema": "addresses"
+                }
+            ],
+            [
+                "or.mapper.findAll",
+                {
+                    "limit": 1,
+                    "filters": {
+                        "pdokId": "adr-1"
+                    }
+                }
+            ],
+            [
+                "http.get",
+                "https://api.pdok.nl/bzk/locatieserver/search/v3_1/lookup",
+                {
+                    "query": {
+                        "id": "adr-1"
+                    },
+                    "timeout": 10
+                }
+            ],
+            [
+                "cache.set",
+                "circuit",
+                0,
+                "closed"
+            ],
+            [
+                "cache.set",
+                "answer",
+                3600,
+                {
+                    "docs": [
+                        {
+                            "pdokId": "adr-0363200000218908",
+                            "displayName": "Lauriergracht 14H, 1016RD Amsterdam",
+                            "streetAddress": "Lauriergracht",
+                            "houseNumber": "14h",
+                            "houseNumberAddition": null,
+                            "postalCode": "1016RD",
+                            "addressLocality": "Amsterdam",
+                            "addressRegion": "Noord-Holland",
+                            "addressCountry": "NL",
+                            "bagAddressId": "0363200000218908",
+                            "bagBuildingId": [
+                                "0363100012170432"
+                            ],
+                            "location": {
+                                "type": "Point",
+                                "coordinates": [
+                                    4.8825,
+                                    52.371
+                                ]
+                            },
+                            "source": "pdok",
+                            "fetchedAt": "(clock)"
+                        }
+                    ],
+                    "numFound": 1
+                }
+            ],
+            [
+                "or.findAll",
+                {
+                    "limit": 1,
+                    "filters": {
+                        "register": "integriq",
+                        "schema": "addresses",
+                        "pdokId": "adr-0363200000218908"
+                    }
+                },
+                true,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
+                    "register": "integriq",
+                    "schema": "addresses",
+                    "object": {
+                        "pdokId": "adr-0363200000218908",
+                        "displayName": "Lauriergracht 14H, 1016RD Amsterdam",
+                        "streetAddress": "Lauriergracht",
+                        "houseNumber": "14h",
+                        "houseNumberAddition": null,
+                        "postalCode": "1016RD",
+                        "addressLocality": "Amsterdam",
+                        "addressRegion": "Noord-Holland",
+                        "addressCountry": "NL",
+                        "bagAddressId": "0363200000218908",
+                        "bagBuildingId": [
+                            "0363100012170432"
+                        ],
+                        "location": {
+                            "type": "Point",
+                            "coordinates": [
+                                4.8825,
+                                52.371
+                            ]
+                        },
+                        "source": "pdok",
+                        "fetchedAt": "(clock)"
+                    },
+                    "uuid": null,
+                    "_rbac": false,
+                    "_multitenancy": true
+                }
+            ],
+            [
+                "log.debug",
+                "PdokConnector upstream call",
+                {
+                    "endpoint": "lookup",
+                    "cache_hit": false,
+                    "or_hit": false,
+                    "upstream_latency_ms": "(ms)",
+                    "http_status": 200,
+                    "circuit_state": "closed",
+                    "write_through": true
                 }
             ]
         ]
@@ -405,7 +564,7 @@
                 "or.mapper.findAll",
                 {
                     "limit": 1,
-                    "filter": {
+                    "filters": {
                         "pdokId": "adr-1"
                     }
                 }
@@ -650,26 +809,6 @@
         },
         "calls": [
             [
-                "or.getMapper",
-                {
-                    "register": "integriq",
-                    "schema": "addresses"
-                }
-            ],
-            [
-                "or.mapper.findAll",
-                {
-                    "limit": 1,
-                    "geo": {
-                        "near": [
-                            52.37,
-                            4.88
-                        ],
-                        "radius": 10
-                    }
-                }
-            ],
-            [
                 "http.get",
                 "https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse",
                 {
@@ -816,26 +955,6 @@
         },
         "calls": [
             [
-                "or.getMapper",
-                {
-                    "register": "integriq",
-                    "schema": "addresses"
-                }
-            ],
-            [
-                "or.mapper.findAll",
-                {
-                    "limit": 1,
-                    "geo": {
-                        "near": [
-                            52.37,
-                            4.88
-                        ],
-                        "radius": 10
-                    }
-                }
-            ],
-            [
                 "http.get",
                 "https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse",
                 {
@@ -962,45 +1081,51 @@
         "result": {
             "docs": [
                 {
-                    "pdokId": "adr-2",
-                    "fetchedAt": "(fresh)"
+                    "pdokId": "adr-0363200000218908",
+                    "displayName": "Lauriergracht 14H, 1016RD Amsterdam",
+                    "streetAddress": "Lauriergracht",
+                    "houseNumber": "14h",
+                    "houseNumberAddition": null,
+                    "postalCode": "1016RD",
+                    "addressLocality": "Amsterdam",
+                    "addressRegion": "Noord-Holland",
+                    "addressCountry": "NL",
+                    "bagAddressId": "0363200000218908",
+                    "bagBuildingId": [
+                        "0363100012170432"
+                    ],
+                    "location": {
+                        "type": "Point",
+                        "coordinates": [
+                            4.8825,
+                            52.371
+                        ]
+                    },
+                    "source": "pdok",
+                    "fetchedAt": "(clock)"
                 }
             ],
             "numFound": 1
         },
         "calls": [
             [
-                "or.getMapper",
+                "http.get",
+                "https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse",
                 {
-                    "register": "integriq",
-                    "schema": "addresses"
+                    "query": {
+                        "type": "adres",
+                        "lat": 52.37,
+                        "lon": 4.88,
+                        "rows": 1
+                    },
+                    "timeout": 10
                 }
             ],
             [
-                "or.mapper.findAll",
-                {
-                    "limit": 1,
-                    "geo": {
-                        "near": [
-                            52.37,
-                            4.88
-                        ],
-                        "radius": 10
-                    }
-                }
-            ],
-            [
-                "log.debug",
-                "PdokConnector upstream call",
-                {
-                    "endpoint": "reverse",
-                    "cache_hit": true,
-                    "or_hit": true,
-                    "upstream_latency_ms": null,
-                    "http_status": null,
-                    "circuit_state": "closed",
-                    "write_through": false
-                }
+                "cache.set",
+                "circuit",
+                0,
+                "closed"
             ],
             [
                 "cache.set",
@@ -1009,11 +1134,91 @@
                 {
                     "docs": [
                         {
-                            "pdokId": "adr-2",
-                            "fetchedAt": "(fresh)"
+                            "pdokId": "adr-0363200000218908",
+                            "displayName": "Lauriergracht 14H, 1016RD Amsterdam",
+                            "streetAddress": "Lauriergracht",
+                            "houseNumber": "14h",
+                            "houseNumberAddition": null,
+                            "postalCode": "1016RD",
+                            "addressLocality": "Amsterdam",
+                            "addressRegion": "Noord-Holland",
+                            "addressCountry": "NL",
+                            "bagAddressId": "0363200000218908",
+                            "bagBuildingId": [
+                                "0363100012170432"
+                            ],
+                            "location": {
+                                "type": "Point",
+                                "coordinates": [
+                                    4.8825,
+                                    52.371
+                                ]
+                            },
+                            "source": "pdok",
+                            "fetchedAt": "(clock)"
                         }
                     ],
                     "numFound": 1
+                }
+            ],
+            [
+                "or.findAll",
+                {
+                    "limit": 1,
+                    "filters": {
+                        "register": "integriq",
+                        "schema": "addresses",
+                        "pdokId": "adr-0363200000218908"
+                    }
+                },
+                true,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
+                    "register": "integriq",
+                    "schema": "addresses",
+                    "object": {
+                        "pdokId": "adr-0363200000218908",
+                        "displayName": "Lauriergracht 14H, 1016RD Amsterdam",
+                        "streetAddress": "Lauriergracht",
+                        "houseNumber": "14h",
+                        "houseNumberAddition": null,
+                        "postalCode": "1016RD",
+                        "addressLocality": "Amsterdam",
+                        "addressRegion": "Noord-Holland",
+                        "addressCountry": "NL",
+                        "bagAddressId": "0363200000218908",
+                        "bagBuildingId": [
+                            "0363100012170432"
+                        ],
+                        "location": {
+                            "type": "Point",
+                            "coordinates": [
+                                4.8825,
+                                52.371
+                            ]
+                        },
+                        "source": "pdok",
+                        "fetchedAt": "(clock)"
+                    },
+                    "uuid": null,
+                    "_rbac": false,
+                    "_multitenancy": true
+                }
+            ],
+            [
+                "log.debug",
+                "PdokConnector upstream call",
+                {
+                    "endpoint": "reverse",
+                    "cache_hit": false,
+                    "or_hit": false,
+                    "upstream_latency_ms": "(ms)",
+                    "http_status": 200,
+                    "circuit_state": "closed",
+                    "write_through": true
                 }
             ]
         ]
@@ -1060,7 +1265,7 @@
                 "or.mapper.findAll",
                 {
                     "limit": 1,
-                    "filter": {
+                    "filters": {
                         "pdokId": "adr-1"
                     }
                 }
@@ -1227,7 +1432,7 @@
                 "or.mapper.findAll",
                 {
                     "limit": 1,
-                    "filter": {
+                    "filters": {
                         "pdokId": "adr-1"
                     }
                 }
@@ -1366,7 +1571,7 @@
                 "or.mapper.findAll",
                 {
                     "limit": 1,
-                    "filter": {
+                    "filters": {
                         "pdokId": "adr-1"
                     }
                 }
@@ -1431,26 +1636,6 @@
             "numFound": 1
         },
         "calls": [
-            [
-                "or.getMapper",
-                {
-                    "register": "integriq",
-                    "schema": "addresses"
-                }
-            ],
-            [
-                "or.mapper.findAll",
-                {
-                    "limit": 1,
-                    "geo": {
-                        "near": [
-                            52.37,
-                            4.88
-                        ],
-                        "radius": 10
-                    }
-                }
-            ],
             [
                 "http.get",
                 "https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse",
