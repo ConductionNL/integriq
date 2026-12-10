@@ -3920,7 +3920,7 @@
 			"area": "mapping",
 			"name": "Read a field live from a base registry instead of keeping a copy.",
 			"source": "dossiq-round4",
-			"integriq": "partial",
+			"integriq": "yes",
 			"built": {
 				"state": "built",
 				"change": [
@@ -3928,7 +3928,7 @@
 					"registry-bindings-speak-the-registry-api"
 				],
 				"owner": "ConductionNL/integriq",
-				"evidence": "Integriq half built: lib/PropertySource/ (PropertySourceResolver, BAG/BRP/KvK providers over existing sources, provenance, staleness budget, labelled last value when unreachable, ListResyncService) behind /api/property-sources/{provider}/suggest|resolve|resync, reached from Sources > Look up in a base registry (src/dialogs/RegistryLookupDialog.vue: search, resolve a suggestion by its identifier, provenance and state, read again skipping the cache, resync a list). Tests: tests/vitest/registryLookupDialog.spec.js (8) plus the existing PropertySource PHPUnit suite. A form field cannot yet read live: that needs x-openregister-property-source on a schema property (openregister#4168) and the declaration on a case type (dossiq#3188), so the rating stays partial. Built by change registry-backed-field-source (archived 2026-09-29).",
+				"evidence": "Integriq half built: lib/PropertySource/ (PropertySourceResolver, BAG/BRP/KvK providers over existing sources, provenance, staleness budget, labelled last value when unreachable, ListResyncService) behind /api/property-sources/{provider}/suggest|resolve|resync, reached from Sources > Look up in a base registry (src/dialogs/RegistryLookupDialog.vue: search, resolve a suggestion by its identifier, provenance and state, read again skipping the cache, resync a list). Tests: tests/vitest/registryLookupDialog.spec.js (8) plus the existing PropertySource PHPUnit suite. A form field reads live: OpenRegister declares x-openregister-property-source on a schema property (openregister#4168, lib/Db/Schema/PropertySourceConfigShape.php, lib/Service/Schemas/PropertySourceDeclaration.php) and dossiq declares it on its case fields (dossiq#3188, registry-backed-fields-take-over-the-fixed-slots), resolved through integriq's PropertySourceResolver when OpenRegister's own leaf is unavailable. Live 2026-12-10 on NC 34.0.6 + PostgreSQL 16 (dossiq#9399): person, company and address on a new dossiq case gave the same records through OpenRegister's leaf and through integriq's property source with that leaf off. Built by change registry-backed-field-source (archived 2026-09-29).",
 				"requirement": "openspec/specs/registry-field-source :: A property source is resolved through one provider contract (REQ-RFS-001)",
 				"spec": "openspec/specs/registry-field-source"
 			},
