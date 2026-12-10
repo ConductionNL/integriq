@@ -219,6 +219,52 @@ describe('CircuitBreakerBadge', () => {
 		expect(http.post).not.toHaveBeenCalled()
 	})
 
+	it('trips a closed breaker by hand and counts the cooldown from the answer (#2174)', async () => {
+		const openedAt = Math.floor(new Date('2026-11-12T12:00:00Z').getTime() / 1000)
+		http.post.mockResolvedValueOnce({
+			data: { circuitBreakerState: 'open', circuitBreakerOpenedAt: openedAt },
+		})
+		const wrapper = badge({
+			value: { objectId: 's1', object: { circuitBreakerState: 'closed' } },
+		})
+
+		expect(wrapper.find('[data-testid="circuit-breaker-reset"]').exists()).toBe(false)
+		await wrapper.find('[data-testid="circuit-breaker-trip"]').trigger('click')
+		await flushPromises()
+
+		expect(http.post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/sources/s1/circuit-breaker/trip',
+		)
+		expect(wrapper.find('[data-testid="circuit-breaker-state"]').text()).toBe('Circuit open')
+		expect(wrapper.find('[data-testid="circuit-breaker-cooldown"]').text()).toBe('Cooldown: 30s')
+		expect(wrapper.find('[data-testid="circuit-breaker-trip"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="circuit-breaker-reset"]').exists()).toBe(true)
+		expect(toasts).toEqual([['success', 'Circuit breaker tripped']])
+
+		// A reset after the trip closes it again.
+		http.post.mockResolvedValueOnce({ data: {} })
+		await wrapper.find('[data-testid="circuit-breaker-reset"]').trigger('click')
+		await flushPromises()
+		expect(wrapper.vm.isOpen).toBe(false)
+		expect(wrapper.find('[data-testid="circuit-breaker-cooldown"]').exists()).toBe(false)
+	})
+
+	it('reports a failed trip and stays closed, and sends nothing without an id', async () => {
+		http.post.mockRejectedValueOnce({ response: { data: { error: 'Forbidden' } } })
+		const wrapper = badge({ value: { objectId: 's1', object: {} } })
+
+		await wrapper.vm.trip()
+
+		expect(toasts).toEqual([['error', 'Failed to trip circuit breaker: Forbidden']])
+		expect(wrapper.vm.isOpen).toBe(false)
+
+		http.post.mockReset()
+		const idless = badge({ value: { object: {} } })
+		expect(idless.find('[data-testid="circuit-breaker-trip"]').attributes('disabled')).toBeDefined()
+		await idless.vm.trip()
+		expect(http.post).not.toHaveBeenCalled()
+	})
+
 	it('stops ticking when unmounted', () => {
 		const clear = vi.spyOn(globalThis, 'clearInterval')
 		const wrapper = badge({ value: { object: {} } })

@@ -2,6 +2,8 @@ OC.L10N.register(
     "integriq",
     {
         "synchronizations": "Synchronisierungen",
+        "Fixed value": "Fester Wert",
+        "Add fixed value": "Festen Wert hinzufügen",
         "A signing secret is configured (hidden).": "Ein Signaturgeheimnis ist konfiguriert (verborgen).",
         "Copied to clipboard": "In die Zwischenablage kopiert",
         "Copy": "Kopieren",
@@ -516,9 +518,7 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["%n Aufruf erneut zustellen","%n Aufrufe erneut zustellen"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} Aktivität kam ohne imow-id oder Aktivitäts-ID an und kann nicht zugeordnet werden.","{count} Aktivitäten kamen ohne imow-id oder Aktivitäts-ID an und können nicht zugeordnet werden."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox-Brief wartet seit mehr als 24 Stunden auf ein Ergebnis von Logius. Sein Status bleibt „gesendet“; ebMS-Adapter und Leveranciersportaal prüfen.","%n Berichtenbox-Briefe warten seit mehr als 24 Stunden auf ein Ergebnis von Logius. Ihr Status bleibt „gesendet“; ebMS-Adapter und Leveranciersportaal prüfen."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} Konto ist in dieser Gruppe.","{count} Konten sind in dieser Gruppe."],
-        "Fixed value": "Fester Wert",
-        "Add fixed value": "Festen Wert hinzufügen"
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} Konto ist in dieser Gruppe.","{count} Konten sind in dieser Gruppe."]
     },
     "nplurals=2; plural=(n != 1);"
 )
