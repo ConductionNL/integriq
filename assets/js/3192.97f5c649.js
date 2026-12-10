@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkintegriq_docs)?globalThis.webpackChunkintegriq_docs:globalThis.webpackChunkintegriq_docs=[]).push([[3192],{13192(e,i,r){r.d(i,{createArchitectureServices:()=>c.S});var c=r(84549);r(80184)}}]);
