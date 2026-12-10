@@ -99,4 +99,15 @@ class RemoveRetiredActionsTest extends TestCase {
 		$this->assertSame($actions, $labels);
 		$this->assertSame($actions, $areas);
 	}//end testTheSeedNoLongerCarriesTheRetiredActions()
+
+	/**
+	 * The step names itself for the upgrade output.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesWhatItRemoves(): void {
+		$step = new RemoveRetiredActions($this->createMock(ActionAuthServiceInterface::class), $this->createMock(LoggerInterface::class));
+
+		$this->assertSame('Remove the actions of the retired job, synchronization and mapping pages from the action matrix', $step->getName());
+	}//end testTheStepNamesWhatItRemoves()
 }//end class

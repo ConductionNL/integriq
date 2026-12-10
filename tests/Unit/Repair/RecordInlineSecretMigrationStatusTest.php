@@ -549,4 +549,15 @@ class RecordInlineSecretMigrationStatusTest extends TestCase {
 		$this->assertLessThan($remove, $record, 'The migration must run before the Phase D removal.');
 		$this->assertLessThan($mat, $remove, 'The Phase D removal must run before MaterializeCatalogItems.');
 	}//end testRepairStepOrderingContract()
+
+	/**
+	 * The step names itself for the upgrade output.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesWhatItDoes(): void {
+		$step = $this->makeStep([], new RecordingAppConfig());
+
+		$this->assertSame('Migrate Integriq source inline secrets to the broker, then record the Phase D gate', $step->getName());
+	}//end testTheStepNamesWhatItDoes()
 }//end class

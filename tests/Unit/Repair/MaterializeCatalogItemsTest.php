@@ -331,4 +331,15 @@ class MaterializeCatalogItemsTest extends TestCase {
 
 		$this->assertSame(['info: Integriq: materialized 1 of 1 catalog_item entries.'], $lines);
 	}//end testAStaleCardThatCannotBeDeletedIsLogged()
+
+	/**
+	 * The step names itself for the upgrade output.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesWhatItMaterializes(): void {
+		$step = $this->makeStep($this->createMock(CatalogRegistryServiceInterface::class), $this->createMock(OrObjectService::class));
+
+		$this->assertSame('Materialize Integriq catalog_item objects (connector-catalog-ui)', $step->getName());
+	}//end testTheStepNamesWhatItMaterializes()
 }//end class
