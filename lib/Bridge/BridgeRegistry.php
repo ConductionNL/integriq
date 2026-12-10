@@ -23,6 +23,7 @@ namespace OCA\Integriq\Bridge;
 use OCP\IAppConfig;
 use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * A bridge opens the connection from inside the customer's network, so
@@ -174,13 +175,13 @@ class BridgeRegistry implements BridgeRegistryInterface {
 	 *
 	 * @return void
 	 *
-	 * @throws \RuntimeException When the bridges cannot be encoded (nothing is written).
+	 * @throws RuntimeException When the bridges cannot be encoded (nothing is written).
 	 */
 	private function store(array $bridges): void {
 		// A label with invalid UTF-8 is stored with U+FFFD; never write '{}' over every other bridge.
 		$encoded = json_encode($bridges, JSON_INVALID_UTF8_SUBSTITUTE);
 		if ($encoded === false) {
-			throw new \RuntimeException('Bridge registry could not be encoded: '.json_last_error_msg());
+			throw new RuntimeException('Bridge registry could not be encoded: '.json_last_error_msg());
 		}
 
 		$this->appConfig->setValueString(self::APP_ID, self::BRIDGES_KEY, $encoded);
