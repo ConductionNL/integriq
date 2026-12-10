@@ -16,6 +16,10 @@ answers 503 so a channel delivers again) had the same duplicate risk.
 - The record of what was seen is the stored `intake_message` objects; nothing
   extra is kept, so the store is bounded by the messages' own retention rather
   than by a separate TTL table.
+- Found by the live check (tasks 3.x): a routing rule may hand its target a
+  fixed value (`{type: const, value}`), so a rule can name the dossiq case
+  type a case is opened with; before, no channel message could open a dossiq
+  case. dossiq writes a value of its own `intakeChannel` enum for a channel id.
 - The signed-in leg (the Office add-in) keeps routing every send: sending the
   same document again is a deliberate act there, not a replay.
 
