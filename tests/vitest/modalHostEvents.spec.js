@@ -77,6 +77,9 @@ stubModal(
 	[],
 )
 stubModal('../../src/modals/PromotePreviewModal.vue', 'PromotePreviewModal', [])
+stubModal('../../src/dialogs/BankConnectDialog.vue', 'BankConnectDialog', [
+	'connectionId',
+])
 stubModal(
 	'../../src/dialogs/SharePointPublicationSetupDialog.vue',
 	'SharePointPublicationSetupDialog',
@@ -193,6 +196,7 @@ const cases = [
 		{},
 	],
 	[bus.EVENT_OPEN_REGISTRY_LOOKUP, 'RegistryLookupDialog', {}, {}],
+	[bus.EVENT_OPEN_BANK_CONNECT, 'BankConnectDialog', {}, { connectionId: '' }],
 	[bus.EVENT_OPEN_GATEWAY_CATALOGUE, 'GatewayCatalogueDialog', {}, {}],
 	[
 		bus.EVENT_OPEN_OPENAPI_IMPORT,
@@ -289,6 +293,24 @@ describe('ModalHost', () => {
 		expect(vm.testMapping.open).toBe(false)
 		expect(vm.runAction.open).toBe(false)
 		expect(vm.linkSource.open).toBe(false)
+	})
+
+	it('back from the bank with a granted connection, opens the bank dialog on it and cleans the URL', async () => {
+		window.history.replaceState(null, '', '/apps/integriq/sources?connectionId=c-1&consent=granted&page=2')
+		mountHost()
+		await wrapper.vm.$nextTick()
+		expect(modal('BankConnectDialog').props('open')).toBe(true)
+		expect(modal('BankConnectDialog').props('connectionId')).toBe('c-1')
+		expect(window.location.search).toBe('?page=2')
+		window.history.replaceState(null, '', '/')
+	})
+
+	it('leaves a ?ref it did not ask for alone', () => {
+		window.history.replaceState(null, '', '/apps/integriq/sources?ref=REQ-1')
+		mountHost()
+		expect(modal('BankConnectDialog').props('open')).toBe(false)
+		expect(window.location.search).toBe('?ref=REQ-1')
+		window.history.replaceState(null, '', '/')
 	})
 
 	it('opens the link dialog for ?link=1 on App connections and drops link from the URL', () => {
