@@ -26,6 +26,7 @@ require_once __DIR__ . '/BrokeredCallServiceTest.php';
 
 use OCA\Integriq\Service\BrokeredCallConfigurationException;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Service\Credential\CredentialAccessDeniedException;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
 use OCP\IUser;
@@ -78,6 +79,8 @@ class FakeFieldBroker extends FakeInjectingBroker {
 
 /**
  * Tests for credential placeholders outside `authentication` and for named fields.
+ *
+ * @covers \OCA\Integriq\Service\BrokeredCallService
  */
 class BrokeredCallServiceFieldsTest extends TestCase {
 
@@ -92,6 +95,11 @@ class BrokeredCallServiceFieldsTest extends TestCase {
 	 * @var FakeFieldBroker
 	 */
 	private FakeFieldBroker $broker;
+
+	/**
+	 * @var LoggerInterface&\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private LoggerInterface $logger;
 
 	/**
 	 * A service with a session user who owns the credential, and a field-aware broker.
@@ -129,7 +137,7 @@ class BrokeredCallServiceFieldsTest extends TestCase {
 			$appManager,
 			$userSession,
 			$userManager,
-			$this->createMock(LoggerInterface::class),
+			$this->logger = $this->createMock(LoggerInterface::class),
 			$this->createMock(ContainerInterface::class),
 		);
 		$this->broker  = new FakeFieldBroker();
@@ -259,6 +267,48 @@ class BrokeredCallServiceFieldsTest extends TestCase {
 
 		$this->service->hydrateInjectableConfiguration(['location' => $this->ref('url')]);
 	}//end testABrokerWithoutFieldReadsFailsClosed()
+
+	/**
+	 * A configuration without placeholders outside the secret positions is returned as is, without a broker read.
+	 *
+	 * @return void
+	 */
+	public function testAConfigurationWithoutPlaceholdersIsReturnedUnread(): void {
+		$config = ['location' => 'https://plain.example.nl', 'authentication' => ['secret' => $this->ref(null)]];
+
+		$this->assertSame($config, $this->service->hydrateInjectableConfiguration($config));
+		$this->assertSame([], $this->broker->fieldCalls);
+	}//end testAConfigurationWithoutPlaceholdersIsReturnedUnread()
+
+	/**
+	 * A broker refusal is logged and becomes a configuration error naming the fix; the next read starts afresh.
+	 *
+	 * @return void
+	 */
+	public function testABrokerRefusalIsAConfigurationError(): void {
+		$this->broker->throwable = new CredentialAccessDeniedException('app not allowed');
+		$this->logger->expects($this->once())->method('warning')->with(
+			'[BrokeredCallService] credential broker refused a field read',
+			$this->callback(
+				static fn (array $context): bool => $context['credentialId'] === self::UUID
+					&& $context['reason'] === 'app not allowed'
+					&& $context['sessionless'] === false
+			)
+		);
+
+		try {
+			$this->service->hydrateInjectableConfiguration(['location' => $this->ref('url')]);
+			$this->fail('A broker refusal must surface as a configuration error.');
+		} catch (BrokeredCallConfigurationException $exception) {
+			$this->assertStringContainsString('refused to read the credential (app not allowed)', $exception->getMessage());
+			$this->assertStringContainsString('Add "integriq" to the credential\'s allowedApps', $exception->getMessage());
+		}
+
+		$this->broker->throwable = null;
+		$hydrated = $this->service->hydrateInjectableConfiguration(['location' => $this->ref('url')]);
+		$this->assertSame('https://zgw.example.nl/api', $hydrated['location']);
+		$this->assertCount(2, $this->broker->fieldCalls);
+	}//end testABrokerRefusalIsAConfigurationError()
 
 	/**
 	 * A host-locked proxy credential is never read app-side.
