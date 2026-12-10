@@ -46,6 +46,7 @@ import DigitalPostAccountSettings from './DigitalPostAccountSettings.vue'
 import DsoActivityMappingSettings from './DsoActivityMappingSettings.vue'
 import DsoPkiSettings from './DsoPkiSettings.vue'
 import ErrorSinkSettings from './ErrorSinkSettings.vue'
+import EudiIssuerKeySettings from './EudiIssuerKeySettings.vue'
 import ExpressionSourceSettings from './ExpressionSourceSettings.vue'
 import IdpRegistrationSettings from './IdpRegistrationSettings.vue'
 import InformationCategoryStarterSetSettings from './InformationCategoryStarterSetSettings.vue'
@@ -100,6 +101,7 @@ export default {
 		DsoActivityMappingSettings,
 		DsoPkiSettings,
 		ErrorSinkSettings,
+		EudiIssuerKeySettings,
 		ExpressionSourceSettings,
 		IdpRegistrationSettings,
 		MappingLookupSettings,
