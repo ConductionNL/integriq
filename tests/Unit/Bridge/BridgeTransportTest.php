@@ -173,8 +173,9 @@ class BridgeTransportTest extends TestCase {
 	}//end testRevokingAnUnknownBridgeReportsIt()
 
 	/**
-	 * Stored bridges that are not a JSON object read as none, and an unencodable
-	 * label never leaves undecodable JSON in the app config.
+	 * Stored bridges that are not a JSON object read as none, and a label with
+	 * invalid UTF-8 is stored with a replacement character instead of wiping
+	 * every other registered bridge.
 	 *
 	 * @return void
 	 */
@@ -184,8 +185,13 @@ class BridgeTransportTest extends TestCase {
 
 		$this->assertSame([], $registry->all());
 
+		$registry->register(bridgeId: 'b-0', label: 'Kantoor');
 		$registry->register(bridgeId: 'b-1', label: "\xff");
 
-		$this->assertSame('{}', $this->config[BridgeRegistry::BRIDGES_KEY]);
+		$stored = json_decode($this->config[BridgeRegistry::BRIDGES_KEY], true);
+		$this->assertSame(['b-0', 'b-1'], array_keys($stored));
+		$this->assertSame('Kantoor', $stored['b-0']['label']);
+		$this->assertSame("\u{FFFD}", $stored['b-1']['label']);
+		$this->assertTrue($registry->isActive('b-0'));
 	}//end testUnreadableOrUnencodableBridgesNeverCorruptTheStore()
 }//end class

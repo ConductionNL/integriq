@@ -173,11 +173,14 @@ class BridgeRegistry implements BridgeRegistryInterface {
 	 * @param array<string,array<string,mixed>> $bridges The bridges.
 	 *
 	 * @return void
+	 *
+	 * @throws \RuntimeException When the bridges cannot be encoded (nothing is written).
 	 */
 	private function store(array $bridges): void {
-		$encoded = json_encode($bridges);
+		// A label with invalid UTF-8 is stored with U+FFFD; never write '{}' over every other bridge.
+		$encoded = json_encode($bridges, JSON_INVALID_UTF8_SUBSTITUTE);
 		if ($encoded === false) {
-			$encoded = '{}';
+			throw new \RuntimeException('Bridge registry could not be encoded: '.json_last_error_msg());
 		}
 
 		$this->appConfig->setValueString(self::APP_ID, self::BRIDGES_KEY, $encoded);
