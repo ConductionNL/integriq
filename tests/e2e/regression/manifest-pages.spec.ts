@@ -261,6 +261,7 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{ id: 'FscCalls', route: '/messages/fsc', type: 'logs' },
 	{ id: 'ZgwTranslations', route: '/messages/zgw-translations', type: 'logs' },
 	{ id: 'RisSyncRecords', route: '/messages/ris', type: 'logs' },
+	{ id: 'DsoVerzoeken', route: '/messages/dso', type: 'logs' },
 	{ id: 'Store', route: '/store', type: 'index' },
 	{ id: 'DirectoryRuns', route: '/directory-runs', type: 'logs' },
 	{ id: 'Promotions', route: '/promotions', type: 'logs' },

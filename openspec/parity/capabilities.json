@@ -7156,7 +7156,7 @@
 			"built": {
 				"state": "built",
 				"owner": "ConductionNL/integriq",
-				"evidence": "appinfo/routes.php:38 dSO#receiveRequest -> lib/Controller/DSOController.php:132 receiveRequest() (machine webhook with real PKI/HMAC signature verification per routes.php comment); routes.php:46-48 dSO#listVerzoeken/status/postOutbound -> lib/Controller/DSOController.php (the handoff route was removed by retire-dso-case-handoff; the case app takes the mapped dso_verzoek). A repo-wide search of src/ finds zero calls to /api/dso/verzoeken anywhere, and src/views/admin/ contains only ActionAuthMatrix.vue, AdminSettings.vue and DsoPkiSettings.vue, no verzoeken review page.",
+				"evidence": "appinfo/routes.php:38 dSO#receiveRequest -> lib/Controller/DSOController.php:132 receiveRequest() (machine webhook with real PKI/HMAC signature verification per routes.php comment); routes.php:46-48 dSO#listVerzoeken/status/postOutbound -> lib/Controller/DSOController.php (the handoff route was removed by retire-dso-case-handoff; the case app takes the mapped dso_verzoek). A repo-wide search of src/ finds zero calls to /api/dso/verzoeken anywhere, and src/views/admin/ contains only ActionAuthMatrix.vue, AdminSettings.vue and DsoPkiSettings.vue, no verzoeken review page. Received applications are read on the DSO applications logs page (src/manifest.json page DsoVerzoeken, route /messages/dso, logs hub tile; #2174).",
 				"spec": "openspec/specs/dso-omgevingsloket",
 				"requirement": "openspec/specs/dso-omgevingsloket :: STAM Koppelvlak Endpoint Registration (REQ-DSO-001)",
 				"change": [
