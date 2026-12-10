@@ -1034,6 +1034,12 @@
             "handler": "openRegistryLookupHandler"
           },
           {
+            "id": "bank-connect",
+            "label": "Connect a bank account",
+            "icon": "BankOutline",
+            "handler": "openBankConnectHandler"
+          },
+          {
             "id": "gateway-catalogue",
             "label": "Statutory gateways",
             "icon": "ScaleBalance",

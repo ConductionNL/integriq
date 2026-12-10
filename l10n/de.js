@@ -518,7 +518,19 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["%n Aufruf erneut zustellen","%n Aufrufe erneut zustellen"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} Aktivität kam ohne imow-id oder Aktivitäts-ID an und kann nicht zugeordnet werden.","{count} Aktivitäten kamen ohne imow-id oder Aktivitäts-ID an und können nicht zugeordnet werden."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox-Brief wartet seit mehr als 24 Stunden auf ein Ergebnis von Logius. Sein Status bleibt „gesendet“; ebMS-Adapter und Leveranciersportaal prüfen.","%n Berichtenbox-Briefe warten seit mehr als 24 Stunden auf ein Ergebnis von Logius. Ihr Status bleibt „gesendet“; ebMS-Adapter und Leveranciersportaal prüfen."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} Konto ist in dieser Gruppe.","{count} Konten sind in dieser Gruppe."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} Konto ist in dieser Gruppe.","{count} Konten sind in dieser Gruppe."],
+        "Connect a bank account": "Bankkonto verbinden",
+        "You give consent at your bank. After that, Integriq reads the transactions of the accounts you chose.": "Sie geben die Zustimmung bei Ihrer Bank. Danach liest Integriq die Umsätze der gewählten Konten.",
+        "Bank connection source": "Quelle für die Bankverbindung",
+        "There is no enabled source of type PSD2 yet. Add one first.": "Es gibt noch keine aktive Quelle vom Typ PSD2. Legen Sie zuerst eine an.",
+        "Bank identifier": "Bankkennung",
+        "The code of the bank at your bank data provider.": "Der Code der Bank bei Ihrem Bankdatenanbieter.",
+        "Your bank gave consent.": "Ihre Bank hat die Zustimmung erteilt.",
+        "The bank shared no accounts.": "Die Bank hat keine Konten freigegeben.",
+        "Go to the bank": "Zur Bank",
+        "Read the accounts again": "Konten erneut lesen",
+        "The bank connection could not be started.": "Die Bankverbindung konnte nicht gestartet werden.",
+        "The accounts could not be read from the bank.": "Die Konten konnten nicht von der Bank gelesen werden."
     },
     "nplurals=2; plural=(n != 1);"
 )

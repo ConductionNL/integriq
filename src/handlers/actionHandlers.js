@@ -27,6 +27,7 @@ import { releaseHeldMessage, withdrawHeldMessage } from './heldMessage.js'
 import { logsLocation, VIEW_LOGS_TARGETS } from './logTargets.js'
 import {
 	EVENT_OPEN_ADD_ENDPOINT_RULE,
+	EVENT_OPEN_BANK_CONNECT,
 	EVENT_OPEN_CONFIGURATION_EXPORT,
 	EVENT_OPEN_CONFIGURATION_IMPORT,
 	EVENT_OPEN_DIRECTORY_RUN,
@@ -313,6 +314,17 @@ export function openPromotionHandler() {
  */
 export function openRegistryLookupHandler() {
 	modalBus.emit(EVENT_OPEN_REGISTRY_LOOKUP, {})
+}
+
+/**
+ * Open "Connect a bank account" (psd2-ais-bank-feed-connector): pick a PSD2
+ * source and the bank, and go to the bank to give consent. Wired to the
+ * Sources page's "Connect a bank account" header action.
+ *
+ * @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#requirement-redirect-based-sca-consent-flow-req-002
+ */
+export function openBankConnectHandler() {
+	modalBus.emit(EVENT_OPEN_BANK_CONNECT, {})
 }
 
 /**

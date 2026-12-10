@@ -70,6 +70,10 @@
 		<RegistryLookupDialog
 			:open="registryLookup.open"
 			@close="closeRegistryLookup" />
+		<BankConnectDialog
+			:open="bankConnect.open"
+			:connectionId="bankConnect.connectionId"
+			@close="closeBankConnect" />
 		<GatewayCatalogueDialog
 			:open="gatewayCatalogue.open"
 			@close="closeGatewayCatalogue" />
@@ -96,6 +100,8 @@
 </template>
 
 <script>
+import { generateUrl } from '@nextcloud/router'
+import BankConnectDialog from '../../dialogs/BankConnectDialog.vue'
 import CatalogItemDetailDialog from '../../dialogs/CatalogItemDetailDialog.vue'
 import ExportConfigurationDialog from '../../dialogs/ExportConfigurationDialog.vue'
 import GatewayCatalogueDialog from '../../dialogs/GatewayCatalogueDialog.vue'
@@ -114,8 +120,10 @@ import RunActionModal from './RunActionModal.vue'
 import TestMappingModal from './TestMappingModal.vue'
 import TestServiceFetchModal from './TestServiceFetchModal.vue'
 import TestSourceModal from './TestSourceModal.vue'
+import { bankReturnTarget, consentReturn, returnUrl } from '../../dialogs/bankConnect.js'
 import {
 	EVENT_OPEN_ADD_ENDPOINT_RULE,
+	EVENT_OPEN_BANK_CONNECT,
 	EVENT_OPEN_CATALOG_ITEM_DETAIL,
 	EVENT_OPEN_CONFIGURATION_EXPORT,
 	EVENT_OPEN_CONFIGURATION_IMPORT,
@@ -150,6 +158,7 @@ export default {
 		SubscriptionSigningModal,
 		CatalogItemDetailDialog,
 		ImportPreviewDialog,
+		BankConnectDialog,
 		ExportConfigurationDialog,
 		PromotePreviewModal,
 		SharePointPublicationSetupDialog,
@@ -176,6 +185,7 @@ export default {
 			promotion: { open: false },
 			sharePointPublicationSetup: { open: false },
 			registryLookup: { open: false },
+			bankConnect: { open: false, connectionId: '' },
 			gatewayCatalogue: { open: false },
 			openApiImport: { open: false, initialDocument: '', initialPrefix: '' },
 			sourceResidency: { open: false, source: null },
@@ -233,6 +243,8 @@ export default {
 			this.openSharePointPublicationSetup,
 		)
 		modalBus.on(EVENT_OPEN_REGISTRY_LOOKUP, this.openRegistryLookup)
+		modalBus.on(EVENT_OPEN_BANK_CONNECT, this.openBankConnect)
+		this.openBankConnectReturn()
 		modalBus.on(EVENT_OPEN_GATEWAY_CATALOGUE, this.openGatewayCatalogue)
 		modalBus.on(EVENT_OPEN_OPENAPI_IMPORT, this.openOpenApiImport)
 		modalBus.on(EVENT_OPEN_REGISTRATION_TEST, this.openRegistrationTest)
@@ -258,6 +270,7 @@ export default {
 			this.openSharePointPublicationSetup,
 		)
 		modalBus.off(EVENT_OPEN_REGISTRY_LOOKUP, this.openRegistryLookup)
+		modalBus.off(EVENT_OPEN_BANK_CONNECT, this.openBankConnect)
 		modalBus.off(EVENT_OPEN_GATEWAY_CATALOGUE, this.openGatewayCatalogue)
 		modalBus.off(EVENT_OPEN_OPENAPI_IMPORT, this.openOpenApiImport)
 		modalBus.off(EVENT_OPEN_REGISTRATION_TEST, this.openRegistrationTest)
@@ -435,6 +448,41 @@ export default {
 		/** @spec openspec/specs/registry-field-source/spec.md#requirement-a-property-source-is-resolved-through-one-provider-contract-req-rfs-001 */
 		closeRegistryLookup() {
 			this.registryLookup = { open: false }
+		},
+
+		/** @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#requirement-redirect-based-sca-consent-flow-req-002 */
+		openBankConnect() {
+			this.bankConnect = { open: true, connectionId: '' }
+		},
+
+		/** @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#requirement-redirect-based-sca-consent-flow-req-002 */
+		closeBankConnect() {
+			this.bankConnect = { open: false, connectionId: '' }
+		},
+
+		/**
+		 * Back from the bank: a consent reference goes to the callback first;
+		 * the callback's return with a new connection shows its accounts,
+		 * and the return parameters come off the address.
+		 *
+		 * @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#scenario-callback-finalises-consent-and-stores-only-the-reference
+		 */
+		openBankConnectReturn() {
+			const target = bankReturnTarget(
+				window.location.search,
+				window.sessionStorage,
+				generateUrl('/apps/integriq/api/psd2/callback'),
+			)
+			if (target !== null) {
+				window.location.assign(target)
+				return
+			}
+			const connectionId = consentReturn(window.location.search)
+			if (connectionId === null) {
+				return
+			}
+			this.bankConnect = { open: true, connectionId }
+			window.history.replaceState(window.history.state, '', returnUrl(window.location.href))
 		},
 
 		/** @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#requirement-a-gateway-declares-where-its-endpoint-sits-req-sg-008 */

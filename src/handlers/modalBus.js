@@ -63,6 +63,8 @@ export const EVENT_OPEN_PROMOTION = 'open-promotion'
 export const EVENT_OPEN_LINK_SOURCE = 'open-link-source'
 // registry-backed-field-source: try a base-registry lookup from the Sources page.
 export const EVENT_OPEN_REGISTRY_LOOKUP = 'open-registry-lookup'
+// psd2-ais-bank-feed-connector: connect a bank account from the Sources page.
+export const EVENT_OPEN_BANK_CONNECT = 'open-bank-connect'
 // statutory-gateways-and-frameworks: the gateway catalogue and where data goes.
 export const EVENT_OPEN_GATEWAY_CATALOGUE = 'open-gateway-catalogue'
 // gateway-openapi-import-and-publish: import a vendor's OpenAPI document as a source and endpoints.

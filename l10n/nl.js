@@ -5460,7 +5460,18 @@ OC.L10N.register(
         "The DSO-SWF source needs an https address.": "De DSO-SWF-bron heeft een https-adres nodig.",
         "The DSO-SWF source \"%s\" was not found.": "De DSO-SWF-bron \"%s\" is niet gevonden.",
         "Fixed value": "Vaste waarde",
-        "Add fixed value": "Vaste waarde toevoegen"
+        "Add fixed value": "Vaste waarde toevoegen",
+        "You give consent at your bank. After that, Integriq reads the transactions of the accounts you chose.": "Je geeft toestemming bij je bank. Daarna leest Integriq de transacties van de rekeningen die je kiest.",
+        "Bank connection source": "Bron voor de bankkoppeling",
+        "There is no enabled source of type PSD2 yet. Add one first.": "Er is nog geen actieve bron van het type PSD2. Voeg er eerst een toe.",
+        "Bank identifier": "Bankcode",
+        "The code of the bank at your bank data provider.": "De code van de bank bij je leverancier van bankgegevens.",
+        "Your bank gave consent.": "Je bank heeft toestemming gegeven.",
+        "The bank shared no accounts.": "De bank heeft geen rekeningen gedeeld.",
+        "Go to the bank": "Naar de bank",
+        "Read the accounts again": "Rekeningen opnieuw lezen",
+        "The bank connection could not be started.": "De bankkoppeling kon niet worden gestart.",
+        "The accounts could not be read from the bank.": "De rekeningen konden niet bij de bank worden gelezen."
     },
     "nplurals=2; plural=(n != 1);"
 )
