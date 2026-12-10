@@ -149,7 +149,7 @@ class ObjectEntity extends Entity implements ObjectEntityInterface {
 	 *
 	 * @return string
 	 */
-	public function getUuid(): string {
+	public function getUuid(): ?string {
 		return (string)$this->uuid;
 	}
 
