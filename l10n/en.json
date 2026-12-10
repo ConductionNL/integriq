@@ -5356,7 +5356,8 @@
         "Everything that writes into one register": "Everything that writes into one register",
         "Download the endpoints and synchronizations that write into one register, with the sources, mappings, rules and jobs they use. Credentials are always stripped from the export.": "Download the endpoints and synchronizations that write into one register, with the sources, mappings, rules and jobs they use. Credentials are always stripped from the export.",
         "Could not load registers": "Could not load registers",
-        "Register exported": "Register exported"
+        "Register exported": "Register exported",
+        "Opt in to anonymous reading: a GET on an endpoint without rules, conditions, mappings or configurations is served without the authentication rules only when this is true. Unset or false, every call goes through the rules.": "Opt in to anonymous reading: a GET on an endpoint without rules, conditions, mappings or configurations is served without the authentication rules only when this is true. Unset or false, every call goes through the rules."
     },
     "plurals": {}
 }

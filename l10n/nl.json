@@ -5638,7 +5638,8 @@
         "Everything that writes into one register": "Alles wat in één register schrijft",
         "Download the endpoints and synchronizations that write into one register, with the sources, mappings, rules and jobs they use. Credentials are always stripped from the export.": "Download de endpoints en synchronisaties die in één register schrijven, met de bronnen, mappings, regels en taken die ze gebruiken. Inloggegevens worden altijd uit de export verwijderd.",
         "Could not load registers": "Registers konden niet worden geladen",
-        "Register exported": "Register geëxporteerd"
+        "Register exported": "Register geëxporteerd",
+        "Opt in to anonymous reading: a GET on an endpoint without rules, conditions, mappings or configurations is served without the authentication rules only when this is true. Unset or false, every call goes through the rules.": "Kies voor anoniem lezen: een GET op een endpoint zonder regels, voorwaarden, mappings of configuraties wordt alleen zonder de authenticatieregels bediend als dit aan staat. Niet gezet of uit, dan gaat elke aanroep door de regels."
     },
     "plurals": {}
 }
