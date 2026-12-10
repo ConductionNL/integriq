@@ -3594,6 +3594,14 @@
             "route": "RisSyncRecords"
           },
           {
+            "id": "DsoVerzoeken",
+            "label": "DSO applications",
+            "description": "Applications received from the Omgevingsloket, and whether they were mapped.",
+            "icon": "HomeCityOutline",
+            "category": "protocols",
+            "route": "DsoVerzoeken"
+          },
+          {
             "id": "CloudEventLogs",
             "label": "Cloud event logs",
             "description": "Events published and delivered, with their outcome.",
@@ -4596,6 +4604,73 @@
             "label": "Retries",
             "sortable": true,
             "width": "9%"
+          }
+        ]
+      }
+    },
+    {
+      "id": "DsoVerzoeken",
+      "route": "/messages/dso",
+      "type": "logs",
+      "title": "DSO applications",
+      "_note": "Applications received on the DSO STAM koppelvlak (dso-connector-adapter), one dso_verzoek each: received, then mapped or failed. Read-only: integriq declares no case handoff, the case system (dossiq) makes the case from the mapped verzoek. Readable by the dso-behandelaars group, as the schema says. Until this page they were reachable only through GET /api/dso/verzoeken (#2174 row nl-dso).",
+      "config": {
+        "register": "integriq",
+        "schema": "dso_verzoek",
+        "sortKey": "receivedAt",
+        "sortOrder": "desc",
+        "pagination": {
+          "limit": 50
+        },
+        "rowDetail": true,
+        "fixedLayout": true,
+        "columns": [
+          {
+            "key": "receivedAt",
+            "label": "Time",
+            "sortable": true,
+            "width": "16%",
+            "formatter": "datetime"
+          },
+          {
+            "key": "verzoekId",
+            "label": "Request",
+            "sortable": true,
+            "width": "14%"
+          },
+          {
+            "key": "mappedTitle",
+            "label": "Title",
+            "sortable": true,
+            "width": "28%"
+          },
+          {
+            "key": "bronorganisatie",
+            "label": "Source organisation",
+            "sortable": true,
+            "width": "14%"
+          },
+          {
+            "key": "status",
+            "label": "Status",
+            "sortable": true,
+            "width": "12%",
+            "widget": "badge",
+            "widgetProps": {
+              "variant": "default",
+              "colorMap": {
+                "failed": "error",
+                "received": "info",
+                "mapped": "success",
+                "handed_off": "success"
+              }
+            }
+          },
+          {
+            "key": "errorDetail",
+            "label": "Error",
+            "sortable": false,
+            "width": "16%"
           }
         ]
       }

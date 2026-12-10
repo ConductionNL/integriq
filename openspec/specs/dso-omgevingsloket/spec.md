@@ -550,3 +550,23 @@ Integriq MUST offer a "DSO activities" section on its admin settings page (`/set
 - **WHEN** they try to create or change a `dso_activity_mapping` row through any API
 - **THEN** OpenRegister refuses the write
 - @e2e exclude RBAC refusal is enforced by OpenRegister's schema authorization: covered by PHPUnit against the register fragment
+
+### Requirement: Received DSO applications are visible in the app
+
+The app SHALL list the received `dso_verzoek` records on a "DSO applications"
+logs page (route `/messages/dso`, a tile in the logs hub beside the other
+protocol messages), newest first, with the time received, the request id, the
+mapped title, the source organisation, the status (failed in red, mapped and
+handed off in green) and the error detail, and each record's detail on its row.
+The page is read-only: the case system makes the case from a mapped
+application. Who may read it follows the schema (`dso-behandelaars`). Until
+this page received applications were reachable only through
+`GET /api/dso/verzoeken`. Source: integriq#2174.
+
+#### Scenario: A failed application shows with its error
+
+- **GIVEN** an application whose mapping failed
+- **WHEN** a DSO handler opens the DSO applications page
+- **THEN** its row shows status `failed` in red with the error detail
+
+@e2e exclude config-only logs page; its route is in tests/e2e/regression/manifest-pages.spec.ts
