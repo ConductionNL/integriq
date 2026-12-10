@@ -8540,15 +8540,15 @@
 			"area": "identity",
 			"name": "Embed an external tool in a lesson over LTI 1.3.",
 			"source": "sibling-matrix",
-			"integriq": "no",
+			"integriq": "yes",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/integriq",
-				"change": "connectors-lti-platform-launch",
-				"evidence": "appinfo/routes.php:283-305 has 13 lti# route entries -> lib/Controller/LtiController.php; the OIDC login and launch routes (:283-285, LtiController.php:141-224) are the Tool role, where an external platform launches into Nextcloud. Corrections round 8 (2026-09-28), integriq#1508: the Platform-role launch that embeds an external tool, lib/Service/Lti/LtiLaunchService.php:419-473 initiatePlatformLaunch(), has no route and no caller at 966d645, and it skips the OIDC login redirect to the tool that openspec/specs/lti-platform/spec.md:226-234 (REQ-LTI-006) requires, so no external tool can be launched from a lesson.",
+				"change": "2026-11-26-connectors-lti-platform-launch",
+				"evidence": "Platform role (embed an external tool): lib/Event/LtiLaunchRequestedEvent.php raised by a sibling app, answered by lib/EventListener/LtiLaunchRequestedListener.php with a login-initiation form (REQ-LTIL-001); lib/Controller/LtiPlatformController.php authorize at appinfo/routes.php ltiPlatform#authorize GET/POST /api/lti/platform/authorize posts the launch token via lib/Service/Lti/LtiPlatformLoginService.php -> LtiLaunchService::initiatePlatformLaunch() (REQ-LTIL-002); platform details for the tool admin ltiPlatformDetails#show (REQ-LTIL-004). Tool role: lti#login/launch. Registrations: pages LtiTools /lti-tools and LtiPlatforms /lti-platforms (src/manifest.d/adapter-configuration-screens.json) carry Approve, Suspend, Generate signing key and Rotate signing key as row and header actions on lti#approve/suspend/generateKey/rotateKey. Live 2026-12-10 on NC 34.0.6 + PostgreSQL 16 (#2174 row id-lti-tool): a pending lti_tool on /lti-tools, row actions Approve, Generate signing key, Suspend each answered 200 and the record ended suspended.",
 				"requirement": [
-					"openspec/changes/connectors-lti-platform-launch/specs/lti-platform :: A sibling app starts a platform launch with a typed event (REQ-LTIL-001)",
-					"openspec/changes/connectors-lti-platform-launch/specs/lti-platform :: The platform authorizes the tool's login redirect and posts the launch token (REQ-LTIL-002)"
+					"openspec/specs/lti-platform :: A sibling app starts a platform launch with a typed event (REQ-LTIL-001)",
+					"openspec/specs/lti-platform :: The platform authorizes the tool's login redirect and posts the launch token (REQ-LTIL-002)"
 				]
 			},
 			"reachedOn": "nothing reaches it: the Platform-role launch, lib/Service/Lti/LtiLaunchService.php:419-473 initiatePlatformLaunch(), has no route and no caller",
