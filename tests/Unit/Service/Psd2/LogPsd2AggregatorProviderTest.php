@@ -60,7 +60,7 @@ class LogPsd2AggregatorProviderTest extends TestCase {
 			redirectUrl: 'https://nc.example/return'
 		);
 
-		$this->assertMatchesRegularExpression('/^REQ-SANDBOX-\d+$/', $result['reference']);
+		$this->assertMatchesRegularExpression('/^REQ-SANDBOX-[0-9a-f]{16}$/', $result['reference'], 'random per requisition, not a per-process counter that restarts at 1');
 		$this->assertStringStartsWith('https://sandbox.bank.example/psd2/sca/', $result['redirectUrl']);
 		$this->assertStringContainsString('SANDBOX_BANK', $result['redirectUrl']);
 		$this->assertStringContainsString($result['reference'], $result['redirectUrl']);
