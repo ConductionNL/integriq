@@ -276,6 +276,31 @@ final class FilePickupSynchronizationTest extends TestCase {
 	}//end testATestRunOnlyLists()
 
 	/**
+	 * A contract the store answers as an entity is read through its serialised form.
+	 *
+	 * @return void
+	 */
+	public function testAContractAnsweredAsAnEntityIsRead(): void {
+		$this->rootFolder->expects($this->never())->method('getUserFolder');
+		$this->stored = [
+			new class implements \JsonSerializable {
+				/**
+				 * The contract as the store serialises it.
+				 *
+				 * @return array<string, string>
+				 */
+				public function jsonSerialize(): array {
+					return ['id' => 'c-1', 'synchronizationId' => 'sync-1', 'originId' => 'besluiten-1.csv', 'originHash' => (1763100000 - 3600) . ':10'];
+				}
+			},
+		];
+
+		$result = $this->runner()->preview(synchronization: $this->synchronization, source: [], now: self::NOW);
+
+		$this->assertSame(['besluiten-2.csv'], array_column($result['files']['new'], 'name'));
+	}//end testAContractAnsweredAsAnEntityIsRead()
+
+	/**
 	 * A synchronization that cannot be run is refused before the server is asked anything.
 	 *
 	 * @return void

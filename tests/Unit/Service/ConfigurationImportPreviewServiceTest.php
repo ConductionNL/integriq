@@ -137,6 +137,44 @@ class ConfigurationImportPreviewServiceTest extends TestCase {
 	}//end testCrossSchemaSlugCollision()
 
 	/**
+	 * A search result that is not a stored object is not counted as an existing target.
+	 *
+	 * @return void
+	 */
+	public function testAResultThatIsNotAnObjectIsNotATarget(): void {
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			function (array $config = []): array {
+				if (($config['filters']['schema'] ?? '') !== 'source') {
+					return ['results' => [], 'total' => 0];
+				}
+
+				return [
+					'results' => [
+						['slug' => 'serialised-source', 'id' => 'uuid-serialised'],
+						ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'existing-source'], 'uuid-existing'),
+					],
+					'total' => 2,
+				];
+			}
+		);
+
+		$service = new ConfigurationImportPreviewService($this->orObjectService);
+		$result  = $service->preview(
+			[
+				'components' => [
+					'sources' => [
+						'serialised-source' => ['slug' => 'serialised-source'],
+						'existing-source' => ['slug' => 'existing-source'],
+					],
+				],
+			]
+		);
+
+		$this->assertSame(['serialised-source'], array_column($result['creates'], 'slug'));
+		$this->assertSame(['existing-source'], array_column($result['updates'], 'slug'));
+	}//end testAResultThatIsNotAnObjectIsNotATarget()
+
+	/**
 	 * REQ-007 scenario: a Rule whose nested configuration references an
 	 * unresolvable Source slug lands in unresolvedReferences (the REQ-004
 	 * "left verbatim" case).

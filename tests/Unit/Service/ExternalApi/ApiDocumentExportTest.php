@@ -325,6 +325,20 @@ final class ApiDocumentExportTest extends TestCase {
 	}//end testAnEndedApiAndAnotherGatewaysApiAreSkipped()
 
 	/**
+	 * A search result that is not a stored object, such as a serialised row, is passed over.
+	 *
+	 * @return void
+	 */
+	public function testAResultThatIsNotAnObjectIsSkipped(): void {
+		$rows = [['uuid' => 'api-1', 'gateway' => self::GATEWAY]];
+
+		$report = $this->export(rows: $rows, answer: [])->run(settings: self::azureSettings());
+
+		$this->assertSame(expected: ['stored' => [], 'unchanged' => [], 'failed' => []], actual: $report);
+		$this->assertSame(expected: [], actual: $this->calls);
+	}//end testAResultThatIsNotAnObjectIsSkipped()
+
+	/**
 	 * A refused export, a missing link, a non-https link and a non-OpenAPI document fail that API only.
 	 *
 	 * @return void
