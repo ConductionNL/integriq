@@ -764,6 +764,48 @@ class SourcePaginateNodeTest extends TestCase {
 	}//end givenOwner()
 
 	/**
+	 * A source answering with ONE object (`resultsPosition: "_object"`) yields
+	 * that one object, wrapped as the legacy run wraps it, not its fields (#1968).
+	 *
+	 * @return void
+	 */
+	public function testASingleObjectSourceYieldsTheObjectNotItsFields(): void {
+		$this->givenOwner();
+		$this->synchronizationService->synchronizationExtra = ['sourceConfig' => ['resultsPosition' => '_object']];
+		$this->synchronizationService->objects = ['id' => 'only', 'name' => 'The one object'];
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['trigger' => 'manual']]],
+			['synchronization' => 'demo-sync', 'output' => 'page'],
+			$this->context()
+		));
+
+		$this->assertCount(1, $out);
+		$this->assertSame([['id' => 'only', 'name' => 'The one object']], $out[0]['json']['page']['results']);
+
+	}//end testASingleObjectSourceYieldsTheObjectNotItsFields()
+
+	/**
+	 * A list-shaped source is unaffected by the single-object rule.
+	 *
+	 * @return void
+	 */
+	public function testAListSourceWithObjectPositionStaysAList(): void {
+		$this->givenOwner();
+		$this->synchronizationService->synchronizationExtra = ['sourceConfig' => ['resultsPosition' => '_object']];
+		$this->synchronizationService->objects = [['id' => 'a'], ['id' => 'b']];
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => []]],
+			['synchronization' => 'demo-sync', 'output' => 'page'],
+			$this->context()
+		));
+
+		$this->assertSame([['id' => 'a'], ['id' => 'b']], $out[0]['json']['page']['results']);
+
+	}//end testAListSourceWithObjectPositionStaysAList()
+
+	/**
 	 * Build the recording subclass double.
 	 *
 	 * @return SynchronizationService The double.
@@ -807,6 +849,13 @@ class SourcePaginateNodeTest extends TestCase {
 			public ?Throwable $throwOnResolve = null;
 
 			/**
+			 * Extra fields of the resolved synchronization record.
+			 *
+			 * @var array<string, mixed>
+			 */
+			public array $synchronizationExtra = [];
+
+			/**
 			 * Bypass the real constructor: nothing the overridden methods
 			 * touch needs the real dependencies.
 			 */
@@ -833,7 +882,7 @@ class SourcePaginateNodeTest extends TestCase {
 
 				$entity = new ObjectEntity();
 				$entity->setUuid('44444444-4444-4444-4444-444444444444');
-				$entity->setObject(['name' => 'Demo synchronization', 'sourceType' => 'api']);
+				$entity->setObject(['name' => 'Demo synchronization', 'sourceType' => 'api'] + $this->synchronizationExtra);
 
 				return $entity;
 			}//end getSynchronization()

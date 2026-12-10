@@ -667,6 +667,14 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 				['conditions' => ['open']],
 				'not a JsonLogic expression',
 			],
+			'a source message schema' => [
+				['sourceConfig' => ['validation' => ['messageSchema' => 'tender-message']]],
+				'sourceConfig.validation',
+			],
+			'a dotted target message schema' => [
+				['targetConfig' => ['validation.messageSchema' => 'tender-body']],
+				'targetConfig.validation',
+			],
 			'conditions judging extra data fetched before them' => [
 				['conditions' => ['==' => [['var' => 'status'], 'open']], 'sourceConfig' => ['fetchExtraDataBeforeConditions' => true]],
 				'fetchExtraDataBeforeConditions',
