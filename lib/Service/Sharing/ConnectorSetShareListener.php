@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/platform-connector-set-sharing/specs/configuration-export-import/spec.md
+ * @spec openspec/specs/configuration-export-import/spec.md
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use OCP\EventDispatcher\IEventListener;
  *
  * @template-implements IEventListener<RegisterShareableConfigTypesEvent>
  *
- * @spec openspec/changes/platform-connector-set-sharing/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
+ * @spec openspec/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
  */
 class ConnectorSetShareListener implements IEventListener {
 	/**
@@ -58,7 +58,7 @@ class ConnectorSetShareListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/platform-connector-set-sharing/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
+	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof RegisterShareableConfigTypesEvent) === false) {

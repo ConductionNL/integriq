@@ -10,8 +10,9 @@
  * bundle, the signature and the transport; this type only turns a connector
  * set into a portable document and back. The document is integriq's own
  * export (`ConfigurationService::exportConfiguration`), so a shared set carries
- * the same credential redactions as a downloaded export. Applying a bundle goes
- * through the same preview and explicit confirmation as an uploaded import.
+ * the same credential redactions as a downloaded export. Applying a bundle
+ * always runs the import preview; OpenRegister's install, behind its own gates,
+ * is the administrator's confirmation.
  *
  * @category Service
  * @package  OCA\Integriq\Service\Sharing
@@ -24,7 +25,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/platform-connector-set-sharing/specs/configuration-export-import/spec.md
+ * @spec openspec/specs/configuration-export-import/spec.md
  */
 
 declare(strict_types=1);
@@ -43,7 +44,7 @@ use RuntimeException;
 /**
  * Serialises a connector set to integriq's export document and applies one back.
  *
- * @spec openspec/changes/platform-connector-set-sharing/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
+ * @spec openspec/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
  */
 class ConnectorSetShareableType implements IShareableConfigType {
 
@@ -81,7 +82,7 @@ class ConnectorSetShareableType implements IShareableConfigType {
 	 *
 	 * @return string The id.
 	 *
-	 * @spec openspec/changes/platform-connector-set-sharing/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
+	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
 	 */
 	public function getId(): string {
 		return self::TYPE_ID;
@@ -92,7 +93,7 @@ class ConnectorSetShareableType implements IShareableConfigType {
 	 *
 	 * @return string The name.
 	 *
-	 * @spec openspec/changes/platform-connector-set-sharing/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
+	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
 	 */
 	public function getDisplayName(): string {
 		return 'Connector set';
@@ -103,7 +104,7 @@ class ConnectorSetShareableType implements IShareableConfigType {
 	 *
 	 * @return string The topic.
 	 *
-	 * @spec openspec/changes/platform-connector-set-sharing/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
+	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
 	 */
 	public function getTopic(): string {
 		return 'integriq-connectorset';
@@ -118,7 +119,7 @@ class ConnectorSetShareableType implements IShareableConfigType {
 	 *
 	 * @throws InvalidArgumentException When no configuration is named.
 	 *
-	 * @spec openspec/changes/platform-connector-set-sharing/specs/configuration-export-import/spec.md#requirement-credentials-never-travel-with-a-shared-set-req-cshr-003
+	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-credentials-never-travel-with-a-shared-set-req-cshr-003
 	 */
 	public function serialise(array $selection): array {
 		$this->actionAuth->requireAction(user: $this->signedInUser(), action: 'configuration.export');
@@ -134,19 +135,25 @@ class ConnectorSetShareableType implements IShareableConfigType {
 	}//end serialise()
 
 	/**
-	 * Apply a bundle: always the preview, and the import only when the bundle is confirmed.
+	 * Apply a bundle: always the preview, then the import unless the bundle asks for a dry run.
 	 *
-	 * A bundle without `confirmed: true` writes nothing and answers the preview,
-	 * which is the same two steps an uploaded import takes. The install target
-	 * stamps the confirmation once the administrator has seen the preview.
+	 * OpenRegister calls this only for an install an administrator started,
+	 * after its own gates (install group, source allowlist, signature and
+	 * trusted key). That install is the confirmation: a published bundle is
+	 * signed as the publisher exported it, so a `confirmed` flag the receiver
+	 * would have to add cannot travel in it, and requiring one left every
+	 * shared set answering a preview and writing nothing. A bundle carrying
+	 * `confirmed: false` is a dry run: the preview only. The signature block
+	 * (`provenance`) is OpenRegister's envelope and is not imported.
 	 *
-	 * @param array $bundle A bundle produced by this type, optionally with `confirmed: true`.
+	 * @param array $bundle A bundle produced by this type.
 	 *
-	 * @return array `{preview, installed}`; `installed` is empty until confirmed.
+	 * @return array `{preview, installed}`; `installed` is empty for a dry run.
 	 *
 	 * @throws InvalidArgumentException When the bundle is not a connector set.
 	 *
-	 * @spec openspec/changes/platform-connector-set-sharing/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
+	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-a-connector-set-is-shared-through-openregisters-configuration-sharing-req-cshr-001
+	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-sharing-a-connector-set-does-not-need-github-req-cshr-002
 	 */
 	public function deserialise(array $bundle): array {
 		$this->actionAuth->requireAction(user: $this->signedInUser(), action: 'configuration.import');
@@ -155,12 +162,12 @@ class ConnectorSetShareableType implements IShareableConfigType {
 			throw new InvalidArgumentException('The bundle is not a connector set');
 		}
 
-		$confirmed = (($bundle['confirmed'] ?? false) === true);
-		$document  = $bundle;
-		unset($document['type'], $document['version'], $document['confirmed']);
+		$dryRun   = (array_key_exists('confirmed', $bundle) === true && $bundle['confirmed'] !== true);
+		$document = $bundle;
+		unset($document['type'], $document['version'], $document['confirmed'], $document['provenance']);
 
 		$preview = $this->previewService->preview(oas: $document);
-		if ($confirmed === false) {
+		if ($dryRun === true) {
 			return ['preview' => $preview, 'installed' => []];
 		}
 
