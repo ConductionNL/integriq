@@ -26,6 +26,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * FilterExpressionLanguage.
+ *
+ * @covers \OCA\Integriq\Service\Security\FilterExpressionLanguage
  */
 class FilterExpressionLanguageTest extends TestCase {
 
@@ -70,4 +72,20 @@ class FilterExpressionLanguageTest extends TestCase {
 			)
 		);
 	}//end testNoMethodCanBeCalledOnEventData()
+
+	/**
+	 * Event data nested too deep to round-trip through JSON is treated as no data, not an error.
+	 *
+	 * @return void
+	 */
+	public function testEventDataTooDeepToDecodeIsTreatedAsEmpty(): void {
+		$language = new FilterExpressionLanguage();
+		$deep     = ['leaf' => 1];
+		for ($i = 0; $i < 600; $i++) {
+			$deep = [$deep];
+		}
+
+		$this->assertTrue($language->evaluateFilter(expression: '1 == 1', eventData: ['nested' => $deep]));
+		$this->assertFalse($language->evaluateFilter(expression: 'nested', eventData: ['nested' => $deep]));
+	}//end testEventDataTooDeepToDecodeIsTreatedAsEmpty()
 }//end class
