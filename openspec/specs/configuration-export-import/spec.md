@@ -26,7 +26,9 @@ security-relevant (slug fallback, credential redaction by substring match), the
 requirement Notes record it rather than silently "fixing" it. See ADR-015
 (slug-translation contract) and ADR-007 (Source credentials stored plaintext)
 for the governing decisions.
+
 ## Requirements
+
 ### Requirement: REQ-001 — Export a configuration set as a slug-referenced OAS document
 
 The system SHALL export every Integriq entity tagged with a given
@@ -407,7 +409,6 @@ specifically to avoid relying on REQ-009 for this case.
 - WHEN the Source is exported and then imported into an environment where a `source`-type or `register`/`schema` slug map entry happens to also be named `"prod-api-key"`
 - THEN the `credentialRef.credentialName` value is NOT rewritten by REQ-004's translation (it is not a member of the translated field set), and remains the literal string `"prod-api-key"` on both export and import
 
-
 ### Requirement: A connector built by a party other than the supplier ships as a configuration file (REQ-011)
 
 The system SHALL let a party other than the supplier (an implementation partner, a municipality's own staff) build a connector without writing code, by authoring its Sources, Mappings and Synchronizations on integriq's own editor pages (`src/manifest.json` pages at `/sources`, `/mappings` and `/synchronizations`), and SHALL let that party ship the connector to another instance as one configuration file: exported through `POST /api/configurations/{id}/export` (REQ-006, `appinfo/routes.php:637`, `lib/Controller/ConfigurationController.php:97`, opened from the Marketplace page header in `src/dialogs/ExportConfigurationDialog.vue`) and imported on the receiving instance through the preview and confirm pair (REQ-007 and REQ-008, `appinfo/routes.php:640-641`, `src/dialogs/ImportPreviewDialog.vue`). Authoring, export and import MUST require no change to integriq's code and no release by the supplier. Export and import MUST stay gated by the `configuration.export` and `configuration.import` actions (`lib/actions.seed.json:64-65`, seeded `["admin"]`), and the file MUST carry no credentials (REQ-005), so the receiving admin re-enters them (REQ-009).
@@ -426,3 +427,43 @@ Notes: This describes existing behaviour and changes none of REQ-001 to REQ-010.
 - GIVEN a non-admin user whose groups are not mapped to `configuration.import`
 - WHEN that user posts a connector file to the import or preview endpoint
 - THEN the request is refused and no Source, Mapping or Synchronization is written
+
+### Requirement: A connector set is shared through OpenRegister's configuration sharing (REQ-CSHR-001)
+
+Integriq MUST hand a connector set it shares to OpenRegister's configuration sharing.
+Integriq MUST NOT open a sharing connection of its own to another instance, to GitHub or to a marketplace registry.
+
+#### Scenario: sharing hands the set to OpenRegister
+- GIVEN an administrator who selects a connector set to share
+- WHEN integriq prepares the share
+- THEN it passes the set to OpenRegister's sharing service
+- AND integriq's own HTTP client makes no outbound call for the share
+- @e2e exclude backend wiring; covered by PHPUnit asserting the OpenRegister call and no CallService or Guzzle use
+
+### Requirement: Sharing a connector set does not need GitHub (REQ-CSHR-002)
+
+Sharing a connector set with another instance MUST work on an instance that has no GitHub token and no route to github.com.
+
+#### Scenario: an instance without GitHub shares a set
+- GIVEN an instance with no GitHub token configured
+- WHEN an administrator shares a connector set with a peer instance
+- THEN the share completes without any request to github.com or api.github.com
+- @e2e exclude needs two federated instances; covered by an integration test with outbound GitHub hosts blocked
+
+### Requirement: Credentials never travel with a shared set (REQ-CSHR-003)
+
+A shared connector set MUST carry the same redactions as an export.
+Secrets MUST be redacted, and a `credentialRef` MUST pass through unresolved.
+
+#### Scenario: a source with a secret is shared
+- GIVEN a source with a stored API key and a source with a `credentialRef`
+- WHEN the connector set is shared
+- THEN the shared payload holds no API key value
+- AND the `credentialRef` is present unresolved
+- @e2e exclude payload content; covered by PHPUnit on the shareable type's serialiser
+
+#### Scenario: the receiver re-enters credentials
+- GIVEN a shared set installed on another instance
+- WHEN its administrator opens the imported sources
+- THEN each source with a redacted credential is flagged for re-entry
+- @e2e exclude reuses configuration-export-import REQ-009 coverage
