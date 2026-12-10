@@ -189,6 +189,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			'hashPosition',
 			'hashMapping',
 			'mapping',
+			'matchByOriginIdOnly',
 			'output',
 			'onError',
 		];
@@ -244,6 +245,15 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 				'optionsFrom' => '/apps/openregister/api/objects/integriq/mapping',
 			],
 			[
+				'key' => 'matchByOriginIdOnly',
+				'label' => $this->l10n->t('Match on origin id only'),
+				'type' => 'boolean',
+				'help' => $this->l10n->t(
+					'Find a contract by its origin id across every synchronization, not only this one. '
+					. 'The legacy option findContractByOriginIdOnly. Leave off unless several synchronizations share one target.'
+				),
+			],
+			[
 				'key' => 'output',
 				'label' => $this->l10n->t('Output key'),
 				'type' => 'text',
@@ -275,6 +285,10 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 
 		if (array_key_exists('output', $config) === true) {
 			FlowConfigGuard::assertOutputKeyAllowed(outputKey: (string)$config['output'], l10n: $this->l10n);
+		}
+
+		if (array_key_exists('matchByOriginIdOnly', $config) === true && is_bool($config['matchByOriginIdOnly']) === false) {
+			throw new UnexpectedValueException($this->l10n->t('The "matchByOriginIdOnly" field must be true or false.'));
 		}
 
 		FlowNodeSupport::assertOnError(config: $config, l10n: $this->l10n);
@@ -349,7 +363,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		$contracts = $this->lookupContracts(
 			reference: $reference,
 			originIds: array_values(array_unique(array_filter($originIds))),
-			stepId: $stepId
+			stepId: $stepId,
+			acrossSynchronizations: (($config['matchByOriginIdOnly'] ?? false) === true)
 		);
 
 		// PASS 2: decide per item, in input order, and secure every target
@@ -443,6 +458,11 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @param string $reference The authored synchronization reference.
 	 * @param array<int, string> $originIds The page's origin ids, deduplicated.
 	 * @param string $stepId The step id, for the failure message.
+	 * @param bool $acrossSynchronizations Match on origin id alone, across every
+	 *                                     synchronization (`matchByOriginIdOnly`,
+	 *                                     the legacy `findContractByOriginIdOnly`).
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Mirrors the legacy indexer's own flag.
 	 *
 	 * @return array<string, array> Origin id => contract payload.
 	 *
@@ -452,15 +472,18 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function lookupContracts(string $reference, array $originIds, string $stepId): array {
+	private function lookupContracts(string $reference, array $originIds, string $stepId, bool $acrossSynchronizations=false): array {
 		if ($originIds === []) {
 			return [];
 		}
 
+		$filters = ['synchronizationId' => $reference, 'originId' => $originIds];
+		if ($acrossSynchronizations === true) {
+			unset($filters['synchronizationId']);
+		}
+
 		try {
-			$matches = $this->synchronizationContractService->findAllObjects(
-				['synchronizationId' => $reference, 'originId' => $originIds]
-			);
+			$matches = $this->synchronizationContractService->findAllObjects($filters);
 		} catch (Throwable $exception) {
 			$this->logger->error(
 				'[openconnector.contract] The bulk contract lookup failed.',

@@ -178,6 +178,7 @@
             "hashPosition",
             "hashMapping",
             "mapping",
+            "matchByOriginIdOnly",
             "output",
             "onError"
         ],
@@ -215,6 +216,12 @@
                 "type": "select",
                 "help": "t(Optional. The mapping that writes the target. When it was edited after a contract was last checked, that object is mapped again.)",
                 "optionsFrom": "/apps/openregister/api/objects/integriq/mapping"
+            },
+            {
+                "key": "matchByOriginIdOnly",
+                "label": "t(Match on origin id only)",
+                "type": "boolean",
+                "help": "t(Find a contract by its origin id across every synchronization, not only this one. The legacy option findContractByOriginIdOnly. Leave off unless several synchronizations share one target.)"
             },
             {
                 "key": "output",
