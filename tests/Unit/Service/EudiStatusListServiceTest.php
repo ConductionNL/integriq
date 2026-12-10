@@ -272,4 +272,21 @@ class EudiStatusListServiceTest extends TestCase {
 		$this->assertSame(0, $refreshed, 'a freshly-signed 24h token must not be refreshed again immediately');
 
 	}//end testRefreshNearExpiryLeavesFreshTokensAlone()
+
+	/**
+	 * A full status list refuses another index; an unknown list has no published token.
+	 *
+	 * @return void
+	 */
+	public function testAFullListRefusesAnIndexAndAnUnknownListHasNoToken(): void {
+		$service = $this->makeService();
+		$assignment = $service->assignIndex('org-1');
+		$this->rows[$assignment['statusListId']]['capacity'] = $this->rows[$assignment['statusListId']]['nextFreeIndex'];
+
+		$this->assertNull($service->getPublishedToken('no-such-list'));
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('EUDI status list capacity exhausted for this organisation');
+		$service->assignIndex('org-1');
+	}//end testAFullListRefusesAnIndexAndAnUnknownListHasNoToken()
 }//end class

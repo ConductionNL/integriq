@@ -308,4 +308,22 @@ class KlantinteractiesCallerSearchTest extends TestCase {
 
 	}//end testAPartyWithoutAUuidHasNoCases()
 
+
+	/**
+	 * A listed entry that is not an address, and a party answer that is not an object, name nobody.
+	 *
+	 * @return void
+	 */
+	public function testMalformedAddressesAndPartiesAreSkipped(): void {
+		$client = $this->client(
+			[
+				self::json(['results' => ['not-an-address', self::address(self::PARTY_A)]]),
+				new Response(200, [], 'not json'),
+			]
+		);
+
+		$this->assertSame([], $client->findPartiesByPhoneNumber(sourceConfiguration: $this->configuration, e164: '+31612345678'));
+		$this->assertCount(2, $this->history);
+
+	}//end testMalformedAddressesAndPartiesAreSkipped()
 }//end class
