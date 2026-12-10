@@ -175,7 +175,15 @@
 						@update:modelValue="
 							updateMapping(index, 'target', $event || '')
 						" />
+					<NcTextField
+						v-if="row.fixed"
+						:modelValue="fixedValueOf(row)"
+						:label="t('integriq', 'Fixed value')"
+						:disabled="saving"
+						data-testid="intake-rule-mapping-fixed"
+						@update:modelValue="updateFixedValue(index, $event)" />
 					<NcSelect
+						v-else
 						:modelValue="row.source || null"
 						:options="sourceOptions"
 						:inputLabel="t('integriq', 'From the message')"
@@ -198,6 +206,16 @@
 						<PlusIcon :size="20" />
 					</template>
 					{{ t('integriq', 'Add mapping') }}
+				</NcButton>
+				<NcButton
+					variant="tertiary"
+					:disabled="saving"
+					data-testid="intake-rule-add-fixed"
+					@click="addFixedMapping">
+					<template #icon>
+						<PlusIcon :size="20" />
+					</template>
+					{{ t('integriq', 'Add fixed value') }}
 				</NcButton>
 				<div
 					v-if="selectedChannelSupportsLocation"
@@ -742,6 +760,47 @@ export default {
 				...this.draft,
 				mappings: [...this.draft.mappings, { target: '', source: '' }],
 			}
+		},
+
+		/**
+		 * Add a row that hands the case field a fixed value, such as a case type id.
+		 *
+		 * @return {void}
+		 */
+		addFixedMapping() {
+			this.draft = {
+				...this.draft,
+				mappings: [
+					...this.draft.mappings,
+					{ target: '', source: '', fixed: { type: 'const', value: '' } },
+				],
+			}
+		},
+
+		/**
+		 * The fixed value of a row, as text for the field.
+		 *
+		 * @param {object} row The mapping row.
+		 * @return {string} The value.
+		 */
+		fixedValueOf(row) {
+			const value = row.fixed?.value
+			return value === undefined || value === null ? '' : String(value)
+		},
+
+		/**
+		 * Write the fixed value of a row.
+		 *
+		 * @param {number} index The row.
+		 * @param {string} value The value.
+		 * @return {void}
+		 */
+		updateFixedValue(index, value) {
+			const mappings = this.draft.mappings.map((row, i) =>
+				i === index ? { ...row, fixed: { type: 'const', value } } : row,
+			)
+			this.draft = { ...this.draft, mappings }
+			this.clearMappingError()
 		},
 
 		/**

@@ -52,6 +52,24 @@ describe('draftFromRule and buildRulePayload', () => {
 		expect(payload.fieldMapping).toEqual({ title: 'text', caseType: { type: 'const', value: '93cd0d60' } })
 	})
 
+	it('writes a fixed value row as a const source and drops one left empty', () => {
+		const draft = {
+			...emptyDraft(),
+			name: 'Teams naar zaak',
+			channelId: 'teams',
+			targetSchema: 'case',
+			mappings: [
+				{ target: 'title', source: 'text' },
+				{ target: 'caseType', source: '', fixed: { type: 'const', value: '93cd0d60' } },
+				{ target: 'priority', source: '', fixed: { type: 'const', value: '  ' } },
+			],
+		}
+		expect(buildRulePayload(draft).fieldMapping).toEqual({
+			title: 'text',
+			caseType: { type: 'const', value: '93cd0d60' },
+		})
+	})
+
 	it('starts a new rule enabled at order 10 with no channel', () => {
 		const draft = draftFromRule(null)
 		expect(draft).toEqual(emptyDraft())

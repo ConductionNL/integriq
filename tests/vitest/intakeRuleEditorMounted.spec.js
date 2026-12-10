@@ -279,6 +279,32 @@ describe('IntakeRuleEditorModal mounted', () => {
 		expect(close).toHaveBeenCalledTimes(1)
 	})
 
+	it('adds a fixed value row and saves it as a const source', async () => {
+		const { wrapper } = await open(RULE)
+		await wrapper
+			.findAllComponents({ name: 'NcButton' })
+			.find((b) => b.text() === 'Add fixed value')
+			.trigger('click')
+		await flushPromises()
+		const rows = wrapper.vm.draft.mappings
+		expect(rows[rows.length - 1]).toEqual({
+			target: '',
+			source: '',
+			fixed: { type: 'const', value: '' },
+		})
+		wrapper.vm.updateMapping(rows.length - 1, 'target', 'caseType')
+		input(wrapper, 'NcTextField', 'Fixed value').vm.$emit(
+			'update:modelValue',
+			'93cd0d60',
+		)
+		await flushPromises()
+		expect(wrapper.vm.draft.mappings[rows.length - 1].fixed).toEqual({
+			type: 'const',
+			value: '93cd0d60',
+		})
+		expect(wrapper.find('[data-testid="intake-rule-mapping-fixed"]').exists()).toBe(true)
+	})
+
 	it('removes a mapping row and a cleared select writes an empty value', async () => {
 		const { wrapper } = await open(RULE)
 		input(wrapper, 'NcSelect', 'Case field').vm.$emit('update:modelValue', null)
