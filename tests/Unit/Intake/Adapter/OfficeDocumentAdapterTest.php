@@ -123,4 +123,13 @@ final class OfficeDocumentAdapterTest extends TestCase {
 		$this->assertSame(['title', 'host', 'fileName'], $adapter->describe()->getFields());
 		$this->assertFalse($result->isSent());
 	}
+
+	public function testWithoutANameOrTitleTheFileIsCalledDocumentAndASentTypeIsKept(): void {
+		$adapter = new OfficeDocumentAdapter();
+		$message = $adapter->receive(payload: self::payload(['title' => '', 'fileName' => '', 'mime' => 'application/msword']));
+
+		$this->assertSame('office-document', $adapter->getChannelId());
+		$this->assertSame('document.docx', $message->getAttachments()[0]['name']);
+		$this->assertSame('application/msword', $message->getAttachments()[0]['mime']);
+	}
 }

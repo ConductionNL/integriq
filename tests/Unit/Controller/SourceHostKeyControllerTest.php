@@ -281,4 +281,23 @@ final class SourceHostKeyControllerTest extends TestCase {
 			$this->assertSame([IntegriqAdmin::class], $attributes[0]->getArguments(), $method);
 		}
 	}//end testBothEndpointsAreAdminOnly()
+
+	/**
+	 * Showing an unreadable server is a 502, and pinning on an unknown source a 404, neither saving.
+	 *
+	 * @return void
+	 */
+	public function testShowOnAnUnreadableServerAndPinOnAnUnknownSourceAreRefused(): void {
+		$this->client->method('presentedHostKey')->willThrowException(new RemoteFileException('The server sftp.example.nl did not answer.'));
+		$response = $this->controller(object: $this->sftp())->show(id: 'source-1');
+		$this->assertSame([Http::STATUS_BAD_GATEWAY, 'The server sftp.example.nl did not answer.'], [$response->getStatus(), $response->getData()['error']]);
+
+		$this->setUp();
+		$this->request->method('getParam')->willReturn(self::PRESENTED);
+		$this->client->expects($this->never())->method('presentedHostKey');
+		$response = $this->controller(object: null)->pin(id: 'source-1');
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+
+		$this->assertSame([], $this->saved);
+	}//end testShowOnAnUnreadableServerAndPinOnAnUnknownSourceAreRefused()
 }//end class

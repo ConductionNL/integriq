@@ -70,6 +70,13 @@ class DigitalPostServiceTest extends TestCase {
 	private bool $failSaves = false;
 
 	/**
+	 * The uuid the doubled object service gives a new object.
+	 *
+	 * @var string
+	 */
+	private string $newUuid = 'msg-1';
+
+	/**
 	 * The opt-out services, once built.
 	 *
 	 * @var OptOutFixture|null
@@ -142,7 +149,7 @@ class DigitalPostServiceTest extends TestCase {
 
 				$this->saved[] = $object;
 				$entity = $this->createMock(ObjectEntity::class);
-				$entity->method('getUuid')->willReturn(($uuid ?? 'msg-1'));
+				$entity->method('getUuid')->willReturn(($uuid ?? $this->newUuid));
 
 				return $entity;
 			}
@@ -742,4 +749,23 @@ class DigitalPostServiceTest extends TestCase {
 		}
 
 	}//end testAStatusPollHandsTheProviderTheSourceConfiguration()
+
+	/**
+	 * A write that answers without a uuid stored nothing: the letter is refused and not sent.
+	 *
+	 * @return void
+	 */
+	public function testAWriteWithoutAUuidIsAnUnstoredLetter(): void {
+		$this->newUuid = '';
+		$provider = $this->createMock(DigitalPostProviderInterface::class);
+		$provider->method('getProviderId')->willReturn('berichtenbox');
+		$provider->expects($this->never())->method('send');
+		$event = $this->request();
+
+		$this->service($provider, ['providerId' => 'berichtenbox', 'senderOin' => '000'])->handleSendRequest($event);
+
+		$this->assertTrue($event->isHandled());
+		$this->assertSame('not_stored', $event->getRefusal()['code']);
+		$this->assertCount(1, $this->saved);
+	}//end testAWriteWithoutAUuidIsAnUnstoredLetter()
 }//end class

@@ -302,4 +302,44 @@ class SharePointPublicationSetTest extends TestCase {
 		$this->assertSame('Woo-2026-015 herzien', $after['01WOO2026015']['title']);
 		$this->assertSame($folder['value'][1]['webUrl'], $after['01WOO2026015']['source']);
 	}//end testARenamedFolderUpdatesTheSamePublication()
+
+	/**
+	 * A set file that is not a JSON object is refused, and so is a declaration without components.
+	 *
+	 * @return void
+	 */
+	public function testASetFileThatIsNotAnObjectOrHasNoComponentsIsRefused(): void {
+		$set = new SharePointPublicationSet();
+		$this->assertSame(['The set declares no components.'], $set->refuseTemplate(template: ['components' => 'none']));
+
+		$path = (string)tempnam(sys_get_temp_dir(), 'sp-set-');
+		file_put_contents($path, '"just a string"');
+		try {
+			(new SharePointPublicationSet(path: $path))->template();
+			$this->fail('A non-object set file must be refused.');
+		} catch (InvalidArgumentException $exception) {
+			$this->assertSame(sprintf('The set file "%s" is not a JSON object.', $path), $exception->getMessage());
+		} finally {
+			unlink($path);
+		}
+	}//end testASetFileThatIsNotAnObjectOrHasNoComponentsIsRefused()
+
+	/**
+	 * Building from a declaration the guard refuses throws the refusals rather than a set.
+	 *
+	 * @return void
+	 */
+	public function testBuildingARefusedDeclarationThrowsItsRefusals(): void {
+		$template = (new SharePointPublicationSet())->template();
+		$template['description'] = 'Writes into opencatalogi.';
+		$path = (string)tempnam(sys_get_temp_dir(), 'sp-set-');
+		file_put_contents($path, (string)json_encode($template));
+		try {
+			$this->expectException(InvalidArgumentException::class);
+			$this->expectExceptionMessage('The set names the fleet app "opencatalogi"; the operator binds the target register and schema instead.');
+			(new SharePointPublicationSet(path: $path))->build(choices: $this->choices());
+		} finally {
+			unlink($path);
+		}
+	}//end testBuildingARefusedDeclarationThrowsItsRefusals()
 }//end class
