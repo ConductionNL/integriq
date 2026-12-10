@@ -9636,7 +9636,7 @@
 			"built": {
 				"state": "built",
 				"owner": "ConductionNL/integriq",
-				"evidence": "appinfo/routes.php:559 configuration#export; lib/Controller/ConfigurationController.php:97-118 (configuration.export action gate at :104, ConfigurationService::exportConfiguration at :110, attachment header at :116); src/dialogs/ExportConfigurationDialog.vue:134 lists OR configuration groups, :178 POSTs the export; opened by src/handlers/actionHandlers.js:190 via src/modals/v2/ModalHost.vue:59,172; header action export-configuration on the Store page src/manifest.json:4014-4017",
+				"evidence": "appinfo/routes.php:559 configuration#export; lib/Controller/ConfigurationController.php:97-118 (configuration.export action gate at :104, ConfigurationService::exportConfiguration at :110, attachment header at :116); src/dialogs/ExportConfigurationDialog.vue:134 lists OR configuration groups, :178 POSTs the export; opened by src/handlers/actionHandlers.js:190 via src/modals/v2/ModalHost.vue:59,172; header action export-configuration on the Store page src/manifest.json:4014-4017; the same dialog exports everything that writes into one register (GET /api/registers/{id}/export, configuration#exportRegister), tests/vitest/exportRegisterRun.spec.js",
 				"spec": "openspec/specs/configuration-export-import",
 				"requirement": [
 					"openspec/specs/configuration-export-import :: REQ-001 — Export a configuration set as a slug-referenced OAS document",
