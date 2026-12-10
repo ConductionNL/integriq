@@ -105,6 +105,13 @@ class FlowStepsToGraphTranslator {
 	private const DEFAULT_EXIT = 'default';
 
 	/**
+	 * The engine class that applies a step's `condition` (openregister#14528).
+	 *
+	 * Named as a string so this class loads on an OpenRegister without it.
+	 */
+	private const ENGINE_STEP_CONDITION = 'OCA\\OpenRegister\\Service\\Flow\\FlowStepCondition';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IL10N                        $l10n       Translations for the refusal summary.
@@ -231,7 +238,7 @@ class FlowStepsToGraphTranslator {
 	 */
 	private function addStep(FlowGraph $graph, array $step): void {
 		$id = $this->nodeIdFor(order: (int)$step['order']);
-		$graph->nodes[] = $this->nodeFor(step: $step, id: $id);
+		$graph->nodes[] = $this->nodeFor(step: $step, id: $id, feed: $graph->feeds?->feedOf(order: (int)$step['order']));
 
 		// The edge INTO this step from the sequential predecessor. A
 		// branch's own outgoing edges are conditioned below; every other
@@ -330,15 +337,10 @@ class FlowStepsToGraphTranslator {
 			return [sprintf('Step %d has unsupported type "%s".', $step->order(), $step->type())];
 		}
 
-		$reasons = [];
-		if (empty($step->step['condition']) === false) {
-			$reasons[] = sprintf(
-				'Step %d carries a run-if `condition`; the graph expresses conditions on branch edges, not as step skips, so this flow needs a manual re-model.',
-				$step->order()
-			);
-		}
-
-		return array_merge($reasons, $this->stepRefusals(step: $step, orders: $orders));
+		// A run-if `condition` is no refusal any more: it becomes the step's own
+		// skip gate (openregister#14528). Its paths are judged with the branch
+		// conditions in conditionRefusals().
+		return $this->stepRefusals(step: $step, orders: $orders);
 
 	}//end stepFeatureRefusals()
 
@@ -510,7 +512,7 @@ class FlowStepsToGraphTranslator {
 	 */
 	private function conditionRefusals(array $steps): array {
 		$feeds   = new FlowBranchFeeds(steps: $steps);
-		$reasons = [];
+		$reasons = $this->runIfRefusals(steps: $steps, feeds: $feeds);
 		foreach ($steps as $step) {
 			if ((string)($step['type'] ?? '') !== 'branch') {
 				continue;
@@ -536,6 +538,54 @@ class FlowStepsToGraphTranslator {
 		return array_values(array_unique($reasons));
 
 	}//end conditionRefusals()
+
+	/**
+	 * The refusals for run-if step conditions the skip gate cannot carry.
+	 *
+	 * The retired runner skipped a step whose condition did not hold and went
+	 * on; OpenRegister's step `condition` with `conditionMode: "skip"` does the
+	 * same per item. What it cannot carry: a path with no counterpart on the
+	 * item, and an engine that does not apply step conditions yet.
+	 *
+	 * @param array           $steps The steps, sorted by `order`.
+	 * @param FlowBranchFeeds $feeds Which result reaches each step.
+	 *
+	 * @return array<int, string> One sentence per untranslatable run-if condition.
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-a-run-if-step-condition-migrates-to-a-skip-gate
+	 */
+	private function runIfRefusals(array $steps, FlowBranchFeeds $feeds): array {
+		$reasons = [];
+		foreach ($steps as $step) {
+			if (empty($step['condition']) === true) {
+				continue;
+			}
+
+			$order = (int)($step['order'] ?? 0);
+			if (class_exists(self::ENGINE_STEP_CONDITION) === false) {
+				$reasons[] = sprintf(
+					'Step %d carries a run-if `condition`, and this OpenRegister does not apply step conditions yet.',
+					$order
+				);
+				continue;
+			}
+
+			if (is_array($step['condition']) === false) {
+				$reasons[] = sprintf('Step %d carries a run-if `condition` that is not an expression.', $order);
+				continue;
+			}
+
+			foreach ($this->conditions->problemsIn(condition: $step['condition'], feed: $feeds->feedOf(order: $order)) as $problem) {
+				$reasons[] = sprintf(
+					'Step %d has a run-if condition on %s, which the migrated flow cannot evaluate as the runner did, so this step needs a manual re-model.',
+					$order,
+					$problem
+				);
+			}
+		}//end foreach
+
+		return $reasons;
+	}//end runIfRefusals()
 
 	/**
 	 * The refusals for branch targets that resolve to no step.
@@ -568,12 +618,13 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @param array $step The step definition.
 	 * @param string $id The node id ({@see nodeIdFor()}).
+	 * @param string|null $feed The type of the step whose result reaches this one, for a run-if condition.
 	 *
 	 * @return array<string, mixed> The node.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
-	private function nodeFor(array $step, string $id): array {
+	private function nodeFor(array $step, string $id, ?string $feed=null): array {
 		$type = (string)$step['type'];
 		$node = [
 			'id' => $id,
@@ -586,6 +637,12 @@ class FlowStepsToGraphTranslator {
 		// verbatim so stop/continue/dead_letter behave as authored.
 		if (trim((string)($step['onError'] ?? '')) !== '') {
 			$node['onError'] = (string)$step['onError'];
+		}
+
+		// A run-if condition is the step's own skip gate, beside onError.
+		if (empty($step['condition']) === false) {
+			$node['condition'] = $this->conditions->translate(logic: $step['condition'], feed: $feed);
+			$node['conditionMode'] = 'skip';
 		}
 
 		return $node;

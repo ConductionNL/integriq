@@ -125,4 +125,28 @@ class FlowBranchFeedsTest extends TestCase {
 		$this->assertNull(actual: $feeds->feedOf(order: 99));
 
 	}//end testALoopEndsAndAnUnknownOrderHasNoFeed()
+
+	/**
+	 * A step with a run-if condition may be skipped, leaving the earlier result
+	 * in place: a step after it has no single feed when the two differ.
+	 *
+	 * @return void
+	 */
+	public function testAConditionedStepLeavesTheFeedAmbiguous(): void {
+		$feeds = new FlowBranchFeeds(steps: [
+			['order' => 10, 'type' => 'call'],
+			['order' => 20, 'type' => 'mapping', 'condition' => ['var' => 'x']],
+			['order' => 30, 'type' => 'branch', 'branches' => []],
+		]);
+
+		$this->assertNull($feeds->feedOf(order: 30));
+
+		$unconditioned = new FlowBranchFeeds(steps: [
+			['order' => 10, 'type' => 'call'],
+			['order' => 20, 'type' => 'mapping'],
+			['order' => 30, 'type' => 'branch', 'branches' => []],
+		]);
+		$this->assertSame(expected: 'mapping', actual: $unconditioned->feedOf(order: 30));
+
+	}//end testAConditionedStepLeavesTheFeedAmbiguous()
 }//end class

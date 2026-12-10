@@ -823,3 +823,28 @@ path, where the item has no counterpart.
 - WHEN the translator runs
 - THEN it refuses the flow with one sentence naming the step and the path
 - AND it does not emit a graph whose branch always takes the else
+
+### Requirement: A run-if step condition migrates to a skip gate
+
+When a retired step-list flow is migrated to a graph, a step's run-if
+`condition` SHALL become that node's step-level `condition` with
+`conditionMode: "skip"` (openregister#14528), instead of refusing the flow:
+the retired runner skipped such a step and went on, and the gate passes the
+item on unchanged. The condition SHALL be rewritten onto the item exactly as a
+branch condition is, against the result that reaches the step. Because a
+skipped step leaves the earlier result in place, a step after a conditioned
+step SHALL be treated as fed by either result, so a later condition that reads
+the previous result has no single translation when the two differ and is
+refused by name. A run-if condition the gate cannot carry (an unsafe operator,
+a path with no counterpart on the item, an OpenRegister without step
+conditions) SHALL still be refused, naming the step.
+
+#### Scenario: A run-if mapping step after a call
+
+- **GIVEN** a call step (order 10) and a mapping step (order 20) with
+  `condition: {"==": [{"var": "syncOutputAmended.statusCode"}, 200]}`
+- **WHEN** the flow is migrated
+- **THEN** node `step-20` carries `conditionMode: "skip"` and
+  `condition: {"==": [{"var": "json.response.status"}, 200]}`
+
+@e2e exclude migration with no screen of its own; asserted by phpunit:FlowStepsToGraphTranslatorTest and FlowBranchFeedsTest

@@ -116,7 +116,12 @@ final class FlowBranchFeeds {
 			$type = (string)($this->steps[$this->positions[$predecessor]]['type'] ?? '');
 			if (in_array($type, self::PASS_THROUGH, true) === false) {
 				$feeds[] = $type;
-				continue;
+				// A step with a run-if condition may be skipped, and a skipped
+				// step leaves the previous result in place: what reached IT can
+				// reach this step too.
+				if ($this->runsConditionally(order: $predecessor) === false) {
+					continue;
+				}
 			}
 
 			if (isset($visited[$predecessor]) === true) {
@@ -130,6 +135,21 @@ final class FlowBranchFeeds {
 		return array_values(array_unique($feeds));
 
 	}//end feedsInto()
+
+	/**
+	 * Whether the step with this order carries a run-if `condition`.
+	 *
+	 * @param int $order The step's `order`.
+	 *
+	 * @return boolean True when it may be skipped.
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-a-run-if-step-condition-migrates-to-a-skip-gate
+	 */
+	private function runsConditionally(int $order): bool {
+		$step = ($this->steps[$this->positions[$order]] ?? []);
+
+		return empty($step['condition']) === false;
+	}//end runsConditionally()
 
 	/**
 	 * Every step with an edge into this one; null stands for the trigger.
