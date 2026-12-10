@@ -704,6 +704,50 @@
         "scope2": false,
         "scope3": false
     },
+    "OCA\\Integriq\\Flow\\ResolveReferencesNode": {
+        "getId": "openconnector.resolve-references",
+        "getDisplayName": "t(Resolve references)",
+        "getDescription": "t(Replace source ids inside an object with the ids their synchronized copies have here.)",
+        "getIcon": "integriq/flow-synchronization-run.svg",
+        "configKeys": [
+            "position",
+            "references",
+            "replaceId",
+            "onError"
+        ],
+        "configForm": [
+            {
+                "key": "position",
+                "label": "t(Object path)",
+                "type": "text",
+                "help": "t(Dot-path within the item to the object whose references are replaced.)",
+                "required": true
+            },
+            {
+                "key": "references",
+                "label": "t(Fields with references)",
+                "type": "textarea",
+                "help": "t(A JSON object shaped like the object: \"true\" on a field replaces the source id in it, an object goes one level deeper.)",
+                "required": true
+            },
+            {
+                "key": "replaceId",
+                "label": "t(Also replace the object's own id)",
+                "type": "boolean",
+                "help": "t(Replace \"id\" with the target id recorded for its \"originId\".)"
+            },
+            {
+                "key": "onError",
+                "label": "t(On error)",
+                "type": "text",
+                "help": "t(What a failed item does to the run: stop, continue or dead_letter.)"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
     "OCA\\Integriq\\Flow\\SelfUrlHalNode": {
         "getId": "openconnector.selfurl-hal",
         "getDisplayName": "t(Add links)",

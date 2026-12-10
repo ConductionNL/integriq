@@ -697,6 +697,9 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 				'config' => $contractConfig,
 			],
 			['id' => 'target-uuid', 'type' => self::NODE_SET_FIELDS, 'config' => ['compute' => [self::KEY_TARGET_UUID => self::RULE_TARGET_UUID]]],
+			// Embedded origin ids become target ids on the object about to be
+			// written, where the legacy write path rewrote them (#1968).
+			...$this->actionRules->referenceStepsFor(synchronization: $synchronization, written: $written),
 			[
 				'id' => 'write',
 				'type' => 'openregister.object-write',

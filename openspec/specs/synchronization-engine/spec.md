@@ -2084,3 +2084,33 @@ with its own.
 - **THEN** generation is refused with a reason naming `sourceConfig.validation`
 
 @e2e exclude migration command with no screen of its own; asserted by phpunit:SourcePaginateNodeTest and SynchronizationFlowGeneratorTest
+
+### Requirement: Embedded origin references are resolved to target ids in a generated flow
+
+A flow step `openconnector.resolve-references` SHALL rewrite the origin ids
+embedded in the object at its `position` into the target ids their
+synchronization contracts record, through the legacy
+`replaceRelatedOriginIds()` walk: `references` is shaped like the object, a
+field whose value is `"true"` has its id (or the uuid inside its URL)
+replaced, an object descends one level (a list of objects included), and
+`replaceId: true` also replaces the object's own `id` from its `originId`. An
+item without an object at `position` passes unchanged; a failed lookup follows
+the step's `onError`.
+
+When `occ integriq:synchronization-to-flow` generates a flow from a
+synchronization with `sourceConfig.idsToReplaceWithTargetIdsBeforeRules`
+and/or `sourceConfig.originIdsToReplace`, it SHALL emit those steps on the
+written object between `target-uuid` and `write`, in the legacy order (the
+first with `replaceId: true`, then the second), instead of refusing. Only a
+shape the step cannot read stays refused: a list, or dotted top-level keys.
+Source: integriq#1968.
+
+#### Scenario: Both rewrites become steps before the write
+
+- **GIVEN** a synchronization with `idsToReplaceWithTargetIdsBeforeRules`
+  `{"parent": "true"}` and `originIdsToReplace` `{"documents": {"url": "true"}}`
+- **WHEN** a flow is generated from it
+- **THEN** it is not refused, and the steps after `target-uuid` are
+  `references-before-rules` (`replaceId: true`), `references`, then `write`
+
+@e2e exclude migration command with no screen of its own; asserted by phpunit:ResolveReferencesNodeTest and SynchronizationFlowGeneratorTest
