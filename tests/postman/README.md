@@ -59,3 +59,17 @@ started from) the same run fails 15 assertions, so the regression cannot come ba
 
 `MAX_PAGE_SIZE` (200) stays: with paging it bounds one page, not the estate, and
 `/ServiceProviderConfig` advertises it as `filter.maxResults`.
+
+## integriq-api-route-gaps
+
+This collection covers routes that the reach collections could not reach, because their made-up parameters fail the route requirements (`[a-z]+` providers, `zgw-[a-z]+` slugs), or never called:
+
+- **SCIM discovery** (`ServiceProviderConfig`, `ResourceTypes`, `Schemas`) with a consumer key. It is refused with a wrong key, with a Nextcloud login and anonymously.
+- **Office intake**: no file gives 400, and a user without the grant gets 403.
+- **The public SMS status callback**: a provider without a connection answers 503.
+- **The IdP broker** start and callbacks: without a broker session or signed state they answer a 400 refusal page and do not redirect.
+- **Served endpoints**: the PUT, PATCH and DELETE verbs.
+- **The PDOK lookup by query**: a missing query gives 400, and a non-admin gets 403.
+- **The ZGW set install**: an unpackaged set is refused, a non-admin gets 403 and anonymous gets 401.
+
+The collection seeds its own user, consumer and key. Teardown removes them and checks that the key stops working.
