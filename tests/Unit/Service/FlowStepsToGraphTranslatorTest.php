@@ -306,7 +306,9 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 						['order' => 10, 'type' => 'call', 'configRef' => 'src', 'config' => ['requestConfig' => ['verify' => false]], 'onError' => 'stop'],
 						['order' => 20, 'type' => 'synchronization', 'configRef' => 'sync', 'config' => ['isTest' => true], 'onError' => 'stop'],
 						['order' => 30, 'type' => 'approval', 'config' => [], 'onError' => 'stop'],
-						['order' => 40, 'type' => 'mapping', 'configRef' => 'map', 'condition' => ['var' => 'x'], 'onError' => 'stop'],
+						// A run-if condition migrates now; one the skip gate cannot
+						// carry (an operator that rebinds var) is still refused.
+						['order' => 40, 'type' => 'mapping', 'configRef' => 'map', 'condition' => ['missing' => ['ok']], 'onError' => 'stop'],
 						['order' => 50, 'type' => 'telegram', 'onError' => 'stop'],
 					],
 				]
@@ -398,4 +400,40 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 		$this->assertSame(expected: 'subj', actual: $byId['step-40']['config']['subject']);
 
 	}//end testEveryLegacyTypeHasANode()
+
+	/**
+	 * A run-if `condition` becomes the step's own skip gate, its paths read off
+	 * the result that reaches the step, as the retired runner skipped the step
+	 * and went on (openregister#14528).
+	 *
+	 * @return void
+	 */
+	public function testARunIfConditionBecomesASkipGate(): void {
+		$graph = $this->translator->translate(
+			flow: [
+				'name' => 'run-if',
+				'steps' => [
+					['order' => 10, 'type' => 'call', 'configRef' => 'src-1', 'config' => ['endpoint' => '/x'], 'onError' => 'stop'],
+					[
+						'order' => 20,
+						'type' => 'mapping',
+						'configRef' => 'map-1',
+						'condition' => ['==' => [['var' => 'syncOutputAmended.statusCode'], 200]],
+						'onError' => 'stop',
+					],
+				],
+			]
+		);
+
+		$byId = $this->nodesById(graph: $graph);
+		$this->assertSame(expected: 'skip', actual: $byId['step-20']['conditionMode']);
+		$this->assertSame(
+			expected: ['==' => [['var' => 'json.response.status'], 200]],
+			actual: $byId['step-20']['condition'],
+			message: 'The condition reads the call node\'s response, as a branch after that call would'
+		);
+		$this->assertArrayNotHasKey(key: 'condition', array: $byId['step-20']['config']);
+		$this->assertArrayNotHasKey(key: 'condition', array: $byId['step-10']);
+
+	}//end testARunIfConditionBecomesASkipGate()
 }//end class
