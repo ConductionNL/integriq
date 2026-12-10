@@ -482,7 +482,19 @@ export default {
 				return
 			}
 			this.bankConnect = { open: true, connectionId }
-			window.history.replaceState(window.history.state, '', returnUrl(window.location.href))
+			// The router's first navigation would put the parameters back, so
+			// drop them through the router once it is ready.
+			if (typeof this.$router?.isReady !== 'function') {
+				window.history.replaceState(window.history.state, '', returnUrl(window.location.href))
+				return
+			}
+			this.$router.isReady().then(() => {
+				const query = { ...(this.$route?.query ?? {}) }
+				delete query.connectionId
+				delete query.consent
+				delete query.ref
+				this.$router.replace({ query })
+			})
 		},
 
 		/** @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#requirement-a-gateway-declares-where-its-endpoint-sits-req-sg-008 */

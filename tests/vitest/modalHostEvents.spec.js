@@ -12,7 +12,7 @@
  * @spec openspec/specs/app-shell-and-logs-ui/spec.md#requirement-shared-runtest-modal-for-row-actions-req-shellui-004
  * @spec openspec/specs/connection-registry/spec.md#scenario-the-link-query-opens-the-dialog-pre-filtered
  */
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -302,6 +302,23 @@ describe('ModalHost', () => {
 		expect(modal('BankConnectDialog').props('open')).toBe(true)
 		expect(modal('BankConnectDialog').props('connectionId')).toBe('c-1')
 		expect(window.location.search).toBe('?page=2')
+		window.history.replaceState(null, '', '/')
+	})
+
+	it('drops the bank return parameters through the router once it is ready', async () => {
+		window.history.replaceState(null, '', '/apps/integriq/bank-feeds?connectionId=c-1&consent=granted&page=2')
+		const router = { replace: vi.fn(), isReady: vi.fn(() => Promise.resolve()) }
+		wrapper = mount(ModalHost, {
+			global: {
+				mocks: {
+					$route: { name: 'BankfeedConnections', query: { connectionId: 'c-1', consent: 'granted', page: '2' } },
+					$router: router,
+				},
+			},
+		})
+		await flushPromises()
+		expect(modal('BankConnectDialog').props('connectionId')).toBe('c-1')
+		expect(router.replace).toHaveBeenCalledWith({ query: { page: '2' } })
 		window.history.replaceState(null, '', '/')
 	})
 
