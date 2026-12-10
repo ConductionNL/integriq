@@ -130,7 +130,7 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	 *
 	 * @return ObjectEntity The stored `intake_message` object: the earlier one for a repeat.
 	 *
-	 * @spec openspec/changes/intake-delivery-is-routed-once/specs/intake-channels/spec.md
+	 * @spec openspec/specs/intake-channels/spec.md
 	 */
 	public function routeOnce(InboundMessage $message): ObjectEntity {
 		$earlier = $this->earlierDelivery(message: $message);
@@ -154,7 +154,7 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	 *
 	 * @return ObjectEntity|null The earlier message, or null for a first delivery.
 	 *
-	 * @spec openspec/changes/intake-delivery-is-routed-once/specs/intake-channels/spec.md
+	 * @spec openspec/specs/intake-channels/spec.md
 	 */
 	private function earlierDelivery(InboundMessage $message): ?ObjectEntity {
 		if ($message->getExternalId() === '') {
@@ -672,7 +672,7 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	 *
 	 * @return string|int|float|bool|null The value, or null for any other shape.
 	 *
-	 * @spec openspec/changes/intake-delivery-is-routed-once/specs/intake-channels/spec.md
+	 * @spec openspec/specs/intake-channels/spec.md
 	 */
 	public static function constantOf(array $source): string|int|float|bool|null {
 		if (($source['type'] ?? null) !== 'const' || array_key_exists('value', $source) === false) {
