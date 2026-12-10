@@ -684,4 +684,28 @@ class DeferredViewCascadeJobTest extends TestCase {
 
 		$this->assertSame([], $this->trace);
 	}//end testAnEmptyArgumentDoesNoWork()
+
+	/**
+	 * A findAll() row that is not an object entity is skipped; the addressable rows are still deleted.
+	 *
+	 * @return void
+	 */
+	public function testARowThatIsNoEntityIsSkipped(): void {
+		$userManager = $this->createMock(IUserManager::class);
+		$userManager->method('get')->willReturn($this->user('alice'));
+
+		$job = $this->job(
+			$this->tracingOpenRegister([['uuid' => 'ev-array'], $this->row('ev-1')]),
+			$userManager,
+			$this->tracingSession(),
+			$this->createMock(LoggerInterface::class)
+		);
+
+		$this->runVia($job, $this->argument('alice', [['identifier' => 'gemma-view-1', 'register' => 7, 'schema' => 42]]));
+
+		$this->assertSame(
+			['deleteObject:ev-1@7/42'],
+			array_values(array_filter($this->trace, static fn (string $l): bool => str_starts_with($l, 'deleteObject:')))
+		);
+	}//end testARowThatIsNoEntityIsSkipped()
 }//end class
