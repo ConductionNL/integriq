@@ -976,4 +976,95 @@ class PeppolTransmissionServiceTest extends TestCase {
 		$this->assertSame('failed', $result->getObject()['status']);
 		$this->assertStringContainsString('payload not readable', (string)$result->getObject()['detail']);
 	}//end testANonNumericFileIdIsNotRead()
+
+	/**
+	 * A failed transmission with retry budget left is retried on the same record.
+	 *
+	 * @return void
+	 */
+	public function testHandleOutboundRequestedRetriesAFailedTransmissionWithBudgetLeft(): void {
+		$source = $this->entity(['type' => 'peppol', 'configuration' => ['provider' => 'log']]);
+		$existing = $this->entity(
+			[
+				'objectUri' => '/objects/ar-invoice/1',
+				'recipientPeppolId' => '0192:1234567890',
+				'documentType' => 'ubl-invoice-2.1',
+				'status' => 'failed',
+				'attempts' => [['at' => '2026-01-01T00:00:00+00:00', 'error' => 'boom']],
+			],
+			'tx-uuid-1'
+		);
+		$this->objectService->method('findAll')->willReturnCallback(
+			static function (array $config) use ($source, $existing) {
+				if (($config['filters']['schema'] ?? null) === 'source') {
+					return ['results' => [$source], 'total' => 1];
+				}
+
+				return ['results' => [$existing], 'total' => 1];
+			}
+		);
+		$this->objectService->expects($this->once())->method('saveObject')
+			->with($this->callback(static fn (array $data): bool => $data['status'] === 'sent' && count($data['attempts']) === 2))
+			->willReturnCallback(fn (array $data): ObjectEntity => $this->entity($data, 'tx-uuid-1'));
+		$this->rootFolder->method('get')->willReturn($this->file(self::UBL_PATH, self::UBL));
+		$this->logProvider->expects($this->once())->method('submitDocument')->willReturn('MOCK-PEPPOL-2');
+
+		$result = $this->service->handleOutboundRequested(
+			[
+				'objectUri' => '/objects/ar-invoice/1',
+				'recipientPeppolId' => '0192:1234567890',
+				'documentType' => 'ubl-invoice-2.1',
+				'payloadFileUri' => self::UBL_PATH,
+			]
+		);
+
+		$this->assertSame('sent', $result->getObject()['status']);
+		$this->assertSame('MOCK-PEPPOL-2', $result->getObject()['transmissionId']);
+	}//end testHandleOutboundRequestedRetriesAFailedTransmissionWithBudgetLeft()
+
+	/**
+	 * A source whose configuration is not an object fetches with an empty configuration.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSourceConfigurationFetchesWithNone(): void {
+		$source = $this->entity(['type' => 'peppol', 'configuration' => 'not-an-object']);
+		$this->objectService->method('findAll')->willReturnCallback(
+			static function (array $config) use ($source) {
+				if (($config['filters']['schema'] ?? null) === 'source') {
+					return ['results' => [$source], 'total' => 1];
+				}
+
+				return ['results' => [], 'total' => 0];
+			}
+		);
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions()): ObjectEntity {
+				$this->inboundSaves[] = [$options->uuid, $object];
+				return $this->entity($object, 'in-uuid-1');
+			}
+		);
+		$this->logProvider->expects($this->once())->method('fetchInboundDocument')->with([], 'AP-DOC-9')->willReturn(self::UBL);
+		$this->fileService->method('addFile')->willReturn($this->storedFile());
+		$this->eventService->method('emitCloudEvent')->willReturn(['event']);
+
+		$this->assertSame(['event'], $this->service->handleInboundDocument('0106:12345678', 'ubl-invoice-2.1', 'AP-DOC-9'));
+	}//end testAnUnreadableSourceConfigurationFetchesWithNone()
+
+	/**
+	 * A notification without an Access Point reference never looks a record up: it starts a new one.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyReferenceStartsANewRecordWithoutALookup(): void {
+		$this->givenInbound();
+		$this->logProvider->method('fetchInboundDocument')->willReturn(self::UBL);
+		$this->fileService->method('addFile')->willReturn($this->storedFile());
+		$this->eventService->method('emitCloudEvent')->willReturn(['event']);
+
+		$this->service->handleInboundDocument('0106:12345678', 'ubl-invoice-2.1', '');
+
+		$this->assertNull($this->inboundSaves[0][0]);
+		$this->assertSame('', $this->inboundSaves[0][1]['accessPointReference']);
+	}//end testAnEmptyReferenceStartsANewRecordWithoutALookup()
 }//end class

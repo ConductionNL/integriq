@@ -44,6 +44,8 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for the endpoint request handling service (OR cutover — no deleted Db types).
+ *
+ * @covers \OCA\Integriq\Service\EndpointService
  */
 class EndpointServiceTest extends TestCase {
 
@@ -922,6 +924,67 @@ class EndpointServiceTest extends TestCase {
 
 		$this->assertSame($expectedResponse, $result);
 	}//end testTriggerFromFlowSynthesizesRequestAndDelegatesToHandleRequest()
+
+	/**
+	 * When the synthetic request cannot be built, triggerFromFlow() logs it and
+	 * answers a 500 problem document instead of throwing, and never reaches
+	 * handleRequest().
+	 *
+	 * @return void
+	 */
+	public function testTriggerFromFlowAnswersAProblemWhenNoRequestCanBeBuilt(): void {
+		if (property_exists(\OC\AppFramework\Http\Request::class, 'failNextConstruction') === false) {
+			$this->markTestSkipped('Only the Request stub can be made to fail construction.');
+		}
+
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'WorkflowEngine "Call endpoint" operation could not synthesize a request: constructor changed',
+			$this->callback(static fn (array $context): bool => $context['exception'] instanceof \RuntimeException)
+		);
+		$service = $this->getMockBuilder(EndpointService::class)
+			->setConstructorArgs(
+				[
+					$this->objectService,
+					$this->createMock(CallService::class),
+					$logger,
+					$this->urlGenerator,
+					$this->createMock(MappingService::class),
+					$this->orObjectService,
+					$this->createMock(IConfig::class),
+					$this->createMock(StorageService::class),
+					$this->createMock(OpenRegisterCredentialBridge::class),
+					$this->container,
+					$this->createMock(SynchronizationService::class),
+					$this->createMock(RuleService::class),
+					new \OCA\Integriq\Service\WebhookSignatureService($this->createMock(LoggerInterface::class)),
+					$this->createMock(\OCA\Integriq\Service\RateLimit\InboundRateLimitService::class),
+					new CompositeFanoutRule($this->orObjectService, $this->createMock(LoggerInterface::class)),
+					new ReferenceNumberRule(),
+					new AvgBsnPolicyRule(),
+					$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
+					$this->createMock(IRequestId::class),
+					$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+					$this->consumerScopeService,
+					$this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class),
+					$this->createMock(\OCA\OpenRegister\Service\FileService::class),
+				]
+			)
+			->onlyMethods(['handleRequest'])
+			->getMock();
+		$service->expects($this->never())->method('handleRequest');
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['endpoint' => 'test/trigger'], 'endpoint-uuid-flow-2');
+
+		\OC\AppFramework\Http\Request::$failNextConstruction = new \RuntimeException('constructor changed');
+		try {
+			$result = $service->triggerFromFlow($endpoint, ['foo' => 'bar']);
+		} finally {
+			\OC\AppFramework\Http\Request::$failNextConstruction = null;
+		}
+
+		$this->assertSame(500, $result->getStatus());
+		$this->assertStringContainsString('Unable to synthesize a request for this endpoint trigger', (string)json_encode($result->getData()));
+	}//end testTriggerFromFlowAnswersAProblemWhenNoRequestCanBeBuilt()
 
 	/**
 	 * Build a dedicated EndpointService instance for the trace-propagation

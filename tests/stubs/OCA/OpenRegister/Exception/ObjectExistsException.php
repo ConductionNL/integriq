@@ -43,12 +43,14 @@ class ObjectExistsException extends Exception {
 	 * @param string|null    $uuid     The identifier that already existed.
 	 * @param int            $code     The code.
 	 * @param Throwable|null $previous The previous throwable.
+	 * @param bool           $deleted  Whether a soft-deleted object holds the identifier.
 	 */
 	public function __construct(
 		string $message = 'An object with this identifier already exists',
 		?string $uuid = null,
 		int $code = 409,
 		?Throwable $previous = null,
+		private readonly bool $deleted = false,
 	) {
 		$this->uuid = $uuid;
 		parent::__construct($message, $code, $previous);
@@ -61,5 +63,14 @@ class ObjectExistsException extends Exception {
 	 */
 	public function getUuid(): ?string {
 		return $this->uuid;
+	}
+
+	/**
+	 * Whether the identifier is held by a soft-deleted object rather than a live one.
+	 *
+	 * @return bool
+	 */
+	public function isHeldByDeletedObject(): bool {
+		return $this->deleted;
 	}
 }

@@ -98,6 +98,30 @@ export async function fetchRegistersAndSchemas() {
 }
 
 /**
+ * dossiq's case types, for the fixed `caseType` of a rule onto dossiq's case.
+ *
+ * An instance without dossiq answers an error; the caller then keeps the
+ * plain text field.
+ *
+ * @return {Promise<Array<{id: string, label: string}>>} The case types, by title.
+ * @spec openspec/specs/intake-channels/spec.md
+ */
+export async function fetchDossiqCaseTypes() {
+	const response = await axios.get(
+		generateUrl('/apps/openregister/api/objects/dossiq/caseType'),
+		{ params: { _limit: 500 } },
+	)
+
+	return (response.data?.results || [])
+		.map((row) => {
+			const id = String(row?.['@self']?.id ?? row?.id ?? '')
+			return { id, label: String(row?.title || row?.name || id) }
+		})
+		.filter((option) => option.id !== '')
+		.sort((a, b) => a.label.localeCompare(b.label))
+}
+
+/**
  * The stored routing rules of one channel.
  *
  * @param {string} channelId The channel.

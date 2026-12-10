@@ -30,6 +30,7 @@ use OCA\Integriq\Service\ZgwVersion\InformatieObjectTranslator;
 use OCA\Integriq\Service\ZgwVersion\ResultTranslator;
 use OCA\Integriq\Service\ZgwVersion\RolTranslator;
 use OCA\Integriq\Service\ZgwVersion\StatusTranslator;
+use OCA\Integriq\Exception\ZgwVersionTranslationException;
 use OCA\Integriq\Service\ZgwVersionNegotiationService;
 use OCA\Integriq\Service\ZgwVersionTranslationService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -283,4 +284,34 @@ class ZgwVersionTranslationServiceTest extends TestCase {
 		$this->assertSame(['ran' => 'to 1.x'], $service->translate('status', '1.6', '1.0', []));
 	}//end testEachDirectionRunsItsOwnTranslation()
 
+
+	/**
+	 * A version pair the translators have no direction for fails, logged as failed,
+	 * even when the negotiation layer lets it through.
+	 *
+	 * @return void
+	 */
+	public function testAPairWithoutADirectionFailsAndIsLogged(): void {
+		$negotiation = $this->createMock(ZgwVersionNegotiationService::class);
+		$this->objectService->expects($this->once())->method('saveObject')
+			->with($this->callback(static fn (array $log): bool => $log['status'] === 'failed'
+				&& $log['error'] === 'Unsupported translation direction "1.0" -> "2.0".'))
+			->willReturn(new \OCA\OpenRegister\Db\ObjectEntity());
+
+		$service = new ZgwVersionTranslationService(
+			negotiationService: $negotiation,
+			objectService: $this->objectService,
+			caseTranslator: new CaseTranslator(),
+			caseTypeTranslator: new CaseTypeTranslator(),
+			informatieObjectTranslator: new InformatieObjectTranslator(),
+			decisionTranslator: new DecisionTranslator(),
+			roleTranslator: new RolTranslator(),
+			statusTranslator: new StatusTranslator(),
+			resultTranslator: new ResultTranslator()
+		);
+
+		$this->expectException(ZgwVersionTranslationException::class);
+		$this->expectExceptionMessage('Unsupported translation direction "1.0" -> "2.0".');
+		$service->translate('status', '1.0', '2.0', $this->conformantStatusPayload());
+	}//end testAPairWithoutADirectionFailsAndIsLogged()
 }//end class

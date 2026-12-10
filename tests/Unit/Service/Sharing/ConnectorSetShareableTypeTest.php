@@ -15,7 +15,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/platform-connector-set-sharing/specs/configuration-export-import/spec.md
+ * @spec openspec/specs/configuration-export-import/spec.md
  */
 
 declare(strict_types=1);
@@ -50,7 +50,7 @@ use ReflectionClass;
 use RuntimeException;
 
 /**
- * @spec openspec/changes/platform-connector-set-sharing/tasks.md#task-2-a-shareable-type-for-connector-sets-blocked-on-task-1
+ * @spec openspec/changes/archive/2026-12-10-platform-connector-set-sharing/tasks.md#task-2-a-shareable-type-for-connector-sets-blocked-on-task-1
  */
 class ConnectorSetShareableTypeTest extends TestCase {
 
@@ -196,17 +196,41 @@ class ConnectorSetShareableTypeTest extends TestCase {
 		$this->assertStringContainsString('keyed-api', $encoded);
 	}//end testASharedSetCarriesNoSecretAndKeepsTheCredentialRef()
 
-	public function testAnUnconfirmedBundleAnswersThePreviewAndWritesNothing(): void {
+	public function testADryRunBundleAnswersThePreviewAndWritesNothing(): void {
 		$this->preview->expects($this->once())->method('preview')
 			->with(['components' => ['sources' => []]])->willReturn(['creates' => 1]);
 		$this->configuration->expects($this->never())->method('importConfiguration');
 
 		$result = $this->type()->deserialise(
-			['type' => 'integriq.connectorset', 'version' => '1.0.0', 'components' => ['sources' => []]]
+			['type' => 'integriq.connectorset', 'version' => '1.0.0', 'confirmed' => false, 'components' => ['sources' => []]]
 		);
 
 		$this->assertSame(['preview' => ['creates' => 1], 'installed' => []], $result);
-	}//end testAnUnconfirmedBundleAnswersThePreviewAndWritesNothing()
+	}//end testADryRunBundleAnswersThePreviewAndWritesNothing()
+
+	/**
+	 * A bundle as OpenRegister publishes and installs it: signed, with no
+	 * `confirmed` flag. OpenRegister's install is the confirmation.
+	 */
+	public function testAPublishedBundleImportsTheDocumentWithoutTheEnvelope(): void {
+		$this->actionAuth->expects($this->once())->method('requireAction')
+			->with($this->anything(), 'configuration.import');
+		$this->preview->expects($this->once())->method('preview')
+			->with(['components' => ['sources' => []]])->willReturn(['creates' => 1]);
+		$this->configuration->expects($this->once())->method('importConfiguration')
+			->with(['components' => ['sources' => []]])->willReturn(['sources' => ['a' => 'x']]);
+
+		$result = $this->type()->deserialise(
+			[
+				'type' => 'integriq.connectorset',
+				'version' => '1.0.0',
+				'components' => ['sources' => []],
+				'provenance' => ['alg' => 'ed25519', 'publicKey' => 'pk', 'signature' => 'sig'],
+			]
+		);
+
+		$this->assertSame(['preview' => ['creates' => 1], 'installed' => ['sources' => ['a' => 'x']]], $result);
+	}//end testAPublishedBundleImportsTheDocumentWithoutTheEnvelope()
 
 	public function testAConfirmedBundleImportsTheDocumentWithoutTheEnvelope(): void {
 		$this->actionAuth->expects($this->once())->method('requireAction')
@@ -222,13 +246,13 @@ class ConnectorSetShareableTypeTest extends TestCase {
 		$this->assertSame(['preview' => ['creates' => 1], 'installed' => ['sources' => ['a' => 'x']]], $result);
 	}//end testAConfirmedBundleImportsTheDocumentWithoutTheEnvelope()
 
-	public function testAConfirmationThatIsNotTrueIsNoConfirmation(): void {
+	public function testAConfirmationThatIsNotTrueIsADryRun(): void {
 		$this->configuration->expects($this->never())->method('importConfiguration');
 
 		$result = $this->type()->deserialise(['confirmed' => 'yes', 'components' => []]);
 
 		$this->assertSame([], $result['installed']);
-	}//end testAConfirmationThatIsNotTrueIsNoConfirmation()
+	}//end testAConfirmationThatIsNotTrueIsADryRun()
 
 	public function testABundleOfAnotherTypeIsRefused(): void {
 		$this->preview->expects($this->never())->method('preview');

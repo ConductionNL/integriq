@@ -143,6 +143,22 @@ class IdpLoginStateStoreEdgesTest extends TestCase {
 	}//end testAStateTheCacheRefusesIsNotStored()
 
 	/**
+	 * When the cache takes the state but not its relay entry under the nonce, no login starts.
+	 *
+	 * @return void
+	 */
+	public function testAStateWhoseRelayEntryTheCacheRefusesIsNotStored(): void {
+		$cache = $this->createMock(originalClassName: IMemcache::class);
+		$cache->expects($this->exactly(2))
+			->method('add')
+			->willReturnOnConsecutiveCalls(true, false);
+
+		$this->expectRefusal(message: 'The login state could not be stored, so no login starts.');
+
+		(new IdpLoginStateStore(cacheFactory: $this->factory(cache: $cache)))->store(requestId: 'req-1', state: ['nonce' => 'n-1'], signingKey: self::KEY);
+	}//end testAStateWhoseRelayEntryTheCacheRefusesIsNotStored()
+
+	/**
 	 * A correctly signed entry whose state is not JSON is refused.
 	 *
 	 * @return void

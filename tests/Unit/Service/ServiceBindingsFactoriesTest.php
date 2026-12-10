@@ -174,10 +174,11 @@ class ServiceBindingsFactoriesTest extends TestCase {
 			/**
 			 * @param object $provider The provider.
 			 *
-			 * @return void
+			 * @return bool
 			 */
-			public function addProvider(object $provider): void {
+			public function addProvider(object $provider): bool {
 				$this->added[] = $provider;
+				return true;
 			}
 		};
 		$this->resolved[IntegrationRegistry::class] = $registry;
@@ -223,10 +224,11 @@ class ServiceBindingsFactoriesTest extends TestCase {
 			/**
 			 * @param object $provider The provider.
 			 *
-			 * @return void
+			 * @return bool
 			 */
-			public function addProvider(object $provider): void {
+			public function addProvider(object $provider): bool {
 				$this->added[] = $provider;
+				return true;
 			}
 
 			/**
@@ -288,9 +290,10 @@ class ServiceBindingsFactoriesTest extends TestCase {
 			/**
 			 * @param object $provider The provider.
 			 *
-			 * @return void
+			 * @return bool
 			 */
-			public function addProvider(object $provider): void {
+			public function addProvider(object $provider): bool {
+				return true;
 			}
 		};
 		$container = $this->createMock(originalClassName: ContainerInterface::class);

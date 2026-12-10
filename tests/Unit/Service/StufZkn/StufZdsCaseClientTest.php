@@ -1142,4 +1142,36 @@ class StufZdsCaseClientTest extends TestCase {
 			$this->assertSame([], $this->history);
 		}
 	}//end testASourceWithoutAnOrganisatieIsRefusedBeforeAnyRowIsOpened()
+	/**
+	 * A status update without a zaak identificatie is refused before anything is sent.
+	 *
+	 * @return void
+	 */
+	public function testAStatusUpdateWithoutAZaakIdentificatieIsRefused(): void {
+		try {
+			$this->client([])->actualiseerZaakstatus('zsh', '  ', ['volgnummer' => '2']);
+			$this->fail('a status update without a zaak identificatie must be refused');
+		} catch (StufZknTranslationException $expected) {
+			$this->assertStringContainsString('zaak identificatie', $expected->getMessage());
+		}
+
+		$this->assertSame([], $this->history);
+	}//end testAStatusUpdateWithoutAZaakIdentificatieIsRefused()
+
+	/**
+	 * An open circuit sends no status update either.
+	 *
+	 * @return void
+	 */
+	public function testAnOpenCircuitSendsNoStatusUpdate(): void {
+		$client = $this->client(array_fill(0, 4, self::fout(400, 'StUF055')));
+		for ($i = 0; $i < 4; $i++) {
+			$client->creeerZaak('zsh', [], 'Melding');
+		}
+
+		$result = $client->actualiseerZaakstatus('zsh', 'Z-1', ['volgnummer' => '2']);
+		$this->assertSame('CIRCUIT_OPEN', $result['fout']['code']);
+		$this->assertFalse($result['success']);
+		$this->assertCount(4, $this->history);
+	}//end testAnOpenCircuitSendsNoStatusUpdate()
 }//end class

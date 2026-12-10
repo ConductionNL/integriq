@@ -40,6 +40,30 @@ shillinq's integrations page lists integriq's catalogue filtered on six bookkeep
 | Mollie payments | `mollie-payments` | Payments |
 | ECB euro reference rates | `ecb-eurofxref-daily` | Bank |
 | WooCommerce, Shopify, Lightspeed shops | `woocommerce-shop`, `shopify-shop`, `lightspeed-shop` | Commerce |
+| Digipoort SBR | `digipoort-sbr` | Tax filing |
+| Loket, Nmbrs, payroll SFTP drop | `loket-payroll`, `nmbrs-payroll`, `payroll-sftp-drop` | Payroll |
+
+### shillinq's connection families
+
+shillinq declares fifteen connection families in its `lib/Settings/connections.json`. Each ends here with the template that serves it or a reason there is none (#3866). A template exists only where a published interface could be checked and an integriq source can reach it. A family names its template with `sourceTemplate` in that file (already part of `lib/Settings/connections.schema.json`), so **Add integration** on the connection row offers it first. `CatalogRegistryServiceTest::testEveryShillinqFamilyTemplateIsInTheCatalogue` fails, naming the family, when a template below leaves the catalogue.
+
+| Family | Template (`sourceTemplate`) | Reason |
+|---|---|---|
+| `digipoort-sbr` | `digipoort-sbr` | |
+| `salarisbureau` | `nmbrs-payroll`, `loket-payroll` or `payroll-sftp-drop` | One per bureau; `payroll-sftp-drop` for a bureau without an API. |
+| `mollie` | `mollie-payments` | |
+| `deposit-payment` | `mollie-payments` | A deposit or no-show fee is a Mollie payment; no second connector. |
+| `bunq` | `psd2-bank-aggregator` | bunq's own API needs a registered device and a signed session, which a plain integriq source does not do. bunq accounts are read as PSD2 accounts through the aggregator. |
+| `treasury-rates` | `ecb-eurofxref-daily` | A market data provider has no template: none was named. |
+| `kvk` | `kvk` | Listed under Government registers, so it does not show among shillinq's bookkeeping categories. The connection row still links it. |
+| `cbs-iv3` | `digipoort-sbr` | Iv3 is an SBR delivery through Digipoort. |
+| `bzk-sisa` | `digipoort-sbr` | SiSa is an SBR delivery through Digipoort. |
+| `cbs-bestanden` | `digipoort-sbr` | Only for the surveys CBS takes over SBR. The other surveys are web questionnaires without a published interface. |
+| `ib47` | none | No published interface for the IB47 statement was found. Where the organisation files it through Digipoort, `digipoort-sbr` carries it. |
+| `uwv` | none | No published UWV interface for the payroll tax return status was found. The status of a filing comes back over Digipoort. |
+| `rvo` | none | No published interface for WBSO, SNO or investment deduction requests was found. Ask RVO. |
+| `csrd-esrs-xbrl` | none | No outside system: the taxonomy mapping and the iXBRL build run inside shillinq. |
+| `ccm-rule-engine` | none | Optional, and no product was named. |
 
 Each ships dormant, with its live binding (`rest` or `mollie`) and its credential as a broker reference (`configuration.authentication.credentialRef`), never a key: instantiating the template is the step where an administrator creates that credential. The sandbox sources of the same connectors in `lib/Settings/integriq_seed_data.json` (`peppol-sandbox`, `bank-aggregator-sandbox`, `card-provider-sandbox`, `payment-sandbox`) are for demos only; they are not catalogue items.
 

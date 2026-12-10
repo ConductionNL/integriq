@@ -67,6 +67,10 @@ class IBabsAgendaItemNodeTest extends TestCase {
 		$objects->method('find')->willReturnCallback(
 			function ($id, $options=null, $rbac=true) use ($source) {
 				$this->assertFalse($rbac, 'sources are admin-only: the node reads its source as the engine');
+				if ($id === 'unreadable') {
+					throw new \RuntimeException('database down');
+				}
+
 				return ($id === 'ibabs') ? $source : null;
 			}
 		);
@@ -173,4 +177,21 @@ class IBabsAgendaItemNodeTest extends TestCase {
 		$this->expectException(FlowNodeException::class);
 		$this->node()->execute(new FlowNodeCall(items: [['json' => ['vergaderstukId' => 'd']]], config: ['source' => 'missing'], context: []));
 	}//end testSourceIsRequiredAndMustExist()
+
+	/**
+	 * An empty output key is refused, and a source whose read throws fails the step like a missing one.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyOutputKeyIsRefusedAndAnUnreadableSourceFails(): void {
+		try {
+			$this->node()->validateConfig(config: ['source' => 'ibabs', 'output' => ' ']);
+			$this->fail('an empty output key must be refused');
+		} catch (UnexpectedValueException $expected) {
+			$this->assertSame('The "output" field must name a non-empty item key.', $expected->getMessage());
+		}
+
+		$this->expectException(FlowNodeException::class);
+		$this->node()->execute(new FlowNodeCall(items: [['json' => ['vergaderstukId' => 'd']]], config: ['source' => 'unreadable'], context: []));
+	}//end testAnEmptyOutputKeyIsRefusedAndAnUnreadableSourceFails()
 }//end class

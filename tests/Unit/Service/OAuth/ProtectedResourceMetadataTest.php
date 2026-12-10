@@ -70,16 +70,22 @@ final class ProtectedResourceMetadataTest extends TestCase {
 			['endpoint' => 'zaken', 'rules' => ['r-jwt', 'r-map', 'r-deleted']],
 			['endpoint' => 'broken', 'rules' => ['r-jwt', 'r-unreadable']],
 			['endpoint' => 'open', 'rules' => ['r-key']],
+			['endpoint' => 'bare', 'rules' => ['r-bare']],
 		];
 		$rules = [
 			'r-jwt' => ['type' => 'authentication', 'configuration' => ['authentication' => ['type' => 'jwt', 'requiredScopes' => ['GET' => ['zaken:read'], 'POST' => ['zaken:write']], 'keys' => ['secret' => 'u']]]],
 			'r-map' => ['type' => 'mapping', 'configuration' => []],
 			'r-key' => ['type' => 'authentication', 'configuration' => ['authentication' => ['type' => 'apikey', 'keys' => ['k' => 'u']]]],
+			'r-bare' => ['type' => 'authentication', 'configuration' => ['authentication' => 'jwt']],
 		];
 		$objects = $this->createMock(ObjectService::class);
 		$objects->method('setRegister')->willReturnSelf();
 		$objects->method('setSchema')->willReturnSelf();
 		$objects->method('findAll')->willReturnCallback(static function (array $config) use ($endpoints): array {
+			if (($config['filters']['endpoint'] ?? null) === 'unlistable') {
+				throw new RuntimeException('index unavailable');
+			}
+
 			$found = [];
 			foreach ($endpoints as $endpoint) {
 				if ($endpoint['endpoint'] === ($config['filters']['endpoint'] ?? null)) {
@@ -196,4 +202,13 @@ final class ProtectedResourceMetadataTest extends TestCase {
 		$this->assertSame(403, $apiKey->getStatus());
 		$this->assertArrayNotHasKey('WWW-Authenticate', $headers($apiKey));
 	}//end testThe401PointsToTheDocument()
+	/**
+	 * An endpoint listing that fails, and an authentication rule without a configuration object, publish no document.
+	 *
+	 * @return void
+	 */
+	public function testNoDocumentWithoutAReadableTokenRule(): void {
+		$this->assertNull($this->metadata->forPath(endpointPath: 'unlistable'));
+		$this->assertNull($this->metadata->forPath(endpointPath: 'bare'));
+	}//end testNoDocumentWithoutAReadableTokenRule()
 }//end class

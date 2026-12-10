@@ -93,10 +93,11 @@ export function draftFromRule(rule) {
 			: 'equals',
 		conditionValue: text(condition.value),
 		targetSchema: text(rule.targetSchema),
-		mappings: Object.entries(mapping).map(([target, source]) => ({
-			target,
-			source: text(source),
-		})),
+		// A fixed value ({type: 'const', value}) rides along untouched, so
+		// saving the dialog never turns it into the text "[object Object]".
+		mappings: Object.entries(mapping).map(([target, source]) => (isPlainObject(source)
+			? { target, source: '', fixed: source }
+			: { target, source: text(source) })),
 		locationField: text(rule.locationField),
 		order: Number.isInteger(rule.order) ? rule.order : DEFAULT_ORDER,
 		isEnabled: rule.isEnabled !== false,
@@ -118,9 +119,19 @@ export function buildRulePayload(draft) {
 	const fieldMapping = {}
 	for (const row of draft.mappings || []) {
 		const target = text(row.target).trim()
-		if (target !== '') {
-			fieldMapping[target] = text(row.source).trim()
+		if (target === '') {
+			continue
 		}
+
+		if (isPlainObject(row.fixed)) {
+			// A fixed value without a value writes nothing, like a row without a target.
+			if (text(row.fixed.value).trim() !== '') {
+				fieldMapping[target] = { ...row.fixed, type: 'const' }
+			}
+			continue
+		}
+
+		fieldMapping[target] = text(row.source).trim()
 	}
 
 	const rule = {

@@ -176,6 +176,23 @@
 							updateMapping(index, 'target', $event || '')
 						" />
 					<NcSelect
+						v-if="row.fixed && isDossiqCaseTypeRow(row)"
+						:modelValue="dossiqCaseTypeOf(row)"
+						:options="dossiqCaseTypes"
+						label="label"
+						:inputLabel="t('integriq', 'Case type')"
+						:disabled="saving"
+						data-testid="intake-rule-mapping-case-type"
+						@update:modelValue="updateFixedValue(index, $event ? $event.id : '')" />
+					<NcTextField
+						v-else-if="row.fixed"
+						:modelValue="fixedValueOf(row)"
+						:label="t('integriq', 'Fixed value')"
+						:disabled="saving"
+						data-testid="intake-rule-mapping-fixed"
+						@update:modelValue="updateFixedValue(index, $event)" />
+					<NcSelect
+						v-else
 						:modelValue="row.source || null"
 						:options="sourceOptions"
 						:inputLabel="t('integriq', 'From the message')"
@@ -198,6 +215,16 @@
 						<PlusIcon :size="20" />
 					</template>
 					{{ t('integriq', 'Add mapping') }}
+				</NcButton>
+				<NcButton
+					variant="tertiary"
+					:disabled="saving"
+					data-testid="intake-rule-add-fixed"
+					@click="addFixedMapping">
+					<template #icon>
+						<PlusIcon :size="20" />
+					</template>
+					{{ t('integriq', 'Add fixed value') }}
 				</NcButton>
 				<div
 					v-if="selectedChannelSupportsLocation"
@@ -342,6 +369,7 @@ import namedEditorDialog, { NAME_PATTERN } from '../../mixins/namedEditorDialog.
 import { editorSlotScopeProps } from '../editorSlotScope.js'
 import {
 	fetchChannels,
+	fetchDossiqCaseTypes,
 	fetchRegistersAndSchemas,
 	fetchWaitingMessages,
 	refusalOf,
@@ -410,6 +438,7 @@ export default {
 			channels: [],
 			channelsLoading: false,
 			caseTypes: [],
+			dossiqCaseTypes: [],
 			caseTypesLoading: false,
 			sampleText: '',
 			heldMessages: [],
@@ -667,10 +696,13 @@ export default {
 			this.loadError = ''
 			this.channelsLoading = true
 			this.caseTypesLoading = true
-			const [channels, lists] = await Promise.allSettled([
+			const [channels, lists, dossiqCaseTypes] = await Promise.allSettled([
 				fetchChannels(),
 				fetchRegistersAndSchemas(),
+				fetchDossiqCaseTypes(),
 			])
+			// No dossiq is normal: the fixed caseType row then stays a text field.
+			this.dossiqCaseTypes = dossiqCaseTypes.status === 'fulfilled' ? dossiqCaseTypes.value : []
 			this.channelsLoading = false
 			this.caseTypesLoading = false
 
@@ -742,6 +774,70 @@ export default {
 				...this.draft,
 				mappings: [...this.draft.mappings, { target: '', source: '' }],
 			}
+		},
+
+		/**
+		 * Add a row that hands the case field a fixed value, such as a case type id.
+		 *
+		 * @return {void}
+		 */
+		addFixedMapping() {
+			this.draft = {
+				...this.draft,
+				mappings: [
+					...this.draft.mappings,
+					{ target: '', source: '', fixed: { type: 'const', value: '' } },
+				],
+			}
+		},
+
+		/**
+		 * Whether a row is the fixed case type of a rule onto dossiq's case.
+		 *
+		 * @param {object} row The mapping row.
+		 * @return {boolean} True when the case type picker applies.
+		 */
+		isDossiqCaseTypeRow(row) {
+			return this.draft.targetSchema === 'case'
+				&& row.target === 'caseType'
+				&& this.dossiqCaseTypes.length > 0
+		},
+
+		/**
+		 * The picked case type of a row, or null.
+		 *
+		 * @param {object} row The mapping row.
+		 * @return {{id: string, label: string}|null} The option.
+		 */
+		dossiqCaseTypeOf(row) {
+			const id = this.fixedValueOf(row)
+			return this.dossiqCaseTypes.find((option) => option.id === id) || null
+		},
+
+		/**
+		 * The fixed value of a row, as text for the field.
+		 *
+		 * @param {object} row The mapping row.
+		 * @return {string} The value.
+		 */
+		fixedValueOf(row) {
+			const value = row.fixed?.value
+			return value === undefined || value === null ? '' : String(value)
+		},
+
+		/**
+		 * Write the fixed value of a row.
+		 *
+		 * @param {number} index The row.
+		 * @param {string} value The value.
+		 * @return {void}
+		 */
+		updateFixedValue(index, value) {
+			const mappings = this.draft.mappings.map((row, i) =>
+				i === index ? { ...row, fixed: { type: 'const', value } } : row,
+			)
+			this.draft = { ...this.draft, mappings }
+			this.clearMappingError()
 		},
 
 		/**
