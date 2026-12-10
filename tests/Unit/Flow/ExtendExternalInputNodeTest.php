@@ -287,4 +287,20 @@ class ExtendExternalInputNodeTest extends TestCase {
 		$this->assertSame([], $this->node->execute($this->call([])));
 
 	}//end testAnEmptyPageDoesNothing()
+
+	/**
+	 * A rule lookup that throws fails the step as an unknown rule, never with the lookup error.
+	 *
+	 * @return void
+	 */
+	public function testARuleLookupThatThrowsFailsTheStepAsNotFound(): void {
+		$this->objects->method('find')->willThrowException(new \RuntimeException('database down'));
+		$this->ruleService->expects($this->never())->method('extendExternalUrl');
+
+		$this->expectException(FlowNodeException::class);
+		$this->expectExceptionMessage('Extend-external-input rule "zaak-lookup" was not found.');
+
+		$this->node->execute($this->call([['zaak' => 'z-1']]));
+
+	}//end testARuleLookupThatThrowsFailsTheStepAsNotFound()
 }//end class
