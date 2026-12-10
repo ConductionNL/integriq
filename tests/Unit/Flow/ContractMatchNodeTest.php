@@ -169,7 +169,7 @@ class ContractMatchNodeTest extends TestCase {
 	 */
 	public function testConfigVocabularyIsPinned(): void {
 		$this->assertSame(
-			['synchronization', 'idPosition', 'hashPosition', 'hashMapping', 'mapping', 'output', 'onError'],
+			['synchronization', 'idPosition', 'hashPosition', 'hashMapping', 'mapping', 'matchByOriginIdOnly', 'output', 'onError'],
 			$this->node->configKeys()
 		);
 
@@ -950,4 +950,52 @@ class ContractMatchNodeTest extends TestCase {
 
 		return md5(serialize($sort($json)));
 	}//end hashOf()
+
+	/**
+	 * `matchByOriginIdOnly` drops the synchronization from the lookup, as the
+	 * legacy `findContractByOriginIdOnly` does (#1968).
+	 *
+	 * @return void
+	 */
+	public function testMatchByOriginIdOnlyLooksAcrossSynchronizations(): void {
+		$this->givenOwner();
+
+		$filtersSeen = [];
+		$this->contractService->method('findAllObjects')->willReturnCallback(
+			function (array $filters) use (&$filtersSeen): array {
+				$filtersSeen[] = $filters;
+
+				return [
+					$this->contractObject(
+						uuid: 'c-other',
+						payload: ['uuid' => 'c-other', 'originId' => 'o-1', 'originHash' => 'stale', 'targetId' => 't-1', 'targetHash' => 'th-1']
+					),
+				];
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['id' => 'o-1', 'value' => 'new']]],
+			['synchronization' => 'demo-sync', 'matchByOriginIdOnly' => true],
+			$this->context()
+		));
+
+		$this->assertSame([['originId' => ['o-1']]], $filtersSeen);
+		$this->assertSame('update', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('c-other', $out[0]['json']['contract']['contractUuid']);
+
+	}//end testMatchByOriginIdOnlyLooksAcrossSynchronizations()
+
+	/**
+	 * `matchByOriginIdOnly` is a literal boolean.
+	 *
+	 * @return void
+	 */
+	public function testMatchByOriginIdOnlyMustBeABoolean(): void {
+		$this->node->validateConfig(['synchronization' => 'demo-sync', 'matchByOriginIdOnly' => false]);
+
+		$this->expectException(\UnexpectedValueException::class);
+		$this->node->validateConfig(['synchronization' => 'demo-sync', 'matchByOriginIdOnly' => 'yes']);
+
+	}//end testMatchByOriginIdOnlyMustBeABoolean()
 }//end class

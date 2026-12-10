@@ -1157,4 +1157,22 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 		}
 
 	}//end testNoConditionsMeansNoGate()
+
+	/**
+	 * The legacy `findContractByOriginIdOnly` reaches the contract step instead of being dropped (#1968).
+	 *
+	 * @return void
+	 */
+	public function testFindContractByOriginIdOnlyReachesTheContractStep(): void {
+		$plain = $this->node(flow: $this->generator->generateFrom(synchronization: $this->synchronization()), id: 'contract');
+		$this->assertArrayNotHasKey('matchByOriginIdOnly', $plain['config']);
+
+		$synchronization = $this->synchronization(
+			overrides: ['sourceConfig' => ['idPosition' => 'id', 'findContractByOriginIdOnly' => 'true']]
+		);
+		$contract = $this->node(flow: $this->generator->generateFrom(synchronization: $synchronization), id: 'contract');
+
+		$this->assertTrue($contract['config']['matchByOriginIdOnly']);
+
+	}//end testFindContractByOriginIdOnlyReachesTheContractStep()
 }//end class

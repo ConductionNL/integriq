@@ -48,7 +48,7 @@ final class OnErrorFieldGoldenTest extends TestCase {
 		return [
 			'apply mapping' => [ApplyMappingNode::class, ['mapping', 'input', 'output', 'onError', 'ownership', 'exists']],
 			'contract commit' => [ContractCommitNode::class, ['synchronization', 'contractPosition', 'targetIdPosition', 'targetHashPosition', 'onError']],
-			'contract match' => [ContractMatchNode::class, ['synchronization', 'idPosition', 'hashPosition', 'hashMapping', 'mapping', 'output', 'onError']],
+			'contract match' => [ContractMatchNode::class, ['synchronization', 'idPosition', 'hashPosition', 'hashMapping', 'mapping', 'matchByOriginIdOnly', 'output', 'onError']],
 			'contract sweep' => [ContractSweepNode::class, ['synchronization', 'targetIdsPosition', 'fetchComplete', 'force', 'onError']],
 		];
 

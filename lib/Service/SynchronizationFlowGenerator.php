@@ -678,6 +678,12 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 			$contractConfig['hashMapping'] = $hashMapping;
 		}
 
+		// The legacy findContractByOriginIdOnly drops the synchronization from the lookup (#1968).
+		$originOnly = ((array)($synchronization['sourceConfig'] ?? []))['findContractByOriginIdOnly'] ?? false;
+		if (filter_var($originOnly, FILTER_VALIDATE_BOOLEAN) === true) {
+			$contractConfig['matchByOriginIdOnly'] = true;
+		}
+
 		// An edited target mapping re-maps unchanged objects, as the legacy skip test does.
 		$targetMapping = trim((string)($synchronization['sourceTargetMapping'] ?? ''));
 		if ($mapping !== null && $targetMapping !== '') {
