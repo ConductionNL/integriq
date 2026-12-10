@@ -38,6 +38,20 @@ describe('draftFromRule and buildRulePayload', () => {
 		expect(buildRulePayload(draftFromRule(STORED))).toEqual(STORED)
 	})
 
+	it('keeps a fixed value through the dialog, so a dossiq case type is not lost on save', () => {
+		const rule = {
+			name: 'Teams naar zaak',
+			channelId: 'teams',
+			condition: {},
+			targetSchema: 'case',
+			fieldMapping: { title: 'text', caseType: { type: 'const', value: '93cd0d60' } },
+			order: 5,
+			isEnabled: true,
+		}
+		const payload = buildRulePayload(draftFromRule(rule))
+		expect(payload.fieldMapping).toEqual({ title: 'text', caseType: { type: 'const', value: '93cd0d60' } })
+	})
+
 	it('starts a new rule enabled at order 10 with no channel', () => {
 		const draft = draftFromRule(null)
 		expect(draft).toEqual(emptyDraft())

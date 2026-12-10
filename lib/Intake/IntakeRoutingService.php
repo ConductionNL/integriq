@@ -379,6 +379,14 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 			}
 		}
 
+		foreach ((array)($rule['fieldMapping'] ?? []) as $field => $source) {
+			if (is_array($source) === true && self::constantOf(source: $source) === null) {
+				throw new IntakeRoutingException(
+					message: 'The fixed value for "' . $field . '" must be {"type": "const", "value": <text, number or true/false>}.'
+				);
+			}
+		}
+
 	}//end validateRule()
 
 	/**
@@ -630,7 +638,13 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	public function buildTargetPayload(array $rule, InboundMessage $message): array {
 		$payload = [];
 		foreach (($rule['fieldMapping'] ?? []) as $targetField => $source) {
-			$value = $this->readSource(source: (string)$source, message: $message);
+			if (is_array($source) === true) {
+				// A fixed value: the rule's own constant, never read off the message.
+				$value = self::constantOf(source: $source);
+			} else {
+				$value = $this->readSource(source: (string)$source, message: $message);
+			}
+
 			if ($value === null) {
 				continue;
 			}
@@ -646,6 +660,33 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 		return $payload;
 
 	}//end buildTargetPayload()
+
+	/**
+	 * The value of a fixed-value source, `{type: const, value: <scalar>}`.
+	 *
+	 * Lets a rule hand its target a value no message carries, such as the
+	 * dossiq case type id a case is opened with. The shape is the one Open
+	 * Formulieren mappings already use for a constant.
+	 *
+	 * @param array<mixed> $source The source object.
+	 *
+	 * @return string|int|float|bool|null The value, or null for any other shape.
+	 *
+	 * @spec openspec/changes/intake-delivery-is-routed-once/specs/intake-channels/spec.md
+	 */
+	public static function constantOf(array $source): string|int|float|bool|null {
+		if (($source['type'] ?? null) !== 'const' || array_key_exists('value', $source) === false) {
+			return null;
+		}
+
+		$value = $source['value'];
+		if (is_scalar($value) === false) {
+			return null;
+		}
+
+		return $value;
+
+	}//end constantOf()
 
 	/**
 	 * Read one source expression off a message.
