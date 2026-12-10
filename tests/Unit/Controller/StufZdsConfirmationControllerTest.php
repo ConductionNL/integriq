@@ -56,4 +56,18 @@ class StufZdsConfirmationControllerTest extends TestCase {
 		$this->assertSame(422, $response->getStatus());
 		$this->assertSame('<Fo03/>', $response->render());
 	}//end testTheReceiversAnswerIsTheResponse()
+	/**
+	 * Without the test seam, the body comes from the request body reader (empty on the CLI).
+	 *
+	 * @return void
+	 */
+	public function testTheBodyIsReadFromTheRequestBody(): void {
+		$receiver = $this->createMock(StufZdsConfirmationReceiver::class);
+		$receiver->expects($this->once())->method('receive')->with('')->willReturn(['statusCode' => 400, 'body' => '<Fo03/>']);
+
+		$response = (new StufZdsConfirmationController('integriq', $this->createMock(IRequest::class), $receiver, new StufZknRequestBody()))->receive();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('<Fo03/>', $response->render());
+	}//end testTheBodyIsReadFromTheRequestBody()
 }//end class
