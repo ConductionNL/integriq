@@ -81,6 +81,21 @@ class OpenRegisterStubDriftTest extends TestCase {
 	];
 
 	/**
+	 * Return-type drift known when that check landed: "<path below the stub root>::<method>".
+	 * Filled from the first run against OpenRegister main; shrink it, never grow it.
+	 *
+	 * @var list<string>
+	 */
+	private const KNOWN_RETURN_DRIFT = [
+		'Db/RegisterMapper.php::find',
+		'Db/SchemaMapper.php::find',
+		'Db/SchemaMapper.php::findBySlug',
+		'Exception/ValidationException.php::getErrors',
+		'Service/Flow/FlowService.php::run',
+		'Service/OrganisationService.php::getActiveOrganisation',
+	];
+
+	/**
 	 * The real OpenRegister lib/ folder, or null.
 	 *
 	 * @return string|null
@@ -205,4 +220,132 @@ class OpenRegisterStubDriftTest extends TestCase {
 
 		$this->assertSame([], $stale, 'These stubs match the real class again; remove them from KNOWN_DRIFT.');
 	}//end testTheKnownDriftListIsNotStale()
+	/**
+	 * A declared type as one comparable string: short class names, lower case,
+	 * `?T` as `T|null`, union members sorted. Null when nothing is declared.
+	 *
+	 * @param Node|null $type The type node.
+	 *
+	 * @return string|null
+	 */
+	private function typeString(?Node $type): ?string {
+		if ($type === null) {
+			return null;
+		}
+
+		$parts = [];
+		if ($type instanceof Node\NullableType) {
+			$parts = [(string)$this->typeString(type: $type->type), 'null'];
+		} else if ($type instanceof Node\UnionType) {
+			$parts = array_map(fn (Node $member): string => (string)$this->typeString(type: $member), $type->types);
+		} else if ($type instanceof Node\IntersectionType) {
+			$members = array_map(fn (Node $member): string => (string)$this->typeString(type: $member), $type->types);
+			sort($members);
+			return '(' . implode('&', $members) . ')';
+		} else if ($type instanceof Node\Name) {
+			$parts = [$type->getLast()];
+		} else if ($type instanceof Node\Identifier) {
+			$parts = [$type->toString()];
+		}
+
+		$parts = array_values(array_unique(array_map('strtolower', explode('|', implode('|', $parts)))));
+		sort($parts);
+		return implode('|', $parts);
+	}//end typeString()
+
+	/**
+	 * Public method return types per class in one file.
+	 *
+	 * @param string $file The PHP file.
+	 *
+	 * @return array<string,array<string,string|null>> class => method => declared return type
+	 */
+	private function returnTypes(string $file): array {
+		$parser = (new ParserFactory())->createForHostVersion();
+		$ast    = $parser->parse((string)file_get_contents($file));
+		$found  = [];
+		foreach ((new NodeFinder())->findInstanceOf($ast ?? [], Node\Stmt\ClassLike::class) as $class) {
+			foreach ($class->getMethods() as $method) {
+				if ($method->isPublic() === true) {
+					$found[(string)$class->name][$method->name->toString()] = $this->typeString(type: $method->returnType);
+				}
+			}
+		}
+
+		return $found;
+	}//end returnTypes()
+
+	/**
+	 * Every stub method whose declared return type differs from the real one.
+	 * A stub without a declared type is permissive and not counted.
+	 *
+	 * @param string $realLib The real lib/ folder.
+	 *
+	 * @return array<string,string> "<path>::<method>" => description
+	 */
+	private function returnDrift(string $realLib): array {
+		$stubRoot = dirname(__DIR__, 2) . '/stubs/OCA/OpenRegister';
+		$files    = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($stubRoot, \FilesystemIterator::SKIP_DOTS));
+		$drift    = [];
+		foreach ($files as $file) {
+			$relative = ltrim(substr($file->getPathname(), strlen($stubRoot)), '/');
+			if ($file->getExtension() !== 'php' || is_file($realLib . '/' . $relative) === false) {
+				continue;
+			}
+
+			$real = $this->returnTypes(file: $realLib . '/' . $relative);
+			foreach ($this->returnTypes(file: $file->getPathname()) as $class => $methods) {
+				foreach ($methods as $name => $stubType) {
+					$realType = ($real[$class][$name] ?? null);
+					if ($stubType === null || array_key_exists($name, ($real[$class] ?? [])) === false || $realType === $stubType) {
+						continue;
+					}
+
+					$drift[$relative . '::' . $name] = 'tests/stubs/OCA/OpenRegister/' . $relative . ' ' . $class . '::' . $name
+						. ' returns ' . $stubType . ', OpenRegister returns ' . ($realType ?? '(undeclared)');
+				}
+			}
+		}
+
+		ksort($drift);
+		return $drift;
+	}//end returnDrift()
+
+	/**
+	 * No stub declares a return type the real OpenRegister method does not
+	 * (cov-unit-6: a stub typed `string` for a real `?string` hid the null path).
+	 *
+	 * @return void
+	 */
+	public function testNoNewReturnTypeDrift(): void {
+		$realLib = $this->realLib();
+		if ($realLib === null) {
+			$this->markTestSkipped('OpenRegister is not checked out beside integriq (or at INTEGRIQ_OPENREGISTER_PATH): stub drift can only be measured against the real classes.');
+		}
+
+		$new = array_diff_key($this->returnDrift(realLib: $realLib), array_flip(self::KNOWN_RETURN_DRIFT));
+
+		$this->assertSame(
+			[],
+			array_values($new),
+			'These OpenRegister stubs declare another return type than the real class. Update the stub: '
+			. 'a test against a narrower type passes where production code meets the wider one.'
+		);
+	}//end testNoNewReturnTypeDrift()
+
+	/**
+	 * The known return-type drift list does not rot.
+	 *
+	 * @return void
+	 */
+	public function testTheKnownReturnDriftListIsNotStale(): void {
+		$realLib = $this->realLib();
+		if ($realLib === null) {
+			$this->markTestSkipped('OpenRegister is not checked out beside integriq (or at INTEGRIQ_OPENREGISTER_PATH): stub drift can only be measured against the real classes.');
+		}
+
+		$stale = array_values(array_diff(self::KNOWN_RETURN_DRIFT, array_keys($this->returnDrift(realLib: $realLib))));
+
+		$this->assertSame([], $stale, 'These stubs return the real type again; remove them from KNOWN_RETURN_DRIFT.');
+	}//end testTheKnownReturnDriftListIsNotStale()
 }//end class
