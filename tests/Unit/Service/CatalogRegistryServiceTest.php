@@ -593,6 +593,45 @@ class CatalogRegistryServiceTest extends TestCase {
 
 		$this->assertSame([], $wrong, 'bookkeeping templates outside the bookkeeping categories');
 	}//end testEveryBookkeepingTemplateHasABookkeepingCategory()
+
+	/**
+	 * #3866: every template docs/features/connector-catalog.md names for one of
+	 * shillinq's connection families is a catalogue entry that can be
+	 * instantiated, so a family's `sourceTemplate` never points at nothing.
+	 * Digipoort is listed as an adapter card that enables the `digipoort-sbr` seed.
+	 *
+	 * @return void
+	 */
+	public function testEveryShillinqFamilyTemplateIsInTheCatalogue(): void {
+		$families = [
+			'digipoort-sbr' => ['digipoort-sbr'],
+			'salarisbureau' => ['nmbrs-payroll', 'loket-payroll', 'payroll-sftp-drop'],
+			'mollie' => ['mollie-payments'],
+			'deposit-payment' => ['mollie-payments'],
+			'bunq' => ['psd2-bank-aggregator'],
+			'treasury-rates' => ['ecb-eurofxref-daily'],
+			'kvk' => ['kvk'],
+			'cbs-iv3' => ['digipoort-sbr'],
+			'bzk-sisa' => ['digipoort-sbr'],
+			'cbs-bestanden' => ['digipoort-sbr'],
+		];
+
+		$service = $this->makeService();
+		// A card names the seed its Instantiate enables, whether it is listed as a template or as an adapter.
+		$instantiable = array_column($service->collect(), 'sourceTemplateSlug');
+		$missing = [];
+		foreach ($families as $family => $templates) {
+			foreach ($templates as $template) {
+				if (in_array($template, $instantiable, true) === false
+					|| $service->findSeedSourcePayload($template) === null
+				) {
+					$missing[] = $family . ' -> ' . $template;
+				}
+			}
+		}
+
+		$this->assertSame([], $missing, 'shillinq families whose template left the catalogue');
+	}//end testEveryShillinqFamilyTemplateIsInTheCatalogue()
 	/**
 	 * A provider in a group falls back to "<Group> integrations"; a contributed card is listed too.
 	 *
