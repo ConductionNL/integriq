@@ -49,6 +49,7 @@ use OCA\Integriq\Flow\FlowNodeListener;
 use OCA\Integriq\Flow\FlowOwner;
 use OCA\Integriq\Flow\SourceCallNode;
 use OCA\Integriq\Flow\SourcePaginateNode;
+use OCA\Integriq\Flow\ResolveReferencesNode;
 use OCA\Integriq\Flow\SynchronizationRunNode;
 use OCA\Integriq\Service\ApprovalService;
 use OCA\Integriq\Service\CallService;
@@ -263,6 +264,13 @@ class FlowNodeListenerTest extends TestCase {
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
+			),
+			resolveReferencesNode: new ResolveReferencesNode(
+				synchronizationService: $this->createMock(SynchronizationService::class),
+				flowOwner: $flowOwner,
+				l10n: $l10n,
+				urlGenerator: $urlGenerator,
+				logger: $this->createMock(LoggerInterface::class)
 			)
 		);
 
@@ -300,7 +308,8 @@ class FlowNodeListenerTest extends TestCase {
 		$this->assertArrayHasKey('openconnector.event-emit', $nodes);
 		$this->assertArrayHasKey('openconnector.ibabs-agenda-item', $nodes);
 		$this->assertArrayHasKey('openconnector.dso-adviesverzoek', $nodes);
-		$this->assertCount(20, $nodes);
+		$this->assertArrayHasKey('openconnector.resolve-references', $nodes);
+		$this->assertCount(21, $nodes);
 
 		foreach ($nodes as $node) {
 			$this->assertNotSame('', $node->getDisplayName());

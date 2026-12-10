@@ -41,6 +41,7 @@ use OCA\Integriq\Flow\FilePartUploadNode;
 use OCA\Integriq\Flow\DsoAdviesverzoekNode;
 use OCA\Integriq\Flow\IBabsAgendaItemNode;
 use OCA\Integriq\Flow\ReferenceNumberNode;
+use OCA\Integriq\Flow\ResolveReferencesNode;
 use OCA\Integriq\Flow\SelfUrlHalNode;
 use OCA\Integriq\Flow\SourceCallNode;
 use OCA\Integriq\Flow\SourcePaginateNode;
@@ -58,6 +59,7 @@ use ReflectionNamedType;
  * Recorded palette metadata per node and operation class.
  *
  * @covers \OCA\Integriq\Flow\ApplyMappingNode
+ * @covers \OCA\Integriq\Flow\ResolveReferencesNode
  * @covers \OCA\Integriq\Flow\ApprovalRequestNode
  * @covers \OCA\Integriq\Flow\ContractCommitNode
  * @covers \OCA\Integriq\Flow\ContractMatchNode
@@ -102,6 +104,7 @@ class PaletteMetadataGoldenTest extends TestCase {
 		AvgBsnPolicyNode::class,
 		CompositeFanoutNode::class,
 		ReferenceNumberNode::class,
+		ResolveReferencesNode::class,
 		SelfUrlHalNode::class,
 		SourceCallNode::class,
 		SourcePaginateNode::class,

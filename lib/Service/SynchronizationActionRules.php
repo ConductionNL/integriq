@@ -269,4 +269,41 @@ class SynchronizationActionRules {
 	public function gateFor(array $synchronization): array {
 		return (new SynchronizationConditions())->gate(conditions: ($synchronization['conditions'] ?? []));
 	}//end gateFor()
+
+	/**
+	 * The steps that rewrite embedded origin ids, in the legacy order.
+	 *
+	 * The legacy engine rewrites `idsToReplaceWithTargetIdsBeforeRules` (also
+	 * the object's own id) right after mapping, and `originIdsToReplace` at the
+	 * save; both act on the object that is written.
+	 *
+	 * @param array  $synchronization The synchronization's serialised record.
+	 * @param string $written         The item path holding what gets written.
+	 *
+	 * @return array<int, array<string, mixed>> Zero, one or two steps.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-embedded-origin-references-are-resolved-to-target-ids-in-a-generated-flow
+	 */
+	public function referenceStepsFor(array $synchronization, string $written): array {
+		$sourceConfig = (array)($synchronization['sourceConfig'] ?? []);
+		$steps = [];
+		$variants = [
+			'idsToReplaceWithTargetIdsBeforeRules' => ['references-before-rules', true],
+			'originIdsToReplace' => ['references', false],
+		];
+		foreach ($variants as $key => [$stepId, $replaceId]) {
+			$references = ($sourceConfig[$key] ?? []);
+			if (is_array($references) === false || $references === []) {
+				continue;
+			}
+
+			$steps[] = [
+				'id' => $stepId,
+				'type' => FlowNodeIds::RESOLVE_REFERENCES,
+				'config' => ['position' => $written, 'references' => $references, 'replaceId' => $replaceId],
+			];
+		}
+
+		return $steps;
+	}//end referenceStepsFor()
 }//end class

@@ -131,6 +131,29 @@ class SynchronizationSemanticRefusals {
 	}//end refusalsFor()
 
 	/**
+	 * Whether a reference-rewrite config is present in a shape the step cannot read.
+	 *
+	 * @param array  $sourceConfig The synchronization's source configuration.
+	 * @param string $key          `originIdsToReplace` or `idsToReplaceWithTargetIdsBeforeRules`.
+	 *
+	 * @return boolean True when it is set but unreadable.
+	 */
+	private function unreadableReferences(array $sourceConfig, string $key): bool {
+		foreach (array_keys($sourceConfig) as $name) {
+			if (str_starts_with((string)$name, $key . '.') === true) {
+				return true;
+			}
+		}
+
+		$references = ($sourceConfig[$key] ?? null);
+		if ($references === null || $references === []) {
+			return false;
+		}
+
+		return (is_array($references) === false || array_is_list($references) === true);
+	}//end unreadableReferences()
+
+	/**
 	 * Whether a config block declares a message schema, nested or dotted.
 	 *
 	 * @param array $config The sourceConfig or targetConfig.
@@ -227,13 +250,16 @@ class SynchronizationSemanticRefusals {
 			);
 		}
 
+		// Origin-id rewriting is a step now (openconnector.resolve-references,
+		// #1968). Refused only in a shape that step cannot read: not an object
+		// shaped like the written one, or written as dotted top-level keys.
 		foreach (['originIdsToReplace', 'idsToReplaceWithTargetIdsBeforeRules'] as $key) {
-			if ((array)($sourceConfig[$key] ?? []) === []) {
+			if ($this->unreadableReferences(sourceConfig: $sourceConfig, key: $key) === false) {
 				continue;
 			}
 
 			$reasons[] = $this->l10n->t(
-				'sourceConfig.%1$s: origin-id rewriting happens inside the legacy write path and has no step.',
+				'sourceConfig.%1$s: not an object shaped like the written object, so the reference step cannot read it.',
 				[$key]
 			);
 		}

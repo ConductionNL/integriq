@@ -134,6 +134,13 @@ final class FlowNodeIds {
 	public const REFERENCE_NUMBER = 'openconnector.reference-number';
 
 	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\ResolveReferencesNode}.
+	 *
+	 * @var string
+	 */
+	public const RESOLVE_REFERENCES = 'openconnector.resolve-references';
+
+	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\IBabsAgendaItemNode}.
 	 *
 	 * @var string

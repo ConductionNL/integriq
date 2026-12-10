@@ -81,6 +81,7 @@ class FlowNodeListener implements IEventListener {
 	 * @param EventEmitNode $eventEmitNode The CloudEvent emit step (retire-integriq-flow-schema).
 	 * @param IBabsAgendaItemNode $ibabsAgendaItemNode Places a document on an iBabs agenda (#1497).
 	 * @param DsoAdviesverzoekNode $dsoAdviesverzoekNode Sends a DSO-SWF adviesverzoek (#1536).
+	 * @param ResolveReferencesNode $resolveReferencesNode Rewrites embedded origin ids into target ids (#1968).
 	 */
 	public function __construct(
 		private readonly SourceCallNode $sourceCallNode,
@@ -103,6 +104,7 @@ class FlowNodeListener implements IEventListener {
 		private readonly EventEmitNode $eventEmitNode,
 		private readonly IBabsAgendaItemNode $ibabsAgendaItemNode,
 		private readonly DsoAdviesverzoekNode $dsoAdviesverzoekNode,
+		private readonly ResolveReferencesNode $resolveReferencesNode,
 	) {
 
 	}//end __construct()
@@ -145,6 +147,7 @@ class FlowNodeListener implements IEventListener {
 		$event->registerNode(node: $this->eventEmitNode);
 		$event->registerNode(node: $this->ibabsAgendaItemNode);
 		$event->registerNode(node: $this->dsoAdviesverzoekNode);
+		$event->registerNode(node: $this->resolveReferencesNode);
 
 	}//end handle()
 }//end class

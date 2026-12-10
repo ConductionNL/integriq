@@ -57,6 +57,7 @@ final class FlowBindings {
 		$context->registerServiceAlias(ContractMatchNodeInterface::class, ContractMatchNode::class);
 		$context->registerServiceAlias(FetchFileNodeInterface::class, FetchFileNode::class);
 		$context->registerServiceAlias(ApplyMappingNodeInterface::class, ApplyMappingNode::class);
+		$context->registerServiceAlias(ResolveReferencesNodeInterface::class, ResolveReferencesNode::class);
 	}
 
 	/**

@@ -700,12 +700,14 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 				['sourceConfig' => ['requiresApproval' => true]],
 				'sourceConfig.requiresApproval',
 			],
-			'origin-id rewriting' => [
-				['sourceConfig' => ['originIdsToReplace' => ['a' => 'b']]],
+			// Origin-id rewriting is a step now (#1968); only a shape the step
+			// cannot read is still refused.
+			'origin-id rewriting as a list' => [
+				['sourceConfig' => ['originIdsToReplace' => ['parent']]],
 				'sourceConfig.originIdsToReplace',
 			],
-			'target-id rewriting before rules' => [
-				['sourceConfig' => ['idsToReplaceWithTargetIdsBeforeRules' => ['a' => 'b']]],
+			'target-id rewriting before rules as dotted keys' => [
+				['sourceConfig' => ['idsToReplaceWithTargetIdsBeforeRules.parent' => 'true']],
 				'sourceConfig.idsToReplaceWithTargetIdsBeforeRules',
 			],
 			// 'no mapping to enumerate' is DELIBERATELY GONE: object-write gained
@@ -1183,4 +1185,38 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 		$this->assertTrue($contract['config']['matchByOriginIdOnly']);
 
 	}//end testFindContractByOriginIdOnlyReachesTheContractStep()
+
+	/**
+	 * Origin-id rewriting becomes reference steps on the written object, in the
+	 * legacy order, between the target uuid and the write (#1968).
+	 *
+	 * @return void
+	 */
+	public function testOriginIdRewritingBecomesReferenceStepsBeforeTheWrite(): void {
+		$synchronization = $this->synchronization(
+			overrides: ['sourceConfig' => [
+				'idPosition' => 'id',
+				'originIdsToReplace' => ['documents' => ['url' => 'true']],
+				'idsToReplaceWithTargetIdsBeforeRules' => ['parent' => 'true'],
+			]]
+		);
+
+		$this->assertSame([], $this->generator->refusalsFor(synchronization: $synchronization));
+
+		$flow = $this->generator->generateFrom(synchronization: $synchronization);
+		$ids  = array_column($flow['nodes'], 'id');
+		$at   = array_search('target-uuid', $ids, true);
+
+		$this->assertSame(['target-uuid', 'references-before-rules', 'references', 'write'], array_slice($ids, $at, 4));
+		$this->assertSame(
+			['position' => 'target', 'references' => ['parent' => 'true'], 'replaceId' => true],
+			$this->node(flow: $flow, id: 'references-before-rules')['config']
+		);
+		$this->assertSame(
+			['position' => 'target', 'references' => ['documents' => ['url' => 'true']], 'replaceId' => false],
+			$this->node(flow: $flow, id: 'references')['config']
+		);
+		$this->assertSame('openconnector.resolve-references', $this->node(flow: $flow, id: 'references')['type']);
+
+	}//end testOriginIdRewritingBecomesReferenceStepsBeforeTheWrite()
 }//end class
