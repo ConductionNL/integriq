@@ -5350,7 +5350,13 @@
         "Go to the bank": "Go to the bank",
         "Read the accounts again": "Read the accounts again",
         "The bank connection could not be started.": "The bank connection could not be started.",
-        "The accounts could not be read from the bank.": "The accounts could not be read from the bank."
+        "The accounts could not be read from the bank.": "The accounts could not be read from the bank.",
+        "What to export": "What to export",
+        "A configuration group": "A configuration group",
+        "Everything that writes into one register": "Everything that writes into one register",
+        "Download the endpoints and synchronizations that write into one register, with the sources, mappings, rules and jobs they use. Credentials are always stripped from the export.": "Download the endpoints and synchronizations that write into one register, with the sources, mappings, rules and jobs they use. Credentials are always stripped from the export.",
+        "Could not load registers": "Could not load registers",
+        "Register exported": "Register exported"
     },
     "plurals": {}
 }

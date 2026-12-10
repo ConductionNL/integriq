@@ -318,6 +318,13 @@ Notes: This requirement adds reachability only; it does not change REQ-001–REQ
 - THEN the request is rejected with `OCSForbiddenException` and no file is produced
 - @e2e exclude API-level action-matrix denial (no UI surface for an unmapped user) — covered by PHPUnit `ConfigurationControllerTest::testExportDeniedForUnmappedNonAdmin`
 
+#### Scenario: Exporting what writes into one register from the UI
+- GIVEN an operator with the `configuration.export` action permission in the Export configuration dialog
+- WHEN they choose "Everything that writes into one register", pick a register and press Export
+- THEN integriq reads `GET /api/registers/{id}/export` and the browser saves `register-<slug>.json`
+- AND the file holds the endpoints and synchronizations that target that register, with the sources, mappings, rules and jobs they use, with source credentials redacted as in REQ-005
+- @e2e exclude covered by tests/vitest/exportRegisterRun.spec.js and a live run; the download itself is the browser's
+
 ### Requirement: REQ-007 — Preview an import before writing anything
 
 The system SHALL expose a non-mutating `POST /api/configurations/import/preview` endpoint that, given an OAS document, computes and returns the same creates/updates/collisions classification that `importConfiguration()` (REQ-003) would perform, plus the set of unresolved slug references (REQ-004's "left verbatim" case) that would result, WITHOUT calling `saveObject()` on any entity. The preview SHALL mirror the existing import pipeline's slug-resolution semantics — the same per-schema slug maps `ConfigurationService::buildSchemaSlugMaps()` builds over the target environment, and the handlers' reference-field vocabulary (top-level `source_id`/`target_id`, endpoint `targetId`/`inputMapping`/`outputMapping`/`rules[]`, and the nested-configuration `<type>`/`<type>Id` key convention) — rather than inventing new resolution rules. (Adjusted at apply time: the handlers expose no dry-run mode and `resetMappings()` is private, so the preview lives in a dedicated read-only `ConfigurationImportPreviewService` that replicates the maps via the same OR `findAll` reads instead of calling the mutating `import()` path.)
