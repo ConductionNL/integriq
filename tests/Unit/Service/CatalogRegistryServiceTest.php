@@ -35,6 +35,8 @@ use Psr\Log\NullLogger;
 /**
  * Tests for CatalogRegistryService::collect() / resolveStatus() /
  * findSeedSourcePayload().
+ *
+ * @covers \OCA\Integriq\Service\CatalogRegistryService
  */
 class CatalogRegistryServiceTest extends TestCase {
 	/**
