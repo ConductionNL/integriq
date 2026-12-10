@@ -1,6 +1,8 @@
 {
     "translations": {
         "synchronizations": "Synchronisierungen",
+        "Fixed value": "Fester Wert",
+        "Add fixed value": "Festen Wert hinzufügen",
         "A signing secret is configured (hidden).": "Ein Signaturgeheimnis ist konfiguriert (verborgen).",
         "Copied to clipboard": "In die Zwischenablage kopiert",
         "Copy": "Kopieren",

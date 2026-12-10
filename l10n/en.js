@@ -78,9 +78,7 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Replay %n call","Replay %n calls"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} activity arrived without an imow-id or activity id and cannot be mapped.","{count} activities arrived without an imow-id or activity id and cannot be mapped."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal.","%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} account is in this group.","{count} accounts are in this group."],
-        "Fixed value": "Fixed value",
-        "Add fixed value": "Add fixed value"
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} account is in this group.","{count} accounts are in this group."]
     },
     "nplurals=2; plural=(n != 1);"
 )
