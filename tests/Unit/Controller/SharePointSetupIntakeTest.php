@@ -73,10 +73,11 @@ class SharePointSetupIntakeTest extends TestCase {
 	 * @param array<string, mixed>  $params The request parameters.
 	 * @param RuntimeException|null $fails  What the import throws, if anything.
 	 * @param LoggerInterface|null  $logger The logger.
+	 * @param array|null            $answer What the import answers instead of an entity per slug.
 	 *
 	 * @return SharePointSetupController
 	 */
-	private function controller(array $params, ?RuntimeException $fails=null, ?LoggerInterface $logger=null): SharePointSetupController {
+	private function controller(array $params, ?RuntimeException $fails=null, ?LoggerInterface $logger=null, ?array $answer=null): SharePointSetupController {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(
 			static fn (string $key, mixed $default = null): mixed => ($params[$key] ?? $default)
@@ -84,10 +85,14 @@ class SharePointSetupIntakeTest extends TestCase {
 
 		$configuration = $this->createMock(ConfigurationServiceInterface::class);
 		$configuration->method('importConfiguration')->willReturnCallback(
-			function (array $oas) use ($fails): array {
+			function (array $oas) use ($fails, $answer): array {
 				$this->imported[] = $oas;
 				if ($fails !== null) {
 					throw $fails;
+				}
+
+				if ($answer !== null) {
+					return $answer;
 				}
 
 				$result = [];
@@ -172,4 +177,33 @@ class SharePointSetupIntakeTest extends TestCase {
 		$this->assertSame(500, $response->getStatus());
 		$this->assertSame(['error' => 'import_failed', 'message' => 'store down'], $response->getData());
 	}//end testAFailedImportReportsNothingCreated()
+	/**
+	 * An imported entity without a uuid is reported by its id; one with neither, or no entity at all, has no id.
+	 *
+	 * @return void
+	 */
+	public function testACreatedEntityFallsBackToItsIdThenToNone(): void {
+		$entity = static fn (?int $id): object => new class ($id) {
+			public function __construct(private readonly ?int $id) {
+			}
+
+			public function getUuid(): ?string {
+				return null;
+			}
+
+			public function getId(): ?int {
+				return $this->id;
+			}
+		};
+		$response = $this->controller(
+			params: $this->choices(),
+			answer: ['sources' => ['by-id' => $entity(42), 'bare' => $entity(null), 'plain' => ['id' => 'x']]]
+		)->intake();
+
+		$this->assertSame(201, $response->getStatus());
+		$this->assertSame(
+			['sources' => [['slug' => 'by-id', 'id' => '42'], ['slug' => 'bare', 'id' => null], ['slug' => 'plain', 'id' => null]]],
+			$response->getData()['created']
+		);
+	}//end testACreatedEntityFallsBackToItsIdThenToNone()
 }//end class
