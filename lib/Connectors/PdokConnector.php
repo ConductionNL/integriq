@@ -538,7 +538,10 @@ class PdokConnector implements PdokConnectorInterface {
 	}//end cacheSet()
 
 	/**
-	 * Look up an existing OR addresses record by query (lookup-by-id or reverse).
+	 * Look up an existing OR addresses record by its PDOK id.
+	 *
+	 * Only `lookup` has a stored answer. OpenRegister cannot select addresses near a
+	 * point, so a stored reverse lookup used to answer whatever address came first.
 	 *
 	 * @param string $endpoint PDOK endpoint name.
 	 * @param array $params Query parameters.
@@ -559,11 +562,11 @@ class PdokConnector implements PdokConnectorInterface {
 			return null;
 		}
 
-		return $this->freshStored(docs: $docs);
+		return $this->freshStored(docs: $docs, pdokId: (string)$params['id']);
 	}//end orLookup()
 
 	/**
-	 * The stored-address query for a lookup by id or a reverse lookup by coordinates.
+	 * The stored-address query for an endpoint: only a lookup by PDOK id has one.
 	 *
 	 * @param string $endpoint The PDOK endpoint.
 	 * @param array  $params   The call parameters.
@@ -573,7 +576,6 @@ class PdokConnector implements PdokConnectorInterface {
 	private function storedQuery(string $endpoint, array $params): ?array {
 		return match ($endpoint) {
 			'lookup' => $this->idQuery(params: $params),
-			'reverse' => $this->nearQuery(params: $params),
 			default => null,
 		};
 	}//end storedQuery()
@@ -592,30 +594,11 @@ class PdokConnector implements PdokConnectorInterface {
 
 		return [
 			'limit' => 1,
-			'filter' => ['pdokId' => $params['id']],
+			// `filters`, plural: ObjectService::findAll() ignores any other key, and
+			// then answered the first stored address for every id asked.
+			'filters' => ['pdokId' => $params['id']],
 		];
 	}//end idQuery()
-
-	/**
-	 * The stored-address query for a reverse lookup: the nearest address within 10 m.
-	 *
-	 * @param array $params The call parameters.
-	 *
-	 * @return array|null The query, or null without both coordinates.
-	 */
-	private function nearQuery(array $params): ?array {
-		if (isset($params['lat'], $params['lon']) === false) {
-			return null;
-		}
-
-		return [
-			'limit' => 1,
-			'geo' => [
-				'near' => [(float)$params['lat'], (float)$params['lon']],
-				'radius' => 10,
-			],
-		];
-	}//end nearQuery()
 
 	/**
 	 * Log a stored-address query that failed; the call falls through to PDOK.
@@ -633,21 +616,22 @@ class PdokConnector implements PdokConnectorInterface {
 	}//end storedLookupFailed()
 
 	/**
-	 * The first stored address as an answer, when it is still fresh.
+	 * The first stored address as an answer, when it is the one asked and still fresh.
 	 *
 	 * The register's mapper returns ObjectEntity rows; their data is read
 	 * through getObject(). A row that is neither an entity nor an array is
 	 * treated as no stored address, so the call falls through to PDOK.
 	 *
-	 * @param array $docs The stored addresses found.
+	 * @param array  $docs   The stored addresses found.
+	 * @param string $pdokId The PDOK id asked; a row with another id is not the answer.
 	 *
-	 * @return array|null `{docs: [first], numFound: 1}`, or null when none was found or it is stale.
+	 * @return array|null `{docs: [first], numFound: 1}`, or null when none was found, it is another address or it is stale.
 	 *
 	 * @spec openspec/specs/pdok-adapter/spec.md#requirement-write-through-to-or-addresses-register
 	 */
-	private function freshStored(array $docs): ?array {
+	private function freshStored(array $docs, string $pdokId): ?array {
 		$first = $this->storedDoc(row: ($docs[0] ?? null));
-		if ($first === null) {
+		if ($first === null || ($first['pdokId'] ?? null) !== $pdokId) {
 			return null;
 		}
 
