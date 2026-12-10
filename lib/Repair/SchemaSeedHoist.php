@@ -55,6 +55,7 @@ class SchemaSeedHoist {
 
 		$objects = ($descriptor['components']['objects'] ?? []);
 		$listed  = array_fill_keys(array_map(static fn (mixed $object): string => self::seedKey(seed: $object), $objects), true);
+		$hoisted = [];
 		foreach ($schemas as $schemaKey => $schema) {
 			if (is_array($schema) === false || array_key_exists('x-openregister-seed', $schema) === false) {
 				continue;
@@ -64,19 +65,79 @@ class SchemaSeedHoist {
 				// An object a fragment already lists wins; two seeds of one identity would overwrite each other on every import.
 				if (isset($listed[self::seedKey(seed: $seed)]) === false) {
 					$listed[self::seedKey(seed: $seed)] = true;
-					$objects[] = $seed;
+					$hoisted[] = $seed;
 				}
 			}
 
 			unset($descriptor['components']['schemas'][$schemaKey]['x-openregister-seed']);
 		}
 
+		$objects = array_merge($objects, self::referencedFirst(seeds: $hoisted));
 		if ($objects !== []) {
 			$descriptor['components']['objects'] = $objects;
 		}
 
 		return $descriptor;
 	}//end hoist()
+
+	/**
+	 * The seeds reordered so a seed comes after every hoisted seed its `@ref:<schema>:<slug>` values name.
+	 *
+	 * The schemas are walked in merge order, and a fragment that only touches a
+	 * schema (a `99-*-lockdown` file sorts before the fragment that declares it)
+	 * moves that schema, and so its seeds, ahead of the seeds they reference.
+	 * The import resolves a reference against the objects imported before it, so
+	 * the order matters. Otherwise stable; a reference cycle keeps its order.
+	 *
+	 * @param list<array<mixed>> $seeds The hoisted seeds in schema order.
+	 *
+	 * @return list<array<mixed>>
+	 */
+	private static function referencedFirst(array $seeds): array {
+		$pending = [];
+		foreach ($seeds as $seed) {
+			$pending[(string)($seed['@self']['schema'] ?? '') . ':' . (string)$seed['@self']['slug']] = $seed;
+		}
+
+		$ordered = [];
+		while ($pending !== []) {
+			$progress = false;
+			foreach ($pending as $key => $seed) {
+				if (array_diff(array_intersect(self::references(seed: $seed), array_keys($pending)), [$key]) === []) {
+					$ordered[] = $seed;
+					unset($pending[$key]);
+					$progress = true;
+				}
+			}
+
+			if ($progress === false) {
+				return array_merge($ordered, array_values($pending));
+			}
+		}
+
+		return $ordered;
+	}//end referencedFirst()
+
+	/**
+	 * The `<schema>:<slug>` targets of every `@ref:` value in a seed.
+	 *
+	 * @param array<mixed> $seed The seed object.
+	 *
+	 * @return list<string>
+	 */
+	private static function references(array $seed): array {
+		$targets = [];
+		array_walk_recursive(
+			$seed,
+			static function (mixed $value) use (&$targets): void {
+				if (is_string($value) === true && str_starts_with($value, '@ref:') === true) {
+					$targets[] = substr($value, 5);
+				}
+			}
+		);
+
+		return $targets;
+	}//end references()
 
 	/**
 	 * A seed's identity as the import finds it again: register, schema and slug.

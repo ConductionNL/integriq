@@ -69,7 +69,7 @@ class ProvisionIntakeGroupsTest extends TestCase {
 	}//end step()
 
 	/**
-	 * The four groups exist afterwards, the intake accounts are in their
+	 * Every intake and handler group exist afterwards, the intake accounts are in their
 	 * intake group, and nobody is added to a handler group.
 	 *
 	 * @return void
@@ -96,6 +96,8 @@ class ProvisionIntakeGroupsTest extends TestCase {
 				'verdicts-behandelaars' => [],
 				'digitale-post-verzenders' => [],
 				'documentgeneratie' => [],
+				'sms-intake' => [],
+				'peppol-intake' => [],
 			],
 			$this->worldGroupMembers
 		);
