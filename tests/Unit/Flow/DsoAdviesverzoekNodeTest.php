@@ -82,6 +82,10 @@ class DsoAdviesverzoekNodeTest extends TestCase {
 		$objects->method('find')->willReturnCallback(
 			function ($id, $options=null, $rbac=true) use ($source) {
 				$this->assertFalse($rbac, 'sources are admin-only: the node reads its source as the engine');
+				if ($id === 'broken') {
+					throw new \RuntimeException('database gone');
+				}
+
 				return ($id === 'dso') ? $source : null;
 			}
 		);
@@ -213,4 +217,60 @@ class DsoAdviesverzoekNodeTest extends TestCase {
 		$this->expectException(FlowNodeException::class);
 		$this->node()->execute(new FlowNodeCall(items: [['json' => ['id' => 'z']]], config: $this->config(['source' => 'missing']), context: []));
 	}//end testConfigIsValidated()
+	/**
+	 * A complete config passes; an output key must be a usable, unreserved item key.
+	 *
+	 * @return void
+	 */
+	public function testTheOutputKeyIsValidated(): void {
+		$this->node()->validateConfig(config: $this->config(['output' => 'advice']));
+
+		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessageMatches('/output/');
+		$this->node()->validateConfig(config: $this->config(['output' => '  ']));
+	}//end testTheOutputKeyIsValidated()
+
+	/**
+	 * An item without anything at the case path is never sent and fails that item.
+	 *
+	 * @return void
+	 */
+	public function testAnItemWithoutACaseIsNotSent(): void {
+		$out = $this->node()->execute(new FlowNodeCall(
+			items: [['json' => ['partner' => self::OIN, 'deadline' => '2027-01-15']]],
+			config: $this->config(['case' => 'zaak', 'onError' => 'continue']),
+			context: []
+		));
+
+		$this->assertSame([], $this->calls);
+		$this->assertTrue($out[0]['json'][FlowNodeSupport::ERROR_KEY]['failed']);
+		$this->assertSame('The item has no case at "zaak".', $out[0]['json'][FlowNodeSupport::ERROR_KEY]['message']);
+	}//end testAnItemWithoutACaseIsNotSent()
+
+	/**
+	 * A certificate stored as a list sends its first entry; a blank one sends none.
+	 *
+	 * @return void
+	 */
+	public function testTheCertificateIsReadFromAListAndBlankMeansNone(): void {
+		$item = [['json' => ['id' => 'z-1', 'partner' => self::OIN, 'deadline' => '2027-01-15']]];
+		$this->node($this->source(['location' => 'https://swf.example.nl', 'configuration' => ['cert' => ['PEM-ONE', 'PEM-TWO']]]))
+			->execute(new FlowNodeCall(items: $item, config: $this->config(), context: []));
+		$this->node($this->source(['location' => 'https://swf.example.nl', 'configuration' => ['cert' => '   ']]))
+			->execute(new FlowNodeCall(items: $item, config: $this->config(), context: []));
+
+		$this->assertSame('PEM-ONE', $this->calls[0]['certificate']);
+		$this->assertNull($this->calls[1]['certificate']);
+	}//end testTheCertificateIsReadFromAListAndBlankMeansNone()
+
+	/**
+	 * A source lookup that throws is reported as a missing source, not leaked.
+	 *
+	 * @return void
+	 */
+	public function testAFailingSourceLookupReadsAsNotFound(): void {
+		$this->expectException(FlowNodeException::class);
+		$this->expectExceptionMessage('The DSO-SWF source "broken" was not found.');
+		$this->node()->execute(new FlowNodeCall(items: [['json' => ['id' => 'z']]], config: $this->config(['source' => 'broken']), context: []));
+	}//end testAFailingSourceLookupReadsAsNotFound()
 }//end class
