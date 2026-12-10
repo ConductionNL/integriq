@@ -2048,3 +2048,39 @@ apply step conditions (the gate would be ignored). Source: integriq#1968.
 - **THEN** generation is refused with a reason naming `"flowToken.user"`
 
 @e2e exclude migration command with no screen of its own; asserted by phpunit:SynchronizationFlowGeneratorTest
+
+### Requirement: A generated flow fetches exactly what the synchronization fetches
+
+The `source-paginate` step of a generated flow SHALL fetch through the legacy
+`getAllObjectsFromApi()` with the whole synchronization record, so every fetch
+and pagination field it reads (`endpoint`, `query`, `headers`, `body`,
+`paginationIn`, `paginationMode`, `paginationQuery`, `paginationFirstPage`,
+`resultsPosition`, `totalPosition`, `usesPagination`, `format`,
+`prefetchConcurrency`, `maxMemoryPercent`) applies unchanged (audited for
+#1968: each is read only on paths reachable from that method). A source with
+`resultsPosition: "_object"` answers with one object, and the step SHALL yield
+that object as one item, as the legacy run wraps it, never its fields as
+separate objects.
+
+Fields read outside the fetch SHALL be refused by name when the generated
+flow does not apply them: a message schema in `sourceConfig.validation` or
+`targetConfig.validation` (REQ-MSV-003, which in mode refuse stops items).
+`formId`/`viewId` (other source types), `cursorField` (incremental mode) and
+`subObjects` are refused with their source type, sync mode or name; `logs` and
+`maxEmbeddedContracts` shape the legacy run log, which a flow run replaces
+with its own.
+
+#### Scenario: A single-object source yields one item
+
+- **GIVEN** a synchronization with `resultsPosition: "_object"` whose source
+  answers `{"id": "only", "name": "The one object"}`
+- **WHEN** the generated flow's fetch step runs
+- **THEN** the page's results are that one object
+
+#### Scenario: A message schema is refused
+
+- **GIVEN** a synchronization with `sourceConfig.validation.messageSchema`
+- **WHEN** a flow is generated from it
+- **THEN** generation is refused with a reason naming `sourceConfig.validation`
+
+@e2e exclude migration command with no screen of its own; asserted by phpunit:SourcePaginateNodeTest and SynchronizationFlowGeneratorTest

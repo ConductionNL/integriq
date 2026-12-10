@@ -112,12 +112,39 @@ class SynchronizationSemanticRefusals {
 			);
 		}
 
+		// The message-schema gate (REQ-MSV-003) runs in the legacy item path only;
+		// in mode refuse it stops items the generated flow would write (#1968).
+		foreach (['sourceConfig', 'targetConfig'] as $side) {
+			if ($this->declaresMessageSchema(config: (array)($synchronization[$side] ?? [])) === true) {
+				$reasons[] = $this->l10n->t(
+					'%1$s.validation: the message schema is checked in the legacy run only, and no generated step checks it.',
+					[$side]
+				);
+			}
+		}
+
 		return array_merge(
 			$reasons,
 			$this->conditionRefusals(conditions: ($synchronization['conditions'] ?? []), sourceConfig: $sourceConfig),
 			$this->sourceConfigRefusals(sourceConfig: $sourceConfig)
 		);
 	}//end refusalsFor()
+
+	/**
+	 * Whether a config block declares a message schema, nested or dotted.
+	 *
+	 * @param array $config The sourceConfig or targetConfig.
+	 *
+	 * @return boolean True when `validation.messageSchema` is set.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-generated-flow-fetches-exactly-what-the-synchronization-fetches
+	 */
+	private function declaresMessageSchema(array $config): bool {
+		$nested = ((array)($config['validation'] ?? []))['messageSchema'] ?? '';
+		$dotted = ($config['validation.messageSchema'] ?? '');
+
+		return (is_string($nested) === true && trim($nested) !== '') || (is_string($dotted) === true && trim($dotted) !== '');
+	}//end declaresMessageSchema()
 
 	/**
 	 * Refusals about `conditions`, which otherwise become a drop gate (integriq#1968).

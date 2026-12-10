@@ -550,7 +550,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		$verdict = (array)($info ?? []);
 
 		return [
-			array_values((array)$objects),
+			$this->objectList(objects: (array)$objects, synchronization: $synchronization),
 			[
 				'complete' => (bool)($verdict['complete'] ?? true),
 				'pagesFetched' => (int)($verdict['pagesFetched'] ?? 0),
@@ -558,6 +558,30 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			],
 		];
 	}//end fetch()
+
+	/**
+	 * The fetched objects as a list, as the legacy run reads them.
+	 *
+	 * A source configured with `resultsPosition: "_object"` answers with ONE
+	 * object, not a list. The legacy run wraps it (`prepareExternObjectList`);
+	 * taking its values instead would turn each of its fields into an "object"
+	 * of its own (#1968).
+	 *
+	 * @param array $objects         What the fetch returned.
+	 * @param array $synchronization The synchronization record.
+	 *
+	 * @return array<int, mixed> The objects, as a list.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-generated-flow-fetches-exactly-what-the-synchronization-fetches
+	 */
+	private function objectList(array $objects, array $synchronization): array {
+		$resultsPosition = ((array)($synchronization['sourceConfig'] ?? []))['resultsPosition'] ?? null;
+		if ($resultsPosition === '_object' && array_is_list($objects) === false) {
+			return [$objects];
+		}
+
+		return array_values($objects);
+	}//end objectList()
 
 	/**
 	 * Turn a rate limit into a pause rather than the end of the run.
