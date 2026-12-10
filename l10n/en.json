@@ -832,6 +832,8 @@
         "Circuit breaker reset": "Circuit breaker reset",
         "Trip breaker": "Trip breaker",
         "Circuit breaker tripped": "Circuit breaker tripped",
+        "Promotions": "Promotions",
+        "Credentials rebound": "Credentials rebound",
         "Wallet credentials are signed with this key. Rotate it when it may have leaked; credentials signed earlier keep verifying.": "Wallet credentials are signed with this key. Rotate it when it may have leaked; credentials signed earlier keep verifying.",
         "Loading the key…": "Loading the key…",
         "New credentials will be signed with a new key. Rotate now?": "New credentials will be signed with a new key. Rotate now?",

@@ -174,3 +174,20 @@ the existing `call_log`/`job_log` schemas.
 - THEN the write is rejected by OpenRegister's `appendOnly`/`immutable` schema enforcement, identically to how `call_log`/`job_log` objects are protected today
 - @e2e exclude no e2e drives the promotion pipeline. The Environments and promotion surface exists in the manifest, but nothing in tests/e2e/ exercises a preview, a confirmation or an audit entry, so this is uncovered rather than covered elsewhere
 
+
+### Requirement: An administrator reads the promotion history
+
+The app SHALL list the `promotion_audit` records (REQ-006) on an admin-only
+"Promotions" logs page under Operations, newest first, with the time, the
+from and to environment, the outcome, who confirmed it, how many credential
+references were rebound and the message, and each record's detail on its row.
+Until this page the audit was written and never shown. Source: integriq#2174.
+
+#### Scenario: A failed promotion shows in the history
+
+- **GIVEN** an administrator whose promotion from `test` to `prod` failed
+- **WHEN** they open Operations > Promotions
+- **THEN** the newest row reads From `test`, To `prod`, Outcome `failed`,
+  with the failure message
+
+@e2e exclude config-only logs page; its route is in tests/e2e/regression/manifest-pages.spec.ts

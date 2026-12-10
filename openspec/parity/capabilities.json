@@ -10147,7 +10147,7 @@
 			"built": {
 				"state": "built",
 				"owner": "ConductionNL/openregister",
-				"evidence": "Audit trail sidebar tab {type: audit} declared on SourceDetail src/manifest.json:1323-1328, EndpointDetail :1579, ConsumerDetail :1924, CloudEventDetail :2704; the trail itself is OpenRegister's generic per-object audit log; integriq adds only domain-specific records (promotion_audit lib/Service/PromotionService.php:478, approval audit block src/views/Approvals/ApprovalDetail.vue:59-64, dead-letter replay stamps)",
+				"evidence": "Audit trail sidebar tab {type: audit} declared on SourceDetail src/manifest.json:1323-1328, EndpointDetail :1579, ConsumerDetail :1924, CloudEventDetail :2704; the trail itself is OpenRegister's generic per-object audit log; integriq adds only domain-specific records (promotion_audit lib/Service/PromotionService.php:478, approval audit block src/views/Approvals/ApprovalDetail.vue:59-64, dead-letter replay stamps). The promotion_audit records are read on the admin-only Promotions logs page (src/manifest.json page Promotions, menu Operations, #2174)",
 				"spec": "openspec/specs/openconnector-or-adoption",
 				"requirement": "openspec/specs/openconnector-or-adoption :: Detail pages show the record's OpenRegister audit trail (REQ-ORA-001)"
 			},

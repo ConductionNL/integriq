@@ -429,6 +429,14 @@
           "permission": "admin"
         },
         {
+          "id": "Promotions",
+          "label": "Promotions",
+          "icon": "SwapHorizontal",
+          "route": "Promotions",
+          "order": 19,
+          "permission": "admin"
+        },
+        {
           "id": "DeadLetters",
           "label": "Dead letters",
           "icon": "EmailAlertOutline",
@@ -4746,6 +4754,69 @@
               "style": "duration",
               "unit": "milliseconds"
             }
+          }
+        ]
+      }
+    },
+    {
+      "id": "Promotions",
+      "route": "/promotions",
+      "type": "logs",
+      "title": "Promotions",
+      "_note": "Read-only history of configuration promotions between environments: one promotion_audit object per attempt, success or failure, written by PromotionService (environments-and-promotion REQ-006). Admin-only, like the schema (99-audit-records-lockdown). Counts and slugs only, never payloads or credentials. Until this page the audit was written and never shown (#2174 row plt-audit-trail).",
+      "config": {
+        "register": "integriq",
+        "schema": "promotion_audit",
+        "sortKey": "created",
+        "sortOrder": "desc",
+        "pagination": {
+          "limit": 50
+        },
+        "rowDetail": true,
+        "fixedLayout": true,
+        "columns": [
+          {
+            "key": "startedAt",
+            "label": "Time",
+            "sortable": true,
+            "width": "16%",
+            "formatter": "datetime"
+          },
+          {
+            "key": "fromEnvironmentSlug",
+            "label": "From",
+            "sortable": true,
+            "width": "14%"
+          },
+          {
+            "key": "toEnvironmentSlug",
+            "label": "To",
+            "sortable": true,
+            "width": "14%"
+          },
+          {
+            "key": "outcome",
+            "label": "Outcome",
+            "sortable": true,
+            "width": "11%"
+          },
+          {
+            "key": "actorUid",
+            "label": "By",
+            "sortable": true,
+            "width": "12%"
+          },
+          {
+            "key": "credentialRebindCount",
+            "label": "Credentials rebound",
+            "sortable": true,
+            "width": "11%"
+          },
+          {
+            "key": "message",
+            "label": "Message",
+            "sortable": false,
+            "width": "22%"
           }
         ]
       }
