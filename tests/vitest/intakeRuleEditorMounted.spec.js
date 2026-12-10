@@ -305,6 +305,41 @@ describe('IntakeRuleEditorModal mounted', () => {
 		expect(wrapper.find('[data-testid="intake-rule-mapping-fixed"]').exists()).toBe(true)
 	})
 
+	it('offers dossiq case types on the fixed caseType row of a rule onto case', async () => {
+		answerLists({
+			'/objects/dossiq/caseType': {
+				data: {
+					results: [
+						{ '@self': { id: 'ct-2' }, title: 'Subsidieaanvraag' },
+						{ '@self': { id: 'ct-1' }, title: 'Klacht behandeling' },
+					],
+				},
+			},
+		})
+		const { wrapper } = await open({
+			...RULE,
+			targetSchema: 'case',
+			fieldMapping: { caseType: { type: 'const', value: 'ct-2' } },
+		})
+		const picker = input(wrapper, 'NcSelect', 'Case type')
+		expect(picker.props('options').map((o) => o.label)).toEqual(['Klacht behandeling', 'Subsidieaanvraag'])
+		expect(picker.props('modelValue')).toEqual({ id: 'ct-2', label: 'Subsidieaanvraag' })
+		picker.vm.$emit('update:modelValue', { id: 'ct-1', label: 'Klacht behandeling' })
+		await flushPromises()
+		expect(wrapper.vm.draft.mappings[0].fixed).toEqual({ type: 'const', value: 'ct-1' })
+	})
+
+	it('keeps the text field for a fixed caseType when dossiq answers nothing', async () => {
+		answerLists({ '/objects/dossiq/caseType': () => Promise.reject(new Error('404')) })
+		const { wrapper } = await open({
+			...RULE,
+			targetSchema: 'case',
+			fieldMapping: { caseType: { type: 'const', value: 'ct-2' } },
+		})
+		expect(wrapper.find('[data-testid="intake-rule-mapping-case-type"]').exists()).toBe(false)
+		expect(input(wrapper, 'NcTextField', 'Fixed value').props('modelValue')).toBe('ct-2')
+	})
+
 	it('removes a mapping row and a cleared select writes an empty value', async () => {
 		const { wrapper } = await open(RULE)
 		input(wrapper, 'NcSelect', 'Case field').vm.$emit('update:modelValue', null)
