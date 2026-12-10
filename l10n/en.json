@@ -5339,7 +5339,18 @@
         "%1$s is not a date.": "%1$s is not a date.",
         "status_code takes one code or a low,high range, such as 400,499.": "status_code takes one code or a low,high range, such as 400,499.",
         "Fixed value": "Fixed value",
-        "Add fixed value": "Add fixed value"
+        "Add fixed value": "Add fixed value",
+        "You give consent at your bank. After that, Integriq reads the transactions of the accounts you chose.": "You give consent at your bank. After that, Integriq reads the transactions of the accounts you chose.",
+        "Bank connection source": "Bank connection source",
+        "There is no enabled source of type PSD2 yet. Add one first.": "There is no enabled source of type PSD2 yet. Add one first.",
+        "Bank identifier": "Bank identifier",
+        "The code of the bank at your bank data provider.": "The code of the bank at your bank data provider.",
+        "Your bank gave consent.": "Your bank gave consent.",
+        "The bank shared no accounts.": "The bank shared no accounts.",
+        "Go to the bank": "Go to the bank",
+        "Read the accounts again": "Read the accounts again",
+        "The bank connection could not be started.": "The bank connection could not be started.",
+        "The accounts could not be read from the bank.": "The accounts could not be read from the bank."
     },
     "plurals": {}
 }

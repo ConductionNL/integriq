@@ -37,6 +37,7 @@ import {
 	addEndpointRuleHandler,
 	bringApiBehindIntegriqHandler,
 	manageSigningHandler,
+	openBankConnectHandler,
 	openConfigurationExportHandler,
 	openConfigurationImportHandler,
 	openFlowRunHandler,
@@ -317,6 +318,7 @@ export default {
 	// promote-configuration flow via the modal bus.
 	openPromotionHandler,
 	openRegistryLookupHandler,
+	openBankConnectHandler,
 	// Sources page header action (statutory-gateways-and-frameworks): the
 	// gateway catalogue and where data goes.
 	openGatewayCatalogueHandler,

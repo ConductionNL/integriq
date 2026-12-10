@@ -30,6 +30,14 @@
         "register": "integriq",
         "schema": "bankfeed_connection",
         "columns": ["connectionId", "aggregator", "lifecycleState", "consentExpiresAt", "lastSyncAt"],
+        "headerActions": [
+          {
+            "id": "bank-connect",
+            "label": "Connect a bank account",
+            "icon": "BankOutline",
+            "handler": "openBankConnectHandler"
+          }
+        ],
         "sidebar": {
           "enabled": true,
           "showMetadata": true
