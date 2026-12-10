@@ -100,6 +100,8 @@ function governmentTab() {
 			),
 			// Full width: the registrations table does not fit half the grid (board IqManageConnections).
 			section('IdpRegistrationSettings', t('integriq', 'Authenticatie'), true),
+			// Beside Authenticatie, as REQ-EUDI-002 places it (#2174).
+			section('EudiIssuerKeySettings', t('integriq', 'EUDI issuer key')),
 			section(
 				'InformationCategoryStarterSetSettings',
 				t('integriq', 'Woo starter set'),

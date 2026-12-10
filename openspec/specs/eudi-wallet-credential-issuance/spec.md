@@ -401,3 +401,22 @@ refused (REQ-EUDI-007), reports nothing.
 - **GIVEN** an offer whose callback URL does not answer
 - **WHEN** the wallet presents a valid proof
 - **THEN** the wallet receives the credential and the failure is logged
+
+### Requirement: An administrator sees and rotates the issuer key from the settings page
+
+The admin settings page SHALL carry an "EUDI issuer key" section beside
+Authenticatie (REQ-EUDI-002) that shows the active key's fingerprint (`kid`)
+and algorithm for the active organisation (`GET /api/admin/eudi/keys`, which
+creates the first key when there is none) and rotates the key through
+`POST /api/admin/eudi/keys/rotate` only after the administrator confirms. After
+a rotation the new fingerprint is shown; a failed read or rotation is said in
+plain words and leaves the shown key unchanged. Source: integriq#2174.
+
+#### Scenario: Rotate after confirming
+
+- **GIVEN** an administrator on the Government services tab with key `kid-old`
+- **WHEN** they press Rotate key and then Rotate now
+- **THEN** the key is rotated and the section shows the new fingerprint
+- **AND** pressing Rotate key alone sends nothing
+
+@e2e exclude settings section covered by vitest:eudiIssuerKeySettings.spec.js; a live click needs an admin stack
