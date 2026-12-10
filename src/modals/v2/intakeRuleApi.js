@@ -104,7 +104,7 @@ export async function fetchRegistersAndSchemas() {
  * plain text field.
  *
  * @return {Promise<Array<{id: string, label: string}>>} The case types, by title.
- * @spec openspec/changes/intake-delivery-is-routed-once/specs/intake-channels/spec.md
+ * @spec openspec/specs/intake-channels/spec.md
  */
 export async function fetchDossiqCaseTypes() {
 	const response = await axios.get(

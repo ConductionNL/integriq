@@ -33,7 +33,7 @@ use RuntimeException;
 /**
  * Tests IntakeRoutingService::routeOnce().
  *
- * @spec openspec/changes/intake-delivery-is-routed-once/specs/intake-channels/spec.md
+ * @spec openspec/specs/intake-channels/spec.md
  */
 class IntakeRouteOnceTest extends TestCase {
 
