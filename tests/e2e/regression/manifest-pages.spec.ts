@@ -263,6 +263,7 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{ id: 'RisSyncRecords', route: '/messages/ris', type: 'logs' },
 	{ id: 'Store', route: '/store', type: 'index' },
 	{ id: 'DirectoryRuns', route: '/directory-runs', type: 'logs' },
+	{ id: 'Promotions', route: '/promotions', type: 'logs' },
 	// The saved column mappings a delivered file is read through.
 	{ id: 'Migrations', route: '/migrations', type: 'index' },
 	{

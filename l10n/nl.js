@@ -296,6 +296,8 @@ OC.L10N.register(
         "Circuit breaker reset": "Circuit breaker gereset",
         "Trip breaker": "Breaker openen",
         "Circuit breaker tripped": "Circuit breaker geopend",
+        "Promotions": "Promoties",
+        "Credentials rebound": "Inloggegevens omgezet",
         "Wallet credentials are signed with this key. Rotate it when it may have leaked; credentials signed earlier keep verifying.": "Wallet-credentials worden met deze sleutel ondertekend. Vervang hem als hij mogelijk is uitgelekt; eerder ondertekende credentials blijven verifieerbaar.",
         "Loading the key…": "De sleutel wordt geladen…",
         "New credentials will be signed with a new key. Rotate now?": "Nieuwe credentials worden met een nieuwe sleutel ondertekend. Nu vervangen?",
